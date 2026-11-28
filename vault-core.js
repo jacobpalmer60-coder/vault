@@ -3175,12 +3175,20 @@ const Vault = {
   // The separate old tradeSideValues() is retained as a historical accepted-
   // trade shape diagnostic, never as a secret discount in the live price.
   marketSideValues(assetsA, assetsB, { market = true } = {}) {
-    const table = market === true ? Vault._gradeMarket : market || null;
-    const price = asset => table ? Vault.gradeValue(asset, table) : asset.value;
-    const rawA = assetsA.reduce((n, asset) => n + (Number(price(asset)) || 0), 0);
-    const rawB = assetsB.reduce((n, asset) => n + (Number(price(asset)) || 0), 0);
-    return { rawA, rawB, valueA: rawA, valueB: rawB, bonusA: 0, bonusB: 0,
-      display: false, basis: 'additive-market' };
+    // Live trades use listed KTC prices; historical callers explicitly pass false
+    // or a point-in-time price table. Never apply a learned market premium twice.
+    const table = market !== true && market ? market : null;
+    const price = asset => Number(table ? Vault.gradeValue(asset, table) :
+      market === true ? (asset.ktcPrice ?? asset.value) : asset.value);
+    const a = assetsA.map(price), b = assetsB.map(price);
+    const valid = xs => xs.length > 0 && xs.every(v => Number.isFinite(v) && v > 0);
+    const sum = xs => xs.reduce((n,v) => n + (Number.isFinite(v) && v > 0 ? v : 0), 0);
+    const rawA = sum(a), rawB = sum(b);
+    const complete = valid(a) && valid(b);
+    const adj = complete ? Vault.consolidationAdjustment(a,b,{oneForOne:true}) : {adjust1:0,adjust2:0,display:false};
+    return {rawA,rawB,valueA:Math.max(0,rawA+adj.adjust1),valueB:Math.max(0,rawB+adj.adjust2),
+      bonusA:adj.adjust1,bonusB:adj.adjust2,display:adj.display,complete,
+      basis:complete?'estimated-ktc-vba':'incomplete-market'};
   },
   // { market: false }: KTC values (the market data measuring prices; marketEdge,
   // which applies its own). { market: Map }: that week's prices (past trades).
@@ -4531,7 +4539,7 @@ const Vault = {
     const fairness = Vault.blendedFairness(signedPctDiff, 0, 0, 0, 0);
     const bucket = Vault.fairnessBucket(pctDiff, 0, 0);
     const favored = signedPctDiff > 0 ? teamB : teamA;
-    const label = bucket === 'Unfair' || bucket === 'Lopsided' ? `${bucket} — Favored ${favored.teamName}` : 'Fair on additive trade value';
+    const label = bucket === 'Unfair' || bucket === 'Lopsided' ? `${bucket} — Favored ${favored.teamName}` : 'Fair on estimated VBA trade value';
     const names = list => list.map(a => Vault.escapeHtml(a.name)).join(', ') || 'no listed assets';
     const text = `${Vault.escapeHtml(teamA.teamName)} received ${names(toA)}; ${Vault.escapeHtml(teamB.teamName)} received ${names(toB)}.`;
     const verdict = { tone: bucket === 'Unfair' ? 'bad' : 'neutral', label, text };
