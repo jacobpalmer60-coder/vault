@@ -68,6 +68,13 @@
   const finite=x=>typeof x==='number'&&Number.isFinite(x);
   const delta=(before,after,key)=>finite(before?.[key])&&finite(after?.[key])?after[key]-before[key]:null;
   const modes={contend:'Contending',rebuild:'Rebuilding',retool:'Retooling',neutral:'Flexible',balance:'Flexible',flexible:'Flexible timeline'};
+  // Objective-specific evidence, not a calibrated probability or grade.
+  function timelineEvidence(mode,lineup,picks) {
+    const objective=mode==='contend'?'Immediate competitive production':mode==='rebuild'?'Future asset growth':mode==='retool'?'Maintain production and future flexibility':'Preserve competitive options';
+    return {objective, immediatePpg:finite(lineup)?lineup:null,draftCapitalChange:finite(picks)?picks:null,
+      futureOutcome:null, status:'Future outcome not validated',
+      interpretation:mode==='contend'?'Immediate lineup change is relevant; championship impact is not measured.':mode==='rebuild'?'Draft capital is current value, not a forecast of future growth.':'Compare immediate production and draft flexibility separately; no combined forecast.'};
+  }
   function assessment(analysis,giveA,giveB,{fitThreshold=2,marketAvailable=true,overpayThreshold=40}={}) {
     if(!analysis?.before||!analysis?.after||!giveA?.length||!giveB?.length)return null;
     const priced=[...giveA,...giveB].every(a=>finite(a.value)&&a.value>0);
@@ -93,7 +100,7 @@
       if(pct!==null&&pct< -overpayThreshold&&fit==='strong')headline='Strong fit, substantial market overpay';
       else if(pct!==null&&pct< -1&&fit==='strong')headline='Strong fit, at a market cost';
       else if(pct!==null&&pct>1&&fit==='poor')headline='Market gain, but poor strategic fit';
-      result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,rosterFit,depthDiagnostic:finite(res.dDepth)?res.dDepth:null,picks,age,notes,risks,
+      result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,timeline:timelineEvidence(res.mode,lineup,picks),rosterFit,depthDiagnostic:finite(res.dDepth)?res.dDepth:null,picks,age,notes,risks,
         incomingCount:incoming.length,outgoingCount:outgoing.length,
         assumptions:['Roster direction is an inferred or user-selected plan, not confirmed manager intent.','Lineup points and depth are projections; pick value is current, not a future rookie forecast.','Strategic fit uses existing heuristic rules, not a validated championship prediction.']};
     }
@@ -116,6 +123,7 @@
        ${metric('Draft capital today',num(t.picks))}
        ${metric('Roster age change',t.age===null?'Unavailable':num(t.age,1)+' yr')}
       </div>
+      <div class="mt-3 border-t border-white/10 pt-2 text-[12px] text-zinc-300"><strong>Competitive timeline:</strong> ${esc(t.timeline.objective)}. ${esc(t.timeline.interpretation)} <span class="text-zinc-400">${esc(t.timeline.status)}.</span></div>
       <details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-300">Why this fit? · changes and tradeoffs</summary>
        <div class="mt-2 space-y-2 text-[12px] leading-relaxed text-zinc-300">
         <p><strong class="text-zinc-100">Roster changes:</strong> ${esc(t.notes.join('; ')||'No material favorable-direction changes measured.')}</p>
