@@ -46,6 +46,12 @@ jobs:
         run: node --expose-gc --max-old-space-size=6144 scripts/summarize-sleeper-trades.js
       - name: Build current Trade Lab summary (not historical predictions)
         run: node scripts/build-trade-lab-current.js
+      - name: Verify shared pricing source and research output
+        run: |
+          node --check vault-core.js
+          node --check trade-policy.js
+          node --check trade-price-audit-ui.js
+          node scripts/check-trade-price-separation.js
       - name: Publish checked public market facts
         run: |
           git config user.name "github-actions[bot]"
@@ -53,5 +59,12 @@ jobs:
           git add data/market-history/
           git diff --cached --quiet && exit 0
           git commit -m "Refresh Sleeper market prices and current Trade Lab"
-          git pull --rebase --autostash
-          git push
+          for attempt in 1 2 3 4 5; do
+            if ! git pull --rebase --autostash; then
+              git rebase --abort || true
+              exit 1
+            fi
+            if git push; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          exit 1
