@@ -116,6 +116,7 @@ const VaultTradePolicy = (() => {
     return {
       rawA:sum(giveA,x=>x.value), rawB:sum(giveB,x=>x.value),
       marketA:priced.valueA, marketB:priced.valueB,
+      additiveA:priced.rawA, additiveB:priced.rawB,
       packageA:priced.valueA, packageB:priced.valueB,
       additiveGap:200*(market(giveA)-market(giveB))/average(market(giveA),market(giveB))/2,
       packageGap:200*(priced.valueA-priced.valueB)/(priced.valueA+priced.valueB || 1),
@@ -141,8 +142,9 @@ const VaultTradePolicy = (() => {
       bonusA:book.packageA-sendA.reduce((s,x)=>s+n(Vault.gradeValue(x)),0),bonusB:book.packageB-sendB.reduce((s,x)=>s+n(Vault.gradeValue(x)),0)};
     const ktcAdjusted = ktc ? {valueA:ktcA,valueB:ktcB,
       signedPct:signed(ktcA,ktcB),bonusA:ktc.adjustA,bonusB:ktc.adjustB} : null;
-    const delta = market.signedPct === null || packaged.signedPct === null
-      ? null : packaged.signedPct - market.signedPct;
+    const additive = {valueA:book.additiveA,valueB:book.additiveB,signedPct:signed(book.additiveA,book.additiveB)};
+    const delta = additive.signedPct === null || packaged.signedPct === null
+      ? null : packaged.signedPct - additive.signedPct;
     // Illustrate how the curve treats the SECOND piece in a 2-for-1. Its
     // contribution is expressed on the single-piece side's market-price scale;
     // it is a ratio equivalent, not a sale price or a prediction of a manager.
@@ -165,7 +167,7 @@ const VaultTradePolicy = (() => {
         }
       }
     }
-    return {listed,market,package:packaged,ktc:ktcAdjusted,marginal,
+    return {listed,market,additive,package:packaged,ktc:ktcAdjusted,marginal,
       marketFeedAvailable:!!Vault._gradeMarket,
       primaryBasis:'vault-recalibrated-vba',historicalCurveOnly:false,
       divergencePct:delta===null?null:Math.abs(delta),
