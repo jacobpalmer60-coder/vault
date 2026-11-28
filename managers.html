@@ -190,7 +190,7 @@ function renderSummaryTable(rows, teams) {
   box.dataset.columns=managerColumnsExpanded?'expanded':'basic';
   box.innerHTML = `
     <div class="flex items-center flex-wrap justify-between gap-2 mb-3"><h2 class="text-[17px] font-semibold">Managers at a glance</h2><button type="button" id="managerColumnsToggle" aria-expanded="${managerColumnsExpanded}" aria-controls="managerSummaryTable" onclick="toggleManagerColumns()" class="vault-btn vault-btn-muted">${managerColumnsExpanded?'Fewer columns':'More trade stats'}</button></div>
-    <div class="text-[12px] text-zinc-400 mb-2">Every manager${Vault.info('everyManager')} · Net values include <strong>priced trades only</strong>; check each manager’s priced count before comparing. ${managerColumnsExpanded?'<span class="sm:hidden block mt-1 text-amber-200/80">Swipe sideways to see all trade statistics.</span>':''}</div>
+    <div class="text-[12px] text-zinc-400 mb-2">Every manager${Vault.info('everyManager')} · Net values use estimated VBA market pricing and include <strong>priced trades only</strong>; check each manager’s priced count before comparing. ${managerColumnsExpanded?'<span class="sm:hidden block mt-1 text-amber-200/80">Swipe sideways to see all trade statistics.</span>':''}</div>
     <div class="card rounded-vault-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table id="managerSummaryTable" class="w-full text-[13px]">
@@ -342,7 +342,7 @@ function renderManagerRecord(rosterId) {
       <div class="text-[15px] font-semibold text-zinc-100">Manager trade records</div>
       <label class="text-[12px] text-zinc-400 flex items-center gap-2">Team <select id="managerRecordTeam" onchange="renderManagerRecord(this.value)" aria-label="Manager trade record team" class="max-w-[220px] bg-black/40 border border-white/10 text-zinc-100 text-[13px] px-2.5 py-1.5 rounded-lg">${options}</select></label>
     </div>
-    <p class="text-[12px] text-zinc-400 mt-1 mb-2">${Vault.escapeHtml(team.teamName)}: how their completed trades were priced at the time and whether the received assets are ahead on value today. Historical roster fit is unavailable, so this is a price comparison, not an appraisal of their decisions.</p>
+    <p class="text-[12px] text-zinc-400 mt-1 mb-2">${Vault.escapeHtml(team.teamName)}: how their completed trades were priced at the time using estimated VBA and whether the received assets are ahead on value today. Historical roster fit is unavailable, so this is a price comparison, not an appraisal of their decisions.</p>
     ${total ? groups.map(row).join('') : '<p class="py-2 text-[12px] text-zinc-500">No completed trades with fully available prices for this manager.</p>'}
     ${pending.length ? `<div class="mt-2 text-[12px] text-amber-300">${pending.length} trade${pending.length===1?'':'s'} awaiting Sleeper processing (not counted as completed).</div>` : ''}
     ${missingGrades ? `<div class="mt-2 text-[12px] text-amber-300">${missingGrades} completed trade${missingGrades===1?'':'s'} without fully reliable prices. Counted as activity, not in value comparisons.<div class="text-zinc-400 mt-2">${ungradedRows}</div></div>` : ''}

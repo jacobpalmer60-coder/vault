@@ -139,7 +139,7 @@ function paint() {
   box.innerHTML = `<div class="text-[12px] text-zinc-400">${who}${Vault.info('quickGrade')}</div>
     <div class="num text-[34px] leading-tight ${WORD_TONE[word]}">${word}</div>
     <div class="grid grid-cols-2 gap-3 mt-3">
-      <div><div class="num text-[22px] text-zinc-100">${priceText(edge)}</div><div class="text-[12px] text-zinc-400">you pay · additive market price</div></div>
+      <div><div class="num text-[22px] text-zinc-100">${priceText(edge)}</div><div class="text-[12px] text-zinc-400">you pay · estimated VBA market value</div></div>
       <div><div class="num text-[22px] text-zinc-100">${priceText(ktcEdge)}</div><div class="text-[12px] text-zinc-400">KTC's calculator</div></div>
     </div>
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,get,send,{market:gradeData?.formats?.[field()]?Vault._gradeMarket:null}),'You','Other team',Vault.escapeHtml):''}

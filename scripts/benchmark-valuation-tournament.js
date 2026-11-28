@@ -10,6 +10,8 @@ const T=require('./market-history/valuation-tournament');
 const format=process.env.BENCHMARK_FORMAT||'sf',sample=Number(process.env.SAMPLE_MOD||10),evidenceMod=Number(process.env.EVIDENCE_MOD||5);
 const formats=['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'];
 if(!formats.includes(format)||![sample,evidenceMod].every(x=>Number.isInteger(x)&&x>=1))throw Error('Bad format/sample');
+const full=process.argv.includes('--full');
+if(full&&(sample!==1||evidenceMod!==1))throw Error('Full replay requires SAMPLE_MOD=1 and EVIDENCE_MOD=1');
 const packages=process.argv.includes('--packages'),P=packages?require('./market-history/package-tournament'):null;
 const vbaVault=packages?require('./lib-market').loadVault():null;
 const shadow=process.argv.includes('--shadow'),today=new Date().toISOString().slice(0,10);
@@ -28,11 +30,11 @@ for(const [id,name] of names)if(counts.get(name)!==1)names.delete(id);
 const files=shadow?seasonFiles(+today.slice(0,4)-1).filter(f=>+f.slice(0,4)<=+today.slice(0,4)):seasonFiles(2024).filter(f=>+f.slice(0,4)<=(packages?2026:2025));
 if(shadow?!files.some(f=>f.startsWith(today.slice(0,4))):files.length!==(packages?3:2)||!files[0].startsWith('2024')||!files[1].startsWith('2025')||(packages&&!files[2].startsWith('2026')))throw Error('Required season archives missing');
 const records=new Map(), seen=new Set(), train=[],test=[];
-const coverage={evidenceTrades:0,evidenceMissing:0,trainEligible:0,testEligible:0,trainMissing:0,testMissing:0,trainComplete:0,testComplete:0};
+const coverage={archiveRows:0,duplicateRows:0,invalidRows:0,formatExcluded:0,evidenceTrades:0,evidenceMissing:0,trainEligible:0,testEligible:0,trainMissing:0,testMissing:0,trainComplete:0,testComplete:0};
 let lastDay='',daily=new Map(),table=null,day=0;
 const dayNum=d=>Math.floor(Date.parse(d)/86400000);
 const holdout=league=>hash(league)%5===0;
-const cohort=(date,league)=>date>='2024-03-01'&&date<'2025-01-01'&&!holdout(league)?'train':(packages?date>='2026-01-01'&&date<'2026-11-01':date>='2025-08-01'&&date<'2026-01-01')&&holdout(league)?'test':null;
+const cohort=(date,league)=>full?(date>='2024-03-01'&&date<'2025-01-01'&&!holdout(league)?'train':date>='2025-01-01'&&date<'2026-11-01'&&holdout(league)?'test':null):date>='2024-03-01'&&date<'2025-01-01'&&!holdout(league)?'train':(packages?date>='2026-01-01'&&date<'2026-11-01':date>='2025-08-01'&&date<'2026-01-01')&&holdout(league)?'test':null;
 function price(id,date,fmt){
  if(id.startsWith('p')){
   if(+id.slice(1,5)<+date.slice(0,4))return null;
@@ -66,16 +68,17 @@ const days=new Map();
 for(const file of files){
  const doc=readSeason(file);
  for(const id in doc.trades){
-  if(seen.has(id))continue;
+  coverage.archiveRows++;
+  if(seen.has(id)){coverage.duplicateRows++;continue;}
+  seen.add(id);
   const [date,league,a,b]=doc.trades[id],f=doc.leagues[league];
-  if(!f||!date||!a?.length||!b?.length)continue;
+  if(!f||!date||!a?.length||!b?.length){coverage.invalidRows++;continue;}
   if(shadow&&(date>=today||date<datePlus(today,-45)))continue;
   if(packages&&date>='2026-11-01')continue;
-  const fmt=formatOf(f);if(!siblings.includes(fmt))continue;
+  const fmt=formatOf(f);if(!siblings.includes(fmt)){coverage.formatExcluded++;continue;}
   const split=!shadow&&fmt===format&&hash('eval:'+id)%sample===0?cohort(date,league):null;
   const useEvidence=!holdout(league)&&hash('evidence:'+id)%evidenceMod===0;
   if(!split&&!useEvidence)continue;
-  seen.add(id);
   if(!days.has(date))days.set(date,[]);
   days.get(date).push({date,league,a,b,fmt,split,useEvidence});
  }
@@ -133,7 +136,7 @@ if(shadow){
  console.log(JSON.stringify({schemaVersion:1,kind:'confidence-shadow-format',format,model:model.id,evidenceMod,sourceCommit,capturedAt:base.capturedAt,ktcUpdated:base.ktcUpdated,marketUpdated:base.marketUpdated,prices:f.prices,archivedPremiums:f.premiums,candidatePremiums:premiums,sampleCounts,coverage,lastEvidenceDay:lastDay,adjusted}));
  process.exit(0);
 }
-const report={schemaVersion:1,kind:packages?'package-valuation-tournament':'rolling-valuation-tournament',format,sample,evidenceMod,generatedAt:new Date().toISOString(),coverage,
- split:{train:'March–December 2024, non-held-out league keys',test:packages?'January–October 2026, held-out league keys':'August–December 2025, held-out league keys',lookbackDays:45,priceLagDays:1},
+const report={schemaVersion:1,kind:packages?'package-valuation-tournament':'rolling-valuation-tournament',format,sample,evidenceMod,full,generatedAt:new Date().toISOString(),coverage,
+ split:{train:'March–December 2024, non-held-out league keys',test:full?'January 2025–October 2026, held-out league keys':packages?'January–October 2026, held-out league keys':'August–December 2025, held-out league keys',lookbackDays:45,priceLagDays:1},
  ...(packages?P.report(train,test):T.report(train,test))};
 console.log(JSON.stringify(report,null,2));
