@@ -164,13 +164,13 @@ function workOut(me) {
     // scale, so the page shows plain KTC value.
     const pay = x => {
       const them = [{ type: 'player', ...x }];
-      const covers = list => { const v = Vault.tradeSideValues(list.map(y => y.a), them, { neverLess: false }); return v.valueA >= v.valueB * (1 - EVEN_SHARE); };
+      const covers = list => { const v = Vault.marketSideValues(list.map(y => y.a), them); return v.valueA >= v.valueB * (1 - EVEN_SHARE); };
       let took = [];
       for (const y of pool) { if (took.length === MAX_PIECES || (took.length && covers(took))) break; took.push(y); }
       if (!took.length || !covers(took)) return null;
       const rest = took.slice(0, -1);
       took = [...rest, [...pool].reverse().find(y => !rest.includes(y) && covers([...rest, y]))];
-      const final = Vault.tradeSideValues(took.map(y => y.a), them);
+      const final = Vault.marketSideValues(took.map(y => y.a), them);
       if (final.valueA < final.valueB * (1 - EVEN_SHARE)) return null;
       return { outPicks: took.filter(y => y.pick).map(y => y.p), out: took.filter(y => !y.pick).map(y => y.p), paid: sum(took, y => y.p.value) };
     };
