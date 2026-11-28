@@ -1,0 +1,69 @@
+{
+  "method": "2021–23 typical draft round (floor normalized ADP +1), offensive players drafted in >=10% of sampled drafts, equal player weighting, first three seasons PPR total, hit defined as >=170 points in any season, missing records assumed zero; not exact pick probabilities or position-adjusted starter thresholds",
+  "results": [
+    {
+      "format": "sf",
+      "round": 1,
+      "n": 34,
+      "missing": 3,
+      "mean": 497.1747058823531,
+      "hit": 0.7647058823529411
+    },
+    {
+      "format": "sf",
+      "round": 2,
+      "n": 31,
+      "missing": 5,
+      "mean": 295.80774193548393,
+      "hit": 0.25806451612903225
+    },
+    {
+      "format": "sf",
+      "round": 3,
+      "n": 31,
+      "missing": 5,
+      "mean": 236.04903225806453,
+      "hit": 0.3870967741935484
+    },
+    {
+      "format": "sf",
+      "round": 4,
+      "n": 47,
+      "missing": 21,
+      "mean": 138.98510638297873,
+      "hit": 0.1276595744680851
+    },
+    {
+      "format": "oneQB",
+      "round": 1,
+      "n": 32,
+      "missing": 2,
+      "mean": 506.925,
+      "hit": 0.75
+    },
+    {
+      "format": "oneQB",
+      "round": 2,
+      "n": 35,
+      "missing": 5,
+      "mean": 314.9142857142858,
+      "hit": 0.34285714285714286
+    },
+    {
+      "format": "oneQB",
+      "round": 3,
+      "n": 33,
+      "missing": 7,
+      "mean": 218.41636363636366,
+      "hit": 0.3333333333333333
+    },
+    {
+      "format": "oneQB",
+      "round": 4,
+      "n": 37,
+      "missing": 15,
+      "mean": 138.0989189189189,
+      "hit": 0.13513513513513514
+    }
+  ]
+}
