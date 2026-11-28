@@ -1,0 +1,93 @@
+{
+  "method": "Recorded next-season PPR per scheduled game, 2017–2022 training, 2023–2024 holdout; age inferred from current Sleeper age; missing next-season records excluded, survivor bias; not production calibrated",
+  "sourceBlobs": [
+    "a62578dc8d4230d9853c59e9d3758ab9fcd58cae",
+    "5a887f9b11d5b33c554579e56b12c74d450a72a0"
+  ],
+  "results": [
+    {
+      "pos": "QB",
+      "train": 100,
+      "test": 59,
+      "groups": {
+        "young": {
+          "n": 55,
+          "factor": 1.0091716078635422
+        },
+        "prime": {
+          "n": 25,
+          "factor": 0.8447864472623812
+        },
+        "older": {
+          "n": 20,
+          "factor": 0.9028481195653807
+        }
+      },
+      "baseline": 5.51048853439681,
+      "fitted": 5.462988445622969
+    },
+    {
+      "pos": "RB",
+      "train": 98,
+      "test": 115,
+      "groups": {
+        "young": {
+          "n": 69,
+          "factor": 1.0566783029445606
+        },
+        "prime": {
+          "n": 26,
+          "factor": 0.9573691337771926
+        },
+        "older": {
+          "n": 3,
+          "factor": 0.8055025878507218
+        }
+      },
+      "baseline": 3.4359693094629153,
+      "fitted": 3.378257319800984
+    },
+    {
+      "pos": "WR",
+      "train": 192,
+      "test": 196,
+      "groups": {
+        "young": {
+          "n": 119,
+          "factor": 1.0712869798741471
+        },
+        "prime": {
+          "n": 66,
+          "factor": 0.968334430029829
+        },
+        "older": {
+          "n": 7,
+          "factor": 0.9254990349965585
+        }
+      },
+      "baseline": 3.3263805522208885,
+      "fitted": 3.3179560279427815
+    },
+    {
+      "pos": "TE",
+      "train": 114,
+      "test": 93,
+      "groups": {
+        "young": {
+          "n": 59,
+          "factor": 1.2210226503632176
+        },
+        "prime": {
+          "n": 46,
+          "factor": 0.9477001766231347
+        },
+        "older": {
+          "n": 9,
+          "factor": 0.9254850566821775
+        }
+      },
+      "baseline": 2.589310562934852,
+      "fitted": 2.7040341200304034
+    }
+  ]
+}
