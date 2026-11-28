@@ -127,5 +127,43 @@
       ${!result.priced?'<p class="text-[12px] text-amber-300 mb-2">At least one asset has no usable listed price. Market edge is unavailable.</p>':!result.marketAvailable?'<p class="text-[12px] text-amber-300 mb-2">Vault market feed unavailable; showing KTC fallback.</p>':''}
       ${body}<p class="text-[11px] text-zinc-400 mt-2">Market price and strategic fit are separate. A strong fit does not erase an overpay.</p></div>`;
   }
-  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml});
+  // Research-only roster measurements. The caller supplies league-specific weekly
+  // projections and its legal lineup optimizer. No price or timeline inputs.
+  function rosterEvidence(players, weeks, optimize) {
+    if (!Array.isArray(players) || !Array.isArray(weeks) || !weeks.length ||
+        typeof optimize !== 'function') return null;
+    const ids = players.map(p=>p.id);
+    if (ids.some(id=>id==null) || new Set(ids).size!==ids.length ||
+        new Set(weeks).size!==weeks.length) return null;
+    const rows=[];
+    for (const week of weeks) {
+      const base=optimize(players,week);
+      if (!base || !finite(base.points) || !Array.isArray(base.starters) ||
+          new Set(base.starters).size!==base.starters.length ||
+          base.starters.some(id=>!ids.includes(id))) return null;
+      const losses=[];
+      for (const id of base.starters) {
+        const replacement=optimize(players.filter(p=>p.id!==id),week);
+        if (!replacement || !finite(replacement.points) ||
+            replacement.points>base.points+1e-7) return null;
+        losses.push(Math.max(0,base.points-replacement.points));
+      }
+      rows.push({week,points:base.points,starterCount:base.starters.length,
+        meanStarterLoss:losses.length?losses.reduce((a,b)=>a+b,0)/losses.length:null,
+        worstStarterLoss:losses.length?Math.max(...losses):null});
+    }
+    const mean=key=>rows.every(row=>finite(row[key]))?
+      rows.reduce((s,row)=>s+row[key],0)/rows.length:null;
+    return {weeks:rows, lineupPpg:mean('points'),meanStarterLoss:mean('meanStarterLoss'),
+      worstStarterLoss:mean('worstStarterLoss')};
+  }
+  function compareRosterEvidence(before,after,weeks,optimize) {
+    const a=rosterEvidence(before,weeks,optimize),b=rosterEvidence(after,weeks,optimize);
+    if(!a||!b)return null;
+    return {before:a,after:b,change:Object.fromEntries(
+      ['lineupPpg','meanStarterLoss','worstStarterLoss'].map(k=>[k,
+        finite(a[k])&&finite(b[k])?b[k]-a[k]:null])),
+      basis:'weekly-lineup-and-single-starter-loss',researchOnly:true};
+  }
+  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml, rosterEvidence, compareRosterEvidence});
 });
