@@ -93,7 +93,7 @@ const VaultTradePolicy = (() => {
   // stays unchanged. Treat package price, additive price and both independent
   // roster verdicts as separate non-substitutable signals.
   // A request for alternative packages on an already-passable trade should
-  // improve the ONLY price used by Vault's decision engine: summed market value.
+  // improve the primary price used by Vault's decision engine: recalibrated VBA.
   // A better historical package curve number is never a reason to give a
   // valuable player away. Both sides' independent roster verdicts must survive.
   function evenImprovement({before, after, priceBefore, priceAfter}) {
@@ -110,12 +110,12 @@ const VaultTradePolicy = (() => {
   function ledger(Vault, giveA, giveB) {
     const sum = (xs, fn) => xs.reduce((s,x)=>s+n(fn(x)),0);
     const market = xs => sum(xs,x=>Vault.gradeValue(x));
-    const priced = Vault.tradeSideValues(giveA,giveB); // retired historical curve, reference only
-    const raw = Vault.tradeSideValues(giveA,giveB,{market:false});
+    const priced = Vault.marketSideValues(giveA,giveB);
+    const raw = Vault.marketSideValues(giveA,giveB,{market:false});
     const average = (a,b) => (a+b)/2 || 1;
     return {
       rawA:sum(giveA,x=>x.value), rawB:sum(giveB,x=>x.value),
-      marketA:market(giveA), marketB:market(giveB),
+      marketA:priced.valueA, marketB:priced.valueB,
       packageA:priced.valueA, packageB:priced.valueB,
       additiveGap:200*(market(giveA)-market(giveB))/average(market(giveA),market(giveB))/2,
       packageGap:200*(priced.valueA-priced.valueB)/(priced.valueA+priced.valueB || 1),
@@ -138,7 +138,7 @@ const VaultTradePolicy = (() => {
     const market = {valueA:book.marketA,valueB:book.marketB,signedPct:signed(book.marketA,book.marketB)};
     const packaged = {valueA:book.packageA,valueB:book.packageB,
       signedPct:signed(book.packageA,book.packageB),
-      bonusA:book.packageA-book.marketA,bonusB:book.packageB-book.marketB};
+      bonusA:book.packageA-sendA.reduce((s,x)=>s+n(Vault.gradeValue(x)),0),bonusB:book.packageB-sendB.reduce((s,x)=>s+n(Vault.gradeValue(x)),0)};
     const ktcAdjusted = ktc ? {valueA:ktcA,valueB:ktcB,
       signedPct:signed(ktcA,ktcB),bonusA:ktc.adjustA,bonusB:ktc.adjustB} : null;
     const delta = market.signedPct === null || packaged.signedPct === null
@@ -155,8 +155,8 @@ const VaultTradePolicy = (() => {
         .sort((x,y)=>y.price-x.price);
       const other = one.map(asset=>n(Vault.gradeValue(asset)));
       if (other[0] > 0 && pieces.every(x=>x.price>0)) {
-        const fullRatio = Vault.tradeValueRatio(pieces.map(x=>x.price),other);
-        const leadRatio = Vault.tradeValueRatio([pieces[0].price],other);
+        const fullRatio = Vault.tradeValueRatio(pieces.map(x=>x.price),other,{neverLess:false,recalibrated:true});
+        const leadRatio = Vault.tradeValueRatio([pieces[0].price],other,{neverLess:false,recalibrated:true});
         const equivalent = other[0]*(fullRatio-leadRatio);
         if (Number.isFinite(equivalent)) {
           marginal = {sendSide:two===sendA?'A':'B',assetName:pieces[1].asset.name || 'Second piece',
@@ -167,7 +167,7 @@ const VaultTradePolicy = (() => {
     }
     return {listed,market,package:packaged,ktc:ktcAdjusted,marginal,
       marketFeedAvailable:!!Vault._gradeMarket,
-      primaryBasis:'additive-market',historicalCurveOnly:true,
+      primaryBasis:'vault-recalibrated-vba',historicalCurveOnly:false,
       divergencePct:delta===null?null:Math.abs(delta),
       // Threshold is descriptive UI guidance, not fitted statistical evidence.
       materialDisagreement:delta!==null && Math.abs(delta)>=15};
