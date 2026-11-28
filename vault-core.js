@@ -7,7 +7,7 @@ const VAULT_CONFIG = {
   // coaching and completed-trade grading. The former accepted-trade fair curve
   // remains a historical reference only. Its old accuracy records are NOT
   // comparable to the new price/grade rules without another holdout.
-  TRADE_PRICE_MODEL: 'additive-market-v1',
+  TRADE_PRICE_MODEL: 'vault-recalibrated-vba-v1',
   KTC_URL: 'data/ktc-values.json',
   // Our Worker holding the Roster Audit key (worker/roster-audit-verdict.js).
   ROSTER_AUDIT_VERDICT_URL: 'https://vault-roster-audit.jacob-palmer60.workers.dev/',
@@ -3102,11 +3102,11 @@ const Vault = {
        side). It changes no ordinary trade; on held-out real trades it called
        75.0% Fair against 74.8% (VaultValues monotone-check.js, robust-eval.js).
        Sides of more than NEVER_LESS_MAX pieces use the rules as they are. */
-  tradeValueRatio(valsA, valsB, { neverLess = true } = {}) {
-    const W = VAULT_CONFIG.EXTRA_PIECE_WEIGHT, desc = l => [...l].sort((x, y) => y - x);
+  tradeValueRatio(valsA, valsB, { neverLess = true, recalibrated = false } = {}) {
+    const W = recalibrated ? 0.5 : VAULT_CONFIG.EXTRA_PIECE_WEIGHT, desc = l => [...l].sort((x, y) => y - x);
     const edge = (a, b) => { // % A over B, a and b sorted high to low
       if (a.length === 1 && b.length === 1) return (a[0] - b[0]) / (((a[0] + b[0]) / 2) || 1) * 100;
-      const top = Math.max(a[0], b[0]), p = Vault.tradeValueP(top, Math.min(a[0], b[0]) / (top || 1));
+      const top = Math.max(a[0], b[0]), baseP = Vault.tradeValueP(top, Math.min(a[0], b[0]) / (top || 1)), p = recalibrated ? 1 + 1.25 * (baseP - 1) : baseP;
       const side = (l, n) => Math.pow(l.reduce((s, v, i) => s + Math.pow(Math.max(v, 0) * (i < n + 1 ? 1 : W), p), 0), 1 / p);
       const va = side(a, b.length), vb = side(b, a.length);
       return (va - vb) / (((va + vb) / 2) || 1) * 100;
@@ -3175,26 +3175,22 @@ const Vault = {
   // The separate old tradeSideValues() is retained as a historical accepted-
   // trade shape diagnostic, never as a secret discount in the live price.
   marketSideValues(assetsA, assetsB, { market = true } = {}) {
-    const table = market === true ? Vault._gradeMarket : market || null;
-    const price = asset => table ? Vault.gradeValue(asset, table) : asset.value;
-    const rawA = assetsA.reduce((n, asset) => n + (Number(price(asset)) || 0), 0);
-    const rawB = assetsB.reduce((n, asset) => n + (Number(price(asset)) || 0), 0);
-    return { rawA, rawB, valueA: rawA, valueB: rawB, bonusA: 0, bonusB: 0,
-      display: false, basis: 'additive-market' };
+    const result = Vault.tradeSideValues(assetsA, assetsB, { market, neverLess: false, recalibrated: true });
+    return { ...result, basis: 'vault-recalibrated-vba' };
   },
   // { market: false }: KTC values (the market data measuring prices; marketEdge,
   // which applies its own). { market: Map }: that week's prices (past trades).
   // { neverLess: false }: skip the never-less check (tradeValueRatio), for
   // measuring completed trades by the hundred thousand (market-data.js): it only
   // changes trades built piece by piece, and costs up to ~10x per trade.
-  tradeSideValues(assetsA, assetsB, { market = true, neverLess = true } = {}) {
+  tradeSideValues(assetsA, assetsB, { market = true, neverLess = true, recalibrated = false } = {}) {
     const table = market === true ? Vault._gradeMarket : market || null;
     const val = a => (table ? Vault.gradeValue(a, table) : a.value);
     const valsA = assetsA.map(val), valsB = assetsB.map(val);
     const rawA = valsA.reduce((s, v) => s + v, 0), rawB = valsB.reduce((s, v) => s + v, 0);
     const none = { rawA, rawB, valueA: rawA, valueB: rawB, bonusA: 0, bonusB: 0, display: false };
     if (!rawA || !rawB || (valsA.length <= 1 && valsB.length <= 1)) return none;
-    const ratio = Vault.tradeValueRatio(valsA, valsB, { neverLess }); // A's worth / B's worth
+    const ratio = Vault.tradeValueRatio(valsA, valsB, { neverLess, recalibrated }); // A's worth / B's worth
     // Reported the way KTC reports its adjustment: the side that comes out
     // relatively lower keeps its raw total, the other gets the bonus.
     const aIsBase = ratio <= rawA / rawB;
