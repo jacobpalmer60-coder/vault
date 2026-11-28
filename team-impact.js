@@ -80,6 +80,7 @@
       const pct=price===null||!finite(analysis.pctDiff)?null:Math.sign(price)*Math.abs(analysis.pctDiff);
       const lineup=delta(bef,aft,'opt'),picks=delta(bef,aft,'picksValue'),age=delta(bef,aft,'age');
       const fit=finite(res.fit)?res.fit>=fitThreshold?'strong':res.fit<=-fitThreshold?'poor':'mixed':'unknown';
+      const rosterFit=lineup===null?'unknown':lineup>=0.5?'improves':lineup<=-0.5?'weakens':'little change';
       const notes=[],risks=[];
       const fmt=(n,d=0)=>Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
       if(lineup!==null&&Math.abs(lineup)>=.05)(lineup>0?notes:risks).push((lineup>0?'Adds ':'Loses ')+fmt(lineup,1)+' projected starting-lineup points per week');
@@ -92,7 +93,7 @@
       if(pct!==null&&pct< -overpayThreshold&&fit==='strong')headline='Strong fit, substantial market overpay';
       else if(pct!==null&&pct< -1&&fit==='strong')headline='Strong fit, at a market cost';
       else if(pct!==null&&pct>1&&fit==='poor')headline='Market gain, but poor strategic fit';
-      result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,picks,age,notes,risks,
+      result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,rosterFit,depthDiagnostic:finite(res.dDepth)?res.dDepth:null,picks,age,notes,risks,
         incomingCount:incoming.length,outgoingCount:outgoing.length,
         assumptions:['Roster direction is an inferred or user-selected plan, not confirmed manager intent.','Lineup points and depth are projections; pick value is current, not a future rookie forecast.','Strategic fit uses existing heuristic rules, not a validated championship prediction.']};
     }
@@ -110,6 +111,8 @@
       <div class="grid grid-cols-2 gap-3 mt-3">
        ${metric(result.basis,t.pct===null?'Unavailable':num(t.pct,1)+'%')}
        ${metric('Projected lineup PPG',num(t.lineup,1))}
+       ${metric('Roster fit · lineup',t.rosterFit==='unknown'?'Unavailable':t.rosterFit==='improves'?'Improves':t.rosterFit==='weakens'?'Weakens':'Little change')}
+       ${metric('Depth estimate · diagnostic',num(t.depthDiagnostic,1))}
        ${metric('Draft capital today',num(t.picks))}
        ${metric('Roster age change',t.age===null?'Unavailable':num(t.age,1)+' yr')}
       </div>
