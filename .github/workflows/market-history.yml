@@ -40,11 +40,19 @@ jobs:
       - run: node scripts/market-history/build-seasonal.js
       - run: node --max-old-space-size=6144 scripts/market-history/build-player-history.js
 
+      - name: Audit current research coverage and pricing integrity
+        run: |
+          node scripts/build-trade-lab-current.js
+          node --check vault-core.js
+          node --check trade-policy.js
+          node --check trade-price-audit-ui.js
+          node scripts/check-trade-price-separation.js
+          node scripts/check-trade-outcome-independence.js
       - name: Publish
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/market-history/player-history.json data/market-history/seasonal.json
+          git add data/market-history/player-history.json data/market-history/seasonal.json data/market-history/trade-lab-current.json
           git diff --cached --quiet && exit 0
           git commit -m "Update market history"
           # The hourly crawl and the nightly update also push: catch up first.
