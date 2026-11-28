@@ -3185,14 +3185,15 @@ const Vault = {
   // changes trades built piece by piece, and costs up to ~10x per trade.
   tradeSideValues(assetsA, assetsB, { market = true, neverLess = true, recalibrated = false } = {}) {
     const table = market === true ? Vault._gradeMarket : market || null;
-    const val = a => (table ? Vault.gradeValue(a, table) : a.value);
-    const valsA = assetsA.map(val), valsB = assetsB.map(val);
+    const val = a => { const v = Number(table ? Vault.gradeValue(a, table) : a.value); return Number.isFinite(v) && v > 0 ? v : 0; };
+    const valsA = assetsA.map(val).filter(v => v > 0), valsB = assetsB.map(val).filter(v => v > 0);
     const rawA = valsA.reduce((s, v) => s + v, 0), rawB = valsB.reduce((s, v) => s + v, 0);
     const none = { rawA, rawB, valueA: rawA, valueB: rawB, bonusA: 0, bonusB: 0, display: false };
     if (!rawA || !rawB || (valsA.length <= 1 && valsB.length <= 1)) return none;
     const ratio = Vault.tradeValueRatio(valsA, valsB, { neverLess, recalibrated }); // A's worth / B's worth
     // Reported the way KTC reports its adjustment: the side that comes out
     // relatively lower keeps its raw total, the other gets the bonus.
+    if (!Number.isFinite(ratio) || ratio <= 0) return none;
     const aIsBase = ratio <= rawA / rawB;
     const valueA = aIsBase ? rawA : ratio * rawB, valueB = aIsBase ? rawA / ratio : rawB;
     const bonusA = valueA - rawA, bonusB = valueB - rawB;
