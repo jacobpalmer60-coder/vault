@@ -1919,7 +1919,7 @@ const Vault = {
     const optimize = (pool, week) => {
       const i=weeks.indexOf(week);
       const result=Vault.bestSlotAssignment(pool,slots,p=>Vault.weekPpgs(p,weeks)[i]);
-      return {points:result.total,starters:result.starters.map(p=>p.id)};
+      return {points:result.total,starters:result.starters.map(p=>p.id).filter(id=>id!=null)};
     };
     const A=impact.compareRosterEvidence(before.A.plist,after.A.plist,weeks,optimize);
     const B=impact.compareRosterEvidence(before.B.plist,after.B.plist,weeks,optimize);
