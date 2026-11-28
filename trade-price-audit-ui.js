@@ -1,5 +1,4 @@
-/* Reconciliation UI shared by browser and deterministic Node checks.
- * The additive market sum determines today's trade price grade; the older accepted-trade consolidation curve is shown only as historical research context. */
+/* Reconciliation UI: recalibrated VBA is authoritative; additive totals are diagnostic. */
 const VaultPriceAuditUI = (() => {
   function html(prices, teamA, teamB, esc = x => String(x)) {
     if (!prices || prices.market.signedPct == null || prices.package.signedPct == null) return '';
@@ -17,17 +16,15 @@ const VaultPriceAuditUI = (() => {
     const item = prices.marginal;
     const marginalText = item && Number.isFinite(item.retainedPct)
       ? ` For this two-for-one, <strong>${esc(item.assetName)}</strong> is worth about ${n(item.marketPrice)}
-        individually, but its implied incremental contribution to this package is only about
+        individually, but its implied incremental contribution to this package is about
         ${n(item.equivalent)} (${item.retainedPct.toFixed(1)}%). That is how the curve compares
         these specific pieces, <strong>not</strong> the player's actual trade price.` : '';
     const note = prices.materialDisagreement ? `
       <div class="mt-2 pl-3 border-l-2 border-amber-400/60 text-[12px] leading-relaxed text-zinc-300" role="note">
         <strong class="text-amber-200">Large pricing-model disagreement (${prices.divergencePct.toFixed(0)} percentage points).</strong>
-        <strong>Today's price grades use the additive market sum</strong>,
-        which ${favors(prices.market.signedPct)} by ${pct(prices.market.signedPct)}.
-        The old accepted-trade package curve ${favors(prices.package.signedPct)}
-        by ${pct(prices.package.signedPct)}, but <strong>does not determine today's price grade</strong>.
-        A model trained to make accepted trades look even cannot prove future market value.
+        <strong>Vault VBA</strong> ${favors(prices.market.signedPct)} by ${pct(prices.market.signedPct)}.
+        Raw market totals ${favors(prices.additive?.signedPct)} by ${pct(prices.additive?.signedPct)}.
+        Completed trades are evidence of market behavior, not proof of fairness.
         ${marginalText}
         <span class="text-zinc-400">Consolidation benefits are instead evaluated from
         both teams' starters, depth and timelines—not by erasing the price of an included player.</span>
@@ -45,17 +42,13 @@ const VaultPriceAuditUI = (() => {
               <th class="text-right font-normal">Gap</th></tr></thead>
             <tbody>
               ${row('KTC listed values', prices.listed)}
-              ${row('Market prices added', prices.market)}
-              ${row('Legacy package curve (reference)', prices.package)}
+              ${row('Vault VBA (grading basis)', prices.market)}
+              ${prices.additive ? row('Raw market totals', prices.additive) : ''}
               ${prices.ktc ? row('KTC-calculator approximation', prices.ktc) : ''}
             </tbody>
           </table>
         </div>
-        <p class="mt-2 leading-relaxed text-zinc-500">Recent trade premiums adjust individual KTC
-          prices. The market-price sum (no consolidation) is the live grading baseline.
-          Vault's retired nonlinear consolidation curve and KTC's separate adjustment
-          are displayed only for comparison. These are overlapping-model estimates,
-          not four independent price surveys. Roster impact is measured separately.</p>
+        <p class="mt-2 leading-relaxed text-zinc-500">Recent trade premiums adjust individual KTC prices. Vault VBA compares packages using those prices. Raw totals and KTC's separate adjustment are diagnostic comparisons. Roster impact is measured separately.</p>
       </details>
     </div>`;
   }
