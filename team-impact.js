@@ -165,5 +165,16 @@
         finite(a[k])&&finite(b[k])?b[k]-a[k]:null])),
       basis:'weekly-lineup-and-single-starter-loss',researchOnly:true};
   }
-  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml, rosterEvidence, compareRosterEvidence});
+  // Marginal positional need: same legal lineup, same scoring, same candidate.
+  function positionalNeed(players, candidate, weeks, optimize) {
+    if (!candidate || candidate.id == null || !Array.isArray(players) ||
+        players.some(p=>p.id===candidate.id)) return null;
+    const result=compareRosterEvidence(players,[...players,candidate],weeks,optimize);
+    if (!result) return null;
+    return {position:candidate.pos, lineupGain:result.change.lineupPpg,
+      meanReplacementGain:result.change.meanStarterLoss===null?null:-result.change.meanStarterLoss,
+      worstReplacementGain:result.change.worstStarterLoss===null?null:-result.change.worstStarterLoss,
+      researchOnly:true};
+  }
+  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml, rosterEvidence, compareRosterEvidence, positionalNeed});
 });
