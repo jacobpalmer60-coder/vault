@@ -1,0 +1,105 @@
+{
+  "method": "Sensitivity analysis: absent next-season record assumed zero, not verified retirement; inferred age restricted 20–45; 30-observation shrinkage toward positional factor; chronological holdout; PPR per scheduled game",
+  "results": [
+    {
+      "pos": "QB",
+      "train": 102,
+      "test": 60,
+      "missingTrain": 2,
+      "missingTest": 1,
+      "overall": 0.9215895444187595,
+      "factors": [
+        {
+          "n": 55,
+          "factor": 0.9782602913536189
+        },
+        {
+          "n": 26,
+          "factor": 0.8638382871012225
+        },
+        {
+          "n": 21,
+          "factor": 0.8977319237813454
+        }
+      ],
+      "baseline": 5.548,
+      "positionOnly": 5.289880438222464,
+      "ageAdjusted": 5.393749932898273
+    },
+    {
+      "pos": "RB",
+      "train": 103,
+      "test": 116,
+      "missingTrain": 5,
+      "missingTest": 1,
+      "overall": 1.0021580573837536,
+      "factors": [
+        {
+          "n": 73,
+          "factor": 1.0272168728588404
+        },
+        {
+          "n": 26,
+          "factor": 0.9813631999949931
+        },
+        {
+          "n": 4,
+          "factor": 0.958861946029527
+        }
+      ],
+      "baseline": 3.430436105476674,
+      "positionOnly": 3.4330810171042816,
+      "ageAdjusted": 3.4184619518702637
+    },
+    {
+      "pos": "WR",
+      "train": 195,
+      "test": 204,
+      "missingTrain": 3,
+      "missingTest": 8,
+      "overall": 1.0204551767159624,
+      "factors": [
+        {
+          "n": 122,
+          "factor": 1.05580699673523
+        },
+        {
+          "n": 66,
+          "factor": 0.9846221633692457
+        },
+        {
+          "n": 7,
+          "factor": 1.0024905012555345
+        }
+      ],
+      "baseline": 3.2745963091118795,
+      "positionOnly": 3.340315395186578,
+      "ageAdjusted": 3.319985976099487
+    },
+    {
+      "pos": "TE",
+      "train": 115,
+      "test": 95,
+      "missingTrain": 1,
+      "missingTest": 2,
+      "overall": 1.0388875301560063,
+      "factors": [
+        {
+          "n": 60,
+          "factor": 1.1409728937168175
+        },
+        {
+          "n": 46,
+          "factor": 0.9836951845966366
+        },
+        {
+          "n": 9,
+          "factor": 1.0127177285851228
+        }
+      ],
+      "baseline": 2.6270588235294126,
+      "positionOnly": 2.669922126310413,
+      "ageAdjusted": 2.7218217244174547
+    }
+  ]
+}
