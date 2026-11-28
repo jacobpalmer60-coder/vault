@@ -1909,6 +1909,23 @@ const Vault = {
     Vault._weekPpgCache.set(p, { weeks, ppg: p.ppg, out });
     return out;
   },
+  // Explicit opt-in research adapter: never use current projections for historical
+  // trades. Callers must supply snapshots and weeks from the evaluation date.
+  rosterTradeEvidence(before, after, slots, weeks, impact) {
+    if (!impact || typeof impact.compareRosterEvidence !== 'function' ||
+        !Array.isArray(slots) || !slots.length || !Array.isArray(weeks) ||
+        !weeks.length || weeks.some(w=>!Number.isInteger(w)||w<1||w>18) ||
+        !before?.A?.plist || !before?.B?.plist || !after?.A?.plist || !after?.B?.plist) return null;
+    const optimize = (pool, week) => {
+      const i=weeks.indexOf(week);
+      const result=Vault.bestSlotAssignment(pool,slots,p=>Vault.weekPpgs(p,weeks)[i]);
+      return {points:result.total,starters:result.starters.map(p=>p.id)};
+    };
+    const A=impact.compareRosterEvidence(before.A.plist,after.A.plist,weeks,optimize);
+    const B=impact.compareRosterEvidence(before.B.plist,after.B.plist,weeks,optimize);
+    return A&&B?{A,B,researchOnly:true}:null;
+  },
+
   seasonLineupDetail(plist, slots, weeks = Vault._lineupWeeks) {
     if (!weeks.length || !plist.some(p => p.avail)) return { ...Vault.optimalLineupDetail(plist, slots), starts: null, weeks: 0, byWeek: null };
     let total = 0, vorpTotal = 0;
