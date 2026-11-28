@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "scope": "constructed rosters, not historical league outcomes",
+  "baseline": "2025 recorded-row PPG",
+  "outcome": "2026 weeks 1-9 optimal lineup",
+  "pool": 252,
+  "limitations": [
+    "survivor selection",
+    "missing rows treated as zero",
+    "fixed roster sizes",
+    "simplified scoring",
+    "no real roster anchors",
+    "no independent tuning cohort"
+  ],
+  "oneForOne": [
+    [
+      "1QB half",
+      500,
+      2.748534286,
+      5.041931715
+    ],
+    [
+      "1QB PPR",
+      500,
+      2.970736736,
+      5.3149434
+    ],
+    [
+      "SF PPR",
+      500,
+      3.284377857,
+      4.6384651
+    ],
+    [
+      "SF TEP",
+      500,
+      3.429611778,
+      4.787092436
+    ]
+  ],
+  "twoForOne": [
+    [
+      "1QB half",
+      100,
+      4.264106286,
+      5.843757317,
+      0.784266923,
+      0.573602778
+    ],
+    [
+      "1QB PPR",
+      100,
+      4.625549161,
+      5.831847171,
+      0.850285148,
+      0.685130556
+    ],
+    [
+      "SF PPR",
+      100,
+      4.699381873,
+      5.347595231,
+      0.916732352,
+      0.667377778
+    ],
+    [
+      "SF TEP",
+      100,
+      4.878734645,
+      5.182548785,
+      0.746689751,
+      0.784009877
+    ]
+  ],
+  "columns": {
+    "oneForOne": [
+      "format",
+      "n",
+      "lineupMAE",
+      "rawMAE"
+    ],
+    "twoForOne": [
+      "format",
+      "n",
+      "lineupMAE",
+      "rawMAE",
+      "depthMAE",
+      "zeroDepthMAE"
+    ]
+  },
+  "decision": "Keep lineup optimization; depth diagnostic only; no new production weights."
+}
