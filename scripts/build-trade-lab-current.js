@@ -80,6 +80,17 @@ function build() {
   const diagnosed=Object.keys(coverage.formats).length;
   if(diagnosed && diagnosed!==FORMATS.length)throw Error('Mixed pricing coverage schemas; keeping last-good facts');
   out.pricingCoverage=diagnosed?{status:'complete',...coverage}:{status:'not_measured'};
+  // Keep archive-wide coverage separate from the priced cohort; the archive
+  // can include years or formats not yet represented by pricing summaries.
+  const archiveFile=path.join(DIR,'crawl-stats.json');
+  const archive=fs.existsSync(archiveFile)?JSON.parse(fs.readFileSync(archiveFile,'utf8')):null;
+  const archiveCount=archive?.totals?.trades;
+  out.researchCoverage={
+    archive:{trades:Number.isSafeInteger(archiveCount)?archiveCount:null,updated:archive?.updated||null},
+    pricing:{crawled,priced,unpriced:crawled-priced,rate:priced/crawled,sourceUpdated},
+    rosterContext:{status:'not_measured',trades:null},
+    timelineContext:{status:'not_measured',trades:null}
+  };
   const file=path.join(DIR,'trade-lab-current.json');
   const temp=file+'.tmp-'+process.pid;
   try {fs.writeFileSync(temp,JSON.stringify(out));fs.renameSync(temp,file)}
