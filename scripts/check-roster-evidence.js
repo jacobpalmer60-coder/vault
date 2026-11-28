@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {compareRosterEvidence,rosterEvidence}=require('../team-impact');
+const p=(id,points)=>({id,points});
+const optimize=(pool,w)=>{
+ const starters=pool.filter(x=>x.points[w]>0).sort((a,b)=>b.points[w]-a.points[w]).slice(0,2);
+ return {points:starters.reduce((s,x)=>s+x.points[w],0),starters:starters.map(x=>x.id)};
+};
+const a=[p('a',[20,0]),p('b',[15,15]),p('c',[10,10])];
+const b=[p('a',[20,0]),p('b',[15,15]),p('d',[14,14])];
+const x=compareRosterEvidence(a,b,[0,1],optimize);
+assert.equal(x.before.lineupPpg,30);
+assert.equal(x.after.lineupPpg,32);
+assert.equal(x.change.lineupPpg,2);
+assert.equal(x.before.meanStarterLoss,10);
+assert.equal(x.after.meanStarterLoss,9);
+assert.equal(x.change.meanStarterLoss,-1);
+const reversed=compareRosterEvidence(b,a,[0,1],optimize);
+for(const k of Object.keys(x.change))assert.equal(reversed.change[k]+x.change[k],0);
+assert.equal(rosterEvidence([a[0],a[0]],[0],optimize),null);
+assert.equal(rosterEvidence(a,[],optimize),null);
+assert.equal(rosterEvidence(a,[0,0],optimize),null);
+assert.equal(rosterEvidence(a,[0],()=>({points:NaN,starters:[]})),null);
+assert.equal(rosterEvidence(a,[0],()=>({points:0,starters:['absent']})),null);
+assert.equal(rosterEvidence([], [0],optimize).meanStarterLoss,null);
+assert.equal(x.researchOnly,true);
+console.log('PASS weekly lineup and starter-loss evidence');
