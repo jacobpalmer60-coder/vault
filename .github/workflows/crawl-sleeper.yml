@@ -13,13 +13,27 @@ name: Unified Sleeper ingestion
 on:
   schedule:
     - cron: '5 * * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      historical_season:
+        description: 'Opt-in historical context backfill (current is normal ingestion)'
+        required: false
+        default: current
+        type: choice
+        options:
+          - current
+          - '2025'
+          - '2024'
+          - '2023'
+          - '2022'
+          - '2021'
   # A change to the crawler starts a run right away instead of waiting for the hour.
   push:
     branches: [main]
     paths:
       - scripts/crawl-sleeper-trades.js
       - scripts/pull-league-deltas.js
+      - scripts/historical-league-context.js
       - .github/workflows/crawl-sleeper.yml
 
 permissions:
@@ -123,7 +137,8 @@ jobs:
         env:
           RUN_MINUTES: '16'
           CALLS_PER_MIN: '400'
-          COVERAGE_FILE: ${{ runner.temp }}/league-pull-coverage.json
+          HISTORICAL_SEASON: ${{ inputs.historical_season != 'current' && inputs.historical_season || '' }}
+          COVERAGE_FILE: ${{ runner.temp }}/${{ inputs.historical_season && inputs.historical_season != 'current' && format('league-context-backfill-{0}.json', inputs.historical_season) || 'league-pull-coverage.json' }}
         run: node scripts/pull-league-deltas.js
 
       - name: Publish encrypted league context
@@ -155,6 +170,11 @@ jobs:
             cp "$RUNNER_TEMP/league-pull-coverage.json" data/market-history/league-pull-coverage.json
             git add data/market-history/league-pull-coverage.json
           fi
+          for receipt in "$RUNNER_TEMP"/league-context-backfill-*.json; do
+            [ -f "$receipt" ] || continue
+            cp "$receipt" data/market-history/
+            git add "data/market-history/$(basename "$receipt")"
+          done
           git add data/market-history/crawl-stats.json
           git diff --cached --quiet && exit 0
           git commit -m "Crawl stats"

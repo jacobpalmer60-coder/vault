@@ -24,6 +24,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const {planArchive,matchesArchive}=require('./historical-league-context');
 
 const API = 'https://api.sleeper.app/v1';
 const CALLS_PER_MIN = +process.env.CALLS_PER_MIN || 450;
@@ -62,36 +63,38 @@ async function get(p, retry = true) {
 }
 
 // Null unless every part of the league arrived, so a half-read league is tried again next run.
-async function pullLeague(id, from, week, full) {
+async function pullLeague(id, from, week, full, strict = false) {
   const league = await get(`/league/${id}`);
   if (!league) return null;
   if (league.settings?.type !== 2) return { skip: true };
   const rosters = await get(`/league/${id}/rosters`);
   const traded = await get(`/league/${id}/traded_picks`);
-  if (!rosters || !traded) return null;
+  if (!rosters || !traded || (strict && (!Array.isArray(rosters) || !Array.isArray(traded)))) return null;
   const start = full ? 1 : from, transactions = [], matchups = {};
   for (let w = start; w <= Math.min(18, week); w++) {
     const t = await get(`/league/${id}/transactions/${w}`);
     if (t == null) return null;
     t.forEach(x => transactions.push({ ...x, leg: x.leg || w }));
   }
-  for (let w = start; w <= Math.min(17, week); w++) {
+  for (let w = start; w <= Math.min(strict ? 18 : 17, week); w++) {
     const m = await get(`/league/${id}/matchups/${w}`);
     if (m == null) return null;
     matchups[w] = m;
   }
   const out = { h: hash(id), full, from: start, league, rosters, traded_picks: traded, transactions, matchups };
   if (full || league.status === 'post_season' || league.status === 'complete') {
-    out.winners_bracket = await get(`/league/${id}/winners_bracket`) || [];
-    out.losers_bracket = await get(`/league/${id}/losers_bracket`) || [];
+    const winners = await get(`/league/${id}/winners_bracket`), losers = await get(`/league/${id}/losers_bracket`);
+    if(strict && (!Array.isArray(winners) || !Array.isArray(losers))) return null;
+    out.winners_bracket = winners || [];
+    out.losers_bracket = losers || [];
   }
   if (full) {
     const users = await get(`/league/${id}/users`), drafts = await get(`/league/${id}/drafts`);
-    if (!users || !drafts) return null;
+    if (!users || !drafts || (strict && (!Array.isArray(users) || !Array.isArray(drafts)))) return null;
     out.users = users.map(u => ({ user_id: u.user_id, is_owner: u.is_owner }));
     out.drafts = drafts;
     out.draft_picks = {};
-    for (const d of drafts) { const p = await get(`/draft/${d.draft_id}/picks`); if (p) out.draft_picks[d.draft_id] = p; }
+    for (const d of drafts) { const p = await get(`/draft/${d.draft_id}/picks`); if (strict && !Array.isArray(p)) return null; if (p) out.draft_picks[d.draft_id] = p; }
   }
   return outOfTime() && stopped ? null : out;
 }
@@ -106,10 +109,49 @@ function seal(plain, pubPem) {
   return Buffer.concat([len, wrapped, iv, cipher.getAuthTag(), body]);
 }
 
+
+async function historicalRun(season,nflSeason){
+  if(!Number.isInteger(season)||season<2021||season>=nflSeason)throw Error('Historical season must be completed and at least 2021');
+  const state=loadJson(STATE,{done:[],known:[]});
+  const crawl=loadJson(path.join(ROOT,'.crawl','sleeper-state.json'),null);
+  if(!crawl)throw Error('No private crawler ID cache; cannot resolve historical league hashes');
+  const archive=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT,'data','sleeper-trades',season+'.json.gz'))).toString('utf8'));
+  if(+archive.season!==season)throw Error('Archive season mismatch');
+  state.historicalVerified ||= {};
+  const verified=state.historicalVerified[season] ||= {};
+  const ids=[...new Set([...Object.keys(crawl.seenLeagues||{}),...Object.keys(crawl.currentLeagues||{}),...Object.keys(crawl.revisit||{}),...(crawl.leagues||[])])];
+  const fingerprint=txids=>crypto.createHash('sha256').update(txids.join('\n')).digest('hex');
+  const plan=planArchive(archive,ids,verified,hash,fingerprint);
+  const pulled=[];let failed=0,attempted=0;
+  for(const job of plan.jobs){
+    if(outOfTime())break;
+    attempted++;
+    const r=await pullLeague(job.id,1,18,true,true);
+    if(!matchesArchive(job,r)){failed++;continue;}
+    pulled.push(r);
+    verified[job.h]=job.digest;
+  }
+  // Only state saved after successful sealed upload by the existing workflow.
+  // This is API collection coverage, not verified local decryption or trade-time replay.
+  if(pulled.length){
+    fs.mkdirSync(path.dirname(OUT),{recursive:true});
+    const pub=fs.readFileSync(path.join(ROOT,'scripts','keys','league-pull.pub.pem'),'utf8');
+    fs.writeFileSync(OUT,seal(zlib.gzipSync(JSON.stringify({cycle:'historical-'+season,season,week:18,leagues:pulled}),{level:9}),pub));
+  }
+  const after=planArchive(archive,ids,verified,hash,fingerprint).summary;
+  const receipt={schemaVersion:1,generated:new Date().toISOString(),...after,attempted,failed,pulled:pulled.length,calls,stopped:!!stopped,scope:'Historical API collection matched to archive trade IDs; local decryption, replay and price/projection completeness not verified'};
+  if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
+  fs.mkdirSync(path.dirname(STATE),{recursive:true});
+  fs.writeFileSync(STATE,JSON.stringify(state));
+  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'more='+(after.pendingResolvableLeagues&&!stopped?'yes':'no')+'\nfile='+(pulled.length?OUT:'')+'\ncycle=historical-'+season+'\n');
+  console.log(JSON.stringify(receipt)); // counts only
+}
+
 (async () => {
   const nfl = await get('/state/nfl');
   if (!nfl) throw new Error('no NFL state from Sleeper');
   const season = +nfl.league_season || +nfl.season, week = +nfl.week || 0;
+  if(process.env.HISTORICAL_SEASON)return historicalRun(+process.env.HISTORICAL_SEASON,season);
   if (!(week >= 1) || nfl.season_type === 'off') return console.log('Offseason: nothing to pull');
   const test = process.env.LEAGUE_LIST ? loadJson(process.env.LEAGUE_LIST, []) : null;
   const state = test ? { done: [], known: [] } : loadJson(STATE, { done: [], known: [] });
