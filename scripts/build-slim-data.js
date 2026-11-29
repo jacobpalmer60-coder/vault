@@ -32,7 +32,7 @@ const path = require('path');
 const DATA = path.join(__dirname, '..', 'data');
 const HISTORY_DIR = path.join(DATA, 'history');
 const FIELDS = [['sf', null], ['oneQB', null], ['sf_tep', 'sf'], ['sf_tepp', 'sf'], ['oneQB_tep', 'oneQB'], ['oneQB_tepp', 'oneQB']];
-const SLEEPER_FIELDS = ['first_name', 'last_name', 'position', 'age', 'team', 'years_exp', 'injury_status', 'injury_body_part'];
+const SLEEPER_FIELDS = ['first_name', 'last_name', 'position', 'age', 'birth_date', 'team', 'years_exp', 'injury_status', 'injury_body_part'];
 const INJURY_FIELDS = ['injury_notes', 'news_updated']; // injured players only, for the injury card
 
 function encodeSeries(values) {

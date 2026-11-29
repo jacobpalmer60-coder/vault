@@ -25,7 +25,7 @@ assert.match(priced,/aria-label="20\.0% Overpay"/);
 assert.match(priced,/aria-label="20\.0% Underpay"/);
 assert.match(render(p,q),/aria-label="0\.0% Even"/);
 assert.match(both,/style="display:grid;grid-template-columns:minmax\(3\.65rem,1fr\) minmax\(0,3fr\) minmax\(3\.65rem,1fr\)/);
-assert.match(h,/Past rosters and projections are missing/);
+assert.match(h,/Past rosters or game data are missing/);
 assert.doesNotMatch(h,/Original roster and projections unavailable/);
 assert.match(both,/Center = balanced/);
 console.log('PASS compact bilateral layout, simple explanations and prior bar regressions');
