@@ -86,7 +86,39 @@
  return {price,ppg,need,exchangeRate,scenarios,duration:null,calibrated:false,mode:analysis?.['res'+side]?.mode||'unknown',
   breakEvenYears:need&&price*need<0?-price/(exchangeRate*need):null};
 }
-  function assessment(analysis,giveA,giveB,{fitThreshold=2,marketAvailable=true,overpayThreshold=40,legacyGrades=null}={}) {
+function durationSensitivity(p,{remainingWeeks=null,seasonWeeks=17}={}){
+ if(!p||!finite(p.price)||!finite(p.need)||!finite(p.exchangeRate)||p.exchangeRate<=0||!finite(seasonWeeks)||seasonWeeks<=0)return null;
+ const fraction=finite(remainingWeeks)&&remainingWeeks>=0?Math.min(1,remainingWeeks/seasonWeeks):null;
+ const seasons=fraction===null?[0,1,2,3]:[0,fraction,fraction+1,fraction+2];
+ const rows=seasons.map((d,i)=>({label:i===0?'Price only':fraction===null?i+' full seasons':i===1?'Remaining season':'Remaining season + '+(i-1)+' future '+(i===2?'season':'seasons'),effectiveSeasons:d,utility:p.price+p.exchangeRate*p.need*d,allowance:Math.max(0,Math.min(200,p.exchangeRate*p.need*d)),requiredDiscount:Math.max(0,Math.min(200,-p.exchangeRate*p.need*d))}));
+ const values=rows.map(r=>r.utility);
+ return {fraction,rows,range:[Math.min(...values),Math.max(...values)],directionStable:values.every(x=>x>1)||values.every(x=>x< -1)||values.every(x=>Math.abs(x)<=1),calibrated:false};
+}
+function marginalTradeNeed(analysis,giveA,giveB,side,optimize){
+ if(!['A','B'].includes(side)||typeof optimize!=='function')return null;
+ const b=analysis?.before?.[side],a=analysis?.after?.[side];
+ if(!Array.isArray(b?.plist)||!Array.isArray(a?.plist)||!finite(b.opt)||!finite(a.opt))return null;
+ const incoming=(side==='A'?giveB:giveA).filter(p=>p.type==='player'&&p.id!=null);
+ const outgoing=(side==='A'?giveA:giveB).filter(p=>p.type==='player'&&p.id!=null);
+ if(incoming.length+outgoing.length>8)return null;
+ const measure=(roster,ids)=>{
+  const base=optimize(roster);if(!finite(base))return null;
+  return ids.map(p=>{
+   const key=String(p.id);if(!roster.some(x=>String(x.id)===key))return null;
+   const replacement=optimize(roster.filter(x=>String(x.id)!==key));
+   if(!finite(replacement)||replacement>base+1e-6)return null;
+   return {name:p.name||'Player',loss:Math.max(0,base-replacement)};
+  });
+ };
+ const added=measure(a.plist,incoming),removed=measure(b.plist,outgoing);
+ if(!added||!removed||[...added,...removed].some(x=>!x))return null;
+ return {incoming:added,outgoing:removed,basis:'projected marginal lineup loss if individual player unavailable; existing roster replacements only'};
+}
+function opportunityAlternatives(rows,index){
+ const x=rows[index];if(!x||!finite(x.cost)||!finite(x.gain)||x.gain<=0)return [];
+ return rows.map((y,i)=>({y,i})).filter(({y,i})=>i!==index&&finite(y.cost)&&finite(y.gain)&&y.gain>=x.gain-1e-8&&y.cost<=x.cost+1e-8&&(y.gain>x.gain+1e-8||y.cost<x.cost-1e-8)).sort((a,b)=>a.y.cost-b.y.cost||b.y.gain-a.y.gain||a.i-b.i).map(({i,y})=>({index:i,cost:y.cost,gain:y.gain}));
+}
+  function assessment(analysis,giveA,giveB,{fitThreshold=2,marketAvailable=true,overpayThreshold=40,legacyGrades=null,remainingWeeks=null,optimize=null}={}) {
     if(!analysis?.before||!analysis?.after||!giveA?.length||!giveB?.length)return null;
     const priced=[...giveA,...giveB].every(a=>finite(a.value)&&a.value>0);
     const result={basis:marketAvailable?'Vault market price':'KTC fallback price',marketAvailable,priced,teams:{}};
@@ -113,7 +145,7 @@
       else if(pct!==null&&pct>1&&fit==='poor')headline='Market gain, but poor strategic fit';
       result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,timeline:timelineEvidence(res.mode,lineup,picks),rosterFit,depthDiagnostic:finite(res.dDepth)?res.dDepth:null,picks,age,notes,risks,
         incomingCount:incoming.length,outgoingCount:outgoing.length,
-        priceNeedDuration:priceNeedDuration(analysis,giveA,giveB,key),legacyGrade:legacyGrades?.[key]||null,
+        priceNeedDuration:priceNeedDuration(analysis,giveA,giveB,key),durationSensitivity:durationSensitivity(priceNeedDuration(analysis,giveA,giveB,key),{remainingWeeks}),marginalNeed:marginalTradeNeed(analysis,giveA,giveB,key,optimize),legacyGrade:legacyGrades?.[key]||null,
         assumptions:['Roster direction is an inferred or user-selected plan, not confirmed manager intent.','Lineup points and depth are projections; pick value is current, not a future rookie forecast.','Strategic fit uses existing heuristic rules, not a validated championship prediction.']};
     }
     return result;
@@ -133,6 +165,8 @@
        <p>Hypothetical utility if the current lineup change persists:</p>
        <div class="grid grid-cols-2 gap-2">${p.scenarios.map(s=>metric(s.years===0?'Price only':s.years+' effective season'+(s.years===1?'':'s'),num(s.utility,1)+' points')).join('')}</div>
        ${p.breakEvenYears===null?'':`<p>Break-even under this assumption: ${p.breakEvenYears.toFixed(2)} effective seasons.</p>`}
+       ${t.durationSensitivity?`<div class="border-t border-white/10 pt-2"><p class="font-medium">Duration sensitivity · not a forecast</p><div class="grid grid-cols-2 gap-2 mt-2">${t.durationSensitivity.rows.map(s=>metric(s.label,num(s.utility,1)+' points')).join('')}</div><p class="mt-2">Scenario range: ${num(t.durationSensitivity.range[0],1)} to ${num(t.durationSensitivity.range[1],1)}. ${t.durationSensitivity.directionStable?'Direction holds across these scenarios.':'Direction or neutrality changes across scenarios.'} This is not a statistical confidence interval.</p></div>`:''}
+       ${t.marginalNeed?`<div class="border-t border-white/10 pt-2"><p class="font-medium">Marginal need &amp; roster replacements</p><p class="text-zinc-400">Projected lineup PPG lost if each individual player is unavailable, using the best replacement already rostered. Separate stress cases, not additive.</p>${[['Incoming',t.marginalNeed.incoming],['Outgoing',t.marginalNeed.outgoing]].map(([label,rows])=>rows.length?`<p class="mt-2">${label}: ${rows.map(r=>esc(r.name)+' −'+r.loss.toFixed(1)+' PPG').join(' · ')}</p>`:'').join('')}</div>`:''}
        <p class="font-medium">Illustrative price allowance by duration</p>
        <div class="grid grid-cols-2 gap-2">${p.scenarios.filter(s=>s.years>0).map(s=>metric(s.years+' effective season'+(s.years===1?'':'s'),s.requiredDiscount>0?'Needs '+s.requiredDiscount.toFixed(1)+'% discount':'Up to '+s.maxIllustrativeOverpay.toFixed(1)+'% overpay')).join('')}</div>
        <p class="text-zinc-400">Break-even scenario, not a recommended offer limit or acceptance probability. Actual allowances stay unchanged. Research only. Assumes one price-edge point per 1% lineup change per effective season; not calibrated. Duration is unknown, not predicted. Future picks, depth, and rebuilding utility are not captured by this immediate-lineup proxy. Does not change existing grades or recommendations.</p>
@@ -215,5 +249,5 @@
       worstReplacementGain:result.change.worstStarterLoss===null?null:-result.change.worstStarterLoss,
       researchOnly:true};
   }
-  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml, priceNeedDuration, rosterEvidence, compareRosterEvidence, positionalNeed});
+  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml, priceNeedDuration, durationSensitivity, marginalTradeNeed, opportunityAlternatives, rosterEvidence, compareRosterEvidence, positionalNeed});
 });
