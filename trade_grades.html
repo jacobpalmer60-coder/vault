@@ -53,7 +53,7 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=historical-strategy20261129"></script>
+<script src="vault-core.js?v=timeline-mixed20261129"></script>
 <script src="package-pricing.js?v=b4ffce96"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="market-data.js?v=bdfadff2"></script>
@@ -344,11 +344,11 @@ function historicalPricePanel(g) {
   const signed=v&&v.valueA+v.valueB>0?200*(v.valueB-v.valueA)/(v.valueA+v.valueB):null;
   const period=g.valuedAt==='trade'?'Prices at the time of the trade':'Current prices only';
   return `<section class="rounded-xl border border-white/10 bg-black/20 p-3">
-    <strong>Price · Need · Duration</strong>
+    <strong>Price · Roster · Timeline</strong>
     <p class="text-[12px] text-zinc-400 mt-1 mb-3">${period}. ${g.historicalStrategy?'Estimated from past rosters and prior games. Assumes a flexible team plan; no injury or depth adjustment.':'Past rosters or game data are missing, so only price can be graded.'}</p>
     ${Vault.strategicBarsHtml({nameA:g.teamA.teamName,nameB:g.teamB.teamName,priceSigned:signed,band:g.bandPct,gradeA:g.historicalStrategy?.A,gradeB:g.historicalStrategy?.B,historical:true})}
     ${v?`<div class="flex justify-between gap-3 text-[13px] mt-3"><span>${esc(g.teamA.teamName)} · ${fmt(v.valueA)}</span><span>${esc(g.teamB.teamName)} · ${fmt(v.valueB)}</span></div><details class="mt-3 text-[12px] text-zinc-400"><summary>Raw asset totals</summary>${fmt(v.rawA)} vs ${fmt(v.rawB)} before VBA.</details>`:'<p class="text-[12px] text-zinc-400">Price comparison unavailable: missing asset values.</p>'}
-    ${g.historicalStrategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Future draft-pick benefit is unknown, so the estimate excludes future production credit.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">Historical list grades remain price-only.</p></section>`;
+    ${g.historicalStrategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Picks count in price; future player production is estimated separately.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">Historical list grades remain price-only.</p></section>`;
 }
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });

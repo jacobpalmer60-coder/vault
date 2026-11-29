@@ -8,15 +8,15 @@ Object.assign(Vault,vm.runInNewContext('({'+core.slice(core.indexOf('  strategic
 Vault.marketSideValues=()=>({valueA:9888,valueB:7048,rawA:6086,rawB:7048});
 const panel=vm.runInNewContext(hist.slice(hist.indexOf('function historicalPricePanel('),hist.indexOf('function renderGrade('))+';historicalPricePanel',{Vault});
 const g={teamA:{teamName:'Salt Factory'},teamB:{teamName:'TURBONUTZ'},toA:[{value:6086}],toB:[{value:7048}],valuedAt:'trade'};
-const h=panel(g);assert.match(h,/data-signed="-33\./);assert.match(h,/data-strategic-bar="Duration"/);assert.match(h,/data-strategic-bar="Overall"/);assert.doesNotMatch(h,/linear-gradient/);
+const h=panel(g);assert.match(h,/data-signed="-33\./);assert.match(h,/data-strategic-bar="Timeline"/);assert.match(h,/data-strategic-bar="Overall"/);assert.doesNotMatch(h,/linear-gradient/);
 assert.match(panel({...g,anyMissingValue:true}),/Price comparison unavailable/);
 const p={model:'provisional-pnd-v1',score:16,label:'Good',credit:26,currentWeight:1,futureAvailable:true,futureWeights:[.6,.3],provisional:{baseline:100,current:10,future:[5,0]}};
 const q={...p,score:8,label:'Slight edge',credit:18,provisional:{baseline:100,current:6,future:[5,0]}};
 const render=(a,b)=>Vault.strategicBarsHtml({nameA:'A',nameB:'B',priceSigned:0,gradeA:a,gradeB:b});
-assert.match(render(p,q),/data-gap="-8"/);assert.match(render(q,p),/data-gap="8"/);assert.match(render(p,p),/Both teams benefit/);assert.match(render({...p,score:-20,label:'Bad'},{...p,score:-20,label:'Bad'}),/border-rose-400/);assert.doesNotMatch(render(p,null),/data-gap=/);assert.match(live,/Vault\.strategicBarsHtml\(/);
+assert.match(render(p,q),/data-gap="-8"/);assert.match(render(q,p),/data-gap="8"/);assert.match(render(p,p),/Both teams benefit/);assert.match(render({...p,score:-20,label:'Bad'},{...p,score:-20,label:'Bad'}),/At least one team loses/);assert.doesNotMatch(render(p,null),/data-gap=/);assert.match(live,/Vault\.strategicBarsHtml\(/);
 const both=render(p,q);
 assert.ok(both.indexOf('data-strategic-bar="Overall"')<both.indexOf('data-strategic-bar="Price"'));
-assert.match(both,/size-7 border-4/);
+assert.match(both,/width:3px;height:24px;background:#fff/);
 assert.match(both,/text-lg sm:text-2xl/);
 assert.match(both,/data-team-side="A"[^>]*text-emerald-400/);
 assert.match(render({...p,score:-20,label:'Bad'},q),/data-team-side="A"[^>]*text-orange-300/);
