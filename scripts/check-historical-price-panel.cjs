@@ -13,7 +13,7 @@ assert.match(panel({...g,anyMissingValue:true}),/Price comparison unavailable/);
 const p={model:'provisional-pnd-v1',score:16,label:'Good',credit:26,currentWeight:1,futureAvailable:true,futureWeights:[.6,.3],provisional:{baseline:100,current:10,future:[5,0]}};
 const q={...p,score:8,label:'Slight edge',credit:18,provisional:{baseline:100,current:6,future:[5,0]}};
 const render=(a,b)=>Vault.strategicBarsHtml({nameA:'A',nameB:'B',priceSigned:0,gradeA:a,gradeB:b});
-assert.match(render(p,q),/data-gap="-8"/);assert.match(render(q,p),/data-gap="8"/);assert.match(render(p,p),/Both teams benefit/);assert.match(render({...p,score:-20,label:'Bad'},{...p,score:-20,label:'Bad'}),/At least one team loses/);assert.doesNotMatch(render(p,null),/data-gap=/);assert.match(live,/Vault\.strategicBarsHtml\(/);
+assert.match(render(p,q),/data-gap="-8"/);assert.match(render(q,p),/data-gap="8"/);assert.match(render(p,p),/Both teams benefit/);assert.match(render({...p,score:-20,label:'Bad'},{...p,score:-20,label:'Bad'}),/At least one team grades negatively/);assert.doesNotMatch(render(p,null),/data-gap=/);assert.match(live,/Vault\.strategicBarsHtml\(/);
 const both=render(p,q);
 assert.ok(both.indexOf('data-strategic-bar="Overall"')<both.indexOf('data-strategic-bar="Price"'));
 assert.match(both,/width:3px;height:24px;background:#fff/);
