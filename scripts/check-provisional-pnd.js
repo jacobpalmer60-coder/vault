@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict');
+const score=function provisionalTradeScore(price,context){
+ const ok=x=>typeof x==='number'&&Number.isFinite(x);
+ if(!ok(price)||Math.abs(price)>200||!context||!ok(context.baseline)||context.baseline<=0||!ok(context.current)||!ok(context.remaining)||context.remaining<0||context.remaining>1)return null;
+ const mode=context.mode==='contend'?'contend':context.mode==='rebuild'?'rebuild':'flexible';
+ const currentWeight=context.outOfRace||mode==='rebuild'?0:context.remaining*(mode==='contend'?1:.65);
+ const futureWeights=mode==='contend'?[.6,.3]:mode==='rebuild'?[.8,.6]:[.7,.5];
+ const futureAvailable=!context.hasPicks&&Array.isArray(context.future)&&context.future.length===2&&context.future.every(ok);
+ const weightedGain=context.current*currentWeight+(futureAvailable?context.future.reduce((s,x,i)=>s+x*futureWeights[i],0):0);
+ const credit=Math.max(-40,Math.min(40,2*100*weightedGain/context.baseline));
+ return {score:price+credit,credit,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
+};
+const c={baseline:100,current:10,remaining:1,mode:'contend',future:[8,6],hasPicks:false};
+assert.ok(Math.abs(score(-10,c).score-23.2)<1e-8);
+assert.ok(score(-10,{...c,remaining:.1}).score<score(-10,c).score);
+assert.equal(score(-100,c).score<0,true);
+assert.equal(score(40,{...c,current:0,future:[0,0]}).score,40);
+assert.equal(score(-10,{...c,mode:'rebuild',hasPicks:true}).score,-10);
+assert.equal(score(-10,{...c,hasPicks:true}).futureAvailable,false);
+assert.ok(Math.abs(score(0,{...c,current:0,mode:'rebuild',future:[5,5]}).score-14)<1e-8);
+assert.equal(score(-10,{...c,current:1000}).allowance,25);
+assert.equal(score(0,{...c,baseline:0}),null);
+console.log('PASS provisional formula fixtures');

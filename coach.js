@@ -49,15 +49,16 @@ const COACH_VALUE_CREDIT = 4;
 function coachRankScore(o) {
   coachCacheFor(coachMe());
   const imp = o.an ? improvementOf(o.an, 'A') : null;
+  if (imp?.model==='provisional-pnd-v1') return imp.score;
   if (imp) return Vault.tradeImprovement({ ...imp, valuePct: Math.min(imp.valuePct, COACH_VALUE_CREDIT) }).score;
   const id = `rank:${o.partner.rosterId}:${negKeys(o.give).join()}>${negKeys(o.get).join()}:${Vault.planOverride[coachMe().rosterId] || ''}`;
   if (!coachScoreMemo.has(id)) {
     const i2 = improvementOf(coachJudged(coachMe(), o.partner, o.give, o.get).an, 'A');
-    coachScoreMemo.set(id, Vault.tradeImprovement({ ...i2, valuePct: Math.min(i2.valuePct, COACH_VALUE_CREDIT) }).score);
+    coachScoreMemo.set(id, i2.model==='provisional-pnd-v1'?i2.score:Vault.tradeImprovement({ ...i2, valuePct: Math.min(i2.valuePct, COACH_VALUE_CREDIT) }).score);
   }
   return coachScoreMemo.get(id);
 }
-const coachKey = o => (Math.abs(o.edge) < VAULT_CONFIG.FAIR_PCT ? 0 : 1000) - coachRankScore(o);
+const coachKey = o => -coachRankScore(o); // strategic rank; eligibility remains separate
 // A suggestion has to make sense for both teams (user, 2026-10-09):
 // - the other manager has a reason to take it: at least a Toss-up for them;
 // - it doesn't hurt either roster (roster fit not meaningfully negative, -1 or better, for either side);
@@ -86,9 +87,13 @@ const COACH_UPGRADE_THEIR_MIN = -15;
 // lets through 40% (2026-10-24, user's choice; VaultValues acceptance-check.js).
 const coachKtcPct = (give, get) => { const k = Vault.ktcSideValues(give, get); return (k.valueB - k.valueA) / (((k.valueA + k.valueB) / 2) || 1) * 100; };
 const coachTvPct = (give, get) => { const v = Vault.marketSideValues(give, get); return (v.valueB - v.valueA) / (((v.valueA + v.valueB) / 2) || 1) * 100; };
-const coachPriceFair = (give, get, option) => {
-  const within = (p, lim) => p < lim && (option === 'contend' || p > -lim);
-  return within(coachTvPct(give, get), VAULT_CONFIG.FAIR_PCT) && within(coachKtcPct(give, get), VAULT_CONFIG.LOPSIDED_PCT);
+const coachPriceFair = (give, get, option, a=null,b=null) => {
+  const p=coachTvPct(give,get),k=coachKtcPct(give,get);
+  if(!Number.isFinite(p)||!Number.isFinite(k)||Math.abs(k)>=VAULT_CONFIG.LOPSIDED_PCT)return false;
+  if(Math.abs(p)<VAULT_CONFIG.FAIR_PCT)return true;
+  if(a?.model!=='provisional-pnd-v1'||b?.model!=='provisional-pnd-v1')return false;
+  const payer=p<0?a:b;
+  return Math.abs(p)<=25&&Math.abs(p)<=payer.allowance&&payer.score>=0&&a.score>=-6&&b.score>=-6;
 };
 // Not asking for the other team's cornerstone (Vault.cornerstone: its best
 // player, or a contender's top 3): managers rarely trade them at any fair price.
@@ -167,7 +172,7 @@ const coachTheirOff = a => !Coach.theirs.must.includes(a.key) && (Coach.theirs.k
 // with different filler. Every package includes your must-include pieces and
 // nothing off limits. When they'd take a package that overpays them, they add
 // one of their smaller pieces (not one you ruled out) to bring it back to Fair.
-function coachOffers(me, partner, get, { protect = new Set(), ceiling = VAULT_CONFIG.FAIR_PCT, limit = 1, perLead = 1, option = null } = {}) {
+function coachOffers(me, partner, get, { protect = new Set(), ceiling = 25, limit = 1, perLead = 1, option = null } = {}) {
   if (!coachPartnerOK(partner)) return [];
   get = [...get, ...coachTheirMust(partner).filter(a => !get.includes(a))];
   const want = sumValue(get);
@@ -202,7 +207,7 @@ function coachOffers(me, partner, get, { protect = new Set(), ceiling = VAULT_CO
   // -24 for his team, under the -6 the list needs, with fair offers cut before the check).
   const takes = o => !option || coachTheyTake(o, option);
   let taken = judge(packs);
-  let found = taken.filter(x => x.j.edge < ceiling).map(offer).filter(takes);
+  let found = taken.filter(x => valueEdge(x.give) < ceiling).map(offer).filter(takes);
   if (found.length < limit) {
     const top = pool.slice(0, 10), triples = [];
     top.forEach((a, i) => top.slice(i + 1).forEach((b, k) => top.slice(i + k + 2).forEach(c => {
@@ -211,7 +216,7 @@ function coachOffers(me, partner, get, { protect = new Set(), ceiling = VAULT_CO
     })));
     const t3 = judge(triples);
     taken = taken.concat(t3);
-    found = found.concat(t3.filter(x => x.j.edge < ceiling).map(offer).filter(takes));
+    found = found.concat(t3.filter(x => valueEdge(x.give) < ceiling).map(offer).filter(takes));
   }
   // Balance it back: the closest overpays, each with the one piece of theirs
   // that brings it to Fair while leaving you best off.
@@ -291,7 +296,7 @@ function coachTheyTake(o, option) {
   // are not, alone, proof that the receiving manager would accept.
   const j = coachJudged(coachMe(), o.partner, o.give, o.get);
   return j.accepts && coachTheirScore(o) >= theirMin &&
-    (COACH_PRICE_PLAYS.has(option) || option === 'downtier' || coachPriceFair(o.give, o.get, option));
+    (COACH_PRICE_PLAYS.has(option) || option === 'downtier' || coachPriceFair(o.give, o.get, option, improvementOf(j.an,'A'), improvementOf(j.an,'B')));
 }
 
 // Filler: under 2 pts a week and under 2 points of title odds (1 is within the simulation's wobble).
@@ -1123,7 +1128,7 @@ async function coachAimRun(k) {
       const a = improvementOf(r.j.an, 'A'), b = improvementOf(r.j.an, 'B');
       const cuts = rosterCap ? Math.max(0, projectedRosterCount(me, o.give, o.get) - rosterCap) : 0;
       const evidence = coachDiscoveryAssessment({ analysis: r.j.an, a, b, give: o.give, get: o.get,
-        marketFair: coachPriceFair(o.give, o.get, 'build'), accepts: r.yes,
+        marketFair: coachPriceFair(o.give, o.get, 'build', a, b), accepts: r.yes,
         cutsA: cuts, cutsB: r.j.drops });
       if (!evidence.ok || !coachPiecesOK(o.give,o.get) ||
           (Vault.teamMode(t)==='contend' && coachLeavesShort(t,o.give,o.get)) ||
@@ -1270,7 +1275,7 @@ function coachAimHtml(me) {
         ${review?'<p class="mt-2 text-[13px] text-amber-200">At least one team has a negative overall grade. Review the tradeoffs.</p>':''}
         <details class="coach-offer-details mt-3 pt-2 border-t border-white/10"><summary class="cursor-pointer text-[13px] font-medium text-zinc-300 py-2">Why this trade? · grades, prices and concerns</summary>
           <div class="space-y-2 text-[13px] text-zinc-400 pb-2">
-            <div>Team grades: ${coachEsc(Vault.verdictTier(x.scoreA).label)} for you · ${coachEsc(Vault.verdictTier(x.scoreB).label)} for them.</div>
+            <div>Provisional team grades: ${coachEsc(Vault.verdictTier(x.scoreA).label)} for you · ${coachEsc(Vault.verdictTier(x.scoreB).label)} for them.</div>
             <div>Vault market: ${priceText(p.active)} · KTC raw: ${priceText(p.raw)} · KTC adjusted: ${priceText(p.adjusted)}</div>
             <div>You: ${sideText(x.evidence.a.map(youText))}</div><div>Partner: ${sideText(x.evidence.b)}</div>
             ${concern.length?'<div>'+sideText(concern)+'</div>':''}

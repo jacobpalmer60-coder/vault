@@ -160,7 +160,7 @@ function opportunityAlternatives(rows,index){
       if(!p)return '<div class="mt-3 text-[12px] text-zinc-400">Price–need–duration experiment unavailable: complete prices and positive baseline lineup required.</div>';
       return `<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-100">Experimental: price · need · duration</summary>
       <div class="mt-2 space-y-2 text-[12px] text-zinc-300">
-       ${t.legacyGrade?`<p>Current strategic grade: <strong>${esc(t.legacyGrade.label||'Current score')} · ${num(t.legacyGrade.score,1)}</strong></p>`:''}
+       ${t.legacyGrade?`<p>Active strategic grade: <strong>${esc(t.legacyGrade.label||'Current score')} · ${num(t.legacyGrade.score,1)}</strong></p>`:''}
        <div class="grid grid-cols-2 gap-2">${metric('Market price edge',num(p.price,1)+'%')}${metric('Relative lineup need',num(p.need,1)+'%')}</div>
        <p>Hypothetical utility if the current lineup change persists:</p>
        <div class="grid grid-cols-2 gap-2">${p.scenarios.map(s=>metric(s.years===0?'Price only':s.years+' effective season'+(s.years===1?'':'s'),num(s.utility,1)+' points')).join('')}</div>
@@ -169,7 +169,7 @@ function opportunityAlternatives(rows,index){
        ${t.marginalNeed?`<div class="border-t border-white/10 pt-2"><p class="font-medium">Marginal need &amp; roster replacements</p><p class="text-zinc-400">Projected lineup PPG lost if each individual player is unavailable, using the best replacement already rostered. Separate stress cases, not additive.</p>${[['Incoming',t.marginalNeed.incoming],['Outgoing',t.marginalNeed.outgoing]].map(([label,rows])=>rows.length?`<p class="mt-2">${label}: ${rows.map(r=>esc(r.name)+' −'+r.loss.toFixed(1)+' PPG').join(' · ')}</p>`:'').join('')}</div>`:''}
        <p class="font-medium">Illustrative price allowance by duration</p>
        <div class="grid grid-cols-2 gap-2">${p.scenarios.filter(s=>s.years>0).map(s=>metric(s.years+' effective season'+(s.years===1?'':'s'),s.requiredDiscount>0?'Needs '+s.requiredDiscount.toFixed(1)+'% discount':'Up to '+s.maxIllustrativeOverpay.toFixed(1)+'% overpay')).join('')}</div>
-       <p class="text-zinc-400">Break-even scenario, not a recommended offer limit or acceptance probability. Actual allowances stay unchanged. Research only. Assumes one price-edge point per 1% lineup change per effective season; not calibrated. Duration is unknown, not predicted. Future picks, depth, and rebuilding utility are not captured by this immediate-lineup proxy. Does not change existing grades or recommendations.</p>
+       <p class="text-zinc-400">Break-even scenario, not a recommended offer limit or acceptance probability. Actual allowances stay unchanged. Research only. Assumes one price-edge point per 1% lineup change per effective season; not calibrated. Duration is unknown, not predicted. Future picks, depth, and rebuilding utility are not captured by this immediate-lineup proxy. These illustrative scenarios are separate from the active provisional decision model.</p>
       </div></details>`;
     };
     const card=t=>`<section class="rounded-lg border border-white/10 p-3 min-w-0" aria-label="Strategic assessment for ${esc(t.name)}">

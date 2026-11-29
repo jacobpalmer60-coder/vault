@@ -3363,7 +3363,24 @@ const Vault = {
      Bad / Terrible). Set 2026-10-07 on real offers: Chase +
      Burrow for Mahomes, Pickens and three 1sts reads Bad for a contender (-6:
      10% more value, but 3.9 points a week less) and Good for a rebuilder (+13). */
-  tradeImprovement({ valuePct, rosterFit, timelineFit, mode, ptsPerWeek, valueTilt = 0 }) {
+  // Temporary, explicitly uncalibrated live-offer model. Historical callers do not supply provisional context.
+  provisionalTradeScore(price,context){
+ const ok=x=>typeof x==='number'&&Number.isFinite(x);
+ if(!ok(price)||Math.abs(price)>200||!context||!ok(context.baseline)||context.baseline<=0||!ok(context.current)||!ok(context.remaining)||context.remaining<0||context.remaining>1)return null;
+ const mode=context.mode==='contend'?'contend':context.mode==='rebuild'?'rebuild':'flexible';
+ const currentWeight=context.outOfRace||mode==='rebuild'?0:context.remaining*(mode==='contend'?1:.65);
+ const futureWeights=mode==='contend'?[.6,.3]:mode==='rebuild'?[.8,.6]:[.7,.5];
+ const futureAvailable=!context.hasPicks&&Array.isArray(context.future)&&context.future.length===2&&context.future.every(ok);
+ const weightedGain=context.current*currentWeight+(futureAvailable?context.future.reduce((s,x,i)=>s+x*futureWeights[i],0):0);
+ const credit=Math.max(-40,Math.min(40,2*100*weightedGain/context.baseline));
+ return {score:price+credit,credit,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
+  },
+  tradeImprovement({ valuePct, rosterFit, timelineFit, mode, ptsPerWeek, valueTilt = 0, provisional = null }) {
+    const p = provisional && Vault.provisionalTradeScore(valuePct, provisional);
+    if (p) {
+      const t = Vault.verdictTier(p.score);
+      return { ...p, provisional, own:valuePct, level:t.level, tier:t.key, label:t.label, record:null, mode, valuePct, rosterFit, timelineFit, ptsPerWeek:ptsPerWeek||0, wOwn:1, wPts:0, valueTilt:0 };
+    }
     // Rebuilding: VAULT_CONFIG.REBUILD_READ_WEIGHTS (the same blend since 2026-10-09).
     // valueTilt (Vault.verdictValueTilt): picks' drift and cheap consolidation, on top of the price.
     const own = Vault.ownTradeRead(valuePct + (valueTilt || 0), rosterFit, timelineFit, mode === 'rebuild' ? VAULT_CONFIG.REBUILD_READ_WEIGHTS : undefined);
