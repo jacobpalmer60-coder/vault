@@ -15,9 +15,9 @@ const stress=require('../trade-stress.js'),pick={season:2028,round:1,original:8,
 const team={plist:[],picks:[pick],opt:0},empty={plist:[],picks:[],opt:0};
 const out=stress.evaluate({before:{A:team,B:empty},after:{A:empty,B:team},tradeA:[pick],tradeB:[],pick:stress.pickId(pick),tier:'early'});
 assert.equal(out.tierQuote.value,5175);
-for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=archetype20261129',p);}
+for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=objective20261129',p);}
 
-const cfg={ARCH_AGE_BANDS:{QB:{young:26,veteran:30}},VBA_REFERENCE:5500};
+const cfg={ARCH_AGE_BANDS:{QB:{young:26,veteran:30},WR:{young:24,veteran:27}},VBA_REFERENCE:5500};
 Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  playoffRace(','  teamMode(')+cut('  recordEliminated(','  pickCapitalShare(')+'})')(Vault,cfg));
 // Archived League of Gold regular-season standings, 22 decisions per team.
 const ts=[18,3,13,19,17,5,15,14,2,4].map((wins,i)=>({rosterId:i+1,record:{wins,losses:22-wins,ties:0}}));
@@ -52,4 +52,19 @@ assert.ok(Vault.strategicAssetFit(strong,[pickEarly],[pickLate],2026).credit>0);
 assert.equal(Vault.rosterResourceFit([pickEarly],[pickEarly],2026).credit,0);
 assert.equal(Vault.strategicAssetFit(strong,[benchA],[benchA],2026).credit,0);
 assert.ok(Vault.strategicAssetFit(strong,[benchA,benchA],[benchA],2026).credit>0);
+// Objective-v2: a fair win-now purchase and future-focused sale can both benefit.
+const wr=(age,ppg)=>({type:'player',pos:'WR',age,ppg,value:6845,availability:1});
+const first={type:'pick',season:2027,round:1,ktcTier:'mid',value:5033},second={...first,season:2028,value:4533};
+const futureFocus=Vault.strategicProfile({arch:'Lightweight',playoffEliminated:true});
+assert.equal(futureFocus.mode,'rebuild');
+const sell=Vault.strategicAssetFit(futureFocus,[first,second],[wr(27,20)],2026);
+const buy=Vault.strategicAssetFit(power,[wr(27,20)],[first,second],2026);
+const sold=Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:[-12,-11,-10,-9],assetFit:sell});
+const bought=Vault.provisionalTradeScore(2.8,{...ctx,profile:power,rosterNow:12,current:12,hasPicks:true,future:[12,11,10,9],assetFit:buy});
+assert.equal(sold.decisionModel,'objective-v2');assert.ok(sold.rosterCredit<0);assert.ok(sold.timelineCredit>0);assert.ok(sold.score>0);assert.ok(bought.score>0);
+assert.equal(sold.playerFuture,null);assert.equal(sold.futurePartial,true);
+assert.equal(sold.score,Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell}).score);
+assert.ok(Vault.provisionalTradeScore(-100,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell}).score< -6);
+assert.ok(Math.abs(sold.score-sold.priceContribution-sold.rosterContribution-sold.timelineContribution)<1e-8);
+assert.equal(Vault.provisionalTradeScore(0,{...ctx,profile:futureFocus,rosterNow:0,current:0,hasPicks:true,future:[0,0],assetFit:{credit:0}}).score,0);
 console.log('PASS shared roster/timeline decomposition, archetype, historical labels, exact tier stress and core cache versions');

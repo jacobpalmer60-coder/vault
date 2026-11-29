@@ -1559,7 +1559,7 @@ function coachRealityCheck({ analysis, improvement, incoming, outgoing, drops = 
   const lineup = res.dOpt, depth = res.dDepth;
   if (!futureFocus&&lineup >= material) reasons.push(`Their projected starting lineup gains ${lineup.toFixed(1)} points a week.`);
   if (!futureFocus&&depth >= material) reasons.push('Their usable injury and bye-week depth improves.');
-  if(futureFocus&&improvement.rosterCredit>material)reasons.push('Their multi-year roster outlook improves.');
+  if(futureFocus&&improvement.timelineCredit>material)reasons.push('Their future competitive-window fit improves.');
   if(improvement.assetCredit>material)reasons.push('The assets fit their competitive window.');
   if (mode !== 'contend' && res.dPicks > 0) reasons.push('They add draft capital for later.');
   if (mode !== 'contend' && Number.isFinite(res.dAge) && res.dAge <= -0.4) reasons.push('Their roster gets younger.');
