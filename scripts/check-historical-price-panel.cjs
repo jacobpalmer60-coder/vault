@@ -17,11 +17,15 @@ assert.match(render(p,q),/data-gap="-8"/);assert.match(render(q,p),/data-gap="8"
 const both=render(p,q);
 assert.ok(both.indexOf('data-strategic-bar="Overall"')<both.indexOf('data-strategic-bar="Price"'));
 assert.match(both,/size-7 border-4/);
-assert.match(both,/text-xl sm:text-2xl/);
+assert.match(both,/text-lg sm:text-2xl/);
 assert.match(both,/data-team-side="A"[^>]*text-emerald-400/);
 assert.match(render({...p,score:-20,label:'Bad'},q),/data-team-side="A"[^>]*text-orange-300/);
 const priced=Vault.strategicBarsHtml({nameA:'A',nameB:'B',priceSigned:20,gradeA:p,gradeB:q});
 assert.match(priced,/aria-label="20\.0% Overpay"/);
 assert.match(priced,/aria-label="20\.0% Underpay"/);
 assert.match(render(p,q),/aria-label="0\.0% Even"/);
-console.log('PASS bilateral balance, reversal, equal loss warning, missing side, overall hierarchy and colored team numbers');
+assert.match(both,/style="display:grid;grid-template-columns:minmax\(3\.65rem,1fr\) minmax\(0,3fr\) minmax\(3\.65rem,1fr\)/);
+assert.match(h,/Past rosters and projections are missing/);
+assert.doesNotMatch(h,/Original roster and projections unavailable/);
+assert.match(both,/Center = balanced/);
+console.log('PASS compact bilateral layout, simple explanations and prior bar regressions');

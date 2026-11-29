@@ -3570,11 +3570,11 @@ const Vault = {
     const side=(value,suffix,color,key,large=false,label='')=>{
       const price=suffix==='%',known=finite(value),word=price&&known?(Math.abs(value)<.05?'Even':value<0?'Overpay':'Underpay'):label;
       const number=known?(price?Math.abs(value).toFixed(1)+'%':signed(value)+suffix):'—';
-      return '<div data-team-side="'+key+'" class="min-w-0 '+(key==='B'?'text-right ':'')+color(value)+'"><span class="'+(large?'text-xl sm:text-2xl':'text-sm')+' font-semibold tabular-nums whitespace-nowrap" aria-label="'+esc(known?number+(price?' '+word:''):'Unavailable')+'">'+number+'</span>'+((large||price)&&word?'<span class="block text-[11px] font-medium leading-tight">'+esc(word)+'</span>':'')+'</div>';
+      return '<div data-team-side="'+key+'" class="min-w-0 '+(key==='B'?'text-right ':'')+color(value)+'"><span class="'+(large?'text-lg sm:text-2xl':'text-sm')+' font-semibold tabular-nums whitespace-nowrap" aria-label="'+esc(known?number+(price?' '+word:''):'Unavailable')+'">'+number+'</span>'+((large||price)&&word?'<span class="block text-[11px] font-medium leading-tight">'+esc(word)+'</span>':'')+'</div>';
     };
     const row=(label,value,bar,detail='',a=null,b=null,{large=false,price=false,labelA='',labelB=''}={})=>{
       const color=price?priceColor:tierColor,suffix=price?'%':'';
-      return '<div class="'+(large?'space-y-2 pb-3 border-b border-white/10':'space-y-1')+'" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 '+(large?'text-[15px] font-semibold':'text-[12px]')+'"><span class="text-zinc-100">'+label+'</span><span class="tabular-nums text-zinc-300">'+esc(value)+'</span></div><div class="grid grid-cols-[minmax(4rem,1fr)_minmax(0,3fr)_minmax(4rem,1fr)] gap-2 items-center">'+side(a,suffix,color,'A',large,labelA)+'<div class="min-w-0">'+bar+'</div>'+side(b,suffix,color,'B',large,labelB)+'</div>'+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
+      return '<div class="'+(large?'space-y-2 pb-3 border-b border-white/10':'space-y-1')+'" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 '+(large?'text-[15px] font-semibold':'text-[12px]')+'"><span class="text-zinc-100">'+label+'</span><span class="tabular-nums text-zinc-300">'+esc(value)+'</span></div><div class="gap-2 items-center" style="display:grid;grid-template-columns:minmax(3.65rem,1fr) minmax(0,3fr) minmax(3.65rem,1fr);align-items:center;column-gap:8px">'+side(a,suffix,color,'A',large,labelA)+'<div class="min-w-0">'+bar+'</div>'+side(b,suffix,color,'B',large,labelB)+'</div>'+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
     };
     const measure=g=>{
       const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
@@ -3585,21 +3585,21 @@ const Vault = {
     const a=measure(gradeA),b=measure(gradeB),fmt=x=>finite(x)?signed(x)+' pts':'Unavailable';
     const gap=(x,y)=>finite(x)&&finite(y)?y-x:null;
     const gapLabel=x=>!finite(x)?'Unavailable':Math.abs(x)<.05?'Balanced':Math.abs(x).toFixed(1)+' pts '+(x<0?'←':'→');
-    const detail=historical?'Original roster and projections unavailable.':'Both sides need sufficient evidence.';
+    const detail=historical?'':'Not enough data.';
     const price=finite(priceSigned)?Vault.fairnessBarHtml(priceSigned,finite(band)?band:0,false,accept):blank();
     const ptext=finite(priceSigned)?Math.abs(priceSigned).toFixed(1)+'% · '+Vault.fairnessBucket(Math.abs(priceSigned),0,0):'Unavailable';
     const needGap=gap(a.need,b.need),durationGap=gap(a.duration,b.duration),overallGap=gap(a.score,b.score);
     const bad=finite(overallGap)&&[a,b].some(x=>Vault.verdictTier(x.score).level==='bad');
     const bothGood=finite(overallGap)&&[a,b].every(x=>Vault.verdictTier(x.score).level==='good');
     const capped=[a,b].some(x=>finite(x.credit)&&Math.abs((x.need||0)+(x.duration||0)-x.credit)>.01);
-    const overallDetail=!finite(overallGap)?detail:bad?'At least one team has an unfavorable grade. Balance alone does not make this a good trade.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
+    const overallDetail=!finite(overallGap)?detail:bad?'At least one team loses.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
     const gradeText=x=>finite(x.score)?x.label+' · '+signed(x.score):'Unavailable';
     return '<section class="space-y-3" aria-label="Bilateral price, need, duration and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
-      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Strategic credit cap applied.':'')+(finite(overallGap)?' Provisional.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
-      row('Price',ptext,price,'Market gap; center is equal price.',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
-      row('Need',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Difference in current roster credit.':detail,a.need,b.need)+
-      row('Duration',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Difference in illustrative future roster credit.':historical?detail:'Future production not established for both sides.',a.duration,b.duration)+
-      '<p class="text-[11px] text-zinc-400">Center is balanced; left favors '+esc(nameA)+', right favors '+esc(nameB)+'. Strategic gaps use a symmetric ±40-point display with 6, 15 and 25-point color bands, not individual grade thresholds. Side numbers use individual benefit colors. A red marker warns that at least one grade is unfavorable. Gray without a marker means unavailable.</p></section>';
+      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Roster credit capped.':'')+(finite(overallGap)?' Temporary grade.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
+      row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
+      row('Need',gapLabel(needGap),gapBar(needGap),finite(needGap)?'How much does each team improve now?':detail,a.need,b.need)+
+      row('Duration',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'How long could the benefit last?':historical?detail:'Future benefit unknown.',a.duration,b.duration)+
+      '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
   },
 
   fairnessPanelHtml(fair, bandPct, teamAName, teamBName, overallText, accept = null) {

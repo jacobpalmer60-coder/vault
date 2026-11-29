@@ -251,7 +251,7 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=price-words20261129"></script>
+<script src="vault-core.js?v=compact-bars20261129"></script>
 <script src="package-pricing.js?v=b4ffce96"></script>
 <script src="league-intelligence.js?v=89a1f1ce"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
@@ -1516,7 +1516,7 @@ function improvementOf(an, side = 'A') {
 function improvementReason(imp, s) {
   if(imp.model==='provisional-pnd-v1'){
     const signed=x=>(x>0?'+':'')+x.toFixed(1);
-    return 'Provisional price edge '+signed(imp.valuePct)+'%; competitive roster credit '+signed(imp.credit)+' points. '+(imp.futureAvailable?'Includes illustrative future player production.':'Future production not credited; draft-pick outcomes or player projections are unknown.')+' Not historically calibrated.';
+    return 'Price: '+(imp.valuePct<0?'overpay '+Math.abs(imp.valuePct).toFixed(1)+'%':imp.valuePct>0?'underpay '+imp.valuePct.toFixed(1)+'%':'even')+'. Roster benefit: '+signed(imp.credit)+' points. '+(imp.futureAvailable?'Includes estimated future benefit.':'Future benefit unknown.')+' Temporary grade.';
   }
   const r = Math.round, pc = v => (v < 1 && v > 0 ? '<1' : r(v)) + '%', n = v => Math.abs(v).toFixed(1);
   const v = imp.pricePct ?? imp.valuePct, fit = imp.rosterFit + imp.timelineFit, pts = imp.ptsPerWeek; // fit: roster fit and timeline, for every timeline (REBUILD_READ_WEIGHTS since 2026-10-09)
