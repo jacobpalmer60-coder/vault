@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.VAULT_BROWSER?{executablePath:process.env.VAULT_BROWSER}:{})});
  const report={schemaVersion:2,kind:'live-price-need-duration-comparison',generated:new Date().toISOString(),rows:[],issues:[]};
  try{
   const context=await browser.newContext({viewport:{width:1280,height:900}});
@@ -76,9 +76,15 @@ const server=http.createServer((req,res)=>{
       offers.push({partnerRosterId:String(x.t.rosterId),give:x.give.map(p=>({name:p.name,listed:p.value,market:Vault.gradeValue(p),ktc:p.ktcPrice??p.value})),get:x.get.map(p=>({name:p.name,listed:p.value,market:Vault.gradeValue(p),ktc:p.ktcPrice??p.value})),listedSignedGap:listed,activeMarketSignedGap:active,ktcRawSignedGap:ktcRaw,ktcAdjustedSignedGap:ktcAdjusted,scoreA:a.score,scoreB:b.score,legacyLabelA:a.label,legacyLabelB:b.label,comparisonA,comparisonB,benefitA:x.evidence.a,benefitB:x.evidence.b,simulatedWillingness:!!x.r.yes});
       const shape=give.length+'-for-'+get.length;shapes[shape]=(shapes[shape]||0)+1;
      }
+     // Re-rank the same shortlist, not a new candidate search.
+     const rankScenario=years=>{
+      const rows=offers.map((o,i)=>({i,originalRank:i+1,a:o.comparisonA?.scenarios.find(s=>s.years===years)?.utility,b:o.comparisonB?.scenarios.find(s=>s.years===years)?.utility})).filter(o=>Number.isFinite(o.a)&&Number.isFinite(o.b));
+      rows.sort((x,y)=>Math.min(y.a,y.b)-Math.min(x.a,x.b)||(y.a+y.b)-(x.a+x.b)||x.i-y.i);
+      return {years,n:rows.length,topChanged:rows.length>0&&rows[0].originalRank!==1,ranked:rows.map((o,j)=>({originalRank:o.originalRank,experimentalRank:j+1,utilityA:o.a,utilityB:o.b}))};
+     };
      const metrics=list=>{const counts=new Map();for(const x of list)for(const p of [...x.give,...x.get])counts.set(p.key,(counts.get(p.key)||0)+1);return {offers:list.length,nonnegativeBoth:list.filter(x=>x.mutual>=0).length,partners:new Set(list.map(x=>x.t.rosterId)).size,distinctAssets:counts.size,maxAssetRepeats:Math.max(0,...counts.values()),meanMinimumGrade:list.length?list.reduce((s,x)=>s+x.mutual,0)/list.length:null};};
      return {rosterId:rid,mode:Vault.teamMode(me),partnersScreened:run.partners,candidates:run.of,eligible:run.eligible,rankingComparison:{baseline:metrics(run.baseline||[]),new:metrics(run.list||[])},offers:run.list?.length||0,distinctPartners:partners.size,
-      maxAdditiveGap:gaps.length?Math.max(...gaps):null,meanAdditiveGap:gaps.length?gaps.reduce((s,v)=>s+v,0)/gaps.length:null,minBilateralScore:scores.length?Math.min(...scores):null,shapes,issues,offerDetails:offers};
+      maxAdditiveGap:gaps.length?Math.max(...gaps):null,meanAdditiveGap:gaps.length?gaps.reduce((s,v)=>s+v,0)/gaps.length:null,minBilateralScore:scores.length?Math.min(...scores):null,shapes,issues,offerDetails:offers,scenarioRankings:[0,1,2,3].map(rankScenario)};
     },{rid,before});
     row.seconds=(Date.now()-start)/1000;report.rows.push(row);
     console.error('[coach audit] '+rid+' '+row.mode+': '+row.offers+' offers / '+row.distinctPartners+' partners, '+row.seconds.toFixed(1)+'s; '+row.issues.length+' issues');
@@ -93,7 +99,7 @@ const server=http.createServer((req,res)=>{
  const dir=n=>n>1?'positive':n< -1?'negative':'near neutral';
  report.priceNeedDuration={evaluatedSides:comparisons.length,missingSides:offers.length*2-comparisons.length,calibrated:false,scenarios:[0,1,2,3].map(years=>{
    const rows=comparisons.map(r=>({old:dir(r.old),next:r.model.scenarios.find(s=>s.years===years)?.direction})).filter(r=>r.next);
-   return {years,n:rows.length,changedDirection:rows.filter(r=>r.old!==r.next).length,negativeToPositive:rows.filter(r=>r.old==='negative'&&r.next==='positive').length,positiveToNegative:rows.filter(r=>r.old==='positive'&&r.next==='negative').length};
+   return {years,n:rows.length,teamsWithNewTop:success.filter(r=>r.scenarioRankings?.find(s=>s.years===years)?.topChanged).length,changedDirection:rows.filter(r=>r.old!==r.next).length,negativeToPositive:rows.filter(r=>r.old==='negative'&&r.next==='positive').length,positiveToNegative:rows.filter(r=>r.old==='positive'&&r.next==='negative').length};
  })};
  const summaryGap=k=>({meanAbsolute:offers.length?offers.reduce((n,o)=>n+Math.abs(o[k]),0)/offers.length:null,maxAbsolute:offers.length?Math.max(...offers.map(o=>Math.abs(o[k]))):null,atLeast14:offers.filter(o=>Math.abs(o[k])>=14).length,atLeast30:offers.filter(o=>Math.abs(o[k])>=30).length,subjectPaysMore:offers.filter(o=>o[k]<0).length,partnerPaysMore:offers.filter(o=>o[k]>0).length});
  report.priceGaps=Object.fromEntries(['listedSignedGap','activeMarketSignedGap','ktcRawSignedGap','ktcAdjustedSignedGap'].map(k=>[k,summaryGap(k)]));
