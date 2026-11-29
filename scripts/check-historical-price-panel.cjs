@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const core=read('vault-core.js'),hist=read('trade_grades.html'),live=read('trade.html');
-const tiers=[25,15,6,-6,-15,-25,-Infinity].map((min,i)=>({min,label:['Exceptional','Good','Slight edge','Fair','Slight loss','Bad','Terrible'][i]}));
+const tiers=[25,15,6,-6,-15,-25,-Infinity].map((min,i)=>({min,label:['Exceptional','Good','Slight edge','Fair','Slight loss','Bad','Terrible'][i],level:i<3?'good':i===3?'tossup':'bad'}));
 const Vault={escapeHtml:x=>String(x),fairnessBarHtml:x=>'<price-marker data-signed="'+x+'"></price-marker>',fairnessBucket:x=>x>=41?'Unfair':x>=14?'Lopsided':'Fair',verdictTier:x=>tiers.find(t=>x>=t.min)};
 Object.assign(Vault,vm.runInNewContext('({'+core.slice(core.indexOf('  strategicBarsHtml('),core.indexOf('  fairnessPanelHtml('))+'})',{Vault,VAULT_CONFIG:{VERDICT_TIERS:tiers}}));
 Vault.marketSideValues=()=>({valueA:9888,valueB:7048,rawA:6086,rawB:7048});
@@ -11,5 +11,7 @@ const g={teamA:{teamName:'Salt Factory'},teamB:{teamName:'TURBONUTZ'},toA:[{valu
 const h=panel(g);assert.match(h,/data-signed="-33\./);assert.match(h,/data-strategic-bar="Duration"/);assert.match(h,/data-strategic-bar="Overall strategic grade"/);assert.doesNotMatch(h,/linear-gradient/);
 assert.match(panel({...g,anyMissingValue:true}),/Price comparison unavailable/);
 const p={model:'provisional-pnd-v1',score:16,label:'Good',credit:26,currentWeight:1,futureAvailable:true,futureWeights:[.6,.3],provisional:{baseline:100,current:10,future:[5,0]}};
-const b=Vault.strategicBarsHtml({nameA:'A',nameB:'B',priceSigned:10,gradeA:p});assert.match(b,/\+20\.0 pts/);assert.match(b,/\+6\.0 pts/);assert.match(b,/Good · \+16\.0/);assert.match(b,/linear-gradient/);assert.match(live,/Vault\.strategicBarsHtml\(/);
-console.log('PASS historical and live strategic bars, direction, unavailable states, grade scale and score components');
+const q={...p,score:8,label:'Slight edge',credit:18,provisional:{baseline:100,current:6,future:[5,0]}};
+const render=(a,b)=>Vault.strategicBarsHtml({nameA:'A',nameB:'B',priceSigned:0,gradeA:a,gradeB:b});
+assert.match(render(p,q),/data-gap="-8"/);assert.match(render(q,p),/data-gap="8"/);assert.match(render(p,p),/Both teams benefit/);assert.match(render({...p,score:-20,label:'Bad'},{...p,score:-20,label:'Bad'}),/border-rose-400/);assert.doesNotMatch(render(p,null),/data-gap=/);assert.match(live,/Vault\.strategicBarsHtml\(/);
+console.log('PASS bilateral balance, reversal, equal loss warning and missing side');

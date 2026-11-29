@@ -3556,36 +3556,40 @@ const Vault = {
     const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
     const signed=x=>(x>0?'+':'')+x.toFixed(1);
     const blank=()=>'<div class="h-2.5 rounded-full bg-white/10" role="img" aria-label="Unavailable; no score or marker"></div>';
-    const gradeScale=x=>{
-      if(!finite(x))return blank();
+    const gapBar=(gap,warning=false)=>{
+      if(!finite(gap))return blank();
       const cap=40,toX=v=>50+50*Math.max(-cap,Math.min(cap,v))/cap;
-      const bounds=[-40,...VAULT_CONFIG.VERDICT_TIERS.map(t=>t.min).filter(Number.isFinite).sort((a,b)=>a-b),40];
-      const colors=['#fb7185','#f97316','#fbbf24','#a1a1aa','#34d399','#10b981','#047857'];
+      const bounds=[-40,-25,-15,-6,6,15,25,40];
+      const colors=['#fb7185','#fb923c','#fbbf24','#34d399','#fbbf24','#fb923c','#fb7185'];
       const gradient=bounds.slice(0,-1).map((v,i)=>colors[i]+' '+toX(v)+'%, '+colors[i]+' '+toX(bounds[i+1])+'%').join(', ');
-      return '<div class="relative h-4" role="img" aria-label="'+esc(signed(x)+' score points; '+Vault.verdictTier(x).label)+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full" style="background:linear-gradient(to right,'+gradient+')"></div><span class="absolute top-1/2 size-4 rounded-full border-[3px] border-white ring-1 ring-black/60" style="left:'+toX(x)+'%;transform:translate(-50%,-50%)"></span></div>';
+      return '<div class="relative h-4" role="img" aria-label="'+esc(signed(gap)+' point difference; '+(warning?'at least one unfavorable grade':gap===0?'balanced':gap>0?'favors '+nameB:'favors '+nameA))+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full" style="background:linear-gradient(to right,'+gradient+')"></div><span class="absolute top-1/2 size-4 rounded-full border-[3px] '+(warning?'border-rose-400 bg-black':'border-white')+' ring-1 ring-black/60" data-gap="'+gap+'" style="left:'+toX(gap)+'%;transform:translate(-50%,-50%)"></span></div>';
     };
-    const component=x=>{
-      if(!finite(x))return blank();
-      const width=Math.min(50,Math.abs(x)/40*50),left=x<0?50-width:50;
-      return '<div class="relative h-2.5 rounded-full bg-white/10" role="img" aria-label="'+esc(signed(x)+' score points')+'"><span class="absolute top-0 bottom-0 w-px bg-white/50" style="left:50%"></span><span class="absolute top-0 bottom-0 rounded-full '+(x>=0?'bg-emerald-400':'bg-rose-400')+'" style="left:'+left+'%;width:'+width+'%"></span></div>';
+    const row=(label,value,bar,detail='',sides='')=>'<div class="space-y-1" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 text-[12px]"><span class="text-zinc-300">'+label+'</span><span class="tabular-nums text-zinc-100">'+esc(value)+'</span></div>'+bar+sides+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
+    const sideLabels=(a,b)=>'<div class="flex justify-between gap-3 text-[11px] text-zinc-300 tabular-nums"><span class="min-w-0">'+esc(a)+'</span><span class="min-w-0 text-right">'+esc(b)+'</span></div>';
+    const measure=g=>{
+      const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
+      const need=c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
+      const duration=c&&c.baseline>0&&p.futureAvailable&&Array.isArray(c.future)&&Array.isArray(p.futureWeights)?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
+      return {need,duration,score:p&&finite(p.score)?p.score:null,label:p?.label,credit:p?.credit};
     };
-    const row=(label,value,bar,detail='')=>'<div class="space-y-1" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 text-[12px]"><span class="text-zinc-300">'+label+'</span><span class="tabular-nums text-zinc-100">'+esc(value)+'</span></div>'+bar+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
+    const a=measure(gradeA),b=measure(gradeB),fmt=x=>finite(x)?signed(x)+' pts':'Unavailable';
+    const gap=(x,y)=>finite(x)&&finite(y)?y-x:null;
+    const gapLabel=x=>!finite(x)?'Unavailable':Math.abs(x)<.05?'Balanced':Math.abs(x).toFixed(1)+' pts '+(x<0?'←':'→');
+    const detail=historical?'Original roster and projections unavailable.':'Both sides need sufficient evidence.';
     const price=finite(priceSigned)?Vault.fairnessBarHtml(priceSigned,finite(band)?band:0,false,accept):blank();
     const ptext=finite(priceSigned)?Math.abs(priceSigned).toFixed(1)+'% · '+Vault.fairnessBucket(Math.abs(priceSigned),0,0):'Unavailable';
-    const team=(name,g)=>{
-      const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
-      const need=c&&finite(c.baseline)&&c.baseline>0?200*c.current*p.currentWeight/c.baseline:null;
-      const duration=c&&p.futureAvailable?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
-      const detail=historical?'Original roster and projections unavailable.':'Provisional inputs unavailable.';
-      return '<section class="min-w-0 rounded-lg border border-white/10 p-3 space-y-3"><h4 class="text-[13px] font-medium text-zinc-100 break-words">'+esc(name)+'</h4>'+
-      row('Need',finite(need)?signed(need)+' pts':'Unavailable',component(need),finite(need)?'Current lineup and depth contribution, weighted by remaining season.':detail)+
-      row('Duration',finite(duration)?signed(duration)+' pts':'Unavailable',component(duration),finite(duration)?'Illustrative next-two-season contribution.':historical?detail:'Future production not estimated; no invented rookie outcomes.')+
-      row('Overall strategic grade',p&&finite(p.score)?p.label+' · '+signed(p.score):'Unavailable',gradeScale(p?.score),p?'Price plus total strategic credit (capped at ±40). '+(Math.abs((need||0)+(duration||0)-p.credit)>.01?'Credit cap applied. ':'')+'Uncalibrated.':detail)+'</section>';
-    };
-    return '<section class="space-y-3" aria-label="Price, need, duration and strategic grades"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
-      row('Price',ptext,price,'Market gap scale; not a strategic grade.')+
-      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+team(nameA,gradeA)+team(nameB,gradeB)+'</div>'+
-      '<p class="text-[11px] text-zinc-400">Strategic bars: −40 to +40 score points; markers at the ends can represent larger scores. Overall colors follow the seven grade cutoffs (−25, −15, −6, +6, +15, +25). Gray without a marker means unavailable, not even.</p></section>';
+    const needGap=gap(a.need,b.need),durationGap=gap(a.duration,b.duration),overallGap=gap(a.score,b.score);
+    const bad=finite(overallGap)&&[a,b].some(x=>Vault.verdictTier(x.score).level==='bad');
+    const bothGood=finite(overallGap)&&[a,b].every(x=>Vault.verdictTier(x.score).level==='good');
+    const capped=[a,b].some(x=>finite(x.credit)&&Math.abs((x.need||0)+(x.duration||0)-x.credit)>.01);
+    const overallDetail=!finite(overallGap)?detail:bad?'At least one team has an unfavorable grade. Balance alone does not make this a good trade.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
+    const gradeText=x=>finite(x.score)?x.label+' · '+signed(x.score):'Unavailable';
+    return '<section class="space-y-3" aria-label="Bilateral price, need, duration and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
+      row('Price',ptext,price,'Market gap; center is equal price.')+
+      row('Need',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Difference in current roster credit.':detail,sideLabels(fmt(a.need),fmt(b.need)))+
+      row('Duration',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Difference in illustrative future roster credit.':historical?detail:'Future production not established for both sides.',sideLabels(fmt(a.duration),fmt(b.duration)))+
+      row('Overall strategic grade',gapLabel(overallGap),gapBar(overallGap,bad),overallDetail+(finite(overallGap)&&capped?' Strategic credit cap applied.':'')+(finite(overallGap)?' Provisional.':''),sideLabels(gradeText(a),gradeText(b)))+
+      '<p class="text-[11px] text-zinc-400">Center is balanced; left favors '+esc(nameA)+', right favors '+esc(nameB)+'. Strategic gaps use a symmetric ±40-point display with 6, 15 and 25-point color bands, not individual grade thresholds. A red marker warns that at least one grade is unfavorable. Gray without a marker means unavailable.</p></section>';
   },
 
   fairnessPanelHtml(fair, bandPct, teamAName, teamBName, overallText, accept = null) {
