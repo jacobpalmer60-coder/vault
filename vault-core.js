@@ -3621,7 +3621,7 @@ const Vault = {
     const side=(value,suffix,color,key,large=false,label='')=>{
       const price=suffix==='%',known=finite(value),word=price&&known?(Math.abs(value)<.05?'Even':value<0?'Overpay':'Underpay'):label;
       const number=known?(price?Math.abs(value).toFixed(1)+'%':signed(value)+suffix):'—';
-      return '<div data-team-side="'+key+'" class="min-w-0 '+(key==='B'?'text-right ':'')+color(value)+'"><span class="'+(large?'text-lg sm:text-2xl':'text-sm')+' font-semibold tabular-nums whitespace-nowrap" aria-label="'+esc(known?number+(price?' '+word:''):'Unavailable')+'">'+number+'</span>'+((large||price)&&word?'<span class="block text-[11px] font-medium leading-tight">'+esc(word)+'</span>':'')+'</div>';
+      return '<div data-team-side="'+key+'" class="min-w-0 '+(key==='B'?'text-right ':'')+color(value)+'"><span class="'+(large?'text-lg sm:text-2xl':'text-sm')+' font-semibold tabular-nums whitespace-nowrap" aria-label="'+esc(known?number+(price?' '+word:''):'Unavailable')+'">'+esc(number)+'</span>'+((large||price)&&word?'<span class="block text-[11px] font-medium leading-tight">'+esc(word)+'</span>':'')+'</div>';
     };
     const row=(label,value,bar,detail='',a=null,b=null,{large=false,price=false,labelA='',labelB=''}={})=>{
       const color=price?priceColor:tierColor,suffix=price?'%':'';
@@ -3630,7 +3630,7 @@ const Vault = {
     const measure=g=>{
       const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
       const need=finite(p?.rosterCredit)?p.rosterCredit:c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
-      const duration=finite(p?.timelineCredit)?p.timelineCredit:c&&c.baseline>0&&p.futureAvailable&&Array.isArray(c.future)&&Array.isArray(p.futureWeights)?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
+      const duration=p?.decisionModel==='objective-v2'?p.timelineCredit:finite(p?.timelineCredit)?p.timelineCredit:c&&c.baseline>0&&p.futureAvailable&&Array.isArray(c.future)&&Array.isArray(p.futureWeights)?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
       return {need,duration,score:p&&finite(p.score)?p.score:null,label:p?.label,credit:p?.credit};
     };
     const a=measure(gradeA),b=measure(gradeB),fmt=x=>finite(x)?signed(x)+' pts':'Unavailable';
