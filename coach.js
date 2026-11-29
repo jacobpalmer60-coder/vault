@@ -92,6 +92,7 @@ const coachPriceFair = (give, get, option, a=null,b=null) => {
   if(!Number.isFinite(p)||!Number.isFinite(k)||Math.abs(k)>=VAULT_CONFIG.LOPSIDED_PCT)return false;
   if(Math.abs(p)<VAULT_CONFIG.FAIR_PCT)return true;
   if(a?.model!=='provisional-pnd-v1'||b?.model!=='provisional-pnd-v1')return false;
+  if(a.ordinal||b.ordinal)return false; // no empirically justified premium yet
   const payer=p<0?a:b;
   return Math.abs(p)<=25&&Math.abs(p)<=payer.allowance&&payer.score>=0&&a.score>=-6&&b.score>=-6;
 };
@@ -386,7 +387,7 @@ function coachWorkRead(me, w, give = w.give, get = w.get) {
   const j = coachJudged(me, w.partner, give, get), o = { partner: w.partner, give, get }, you = coachValuePct(o);
   const yes = j.accepts && coachTheyTake(o, w.option);
   const receiver=improvementOf(j.an,'B');
-  const roomLimit=receiver.model==='provisional-pnd-v1'?Math.max(VAULT_CONFIG.FAIR_PCT,receiver.allowance):VAULT_CONFIG.FAIR_PCT;
+  const roomLimit=receiver.ordinal?VAULT_CONFIG.FAIR_PCT:receiver.model==='provisional-pnd-v1'?Math.max(VAULT_CONFIG.FAIR_PCT,receiver.allowance):VAULT_CONFIG.FAIR_PCT;
   const room = yes ? Math.min(j.will - j.ask, roomLimit - you) : j.will - j.ask;
   return { j, o, score: coachScore(o), yes, room, you, them: improvementOf(j.an, 'B') };
 }
