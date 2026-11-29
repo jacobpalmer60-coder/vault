@@ -91,11 +91,11 @@
    }
   },
   "star for two starters": {
-   "valueA": 9000,
+   "valueA": 12213.83,
    "valueB": 9500,
    "legacyA": 11766.76,
    "legacyB": 9500,
-   "bucket": "Fair",
+   "bucket": "Lopsided",
    "verdictPctA": -10.52,
    "tiltContend": {
     "pct": 0.3755317588381986,
@@ -121,7 +121,7 @@
    }
   },
   "star for a pile": {
-   "valueA": 9000,
+   "valueA": 17156.29,
    "valueB": 13000,
    "legacyA": 17815.36,
    "legacyB": 13000,
@@ -152,10 +152,10 @@
   },
   "2 for 1 close pieces": {
    "valueA": 11800,
-   "valueB": 8500,
+   "valueB": 12160.37,
    "legacyA": 11800,
    "legacyB": 11700.18,
-   "bucket": "Lopsided",
+   "bucket": "Fair",
    "verdictPctA": -23.57,
    "tiltContend": {
     "pct": -0.4674891858885833,
@@ -181,7 +181,7 @@
    }
   },
   "player for picks": {
-   "valueA": 6000,
+   "valueA": 7299.2,
    "valueB": 6500,
    "legacyA": 7085.71,
    "legacyB": 6500,
@@ -212,10 +212,10 @@
   },
   "picks only": {
    "valueA": 5500,
-   "valueB": 5000,
+   "valueB": 6505.16,
    "legacyA": 5500,
    "legacyB": 6371.65,
-   "bucket": "Fair",
+   "bucket": "Lopsided",
    "verdictPctA": 2.16,
    "tiltContend": {
     "pct": -2.905788876276958,
@@ -302,10 +302,10 @@
   },
   "four for three": {
    "valueA": 14000,
-   "valueB": 14000,
+   "valueB": 16241.16,
    "legacyA": 14000,
    "legacyB": 16042.8,
-   "bucket": "Fair",
+   "bucket": "Lopsided",
    "verdictPctA": 6.73,
    "tiltContend": {
     "pct": -1.6494845360824741,
