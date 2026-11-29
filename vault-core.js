@@ -3388,6 +3388,34 @@ const Vault = {
  const scale=200/context.baseline,neutralNow=context.remaining*.65;
  const wholeRoster=ok(context.rosterNow);
  const resourceCredit=ok(context.resourceFit?.credit)?context.resourceFit.credit:0;
+ // Objective-based v2: price, current playable roster and forward strategy are
+ // separate evidence. Unselected picks have option value, not projected PPG.
+ // This is a bounded, explicitly provisional decision rubric, not a calibrated
+ // dollar conversion or a predicted championship probability.
+ if(profile&&wholeRoster){
+   const bounded=(x,scale)=>40*Math.tanh(x/scale);
+   const priceSignal=price; // retain severe overpay penalties; do not cap price
+   const rosterCredit=bounded(200*context.rosterNow/context.baseline,20);
+   const assetCredit=ok(context.assetFit?.credit)?context.assetFit.credit:null;
+   // A player-only future projection is not a fair counterfactual when a
+   // package includes unselected rookies. Use draft opportunity + asset
+   // suitability instead, disclose that the production forecast is partial.
+   const pickTrade=context.hasPicks===true;
+   const playerFuture=!pickTrade&&futureAvailable?200/context.baseline*context.future.reduce((s,x,i)=>s+x*futureWeights[i],0)/(futureWeights.reduce((s,x)=>s+x,0)||1):null;
+   const assetSignal=assetCredit===null?null:bounded(assetCredit,5);
+   const futureSignal=playerFuture===null?null:bounded(playerFuture,20);
+   const timelineCredit=assetSignal===null?futureSignal:futureSignal===null?assetSignal:.55*assetSignal+.45*futureSignal;
+   const rosterShare=profile.out?.05:mode==='rebuild'?.15:mode==='contend'?.60:.35;
+   const weightPrice=.45,weightRoster=.55*rosterShare,weightTimeline=.55*(1-rosterShare);
+   // Missing strategic evidence contributes no assumed benefit. It must be
+   // disclosed; never infer a negative from unavailable rookie projections.
+   const priceContribution=weightPrice*priceSignal,rosterContribution=weightRoster*rosterCredit,timelineContribution=weightTimeline*(timelineCredit??0);
+   const score=priceContribution+rosterContribution+timelineContribution;
+   const credit=rosterContribution+timelineContribution;
+   const allowance=Math.max(0,Math.min(25,credit/weightPrice));
+   return {score,credit,rosterCredit,timelineCredit,capitalCredit:0,assetCredit:assetCredit??0,resourceCredit,profile,mode,priceContribution,rosterContribution,timelineContribution,weightPrice,weightRoster,weightTimeline,rosterNow:context.rosterNow,playerFuture,pickTrade,decisionModel:'objective-v2',futurePartial:!futureAvailable||pickTrade,assetPartial:!context.assetFit||context.assetFit.partial||context.resourceFit?.partial||context.reservePartial,allowance,requiredDiscount:Math.max(0,-credit/weightPrice),currentWeight,futureWeights:futureAvailable?futureWeights:futureWeights.map(()=>0),futureAvailable,model:'provisional-pnd-v1',calibrated:false};
+ }
+ // Legacy input adapter for old research fixtures without complete context.
  // Roster strength exists even after elimination or late in the season.
  const rosterCredit=scale*((wholeRoster?context.rosterNow*.65:context.current*neutralNow)+(futureAvailable?context.future.reduce((s,x,i)=>s+x*neutralFuture[i],0):0))+resourceCredit;
  const playerTimelineCredit=scale*(context.current*(currentWeight-neutralNow)+(futureAvailable?context.future.reduce((s,x,i)=>s+x*(futureWeights[i]-neutralFuture[i]),0):0));
@@ -3614,14 +3642,17 @@ const Vault = {
     const needGap=gap(a.need,b.need),durationGap=gap(a.duration,b.duration),overallGap=gap(a.score,b.score);
     const bad=finite(overallGap)&&[a,b].some(x=>Vault.verdictTier(x.score).level==='bad');
     const bothGood=finite(overallGap)&&[a,b].every(x=>Vault.verdictTier(x.score).level==='good');
-    const capped=[a,b].some(x=>finite(x.credit)&&Math.abs((x.need||0)+(x.duration||0)-x.credit)>.01);
-    const overallDetail=!finite(overallGap)?detail:bad?'At least one team loses.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
+    const objective=[gradeA,gradeB].some(g=>g?.decisionModel==='objective-v2');
+    const capped=!objective&&[a,b].some(x=>finite(x.credit)&&Math.abs((x.need||0)+(x.duration||0)-x.credit)>.01);
+    const overallDetail=!finite(overallGap)?detail:bad?'At least one team grades negatively.':bothGood?'Both teams benefit.':'Neither team grades negatively.';
+    const explain=g=>g?.decisionModel==='objective-v2'?'Price '+signed(g.priceContribution)+' · Roster '+signed(g.rosterContribution)+' · Timeline '+signed(g.timelineContribution):'';
+    const rationale=objective?' Weighted by team objective. '+nameA+': '+explain(gradeA)+'. '+nameB+': '+explain(gradeB)+'.':'';
     const gradeText=x=>finite(x.score)?x.label+' · '+signed(x.score):'Unavailable';
     return '<section class="space-y-3" aria-label="Bilateral price, roster, timeline and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
-      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Strategic credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):'')+([gradeA,gradeB].some(g=>g?.futurePartial||g?.assetPartial)?' Future or asset evidence incomplete.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
+      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+rationale+(finite(overallGap)&&capped?' Strategic credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):'')+([gradeA,gradeB].some(g=>g?.futurePartial||g?.assetPartial)?' Future or asset evidence incomplete.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
-      row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Whole roster: starters, reserves, depth and draft resources.':detail,a.need,b.need)+
-      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Assets gained or lost, weighted by each team’s competitive window.':historical?detail:'Future benefit unknown.',a.duration,b.duration)+
+      row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?objective?'Current player roster: starters, reserves and injury depth.':'Whole roster: starters, reserves, depth and draft resources.':detail,a.need,b.need)+
+      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?objective?'Competitive-window fit, including future draft opportunities (not guaranteed rookie production).':'Assets gained or lost, weighted by each team’s competitive window.':historical?detail:'Future benefit unknown.',a.duration,b.duration)+
       '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
   },
 
@@ -4019,9 +4050,9 @@ const Vault = {
   strategicProfile(t={}) {
     const chosen=Vault.planOverride?.[t.rosterId];
     const strong=['Powerhouse','Contender','Win-Now','Going For It'].includes(t.arch)||['top2','topHalf'].includes(t.contendTier);
-    const young=['Rebuilder','Teardown'].includes(t.arch)||['top2','topHalf'].includes(t.rebuildTier);
+    const young=['Rebuilder','Teardown','Lightweight'].includes(t.arch)||['top2','topHalf'].includes(t.rebuildTier);
     const out=t.playoffEliminated===true||t.outOfRace===true;
-    const mode=out?(chosen==='rebuild'?'rebuild':chosen==='flexible'||strong?'flexible':young?'rebuild':'flexible'):chosen||(strong?'contend':young?'rebuild':t.mode||'flexible');
+    const mode=out?(chosen==='rebuild'?'rebuild':chosen==='flexible'||strong?'flexible':young||t.arch==='Limbo'?'rebuild':'flexible'):chosen||(strong?'contend':young?'rebuild':t.mode||'flexible');
     const profiles={
       Powerhouse:[1,[.8,.7],.3,.8,.25,'Sustain contention with proven young starters and durable depth.'],
       Contender:[1,[.7,.55],.25,.7,.2,'Improve starters and depth without shortening the window.'],
@@ -4817,7 +4848,7 @@ const Vault = {
   historicalStandings(ids,matchups,completed,settings) {
     const n=ids.length,spots=Number(settings?.playoff_teams),start=Number(settings?.playoff_week_start);
     if(!n||new Set(ids.map(String)).size!==n||!Number.isInteger(spots)||spots<1||spots>=n||!Number.isInteger(start)||start<2||start>18||!Number.isInteger(completed)||completed<0)return null;
-    const reg=Math.min(completed,start-1),median=settings.league_average_match===1;
+    const reg=Math.min(completed,start-1),median=Number(settings.league_average_match)===1;
     const rows=new Map(ids.map(id=>[String(id),{id:String(id),wins:0,ties:0,points:0}]));
     for(let w=1;w<=reg;w++){
       const m=matchups.get(w);if(!Array.isArray(m)||m.length!==n||new Set(m.map(x=>String(x.roster_id))).size!==n||m.some(x=>!rows.has(String(x.roster_id))||!Number.isFinite(x.points)||x.matchup_id==null))return null;
