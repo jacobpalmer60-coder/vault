@@ -8,5 +8,5 @@ const ms=Date.UTC(2026,10,20),tx={status:'complete',type:'trade',created:ms,tran
 tx._rosterReplay=Vault.replayTradeRosters([{roster_id:1,players:['y']},{roster_id:2,players:['x']}],[tx],{includeMembers:true}).get('t');
 const week={season:'2026',keys:['rec'],players:{x:{p:'WR',w:{1:['A','B',0,5],18:['A','B',0,999]}},y:{p:'WR',w:{1:['B','A',0,10]}}}};
 const g={tx,created:ms,valuedAt:'trade',toA:[{value:100}],toB:[{value:100}],signedPctDiff:0},players={x:{age:25},y:{age:25}},estimate=g=>Vault.historicalStrategicEstimate(g,players,week,null,{rec:1},['WR'],2026);
-const r=estimate(g);assert.equal(r.A.provisional.current,5);assert.equal(r.B.provisional.current,-5);assert.equal(r.A.futureAvailable,true);assert.equal(estimate({...g,valuedAt:'today'}),null);assert.equal(estimate({...g,tx:{...tx,draft_picks:[{}]}}).A.futureAvailable,false);assert.equal(estimate({...g,tx:{...tx,_rosterReplay:{status:'partial'}}}),null);
+const r=estimate(g);assert.equal(r.A.provisional.current,5);assert.equal(r.B.provisional.current,-5);assert.equal(r.A.futureAvailable,true);assert.equal(estimate({...g,valuedAt:'today'}),null);assert.equal(estimate({...g,tx:{...tx,draft_picks:[{}]}}).A.futureAvailable,true);assert.equal(estimate({...g,tx:{...tx,_rosterReplay:{status:'partial'}}}),null);
 console.log('PASS historical replay estimate, future-week exclusion and missing evidence guards');

@@ -3370,7 +3370,7 @@ const Vault = {
  const mode=context.mode==='contend'?'contend':context.mode==='rebuild'?'rebuild':'flexible';
  const currentWeight=context.outOfRace||mode==='rebuild'?0:context.remaining*(mode==='contend'?1:.65);
  const futureWeights=mode==='contend'?[.6,.3]:mode==='rebuild'?[.8,.6]:[.7,.5];
- const futureAvailable=!context.hasPicks&&Array.isArray(context.future)&&context.future.length===2&&context.future.every(ok);
+ const futureAvailable=Array.isArray(context.future)&&context.future.length===2&&context.future.every(ok);
  const weightedGain=context.current*currentWeight+(futureAvailable?context.future.reduce((s,x,i)=>s+x*futureWeights[i],0):0);
  const credit=Math.max(-40,Math.min(40,2*100*weightedGain/context.baseline));
  return {score:price+credit,credit,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
@@ -3562,7 +3562,7 @@ const Vault = {
       const bounds=[-40,-25,-15,-6,6,15,25,40];
       const colors=['#fb7185','#fb923c','#fbbf24','#34d399','#fbbf24','#fb923c','#fb7185'];
       const gradient=bounds.slice(0,-1).map((v,i)=>colors[i]+' '+toX(v)+'%, '+colors[i]+' '+toX(bounds[i+1])+'%').join(', ');
-      return '<div class="relative '+(large?'h-7':'h-4')+'" role="img" aria-label="'+esc(signed(gap)+' point difference; '+(warning?'at least one unfavorable grade':gap===0?'balanced':gap>0?'favors '+nameB:'favors '+nameA))+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 '+(large?'h-4':'h-2.5')+' rounded-full" style="background:linear-gradient(to right,'+gradient+')"></div><span class="absolute top-1/2 '+(large?'size-7 border-4':'size-4 border-[3px]')+' rounded-full '+(warning?'border-rose-400 bg-black':'border-white')+' ring-1 ring-black/60" data-gap="'+gap+'" style="left:'+toX(gap)+'%;transform:translate(-50%,-50%)"></span></div>';
+      return '<div class="relative '+(large?'h-7':'h-4')+'" role="img" aria-label="'+esc(signed(gap)+' point difference; '+(warning?'at least one unfavorable grade':gap===0?'balanced':gap>0?'favors '+nameB:'favors '+nameA))+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 '+(large?'h-4':'h-2.5')+' rounded-full" style="background:linear-gradient(to right,'+gradient+')"></div><span class="absolute top-1/2 '+(large?'':'size-4 border-[3px] rounded-full border-white')+' ring-1 ring-black/60" data-gap="'+gap+'" style="left:'+toX(gap)+'%;transform:translate(-50%,-50%);'+(large?'width:3px;height:24px;background:#fff;border-radius:2px;':'')+'"></span></div>';
     };
     // Side numbers show absolute signed benefit; the marker shows the difference.
     const tierColor=x=>!finite(x)?'text-zinc-500':x>=25?'text-emerald-300':x>=15?'text-emerald-400':x>=6?'text-emerald-200':x>=-6?'text-zinc-300':x>=-15?'text-amber-300':x>=-25?'text-orange-300':'text-rose-400';
@@ -3594,11 +3594,11 @@ const Vault = {
     const capped=[a,b].some(x=>finite(x.credit)&&Math.abs((x.need||0)+(x.duration||0)-x.credit)>.01);
     const overallDetail=!finite(overallGap)?detail:bad?'At least one team loses.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
     const gradeText=x=>finite(x.score)?x.label+' · '+signed(x.score):'Unavailable';
-    return '<section class="space-y-3" aria-label="Bilateral price, need, duration and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
+    return '<section class="space-y-3" aria-label="Bilateral price, roster, timeline and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
       row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Roster credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
-      row('Need',gapLabel(needGap),gapBar(needGap),finite(needGap)?'How much does each team improve now?':detail,a.need,b.need)+
-      row('Duration',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'How long could the benefit last?':historical?detail:'Future benefit unknown.',a.duration,b.duration)+
+      row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'How much does each team improve now?':detail,a.need,b.need)+
+      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?((gradeA?.provisional?.hasPicks||gradeB?.provisional?.hasPicks)?'Player outlook; picks counted in price.':'Estimated future lineup benefit.'):historical?detail:'Future benefit unknown.',a.duration,b.duration)+
       '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
   },
 
@@ -4702,7 +4702,7 @@ const Vault = {
       const complete=x=>x.starters.length===slots.length&&x.starters.every(p=>p.id!=null&&pool.get(String(p.id))?.known);
       if(!complete(opt)||!complete(aft)||!(opt.total>0))return null;
       const futureValid=[...a,...b].every(p=>!p.ppg||(Number.isFinite(p.age)&&p.age>=18&&p.age<=50));
-      const future=futureValid&&!hasPicks?[1,2].map(y=>forecast(a,y).total-forecast(b,y).total):null;
+      const future=futureValid?[1,2].map(y=>forecast(a,y).total-forecast(b,y).total):null;
       const context={baseline:opt.total,current:aft.total-opt.total,remaining:Math.max(0,Math.min(1,((season<=2020?16:17)-weeks)/(season<=2020?16:17))),mode:'flexible',outOfRace:false,hasPicks,future};
       const p=Vault.provisionalTradeScore(i===0?-g.signedPctDiff:g.signedPctDiff,context);if(!p)return null;
       const t=Vault.verdictTier(p.score);
