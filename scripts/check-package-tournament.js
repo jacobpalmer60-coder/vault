@@ -42,10 +42,18 @@ const ui=shared.html({raw:pa,adjusted:null},'Salt Factory','TURBONUTZ',String);
 assert.match(ui,/Favors Salt Factory/);assert.match(ui,/not the live grade/);
 assert.match(ui,/reverses the additive price direction/);
 const fs=require('node:fs'),path=require('node:path');
-for(const f of ['trade.html','grade.html','trade_grades.html','trade_database.html']){
+for(const f of ['trade.html','grade.html','trade_database.html']){
  const doc=fs.readFileSync(path.join(__dirname,'..',f),'utf8');
  assert.match(doc,/package-pricing\.js\?v=/);
  assert.match(doc,/VaultPackagePricing\.read/);
 }
 assert.match(fs.readFileSync(path.join(__dirname,'..','coach.js'),'utf8'),/VaultPackagePricing\.read/);
+// Historical prices are already dated, tiered base prices. The historical
+// panel deliberately shows canonical VBA and shared strategic bars, not a
+// current-market research preview applied retroactively.
+const historical=fs.readFileSync(path.join(__dirname,'..','trade_grades.html'),'utf8');
+const panel=historical.slice(historical.indexOf('function historicalPricePanel('),historical.indexOf('function renderGrade('));
+assert.match(panel,/Vault\.marketSideValues\(a,b,\{market:false\}\)/);
+assert.match(panel,/Vault\.strategicBarsHtml\(/);
+assert.doesNotMatch(panel,/VaultPackagePricing\.read/);
 console.log('PASS shared research preview, direction and cross-tool wiring');
