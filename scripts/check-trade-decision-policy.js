@@ -174,6 +174,6 @@ vm.runInNewContext(searchBlock+'\nevenSearch();',searchCtx);
 assert.equal(searchCtx.evenLine,null,'explicit search invalidates the prior offer');
 assert.equal(searches,1,'explicit search starts the computation');
 assert.match(searchLine.textContent,/Finding alternative packages/);
-assert.match(trade,/Both sides grade Toss-up or better · acceptance unconfirmed/);
+assert.match(trade,/Both sides grade Fair or better · acceptance unconfirmed/);
 console.log('PASS Even It Out can be launched manually on any trade and auto-repairs bad offers');
 
