@@ -251,13 +251,13 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=grades20261129"></script>
+<script src="vault-core.js?v=provisional-pnd20261129"></script>
 <script src="package-pricing.js?v=b4ffce96"></script>
 <script src="league-intelligence.js?v=89a1f1ce"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="trade-policy.js?v=1460fc66"></script>
 <script src="trade-price-audit-ui.js?v=f84091d9"></script>
-<script src="team-impact.js?v=pnd-evidence20261129"></script>
+<script src="team-impact.js?v=provisional-pnd20261129"></script>
 <script src="trade-stress.js?v=726eea3d"></script>
 <script>
 let teams = [], league = null, slots = [], rosterCap = 0;
@@ -1482,6 +1482,31 @@ function improvementOf(an, side = 'A') {
   const bef = an.before[side], aft = an.after[side];
   const out = outOfRace(teams.find(t => t.rosterId === bef.rosterId));
   const pts = out ? 0 : (aft.opt - bef.opt) + Vault.depthShift('contend', bef, aft, slots).perWeek;
+  // Age assumptions are scenario inputs, not estimated career forecasts.
+  // Same legal slots and same retention curve applied to both counterfactual rosters.
+  if (an.pndPriced && bef.opt > 0 && Number.isFinite(aft.opt)) {
+    const mode=an['res'+side].mode;
+    const remain=Vault._lineupWeeks.length ? Math.min(1,Vault._lineupWeeks.length/17) : 1;
+    const cache=an.pndFuture||(an.pndFuture={});
+    if (!(side in cache)) {
+      const players=[...bef.plist,...aft.plist];
+      const cliffs={QB:34,RB:27,WR:29,TE:30};
+      const valid=!an.pndHasPicks&&players.every(p=>Number.isFinite(p.ppg)&&(!(p.ppg>0)||(p.age>0&&cliffs[p.pos])));
+      const forecast=(roster,y)=>Vault.bestSlotAssignment(roster,slots,p=>{
+        if (!(p.ppg>0)) return 0;
+        const age=p.age,cliff=cliffs[p.pos];
+        // Illustrative annual decline accelerates smoothly past a position-specific age.
+        let keep=1;for(let i=1;i<=y;i++)keep*=Math.max(.45,.9-.06*Math.max(0,age+i-cliff));
+        return p.ppg*keep;
+      }).total;
+      cache[side]=valid?[1,2].map(y=>forecast(aft.plist,y)-forecast(bef.plist,y)):null;
+    }
+    const depth=Vault.depthShift('contend',bef,aft,slots).perWeek;
+    const provisional={baseline:bef.opt,current:aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0),remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side]};
+    const price=an.heads[side].pct;
+    const imp=Vault.tradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
+    if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
+  }
   const tilt = an.tilt ? an.tilt[side] : { pct: 0, why: null };
   const price = an.heads[side].pct, blended = an.vpct ? an.vpct[side] : null;
   // pricePct: the price on its own (the sentence and Coach's price checks read it); the score reads the blend.
@@ -1489,6 +1514,10 @@ function improvementOf(an, side = 'A') {
 }
 // "You get 9% more value, but it costs you 3.9 points a week this season (title odds 32% → 27%)."
 function improvementReason(imp, s) {
+  if(imp.model==='provisional-pnd-v1'){
+    const signed=x=>(x>0?'+':'')+x.toFixed(1);
+    return 'Provisional price edge '+signed(imp.valuePct)+'%; competitive roster credit '+signed(imp.credit)+' points. '+(imp.futureAvailable?'Includes illustrative future player production.':'Future production not credited; draft-pick outcomes or player projections are unknown.')+' Not historically calibrated.';
+  }
   const r = Math.round, pc = v => (v < 1 && v > 0 ? '<1' : r(v)) + '%', n = v => Math.abs(v).toFixed(1);
   const v = imp.pricePct ?? imp.valuePct, fit = imp.rosterFit + imp.timelineFit, pts = imp.ptsPerWeek; // fit: roster fit and timeline, for every timeline (REBUILD_READ_WEIGHTS since 2026-10-09)
   const plan = { contend: 'win-now plans', rebuild: 'rebuild' }[imp.mode] || 'roster';
@@ -1569,7 +1598,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Raw market totals (reference)</div><div class="text-[13px] font-medium text-zinc-100">${gapWord(prices.additive.signedPct)} apart</div><div class="text-[11px] text-zinc-400">Before VBA adjustment</div></div>
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Manager response</div><div class="text-[13px] font-medium text-zinc-100">Not confirmed · Trade Coach</div><div class="text-[11px] text-zinc-400">${Vault.escapeHtml(evidence.sample)} · not a probability</div></div>
     </div>`;
-  el.innerHTML = `${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
+  el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Temporary Price–Need–Duration grades · uncalibrated</div>':'<div class="text-[12px] text-zinc-400 mb-2">Legacy grade · provisional inputs unavailable</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 max-w-[640px]">
       ${tile(`For ${Vault.escapeHtml(teamA.teamName)}`, yourLabel, Vault.VERDICT_TIER_TEXT[imp.tier], yourSub, closeCallHtml(imp), Vault.info('verdict'))}
       ${them ? tile(`For ${Vault.escapeHtml(teamB.teamName)}`, them.label, Vault.VERDICT_TIER_TEXT[them.tier], theirSub, closeCallHtml(them)) : ''}
@@ -1866,6 +1895,7 @@ function agedHtml(aAssets, bAssets) {
 }
 // A contender paying over for this season's points: what that did in real trades. Information, not the verdict.
 function overpayNoteHtml(imp) {
+  if(imp.model==='provisional-pnd-v1')return '<div class="text-[12px] text-zinc-300 mt-2">Provisional break-even allowance (Coach capped at 25%): '+imp.allowance.toFixed(1)+'% overpay'+(imp.requiredDiscount>0?' · requires '+imp.requiredDiscount.toFixed(1)+'% discount':'')+'. Not a recommended target or acceptance probability.</div>';
   const rows = TRADE_FACTS?.find?.overpay;
   const paid = imp.pricePct ?? imp.valuePct;
   if (!rows || imp.mode !== 'contend' || !remainingWeeks.length || imp.outOfRace || !(imp.ptsPerWeek >= 2) || !(paid <= -2)) return '';
@@ -1878,6 +1908,7 @@ function overpayNoteHtml(imp) {
 // 2% being about the noise in a trade's price (COACH_VALUE_FLOOR), or '' when it holds.
 function closeCallHtml(imp) {
   if (!imp) return '';
+  if(imp.model==='provisional-pnd-v1')return ''; // no calibrated price-noise band yet
   for (const d of [2, -2]) {
     const t = Vault.verdictTier(Vault.tradeImprovement({ ...imp, valuePct: imp.valuePct + d }).score);
     if (t.key !== imp.tier) return `<div class="text-[11px] text-zinc-500 mt-0.5" title="A 2% ${d > 0 ? 'better' : 'worse'} price would make this a ${t.label}: 2% is about the noise in a trade's price, so this one could go either way.">close to ${t.label}</div>`;
@@ -2731,7 +2762,7 @@ function computeTradeAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj) 
   const tilt = { A: Vault.verdictValueTilt(giveB, giveA, resA.mode), B: Vault.verdictValueTilt(giveA, giveB, resB.mode) };
   // The verdict's value read on verdict piece values (Vault.verdictValuePct); null falls back to the price.
   const vpct = { A: Vault.verdictValuePct(giveB, giveA), B: Vault.verdictValuePct(giveA, giveB) };
-  return { before, after, pool, resA, resB, trade, heads, wins, rosterFit, timelineFit, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, signedPctDiff, bandPct, fairness, overallPct, verdict, bucket, tilt, vpct };
+  return { before, after, pool, resA, resB, trade, heads, wins, rosterFit, timelineFit, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, signedPctDiff, bandPct, fairness, overallPct, verdict, bucket, tilt, vpct, pndPriced:giveA.length>0&&giveB.length>0&&[...aAssets,...bAssets].every(x=>Number.isFinite(x.value)&&x.value>0&&Number.isFinite(Vault.gradeValue(x))&&Vault.gradeValue(x)>0),pndHasPicks:[...giveA,...giveB].some(x=>x.type==='pick') };
 }
 
 function toggleOfferedBy(side) {
@@ -2975,6 +3006,6 @@ init();
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="market.js?v=22c28c17"></script>
-<script src="coach.js?v=pnd-evidence20261129"></script>
+<script src="coach.js?v=provisional-pnd20261129"></script>
 </body>
 </html>
