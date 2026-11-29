@@ -3567,7 +3567,11 @@ const Vault = {
     // Side numbers show absolute signed benefit; the marker shows the difference.
     const tierColor=x=>!finite(x)?'text-zinc-500':x>=25?'text-emerald-300':x>=15?'text-emerald-400':x>=6?'text-emerald-200':x>=-6?'text-zinc-300':x>=-15?'text-amber-300':x>=-25?'text-orange-300':'text-rose-400';
     const priceColor=x=>!finite(x)?'text-zinc-500':Math.abs(x)<VAULT_CONFIG.FAIR_PCT?'text-zinc-300':x>0?'text-emerald-400':Math.abs(x)>=VAULT_CONFIG.LOPSIDED_PCT?'text-rose-400':'text-orange-300';
-    const side=(value,suffix,color,key,large=false,label='')=>'<div data-team-side="'+key+'" class="min-w-0 '+(key==='B'?'text-right ':'')+color(value)+'"><span class="'+(large?'text-xl sm:text-2xl':'text-sm')+' font-semibold tabular-nums whitespace-nowrap" aria-label="'+esc(finite(value)?signed(value)+suffix:'Unavailable')+'">'+(finite(value)?signed(value)+suffix:'—')+'</span>'+(large&&label?'<span class="block text-[11px] font-medium leading-tight">'+esc(label)+'</span>':'')+'</div>';
+    const side=(value,suffix,color,key,large=false,label='')=>{
+      const price=suffix==='%',known=finite(value),word=price&&known?(Math.abs(value)<.05?'Even':value<0?'Overpay':'Underpay'):label;
+      const number=known?(price?Math.abs(value).toFixed(1)+'%':signed(value)+suffix):'—';
+      return '<div data-team-side="'+key+'" class="min-w-0 '+(key==='B'?'text-right ':'')+color(value)+'"><span class="'+(large?'text-xl sm:text-2xl':'text-sm')+' font-semibold tabular-nums whitespace-nowrap" aria-label="'+esc(known?number+(price?' '+word:''):'Unavailable')+'">'+number+'</span>'+((large||price)&&word?'<span class="block text-[11px] font-medium leading-tight">'+esc(word)+'</span>':'')+'</div>';
+    };
     const row=(label,value,bar,detail='',a=null,b=null,{large=false,price=false,labelA='',labelB=''}={})=>{
       const color=price?priceColor:tierColor,suffix=price?'%':'';
       return '<div class="'+(large?'space-y-2 pb-3 border-b border-white/10':'space-y-1')+'" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 '+(large?'text-[15px] font-semibold':'text-[12px]')+'"><span class="text-zinc-100">'+label+'</span><span class="tabular-nums text-zinc-300">'+esc(value)+'</span></div><div class="grid grid-cols-[minmax(4rem,1fr)_minmax(0,3fr)_minmax(4rem,1fr)] gap-2 items-center">'+side(a,suffix,color,'A',large,labelA)+'<div class="min-w-0">'+bar+'</div>'+side(b,suffix,color,'B',large,labelB)+'</div>'+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
