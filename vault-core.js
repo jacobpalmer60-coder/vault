@@ -3367,13 +3367,17 @@ const Vault = {
   provisionalTradeScore(price,context){
  const ok=x=>typeof x==='number'&&Number.isFinite(x);
  if(!ok(price)||Math.abs(price)>200||!context||!ok(context.baseline)||context.baseline<=0||!ok(context.current)||!ok(context.remaining)||context.remaining<0||context.remaining>1)return null;
- const mode=context.mode==='contend'?'contend':context.mode==='rebuild'?'rebuild':'flexible';
+ const mode=context.outOfRace||context.mode==='rebuild'?'rebuild':context.mode==='contend'?'contend':'flexible';
  const currentWeight=context.outOfRace||mode==='rebuild'?0:context.remaining*(mode==='contend'?1:.65);
  const futureWeights=mode==='contend'?[.6,.3]:mode==='rebuild'?[.8,.6]:[.7,.5];
  const futureAvailable=Array.isArray(context.future)&&context.future.length===2&&context.future.every(ok);
- const weightedGain=context.current*currentWeight+(futureAvailable?context.future.reduce((s,x,i)=>s+x*futureWeights[i],0):0);
- const credit=Math.max(-40,Math.min(40,2*100*weightedGain/context.baseline));
- return {score:price+credit,credit,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
+ const rosterCredit=200*context.current*currentWeight/context.baseline;
+ const playerTimelineCredit=futureAvailable?200*context.future.reduce((s,x,i)=>s+x*futureWeights[i],0)/context.baseline:null;
+ // Temporary, symmetric net-pick preference for rebuilders; max 8 points.
+ const capitalCredit=mode==='rebuild'&&ok(context.pickShare)?Math.max(-8,Math.min(8,8*context.pickShare)):0;
+ const timelineCredit=playerTimelineCredit===null?(context.hasPicks&&mode==='rebuild'&&ok(context.pickShare)?capitalCredit:null):playerTimelineCredit+capitalCredit;
+ const credit=Math.max(-40,Math.min(40,rosterCredit+(timelineCredit??0)));
+ return {score:price+credit,credit,rosterCredit,timelineCredit,capitalCredit,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
   },
   tradeImprovement({ valuePct, rosterFit, timelineFit, mode, ptsPerWeek, valueTilt = 0, provisional = null }) {
     const p = provisional && Vault.provisionalTradeScore(valuePct, provisional);
@@ -3579,7 +3583,7 @@ const Vault = {
     const measure=g=>{
       const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
       const need=c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
-      const duration=c&&c.baseline>0&&p.futureAvailable&&Array.isArray(c.future)&&Array.isArray(p.futureWeights)?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
+      const duration=finite(p?.timelineCredit)?p.timelineCredit:c&&c.baseline>0&&p.futureAvailable&&Array.isArray(c.future)&&Array.isArray(p.futureWeights)?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
       return {need,duration,score:p&&finite(p.score)?p.score:null,label:p?.label,credit:p?.credit};
     };
     const a=measure(gradeA),b=measure(gradeB),fmt=x=>finite(x)?signed(x)+' pts':'Unavailable';
@@ -3598,7 +3602,7 @@ const Vault = {
       row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Roster credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
       row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'How much does each team improve now?':detail,a.need,b.need)+
-      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?((gradeA?.provisional?.hasPicks||gradeB?.provisional?.hasPicks)?'Player outlook; picks counted in price.':'Estimated future lineup benefit.'):historical?detail:'Future benefit unknown.',a.duration,b.duration)+
+      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?((gradeA?.provisional?.hasPicks||gradeB?.provisional?.hasPicks)?'Player outlook and rebuild pick preference.':'Estimated future lineup benefit.'):historical?detail:'Future benefit unknown.',a.duration,b.duration)+
       '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
   },
 
@@ -4656,12 +4660,42 @@ const Vault = {
   historicalCompletedWeeks(season,ms,leg) {
     const sep1=new Date(Date.UTC(season,8,1)),monday=1+(8-sep1.getUTCDay())%7;
     const kickoff=Date.UTC(season,8,monday+3),weekMs=7*86400000;
-    const count=Math.max(0,Math.min(season<=2020?17:18,Math.floor((ms-kickoff)/weekMs)));
-    return Number.isInteger(leg)&&leg>=1&&leg<=18?Math.min(count,leg-1):count;
+    // Trade leg is proposal/log week, not completion week. Tuesday noon UTC is a conservative normal-week cutoff; unusual rescheduled games remain an estimate.
+    const firstComplete=kickoff+5*86400000+12*3600000;
+    return Math.max(0,Math.min(season<=2020?17:18,1+Math.floor((ms-firstComplete)/weekMs)));
   },
   // Standings using only completed weeks, including the league median game.
   // Conservative elimination bound: even winning every remaining game cannot
   // catch enough strictly higher teams. No claim of exact playoff odds.
+  recordEliminated(rows,r,remaining,spots) {
+    return rows.filter(x=>x.id!==r.id&&x.wins>r.wins+r.ties+remaining).length>=spots;
+  },
+  // Temporary preference for liquid future assets on an explicitly rebuild-oriented
+  // roster. Price already contains the pick itself; only the incremental strategic
+  // preference is credited. No assumed rookie PPG or guaranteed return.
+  pickCapitalShare(received,given) {
+    const all=[...(received||[]),...(given||[])];
+    if(!all.length||all.some(a=>!Number.isFinite(a.value)||a.value<=0))return null;
+    const mean=all.reduce((s,a)=>s+a.value,0)/2;
+    const picks=x=>(x||[]).filter(a=>a.type==='pick').reduce((s,a)=>s+a.value,0);
+    return mean>0?(picks(received)-picks(given))/mean:null;
+  },
+  historicalIRWeeks(lines,snapshot,id,season,ms) {
+    if(!snapshot||String(snapshot.s?.[id]||'').toLowerCase()!=='ir')return 0;
+    // IR four-game minimum is represented by a conservative four-week scenario
+    // from first observed uninterrupted IR. Archive may begin after placement;
+    // no exact eligibility or return date inferred (byes/delays not modeled).
+    let earliest=snapshot.date;
+    const sorted=(lines||[]).filter(x=>x.date<=snapshot.date).sort((a,b)=>b.date.localeCompare(a.date));
+    for(const x of sorted){
+      if(Date.parse(earliest)-Date.parse(x.date)>2*86400000||String(x.s?.[id]||'').toLowerCase()!=='ir')break;
+      earliest=x.date;
+    }
+    const first=Vault.historicalCompletedWeeks(season,Date.parse(earliest+'T00:00:00Z'));
+    const now=Vault.historicalCompletedWeeks(season,ms);
+    return Math.max(1,4-Math.max(0,now-first));
+  },
+
   historicalStandings(ids,matchups,completed,settings) {
     const n=ids.length,spots=Number(settings?.playoff_teams),start=Number(settings?.playoff_week_start);
     if(!n||new Set(ids.map(String)).size!==n||!Number.isInteger(spots)||spots<1||spots>=n||!Number.isInteger(start)||start<2||start>18||!Number.isInteger(completed)||completed<0)return null;
@@ -4677,10 +4711,10 @@ const Vault = {
     }
     const remaining=(start-1-reg)*(median?2:1);
     const sorted=[...rows.values()].sort((a,b)=>b.wins-a.wins||b.ties-a.ties||b.points-a.points||a.id.localeCompare(b.id));
-    const standard=!(Number(settings.divisions)>0)&&!(Number(settings.playoff_seed_type)>0);
+    const standard=!(Number(settings.divisions)>0)&&[0,1].includes(Number(settings.playoff_seed_type??0));
     for(let i=0;i<n;i++){
       const r=sorted[i];r.rank=n-i;
-      r.eliminated=standard&&sorted.filter(x=>x.id!==r.id&&x.wins>r.wins+r.ties+remaining).length>=spots;
+      r.eliminated=standard&&Vault.recordEliminated(sorted,r,remaining,spots);
       r.mode=r.eliminated?'rebuild':reg>=3&&i<spots?'contend':'flexible';
       r.completed=reg;
     }
@@ -4730,7 +4764,7 @@ const Vault = {
       let age=null;
       if(p?.birth_date&&Number.isFinite(Date.parse(p.birth_date)))age=(ms-Date.parse(p.birth_date))/(365.2425*86400000);
       else if(Number.isFinite(p?.age)&&Number.isFinite(currentSeason))age=p.age-(currentSeason-season);
-      const v={id,pos,status:injury?.s?.[id]||null,name:weekly.players[id]?.n||past?.players[id]?.n||id,ppg:values.length?Math.max(0,values.reduce((a,b)=>a+b,0)/values.length):0,known:values.length>0,age};
+      const v={id,pos,status:injury?.s?.[id]||null,irWeeks:Vault.historicalIRWeeks(injuries,injury,id,season,ms),name:weekly.players[id]?.n||past?.players[id]?.n||id,ppg:values.length?Math.max(0,values.reduce((a,b)=>a+b,0)/values.length):0,known:values.length>0,age};
       pool.set(id,v);return v;
     };
     const before=r.rostersBefore.map(ids=>new Set(ids.map(String)));
@@ -4755,21 +4789,21 @@ const Vault = {
       const future=futureValid?[1,2].map(y=>forecast(a,y).total-forecast(b,y).total):null;
       const standing=tx._historicalContention?.[i]||null;
       const seasonWeeks=season<=2020?16:17,remainingWeeks=Math.max(0,seasonWeeks-weeks);
-      // One-week injury scenario only; no invented return dates or future recovery.
-      const injured=roster=>Vault.bestSlotAssignment(roster,slots,p=>p.ppg*Vault.historicalInjuryAvailability(p.status)).total;
-      const healthyDelta=aft.total-opt.total,injuryDelta=injury?injured(a)-injured(b):healthyDelta;
-      const currentDelta=remainingWeeks>0?(healthyDelta*(remainingWeeks-1)+injuryDelta)/remainingWeeks:0;
+      const healthyDelta=aft.total-opt.total;
+      const weekValue=(roster,w)=>Vault.bestSlotAssignment(roster,slots,p=>p.ppg*(p.irWeeks>w?0:w===0?Vault.historicalInjuryAvailability(p.status):1)).total;
+      const injuryDelta=injury?weekValue(a,0)-weekValue(b,0):healthyDelta;
+      const currentDelta=remainingWeeks>0?(injury?Array.from({length:remainingWeeks},(_,w)=>weekValue(a,w)-weekValue(b,w)).reduce((s,x)=>s+x,0)/remainingWeeks:healthyDelta):0;
       // Depth insurance: average lineup loss when one starter is absent, with
       // exact reoptimization. A quarter of the change is credited, provisionally.
       const depthLoss=(roster,lineup)=>{const starts=lineup.starters.filter(p=>p.id!=null);return starts.length?starts.reduce((sum,p)=>sum+Math.max(0,lineup.total-forecast(roster.filter(x=>x.id!==String(p.id)),0).total),0)/starts.length:0;};
       const depth=depthLoss(b,opt)-depthLoss(a,aft);
-      const context={baseline:opt.total,current:currentDelta+.25*depth,remaining:Math.max(0,Math.min(1,remainingWeeks/seasonWeeks)),mode:standing?.mode||'flexible',outOfRace:standing?.eliminated===true,hasPicks,future};
+      const context={baseline:opt.total,current:currentDelta+.25*depth,remaining:Math.max(0,Math.min(1,remainingWeeks/seasonWeeks)),mode:standing?.mode||'flexible',outOfRace:standing?.eliminated===true,hasPicks,future,pickShare:Vault.pickCapitalShare(i===0?g.toA:g.toB,i===0?g.toB:g.toA)};
 
       const p=Vault.provisionalTradeScore(i===0?-g.signedPctDiff:g.signedPctDiff,context);if(!p)return null;
       const t=Vault.verdictTier(p.score);
       return {...p,provisional:context,label:t.label,level:t.level,tier:t.key,estimatedHistorical:true,standing,healthyDelta,injuryDelta,depthCredit:.25*depth,injuryDate:injury?.date||null};
     });
-    return sides.every(Boolean)?{A:sides[0],B:sides[1],weeks,hasPicks,method:'prior-eight-games-contextual',estimated:true,injuryDate:injury?.date||null,transferredInjuries:Object.keys(tx.adds||{}).map(id=>({name:load(id)?.name||id,status:injury?.s?.[id]||null})).filter(x=>x.status)}:null;
+    return sides.every(Boolean)?{A:sides[0],B:sides[1],weeks,hasPicks,method:'prior-eight-games-contextual',estimated:true,injuryDate:injury?.date||null,transferredInjuries:Object.keys(tx.adds||{}).map(id=>({name:load(id)?.name||id,status:injury?.s?.[id]||null,irWeeks:load(id)?.irWeeks||0})).filter(x=>x.status)}:null;
   },
 
   replayTradeRosters(seasonRosters, transactions, { minTimestamp = 0, includeMembers = false } = {}) {

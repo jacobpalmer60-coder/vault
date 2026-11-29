@@ -1,16 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
-const score=function provisionalTradeScore(price,context){
- const ok=x=>typeof x==='number'&&Number.isFinite(x);
- if(!ok(price)||Math.abs(price)>200||!context||!ok(context.baseline)||context.baseline<=0||!ok(context.current)||!ok(context.remaining)||context.remaining<0||context.remaining>1)return null;
- const mode=context.mode==='contend'?'contend':context.mode==='rebuild'?'rebuild':'flexible';
- const currentWeight=context.outOfRace||mode==='rebuild'?0:context.remaining*(mode==='contend'?1:.65);
- const futureWeights=mode==='contend'?[.6,.3]:mode==='rebuild'?[.8,.6]:[.7,.5];
- const futureAvailable=Array.isArray(context.future)&&context.future.length===2&&context.future.every(ok);
- const weightedGain=context.current*currentWeight+(futureAvailable?context.future.reduce((s,x,i)=>s+x*futureWeights[i],0):0);
- const credit=Math.max(-40,Math.min(40,2*100*weightedGain/context.baseline));
- return {score:price+credit,credit,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
-};
+const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','vault-core.js'),'utf8');
+const score=new Function('return ({'+src.slice(src.indexOf('  provisionalTradeScore('),src.indexOf('  tradeImprovement('))+'}).provisionalTradeScore')();
 const c={baseline:100,current:10,remaining:1,mode:'contend',future:[8,6],hasPicks:false};
 assert.ok(Math.abs(score(-10,c).score-23.2)<1e-8);
 assert.ok(score(-10,{...c,remaining:.1}).score<score(-10,c).score);
