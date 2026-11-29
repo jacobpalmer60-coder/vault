@@ -17,4 +17,16 @@ assert.deepEqual(P.priceNeedDuration(reverse,b,a,'A'),P.priceNeedDuration(an,a,b
 assert.equal(P.priceNeedDuration(an,a,b,'A').scenarios[2].maxIllustrativeOverpay,20);
 assert.equal(P.priceNeedDuration(an,a,b,'B').scenarios[2].requiredDiscount,10);
 assert.equal(P.priceNeedDuration(an,a,b,'B').scenarios[2].maxIllustrativeOverpay,0);
+const p=P.priceNeedDuration(an,a,b,'A');
+const ds=P.durationSensitivity(p,{remainingWeeks:4});
+assert.equal(ds.rows[1].effectiveSeasons,4/17);
+assert.equal(ds.directionStable,false);
+assert.deepEqual(P.durationSensitivity(p).range,[-10,20]);
+assert.equal(P.durationSensitivity(null),null);
+const rows=[{cost:100,gain:5},{cost:90,gain:5},{cost:110,gain:6},{cost:80,gain:4}];
+assert.deepEqual(P.opportunityAlternatives(rows,0),[{index:1,cost:90,gain:5}]);
+const snap={before:{A:{opt:10,plist:[{id:'1',ppg:10},{id:'2',ppg:4}]}},after:{A:{opt:12,plist:[{id:'3',ppg:12},{id:'2',ppg:4}]}}};
+const m=P.marginalTradeNeed(snap,[{id:'1',type:'player'}],[{id:'3',type:'player'}],'A',l=>Math.max(0,...l.map(p=>p.ppg)));
+assert.equal(m.incoming[0].loss,8);
+assert.equal(m.outgoing[0].loss,6);
 console.log('PASS price–need–duration scenario, unavailable inputs and side reversal');

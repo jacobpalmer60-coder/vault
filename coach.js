@@ -557,7 +557,7 @@ function coachWorkHtml(me) {
   if (!w.give.length || !w.get.length) { w.read = null; return coachBuildStartHtml(me, w); }
   const r = coachWorkRead(me, w);
   w.read = r;
-  const assessment = typeof VaultTradeImpact!=='undefined' ? VaultTradeImpact.assessment(r.j.an,w.give,w.get,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket}) : null;
+  const assessment = typeof VaultTradeImpact!=='undefined' ? VaultTradeImpact.assessment(r.j.an,w.give,w.get,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket,remainingWeeks:Vault._lineupWeeks.length||null}) : null;
   const tier = Vault.verdictTier(r.score), pc = v => `${Math.round(Math.abs(v))}%`;
   const why = r.yes
     ? (r.room >= 2 && !(w.tweaks && !w.tweaks.more.length && !w.tweaks.less.length) ? `You likely have room to ask for about ${pc(r.room)} more value.` : 'That\'s about as far as they\'d go.')
@@ -1250,11 +1250,13 @@ function coachAimHtml(me) {
   }
   const names = l => l.map(a => coachEsc(a.name)).join(' + ');
   if(f.aim==='discover'){
+    const alternativeRows=run.list.map(x=>{const a=x.r?.j?.an;const b=a?.before?.A,c=a?.after?.A;const cost=x.give.reduce((s,p)=>s+Vault.gradeValue(p),0);return {cost:x.give.every(p=>Number.isFinite(Vault.gradeValue(p))&&Vault.gradeValue(p)>0)?cost:NaN,gain:Number.isFinite(b?.opt)&&Number.isFinite(c?.opt)?c.opt-b.opt:NaN};});
     const priceText=p=>p===null?'unavailable':Math.abs(p)<0.05?'even':Math.abs(p).toFixed(1)+'% favors '+(p>0?'you':'partner');
     const youText=t=>t.replace(/^Their /,'Your ').replace(/^They /,'You ');
     const sideText=lines=>lines.map(coachEsc).join(' ');
     return head + `<div class="text-[13px] text-zinc-400 mb-3">${run.list.length} potential offers · ${run.partners} teams screened. Manager response is simulated, not confirmed.</div><div class="grid gap-3">${run.list.map((x,i)=>{
       const p=x.prices,review=x.mutual<0;
+      const alternatives=typeof VaultTradeImpact!=='undefined'?VaultTradeImpact.opportunityAlternatives(alternativeRows,i):[];
       const concern=[...(x.evidence.concernsA||[]).map(t=>'You: '+youText(t)),...(x.evidence.concernsB||[]).map(t=>'Partner: '+t)];
       const lines=typeof VaultLeagueIntelligence!=='undefined'?VaultLeagueIntelligence.evidenceLines(Negotiation.observedEvidence?.get(String(x.t.rosterId))):[];
       return `<article class="coach-discover-card card rounded-vault-sm p-4 min-w-0">
@@ -1273,6 +1275,7 @@ function coachAimHtml(me) {
             <div>You: ${sideText(x.evidence.a.map(youText))}</div><div>Partner: ${sideText(x.evidence.b)}</div>
             ${concern.length?'<div>'+sideText(concern)+'</div>':''}
             ${lines.length?'<div>'+sideText(lines)+'</div>':''}
+            ${alternatives.length?`<div class="text-amber-200">Opportunity cost: offer #${alternatives[0].index+1} on this shortlist has at least as much immediate lineup gain and no greater outgoing market value, with one strictly better. Incoming asset value, future utility and willingness can differ. Compare before deciding.</div>`:''}
             <div>${run.of} target candidates checked across the league. These are model-based ideas, not known offers.</div>
           </div>
         </details>
