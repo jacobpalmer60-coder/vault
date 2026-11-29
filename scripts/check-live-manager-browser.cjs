@@ -65,12 +65,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
     [g.teamA?.teamName,g.teamB?.teamName].some(n=>n==='Salt Factory'||n==='The Gambler')&&
     (Object.hasOwn(g.tx.adds||{},'4881')||Object.hasOwn(g.tx.adds||{},'6794'))
   ).map(g=>({id:g.tx.transaction_id,date:new Date(g.created).toISOString(),teams:[g.teamA.teamName,g.teamB.teamName],
-    sides:['A','B'].map(k=>{const s=g.historicalStrategy?.[k];return s?{price:k==='A'?-g.signedPctDiff:g.signedPctDiff,score:s.score,roster:s.rosterCredit,timeline:s.timelineCredit,contributions:[s.priceContribution,s.rosterContribution,s.timelineContribution],weights:[s.weightPrice,s.weightRoster,s.weightTimeline],arch:s.profile?.arch,mode:s.mode,standing:s.standing,model:s.decisionModel,rosterNow:s.rosterNow,assetFit:s.provisional?.assetFit,futurePartial:s.futurePartial,assetPartial:s.assetPartial}:null;})})));
+    sides:['A','B'].map(k=>{const s=g.historicalStrategy?.[k];return s?{price:k==='A'?-g.signedPctDiff:g.signedPctDiff,score:s.score,roster:s.rosterCredit,timeline:s.timelineCredit,decision:s.decision,objective:s.objective,focus:s.focus,priceBand:s.priceBand,reason:s.reason,ordinal:s.ordinal,arch:s.profile?.arch,mode:s.mode,standing:s.standing,model:s.decisionModel,rosterNow:s.rosterNow,assetFit:s.provisional?.assetFit,futurePartial:s.futurePartial,assetPartial:s.assetPartial}:null;})})));
   for(const c of cases){
     console.log('LIVE STRATEGY AUDIT '+JSON.stringify(c));
     for(const s of c.sides.filter(Boolean)){
-      assert.equal(s.model,'objective-v2');
-      assert.ok(Math.abs(s.score-s.contributions.reduce((a,b)=>a+b,0))<1e-8,'overall contributions reconcile');
+      assert.equal(s.model,'contextual-v3');assert.equal(s.ordinal,true);assert.ok(s.reason&&s.decision);
     }
   }
   assert.deepEqual(errors,[],'Unhandled browser errors during real manager/grade pages');

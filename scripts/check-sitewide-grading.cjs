@@ -45,7 +45,7 @@ const benchA={type:'player',pos:'QB',age:29,ppg:12,value:3000,availability:1},be
 const benchFit=Vault.strategicAssetFit(strong,[benchA],[benchB],2026);
 assert.notEqual(benchFit.credit,0);
 const benchScore=Vault.provisionalTradeScore(0,{...ctx,profile:strong,current:delta,rosterNow:delta,future:[0,0,0,0],assetFit:benchFit,outOfRace:true,remaining:0});
-assert.ok(benchScore.rosterCredit>0);assert.notEqual(benchScore.timelineCredit,0);
+assert.ok(benchScore.rosterCredit>0);assert.equal(benchScore.timelineCredit,0); // player-only forecast, not duplicate asset bonus
 const pickEarly={...pick2,ktcTier:'early'},pickLate={...pick2,ktcTier:'late'};
 assert.ok(Vault.rosterResourceFit([pickEarly],[pickLate],2026).credit>0);
 assert.ok(Vault.strategicAssetFit(strong,[pickEarly],[pickLate],2026).credit>0);
@@ -61,10 +61,16 @@ const sell=Vault.strategicAssetFit(futureFocus,[first,second],[wr(27,20)],2026);
 const buy=Vault.strategicAssetFit(power,[wr(27,20)],[first,second],2026);
 const sold=Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:[-12,-11,-10,-9],assetFit:sell});
 const bought=Vault.provisionalTradeScore(2.8,{...ctx,profile:power,rosterNow:12,current:12,hasPicks:true,future:[12,11,10,9],assetFit:buy});
-assert.equal(sold.decisionModel,'objective-v2');assert.ok(sold.rosterCredit<0);assert.ok(sold.timelineCredit>0);assert.ok(sold.score>0);assert.ok(bought.score>0);
+assert.equal(sold.decisionModel,'contextual-v3');assert.ok(sold.rosterCredit<0);assert.ok(sold.timelineCredit>0);assert.ok(sold.score>0);assert.ok(bought.score>0);
 assert.equal(sold.playerFuture,null);assert.equal(sold.futurePartial,true);
 assert.equal(sold.score,Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell}).score);
 assert.ok(Vault.provisionalTradeScore(-100,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell}).score< -6);
-assert.ok(Math.abs(sold.score-sold.priceContribution-sold.rosterContribution-sold.timelineContribution)<1e-8);
+assert.equal(sold.ordinal,true);assert.equal(sold.weightPrice,undefined);assert.equal(sold.allowance,0);
+assert.equal(sold.decision,'beneficial');
+assert.equal(Vault.provisionalTradeScore(-16,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,assetFit:sell}).decision,'counter');
+const conflict=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:-12,current:-12,hasPicks:true,assetFit:buy});
+assert.equal(conflict.objective,'mixed');assert.equal(conflict.decision,'review');
+const noEvidence=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:12,current:12,hasPicks:true,assetFit:null});
+assert.equal(noEvidence.objective,'unknown');assert.equal(noEvidence.score,0);
 assert.equal(Vault.provisionalTradeScore(0,{...ctx,profile:futureFocus,rosterNow:0,current:0,hasPicks:true,future:[0,0],assetFit:{credit:0}}).score,0);
 console.log('PASS shared roster/timeline decomposition, archetype, historical labels, exact tier stress and core cache versions');
