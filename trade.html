@@ -251,14 +251,14 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=context-wide20261129"></script>
-<script src="package-pricing.js?v=b4ffce96"></script>
+<script src="vault-core.js?v=sitewide20261129"></script>
+<script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=89a1f1ce"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
-<script src="trade-policy.js?v=1460fc66"></script>
+<script src="trade-policy.js?v=sitewide20261129"></script>
 <script src="trade-price-audit-ui.js?v=f84091d9"></script>
-<script src="team-impact.js?v=provisional-pnd20261129"></script>
-<script src="trade-stress.js?v=726eea3d"></script>
+<script src="team-impact.js?v=sitewide20261129"></script>
+<script src="trade-stress.js?v=sitewide20261129"></script>
 <script>
 let teams = [], league = null, slots = [], rosterCap = 0;
 // Regular-season games left (Vault.fetchRemainingSchedule), for "This season" odds.
@@ -1598,7 +1598,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Raw market totals (reference)</div><div class="text-[13px] font-medium text-zinc-100">${gapWord(prices.additive.signedPct)} apart</div><div class="text-[11px] text-zinc-400">Before VBA adjustment</div></div>
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Manager response</div><div class="text-[13px] font-medium text-zinc-100">Not confirmed · Trade Coach</div><div class="text-[11px] text-zinc-400">${Vault.escapeHtml(evidence.sample)} · not a probability</div></div>
     </div>`;
-  el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Temporary Price–Need–Duration grades · uncalibrated</div>':'<div class="text-[12px] text-zinc-400 mb-2">Legacy grade · provisional inputs unavailable</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
+  el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Temporary Price–Roster–Timeline grades · uncalibrated</div>':'<div class="text-[12px] text-zinc-400 mb-2">Legacy grade · provisional inputs unavailable</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 max-w-[640px]">
       ${tile(`For ${Vault.escapeHtml(teamA.teamName)}`, yourLabel, Vault.VERDICT_TIER_TEXT[imp.tier], yourSub, closeCallHtml(imp), Vault.info('verdict'))}
       ${them ? tile(`For ${Vault.escapeHtml(teamB.teamName)}`, them.label, Vault.VERDICT_TIER_TEXT[them.tier], theirSub, closeCallHtml(them)) : ''}
@@ -2440,7 +2440,7 @@ function updateTrade() {
   renderSiteStatus({ teamA, teamB, aAssets, bAssets });
   document.getElementById('priceBucket').innerHTML = (aAssets.length || bAssets.length) ? `<span title="Market price only; strategic grades are separate.">Market price: <span class="font-medium ${bucketColor(Vault.fairnessBucket(pctDiff,0,0))}">${Vault.fairnessBucket(pctDiff,0,0)}</span> · ${offPct.toFixed(0)}% off, ${leans}</span>` : '';
   document.getElementById('consolidation').innerHTML = aAssets.length && bAssets.length ? consolidationAdviceHtml(aAssets, bAssets, teamA, teamB) : '';
-  document.getElementById('priceBucket').title = 'Market-price gap only; Price–Need–Duration scores are shown independently for each team.';
+  document.getElementById('priceBucket').title = 'Market-price gap only; Price–Roster–Timeline scores are shown independently for each team.';
   diffLabelEl.className = '';
   document.getElementById('diffConfidence').innerHTML = ''; // shown once, in the summary below (renderAnalysis)
   renderSeasonImpact(teamA, teamB, aAssets, bAssets);
@@ -2878,7 +2878,7 @@ function renderStressControls(){
   const pick=opts.picks.find(a=>VaultTradeStress.pickId(a)===stressSettings.pick);
   const escape=Vault.escapeHtml;
   const choose=(assets,keyOf,current)=>assets.map(a=>`<option value="${escape(keyOf(a))}" ${keyOf(a)===current?'selected':''}>${escape(a.name||a.id||Vault.pickName(a))}</option>`).join('');
-  const tierAvailable=!!(pick&&!pick.became&&Vault.pickTierSpread(pick.ktcRound??pick.round));
+  const tierAvailable=!!(pick&&!pick.became&&['early','mid','late'].every(k=>Number.isFinite(pick.tierPrices?.[k])&&pick.tierPrices[k]>0));
   if(!tierAvailable)stressSettings.tier='current';
   document.getElementById('stressControls').innerHTML=`
     <div class="grid sm:grid-cols-2 gap-4">
@@ -2897,8 +2897,8 @@ function renderStressControls(){
           <select id="stressTier" class="w-full rounded-lg border border-white/10 bg-zinc-900 text-zinc-100 px-3 py-2 text-[13px]" onchange="stressChange('tier',this.value)">
             ${['current','early','mid','late'].map(t=>`<option value="${t}" ${stressSettings.tier===t?'selected':''}>${({current:'Current price',early:'Early tier',mid:'Mid tier',late:'Late tier'})[t]}</option>`).join('')}
           </select>
-          <p class="text-[11px] leading-relaxed text-zinc-500">Uses Vault's existing pick-price spread for KTC-normalized round ${pick.ktcRound??pick.round}; not a predicted draft position or rookie.</p>`
-        :pick?'<p class="text-[12px] text-zinc-500">No supported current KTC tier spread for this pick. Its price stays unchanged.</p>':''}
+          <p class="text-[11px] leading-relaxed text-zinc-500">Uses stored early, mid and late prices for KTC-normalized round ${pick.ktcRound??pick.round}; not a predicted draft position or rookie.</p>`
+        :pick?'<p class="text-[12px] text-zinc-500">Tier prices are unavailable for this pick. Its price stays unchanged.</p>':''}
       </div>
     </div>`;
 }
@@ -2908,7 +2908,7 @@ function renderStressResults(){
   const {teamA,teamB,aAssets,bAssets,analysis}=ctx;
   const config={before:analysis.before,after:analysis.after,tradeA:aAssets,tradeB:bAssets,
     slots,player:stressSettings.player,pick:stressSettings.pick,decline:stressSettings.decline,
-    missed:stressSettings.missed,tier:stressSettings.tier,spreadFor:round=>Vault.pickTierSpread(round),
+    missed:stressSettings.missed,tier:stressSettings.tier,spreadFor:()=>null,
     lineupOf:(players,positions)=>Vault.seasonLineupDetail(players,positions).total};
   const stress=VaultTradeStress.evaluate(config);
   const base=VaultTradeStress.evaluate({...config,decline:0,missed:0,tier:'current'});
@@ -3002,10 +3002,10 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
 init();
 </script>
 <script src="share-image.js?v=a4003002"></script>
-<script src="negotiation.js?v=d3b64cdb"></script>
+<script src="negotiation.js?v=sitewide20261129"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="market.js?v=22c28c17"></script>
-<script src="coach.js?v=provisional-pnd20261129"></script>
+<script src="coach.js?v=sitewide20261129"></script>
 </body>
 </html>

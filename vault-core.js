@@ -1377,6 +1377,7 @@ const Vault = {
         p.tier = Vault.leagueTier(rank, n); p.ktcRound = ktcRound; p.ktcTier = tier;
         p.value = pickMap.get(`${p.season}-${ktcRound}-${tier}`) || 0;
         p.ktcPrice = pickMap.ktcPrice?.get(`${p.season}-${ktcRound}-${tier}`);
+        p.tierPrices=Object.fromEntries(['early','mid','late'].map(t=>[t,pickMap.get(`${p.season}-${ktcRound}-${t}`)]).filter(([,v])=>Number.isFinite(v)&&v>0));
         p.volatilityPct = Vault.pickVolatilityPct(pickMap, p.season, ktcRound);
         sum += p.value;
       });
@@ -1524,6 +1525,12 @@ const Vault = {
   // g.outOfRaceA / B (set by Vault.markOutOfRace): that side had under
   // OUT_OF_RACE_PCT playoff odds when it traded, so this season's points count 0
   // in its verdict, as in the Trade Calculator.
+  historicalDisplayGrade(g,side) {
+    const p=g?.historicalStrategy?.[side];
+    if(p&&Number.isFinite(p.score))return {...p,gradeBasis:'estimated strategy'};
+    if(!g||g.anyMissingValue||g.valuedAt!=='trade')return {tier:'tossup',level:'tossup',label:'Unavailable',gradeBasis:'no historical price',score:null};
+    return {...Vault.gradedImprovement(g,side),gradeBasis:'price only',score:null};
+  },
   gradedImprovement(g, side) {
     const fit = g['fit' + side], tl = g['timeline' + side], arch = g['arch' + side], dep = g['depth' + side] || {};
     const rosterFit = (fit?.posFit || 0) + (g['optNote' + side]?.fit || 0) + (g['vorpNote' + side]?.fit || 0) + (dep.fit || 0);
@@ -3371,13 +3378,15 @@ const Vault = {
  const currentWeight=context.outOfRace||mode==='rebuild'?0:context.remaining*(mode==='contend'?1:.65);
  const futureWeights=mode==='contend'?[.6,.3]:mode==='rebuild'?[.8,.6]:[.7,.5];
  const futureAvailable=Array.isArray(context.future)&&context.future.length===2&&context.future.every(ok);
- const rosterCredit=200*context.current*currentWeight/context.baseline;
- const playerTimelineCredit=futureAvailable?200*context.future.reduce((s,x,i)=>s+x*futureWeights[i],0)/context.baseline:null;
+ // Neutral multi-season roster improvement, then the incremental timing adjustment.
+ const scale=200/context.baseline,neutralNow=context.remaining*.65,neutralFuture=[.7,.5];
+ const rosterCredit=scale*(context.current*neutralNow+(futureAvailable?context.future.reduce((s,x,i)=>s+x*neutralFuture[i],0):0));
+ const playerTimelineCredit=scale*(context.current*(currentWeight-neutralNow)+(futureAvailable?context.future.reduce((s,x,i)=>s+x*(futureWeights[i]-neutralFuture[i]),0):0));
  // Temporary, symmetric net-pick preference for rebuilders; max 8 points.
  const capitalCredit=mode==='rebuild'&&ok(context.pickShare)?Math.max(-8,Math.min(8,8*context.pickShare)):0;
- const timelineCredit=playerTimelineCredit===null?(context.hasPicks&&mode==='rebuild'&&ok(context.pickShare)?capitalCredit:null):playerTimelineCredit+capitalCredit;
+ const timelineCredit=playerTimelineCredit+capitalCredit;
  const credit=Math.max(-40,Math.min(40,rosterCredit+(timelineCredit??0)));
- return {score:price+credit,credit,rosterCredit,timelineCredit,capitalCredit,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
+ return {score:price+credit,credit,rosterCredit,timelineCredit,capitalCredit,mode,futurePartial:!futureAvailable,allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:[0,0],futureAvailable,model:'provisional-pnd-v1',calibrated:false};
   },
   tradeImprovement({ valuePct, rosterFit, timelineFit, mode, ptsPerWeek, valueTilt = 0, provisional = null }) {
     const p = provisional && Vault.provisionalTradeScore(valuePct, provisional);
@@ -3472,7 +3481,7 @@ const Vault = {
     // Historical percentages were calibrated on the retired consolidation-
     // based verdict and cannot be asserted for today's revised model.
     // Do not display legacy win-rate promises until independently revalidated.
-    if (VAULT_CONFIG.TRADE_PRICE_MODEL === 'additive-market-v1') return '';
+    if (VAULT_CONFIG.TRADE_PRICE_MODEL !== 'legacy-consolidation-calibrated' || imp?.calibrated === false) return '';
     const r = imp && imp.record && (imp.record[imp.mode] ?? imp.record.flexible);
     if (r == null) return '';
     if (imp.mode === 'contend') {
@@ -3558,7 +3567,7 @@ const Vault = {
   // Shared display: market gap is bilateral; strategic utility belongs to each team.
   strategicBarsHtml({nameA,nameB,priceSigned=null,band=null,accept=null,gradeA=null,gradeB=null,historical=false}={}) {
     const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
-    const signed=x=>(x>0?'+':'')+x.toFixed(1);
+    const signed=x=>Math.abs(x)<.05?'0.0':(x>0?'+':'')+x.toFixed(1);
     const blank=(large=false)=>'<div class="'+(large?'h-4':'h-2.5')+' rounded-full bg-white/10" role="img" aria-label="Unavailable; no score or marker"></div>';
     const gapBar=(gap,warning=false,large=false)=>{
       if(!finite(gap))return blank(large);
@@ -3582,7 +3591,7 @@ const Vault = {
     };
     const measure=g=>{
       const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
-      const need=c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
+      const need=finite(p?.rosterCredit)?p.rosterCredit:c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
       const duration=finite(p?.timelineCredit)?p.timelineCredit:c&&c.baseline>0&&p.futureAvailable&&Array.isArray(c.future)&&Array.isArray(p.futureWeights)?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
       return {need,duration,score:p&&finite(p.score)?p.score:null,label:p?.label,credit:p?.credit};
     };
@@ -3599,10 +3608,10 @@ const Vault = {
     const overallDetail=!finite(overallGap)?detail:bad?'At least one team loses.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
     const gradeText=x=>finite(x.score)?x.label+' · '+signed(x.score):'Unavailable';
     return '<section class="space-y-3" aria-label="Bilateral price, roster, timeline and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
-      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Roster credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
+      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Strategic credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
-      row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'How much does each team improve now?':detail,a.need,b.need)+
-      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?((gradeA?.provisional?.hasPicks||gradeB?.provisional?.hasPicks)?'Player outlook and rebuild pick preference.':'Estimated future lineup benefit.'):historical?detail:'Future benefit unknown.',a.duration,b.duration)+
+      row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Lineup and depth, now and in future years.':detail,a.need,b.need)+
+      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Adjustment for each team’s competitive window.':historical?detail:'Future benefit unknown.',a.duration,b.duration)+
       '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
   },
 
@@ -3694,15 +3703,6 @@ const Vault = {
   pickTierSpread(round) { return VAULT_CONFIG.PICK_TIER_SPREAD[round]; },
   pickValueFromRow(row, season, round, tier, isSF, bonusRecTe, first) {
     if (!row) return null;
-    // Early and late 1sts and 2nds: that day's mid price times the spread
-    // managers really pay, as today's prices do (Vault.buildKtcPickMap). Raw
-    // KTC early/late here had League Overview's value chart disagree with its
-    // own table, and past grades price picks differently from the calculator.
-    const spread = Vault.pickTierSpread(round);
-    if (spread && tier !== 'mid') {
-      const mid = Vault.pickValueFromRow(row, season, round, 'mid', isSF, bonusRecTe, first);
-      if (mid != null) return Math.round(mid * spread[tier]);
-    }
     const key = `${season}-${round}-${tier}`;
     const exact = Vault.resolveHistoricalValue(row[key], isSF, bonusRecTe);
     if (exact != null) return exact;

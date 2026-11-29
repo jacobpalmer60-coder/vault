@@ -53,13 +53,13 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=context-wide20261129"></script>
-<script src="package-pricing.js?v=b4ffce96"></script>
+<script src="vault-core.js?v=sitewide20261129"></script>
+<script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="season-report.js?v=18c77b80"></script>
-<script src="trade-evidence.js?v=956d3372"></script>
+<script src="trade-evidence.js?v=sitewide20261129"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -261,10 +261,10 @@ function renderRow(g, i) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const word = Vault.priceWord(g.bucket), names = list => list.map(a => Vault.escapeHtml(a.name)).join(', ') || 'Nothing';
   const side = s => {
-    const imp = Vault.gradedImprovement(g, s);
+    const imp = Vault.historicalDisplayGrade(g, s);
     return `<span class="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,200px)_104px_minmax(0,1fr)] gap-x-3 items-baseline">
         <span class="truncate text-[13px] text-zinc-100">${Vault.escapeHtml(g['team' + s].teamName)}</span>
-        <span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}"><span class="size-1.5 rounded-full ${VERDICT_DOT[imp.level]}"></span>${imp.label}</span>
+        <span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}"><span class="size-1.5 rounded-full ${VERDICT_DOT[imp.level]}"></span>${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span>
         <span class="col-span-2 sm:col-span-1 truncate text-[12px] text-zinc-400">gets ${names(s === 'A' ? g.toA : g.toB)}</span>
       </span>`;
   };
@@ -350,7 +350,7 @@ function historicalPricePanel(g) {
     ${v?`<div class="flex justify-between gap-3 text-[13px] mt-3"><span>${esc(g.teamA.teamName)} · ${fmt(v.valueA)}</span><span>${esc(g.teamB.teamName)} · ${fmt(v.valueB)}</span></div><details class="mt-3 text-[12px] text-zinc-400"><summary>Raw asset totals</summary>${fmt(v.rawA)} vs ${fmt(v.rawB)} before VBA.</details>`:'<p class="text-[12px] text-zinc-400">Price comparison unavailable: missing asset values.</p>'}
     ${g.historicalStrategy? `<div class="text-[12px] text-zinc-400 space-y-1 mt-3">${[['A',g.teamA],['B',g.teamB]].map(([key,team])=>{const x=g.historicalStrategy[key],r=x.standing;return '<p>'+esc(team.teamName)+': '+(r?(r.eliminated?'Eliminated (zero current-season credit)':r.mode==='contend'?'In playoff position':'Outside playoff position / early season')+' · '+r.wins+' wins'+(r.ties?', '+r.ties+' ties':''):'Playoff context unknown')+'</p>';}).join('')}${g.historicalStrategy.injuryDate?'<p>Injury snapshot: '+esc(g.historicalStrategy.injuryDate)+(g.historicalStrategy.transferredInjuries.length?' · '+g.historicalStrategy.transferredInjuries.map(x=>esc(x.name)+' '+esc(x.status)+(x.irWeeks?' (IR absence scenario: '+x.irWeeks+' weeks)':'')).join(', '):'')+'</p>':'<p>Injury history unavailable.</p>'}</div>`:''}
     ${g.valuedAt==='trade'?[...a,...b].filter(x=>x.type==='pick'&&x.historicalPickSlot).map(x=>'<p class="text-[12px] text-zinc-400 mt-2">'+esc(x.name)+' · '+esc(x.historicalPickSlot.tier)+' KTC round '+x.historicalPickSlot.round+' ('+esc(x.historicalPickSlot.basis)+')</p>').join(''):''}
-    ${g.historicalStrategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Picks count in price. Rebuilders get a small additional timeline preference.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">Historical list grades remain price-only.</p></section>`;
+    ${g.historicalStrategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Picks count in price. Rebuilders get a small additional timeline preference.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">List grades use strategic estimates when available; price only otherwise.</p></section>`;
 }
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -372,7 +372,7 @@ function renderGrade(g) {
   return `
       <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
         <div class="text-[12px] text-zinc-400 mono">${date}</div>
-        <div class="flex items-center gap-x-4 gap-y-1 flex-wrap">${['A', 'B'].map(side => { const imp = Vault.gradedImprovement(g, side); return `<span class="inline-flex items-center gap-1.5" title="${g.historyFitUnavailable ? 'Historical value comparison only. Roster fit, plans and points at that time cannot be inferred from today.' : `Trade Calculator verdict for ${Vault.escapeHtml(g['team' + side].teamName)}: price, roster fit, timeline and this season's points.`}"><span class="size-2 rounded-full ${VERDICT_DOT[imp.level]}"></span><span class="text-[13px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}">${imp.label}</span><span class="text-[12px] text-zinc-400">for ${Vault.escapeHtml(g['team' + side].teamName)}</span></span>`; }).join('')}</div>
+        <div class="flex items-center gap-x-4 gap-y-1 flex-wrap">${['A', 'B'].map(side => { const imp = Vault.historicalDisplayGrade(g, side); return `<span class="inline-flex items-center gap-1.5" title="${imp.gradeBasis==='estimated strategy'?'Estimated historical strategic grade':imp.gradeBasis==='price only'?'Historical price only':'Historical grade unavailable'}"><span class="size-2 rounded-full ${VERDICT_DOT[imp.level]}"></span><span class="text-[13px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}">${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span><span class="text-[12px] text-zinc-400">for ${Vault.escapeHtml(g['team' + side].teamName)}</span></span>`; }).join('')}</div>
       </div>
       
       ${outOfRaceNote(g)}
@@ -381,19 +381,19 @@ function renderGrade(g) {
       <div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>
       <div class="grid md:grid-cols-2 gap-4 mb-3">
         <div>
-          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamA)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historyFitUnavailable ? '· value only' : '· ' + Vault.MODE_LABEL[g.timelineA.mode]}</span></div>
+          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamA)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy ? '· estimated strategy' : g.historyFitUnavailable ? '· value only' : '· ' + Vault.MODE_LABEL[g.timelineA.mode]}</span></div>
           <div class="text-[13px]">${assetChips(g.toA)}</div>
           ${sideValueLine(g.toA)}
         </div>
         <div>
-          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamB)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historyFitUnavailable ? '· value only' : '· ' + Vault.MODE_LABEL[g.timelineB.mode]}</span></div>
+          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamB)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy ? '· estimated strategy' : g.historyFitUnavailable ? '· value only' : '· ' + Vault.MODE_LABEL[g.timelineB.mode]}</span></div>
           <div class="text-[13px]">${assetChips(g.toB)}</div>
           ${sideValueLine(g.toB)}
         </div>
       </div>
       <div class="pt-3 border-t border-white/5">
         <p class="text-[13px] font-semibold leading-snug ${synopsisColor(Vault.priceWord(bucket))}">${g.verdict.text}${g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
-        <div class="mt-1.5 text-[13px] text-zinc-400" title="Historical grades compare additive base asset prices, with the gap measured against the average side value. Under ${VAULT_CONFIG.FAIR_PCT}% off is Fair; ${VAULT_CONFIG.FAIR_PCT}-${VAULT_CONFIG.LOPSIDED_PCT}% is Lopsided; ${VAULT_CONFIG.LOPSIDED_PCT}%+ is Unfair. Original roster fit and timeline are unavailable.">
+        <div class="mt-1.5 text-[13px] text-zinc-400" title="Historical price comparisons use adjusted package values, with the gap measured against the average side value. Under ${VAULT_CONFIG.FAIR_PCT}% off is Fair; ${VAULT_CONFIG.FAIR_PCT}-${VAULT_CONFIG.LOPSIDED_PCT}% is Lopsided; ${VAULT_CONFIG.LOPSIDED_PCT}%+ is Unfair. This line is price only; estimated strategic grades appear above.">
           ${Vault.escapeHtml(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', bucket, g.fairness.overallSigned)}${todayGrade(g) ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', todayGrade(g).bucket, todayGrade(g).signed)}` : ''}
         </div>
         ${valueAloneText(g)}
