@@ -251,13 +251,13 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=72b76884"></script>
+<script src="vault-core.js?v=grades20261129"></script>
 <script src="package-pricing.js?v=b4ffce96"></script>
 <script src="league-intelligence.js?v=89a1f1ce"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="trade-policy.js?v=1460fc66"></script>
 <script src="trade-price-audit-ui.js?v=f84091d9"></script>
-<script src="team-impact.js?v=pnd20261128"></script>
+<script src="team-impact.js?v=pnd20261129"></script>
 <script src="trade-stress.js?v=726eea3d"></script>
 <script>
 let teams = [], league = null, slots = [], rosterCap = 0;
@@ -1563,7 +1563,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   const gapWord = v => Math.abs(v || 0).toFixed(0) + '%';
   const marketBucket = Vault.priceWord(Vault.fairnessBucket(Math.abs(prices.market.signedPct), 0, 0));
   const modelConflict = prices.materialDisagreement;
-  const bothGradeText = 'Both sides grade Toss-up or better · acceptance unconfirmed';
+  const bothGradeText = 'Both sides grade Fair or better · acceptance unconfirmed';
   const decisionLens = `<div id="tradeDecisionLens" class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 max-w-[740px]" aria-label="Independent VBA price, raw market totals and manager response">
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Primary market-price grade</div><div class="text-[13px] font-medium text-zinc-100">${marketBucket} · ${gapWord(prices.market.signedPct)} gap</div><div class="text-[11px] text-zinc-400">${prices.marketFeedAvailable ? 'Recent trade premiums applied' : 'KTC prices only; premiums unavailable'} · recalibrated VBA</div></div>
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Raw market totals (reference)</div><div class="text-[13px] font-medium text-zinc-100">${gapWord(prices.additive.signedPct)} apart</div><div class="text-[11px] text-zinc-400">Before VBA adjustment</div></div>
@@ -1608,7 +1608,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   if (wb) {
     const hint = fixFor
       ? 'Look for a package that helps the disadvantaged team without creating a bad deal for the other manager.'
-      : 'Vault already grades both teams Toss-up or better. You can still search for a closer price or a stronger deal for both.';
+      : 'Vault already grades both teams Fair or better. You can still search for a closer price or a stronger deal for both.';
     const applied = fix ? `<div class="text-[12px] text-zinc-400">Applied an adjustment from the original offer.${fix.options.length > 1 ? ` <button onclick="evenItOutNext()" class="text-amber-200 underline underline-offset-2 hover:text-white">Try another (${fix.at + 1} of ${fix.options.length})</button>` : ''}</div>` : '';
     const status = cachedEven ? '' : fixFor ? 'Checking possible adjustments for both teams…' : '';
     wb.innerHTML = `<section aria-label="Even It Out" class="mt-3 max-w-[640px] rounded-xl border border-amber-400/20 bg-black/15 px-3 py-3">

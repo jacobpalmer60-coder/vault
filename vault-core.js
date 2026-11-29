@@ -359,16 +359,16 @@ const VAULT_CONFIG = {
   // trade at all beat their odds by 2.3 points on average (active managers), which
   // made a Toss-up read "3 points more often than their odds".
   VERDICT_TIERS: [
-    { key: 'great', min: 25, label: 'Great trade', level: 'good', record: { contend: 7.0, rebuild: 0.85, flexible: 0.82 } },
-    { key: 'good', min: 15, label: 'Good trade', level: 'good', record: { contend: 3.6, rebuild: 0.77, flexible: 0.68 } },
+    { key: 'great', min: 25, label: 'Exceptional', level: 'good', record: { contend: 7.0, rebuild: 0.85, flexible: 0.82 } },
+    { key: 'good', min: 15, label: 'Good', level: 'good', record: { contend: 3.6, rebuild: 0.77, flexible: 0.68 } },
     // Slight edge from +6 (was +10, 2026-10-18): on the full backfill, scores of -6 to
     // +6 came out a coin flip (40-58% ahead on value later) but +6 to +10 came out
     // ahead 61%, with Slight edge rather than Toss-up. About 1 verdict in 10 moved.
     { key: 'slight', min: 6, label: 'Slight edge', level: 'good', record: { contend: 2.2, rebuild: 0.67, flexible: 0.63 } },
-    { key: 'tossup', min: -6, label: 'Toss-up', level: 'tossup', record: { contend: 0.3, rebuild: 0.48, flexible: 0.49 } },
-    { key: 'leansbad', min: -15, label: 'Leans bad', level: 'bad', record: { contend: -3.5, rebuild: 0.33, flexible: 0.37 } },
-    { key: 'bad', min: -25, label: 'Bad trade', level: 'bad', record: { contend: -5.8, rebuild: 0.24, flexible: 0.30 } },
-    { key: 'terrible', min: -Infinity, label: 'Terrible trade', level: 'bad', record: { contend: -16.1, rebuild: 0.16, flexible: 0.18 } }
+    { key: 'tossup', min: -6, label: 'Fair', level: 'tossup', record: { contend: 0.3, rebuild: 0.48, flexible: 0.49 } },
+    { key: 'leansbad', min: -15, label: 'Slight loss', level: 'bad', record: { contend: -3.5, rebuild: 0.33, flexible: 0.37 } },
+    { key: 'bad', min: -25, label: 'Bad', level: 'bad', record: { contend: -5.8, rebuild: 0.24, flexible: 0.30 } },
+    { key: 'terrible', min: -Infinity, label: 'Terrible', level: 'bad', record: { contend: -16.1, rebuild: 0.16, flexible: 0.18 } }
   ],
   // Depth (Vault.missedGameCost): weeks each starter is out a season, bye
   // included. Measured, not guessed: across 2018-2025 fantasy starters (top 24
@@ -2039,7 +2039,7 @@ const Vault = {
     window: ['Window', 'How many of the next 5 seasons this roster is projected to stay good enough for the playoffs, as players age and picks arrive.'],
     archetype: ['Archetype', "The team's build: how strong it is now against how long that lasts. The guide under the table lists each one."],
     timeline: ['Timeline', "Whether a team is judged as contending or rebuilding. Contending weighs this season's lineup heavily, rebuilding weighs long-term value. Auto reads it from the roster."],
-    verdict: ['The verdict', "One answer for this team: is the trade good for them? Judged on value, roster fit, timeline and, for a contender, this season's points. It runs Great trade, Good trade, Slight edge, Toss-up, Leans bad, Bad trade, Terrible trade."],
+    verdict: ['The verdict', "One answer for this team: is the trade good for them? Judged on value, roster fit, timeline and, for a contender, this season's points. Strategic grades run Exceptional, Good, Slight edge, Fair, Slight loss, Bad, Terrible. Strategic Fair is distinct from market-price Fair; thresholds remain unchanged."],
     price: ['Fair, Lopsided, Unfair', 'Whether the price is fair, based on what managers really accept. This is separate from the verdict, which says whether the trade is good for your team.'],
     depth: ['Depth', "What your lineup loses when a starter misses a game: bye weeks and injuries, refilled from your bench using your league's real slots."],
     share27: ['27+ share', 'How much of your player value is in RBs, WRs and TEs aged 27 or older.'],

@@ -82,7 +82,7 @@
  if(!finite(delta)||!finite(pct)||pct<0||!finite(b?.opt)||b.opt<=0||!finite(a?.opt)||a.opt<0)return null;
  if(!Array.isArray(duration)||!duration.length||duration.some(d=>!finite(d)||d<0||d>10)||!finite(exchangeRate)||exchangeRate<=0)return null;
  const price=Math.sign(delta)*pct,ppg=a.opt-b.opt,need=100*ppg/b.opt;
- const scenarios=duration.map(years=>{const utility=price+exchangeRate*need*years;return {years,utility,direction:utility>1?'positive':utility< -1?'negative':'near neutral'};});
+ const scenarios=duration.map(years=>{const strategicCredit=exchangeRate*need*years;const utility=price+strategicCredit;return {years,utility,strategicCredit,maxIllustrativeOverpay:Math.min(200,Math.max(0,strategicCredit)),requiredDiscount:Math.min(200,Math.max(0,-strategicCredit)),direction:utility>1?'positive':utility< -1?'negative':'near neutral'};});
  return {price,ppg,need,exchangeRate,scenarios,duration:null,calibrated:false,mode:analysis?.['res'+side]?.mode||'unknown',
   breakEvenYears:need&&price*need<0?-price/(exchangeRate*need):null};
 }
@@ -128,12 +128,14 @@
       if(!p)return '<div class="mt-3 text-[12px] text-zinc-400">Price–need–duration experiment unavailable: complete prices and positive baseline lineup required.</div>';
       return `<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-100">Experimental: price · need · duration</summary>
       <div class="mt-2 space-y-2 text-[12px] text-zinc-300">
-       ${t.legacyGrade?`<p>Current grade: <strong>${esc(t.legacyGrade.label||'Current score')} · ${num(t.legacyGrade.score,1)}</strong></p>`:''}
+       ${t.legacyGrade?`<p>Current strategic grade: <strong>${esc(t.legacyGrade.label||'Current score')} · ${num(t.legacyGrade.score,1)}</strong></p>`:''}
        <div class="grid grid-cols-2 gap-2">${metric('Market price edge',num(p.price,1)+'%')}${metric('Relative lineup need',num(p.need,1)+'%')}</div>
        <p>Hypothetical utility if the current lineup change persists:</p>
        <div class="grid grid-cols-2 gap-2">${p.scenarios.map(s=>metric(s.years===0?'Price only':s.years+' effective season'+(s.years===1?'':'s'),num(s.utility,1)+' points')).join('')}</div>
        ${p.breakEvenYears===null?'':`<p>Break-even under this assumption: ${p.breakEvenYears.toFixed(2)} effective seasons.</p>`}
-       <p class="text-zinc-400">Research only. Assumes one price-edge point per 1% lineup change per effective season; not calibrated. Duration is unknown, not predicted. Future picks, depth, and rebuilding utility are not captured by this immediate-lineup proxy. Does not change existing grades or recommendations.</p>
+       <p class="font-medium">Illustrative price allowance by duration</p>
+       <div class="grid grid-cols-2 gap-2">${p.scenarios.filter(s=>s.years>0).map(s=>metric(s.years+' effective season'+(s.years===1?'':'s'),s.requiredDiscount>0?'Needs '+s.requiredDiscount.toFixed(1)+'% discount':'Up to '+s.maxIllustrativeOverpay.toFixed(1)+'% overpay')).join('')}</div>
+       <p class="text-zinc-400">Break-even scenario, not a recommended offer limit or acceptance probability. Actual allowances stay unchanged. Research only. Assumes one price-edge point per 1% lineup change per effective season; not calibrated. Duration is unknown, not predicted. Future picks, depth, and rebuilding utility are not captured by this immediate-lineup proxy. Does not change existing grades or recommendations.</p>
       </div></details>`;
     };
     const card=t=>`<section class="rounded-lg border border-white/10 p-3 min-w-0" aria-label="Strategic assessment for ${esc(t.name)}">

@@ -14,4 +14,7 @@ assert.equal(P.priceNeedDuration({...an,before:{A:{opt:0}}},a,b,'A'),null);
 assert.equal(P.priceNeedDuration(an,a,b,'A',{duration:[NaN]}),null);
 const reverse={...an,before:{A:an.before.B,B:an.before.A},after:{A:an.after.B,B:an.after.A},dValueAdjA:an.dValueAdjB,dValueAdjB:an.dValueAdjA};
 assert.deepEqual(P.priceNeedDuration(reverse,b,a,'A'),P.priceNeedDuration(an,a,b,'B'));
+assert.equal(P.priceNeedDuration(an,a,b,'A').scenarios[2].maxIllustrativeOverpay,20);
+assert.equal(P.priceNeedDuration(an,a,b,'B').scenarios[2].requiredDiscount,10);
+assert.equal(P.priceNeedDuration(an,a,b,'B').scenarios[2].maxIllustrativeOverpay,0);
 console.log('PASS price–need–duration scenario, unavailable inputs and side reversal');
