@@ -27,7 +27,7 @@ assert.equal(Vault.playoffRace(ts,{settings:{playoff_teams:6,playoff_week_start:
 const strong=Vault.strategicProfile({arch:'Contender',playoffEliminated:true});
 assert.equal(strong.mode,'flexible');assert.equal(strong.current,0);assert.equal(strong.arch,'Contender');
 const win=Vault.strategicProfile({arch:'Going For It'}),power=Vault.strategicProfile({arch:'Powerhouse'});
-const pick2={type:'pick',season:2028,value:4000},vet={type:'player',pos:'QB',age:35,ppg:18,availability:1,value:4000};
+const pick2={type:'pick',season:2028,round:1,ktcTier:'mid',value:4000},vet={type:'player',pos:'QB',age:35,ppg:18,availability:1,value:4000};
 const f1=Vault.strategicAssetFit(win,[pick2],[vet],2026),f2=Vault.strategicAssetFit(power,[pick2],[vet],2026);
 assert.ok(f2.credit>f1.credit);
 assert.equal(Vault.strategicAssetFit(power,[pick2],[{...pick2,value:8000}],2026).credit,0);
@@ -35,4 +35,21 @@ const a1=Vault.provisionalTradeScore(0,{...ctx,profile:strong,assetFit:f2,outOfR
 assert.equal(a1.currentWeight,0);assert.equal(a1.mode,'flexible');assert.equal(a1.assetCredit,f2.credit);
 const long=Vault.provisionalTradeScore(0,{...ctx,future:[0,0,0,10],profile:power,assetFit:f2});assert.ok(long.rosterCredit!==0);assert.equal(long.futureWeights.length,4);
 
+// Same starting lineup; a deep reserve improves the roster and timeline.
+const lineup={starters:[{id:'starter'}]};
+const before=[{id:'starter',pos:'QB',ppg:25},{id:'backup',pos:'QB',ppg:5}];
+const after=[{id:'starter',pos:'QB',ppg:25},{id:'replacement',pos:'QB',ppg:12}];
+const delta=Vault.reserveProduction(after,lineup).total-Vault.reserveProduction(before,lineup).total;
+assert.ok(delta>0);
+const benchA={type:'player',pos:'QB',age:29,ppg:12,value:3000,availability:1},benchB={...benchA,ppg:5,age:31};
+const benchFit=Vault.strategicAssetFit(strong,[benchA],[benchB],2026);
+assert.notEqual(benchFit.credit,0);
+const benchScore=Vault.provisionalTradeScore(0,{...ctx,profile:strong,current:delta,rosterNow:delta,future:[0,0,0,0],assetFit:benchFit,outOfRace:true,remaining:0});
+assert.ok(benchScore.rosterCredit>0);assert.notEqual(benchScore.timelineCredit,0);
+const pickEarly={...pick2,ktcTier:'early'},pickLate={...pick2,ktcTier:'late'};
+assert.ok(Vault.rosterResourceFit([pickEarly],[pickLate],2026).credit>0);
+assert.ok(Vault.strategicAssetFit(strong,[pickEarly],[pickLate],2026).credit>0);
+assert.equal(Vault.rosterResourceFit([pickEarly],[pickEarly],2026).credit,0);
+assert.equal(Vault.strategicAssetFit(strong,[benchA],[benchA],2026).credit,0);
+assert.ok(Vault.strategicAssetFit(strong,[benchA,benchA],[benchA],2026).credit>0);
 console.log('PASS shared roster/timeline decomposition, archetype, historical labels, exact tier stress and core cache versions');

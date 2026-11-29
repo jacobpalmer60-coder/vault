@@ -1492,17 +1492,22 @@ function improvementOf(an, side = 'A') {
       const players=[...bef.plist,...aft.plist];
       const cliffs={QB:34,RB:27,WR:29,TE:30};
       const valid=players.every(p=>Number.isFinite(p.ppg)&&(!(p.ppg>0)||(p.age>0&&cliffs[p.pos])));
-      const forecast=(roster,y)=>Vault.bestSlotAssignment(roster,slots,p=>{
+      const playerScore=(p,y)=>{
         if (!(p.ppg>0)) return 0;
         const age=p.age,cliff=cliffs[p.pos];
         // Illustrative annual decline accelerates smoothly past a position-specific age.
         let keep=1;for(let i=1;i<=y;i++)keep*=Math.max(.45,.9-.06*Math.max(0,age+i-cliff));
         return p.ppg*keep;
-      });
-      cache[side]=valid?[1,2,3,4].map(y=>{const fa=forecast(aft.plist,y),fb=forecast(bef.plist,y);return fa.total-fb.total+.25*(Vault.forecastDepthLoss(bef.plist,fb,r=>forecast(r,y))-Vault.forecastDepthLoss(aft.plist,fa,r=>forecast(r,y)));}):null;
+      };
+      const forecast=(roster,y)=>Vault.bestSlotAssignment(roster,slots,p=>playerScore(p,y));
+      cache[side]=valid?[1,2,3,4].map(y=>{const fa=forecast(aft.plist,y),fb=forecast(bef.plist,y);return fa.total-fb.total+.25*(Vault.forecastDepthLoss(bef.plist,fb,r=>forecast(r,y))-Vault.forecastDepthLoss(aft.plist,fa,r=>forecast(r,y)))+Vault.reserveProduction(aft.plist,fa,p=>playerScore(p,y)).total-Vault.reserveProduction(bef.plist,fb,p=>playerScore(p,y)).total;}):null;
     }
     const depth=Vault.depthShift('contend',bef,aft,slots).perWeek;
-    const provisional={profile,assetFit:Vault.strategicAssetFit(profile,an.pndAssets?.[side]?.received,an.pndAssets?.[side]?.given,Number(league.season)),baseline:bef.opt,current:aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0),remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
+    const assets=an.pndAssets?.[side],season=Number(league.season),score=p=>p.ppg*Vault.availShare(p);
+    const ba=Vault.bestSlotAssignment(bef.plist,slots,score),aa=Vault.bestSlotAssignment(aft.plist,slots,score);
+    const rb=Vault.reserveProduction(bef.plist,ba,score),ra=Vault.reserveProduction(aft.plist,aa,score);
+    const current=aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0)+ra.total-rb.total;
+    const provisional={profile,assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial,baseline:bef.opt,current,rosterNow:current,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
     const price=an.heads[side].pct;
     const imp=Vault.tradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
@@ -2682,8 +2687,8 @@ function classifyTrade(resA, resB, aAssets, bAssets, teamA, teamB) {
 // anything). Takes the two teams and what each side gives, returns everything
 // needed to either render or just rank a candidate.
 function computeTradeAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj) {
-  const giveA = aAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier }));
-  const giveB = bAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier }));
+  const giveA = aAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier, ktcTier:a.ktcTier }));
+  const giveB = bAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier, ktcTier:a.ktcTier }));
 
   const { before, after, pool } = Vault.simulateTrade(teams, slots, teamA.rosterId, teamB.rosterId, giveA, giveB);
   const avgSideAdj = (aValAdj + bValAdj) / 2 || 1;
