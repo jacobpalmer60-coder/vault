@@ -172,8 +172,9 @@ const coachTheirOff = a => !Coach.theirs.must.includes(a.key) && (Coach.theirs.k
 // with different filler. Every package includes your must-include pieces and
 // nothing off limits. When they'd take a package that overpays them, they add
 // one of their smaller pieces (not one you ruled out) to bring it back to Fair.
-function coachOffers(me, partner, get, { protect = new Set(), ceiling = 25, limit = 1, perLead = 1, option = null } = {}) {
+function coachOffers(me, partner, get, { protect = new Set(), ceiling = null, limit = 1, perLead = 1, option = null } = {}) {
   if (!coachPartnerOK(partner)) return [];
+  ceiling=ceiling??(option?25:VAULT_CONFIG.FAIR_PCT);
   get = [...get, ...coachTheirMust(partner).filter(a => !get.includes(a))];
   const want = sumValue(get);
   const must = coachMust(me), mustVal = sumValue(must), mustKeys = new Set(negKeys(must)), off = coachOffLimits(me);
@@ -384,7 +385,9 @@ function coachLoadTrade(o) {
 function coachWorkRead(me, w, give = w.give, get = w.get) {
   const j = coachJudged(me, w.partner, give, get), o = { partner: w.partner, give, get }, you = coachValuePct(o);
   const yes = j.accepts && coachTheyTake(o, w.option);
-  const room = yes ? Math.min(j.will - j.ask, VAULT_CONFIG.FAIR_PCT - you) : j.will - j.ask;
+  const receiver=improvementOf(j.an,'B');
+  const roomLimit=receiver.model==='provisional-pnd-v1'?Math.max(VAULT_CONFIG.FAIR_PCT,receiver.allowance):VAULT_CONFIG.FAIR_PCT;
+  const room = yes ? Math.min(j.will - j.ask, roomLimit - you) : j.will - j.ask;
   return { j, o, score: coachScore(o), yes, room, you, them: improvementOf(j.an, 'B') };
 }
 // Among trades at the same level, the better one for you first.
