@@ -1475,7 +1475,7 @@ let seasonFor = new Map(), lastImprovement = null, lastAnalysis = null;
 // lineup read as Bad for it, and Coach dropped trades teams that far out take).
 function outOfRace(team) {
   const played = (team?.record?.wins || 0) + (team?.record?.losses || 0) + (team?.record?.ties || 0);
-  return !!team && remainingWeeks.length > 0 && played > 0 && team.playoffPct != null && team.playoffPct < VAULT_CONFIG.OUT_OF_RACE_PCT;
+  return !!team && (team.playoffEliminated===true||team.outOfRace===true||(remainingWeeks.length > 0 && played > 0 && team.playoffPct != null && team.playoffPct < VAULT_CONFIG.OUT_OF_RACE_PCT));
 }
 // The score for one side of a computeTradeAnalysis result.
 function improvementOf(an, side = 'A') {
@@ -1485,7 +1485,7 @@ function improvementOf(an, side = 'A') {
   // Age assumptions are scenario inputs, not estimated career forecasts.
   // Same legal slots and same retention curve applied to both counterfactual rosters.
   if (an.pndPriced && bef.opt > 0 && Number.isFinite(aft.opt)) {
-    const mode=out?'rebuild':an['res'+side].mode;
+    const profile=Vault.strategicProfile({...bef,outOfRace:out}),mode=profile.mode;
     const remain=Vault._lineupWeeks.length ? Math.min(1,Vault._lineupWeeks.length/17) : 1;
     const cache=an.pndFuture||(an.pndFuture={});
     if (!(side in cache)) {
@@ -1498,11 +1498,11 @@ function improvementOf(an, side = 'A') {
         // Illustrative annual decline accelerates smoothly past a position-specific age.
         let keep=1;for(let i=1;i<=y;i++)keep*=Math.max(.45,.9-.06*Math.max(0,age+i-cliff));
         return p.ppg*keep;
-      }).total;
-      cache[side]=valid?[1,2].map(y=>forecast(aft.plist,y)-forecast(bef.plist,y)):null;
+      });
+      cache[side]=valid?[1,2].map(y=>{const fa=forecast(aft.plist,y),fb=forecast(bef.plist,y);return fa.total-fb.total+.25*(Vault.forecastDepthLoss(bef.plist,fb,r=>forecast(r,y))-Vault.forecastDepthLoss(aft.plist,fa,r=>forecast(r,y)));}):null;
     }
     const depth=Vault.depthShift('contend',bef,aft,slots).perWeek;
-    const provisional={baseline:bef.opt,current:aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0),remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
+    const provisional={profile,assetFit:Vault.strategicAssetFit(profile,an.pndAssets?.[side]?.received,an.pndAssets?.[side]?.given,Number(league.season)),baseline:bef.opt,current:aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0),remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
     const price=an.heads[side].pct;
     const imp=Vault.tradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
@@ -1516,7 +1516,7 @@ function improvementOf(an, side = 'A') {
 function improvementReason(imp, s) {
   if(imp.model==='provisional-pnd-v1'){
     const signed=x=>(x>0?'+':'')+x.toFixed(1);
-    return 'Price: '+(imp.valuePct<0?'overpay '+Math.abs(imp.valuePct).toFixed(1)+'%':imp.valuePct>0?'underpay '+imp.valuePct.toFixed(1)+'%':'even')+'. Roster benefit: '+signed(imp.credit)+' points. '+(imp.futureAvailable?'Includes estimated player outlook and rebuild pick preference.':'Future benefit unknown.')+' Temporary grade.';
+    return 'Price: '+(imp.valuePct<0?'overpay '+Math.abs(imp.valuePct).toFixed(1)+'%':imp.valuePct>0?'underpay '+imp.valuePct.toFixed(1)+'%':'even')+'. Roster benefit: '+signed(imp.credit)+' points. '+(imp.futureAvailable?'Includes estimated player outlook and archetype-based asset priorities.':'Future benefit unknown.')+' Temporary grade.';
   }
   const r = Math.round, pc = v => (v < 1 && v > 0 ? '<1' : r(v)) + '%', n = v => Math.abs(v).toFixed(1);
   const v = imp.pricePct ?? imp.valuePct, fit = imp.rosterFit + imp.timelineFit, pts = imp.ptsPerWeek; // fit: roster fit and timeline, for every timeline (REBUILD_READ_WEIGHTS since 2026-10-09)
@@ -2762,7 +2762,7 @@ function computeTradeAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj) 
   const tilt = { A: Vault.verdictValueTilt(giveB, giveA, resA.mode), B: Vault.verdictValueTilt(giveA, giveB, resB.mode) };
   // The verdict's value read on verdict piece values (Vault.verdictValuePct); null falls back to the price.
   const vpct = { A: Vault.verdictValuePct(giveB, giveA), B: Vault.verdictValuePct(giveA, giveB) };
-  return { before, after, pool, resA, resB, trade, heads, wins, rosterFit, timelineFit, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, signedPctDiff, bandPct, fairness, overallPct, verdict, bucket, tilt, vpct, pndPriced:giveA.length>0&&giveB.length>0&&[...aAssets,...bAssets].every(x=>Number.isFinite(x.value)&&x.value>0&&Number.isFinite(Vault.gradeValue(x))&&Vault.gradeValue(x)>0),pndHasPicks:[...giveA,...giveB].some(x=>x.type==='pick'),pndPickShare:{A:Vault.pickCapitalShare(giveB,giveA),B:Vault.pickCapitalShare(giveA,giveB)} };
+  return { before, after, pool, resA, resB, trade, heads, wins, rosterFit, timelineFit, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, signedPctDiff, bandPct, fairness, overallPct, verdict, bucket, tilt, vpct, pndPriced:giveA.length>0&&giveB.length>0&&[...aAssets,...bAssets].every(x=>Number.isFinite(x.value)&&x.value>0&&Number.isFinite(Vault.gradeValue(x))&&Vault.gradeValue(x)>0),pndAssets:{A:{received:giveB.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null})),given:giveA.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null}))},B:{received:giveA.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null})),given:giveB.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null}))}},pndHasPicks:[...giveA,...giveB].some(x=>x.type==='pick'),pndPickShare:{A:Vault.pickCapitalShare(giveB,giveA),B:Vault.pickCapitalShare(giveA,giveB)} };
 }
 
 function toggleOfferedBy(side) {
