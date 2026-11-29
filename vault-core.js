@@ -3555,17 +3555,23 @@ const Vault = {
   strategicBarsHtml({nameA,nameB,priceSigned=null,band=null,accept=null,gradeA=null,gradeB=null,historical=false}={}) {
     const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
     const signed=x=>(x>0?'+':'')+x.toFixed(1);
-    const blank=()=>'<div class="h-2.5 rounded-full bg-white/10" role="img" aria-label="Unavailable; no score or marker"></div>';
-    const gapBar=(gap,warning=false)=>{
-      if(!finite(gap))return blank();
+    const blank=(large=false)=>'<div class="'+(large?'h-4':'h-2.5')+' rounded-full bg-white/10" role="img" aria-label="Unavailable; no score or marker"></div>';
+    const gapBar=(gap,warning=false,large=false)=>{
+      if(!finite(gap))return blank(large);
       const cap=40,toX=v=>50+50*Math.max(-cap,Math.min(cap,v))/cap;
       const bounds=[-40,-25,-15,-6,6,15,25,40];
       const colors=['#fb7185','#fb923c','#fbbf24','#34d399','#fbbf24','#fb923c','#fb7185'];
       const gradient=bounds.slice(0,-1).map((v,i)=>colors[i]+' '+toX(v)+'%, '+colors[i]+' '+toX(bounds[i+1])+'%').join(', ');
-      return '<div class="relative h-4" role="img" aria-label="'+esc(signed(gap)+' point difference; '+(warning?'at least one unfavorable grade':gap===0?'balanced':gap>0?'favors '+nameB:'favors '+nameA))+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full" style="background:linear-gradient(to right,'+gradient+')"></div><span class="absolute top-1/2 size-4 rounded-full border-[3px] '+(warning?'border-rose-400 bg-black':'border-white')+' ring-1 ring-black/60" data-gap="'+gap+'" style="left:'+toX(gap)+'%;transform:translate(-50%,-50%)"></span></div>';
+      return '<div class="relative '+(large?'h-7':'h-4')+'" role="img" aria-label="'+esc(signed(gap)+' point difference; '+(warning?'at least one unfavorable grade':gap===0?'balanced':gap>0?'favors '+nameB:'favors '+nameA))+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 '+(large?'h-4':'h-2.5')+' rounded-full" style="background:linear-gradient(to right,'+gradient+')"></div><span class="absolute top-1/2 '+(large?'size-7 border-4':'size-4 border-[3px]')+' rounded-full '+(warning?'border-rose-400 bg-black':'border-white')+' ring-1 ring-black/60" data-gap="'+gap+'" style="left:'+toX(gap)+'%;transform:translate(-50%,-50%)"></span></div>';
     };
-    const row=(label,value,bar,detail='',sides='')=>'<div class="space-y-1" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 text-[12px]"><span class="text-zinc-300">'+label+'</span><span class="tabular-nums text-zinc-100">'+esc(value)+'</span></div>'+bar+sides+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
-    const sideLabels=(a,b)=>'<div class="flex justify-between gap-3 text-[11px] text-zinc-300 tabular-nums"><span class="min-w-0">'+esc(a)+'</span><span class="min-w-0 text-right">'+esc(b)+'</span></div>';
+    // Side numbers show absolute signed benefit; the marker shows the difference.
+    const tierColor=x=>!finite(x)?'text-zinc-500':x>=25?'text-emerald-300':x>=15?'text-emerald-400':x>=6?'text-emerald-200':x>=-6?'text-zinc-300':x>=-15?'text-amber-300':x>=-25?'text-orange-300':'text-rose-400';
+    const priceColor=x=>!finite(x)?'text-zinc-500':Math.abs(x)<VAULT_CONFIG.FAIR_PCT?'text-zinc-300':x>0?'text-emerald-400':Math.abs(x)>=VAULT_CONFIG.LOPSIDED_PCT?'text-rose-400':'text-orange-300';
+    const side=(value,suffix,color,key,large=false,label='')=>'<div data-team-side="'+key+'" class="min-w-0 '+(key==='B'?'text-right ':'')+color(value)+'"><span class="'+(large?'text-xl sm:text-2xl':'text-sm')+' font-semibold tabular-nums whitespace-nowrap" aria-label="'+esc(finite(value)?signed(value)+suffix:'Unavailable')+'">'+(finite(value)?signed(value)+suffix:'—')+'</span>'+(large&&label?'<span class="block text-[11px] font-medium leading-tight">'+esc(label)+'</span>':'')+'</div>';
+    const row=(label,value,bar,detail='',a=null,b=null,{large=false,price=false,labelA='',labelB=''}={})=>{
+      const color=price?priceColor:tierColor,suffix=price?'%':'';
+      return '<div class="'+(large?'space-y-2 pb-3 border-b border-white/10':'space-y-1')+'" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 '+(large?'text-[15px] font-semibold':'text-[12px]')+'"><span class="text-zinc-100">'+label+'</span><span class="tabular-nums text-zinc-300">'+esc(value)+'</span></div><div class="grid grid-cols-[minmax(4rem,1fr)_minmax(0,3fr)_minmax(4rem,1fr)] gap-2 items-center">'+side(a,suffix,color,'A',large,labelA)+'<div class="min-w-0">'+bar+'</div>'+side(b,suffix,color,'B',large,labelB)+'</div>'+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
+    };
     const measure=g=>{
       const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
       const need=c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
@@ -3585,11 +3591,11 @@ const Vault = {
     const overallDetail=!finite(overallGap)?detail:bad?'At least one team has an unfavorable grade. Balance alone does not make this a good trade.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
     const gradeText=x=>finite(x.score)?x.label+' · '+signed(x.score):'Unavailable';
     return '<section class="space-y-3" aria-label="Bilateral price, need, duration and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
-      row('Price',ptext,price,'Market gap; center is equal price.')+
-      row('Need',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Difference in current roster credit.':detail,sideLabels(fmt(a.need),fmt(b.need)))+
-      row('Duration',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Difference in illustrative future roster credit.':historical?detail:'Future production not established for both sides.',sideLabels(fmt(a.duration),fmt(b.duration)))+
-      row('Overall strategic grade',gapLabel(overallGap),gapBar(overallGap,bad),overallDetail+(finite(overallGap)&&capped?' Strategic credit cap applied.':'')+(finite(overallGap)?' Provisional.':''),sideLabels(gradeText(a),gradeText(b)))+
-      '<p class="text-[11px] text-zinc-400">Center is balanced; left favors '+esc(nameA)+', right favors '+esc(nameB)+'. Strategic gaps use a symmetric ±40-point display with 6, 15 and 25-point color bands, not individual grade thresholds. A red marker warns that at least one grade is unfavorable. Gray without a marker means unavailable.</p></section>';
+      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Strategic credit cap applied.':'')+(finite(overallGap)?' Provisional.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
+      row('Price',ptext,price,'Market gap; center is equal price.',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
+      row('Need',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Difference in current roster credit.':detail,a.need,b.need)+
+      row('Duration',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Difference in illustrative future roster credit.':historical?detail:'Future production not established for both sides.',a.duration,b.duration)+
+      '<p class="text-[11px] text-zinc-400">Center is balanced; left favors '+esc(nameA)+', right favors '+esc(nameB)+'. Strategic gaps use a symmetric ±40-point display with 6, 15 and 25-point color bands, not individual grade thresholds. Side numbers use individual benefit colors. A red marker warns that at least one grade is unfavorable. Gray without a marker means unavailable.</p></section>';
   },
 
   fairnessPanelHtml(fair, bandPct, teamAName, teamBName, overallText, accept = null) {
