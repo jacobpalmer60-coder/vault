@@ -3551,6 +3551,43 @@ const Vault = {
   // row's number just points toward the side it favors, so nothing truncates.
   // Value is "trade value": KTC values combined the way real trades combine them;
   // KTC's own calculator number sits in the trade slip for checking.
+  // Shared display: market gap is bilateral; strategic utility belongs to each team.
+  strategicBarsHtml({nameA,nameB,priceSigned=null,band=null,accept=null,gradeA=null,gradeB=null,historical=false}={}) {
+    const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
+    const signed=x=>(x>0?'+':'')+x.toFixed(1);
+    const blank=()=>'<div class="h-2.5 rounded-full bg-white/10" role="img" aria-label="Unavailable; no score or marker"></div>';
+    const gradeScale=x=>{
+      if(!finite(x))return blank();
+      const cap=40,toX=v=>50+50*Math.max(-cap,Math.min(cap,v))/cap;
+      const bounds=[-40,...VAULT_CONFIG.VERDICT_TIERS.map(t=>t.min).filter(Number.isFinite).sort((a,b)=>a-b),40];
+      const colors=['#fb7185','#f97316','#fbbf24','#a1a1aa','#34d399','#10b981','#047857'];
+      const gradient=bounds.slice(0,-1).map((v,i)=>colors[i]+' '+toX(v)+'%, '+colors[i]+' '+toX(bounds[i+1])+'%').join(', ');
+      return '<div class="relative h-4" role="img" aria-label="'+esc(signed(x)+' score points; '+Vault.verdictTier(x).label)+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full" style="background:linear-gradient(to right,'+gradient+')"></div><span class="absolute top-1/2 size-4 rounded-full border-[3px] border-white ring-1 ring-black/60" style="left:'+toX(x)+'%;transform:translate(-50%,-50%)"></span></div>';
+    };
+    const component=x=>{
+      if(!finite(x))return blank();
+      const width=Math.min(50,Math.abs(x)/40*50),left=x<0?50-width:50;
+      return '<div class="relative h-2.5 rounded-full bg-white/10" role="img" aria-label="'+esc(signed(x)+' score points')+'"><span class="absolute top-0 bottom-0 w-px bg-white/50" style="left:50%"></span><span class="absolute top-0 bottom-0 rounded-full '+(x>=0?'bg-emerald-400':'bg-rose-400')+'" style="left:'+left+'%;width:'+width+'%"></span></div>';
+    };
+    const row=(label,value,bar,detail='')=>'<div class="space-y-1" data-strategic-bar="'+label+'"><div class="flex justify-between items-baseline gap-2 text-[12px]"><span class="text-zinc-300">'+label+'</span><span class="tabular-nums text-zinc-100">'+esc(value)+'</span></div>'+bar+(detail?'<p class="text-[11px] text-zinc-400">'+esc(detail)+'</p>':'')+'</div>';
+    const price=finite(priceSigned)?Vault.fairnessBarHtml(priceSigned,finite(band)?band:0,false,accept):blank();
+    const ptext=finite(priceSigned)?Math.abs(priceSigned).toFixed(1)+'% · '+Vault.fairnessBucket(Math.abs(priceSigned),0,0):'Unavailable';
+    const team=(name,g)=>{
+      const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
+      const need=c&&finite(c.baseline)&&c.baseline>0?200*c.current*p.currentWeight/c.baseline:null;
+      const duration=c&&p.futureAvailable?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
+      const detail=historical?'Original roster and projections unavailable.':'Provisional inputs unavailable.';
+      return '<section class="min-w-0 rounded-lg border border-white/10 p-3 space-y-3"><h4 class="text-[13px] font-medium text-zinc-100 break-words">'+esc(name)+'</h4>'+
+      row('Need',finite(need)?signed(need)+' pts':'Unavailable',component(need),finite(need)?'Current lineup and depth contribution, weighted by remaining season.':detail)+
+      row('Duration',finite(duration)?signed(duration)+' pts':'Unavailable',component(duration),finite(duration)?'Illustrative next-two-season contribution.':historical?detail:'Future production not estimated; no invented rookie outcomes.')+
+      row('Overall strategic grade',p&&finite(p.score)?p.label+' · '+signed(p.score):'Unavailable',gradeScale(p?.score),p?'Price plus total strategic credit (capped at ±40). '+(Math.abs((need||0)+(duration||0)-p.credit)>.01?'Credit cap applied. ':'')+'Uncalibrated.':detail)+'</section>';
+    };
+    return '<section class="space-y-3" aria-label="Price, need, duration and strategic grades"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
+      row('Price',ptext,price,'Market gap scale; not a strategic grade.')+
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+team(nameA,gradeA)+team(nameB,gradeB)+'</div>'+
+      '<p class="text-[11px] text-zinc-400">Strategic bars: −40 to +40 score points; markers at the ends can represent larger scores. Overall colors follow the seven grade cutoffs (−25, −15, −6, +6, +15, +25). Gray without a marker means unavailable, not even.</p></section>';
+  },
+
   fairnessPanelHtml(fair, bandPct, teamAName, teamBName, overallText, accept = null) {
     const cap = VAULT_CONFIG.FAIRNESS_FACTOR_CAP, w = VAULT_CONFIG.FAIRNESS_WEIGHTS, esc = Vault.escapeHtml;
     const lean = x => {

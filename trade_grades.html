@@ -53,7 +53,7 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=72b76884"></script>
+<script src="vault-core.js?v=strategic-bars20261129"></script>
 <script src="package-pricing.js?v=b4ffce96"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="market-data.js?v=bdfadff2"></script>
@@ -339,19 +339,16 @@ function datedMarketRead(g,records){
 function historicalPricePanel(g) {
   const esc=Vault.escapeHtml,fmt=n=>Math.round(n).toLocaleString();
   const a=g.toA,b=g.toB;
-  if(g.anyMissingValue||!a.length||!b.length||![...a,...b].every(x=>Number.isFinite(x.value)&&x.value>0))return '<p>Price comparison unavailable: missing asset values.</p>';
-  const v=Vault.marketSideValues(a,b,{market:false});
-  const signed=200*(v.valueA-v.valueB)/(v.valueA+v.valueB);
+  const priced=!g.anyMissingValue&&a.length&&b.length&&[...a,...b].every(x=>Number.isFinite(x.value)&&x.value>0);
+  const v=priced?Vault.marketSideValues(a,b,{market:false}):null;
+  const signed=v&&v.valueA+v.valueB>0?200*(v.valueB-v.valueA)/(v.valueA+v.valueB):null;
   const period=g.valuedAt==='trade'?'Recorded trade-date base prices':'Current prices; historical prices unavailable';
   return `<section class="rounded-xl border border-white/10 bg-black/20 p-3">
-    <strong>Vault market value (VBA)</strong>
-    <p class="text-[13px] mt-2">${Math.abs(signed).toFixed(1)}% off · ${Math.abs(signed)<1?'Nearly even':'Favors '+esc(signed>0?g.teamA.teamName:g.teamB.teamName)}</p>
-    <div class="mt-3">${Vault.fairnessBarHtml(signed,g.bandPct)}</div>
-    <div class="flex justify-between gap-3 text-[13px] mt-2"><span>${esc(g.teamA.teamName)} · ${fmt(v.valueA)}</span><span>${esc(g.teamB.teamName)} · ${fmt(v.valueB)}</span></div>
-    <p class="text-[12px] text-zinc-400 mt-2">${period}. Recalibrated package valuation.</p>
-    <details class="mt-3 text-[12px] text-zinc-400"><summary>Raw asset totals</summary>${fmt(v.rawA)} vs ${fmt(v.rawB)} before VBA.</details>
-    ${['Roster fit','Team timeline'].map(label=>`<div class="mt-4"><strong class="text-[13px]">${label}</strong><div class="h-2 rounded bg-white/10 mt-2"></div><p class="text-[12px] text-zinc-400 mt-1">Unavailable — original team context not established.</p></div>`).join('')}
-    <p class="text-[12px] text-zinc-400 mt-3">Overall strategic grade unavailable. Historical list statistics may still use raw prices.</p></section>`;
+    <strong>Price · Need · Duration</strong>
+    <p class="text-[12px] text-zinc-400 mt-1 mb-3">${period}. Historical price comparison only; no original team context.</p>
+    ${Vault.strategicBarsHtml({nameA:g.teamA.teamName,nameB:g.teamB.teamName,priceSigned:signed,band:g.bandPct,historical:true})}
+    ${v?`<div class="flex justify-between gap-3 text-[13px] mt-3"><span>${esc(g.teamA.teamName)} · ${fmt(v.valueA)}</span><span>${esc(g.teamB.teamName)} · ${fmt(v.valueB)}</span></div><details class="mt-3 text-[12px] text-zinc-400"><summary>Raw asset totals</summary>${fmt(v.rawA)} vs ${fmt(v.rawB)} before VBA.</details>`:'<p class="text-[12px] text-zinc-400">Price comparison unavailable: missing asset values.</p>'}
+    <p class="text-[12px] text-zinc-400 mt-3">Historical list statistics may still use raw prices.</p></section>`;
 }
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
