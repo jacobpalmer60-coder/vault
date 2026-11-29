@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const core=fs.readFileSync(path.join(__dirname,'..','vault-core.js'),'utf8');
+const cut=(a,b)=>core.slice(core.indexOf(a),core.indexOf(b,core.indexOf(a)));
+const Vault={slotAllows:s=>[s],scoreStats:(s,w)=>Object.keys(w).reduce((n,k)=>n+(s[k]||0)*w[k],0),bestSlotAssignment:(p,s,fn)=>{const x=p.slice().sort((a,b)=>fn(b)-fn(a))[0];return {total:x?fn(x):0,starters:[{id:x?.id}]};},verdictTier:x=>({label:x>=6?'Good':'Fair',level:x>=6?'good':'tossup',key:'good'}),tradeCompletedAt:x=>x.created};
+Object.assign(Vault,vm.runInNewContext('({'+cut('  historicalCompletedWeeks(','  async draftedPickPlayers(')+cut('  provisionalTradeScore(','  tradeImprovement(')+'})',{Vault}));
+const ms=Date.UTC(2026,10,20),tx={status:'complete',type:'trade',created:ms,transaction_id:'t',roster_ids:[1,2],adds:{x:2,y:1},drops:{x:1,y:2},season:2026,leg:10};
+tx._rosterReplay=Vault.replayTradeRosters([{roster_id:1,players:['y']},{roster_id:2,players:['x']}],[tx],{includeMembers:true}).get('t');
+const week={season:'2026',keys:['rec'],players:{x:{p:'WR',w:{1:['A','B',0,5],18:['A','B',0,999]}},y:{p:'WR',w:{1:['B','A',0,10]}}}};
+const g={tx,created:ms,valuedAt:'trade',toA:[{value:100}],toB:[{value:100}],signedPctDiff:0},players={x:{age:25},y:{age:25}},estimate=g=>Vault.historicalStrategicEstimate(g,players,week,null,{rec:1},['WR'],2026);
+const r=estimate(g);assert.equal(r.A.provisional.current,5);assert.equal(r.B.provisional.current,-5);assert.equal(r.A.futureAvailable,true);assert.equal(estimate({...g,valuedAt:'today'}),null);assert.equal(estimate({...g,tx:{...tx,draft_picks:[{}]}}).A.futureAvailable,false);assert.equal(estimate({...g,tx:{...tx,_rosterReplay:{status:'partial'}}}),null);
+console.log('PASS historical replay estimate, future-week exclusion and missing evidence guards');

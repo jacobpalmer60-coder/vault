@@ -3595,7 +3595,7 @@ const Vault = {
     const overallDetail=!finite(overallGap)?detail:bad?'At least one team loses.':bothGood?'Both teams benefit.':'Both teams grade Fair or better.';
     const gradeText=x=>finite(x.score)?x.label+' · '+signed(x.score):'Unavailable';
     return '<section class="space-y-3" aria-label="Bilateral price, need, duration and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
-      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Roster credit capped.':'')+(finite(overallGap)?' Temporary grade.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
+      row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+(finite(overallGap)&&capped?' Roster credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label})+
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
       row('Need',gapLabel(needGap),gapBar(needGap),finite(needGap)?'How much does each team improve now?':detail,a.need,b.need)+
       row('Duration',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'How long could the benefit last?':historical?detail:'Future benefit unknown.',a.duration,b.duration)+
@@ -4652,7 +4652,66 @@ const Vault = {
      the rookie it turned into, not a 2027 2nd (2026-10-10). */
   tradeCompletedAt(tx) { return +(tx?.status_updated || tx?.created || 0); },
 
-  replayTradeRosters(seasonRosters, transactions, { minTimestamp = 0 } = {}) {
+  // Retrospective estimate, not archived forecasts or proof of manager intent.
+  // Use completed prior NFL weeks only; do not use same-week or future outcomes.
+  historicalCompletedWeeks(season,ms,leg) {
+    const sep1=new Date(Date.UTC(season,8,1)),monday=1+(8-sep1.getUTCDay())%7;
+    const kickoff=Date.UTC(season,8,monday+3),weekMs=7*86400000;
+    const count=Math.max(0,Math.min(season<=2020?17:18,Math.floor((ms-kickoff)/weekMs)));
+    return Number.isInteger(leg)&&leg>=1&&leg<=18?Math.min(count,leg-1):count;
+  },
+  historicalStrategicEstimate(g,playersDb,weekly,previous,settings,slots,currentSeason) {
+    const tx=g.tx,r=tx?._rosterReplay,season=Number(tx?.season),ms=g.created;
+    if(!['replayed','no-player-transfers'].includes(r?.status)||!Array.isArray(r.rostersBefore)||r.rostersBefore.length!==2||g.valuedAt!=='trade'||g.anyMissingValue||!g.toA?.length||!g.toB?.length||!Number.isFinite(g.signedPctDiff)||!Number.isFinite(ms)||!Number.isInteger(season)||!settings||!Array.isArray(slots)||!slots.length||slots.some(s=>!Vault.slotAllows(s).every(p=>['QB','RB','WR','TE'].includes(p))))return null;
+    if(!weekly||String(weekly.season)!==String(season)||!Array.isArray(weekly.keys)||!weekly.players)return null;
+    const weeks=Vault.historicalCompletedWeeks(season,ms,Number(tx.leg));
+    const past=previous&&String(previous.season)===String(season-1)&&Array.isArray(previous.keys)&&previous.players&&ms>=Date.UTC(season,1,1)?previous:null;
+    const pool=new Map(),cliffs={QB:34,RB:27,WR:29,TE:30};
+    const ppgs=(doc,id,limit)=>{
+      const p=doc?.players?.[id];if(!p)return [];
+      return Object.entries(p.w||{}).filter(([w,v])=>+w>=1&&+w<=limit&&Array.isArray(v)&&v.length===doc.keys.length+3)
+        .sort((a,b)=>+b[0]-+a[0]).map(([,v])=>Vault.scoreStats(Object.fromEntries(doc.keys.map((k,i)=>[k,v[i+3]])),settings)).filter(Number.isFinite);
+    };
+    const load=id=>{
+      id=String(id);if(pool.has(id))return pool.get(id);
+      const p=playersDb[id],pos=weekly.players[id]?.p||past?.players[id]?.p||p?.position;
+      if(!cliffs[pos]){pool.set(id,null);return null;}
+      const values=[...ppgs(weekly,id,weeks),...ppgs(past,id,season-1<=2020?17:18)].slice(0,8);
+      let age=null;
+      if(p?.birth_date&&Number.isFinite(Date.parse(p.birth_date)))age=(ms-Date.parse(p.birth_date))/(365.2425*86400000);
+      else if(Number.isFinite(p?.age)&&Number.isFinite(currentSeason))age=p.age-(currentSeason-season);
+      const v={id,pos,name:weekly.players[id]?.n||past?.players[id]?.n||id,ppg:values.length?Math.max(0,values.reduce((a,b)=>a+b,0)/values.length):0,known:values.length>0,age};
+      pool.set(id,v);return v;
+    };
+    const before=r.rostersBefore.map(ids=>new Set(ids.map(String)));
+    const after=before.map(ids=>new Set(ids));
+    for(const [pid,recipient] of Object.entries(tx.adds||{})){
+      const i=tx.roster_ids.findIndex(x=>String(x)===String(recipient));if(i<0||!after[1-i].has(String(pid))||!load(pid)?.known)return null;
+      after[1-i].delete(String(pid));after[i].add(String(pid));
+    }
+    const hasPicks=(tx.draft_picks||[]).length>0;
+    const forecast=(plist,y)=>Vault.bestSlotAssignment(plist,slots,p=>{
+      if(!y||!p.ppg)return p.ppg;
+      let keep=1;for(let i=1;i<=y;i++)keep*=Math.max(.45,.9-.06*Math.max(0,p.age+i-cliffs[p.pos]));
+      return p.ppg*keep;
+    });
+    const sides=before.map((ids,i)=>{
+      const b=[...ids].map(load).filter(Boolean),a=[...after[i]].map(load).filter(Boolean),opt=forecast(b,0),aft=forecast(a,0);
+      // Missing players on the bench receive no projected points. All starting
+      // slots must be occupied by a player with a known prior game on both sides.
+      const complete=x=>x.starters.length===slots.length&&x.starters.every(p=>p.id!=null&&pool.get(String(p.id))?.known);
+      if(!complete(opt)||!complete(aft)||!(opt.total>0))return null;
+      const futureValid=[...a,...b].every(p=>!p.ppg||(Number.isFinite(p.age)&&p.age>=18&&p.age<=50));
+      const future=futureValid&&!hasPicks?[1,2].map(y=>forecast(a,y).total-forecast(b,y).total):null;
+      const context={baseline:opt.total,current:aft.total-opt.total,remaining:Math.max(0,Math.min(1,((season<=2020?16:17)-weeks)/(season<=2020?16:17))),mode:'flexible',outOfRace:false,hasPicks,future};
+      const p=Vault.provisionalTradeScore(i===0?-g.signedPctDiff:g.signedPctDiff,context);if(!p)return null;
+      const t=Vault.verdictTier(p.score);
+      return {...p,provisional:context,label:t.label,level:t.level,tier:t.key,estimatedHistorical:true};
+    });
+    return sides.every(Boolean)?{A:sides[0],B:sides[1],weeks,hasPicks,method:'prior-eight-games-flexible-plan',estimated:true}:null;
+  },
+
+  replayTradeRosters(seasonRosters, transactions, { minTimestamp = 0, includeMembers = false } = {}) {
     const held = new Map((seasonRosters || []).map(r => [String(r.roster_id), new Set((r.players || []).map(String))]));
     const evidence = new Map();
     const seen = new Set();
@@ -4683,7 +4742,7 @@ const Vault = {
         const counts = tx.roster_ids.map(rid => held.get(String(rid))?.size ?? null);
         const status = !beforeIntact || !aligned || !validRosters || !transferPairKnown || counts.some(x => x == null)
           ? 'partial' : adds.length ? 'replayed' : 'no-player-transfers';
-        evidence.set(String(tx.transaction_id), { status, rosterCountsBefore: counts, movedPlayers: playersMoved.length });
+        evidence.set(String(tx.transaction_id), { status, rosterCountsBefore: counts, movedPlayers: playersMoved.length, ...(includeMembers&&['replayed','no-player-transfers'].includes(status)?{rostersBefore:tx.roster_ids.map(rid=>[...held.get(String(rid))])}:{}) });
       }
       if (!aligned || !validRosters) chainIntact = false;
     }
@@ -4710,7 +4769,7 @@ const Vault = {
   },
 
   async fetchSeasonChain(leagueId, league) {
-    const seasons = [{ leagueId, season: league.season }];
+    const seasons = [{ leagueId, season: league.season, scoring:league.scoring_settings, slots:(league.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) }];
     let prevId = league.previous_league_id;
     if (prevId === '0') prevId = null;
     let guard = 0;
@@ -4719,7 +4778,7 @@ const Vault = {
       let lg;
       try { lg = await fetch(`https://api.sleeper.app/v1/league/${prevId}`).then(r => r.json()); } catch { break; }
       if (!lg || lg.error) break;
-      seasons.push({ leagueId: prevId, season: lg.season });
+      seasons.push({ leagueId: prevId, season: lg.season, scoring:lg.scoring_settings, slots:(lg.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) });
       prevId = lg.previous_league_id === '0' ? null : lg.previous_league_id;
     }
     return seasons;
@@ -4830,7 +4889,7 @@ const Vault = {
       const draftCutoff = Array.isArray(seasonDrafts) && weeks.every(Array.isArray)
         ? Math.max(0, ...seasonDrafts.filter(d => d.status === 'complete').map(d => +(d.start_time || 0)))
         : Infinity;
-      const replay = Vault.replayTradeRosters(seasonRosters, completeTxs, { minTimestamp: draftCutoff });
+      const replay = Vault.replayTradeRosters(seasonRosters, completeTxs, { minTimestamp: draftCutoff, includeMembers:true });
       return { missingWeeks, season: s.season, openTrades, trades: rawTrades.map(tx => ({
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
@@ -4898,6 +4957,17 @@ const Vault = {
     }
 
     const allGraded = trades.map(tx => Vault.gradeTrade(tx, teamById, playersDb, valMap, pickValueByKey, teams, ppgMap, slots, replacementLevels, playerVolatility, pricer)).filter(Boolean);
+    // Only load weekly stat books when there is a successfully replayed trade.
+    // Estimates are separate from historical price statistics and manager grades.
+    const replayYears=[...new Set(allGraded.filter(g=>g.valuedAt==='trade'&&!g.anyMissingValue&&g.tx._rosterReplay?.rostersBefore).flatMap(g=>[Number(g.tx.season),Number(g.tx.season)-1]))].filter(y=>Number.isInteger(y)&&y>=2018&&y<=Number(league.season));
+    const books=new Map(await Promise.all(replayYears.map(async y=>[y,await fetch('data/weekly/'+y+'.json').then(r=>r.ok?r.json():null).catch(()=>null)])));
+    const configs=new Map(seasonChain.map(s=>[Number(s.season),s]));
+    for(const g of allGraded){
+      const y=Number(g.tx.season),cfg=configs.get(y);
+      if(cfg)try{g.historicalStrategy=Vault.historicalStrategicEstimate(g,playersDb,books.get(y),books.get(y-1),cfg.scoring,cfg.slots,Number(league.season));}catch(e){console.warn('Historical strategy estimate unavailable',g.tx.transaction_id,e);}
+      // No need to retain full roster membership after computing the estimate.
+      if(g.tx._rosterReplay)delete g.tx._rosterReplay.rostersBefore;
+    }
     const gradeIds = new Set(allGraded.map(g => String(g.tx.transaction_id)));
     const fullyPricedIds = new Set(allGraded.filter(g => !g.anyMissingValue).map(g => String(g.tx.transaction_id)));
     // Keep the complete Sleeper activity log separate from pricing success.
