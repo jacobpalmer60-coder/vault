@@ -47,6 +47,9 @@ jobs:
           node-version: '20'
       - run: node scripts/check-core-loads.js
       - run: node scripts/check-math.js
+      - run: node scripts/check-provisional-pnd.js
+      - run: node scripts/check-historical-strategy.cjs
+      - run: node scripts/check-sitewide-grading.cjs
       - run: node scripts/check-coach-reality.cjs
       - run: node scripts/check-coach-discover.cjs
       - run: node scripts/check-intelligence-integration.cjs

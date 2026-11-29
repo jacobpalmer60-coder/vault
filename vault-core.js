@@ -4894,7 +4894,7 @@ const Vault = {
       const depth=depthLoss(b,opt)-depthLoss(a,aft);
       const historicalAssets=list=>list.map(a=>{if(a.type==='pick')return a;const v=load(a.id);return {...a,age:v?.age,ppg:v?.ppg,availability:injury&&remainingWeeks?Math.max(0,1-Math.max(v?.irWeeks||0,1-Vault.historicalInjuryAvailability(v?.status))/remainingWeeks):null};});
        // Historical standing is an explicitly weaker proxy than the live nine-archetype profile.
-       const proxy=historicalProfiles.get(String(tx.roster_ids[i]));
+       const proxy=historicalProfiles.get(String(r.rosterIdsBefore?.[i]??standing?.id??tx.roster_ids[i]));
        const profile=Vault.strategicProfile({...proxy,mode:standing?.mode==='rebuild'?'flexible':standing?.mode||'flexible',playoffEliminated:standing?.eliminated===true,strategySeason:season});
        profile.historicalProxy=proxy?'prior production and retention ranks':'standings only; roster archetype unavailable';
        const assetFit=Vault.strategicAssetFit(profile,historicalAssets(i===0?g.toA:g.toB),historicalAssets(i===0?g.toB:g.toA),season);
@@ -4938,7 +4938,7 @@ const Vault = {
         const counts = tx.roster_ids.map(rid => held.get(String(rid))?.size ?? null);
         const status = !beforeIntact || !aligned || !validRosters || !transferPairKnown || counts.some(x => x == null)
           ? 'partial' : adds.length ? 'replayed' : 'no-player-transfers';
-        evidence.set(String(tx.transaction_id), { status, rosterCountsBefore: counts, movedPlayers: playersMoved.length, ...(includeMembers&&['replayed','no-player-transfers'].includes(status)?{rostersBefore:tx.roster_ids.map(rid=>[...held.get(String(rid))]),leagueRostersBefore:[...held].map(([id,ids])=>[id,[...ids]])}:{}) });
+        evidence.set(String(tx.transaction_id), { status, rosterCountsBefore: counts, movedPlayers: playersMoved.length, ...(includeMembers&&['replayed','no-player-transfers'].includes(status)?{rostersBefore:tx.roster_ids.map(rid=>[...held.get(String(rid))]),rosterIdsBefore:tx.roster_ids.map(String),leagueRostersBefore:[...held].map(([id,ids])=>[id,[...ids]])}:{}) });
       }
       if (!aligned || !validRosters) chainIntact = false;
     }
