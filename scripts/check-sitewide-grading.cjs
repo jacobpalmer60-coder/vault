@@ -44,7 +44,7 @@ assert.ok(delta>0);
 const benchA={type:'player',pos:'QB',age:29,ppg:12,value:3000,availability:1},benchB={...benchA,ppg:5,age:31};
 const benchFit=Vault.strategicAssetFit(strong,[benchA],[benchB],2026);
 assert.notEqual(benchFit.credit,0);
-const benchScore=Vault.provisionalTradeScore(0,{...ctx,profile:strong,current:delta,rosterNow:delta,future:[0,0,0,0],assetFit:benchFit,outOfRace:true,remaining:0});
+const benchScore=Vault.provisionalTradeScore(0,{...ctx,profile:strong,current:delta,rosterNow:delta,future:[0,0,0,0],hasPicks:false,assetFit:benchFit,outOfRace:true,remaining:0});
 assert.ok(benchScore.rosterCredit>0);assert.equal(benchScore.timelineCredit,0); // player-only forecast, not duplicate asset bonus
 const pickEarly={...pick2,ktcTier:'early'},pickLate={...pick2,ktcTier:'late'};
 assert.ok(Vault.rosterResourceFit([pickEarly],[pickLate],2026).credit>0);
@@ -52,7 +52,7 @@ assert.ok(Vault.strategicAssetFit(strong,[pickEarly],[pickLate],2026).credit>0);
 assert.equal(Vault.rosterResourceFit([pickEarly],[pickEarly],2026).credit,0);
 assert.equal(Vault.strategicAssetFit(strong,[benchA],[benchA],2026).credit,0);
 assert.ok(Vault.strategicAssetFit(strong,[benchA,benchA],[benchA],2026).credit>0);
-// Objective-v2: a fair win-now purchase and future-focused sale can both benefit.
+// Contextual-v3: a fair win-now purchase and future-focused sale can both benefit.
 const wr=(age,ppg)=>({type:'player',pos:'WR',age,ppg,value:6845,availability:1});
 const first={type:'pick',season:2027,round:1,ktcTier:'mid',value:5033},second={...first,season:2028,value:4533};
 const futureFocus=Vault.strategicProfile({arch:'Lightweight',playoffEliminated:true});
