@@ -122,7 +122,7 @@
       <div class="py-2.5 border-t border-white/[0.06] leading-relaxed"><span class="text-zinc-100 font-medium">Proj. Record / Playoff % / Title %</span><span class="text-zinc-400"> — The rest of your schedule played out thousands of times, with each team scoring around its Lineup PPG each week (give or take 22%). A rough estimate, not a guarantee</span></div>
     </div>
     <h3 class="display text-[20px] mt-6 mb-1">Archetypes</h3>
-    <p class="text-[12px] text-zinc-400 mb-4">Dynasty value, current production and future longevity answer different questions. A high-value roster is not automatically the strongest contender. Every archetype comes from two independent standings — Contending (current player value + production: how strong you are right now) and Longevity (the 5-year projection: how many years that lasts) — each ranked Top 2 / Top Half / Bottom Half / Bottom 2 of the league. Draft capital (Picks) is tracked separately — shown as its own qualifier next to each pill — since a team's picks and its projected window don't always point the same direction.</p>
+    <p class="text-[12px] text-zinc-400 mb-4">Dynasty value, current production and future longevity answer different questions. A high-value roster is not automatically the strongest contender. Every archetype comes from two independent standings — Contending (current player value + production: how strong you are right now) and Longevity (the 5-year projection: how many years that lasts) — each ranked Top 2 / Top Half / Bottom Half / Bottom 2 of the league. Mathematical elimination closes the current window but does not automatically make a team a full rebuilder. Trade priorities use roster identity and playoff status together. Draft capital (Picks) is tracked separately — shown as its own qualifier next to each pill — since a team's picks and its projected window don't always point the same direction.</p>
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3 text-[13px]" id="archGuide"></div>
     </div>
   </details>
@@ -135,7 +135,7 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=sitewide20261129"></script>
+<script src="vault-core.js?v=archetype20261129"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
@@ -532,7 +532,8 @@ async function load() {
     // Right now: title odds, then playoff odds, then lineup strength (lineup alone before there are odds).
     teams.forEach(t => { const p = t.projected; t.nowScore = p ? p.championshipPct * 1e4 + p.playoffPct * 10 + t.opt / 1e3 : t.opt; });
     if (!view) setView(teams.some(t => t.projected) ? 'now' : 'dynasty'); else render();
-    status.innerHTML = `<div class="size-2 rounded-full bg-emerald-400"></div><span>Live • ${teams.length} teams</span>`;
+    const eliminated=teams.filter(t=>t.playoffEliminated===true).length;
+    status.innerHTML = `<div class="size-2 rounded-full bg-emerald-400"></div><span>Live • ${teams.length} teams${eliminated?' • '+eliminated+' eliminated':''}</span>`;
     const allYears = teams.flatMap(t => t.picks.map(p => p.season));
     if (allYears.length) {
       const lo = Math.min(...allYears), hi = Math.max(...allYears);
@@ -586,7 +587,7 @@ function mobileStat(t) {
     overall: ['Value', kFmt(t.overall)],
     actualSort: ['PPG', t.actualPpg != null ? t.actualPpg.toFixed(1) : '—'],
     last3Sort: ['Last 3', t.last3 != null ? t.last3.toFixed(1) : '—'],
-    playoffPct: ['Playoffs', pct(proj?.playoffPct)],
+    playoffPct: ['Playoffs', t.playoffEliminated===true?'Out':pct(proj?.playoffPct)],
     recordWinPct: ['Record', t.record ? recordText(t) : '—'],
     total: ['Players', kFmt(t.total)],
     picksValue: ['Picks', kFmt(t.picksValue)],
@@ -609,7 +610,7 @@ function renderMobileCards(data, minOverall, maxOverall) {
       <span class="w-5 text-right num text-[16px] text-zinc-500 shrink-0">${t.viewRank}</span>
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-1 text-[14px] font-medium text-white"><span class="truncate min-w-0">${Vault.escapeHtml(t.teamName)}</span><span class="shrink-0">${youTag(t)}</span></span>
-        <span class="block text-[12px] text-zinc-400 truncate">${[t.record ? `<span class="mono">${recordText(t)}</span>` : '', t.arch].filter(Boolean).join(' • ')}</span>
+        <span class="block text-[12px] text-zinc-400 truncate">${[t.record ? `<span class="mono">${recordText(t)}</span>` : '', t.arch,t.playoffEliminated===true?'Eliminated':''].filter(Boolean).join(' • ')}</span>
       </span>
       <span class="shrink-0 text-right"><span class="block num text-[18px] text-zinc-100">${value}</span><span class="block text-[11px] text-zinc-400">${label}</span></span>
       <span class="shrink-0 text-zinc-500" aria-hidden="true">›</span>
@@ -633,6 +634,7 @@ function showTeam(id) {
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] bg-white/[0.03] border shrink-0 ${t.archCls.replace(/from-\S+|to-\S+/g, '').trim()}">${t.arch}</span>
       </div>
       ${Vault.ARCHETYPE_INFO[t.arch]?.desc ? `<p class="text-[12px] text-zinc-400 mt-2">${Vault.escapeHtml(Vault.ARCHETYPE_INFO[t.arch].desc)}</p>` : ''}
+      <div class="mt-3 text-[13px]"><strong>${t.playoffEliminated===true?'Eliminated · Future focus':t.outOfRace?'Very low playoff odds · Future focus':'Strategic priorities'}</strong><p class="text-zinc-300 mt-1">${Vault.escapeHtml(Vault.strategicProfile(t).description)}</p></div>
       <div class="mt-3 rounded-lg border border-white/10 p-3 text-[13px]"><div class="font-medium text-zinc-100">Why this ranking?</div><p class="text-zinc-300 mt-1">Dynasty value rank ${ord(rankMap(x=>x.overall).get(t.rosterId))} measures priced players and picks. It is separate from current scoring strength and the future contention window.</p><details class="mt-2"><summary class="cursor-pointer text-zinc-300">Ranking evidence and assumptions</summary><p class="text-zinc-400 mt-2">Projected best-lineup points: ${Number.isFinite(t.next4)?t.next4.toFixed(1):'unavailable'} per week. Projected longevity: ${Number.isFinite(t.windowYears)?t.windowYears+' years':'unavailable'}. Archetypes describe relative team construction, not a manager's confirmed plan. Future performance is not guaranteed.</p></details></div>
       <div class="mt-4">${posChips(t)}</div>
       <div class="grid grid-cols-4 gap-2 text-center py-3 mt-4 border-y border-white/5">
@@ -737,7 +739,7 @@ function render() {
         <div class="font-mono text-[12px] text-zinc-400 whitespace-nowrap" title="Projected final record">${proj?.rec ?? '—'} proj.</div>
       </td>
       <td class="px-2.5 py-3.5 text-right">
-        <div class="font-mono font-semibold text-[14px] ${(proj?.playoffPct ?? 0) >= 50 ? 'text-emerald-400' : 'text-zinc-300'}">${proj ? proj.playoffPct.toFixed(0) + '%' : '—'}</div>
+        <div class="font-mono font-semibold text-[14px] ${(proj?.playoffPct ?? 0) >= 50 ? 'text-emerald-400' : 'text-zinc-300'}">${t.playoffEliminated===true?'Eliminated':proj ? proj.playoffPct.toFixed(0) + '%' : '—'}</div>
         <div class="font-mono text-[12px] whitespace-nowrap ${(proj?.championshipPct ?? 0) >= 15 ? 'text-zinc-100 font-medium' : 'text-zinc-400'}" title="Title odds">${proj ? proj.championshipPct.toFixed(1) + '% title' : '—'}</div>
       </td>
       <td class="px-2.5 py-3.5 text-right">
@@ -762,7 +764,7 @@ function render() {
       </td>
       <td class="hidden min-[1100px]:table-cell px-2.5 py-3.5">
         <span title="${Vault.escapeHtml(Vault.ARCHETYPE_INFO[t.arch]?.desc || '')}" class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap bg-white/[0.03] border ${t.archCls.replace(/from-\S+|to-\S+/g, '').trim()}">${t.arch}</span>
-        <div class="text-[12px] text-zinc-400 mt-1 whitespace-nowrap">${Vault.PICK_TIER_LABEL[t.pickTier]}</div>
+        <div class="text-[12px] text-zinc-400 mt-1 whitespace-nowrap">${Vault.PICK_TIER_LABEL[t.pickTier]}${t.playoffEliminated===true?' · Eliminated':''}</div>
       </td>
     </tr>
 `;

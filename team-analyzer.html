@@ -53,13 +53,13 @@
   <section data-tab="future" role="tabpanel" id="futureExtras" class="hidden mb-10 [&>*:first-child]:mt-0"></section>
 </main>
 
-<script src="vault-core.js?v=sitewide20261129"></script>
-<script src="league-intelligence.js?v=89a1f1ce"></script>
+<script src="vault-core.js?v=archetype20261129"></script>
+<script src="league-intelligence.js?v=5ecf3a27"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="season-report.js?v=18c77b80"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
-<script src="timeline.js?v=c362660e"></script>
+<script src="timeline.js?v=15438534"></script>
 <script>
 const $ = s => document.querySelector(s);
 
@@ -198,7 +198,7 @@ function renderSingle(t) {
   const priorities=VaultLeagueIntelligence.rosterActions(t,all,profile,partners,mode);
   const rank=(key)=>ev?.ranks[key]==null?'Unavailable':Math.round(ev.ranks[key]*100)+'th percentile';
   const explanation=`<section class="card rounded-vault p-5 mb-4"><h2 class="text-[17px] font-semibold">Why this direction?</h2>
-    <p class="text-[15px] text-zinc-100 mt-2">${esc(direction)} · ${esc(t.arch)}</p>
+    <p class="text-[15px] text-zinc-100 mt-2">${esc(direction)} · ${esc(t.arch)}${t.playoffEliminated===true?' · Eliminated':''}</p><p class="text-[13px] text-zinc-300 mt-1">${esc(Vault.strategicProfile(t).description)}</p>
     <p class="text-[13px] text-zinc-400 mt-1">${esc(Vault.ARCHETYPE_INFO[t.arch]?.desc||'Roster classification reflects current strength and projected longevity.')} ${Vault.planOverride[t.rosterId]?'Plan selected manually.':'Plan inferred from the roster; manager intent is not confirmed.'}</p>
     <div class="grid grid-cols-2 gap-3 mt-4 text-[13px]">
       <div><div class="text-zinc-400">Projected starters</div><strong>${rank('lineup')}</strong></div>

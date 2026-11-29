@@ -11,7 +11,7 @@ const src=html.slice(start,end);
 const Stress=require('../trade-stress');
 const player=(id,name,v,ppg)=>({type:'player',id,key:'p_'+id,name,pos:'RB',value:v,ppg});
 const a=player('a','A top player',1000,20),b=player('b','B top player',800,12);
-const pick={type:'pick',key:'k_2027-1-10',name:'2027 first',season:2027,round:1,original:10,value:500,ktcTier:'mid',ktcRound:1};
+const pick={type:'pick',key:'k_2027-1-10',name:'2027 first',season:2027,round:1,original:10,value:500,ktcTier:'mid',ktcRound:1,tierPrices:{early:550,mid:500,late:485}};
 const snap=(players,picks)=>({plist:players,picks,opt:Math.max(0,...players.map(p=>p.ppg))});
 const analysis={before:{A:snap([a],[]),B:snap([b],[pick])},
  after:{A:snap([b],[pick]),B:snap([a],[])}};
