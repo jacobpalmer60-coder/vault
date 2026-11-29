@@ -251,7 +251,7 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=sitewide20261129"></script>
+<script src="vault-core.js?v=archetype20261129"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=89a1f1ce"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
@@ -1499,7 +1499,7 @@ function improvementOf(an, side = 'A') {
         let keep=1;for(let i=1;i<=y;i++)keep*=Math.max(.45,.9-.06*Math.max(0,age+i-cliff));
         return p.ppg*keep;
       });
-      cache[side]=valid?[1,2].map(y=>{const fa=forecast(aft.plist,y),fb=forecast(bef.plist,y);return fa.total-fb.total+.25*(Vault.forecastDepthLoss(bef.plist,fb,r=>forecast(r,y))-Vault.forecastDepthLoss(aft.plist,fa,r=>forecast(r,y)));}):null;
+      cache[side]=valid?[1,2,3,4].map(y=>{const fa=forecast(aft.plist,y),fb=forecast(bef.plist,y);return fa.total-fb.total+.25*(Vault.forecastDepthLoss(bef.plist,fb,r=>forecast(r,y))-Vault.forecastDepthLoss(aft.plist,fa,r=>forecast(r,y)));}):null;
     }
     const depth=Vault.depthShift('contend',bef,aft,slots).perWeek;
     const provisional={profile,assetFit:Vault.strategicAssetFit(profile,an.pndAssets?.[side]?.received,an.pndAssets?.[side]?.given,Number(league.season)),baseline:bef.opt,current:aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0),remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
@@ -1516,7 +1516,7 @@ function improvementOf(an, side = 'A') {
 function improvementReason(imp, s) {
   if(imp.model==='provisional-pnd-v1'){
     const signed=x=>(x>0?'+':'')+x.toFixed(1);
-    return 'Price: '+(imp.valuePct<0?'overpay '+Math.abs(imp.valuePct).toFixed(1)+'%':imp.valuePct>0?'underpay '+imp.valuePct.toFixed(1)+'%':'even')+'. Roster benefit: '+signed(imp.credit)+' points. '+(imp.futureAvailable?'Includes estimated player outlook and archetype-based asset priorities.':'Future benefit unknown.')+' Temporary grade.';
+    return 'Price: '+(imp.valuePct<0?'overpay '+Math.abs(imp.valuePct).toFixed(1)+'%':imp.valuePct>0?'underpay '+imp.valuePct.toFixed(1)+'%':'even')+'. Roster: '+signed(imp.rosterCredit)+' · Timeline: '+signed(imp.timelineCredit)+'. '+(imp.profile?.description||'')+(!imp.futureAvailable||imp.assetPartial?' Some future or asset evidence is incomplete.':'')+' Estimated grade.';
   }
   const r = Math.round, pc = v => (v < 1 && v > 0 ? '<1' : r(v)) + '%', n = v => Math.abs(v).toFixed(1);
   const v = imp.pricePct ?? imp.valuePct, fit = imp.rosterFit + imp.timelineFit, pts = imp.ptsPerWeek; // fit: roster fit and timeline, for every timeline (REBUILD_READ_WEIGHTS since 2026-10-09)

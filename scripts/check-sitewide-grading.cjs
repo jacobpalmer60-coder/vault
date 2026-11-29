@@ -15,13 +15,14 @@ const stress=require('../trade-stress.js'),pick={season:2028,round:1,original:8,
 const team={plist:[],picks:[pick],opt:0},empty={plist:[],picks:[],opt:0};
 const out=stress.evaluate({before:{A:team,B:empty},after:{A:empty,B:team},tradeA:[pick],tradeB:[],pick:stress.pickId(pick),tier:'early'});
 assert.equal(out.tierQuote.value,5175);
-for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=sitewide20261129',p);}
+for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=archetype20261129',p);}
 
 const cfg={ARCH_AGE_BANDS:{QB:{young:26,veteran:30}},VBA_REFERENCE:5500};
 Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  playoffRace(','  teamMode(')+cut('  recordEliminated(','  pickCapitalShare(')+'})')(Vault,cfg));
-const ts=Array.from({length:10},(_,i)=>({rosterId:i+1,record:{wins:i<6?20:2,losses:i<6?4:22,ties:0}}));
+// Archived League of Gold regular-season standings, 22 decisions per team.
+const ts=[18,3,13,19,17,5,15,14,2,4].map((wins,i)=>({rosterId:i+1,record:{wins,losses:22-wins,ties:0}}));
 const race=Vault.playoffRace(ts,{settings:{playoff_teams:6,playoff_week_start:15,league_average_match:1}});
-assert.equal([...race.values()].filter(Boolean).length,4);
+assert.deepEqual([...race].filter(([,out])=>out).map(([id])=>id),['2','6','9','10']);
 assert.equal(Vault.playoffRace(ts,{settings:{playoff_teams:6,playoff_week_start:15,league_average_match:1,divisions:2}}).get('10'),null);
 const strong=Vault.strategicProfile({arch:'Contender',playoffEliminated:true});
 assert.equal(strong.mode,'flexible');assert.equal(strong.current,0);assert.equal(strong.arch,'Contender');
@@ -32,5 +33,6 @@ assert.ok(f2.credit>f1.credit);
 assert.equal(Vault.strategicAssetFit(power,[pick2],[{...pick2,value:8000}],2026).credit,0);
 const a1=Vault.provisionalTradeScore(0,{...ctx,profile:strong,assetFit:f2,outOfRace:true});
 assert.equal(a1.currentWeight,0);assert.equal(a1.mode,'flexible');assert.equal(a1.assetCredit,f2.credit);
+const long=Vault.provisionalTradeScore(0,{...ctx,future:[0,0,0,10],profile:power,assetFit:f2});assert.ok(long.rosterCredit!==0);assert.equal(long.futureWeights.length,4);
 
 console.log('PASS shared roster/timeline decomposition, archetype, historical labels, exact tier stress and core cache versions');
