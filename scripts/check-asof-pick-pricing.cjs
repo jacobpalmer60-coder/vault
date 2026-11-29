@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'..','vault-core.js'),'utf8');
+const cut=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+const block=cut("  buildKtcPickMap(","  /* Where each team")+cut("  buildHistoricalPricer(","  buildPlayerVolatilityMap(");
+const Vault={ktcTepSuffix:()=>'',normalizeName:x=>x,resolveHistoricalValue:(x,sf)=>x?.[sf?'sf':'oneQB']??null};
+Object.assign(Vault,vm.runInNewContext('({'+block+'})',{Vault,VAULT_CONFIG:{PICK_ROUNDS:[1,2,3,4]}}));
+const picks=[{season:2028,round:1,slot:'early',sf:5175},{season:2028,round:1,slot:'mid',sf:4482},{season:2028,round:1,slot:'late',sf:4168}];
+const m=Vault.buildKtcPickMap({picks},true,[2028],0);
+assert.equal(m.get('2028-1-early'),5175);assert.equal(m.get('2028-1-late'),4168);
+const p=Vault.buildHistoricalPricer([], [{date:'2026-11-20',picks:{'2028-1-mid':{sf:4492}}},{date:'2026-11-26',picks:{'2028-1-early':{sf:5400}}}],true,0);
+const t=Date.parse('2026-11-25T12:00:00Z');
+assert.equal(p.pick(2028,1,'early',t),null);assert.equal(p.pick(2028,1,'mid',t),4492);assert.equal(p.pick(2029,1,'mid',t),null);
+console.log('PASS exact pick tiers and no future-price fallback');
