@@ -75,7 +75,18 @@
       futureOutcome:null, status:'Future outcome not validated',
       interpretation:mode==='contend'?'Immediate lineup change is relevant; championship impact is not measured.':mode==='rebuild'?'Draft capital is current value, not a forecast of future growth.':'Compare immediate production and draft flexibility separately; no combined forecast.'};
   }
-  function assessment(analysis,giveA,giveB,{fitThreshold=2,marketAvailable=true,overpayThreshold=40}={}) {
+  function priceNeedDuration(analysis,giveA,giveB,side,{duration=[0,1,2,3],exchangeRate=1}={}){
+ const finite=x=>typeof x==='number'&&Number.isFinite(x);
+ if(!['A','B'].includes(side)||!Array.isArray(giveA)||!Array.isArray(giveB)||!giveA.length||!giveB.length||![...giveA,...giveB].every(a=>finite(a.value)&&a.value>0))return null;
+ const b=analysis?.before?.[side],a=analysis?.after?.[side],delta=analysis?.['dValueAdj'+side],pct=analysis?.pctDiff;
+ if(!finite(delta)||!finite(pct)||pct<0||!finite(b?.opt)||b.opt<=0||!finite(a?.opt)||a.opt<0)return null;
+ if(!Array.isArray(duration)||!duration.length||duration.some(d=>!finite(d)||d<0||d>10)||!finite(exchangeRate)||exchangeRate<=0)return null;
+ const price=Math.sign(delta)*pct,ppg=a.opt-b.opt,need=100*ppg/b.opt;
+ const scenarios=duration.map(years=>{const utility=price+exchangeRate*need*years;return {years,utility,direction:utility>1?'positive':utility< -1?'negative':'near neutral'};});
+ return {price,ppg,need,exchangeRate,scenarios,duration:null,calibrated:false,mode:analysis?.['res'+side]?.mode||'unknown',
+  breakEvenYears:need&&price*need<0?-price/(exchangeRate*need):null};
+}
+  function assessment(analysis,giveA,giveB,{fitThreshold=2,marketAvailable=true,overpayThreshold=40,legacyGrades=null}={}) {
     if(!analysis?.before||!analysis?.after||!giveA?.length||!giveB?.length)return null;
     const priced=[...giveA,...giveB].every(a=>finite(a.value)&&a.value>0);
     const result={basis:marketAvailable?'Vault market price':'KTC fallback price',marketAvailable,priced,teams:{}};
@@ -102,6 +113,7 @@
       else if(pct!==null&&pct>1&&fit==='poor')headline='Market gain, but poor strategic fit';
       result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,timeline:timelineEvidence(res.mode,lineup,picks),rosterFit,depthDiagnostic:finite(res.dDepth)?res.dDepth:null,picks,age,notes,risks,
         incomingCount:incoming.length,outgoingCount:outgoing.length,
+        priceNeedDuration:priceNeedDuration(analysis,giveA,giveB,key),legacyGrade:legacyGrades?.[key]||null,
         assumptions:['Roster direction is an inferred or user-selected plan, not confirmed manager intent.','Lineup points and depth are projections; pick value is current, not a future rookie forecast.','Strategic fit uses existing heuristic rules, not a validated championship prediction.']};
     }
     return result;
@@ -111,6 +123,19 @@
     const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const num=(n,d=0)=>n===null?'Unavailable':(n>0?'+':n<0?'−':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
     const metric=(label,value)=>`<div class="min-w-0"><div class="text-[12px] text-zinc-400">${label}</div><div class="text-[15px] font-medium tabular-nums text-zinc-100">${esc(value)}</div></div>`;
+    const shadow=t=>{
+      const p=t.priceNeedDuration;
+      if(!p)return '<div class="mt-3 text-[12px] text-zinc-400">Price–need–duration experiment unavailable: complete prices and positive baseline lineup required.</div>';
+      return `<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-100">Experimental: price · need · duration</summary>
+      <div class="mt-2 space-y-2 text-[12px] text-zinc-300">
+       ${t.legacyGrade?`<p>Current grade: <strong>${esc(t.legacyGrade.label||'Current score')} · ${num(t.legacyGrade.score,1)}</strong></p>`:''}
+       <div class="grid grid-cols-2 gap-2">${metric('Market price edge',num(p.price,1)+'%')}${metric('Relative lineup need',num(p.need,1)+'%')}</div>
+       <p>Hypothetical utility if the current lineup change persists:</p>
+       <div class="grid grid-cols-2 gap-2">${p.scenarios.map(s=>metric(s.years===0?'Price only':s.years+' effective season'+(s.years===1?'':'s'),num(s.utility,1)+' points')).join('')}</div>
+       ${p.breakEvenYears===null?'':`<p>Break-even under this assumption: ${p.breakEvenYears.toFixed(2)} effective seasons.</p>`}
+       <p class="text-zinc-400">Research only. Assumes one price-edge point per 1% lineup change per effective season; not calibrated. Duration is unknown, not predicted. Future picks, depth, and rebuilding utility are not captured by this immediate-lineup proxy. Does not change existing grades or recommendations.</p>
+      </div></details>`;
+    };
     const card=t=>`<section class="rounded-lg border border-white/10 p-3 min-w-0" aria-label="Strategic assessment for ${esc(t.name)}">
       ${only?'':`<div class="text-[13px] font-medium text-zinc-100 break-words">${esc(t.name)}</div>`}
       <div class="text-[12px] text-zinc-400">${esc(t.mode)}</div>
@@ -124,6 +149,7 @@
        ${metric('Roster age change',t.age===null?'Unavailable':num(t.age,1)+' yr')}
       </div>
       <div class="mt-3 border-t border-white/10 pt-2 text-[12px] text-zinc-300"><strong>Competitive timeline:</strong> ${esc(t.timeline.objective)}. ${esc(t.timeline.interpretation)} <span class="text-zinc-400">${esc(t.timeline.status)}.</span></div>
+      ${shadow(t)}
       <details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-300">Why this fit? · changes and tradeoffs</summary>
        <div class="mt-2 space-y-2 text-[12px] leading-relaxed text-zinc-300">
         <p><strong class="text-zinc-100">Roster changes:</strong> ${esc(t.notes.join('; ')||'No material favorable-direction changes measured.')}</p>
@@ -187,5 +213,5 @@
       worstReplacementGain:result.change.worstStarterLoss===null?null:-result.change.worstStarterLoss,
       researchOnly:true};
   }
-  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml, rosterEvidence, compareRosterEvidence, positionalNeed});
+  return Object.freeze({side, pair, pieces, explain, assessment, assessmentHtml, priceNeedDuration, rosterEvidence, compareRosterEvidence, positionalNeed});
 });

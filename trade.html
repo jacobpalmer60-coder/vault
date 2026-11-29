@@ -257,7 +257,7 @@
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="trade-policy.js?v=1460fc66"></script>
 <script src="trade-price-audit-ui.js?v=f84091d9"></script>
-<script src="team-impact.js?v=af7896c8"></script>
+<script src="team-impact.js?v=pnd20261128"></script>
 <script src="trade-stress.js?v=726eea3d"></script>
 <script>
 let teams = [], league = null, slots = [], rosterCap = 0;
@@ -2924,7 +2924,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
   const { before, after, resA, resB, trade, heads, wins, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, bandPct, fairness, overallPct, verdict, bucket } = analysis;
 
   const impactBySide = VaultTradeImpact.pair(before, after, aAssets, bAssets);
-  const assessment = VaultTradeImpact.assessment(analysis,aAssets,bAssets,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket});
+  const assessment = VaultTradeImpact.assessment(analysis,aAssets,bAssets,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket,legacyGrades:aAssets.length&&bAssets.length?{A:improvementOf(analysis,'A'),B:improvementOf(analysis,'B')}:null});
   [['A', before.A, after.A, resA, dValueAdjA], ['B', before.B, after.B, resB, dValueAdjB]].forEach(([side, bef, aft, res, dValueAdj]) => {
     const head = heads[side];
     const win = wins[side];
