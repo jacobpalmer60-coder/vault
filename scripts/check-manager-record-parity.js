@@ -15,7 +15,7 @@ const Vault = {
 const groups = vm.runInNewContext(html.slice(start, stop) + '\nmanagerTradeRecordGroups;', { Vault, Map, Set });
 const trade = {
   tx: {}, teamA: { rosterId: 1 }, teamB: { rosterId: 2 },
-  anyMissingValue: false, dValueAdjAToday: 120
+  anyMissingValue: false, valuedAt: 'trade', dValueAdjAToday: 120
 };
 const same = [trade, { ...trade, anyMissingValue: true },
   { ...trade, tx: { _ownerAttributionUncertain: true } }];
