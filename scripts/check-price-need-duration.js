@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const P=require('../team-impact');
+const an={"before":{"A":{"opt":100},"B":{"opt":100}},"after":{"A":{"opt":110},"B":{"opt":95}},"dValueAdjA":-100,"dValueAdjB":100,"pctDiff":10},a=[{"value":1000}],b=[{"value":900}];
+assert.equal(P.priceNeedDuration(an,a,b,'A').scenarios[1].utility,0);
+assert.equal(P.priceNeedDuration(an,a,b,'A').scenarios[3].utility,20);
+assert.equal(P.priceNeedDuration(an,a,b,'B').scenarios[1].utility,5);
+assert.equal(P.priceNeedDuration(an,a,b,'A').breakEvenYears,1);
+assert.equal(P.priceNeedDuration(an,a,b,'A').duration,null);
+assert.equal(P.priceNeedDuration(an,a,b,'A').calibrated,false);
+assert.equal(P.priceNeedDuration(an,[],b,'A'),null);
+assert.equal(P.priceNeedDuration(an,[{value:0}],b,'A'),null);
+assert.equal(P.priceNeedDuration({...an,before:{A:{opt:0}}},a,b,'A'),null);
+assert.equal(P.priceNeedDuration(an,a,b,'A',{duration:[NaN]}),null);
+const reverse={...an,before:{A:an.before.B,B:an.before.A},after:{A:an.after.B,B:an.after.A},dValueAdjA:an.dValueAdjB,dValueAdjB:an.dValueAdjA};
+assert.deepEqual(P.priceNeedDuration(reverse,b,a,'A'),P.priceNeedDuration(an,a,b,'B'));
+console.log('PASS price–need–duration scenario, unavailable inputs and side reversal');
