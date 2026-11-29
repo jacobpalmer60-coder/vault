@@ -4098,12 +4098,17 @@ const Vault = {
     const knownProduction=Number.isFinite(a.ppg)&&a.ppg>=0;
     const quality=knownProduction?Math.min(1.5,a.ppg/reference):0;
     const availability=Number.isFinite(a.availability)?Math.max(0,Math.min(1,a.availability)):null;
-    const ageFit=1/(1+Math.exp((a.age-(band.young+band.veteran)/2)/2.5));
+    // Positional career horizon, not the "veteran" demographic label.
+    // A prime franchise QB remains a useful rebuild asset even during IR.
+    // Individual market value is a bounded talent/option proxy, not the
+    // package price edge. It cannot guarantee recovery or future production.
+    const cliff={QB:34,RB:27,WR:29,TE:30}[a.pos]||band.veteran+2;
+    const ageFit=1/(1+Math.exp((a.age-cliff)/2.5));
+    const marketTalent=Number.isFinite(a.value)&&a.value>0?Math.min(1.25,a.value/VAULT_CONFIG.VBA_REFERENCE):0;
+    const longQuality=Math.max(quality,.85*marketTalent);
     const now=profile.out?0:(availability??0);
-    // Young developmental assets have modest option value; production gives
-    // established starters more strategic utility than equally aged reserves.
-    const youth=profile.young*ageFit*(.25+.75*Math.min(1,quality));
-    const veteran=profile.veteran*(1-ageFit)*quality*(profile.veteran>0?now:1);
+    const youth=(profile.young+.12)*ageFit*(.2+.8*longQuality);
+    const veteran=Math.max(0,profile.veteran)*(1-ageFit)*quality*now;
     const immediate=profile.out?0:.2*profile.current*quality*now;
     return {fit:youth+veteran+immediate,partial:!knownProduction||(!profile.out&&availability===null)};
   },
