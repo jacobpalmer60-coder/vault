@@ -57,12 +57,12 @@
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
 </div>
 
-<script src="vault-core.js?v=72b76884"></script>
+<script src="vault-core.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=89a1f1ce"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
-<script src="trade-evidence.js?v=956d3372"></script>
+<script src="trade-evidence.js?v=sitewide20261129"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -275,7 +275,7 @@ function managerTradeRecordGroups(allGraded, rosterId) {
     // A later roster replacement must never inherit an unidentified former
     // manager's trading record. Unknown prices also have no grade to count.
     if (g.tx?._ownerAttributionUncertain) { uncertain++; return; }
-    if (g.anyMissingValue) { unavailable++; return; }
+    if (g.anyMissingValue||g.valuedAt!=='trade') { unavailable++; return; }
     const tier = Vault.gradedImprovement(g, side).tier;
     const group = groups.find(x => x.tiers.includes(tier));
     if (!group) { unavailable++; return; }
@@ -321,6 +321,7 @@ function renderManagerRecord(rosterId) {
   const team = state.teams.find(t => String(t.rosterId) === String(rosterId));
   if (!team) return;
   const { groups, total, unavailable, uncertain } = managerTradeRecordGroups(state.allGraded, team.rosterId);
+  const estimated=state.allGraded.filter(g=>!g.tx?._ownerAttributionUncertain&&(String(g.teamA?.rosterId)===String(rosterId)||String(g.teamB?.rosterId)===String(rosterId))).map(g=>Vault.historicalDisplayGrade(g,String(g.teamA.rosterId)===String(rosterId)?'A':'B')).filter(x=>x.gradeBasis==='estimated strategy');
   const activity = (state.tradeActivity || []).filter(tx => !tx._ownerAttributionUncertain &&
     (tx.roster_ids || []).some(r => String(r) === String(team.rosterId)));
   const pending = (state.pendingTrades || []).filter(tx => (tx.roster_ids||[]).some(r=>String(r)===String(team.rosterId)));
@@ -342,8 +343,9 @@ function renderManagerRecord(rosterId) {
       <div class="text-[15px] font-semibold text-zinc-100">Manager trade records</div>
       <label class="text-[12px] text-zinc-400 flex items-center gap-2">Team <select id="managerRecordTeam" onchange="renderManagerRecord(this.value)" aria-label="Manager trade record team" class="max-w-[220px] bg-black/40 border border-white/10 text-zinc-100 text-[13px] px-2.5 py-1.5 rounded-lg">${options}</select></label>
     </div>
-    <p class="text-[12px] text-zinc-400 mt-1 mb-2">${Vault.escapeHtml(team.teamName)}: how their completed trades were priced at the time and whether the received assets are ahead on value today. Historical roster fit is unavailable, so this is a price comparison, not an appraisal of their decisions.</p>
+    <p class="text-[12px] text-zinc-400 mt-1 mb-2">${Vault.escapeHtml(team.teamName)}: how their completed trades were priced at the time and whether the received assets are ahead on value today. This is a price comparison, separate from the estimated strategic grades below.</p>
     ${total ? groups.map(row).join('') : '<p class="py-2 text-[12px] text-zinc-500">No completed trades with fully available prices for this manager.</p>'}
+    <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Estimated strategic grades</div><p class="text-[12px] text-zinc-400">${estimated.length?estimated.length+' trades with reconstructed context · '+estimated.filter(x=>x.level==='good').length+' favorable · '+estimated.filter(x=>x.level==='tossup').length+' fair · '+estimated.filter(x=>x.level==='bad').length+' unfavorable.':'No reconstructed strategic grades yet.'} Temporary estimates, not historical proof.</p></div>
     ${pending.length ? `<div class="mt-2 text-[12px] text-amber-300">${pending.length} trade${pending.length===1?'':'s'} awaiting Sleeper processing (not counted as completed).</div>` : ''}
     ${missingGrades ? `<div class="mt-2 text-[12px] text-amber-300">${missingGrades} completed trade${missingGrades===1?'':'s'} without fully reliable prices. Counted as activity, not in value comparisons.<div class="text-zinc-400 mt-2">${ungradedRows}</div></div>` : ''}
     ${(unavailable || uncertain) ? `<p class="text-[11px] text-zinc-500 mt-2">${unavailable ? `${unavailable} trade${unavailable === 1 ? '' : 's'} could not be priced. ` : ''}${uncertain ? `${uncertain} trade${uncertain === 1 ? '' : 's'} excluded because historical manager ownership could not be verified.` : ''}</p>` : ''}

@@ -32,8 +32,11 @@
   // Already-selected rookies have an actual price, not a future pick tier.
   if(p.became)return null;
   const round=num(p.ktcRound??p.round);
+  const exact=p.tierPrices;
   const spread=typeof spreadFor==='function'?spreadFor(round):null;
   const current=String(p.ktcTier??p.tier??'mid').toLowerCase();
+  if(exact){const next=exact[tier];return Number.isFinite(next)&&next>0?{baseTier:current,tier,round,original:num(p.value),value:next}:null;}
+  if(!spread)return null;
   const factor=t=>t==='mid'?1:num(spread?.[t],NaN);
   const old=factor(current),next=factor(tier);
   if(!Number.isFinite(old)||old<=0||!Number.isFinite(next)||next<=0)return null;
@@ -101,7 +104,7 @@
     'Hypothetical sensitivity, not predicted market prices, future rookie results, or acceptance odds.',
     'The same changed player or pick is valued consistently both with and without the trade.',
     'Missed games use a 17-game illustration with best available replacement starters; real week-by-week matchups and playoff odds are not recalculated.',
-    'Pick early/mid/late is a current-price tier sensitivity using Vault’s existing KTC-normalized round spread, not the actual future draft position.'
+    'Pick early/mid/late is a current-price tier sensitivity using stored tier prices (or a legacy spread if explicitly supplied), not the actual future draft position.'
    ]};
  }
  return Object.freeze({evaluate,scan,pickTierQuote,pickId});
