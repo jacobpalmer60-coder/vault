@@ -5,6 +5,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'browser-smoke-artifacts');
+const core=fs.readFileSync(path.join(ROOT,'vault-core.js'),'utf8');
+const sharedBars=core.slice(core.indexOf('  strategicBarsHtml('),core.indexOf('  fairnessPanelHtml('));
+const sharedHistoricalGrade=core.slice(core.indexOf('  historicalDisplayGrade('),core.indexOf('  gradedImprovement('));
 const fixture=`
 let historicalRosterAttempts=0;
 const Vault={
@@ -39,7 +42,7 @@ const four=Array.from({length:4},(_,i)=>({rosterId:i+1,teamName:'Team '+(i+1),us
 const graded=Array.from({length:31},(_,i)=>({
  tx:{transaction_id:'G'+i,roster_ids:[1,2]},
  teamA:{rosterId:1,teamName:'Team 1'},teamB:{rosterId:2,teamName:'Team 2'},
- created:1700000000000+i*500000, bucket:'fair',fairness:{overallPct:5,fitMovedIt:false},
+ created:1700000000000+i*500000, valuedAt:'trade',signedPctDiff:5,bucket:'fair',fairness:{overallPct:5,fitMovedIt:false},
  toA:[{name:'Player A'}],toB:[{name:'Player B'}],pctDiff:5,
  dValueAdjAToday:100,anyMissingValue:false
 }));
@@ -57,6 +60,9 @@ Object.assign(Vault,{
  managerProfile:()=>({style:'Observing',tone:'neutral',blurb:'Not enough priced trades to claim a trading tendency.'}),
  managerTendencyNotes:()=>[],
  gradedImprovement:()=>({tier:'slight',level:'tossup',label:'Toss-up'}),
+ ${sharedHistoricalGrade}
+ ${sharedBars}
+ marketSideValues:(a,b)=>{const sum=xs=>xs.reduce((n,x)=>n+x.value,0),rawA=sum(a),rawB=sum(b);return {valueA:rawA,valueB:rawB,rawA,rawB};},
  VERDICT_TIER_TEXT:{slight:'text-emerald-300'},BUCKET_STYLE:{Fair:{text:'text-amber-200'}},
  priceWord:b=>b==='fair'?'Fair':b,fairnessBucket:()=> 'Fair',ktcTepSuffix:()=>'',loadError:e=>e.message,
  fairnessBarHtml:()=>'<div>Price gap</div>',ktcSideValues:(a,b)=>{const sum=xs=>xs.reduce((n,x)=>n+x.value,0);return {valueA:sum(a),valueB:sum(b),bonusA:0,bonusB:0};},
@@ -181,11 +187,13 @@ async function main(){
         panel.innerHTML=historicalPricePanel({teamA:{teamName:'Team 1'},teamB:{teamName:'Team 2'},toA:[{value:6085}],toB:[{value:2526},{value:4442}],bucket:'Fair',valuedAt:'trade',signedPctDiff:13.53,bandPct:9});
         document.body.append(panel);
       });
-      const pricePanel=page.getByRole('region',{name:'Historical price comparison'});
+      const pricePanel=page.getByRole('region',{name:'Historical trade evaluation'});
       await pricePanel.waitFor();
-      assert.ok((await pricePanel.innerText()).includes('Roster fit: not evaluated'));
-      await pricePanel.getByText('Compare package adjustment',{exact:true}).click();
-      assert.ok(await pricePanel.getByText('KTC-style adjustment using these same recorded base prices.',{exact:false}).isVisible());
+      assert.ok((await pricePanel.innerText()).includes('only price can be graded'));
+      for(const factor of ['Price','Roster','Timeline'])assert.equal(await pricePanel.locator('[data-strategic-bar="'+factor+'"]').count(),1);
+      for(const factor of ['Roster','Timeline'])assert.equal(await pricePanel.locator('[data-strategic-bar="'+factor+'"] [aria-label="Unavailable; no score or marker"]').count(),1);
+      await pricePanel.getByText('Raw asset totals',{exact:true}).click();
+      assert.ok((await pricePanel.innerText()).includes('before VBA'));
       await page.locator('#price-panel-test').evaluate(el=>el.remove());
       await page.locator('#moreGrades').click();
       assert.equal(await page.locator('#list > button').count(),Math.min(31,gradeSize*2),'Show more must expose next page '+width);

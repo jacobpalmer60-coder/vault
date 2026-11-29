@@ -13,8 +13,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
  const server=http.createServer((req,res)=>{
   const p=path.resolve(ROOT,'.'+decodeURIComponent((req.url||'/').split('?')[0]));
   if(!p.startsWith(ROOT+path.sep)) {res.writeHead(403);res.end();return}
-  try{res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});res.end(fs.readFileSync(p));}
-  catch {res.writeHead(404);res.end('not found')}
+  try{const body=fs.readFileSync(p);res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});res.end(body);}
+  catch {if(!res.headersSent)res.writeHead(404);res.end('not found')}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -51,13 +51,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.ok((await page.locator('#status').innerText()).includes('reliably graded of'));
   if(await page.locator('#list > button').count()){
    await page.locator('#list > button').first().click();
-   const panel=page.getByRole('region',{name:'Historical price comparison'});
+   const panel=page.getByRole('region',{name:'Historical trade evaluation'});
    await panel.waitFor({timeout:15000});
-   assert.ok((await panel.innerText()).includes('Roster fit: not evaluated'));
-   assert.ok(await panel.getByText('KTC-style value adjustment (VBA)',{exact:true}).isVisible());
-   assert.ok(await panel.getByText('not an official historical KTC calculator result',{exact:false}).isVisible());
-   assert.ok(await panel.getByText('Raw additive base-price comparison',{exact:true}).isVisible());
-   console.log('PASS real completed trade detail and package comparison');
+   for(const factor of ['Price','Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"]').count(),1);
+   if((await panel.innerText()).includes('only price can be graded'))for(const factor of ['Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"] [aria-label="Unavailable; no score or marker"]').count(),1);
+   assert.ok(await panel.getByText('Raw asset totals',{exact:true}).isVisible());
+   console.log('PASS real completed trade detail and shared strategy bars');
   }
   assert.deepEqual(errors,[],'Unhandled browser errors during real manager/grade pages');
   await context.close();

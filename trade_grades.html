@@ -343,7 +343,7 @@ function historicalPricePanel(g) {
   const v=priced?Vault.marketSideValues(a,b,{market:false}):null;
   const signed=v&&v.valueA+v.valueB>0?200*(v.valueB-v.valueA)/(v.valueA+v.valueB):null;
   const period=g.valuedAt==='trade'?'Prices at the time of the trade':'Current prices only';
-  return `<section class="rounded-xl border border-white/10 bg-black/20 p-3">
+  return `<section aria-label="Historical trade evaluation" class="rounded-xl border border-white/10 bg-black/20 p-3">
     <strong>Price · Roster · Timeline</strong>
     <p class="text-[12px] text-zinc-400 mt-1 mb-3">${period}. ${g.historicalStrategy?'Estimated from past rosters, prior games and available standings/injury records. Historical archetypes are production/retention proxies, not today’s roster identity.':'Past rosters or game data are missing, so only price can be graded.'}</p>
     ${Vault.strategicBarsHtml({nameA:g.teamA.teamName,nameB:g.teamB.teamName,priceSigned:signed,band:g.bandPct,gradeA:g.historicalStrategy?.A,gradeB:g.historicalStrategy?.B,historical:true})}
