@@ -157,11 +157,11 @@ function opportunityAlternatives(rows,index){
     const metric=(label,value)=>`<div class="min-w-0"><div class="text-[12px] text-zinc-400">${label}</div><div class="text-[15px] font-medium tabular-nums text-zinc-100">${esc(value)}</div></div>`;
     const shadow=t=>{
       const p=t.priceNeedDuration;
-      if(!p)return '<div class="mt-3 text-[12px] text-zinc-400">Price–need–duration experiment unavailable: complete prices and positive baseline lineup required.</div>';
-      return `<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-100">Experimental: price · need · duration</summary>
+      if(!p)return '<div class="mt-3 text-[12px] text-zinc-400">Price–roster–timeline experiment unavailable: complete prices and positive baseline lineup required.</div>';
+      return `<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-100">Research: price · roster · timeline</summary>
       <div class="mt-2 space-y-2 text-[12px] text-zinc-300">
        ${t.legacyGrade?`<p>Active strategic grade: <strong>${esc(t.legacyGrade.label||'Current score')} · ${num(t.legacyGrade.score,1)}</strong></p>`:''}
-       <div class="grid grid-cols-2 gap-2">${metric('Market price edge',num(p.price,1)+'%')}${metric('Relative lineup need',num(p.need,1)+'%')}</div>
+       <div class="grid grid-cols-2 gap-2">${metric('Market price edge',num(p.price,1)+'%')}${metric('Relative lineup improvement',num(p.need,1)+'%')}</div>
        <p>Hypothetical utility if the current lineup change persists:</p>
        <div class="grid grid-cols-2 gap-2">${p.scenarios.map(s=>metric(s.years===0?'Price only':s.years+' effective season'+(s.years===1?'':'s'),num(s.utility,1)+' points')).join('')}</div>
        ${p.breakEvenYears===null?'':`<p>Break-even under this assumption: ${p.breakEvenYears.toFixed(2)} effective seasons.</p>`}

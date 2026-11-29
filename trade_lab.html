@@ -106,7 +106,7 @@
 
 <div id="tip" role="tooltip" class="hidden fixed z-50 px-2.5 py-1.5 rounded-lg border border-white/10 bg-[#121418] text-[12px] text-zinc-200 pointer-events-none shadow-xl max-w-[260px]"></div>
 
-<script src="vault-core.js?v=72b76884"></script>
+<script src="vault-core.js?v=sitewide20261129"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
@@ -178,7 +178,7 @@ function renderHow(d, ins) {
   const ages = panel('How old the players are', 'When a player was the best piece a side got, his age. The last bar is 34 and older.',
     `<div class="grid grid-cols-2 md:grid-cols-4 gap-4">${d.ages.map(a => `<div><div class="flex items-center justify-between mb-2"><span class="inline-flex items-center px-1.5 py-px rounded text-[11px] font-semibold border ${POS_BADGE(a.pos)}">${a.pos}</span><span class="text-[11px] text-zinc-500">typical ${a.median}</span></div>
       ${columns(a.hist.filter(x => x.age <= 34).map(x => ({ v: x.share, label: x.age, tip: `${a.pos} aged ${x.age === 34 ? '34+' : x.age}: ${pc(x.share, 1)}` })), { h: 'h-20', every: 3, fill: 'bg-amber-400/60' })}</div>`).join('')}</div>`,
-    'RBs and WRs move young (typically 24). The verdict counts RBs, WRs and TEs 27 and older 10% below their KTC price for rebuilding and flexible teams, 5% for contenders (vets help this season): that age is a cliff.');
+    'RBs and WRs move young (typically 24). The retired research model counted RBs, WRs and TEs 27 and older 10% below their KTC price for rebuilding and flexible teams, 5% for contenders (vets help this season): that age is a cliff.');
   const MODE = { contend: 'Contender', rebuild: 'Rebuilder', flexible: 'Flexible' };
   const tp = ins?.timelinePairs || [];
   const who = tp.length ? panel('Who trades with whom', 'Each pairing\'s share of trades, against what you\'d expect from how many teams of each kind trade.',
@@ -202,9 +202,9 @@ function renderHow(d, ins) {
 /* ---------- What happened after ---------- */
 function renderAfter(d, ins) {
   const VT = { 'Great trade': 'text-emerald-300', 'Good trade': 'text-emerald-300', 'Slight edge': 'text-emerald-200', 'Toss-up': 'text-amber-300', 'Leans bad': 'text-orange-300', 'Bad trade': 'text-orange-300', 'Terrible trade': 'text-rose-300' };
-  const verdicts = panel('Each verdict, followed up', 'The Trade Calculator\'s verdict for each side (as it scores trades today), and how those sides did: ahead on value a year or more later, 10%+ behind, and contenders against their playoff odds (versus the average contender that traded). 2024 and 2025 trades.',
+  const verdicts = panel('Each verdict, followed up', 'The Trade Calculator\'s verdict for each side (using the retired research model, not the current provisional grade), and how those sides did: ahead on value a year or more later, 10%+ behind, and contenders against their playoff odds (versus the average contender that traded). 2024 and 2025 trades.',
     table(['Verdict', 'Sides', 'Ahead later', 'Lost 10%+', 'Contenders vs odds'], d.verdicts.map(v => [`<span class="font-medium ${VT[v.tier]}">${v.tier}</span>`, fmtInt(v.n), pc(v.ahead), pc(v.lost), v.playoffs == null ? '—' : `<span class="${tone(v.playoffs)}">${v.playoffs > 0 ? '+' : v.playoffs < 0 ? '−' : ''}${Math.abs(v.playoffs).toFixed(1)} pts</span>`])),
-    'Every step down the ladder turned out worse, in both seasons and every format. Toss-up really is a coin flip.');
+    'Every step down the ladder turned out worse, in both seasons and every format. These results do not validate the current provisional grade.');
   const holds = panel('Does the price hold?', 'The side\'s price at the trade, and how often it was still ahead on value a year or more later.',
     d.priceHolds.map(r => barRow(r.label, r.ahead, 100, `${pc(r.ahead)} <span class="text-zinc-500">· typical ${signed(r.later)}</span>`, `${r.label} at the trade: ${pc(r.ahead, 1)} ahead later, typically ${signed(r.later, 1)} (${fmtInt(r.n)} sides)`, r.ahead >= 50 ? 'bg-emerald-400/70' : 'bg-orange-400/70')).join(''),
     'Mostly, yes: the side that got more value usually stays ahead. Even at 20%+ behind, 1 in 5 came out ahead, mostly on players who broke out.');
@@ -218,7 +218,7 @@ function renderAfter(d, ins) {
   const pk = ins?.picksByAge || [];
   const picks = pk.length ? panel('Picks gain on players', 'Picks for players at an even price: how often the side that got the picks was ahead later, by how long ago the trade was.',
     pk.map(r => barRow(r.label, r.ahead, 100, `${pc(r.ahead)} <span class="text-zinc-500">of ${fmtInt(r.n)}</span>`, `${r.label}: ${pc(r.ahead)} ahead`, 'bg-violet-400/70')).join(''),
-    'New rookie classes push existing players down the scale. The verdict counts picks about 5% above KTC.') : '';
+    'New rookie classes push existing players down the scale. The retired research model counted picks about 5% above KTC.') : '';
   const AGE = ['under 23', '23-24', '25-26', '27-28', '29-30', '31+'];
   const ages = ins?.ageByPosition ? panel('Age and position: what the price missed', 'At an even price, how much a side whose best piece was this position and age gained or lost on value, one year on / two years on (typical).',
     `<div class="overflow-x-auto"><table class="w-full text-[12px]"><thead><tr class="text-[11px] uppercase tracking-wider text-zinc-500"><th class="font-normal pb-2 pr-3 text-left">Best piece</th>${AGE.map(a => `<th class="font-normal pb-2 px-1 text-right">${a}</th>`).join('')}</tr></thead>
@@ -226,7 +226,7 @@ function renderAfter(d, ins) {
     '27 is a cliff for RBs, WRs and TEs.') : '';
   const swaps = ins?.swaps ? panel('Straight swaps by position', 'One player for one at a different position, at an even price: the side that got this position, value later (typical).',
     ins.swaps.map(r => barRow(r.pos, Math.abs(r.drift), 12, `<span class="${tone(r.drift)}">${signed(r.drift)}</span> <span class="text-zinc-500">${r.ahead}% ahead</span>`, `${r.pos}: ${signed(r.drift1)} one year on, ${signed(r.drift2)} two years on (${fmtInt(r.n)} trades)`, r.drift < 0 ? 'bg-orange-400/70' : 'bg-emerald-400/70')).join(''),
-    'The side getting the WR came out about 8% behind in both seasons; the verdict counts a WR 3% below KTC.') : '';
+    'The side getting the WR came out about 8% behind in both seasons; the retired research model counted a WR 3% below KTC.') : '';
   const mk = v => (Math.abs(v) < 0.5 ? 'even' : `${Math.abs(Math.round(v))}% ${v > 0 ? 'over' : 'under'}`);
   const deadline = ins?.contenderPaid ? panel('No deadline premium', 'How often contenders paid 10% or more over, by month, and the typical price they paid.',
     ins.contenderPaid.map(r => barRow(r.month, r.over10, 40, `${r.over10}% <span class="text-zinc-500">· typical ${mk(-r.median)}</span>`, `${r.month}: ${fmtInt(r.n)} contender trades`, 'bg-sky-400/70')).join(''),
@@ -358,9 +358,10 @@ async function renderLeague(d, ins) {
   const gaps = G.map(g => Math.abs(g.signedPctDiff)).sort((a, b) => a - b), med = gaps[(gaps.length - 1) >> 1];
   const within10 = 100 * gaps.filter(x => x < 10).length / n, everyWithin10 = d.gaps.rows.slice(0, 2).reduce((s, r) => s + r.share, 0);
   const lvl = s => (s >= 6 ? 'good' : s >= -6 ? 'tossup' : 'bad');
-  const pairOf = g => [lvl(Vault.gradedImprovement(g, 'A').score), lvl(Vault.gradedImprovement(g, 'B').score)].sort().join('+');
-  const pairs = {}; G.forEach(g => { const k = pairOf(g); pairs[k] = (pairs[k] || 0) + 1; });
-  const share = k => 100 * (pairs[k] || 0) / n, every = k => (ins?.verdictPairs?.rows || []).find(r => r.pair === k)?.share;
+  const strategic=G.filter(g=>['A','B'].every(s=>Vault.historicalDisplayGrade(g,s).gradeBasis==='estimated strategy'));
+  const pairOf = g => [lvl(Vault.historicalDisplayGrade(g, 'A').score), lvl(Vault.historicalDisplayGrade(g, 'B').score)].sort().join('+');
+  const pairs = {}; strategic.forEach(g => { const k = pairOf(g); pairs[k] = (pairs[k] || 0) + 1; });
+  const share = k => strategic.length?100*(pairs[k]||0)/strategic.length:null;
   const shapeKey = g => { const a = Math.min(g.toA.length, g.toB.length, 4), b = Math.min(Math.max(g.toA.length, g.toB.length), 4); return `${a === 4 ? '4+' : a}-for-${b === 4 ? '4+' : b}`; };
   const oneForOne = 100 * G.filter(g => shapeKey(g) === '1-for-1').length / n, ev11 = d.shapes.find(s => s.shape === '1-for-1')?.share;
   const withPicks = 100 * G.filter(g => [...g.toA, ...g.toB].some(a => a.type === 'pick')).length / n;
@@ -374,9 +375,9 @@ async function renderLeague(d, ins) {
     cmp('Trades per season', perSeason.toFixed(0), `${pl.median} <span class="text-zinc-500">(${pl.teams}-team leagues)</span>`, `${seasons.size} season${seasons.size === 1 ? '' : 's'} on Sleeper`),
     cmp('Typical gap between the sides', pc(med, 1), pc(d.gaps.median, 1)),
     cmp('Within 10% of even', pc(within10), pc(everyWithin10)),
-    cmp('Toss-up for both teams', pc(share('tossup+tossup')), pc(every('tossup+tossup'))),
-    cmp('Good for one, bad for the other', pc(share('bad+good')), pc(every('bad+good'))),
-    cmp('Good for both', pc(share('good+good')), pc(every('good+good'))),
+    cmp('Fair for both teams', pc(share('tossup+tossup')), 'Not calibrated', strategic.length+' estimated trades'),
+    cmp('Good for one, bad for the other', pc(share('bad+good')), 'Not calibrated'),
+    cmp('Good for both', pc(share('good+good')), 'Not calibrated'),
     cmp('1-for-1 deals', pc(oneForOne), pc(ev11)),
     cmp('Include a pick', pc(withPicks), pc(d.picks.any)),
     cmp('Sep-Dec (in season)', pc(inSeason), pc(evIn)),
@@ -622,7 +623,7 @@ async function init() {
       tile(`${(d.trades / 1e6).toFixed(2)}M`, 'Trades', `${fmtInt(d.sides)} team-sides`),
       tile(fmtInt(d.leagues), 'Leagues', `${yrs(d.seasons)} seasons`),
       tile(pc(d.gaps.median), 'Typical gap between sides', 'trade value at KTC that day'),
-      tile(pc(d.verdicts.find(v => v.tier === 'Toss-up') ? 100 * d.verdicts.find(v => v.tier === 'Toss-up').n / d.verdicts.reduce((t, v) => t + v.n, 0) : null), 'Sides that were a Toss-up', 'by the Trade Calculator\'s verdict, 2024-2025'),
+      tile(pc(d.verdicts.find(v => v.tier === 'Toss-up') ? 100 * d.verdicts.find(v => v.tier === 'Toss-up').n / d.verdicts.reduce((t, v) => t + v.n, 0) : null), 'Sides graded Fair (legacy)', 'by the retired research verdict, 2024-2025'),
     ].join('');
     renderSummary(d, ins, f);
     renderHow(d, ins);
