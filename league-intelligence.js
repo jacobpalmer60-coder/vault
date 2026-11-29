@@ -105,8 +105,9 @@
     const out=[],needs=(profile?.needs||[]).map(x=>String(x).toUpperCase()),surpluses=(profile?.surpluses||[]).map(x=>String(x).toUpperCase());
     if(needs.length)out.push({title:'Review '+needs.join(' / ')+' needs',detail:'Compare current projected starters and depth before making an offer.'});
     if(surpluses.length)out.push({title:'Explore '+surpluses.join(' / ')+' depth',detail:'Consider moving surplus only if both rosters benefit.'});
-    if(mode==='rebuild')out.push({title:'Review future assets',detail:'Compare draft capital and younger players against present production.'});
-    if(mode==='contend')out.push({title:'Review win-now upgrades',detail:'Prioritize usable lineup gains without assuming a manager will sell.'});
+    if(t.playoffEliminated===true||t.outOfRace===true)out.push({title:'Plan the next competitive window',detail:'Current-season playoff opportunity is gone or very unlikely; retain durable talent if a near-term retool is realistic.'});
+    else if(mode==='rebuild')out.push({title:'Review future assets',detail:'Compare draft capital and younger players against present production.'});
+    if(mode==='contend'&&t.playoffEliminated!==true&&t.outOfRace!==true)out.push({title:'Review win-now upgrades',detail:'Prioritize usable lineup gains without assuming a manager will sell.'});
     const best=(partners||[]).find(p=>p.fit>0&&String(p.rosterId)!==String(t.rosterId));
     if(best)out.push({title:'Explore '+best.teamName,detail:'Roster fit signal; no offer or acceptance is confirmed.'});
     return out.slice(0,4);

@@ -1027,7 +1027,7 @@ const COACH_AIM_AGE = { QB: 31, RB: 26, WR: 27, TE: 28 };
 const COACH_AIM_SHOW = 8, COACH_AIM_TARGETS = 24, COACH_AIM_SELLERS = 6, COACH_AIM_ODDS = 12, COACH_AIM_MARKET = 8, COACH_AIM_KTC = 3;
 // Season goals: whichever you're playing for, none once you're out of it or it's over.
 function coachOddsAim(me) {
-  if (!remainingWeeks.length || !Number.isFinite(me.playoffPct) || me.playoffPct < VAULT_CONFIG.OUT_OF_RACE_PCT) return null;
+  if (me.playoffEliminated===true||me.outOfRace===true||!remainingWeeks.length || !Number.isFinite(me.playoffPct) || me.playoffPct < VAULT_CONFIG.OUT_OF_RACE_PCT) return null;
   return me.playoffPct >= COACH_CONTENDER_PCT ? 'title' : 'playoffs';
 }
 /* Positions that usually beat the rest of the market over the next three months from now
@@ -1063,7 +1063,7 @@ function coachStartAim(k) {
 function coachAimsHtml(me) {
   coachTimingLoad();
   const odds = coachOddsAim(me), mode = Vault.teamMode(me);
-  const order = mode === 'rebuild' ? ['later', 'shape', 'market', 'now'] : mode === 'contend' ? ['now', 'shape', 'market', 'later'] : ['shape', 'now', 'later', 'market'];
+  const order = (me.playoffEliminated===true||me.outOfRace===true) ? ['later','shape','market','now'] : mode === 'rebuild' ? ['later', 'shape', 'market', 'now'] : mode === 'contend' ? ['now', 'shape', 'market', 'later'] : ['shape', 'now', 'later', 'market'];
   const shown = k => (k === 'title' || k === 'playoffs' ? k === odds : k === 'timing' ? coachTimingRead?.pos.length > 0 : true);
   const sub = k => (k === 'timing' ? `${coachTimingText()} usually gain on other positions from here.` : COACH_AIMS[k].sub);
   return coachAsk('What are you after?') + order.map(g => {
@@ -1555,10 +1555,12 @@ function coachRealityCheck({ analysis, improvement, incoming, outgoing, drops = 
   // Match the existing calculator's 0.3 point explanation floor. Tiny simulation
   // changes must not manufacture a reason to trade.
   const material = 0.3;
-  const mode = improvement.mode;
+  const mode = improvement.mode, futureFocus=improvement.profile?.out===true;
   const lineup = res.dOpt, depth = res.dDepth;
-  if (lineup >= material) reasons.push(`Their projected starting lineup gains ${lineup.toFixed(1)} points a week.`);
-  if (depth >= material) reasons.push('Their usable injury and bye-week depth improves.');
+  if (!futureFocus&&lineup >= material) reasons.push(`Their projected starting lineup gains ${lineup.toFixed(1)} points a week.`);
+  if (!futureFocus&&depth >= material) reasons.push('Their usable injury and bye-week depth improves.');
+  if(futureFocus&&improvement.rosterCredit>material)reasons.push('Their multi-year roster outlook improves.');
+  if(improvement.assetCredit>material)reasons.push('The assets fit their competitive window.');
   if (mode !== 'contend' && res.dPicks > 0) reasons.push('They add draft capital for later.');
   if (mode !== 'contend' && Number.isFinite(res.dAge) && res.dAge <= -0.4) reasons.push('Their roster gets younger.');
   // For contenders, future assets can be a reason when current strength is kept.
@@ -1571,7 +1573,7 @@ function coachRealityCheck({ analysis, improvement, incoming, outgoing, drops = 
   if (playersIn > playersOut && lineup < material && depth < material) concerns.push('The extra players do not improve their projected lineup or usable depth.');
   // Reuse the existing Coach's 2-point filler threshold as a conservative
   // REVIEW threshold. Never present it as a measured manager decision boundary.
-  const harmsWinNow = mode !== 'rebuild' && improvement.ptsPerWeek <= -2;
+  const harmsWinNow = !futureFocus&&mode !== 'rebuild' && improvement.ptsPerWeek <= -2;
   if (harmsWinNow) concerns.push('This asks a team without a rebuilding plan to give up meaningful weekly production.');
   const level = harmsWinNow ? 'conflict' : reasons.length ? 'explained' : 'unclear';
   return { level, reasons, concerns, suggest: level === 'explained' && drops === 0 };
@@ -1580,6 +1582,7 @@ function coachRealityCheck({ analysis, improvement, incoming, outgoing, drops = 
  // partner-diverse target heuristic, not a new valuation or acceptance model.
 function coachDiscoveryTargets(me, others, needs, mode, allowed=()=>true, cap=3) {
   const wanted=new Set((needs||[]).map(p=>String(p).toUpperCase()));
+  const strategy=typeof Vault!=='undefined'&&Vault.strategicProfile&&Vault.strategicAssetPriority?Vault.strategicProfile({...me,mode}):null;
   const floor={};
   for(const p of me.lineup||[])if(p.id && Number.isFinite(p.ppg))floor[p.pos]=Math.min(floor[p.pos]??Infinity,p.ppg);
   const out=[];
@@ -1587,6 +1590,13 @@ function coachDiscoveryTargets(me, others, needs, mode, allowed=()=>true, cap=3)
     if(String(t.rosterId)===String(me.rosterId))continue;
     const assets=t.assets.filter(a=>Number.isFinite(a.value)&&a.value>=300&&allowed(a,t));
     const rank=a=>{
+      if(strategy){
+        const availability=a.type==='player'?Vault.availShare(Vault._availById?.get(String(a.id))||a):null;
+        const fit=Vault.strategicAssetPriority(strategy,{...a,availability},me.strategySeason).fit;
+        const need=a.type==='player'&&wanted.has(a.pos)?2:0;
+        const production=!strategy.out&&a.type==='player'&&Number.isFinite(a.ppg)&&a.ppg>(floor[a.pos]??Infinity)?2*strategy.current*(availability??0):0;
+        return fit*3+need+production;
+      }
       if(a.type==='pick')return mode==='rebuild'?2:-1;
       if(a.type!=='player')return -1;
       if(mode==='rebuild')return a.age>0&&a.age<=24?3+(wanted.has(a.pos)?1:0):0;

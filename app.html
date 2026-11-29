@@ -532,7 +532,8 @@ async function load() {
     // Right now: title odds, then playoff odds, then lineup strength (lineup alone before there are odds).
     teams.forEach(t => { const p = t.projected; t.nowScore = p ? p.championshipPct * 1e4 + p.playoffPct * 10 + t.opt / 1e3 : t.opt; });
     if (!view) setView(teams.some(t => t.projected) ? 'now' : 'dynasty'); else render();
-    status.innerHTML = `<div class="size-2 rounded-full bg-emerald-400"></div><span>Live • ${teams.length} teams</span>`;
+    const eliminated=teams.filter(t=>t.playoffEliminated===true).length;
+    status.innerHTML = `<div class="size-2 rounded-full bg-emerald-400"></div><span>Live • ${teams.length} teams${eliminated?' • '+eliminated+' eliminated':''}</span>`;
     const allYears = teams.flatMap(t => t.picks.map(p => p.season));
     if (allYears.length) {
       const lo = Math.min(...allYears), hi = Math.max(...allYears);
@@ -586,7 +587,7 @@ function mobileStat(t) {
     overall: ['Value', kFmt(t.overall)],
     actualSort: ['PPG', t.actualPpg != null ? t.actualPpg.toFixed(1) : '—'],
     last3Sort: ['Last 3', t.last3 != null ? t.last3.toFixed(1) : '—'],
-    playoffPct: ['Playoffs', pct(proj?.playoffPct)],
+    playoffPct: ['Playoffs', t.playoffEliminated===true?'Out':pct(proj?.playoffPct)],
     recordWinPct: ['Record', t.record ? recordText(t) : '—'],
     total: ['Players', kFmt(t.total)],
     picksValue: ['Picks', kFmt(t.picksValue)],
@@ -738,7 +739,7 @@ function render() {
         <div class="font-mono text-[12px] text-zinc-400 whitespace-nowrap" title="Projected final record">${proj?.rec ?? '—'} proj.</div>
       </td>
       <td class="px-2.5 py-3.5 text-right">
-        <div class="font-mono font-semibold text-[14px] ${(proj?.playoffPct ?? 0) >= 50 ? 'text-emerald-400' : 'text-zinc-300'}">${proj ? proj.playoffPct.toFixed(0) + '%' : '—'}</div>
+        <div class="font-mono font-semibold text-[14px] ${(proj?.playoffPct ?? 0) >= 50 ? 'text-emerald-400' : 'text-zinc-300'}">${t.playoffEliminated===true?'Eliminated':proj ? proj.playoffPct.toFixed(0) + '%' : '—'}</div>
         <div class="font-mono text-[12px] whitespace-nowrap ${(proj?.championshipPct ?? 0) >= 15 ? 'text-zinc-100 font-medium' : 'text-zinc-400'}" title="Title odds">${proj ? proj.championshipPct.toFixed(1) + '% title' : '—'}</div>
       </td>
       <td class="px-2.5 py-3.5 text-right">

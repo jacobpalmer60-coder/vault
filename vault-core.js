@@ -4040,7 +4040,31 @@ const Vault = {
     }
     return {arch:t.arch||null,mode,out,current:v[0],future,veteran:v[2],young:v[3],picks:v[4],description:v[5],windowStart:Number.isInteger(start)?start:null,windowEnd:Number.isInteger(end)?end:null};
   },
-  // Compare asset composition independently of price. Unknown traits are flagged.
+  // Shared asset priority for grading AND discovery. Unknown evidence is neutral.
+  strategicAssetPriority(profile,a,season) {
+    let fit=0,partial=false;
+    if(a.type==='pick'){
+      const wait=Number(a.season)-Number(season);
+      if(!Number.isFinite(wait))partial=true;
+      fit=profile.picks*(Number.isFinite(wait)?Math.pow(.85,Math.max(0,wait-1)):1);
+      if(Number.isInteger(profile.windowStart)&&Number.isInteger(profile.windowEnd)&&a.season>=profile.windowStart&&a.season<=profile.windowEnd)fit*=1.15;
+    }else{
+      const band=VAULT_CONFIG.ARCH_AGE_BANDS[a.pos];
+      if(!band||!(Number.isFinite(a.age)&&a.age>=18&&a.age<=50))partial=true;
+      else{
+        const ageFit=Math.max(0,Math.min(1,(band.veteran-a.age)/(band.veteran-band.young)));
+        const proven=Number.isFinite(a.ppg)&&a.ppg>0&&a.value>=VAULT_CONFIG.VBA_REFERENCE;
+        const availability=Number.isFinite(a.availability)?Math.max(0,Math.min(1,a.availability)):null;
+        if(availability===null&&!profile.out)partial=true;
+        const now=profile.out?0:(availability??0);
+        fit=ageFit*profile.young+(1-ageFit)*profile.veteran*(profile.veteran>0?now:1);
+        if(proven&&!profile.out)fit+=.15*now;
+        if(!proven&&profile.mode==='contend')fit*=.65;
+      }
+    }
+    return {fit,partial};
+  },
+  // Compare asset composition independently of the price edge.
   strategicAssetFit(profile,received,given,season) {
     const valid=x=>Array.isArray(x)&&x.length&&x.every(a=>Number.isFinite(a.value)&&a.value>0);
     if(!profile||!valid(received)||!valid(given))return null;
@@ -4048,27 +4072,8 @@ const Vault = {
     const mean=list=>{
       let total=0,weighted=0;
       for(const a of list){
-        let fit=0;
-        if(a.type==='pick'){
-          const wait=Number(a.season)-Number(season);
-          if(!Number.isFinite(wait))partial=true;
-          fit=profile.picks*(Number.isFinite(wait)?Math.pow(.85,Math.max(0,wait-1)):1);
-          if(Number.isInteger(profile.windowStart)&&Number.isInteger(profile.windowEnd)&&a.season>=profile.windowStart&&a.season<=profile.windowEnd)fit*=1.15;
-        }else{
-          const band=VAULT_CONFIG.ARCH_AGE_BANDS[a.pos];
-          if(!band||!(Number.isFinite(a.age)&&a.age>=18&&a.age<=50))partial=true;
-          else{
-            const ageFit=Math.max(0,Math.min(1,(band.veteran-a.age)/(band.veteran-band.young)));
-            const proven=Number.isFinite(a.ppg)&&a.ppg>0&&a.value>=VAULT_CONFIG.VBA_REFERENCE;
-            const availability=Number.isFinite(a.availability)?Math.max(0,Math.min(1,a.availability)):null;
-            if(availability===null&&!profile.out)partial=true;
-            const now=profile.out?0:(availability??0);
-            fit=ageFit*profile.young+(1-ageFit)*profile.veteran*(profile.veteran>0?now:1);
-            if(proven&&!profile.out)fit+=.15*now;
-            if(!proven&&profile.mode==='contend')fit*=.65;
-          }
-        }
-        total+=a.value;weighted+=a.value*fit;
+        const p=Vault.strategicAssetPriority(profile,a,season);
+        partial=partial||p.partial;total+=a.value;weighted+=a.value*p.fit;
       }
       return weighted/total;
     };
