@@ -68,7 +68,22 @@ jobs:
           # No "|| true": a season that doesn't download would be rebuilt from nothing and saved
           # over the real one (2026 lost 1.4M trades that way on 2026-11-04).
           gh release download sleeper-trades --pattern '*.json.gz' --dir data/sleeper-trades --clobber
-          node scripts/crawl-guard.js check
+          # Recover absent seasons only. Never replace a surviving primary file
+          # with an older backup. Validate the whole archive before publishing.
+          missing=$(node -e 'const fs=require("fs"); const s=require("./data/market-history/crawl-stats.json"); for(const [y,v] of Object.entries(s.seasons||{})) if(v.trades>=1000&&!fs.existsSync("data/sleeper-trades/"+y+".json.gz")) console.log(y+".json.gz")')
+          if [ -n "$missing" ]; then
+            touch "$RUNNER_TEMP/archive-recovered"
+            while IFS= read -r name; do
+              gh release download sleeper-trades-backup --pattern "$name" --dir data/sleeper-trades
+              echo "::warning::Recovered $name from backup; newest trades since backup may need recrawling."
+            done <<< "$missing"
+            node scripts/crawl-guard.js check
+            while IFS= read -r name; do
+              gh release upload sleeper-trades "data/sleeper-trades/$name"
+            done <<< "$missing"
+          else
+            node scripts/crawl-guard.js check
+          fi
 
       # Restoring lost seasons: anything on the crawl-restore branch is merged in, every trade
       # from both kept, so it's safe to run more than once. Delete the branch when it's done.
@@ -78,12 +93,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/restore"
           git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/restore"
           node scripts/crawl-guard.js merge "$RUNNER_TEMP/restore"
-          gh release upload sleeper-trades data/sleeper-trades/*.json.gz --clobber
+          # Replace one asset at a time. Retry transient GitHub API failures
+          # rather than deleting several old assets concurrently.
+          for file in data/sleeper-trades/*.json.gz; do
+            for attempt in 1 2 3 4; do
+              if gh release upload sleeper-trades "$file" --clobber; then break; fi
+              [ "$attempt" -lt 4 ] || exit 1
+              sleep "$((attempt * 15))"
+            done
+          done
 
       # A day-old copy of everything, since the release keeps no earlier versions.
       - name: Daily backup
         run: |
           gh release view sleeper-trades-backup >/dev/null 2>&1 || gh release create sleeper-trades-backup --title "Sleeper trade history, daily backup" --notes "A copy of the sleeper-trades assets, made once a day by the crawl after they pass the guard." --latest=false
+          [ -f "$RUNNER_TEMP/archive-recovered" ] && exit 0
           last=$(gh release view sleeper-trades-backup --json assets --jq '[.assets[].updatedAt] | sort | last // ""')
           [ "${last:0:10}" = "$(date -u +%F)" ] && exit 0
           gh release upload sleeper-trades-backup data/sleeper-trades/*.json.gz --clobber
@@ -100,7 +124,15 @@ jobs:
         run: |
           ls data/sleeper-trades/*.json.gz >/dev/null 2>&1 || exit 0
           node scripts/crawl-guard.js same "$RUNNER_TEMP/crawl-counts.json"
-          gh release upload sleeper-trades data/sleeper-trades/*.json.gz --clobber
+          # Replace one asset at a time. Retry transient GitHub API failures
+          # rather than deleting several old assets concurrently.
+          for file in data/sleeper-trades/*.json.gz; do
+            for attempt in 1 2 3 4; do
+              if gh release upload sleeper-trades "$file" --clobber; then break; fi
+              [ "$attempt" -lt 4 ] || exit 1
+              sleep "$((attempt * 15))"
+            done
+          done
 
       - uses: actions/cache/save@v4
         with:
