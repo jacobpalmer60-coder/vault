@@ -73,7 +73,16 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     });
     if(prepared.error)errors.push(prepared.error);
     if(!errors.length){
-      if(width<600)await page.evaluate(()=>tradeTab('teams'));
+      const initialLayout=await page.evaluate(()=>({
+        coach:!!document.getElementById('coachLauncher')?.getClientRects().length,
+        standaloneSearch:!!document.getElementById('quickAdd'),
+        tabs:!!document.getElementById('tradeTabs'),
+        builder:!!document.getElementById('teamA')?.closest('.calc-rosters')&&!!document.getElementById('addB')?.getClientRects().length,
+        collapsed:['teamImpact','stressWrap','seasonWrap','tradeDetails'].every(id=>!document.getElementById(id).open),
+        verdict:!!document.getElementById('tradeVerdict')?.getClientRects().length
+      }));
+      if(!initialLayout.coach||initialLayout.standaloneSearch||initialLayout.tabs||!initialLayout.builder||!initialLayout.collapsed||!initialLayout.verdict)errors.push('simple calculator default layout failed: '+JSON.stringify(initialLayout));
+      await page.click('#teamImpact > summary');
       await delay(250);
       const report=await page.evaluate(()=>{
         const visible=id=>{const el=document.getElementById(id);return !!el&&!el.classList.contains('hidden')&&el.getClientRects().length>0};
@@ -90,8 +99,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(report.missing.length)errors.push('missing impact labels in both cards: '+report.missing.join(', '));
       if(report.wide>1)errors.push('trade is '+report.wide+'px wider than '+width+'px viewport');
       const stressReport=await page.evaluate(()=>{
-        if(innerWidth<600)tradeTab('stress');
-        else document.getElementById('stressWrap').open=true;
+        document.getElementById('stressWrap').open=true;
         const gradeBefore=document.getElementById('diffLabel')?.innerText||'';
         const tradeBefore=JSON.stringify({A:[...selectedA].sort(),B:[...selectedB].sort()});
         const coachBefore=typeof negContext==='undefined'?null:JSON.stringify(negContext);
@@ -129,20 +137,21 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(!stressReport.coachSame)errors.push('What-if scenario mutated Trade Coach negotiation state');
       if(!stressReport.evenSame)errors.push('What-if scenario mutated Even It Out state');
       if(stressReport.overshoot>1)errors.push('What-if scenario overflows by '+stressReport.overshoot+'px');
-      if(width<600){
-       for(const tab of ['teams','stress','season','details','verdict']){
-        await page.evaluate(t=>tradeTab(t),tab);
-        const state=await page.evaluate(t=>({
-          selected:document.querySelector('#tradeTabs [data-tt="'+t+'"]')?.getAttribute('aria-selected'),
-          current:document.getElementById('tradeBar')?.dataset.tab,
+      // The verdict remains visible while native disclosures open and close at every viewport.
+      await page.evaluate(()=>tradeTab('verdict'));
+      for(const id of ['teamImpact','stressWrap','seasonWrap','tradeDetails']){
+        await page.click('#'+id+' > summary');
+        const state=await page.evaluate(id=>({
+          open:document.getElementById(id).open,
+          verdict:!!document.getElementById('tradeVerdict').getClientRects().length,
           wide:document.documentElement.scrollWidth-innerWidth
-        }),tab);
-        if(state.current!==tab||state.selected!=='true')errors.push('mobile tab '+tab+' did not activate correctly');
-        if(state.wide>1)errors.push('horizontal overflow in mobile tab '+tab);
-       }
+        }),id);
+        if(!state.open||!state.verdict)errors.push('disclosure '+id+' did not open with persistent verdict');
+        if(state.wide>1)errors.push('horizontal overflow in disclosure '+id);
+        await page.click('#'+id+' > summary');
       }
       // The simplified verdict must retain all deeper price evidence.
-      await page.evaluate(()=>{if(innerWidth<768)tradeTab('verdict')});
+      await page.evaluate(()=>tradeTab('verdict'));
       await page.waitForSelector('#advancedVerdict > summary',{visible:true,timeout:10000});
       const initialAdvanced=await page.evaluate(()=>({
         open:document.getElementById('advancedVerdict').open,
@@ -160,10 +169,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }));
       if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade');
       await page.click('#advancedVerdict > summary');
-      await page.evaluate(()=>{if(innerWidth<768)tradeTab('details');else document.getElementById('tradeDetails').open=true;});
+      await page.click('#tradeDetails > summary');
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length);
       if(!compareVisible)errors.push('other calculator results not accessible in details');
-      await page.evaluate(()=>{if(innerWidth<768)tradeTab('verdict');else document.getElementById('tradeDetails').open=false;});
+      await page.click('#tradeDetails > summary');
       // On every viewport check the new entry and disclosure. On desktop also
       // run the real bounded league-wide search, without editing the builder.
       const beforeDiscover=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
