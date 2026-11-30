@@ -77,7 +77,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         coach:!!document.getElementById('coachLauncher')?.getClientRects().length,
         standaloneSearch:!!document.getElementById('quickAdd'),
         tabs:!!document.getElementById('tradeTabs'),
-        builder:!!document.getElementById('teamA')?.closest('.calc-rosters')&&!!document.getElementById('addB')?.getClientRects().length,
+        builder:!!document.getElementById('teamA')?.closest('.calc-rosters')&&!!document.getElementById('addB')?.closest('[data-side-add]')?.getClientRects().length,
         collapsed:['teamImpact','stressWrap','seasonWrap','tradeDetails'].every(id=>!document.getElementById(id).open),
         verdict:!!document.getElementById('tradeVerdict')?.getClientRects().length
       }));
