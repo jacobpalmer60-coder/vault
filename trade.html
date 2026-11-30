@@ -43,7 +43,7 @@
       <h1 class="display text-[28px] font-semibold gold-text">Trade Calculator</h1>
       <p class="text-[14px] text-zinc-300 mt-2">Build an offer, see how it helps each team, and explore alternatives.</p><p id="status" class="text-[13px] text-zinc-400 mt-1.5">Connecting...</p>
     </div>
-    <button id="coachLauncher" type="button" onclick="openCoach('best')" class="hidden shrink-0 btn-gold-solid text-[13px] px-3 py-2 rounded-lg" aria-label="Open Trade Coach">Trade Coach</button>
+    <button id="pasteLauncher" type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="hidden shrink-0 text-[12px] px-2.5 py-1 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">Paste a trade</button>
   </div>
 
   <!-- Setup: just your team. The partner is picked on the page, or filled in
@@ -59,14 +59,15 @@
 
   <div id="workspace" class="hidden">
   <div id="tools">
+  <!-- Trade Coach is the single league-wide player discovery entry point. -->
+  <button id="coachLauncher" onclick="openCoach('best')" class="w-full mb-3 card card-hover rounded-xl px-3 py-2.5 sm:px-4 text-left flex gap-3 items-center hover:bg-white/[0.02] transition-colors border border-amber-400/20">
+    <span class="size-9 shrink-0 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
+    <span class="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3"><span class="block shrink-0 text-[16px] font-semibold text-zinc-100">Trade Coach</span><span class="block text-[13px] text-zinc-400">Find potential offers that help both teams, then compare and refine them.</span></span>
+    <span class="shrink-0 text-[13px] px-4 py-1.5 rounded-lg btn-gold-solid hidden sm:inline-block">Find trades</span>
+  </button>
+
   <!-- Trade Builder: the trade bar, both rosters, and the verdict. -->
   <div id="builder">
-  <!-- Find anyone: type a player or pick from any team; it joins the trade and its team becomes the partner. -->
-  <div data-field-box class="mb-3 rounded-xl card px-4 py-2.5 flex items-center gap-3">
-    <svg class="size-4 shrink-0 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <select id="quickAdd" data-search="Add a player or pick" aria-label="Add any player or pick in your league to the trade" class="flex-1 min-w-0 bg-transparent text-[14px] text-zinc-100 outline-none"></select>
-    <button type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="shrink-0 text-[12px] px-2.5 py-1 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">Paste a trade</button>
-  </div>
   <!-- Trade slip: the deal, side by side; the read (grade, fairness bar, KTC vs
        adjusted); a suggestion to even it up; then every action in one row. -->
   <div id="tradeBar" data-tab="verdict" class="hidden mb-4 rounded-2xl card overflow-hidden">
@@ -175,7 +176,7 @@
   <!-- Trade-wide verdict + archetype (applies to both sides, so spans full width) -->
 
   <div id="emptyState" class="text-center text-[13px] text-zinc-400 py-4 mb-2">
-    <span class="block text-[16px] font-semibold text-zinc-100 mb-1">Build your offer</span><span class="block">Search for a player or pick above, or select pieces from either roster below. The verdict appears once you start adding assets.</span>
+    <span class="block text-[16px] font-semibold text-zinc-100 mb-1">Build your offer</span><span class="block">Use Trade Coach to find a player, or select pieces from either roster below. The verdict appears once you start adding assets.</span>
     <div id="recentTrades" class="empty:hidden mt-3 flex flex-col items-center gap-1 text-[12px]"></div>
   </div>
 
@@ -459,7 +460,6 @@ async function init() {
       if (typeof negReset === 'function') negReset();
       if (resolveDup(selA.value, selB, prevA)) { prevB = selB.value; selectedB.clear(); openSections.B.clear(); render('B'); }
       prevA = selA.value;
-      fillQuickAdd();
       selectedA.clear(); openSections.A.clear(); render('A');
       if (typeof coachStart === 'function') coachStart(); // trade options for the new team
     };
@@ -489,12 +489,11 @@ async function init() {
       selA.value = setupA.value;
       if (selB.value === selA.value) selB.value = '';
       prevA = selA.value; prevB = selB.value;
-      fillQuickAdd();
       selectedA.clear(); selectedB.clear();
       openSections.A.clear(); openSections.B.clear();
       document.getElementById('setup').classList.add('hidden');
       document.getElementById('workspace').classList.remove('hidden');
-      document.getElementById('coachLauncher').classList.remove('hidden');
+      document.getElementById('pasteLauncher').classList.remove('hidden');
       render('A'); render('B');
       setView('builder');
       if (typeof coachStart === 'function') coachStart(); // fresh Trade Coach results for your team
@@ -2308,24 +2307,6 @@ document.getElementById('tradeTabs').addEventListener('keydown', e => {
   tradeTab(tabs[next].dataset.tt);
   tabs[next].focus();
 });
-
-function fillQuickAdd() {
-  const me = teamOf('A'), sel = document.getElementById('quickAdd');
-  const label = a => (a.type === 'pick' ? a.name : `${a.name} (${Vault.playerSearchInfo(a)})`);
-  const group = (t, name) => `<optgroup label="${Vault.escapeHtml(name)}">${t.assets.map(a => `<option value="${t.rosterId}|${a.key}">${Vault.escapeHtml(label(a))}</option>`).join('')}</optgroup>`;
-  sel.innerHTML = '<option value=""></option>' + [me, ...teams.filter(t => t !== me)].map(t => group(t, t === me ? `Your team · ${t.teamName}` : t.teamName)).join('');
-  sel.value = '';
-  sel.onchange = () => quickAdd(sel);
-}
-function quickAdd(sel) {
-  const [rid, key] = sel.value.split('|');
-  sel.value = '';
-  if (!rid) return;
-  if (String(teamOf('A').rosterId) === rid) { if (!selectedA.has(key)) toggle('A', key); return; }
-  const selB = document.getElementById('teamB');
-  if (selB.value !== rid) { selB.value = rid; selB.onchange(); }
-  if (!selectedB.has(key)) toggle('B', key);
-}
 
 function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
   const one = (team, assets) => {
