@@ -19,6 +19,11 @@ for(const id of ['giveA','giveB','addA','addB','teamA','teamB']){
  assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id+' appears once');
  assert.ok(html.indexOf('id="'+id+'"')<html.indexOf('id="tradeBar"'),id+' remains outside verdict');
 }
+for(let i=1;i<=4;i++){
+ assert.ok(html.includes('data-wizard-panel="'+i+'"'),'guided panel '+i);
+ assert.ok(html.includes('data-wizard-nav="'+i+'"'),'guided navigation '+i);
+}
+assert.ok(html.includes('wizardLimit()')&&html.includes('wizardOpenLoaded()'),'guarded steps and imported-offer review');
 const begin=html.indexOf('function tradeTab(tab) {'),end=html.indexOf('function cornerstoneWarningsHtml',begin);
 assert.ok(begin>0&&end>begin,'compatibility controller exists');
 const panels=Object.fromEntries(ids.map(id=>[id,{open:false}]));
