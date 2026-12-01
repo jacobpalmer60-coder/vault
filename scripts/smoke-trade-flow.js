@@ -67,8 +67,16 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const aa=a.assets.find(x=>x.type==='player'&&x.value>0);
       const bb=b.assets.find(x=>x.type==='player'&&x.value>0);
       if(!aa||!bb)return {error:'No priced trade assets'};
-      selectedA.add(aa.key);selectedB.add(bb.key);
-      updateTrade();
+      wizardGo(1,false);
+      const check=(step)=>{if(wizardStep!==step||document.querySelectorAll('[data-wizard-panel]:not([hidden])').length!==1)throw Error('Incorrect guided step '+step)};
+      check(1);wizardGo(2,false);check(2);
+      if(!document.getElementById('wizardNext').disabled)throw Error('Empty send can advance');
+      selectedA.add(aa.key);updateTrade();wizardGo(3,false);check(3);
+      if(!document.getElementById('wizardNext').disabled)throw Error('Empty return can advance');
+      selectedB.add(bb.key);updateTrade();wizardGo(4,false);check(4);
+      wizardGo(2,false);check(2);
+      if(!selectedA.has(aa.key)||!selectedB.has(bb.key))throw Error('Back lost trade selections');
+      wizardGo(4,false);check(4);
       return {A:a.teamName,B:b.teamName};
     });
     if(prepared.error)errors.push(prepared.error);
@@ -77,7 +85,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         coach:!!document.getElementById('coachLauncher')?.getClientRects().length,
         standaloneSearch:!!document.getElementById('quickAdd'),
         tabs:!!document.getElementById('tradeTabs'),
-        builder:!!document.getElementById('teamA')?.closest('.calc-rosters')&&!!document.getElementById('addB')?.closest('[data-side-add]')?.getClientRects().length,
+        builder:wizardStep===4&&!!document.getElementById('wizardSummary')?.getClientRects().length&&document.getElementById('wizardStep3').hidden,
         collapsed:['teamImpact','stressWrap','seasonWrap','tradeDetails'].every(id=>!document.getElementById(id).open),
         verdict:!!document.getElementById('tradeVerdict')?.getClientRects().length
       }));
