@@ -500,7 +500,6 @@ function negLoad(keysA, keysB) {
   selectedA.clear(); selectedB.clear();
   keysA.forEach(k => selectedA.add(k)); keysB.forEach(k => selectedB.add(k));
   render('A'); render('B');
-  if (typeof wizardOpenLoaded === 'function') wizardOpenLoaded();
 }
 
 // Ask for something else back for the same offer: more value, a position,

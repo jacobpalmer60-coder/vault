@@ -2,37 +2,50 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'..','trade.html'),'utf8');
-const ids=['teamImpact','stressWrap','seasonWrap','tradeDetails'];
-for(const id of ids){
- assert.match(html,new RegExp('<details id="'+id+'"[^>]*>\\s*<summary\\b'),id+' has native accessible disclosure');
- assert.doesNotMatch(html,new RegExp('<details id="'+id+'"[^>]*\\bopen(?:\\s|>)'),id+' collapsed by default');
-}
-assert.ok(!html.includes('id="tradeTabs"'),'old mobile tabs removed');
-assert.ok(!html.includes('id="quickAdd"'),'redundant league-wide search removed');
-assert.ok(html.includes('id="coachLauncher"')&&html.includes("openCoach('best')"),'Coach still available');
-assert.ok(html.includes('id="tradeVerdict"')&&html.includes('id="diffLabel"'),'persistent verdict present');
+const tabs=['verdict','teams','stress','season','details'],targets=['tradeAnswer','teamImpact','stressTest','seasonWrap','tradeDetails'];
+tabs.forEach((t,i)=>{
+ assert.ok(html.includes('data-tt="'+t+'" aria-selected="'),t+' tab exists');
+ assert.ok(html.includes('aria-controls="'+targets[i]+'"'),t+' maps to real panel');
+ assert.ok(html.includes('id="'+targets[i]+'"'),t+' controlled element exists');
+});
+assert.ok(html.includes('role="tablist"'),'screen reader tablist present');
 assert.ok(html.includes('teamImpactLedgerHtml(impactBySide[side])'),'both side cards share impact facts');
 assert.ok(html.includes('VaultTradeImpact.explain(impactBySide[side], res.mode)'),'both team explanations share function');
-assert.ok(html.includes('Vault.strategicBarsHtml'),'price, roster and timeline evidence preserved');
-assert.ok(html.includes('renderTradeSelection(teamA, teamB)'),'selected assets render independently of verdict');
-for(const id of ['giveA','giveB','addA','addB','teamA','teamB']){
- assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id+' appears once');
- assert.ok(html.indexOf('id="'+id+'"')<html.indexOf('id="tradeBar"'),id+' remains outside verdict');
-}
-for(let i=1;i<=4;i++){
- assert.ok(html.includes('data-wizard-panel="'+i+'"'),'guided panel '+i);
- assert.ok(html.includes('data-wizard-nav="'+i+'"'),'guided navigation '+i);
-}
-assert.ok(html.includes('wizardLimit()')&&html.includes('wizardOpenLoaded()'),'guarded steps and imported-offer review');
 const begin=html.indexOf('function tradeTab(tab) {'),end=html.indexOf('function cornerstoneWarningsHtml',begin);
-assert.ok(begin>0&&end>begin,'compatibility controller exists');
-const panels=Object.fromEntries(ids.map(id=>[id,{open:false}]));
-const document={getElementById:id=>panels[id]};
+assert.ok(begin>0&&end>begin,'phone tab controller exists');
+const blocks=html.slice(begin,end);
+const buttons=tabs.map(tt=>({
+ dataset:{tt},attributes:{},
+ setAttribute(k,v){this.attributes[k]=v;},
+ tabIndex:-1,focus(){document.activeElement=this}
+}));
+const panel={dataset:{tab:'verdict'}},stress={open:false},season={open:false},details={open:false},listeners={};
+const document={
+ activeElement:buttons[0],
+ getElementById(id){return ({tradeBar:panel,tradeTabs:{addEventListener:(event,cb)=>{listeners[event]=cb}},stressWrap:stress,seasonWrap:season,tradeDetails:details})[id]},
+ querySelectorAll(selector){assert.equal(selector,'#tradeTabs [role="tab"]');return buttons}
+};
 const ctx=vm.createContext({document});
-vm.runInContext(html.slice(begin,end),ctx);
-for(const [tab,id] of Object.entries({teams:'teamImpact',stress:'stressWrap',season:'seasonWrap',details:'tradeDetails'})){
- ctx.tradeTab(tab);assert.equal(panels[id].open,true,tab+' disclosure opens');
-}
-ctx.tradeTab('invalid');assert.ok(ids.every(id=>panels[id].open),'invalid input ignored');
-ctx.tradeTab('verdict');assert.ok(ids.every(id=>!panels[id].open),'return to quick answer closes details');
-console.log('PASS persistent verdict, native disclosures, Coach, nonduplicate search, compact editable builder and two-team explanations');
+vm.runInContext(blocks,ctx);
+ctx.tradeTab('teams');
+assert.equal(panel.dataset.tab,'teams');
+assert.equal(buttons[1].attributes['aria-selected'],'true');
+assert.equal(buttons[0].tabIndex,-1);
+assert.equal(buttons[1].tabIndex,0);
+ctx.tradeTab('stress');assert.equal(stress.open,true,'What-if scenario panel expands');
+ctx.tradeTab('season');assert.equal(season.open,true,'season view expands');
+ctx.tradeTab('details');assert.equal(details.open,true,'details view expands');
+const before=panel.dataset.tab;ctx.tradeTab('invalid');assert.equal(panel.dataset.tab,before,'invalid tab ignored');
+buttons[0].focus();
+let prevented=0;
+listeners.keydown({key:'ArrowRight',preventDefault(){prevented++}});
+assert.equal(panel.dataset.tab,'teams');
+assert.equal(document.activeElement,buttons[1]);
+listeners.keydown({key:'End',preventDefault(){prevented++}});
+assert.equal(panel.dataset.tab,'details');
+listeners.keydown({key:'ArrowRight',preventDefault(){prevented++}});
+assert.equal(panel.dataset.tab,'verdict','arrow wraps');
+listeners.keydown({key:'ArrowLeft',preventDefault(){prevented++}});
+assert.equal(panel.dataset.tab,'details','left arrow wraps');
+assert.equal(prevented,4);
+console.log('PASS phone tabs including What-if, keyboard focus, arrow wrapping, disclosure panels, both-side explanations');

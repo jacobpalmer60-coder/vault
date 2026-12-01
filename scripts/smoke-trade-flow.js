@@ -67,30 +67,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const aa=a.assets.find(x=>x.type==='player'&&x.value>0);
       const bb=b.assets.find(x=>x.type==='player'&&x.value>0);
       if(!aa||!bb)return {error:'No priced trade assets'};
-      wizardGo(1,false);
-      const check=(step)=>{if(wizardStep!==step||document.querySelectorAll('[data-wizard-panel]:not([hidden])').length!==1)throw Error('Incorrect guided step '+step)};
-      check(1);wizardGo(2,false);check(2);
-      if(!document.getElementById('wizardNext').disabled)throw Error('Empty send can advance');
-      selectedA.add(aa.key);updateTrade();wizardGo(3,false);check(3);
-      if(!document.getElementById('wizardNext').disabled)throw Error('Empty return can advance');
-      selectedB.add(bb.key);updateTrade();wizardGo(4,false);check(4);
-      wizardGo(2,false);check(2);
-      if(!selectedA.has(aa.key)||!selectedB.has(bb.key))throw Error('Back lost trade selections');
-      wizardGo(4,false);check(4);
+      selectedA.add(aa.key);selectedB.add(bb.key);
+      updateTrade();
       return {A:a.teamName,B:b.teamName};
     });
     if(prepared.error)errors.push(prepared.error);
     if(!errors.length){
-      const initialLayout=await page.evaluate(()=>({
-        coach:!!document.getElementById('coachLauncher')?.getClientRects().length,
-        standaloneSearch:!!document.getElementById('quickAdd'),
-        tabs:!!document.getElementById('tradeTabs'),
-        builder:wizardStep===4&&!!document.getElementById('wizardSummary')?.getClientRects().length&&document.getElementById('wizardStep3').hidden,
-        collapsed:['teamImpact','stressWrap','seasonWrap','tradeDetails'].every(id=>!document.getElementById(id).open),
-        verdict:!!document.getElementById('tradeVerdict')?.getClientRects().length
-      }));
-      if(!initialLayout.coach||initialLayout.standaloneSearch||initialLayout.tabs||!initialLayout.builder||!initialLayout.collapsed||!initialLayout.verdict)errors.push('simple calculator default layout failed: '+JSON.stringify(initialLayout));
-      await page.click('#teamImpact > summary');
+      if(width<600)await page.evaluate(()=>tradeTab('teams'));
       await delay(250);
       const report=await page.evaluate(()=>{
         const visible=id=>{const el=document.getElementById(id);return !!el&&!el.classList.contains('hidden')&&el.getClientRects().length>0};
@@ -107,7 +90,8 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(report.missing.length)errors.push('missing impact labels in both cards: '+report.missing.join(', '));
       if(report.wide>1)errors.push('trade is '+report.wide+'px wider than '+width+'px viewport');
       const stressReport=await page.evaluate(()=>{
-        document.getElementById('stressWrap').open=true;
+        if(innerWidth<600)tradeTab('stress');
+        else document.getElementById('stressWrap').open=true;
         const gradeBefore=document.getElementById('diffLabel')?.innerText||'';
         const tradeBefore=JSON.stringify({A:[...selectedA].sort(),B:[...selectedB].sort()});
         const coachBefore=typeof negContext==='undefined'?null:JSON.stringify(negContext);
@@ -145,21 +129,20 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(!stressReport.coachSame)errors.push('What-if scenario mutated Trade Coach negotiation state');
       if(!stressReport.evenSame)errors.push('What-if scenario mutated Even It Out state');
       if(stressReport.overshoot>1)errors.push('What-if scenario overflows by '+stressReport.overshoot+'px');
-      // The verdict remains visible while native disclosures open and close at every viewport.
-      await page.evaluate(()=>tradeTab('verdict'));
-      for(const id of ['teamImpact','stressWrap','seasonWrap','tradeDetails']){
-        await page.click('#'+id+' > summary');
-        const state=await page.evaluate(id=>({
-          open:document.getElementById(id).open,
-          verdict:!!document.getElementById('tradeVerdict').getClientRects().length,
+      if(width<600){
+       for(const tab of ['teams','stress','season','details','verdict']){
+        await page.evaluate(t=>tradeTab(t),tab);
+        const state=await page.evaluate(t=>({
+          selected:document.querySelector('#tradeTabs [data-tt="'+t+'"]')?.getAttribute('aria-selected'),
+          current:document.getElementById('tradeBar')?.dataset.tab,
           wide:document.documentElement.scrollWidth-innerWidth
-        }),id);
-        if(!state.open||!state.verdict)errors.push('disclosure '+id+' did not open with persistent verdict');
-        if(state.wide>1)errors.push('horizontal overflow in disclosure '+id);
-        await page.click('#'+id+' > summary');
+        }),tab);
+        if(state.current!==tab||state.selected!=='true')errors.push('mobile tab '+tab+' did not activate correctly');
+        if(state.wide>1)errors.push('horizontal overflow in mobile tab '+tab);
+       }
       }
       // The simplified verdict must retain all deeper price evidence.
-      await page.evaluate(()=>tradeTab('verdict'));
+      await page.evaluate(()=>{if(innerWidth<768)tradeTab('verdict')});
       await page.waitForSelector('#advancedVerdict > summary',{visible:true,timeout:10000});
       const initialAdvanced=await page.evaluate(()=>({
         open:document.getElementById('advancedVerdict').open,
@@ -177,10 +160,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }));
       if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade');
       await page.click('#advancedVerdict > summary');
-      await page.click('#tradeDetails > summary');
+      await page.evaluate(()=>{if(innerWidth<768)tradeTab('details');else document.getElementById('tradeDetails').open=true;});
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length);
       if(!compareVisible)errors.push('other calculator results not accessible in details');
-      await page.click('#tradeDetails > summary');
+      await page.evaluate(()=>{if(innerWidth<768)tradeTab('verdict');else document.getElementById('tradeDetails').open=false;});
       // On every viewport check the new entry and disclosure. On desktop also
       // run the real bounded league-wide search, without editing the builder.
       const beforeDiscover=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));

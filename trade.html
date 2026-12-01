@@ -30,42 +30,39 @@
 <style>
 #tradeBar #advancedVerdict:not([open]) > .trade-advanced-content {display:none}
 @media(max-width:767px){#tradeBar:not([data-tab="verdict"]) #tradeAnswer{display:none}}
- 
-.calc-simple{max-width:920px;margin:0 auto}
-.calc-simple [hidden]{display:none!important}
-.wizard-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 18px}
-.wizard-nav button{display:grid;justify-items:center;gap:4px;padding:7px 2px;border-radius:9px;font-size:11px;color:var(--text-2);border:1px solid var(--line)}
-.wizard-nav button span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:rgba(255,255,255,.07);font-weight:600}
-.wizard-nav button[aria-current="step"]{border-color:var(--gold-hi);color:var(--gold-hi);background:rgba(227,176,75,.08)}
-.wizard-nav button:disabled{opacity:.45}
-.wizard-heading{margin:0 0 14px}.wizard-heading h2{font-size:20px;font-weight:600;margin-bottom:4px}
-.wizard-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:14px}
-.wizard-footer button{min-height:44px}.wizard-footer button:disabled{opacity:.4;cursor:not-allowed}
-.wizard-back{padding:8px 15px;border:1px solid var(--line);border-radius:8px;font-size:13px}
-.wizard-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.wizard-summary-head{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;margin-bottom:6px}
-.wizard-summary p{overflow-wrap:anywhere}
-#wizardStep1 .calc-rosters{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:639px){#wizardStep1 .calc-rosters{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
-.calc-simple .calc-layout{display:grid;gap:16px;align-items:start}
-@media(min-width:1100px){.calc-simple .calc-layout{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}.calc-simple .calc-rosters{grid-template-columns:minmax(0,1fr)}}
-.calc-simple .calc-disclosure>summary,.calc-simple #tradeDetails>summary,.calc-simple #seasonWrap>summary,.calc-simple #stressWrap>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;font-weight:500;font-size:13px;list-style:none}
-.calc-simple .calc-disclosure>summary::-webkit-details-marker,.calc-simple .calc-action>summary::-webkit-details-marker{display:none}
-.calc-simple .calc-disclosure>summary::after,.calc-simple #stressWrap>summary::after{content:"+";color:var(--gold-hi);font-size:18px;flex:none}
-.calc-simple .calc-disclosure[open]>summary::after,.calc-simple #stressWrap[open]>summary::after{content:"−"}
-.calc-simple .calc-action>summary{cursor:pointer;list-style:none;padding:7px 10px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font-size:12px}
-.calc-simple .calc-action-body{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}
-.calc-simple #emptyState{border:1px solid var(--line);border-radius:14px;padding:22px 12px}
-.calc-simple #tradeBar #tradeAnswer,.calc-simple #tradeBar #tradeVerdict{display:block}
-.calc-simple #tradeBar #tradeDetails,.calc-simple #tradeBar #seasonWrap,.calc-simple #tradeBar #teamImpact:not(:has(#analysisA.hidden)),.calc-simple #tradeBar #siteStatus:not(.hidden),.calc-simple #tradeBar #stressTest:not(.hidden){display:block}
-.calc-simple #tradeBar #tradeDetails,.calc-simple #tradeBar #seasonWrap,.calc-simple #tradeBar #stressWrap{padding-top:0}
-.calc-simple #tradeBar #tradeDetails>summary,.calc-simple #tradeBar #seasonWrap>summary,.calc-simple #tradeBar #stressWrap>summary{display:flex}
-.calc-simple #tradeBar .trade-advanced{margin-top:8px}
-.calc-simple #tradeBar #forYou .num{font-size:24px}
-.calc-simple #tradeBar #teamImpact>div{padding-bottom:12px}
-@media(max-width:639px){.calc-simple #tradeBar #forYou>div.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.calc-simple #tradeBar #forYou .num{font-size:21px}}
+/* Calculator-only visual refinement. Original flow, native selectors and analysis tabs remain. */
+.trade-polish{--trade-line:rgba(148,163,184,.16);--trade-inner:rgba(0,0,0,.13)}
+.trade-polish #emptyState{padding:12px 14px;border:1px solid var(--trade-line);border-radius:12px;background:var(--trade-inner);margin-bottom:16px}
+.trade-polish #emptyState>span:first-child{font-size:14px}
+.trade-polish #recentTrades{gap:5px}
+.trade-polish #recentTrades>button{max-width:100%;overflow-wrap:anywhere}
+.trade-polish .trade-roster-card{background:var(--surface,#171b24);border:1px solid var(--trade-line);border-radius:14px;overflow:visible}
+.trade-polish .trade-roster-card>div:first-child{padding:14px 14px 10px;margin:0}
+.trade-polish .trade-roster-card>div:last-child{border:0;border-top:1px solid var(--trade-line);border-radius:0 0 14px 14px;background:transparent;box-shadow:none}
+.trade-polish :is(#playersA,#playersB)>div>button{min-height:46px;padding-top:10px;padding-bottom:10px}
+.trade-polish #tradeBar{border-radius:16px;border-color:var(--trade-line)}
+.trade-polish #tradeBar>div:first-child>section{background:var(--trade-inner);border:1px solid var(--trade-line)}
+.trade-polish #tradeBar>div:first-child>section>div:first-child{font-size:13px}
+.trade-polish #tradeTabs{gap:3px;padding:8px;border-bottom:1px solid var(--trade-line)}
+.trade-polish #tradeTabs button{min-height:40px;border:1px solid transparent;border-radius:8px}
+.trade-polish #tradeTabs button[aria-selected="true"]{background:rgba(227,176,75,.10);border-color:rgba(227,176,75,.28)}
+.trade-polish #forYou .num{font-size:24px}
+.trade-polish #tradeBar .trade-advanced{border-radius:10px}
+.trade-polish #tradeBar #tradeAnswer{gap:10px}
+.trade-polish #tradeBar #offeredByWrap{font-size:13px}
+.trade-polish #verdictDock{bottom:calc(76px + env(safe-area-inset-bottom,0px));border-color:var(--trade-line)}
+@media(min-width:768px){.trade-polish #verdictDock{bottom:12px}}
+@media(max-width:639px){
+ .trade-polish .trade-roster-card>div:first-child{padding:12px}
+ .trade-polish #tradeBar>div:first-child{padding:12px;gap:8px}
+ .trade-polish #tradeBar>div:first-child>section{padding:10px}
+ .trade-polish #tradeBar #tradeAnswer{padding:12px}
+ .trade-polish #forYou .num{font-size:23px}
+ .trade-polish #tradeTabs button{font-size:12px}
+ .trade-polish .trade-roster-card :is(#totalA,#totalB){white-space:normal}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -77,7 +74,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <div>
       <h1 class="display text-[28px] font-semibold gold-text">Trade Calculator</h1>
-      <p class="text-[14px] text-zinc-300 mt-2">Build an offer, see how it helps each team, and explore alternatives.</p><p id="status" class="text-[13px] text-zinc-400 mt-1.5">Connecting...</p>
+      <p class="text-[14px] text-zinc-300 mt-2">Build a trade. See how it helps both teams.</p><p id="status" class="text-[13px] text-zinc-400 mt-1.5">Connecting...</p>
     </div>
     <button id="pasteLauncher" type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="hidden shrink-0 text-[12px] px-2.5 py-1 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">Paste a trade</button>
   </div>
@@ -98,73 +95,36 @@
   <!-- Trade Coach is the single league-wide player discovery entry point. -->
   <button id="coachLauncher" onclick="openCoach('best')" class="w-full mb-3 card card-hover rounded-xl px-3 py-2.5 sm:px-4 text-left flex gap-3 items-center hover:bg-white/[0.02] transition-colors border border-amber-400/20">
     <span class="size-9 shrink-0 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
-    <span class="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3"><span class="block shrink-0 text-[16px] font-semibold text-zinc-100">Trade Coach</span><span class="block text-[13px] text-zinc-400">Find potential offers that help both teams, then compare and refine them.</span></span>
+    <span class="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3"><span class="block shrink-0 text-[16px] font-semibold text-zinc-100">Trade Coach</span><span class="block text-[13px] text-zinc-400">Find trades that fit both teams.</span></span>
     <span class="shrink-0 text-[13px] px-4 py-1.5 rounded-lg btn-gold-solid hidden sm:inline-block">Find trades</span>
   </button>
 
   <!-- Trade Builder: the trade bar, both rosters, and the verdict. -->
-  <div id="builder" class="calc-simple">
-<div id="wizardNav" class="wizard-nav" aria-label="Trade building progress">
-<button type="button" data-wizard-nav="1" onclick="wizardGo(1)"><span>1</span>Partner</button>
-<button type="button" data-wizard-nav="2" onclick="wizardGo(2)"><span>2</span>You send</button>
-<button type="button" data-wizard-nav="3" onclick="wizardGo(3)"><span>3</span>You receive</button>
-<button type="button" data-wizard-nav="4" onclick="wizardGo(4)"><span>4</span>Review</button>
-</div>
-<div class="wizard-heading"><h2 id="wizardTitle" tabindex="-1">Choose a trade partner</h2><p id="wizardHint" class="text-[13px] text-zinc-400"></p></div>
-<div id="wizardStep1" data-wizard-panel="1">
-  <div class="calc-rosters grid sm:grid-cols-2 gap-3">
-    <div class="card rounded-xl p-3 min-w-0">      <div class="mb-3">
-        <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Your team</div>
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-[13px] font-semibold text-black">A</div>
-          <select id="teamA" data-search="Type your team…" aria-label="Your team" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
-        </div>
-        <div class="flex items-center gap-2 mt-1.5 pl-[42px]">
-          <div class="text-[12px] text-zinc-400 mono" id="totalA"></div>
-          <span id="archA" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
-        </div>
-        <div id="needsA" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
-      </div>
-</div>
-    <div class="card rounded-xl p-3 min-w-0">      <div class="mb-3">
-        <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Trade partner</div>
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-[13px] font-semibold text-black">B</div>
-          <select id="teamB" data-search="Type a trade partner…" aria-label="Trade partner" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
-        </div>
-        <div class="flex items-center gap-2 mt-1.5 pl-[42px]">
-          <div class="text-[12px] text-zinc-400 mono" id="totalB"></div>
-          <span id="archB" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
-        </div>
-        <div id="needsB" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
-      </div>
-</div>
-  </div>
-  <details id="wizardRecent" class="calc-disclosure mt-3"><summary>Recent offers</summary><div id="recentTrades" class="empty:hidden flex flex-col items-start gap-2 text-[12px]"></div></details>
-</div>
-<div id="wizardStep2" data-wizard-panel="2" hidden class="card rounded-xl p-3">      <section aria-label="Your team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
+  <div id="builder" class="trade-polish">
+  <!-- Trade slip: the deal, side by side; the read (grade, fairness bar, KTC vs
+       adjusted); a suggestion to even it up; then every action in one row. -->
+  <div id="tradeBar" data-tab="verdict" class="hidden mb-4 rounded-2xl card overflow-hidden">
+    <div class="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 p-4 sm:p-5">
+      <section aria-label="Your team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
         <div id="giveALabel" class="text-[12px] text-zinc-400 mb-2 truncate">Your team sends</div>
         <div id="giveA" class="space-y-1"></div>
         <div data-side-add class="hidden mt-2" data-field-box><select id="addA" data-search="Add a player or pick…" aria-label="Add from this team" class="w-full bg-transparent text-[12px] text-zinc-300 outline-none"></select></div>
       </section>
-      <details class="calc-disclosure mt-2"><summary>Browse your roster</summary><div id="playersA" class="divide-y divide-white/5"></div></details>
-</div>
-<div id="wizardStep3" data-wizard-panel="3" hidden class="card rounded-xl p-3">      <section aria-label="Their team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
+      <div class="hidden md:flex items-center text-zinc-500" aria-hidden="true"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-4-4"/><path d="M17 17H4l4 4"/></svg></div>
+      <section aria-label="Their team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
         <div id="giveBLabel" class="text-[12px] text-zinc-400 mb-2 truncate">Their team sends</div>
         <div id="giveB" class="space-y-1"></div>
         <div data-side-add class="hidden mt-2" data-field-box><select id="addB" data-search="Add a player or pick…" aria-label="Add from this team" class="w-full bg-transparent text-[12px] text-zinc-300 outline-none"></select></div>
       </section>
-      <details class="calc-disclosure mt-2"><summary>Browse roster or suggested partners</summary><div id="playersB" class="divide-y divide-white/5"></div></details>
-</div>
-<div id="wizardReview" data-wizard-panel="4" hidden>
-  <div id="wizardSummary" class="wizard-summary"></div>
-  <!-- Trade slip: the deal, side by side; the read (grade, fairness bar, KTC vs
-       adjusted); a suggestion to even it up; then every action in one row. -->
-  <div id="emptyState" class="text-center text-[13px] text-zinc-400 py-4 mb-2">
-    <span class="block text-[16px] font-semibold text-zinc-100 mb-1">Build your offer</span><span class="block">Choose a partner and add assets to both sides. Your verdict will appear here.</span>
-
-  </div>
-  <div id="tradeBar" class="hidden mb-4 rounded-2xl card overflow-hidden">
+    </div>
+    <!-- Phones: one part of the trade at a time (vault.css). Wider screens show them all. -->
+    <div id="tradeTabs" role="tablist" aria-label="Parts of the trade" class="md:hidden flex gap-1 px-3 py-2 border-t border-white/5">
+      <button type="button" role="tab" data-tt="verdict" aria-selected="true" aria-controls="tradeAnswer" tabindex="0" onclick="tradeTab('verdict')">Verdict</button>
+      <button type="button" role="tab" data-tt="teams" aria-selected="false" aria-controls="teamImpact" tabindex="-1" onclick="tradeTab('teams')">Teams</button>
+      <button type="button" role="tab" data-tt="stress" aria-selected="false" aria-controls="stressTest" tabindex="-1" onclick="tradeTab('stress')">What-if</button>
+      <button type="button" role="tab" data-tt="season" aria-selected="false" aria-controls="seasonWrap" tabindex="-1" onclick="tradeTab('season')">Season</button>
+      <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Details</button>
+    </div>
     <!-- The answer: the verdict for your team, then one price row (trade value,
          KTC's calculator, the market) and whether managers take trades like it. -->
     <div id="tradeAnswer" class="border-t border-white/5 px-4 sm:px-5 py-4 grid gap-4 items-start">
@@ -176,18 +136,18 @@
     </div>
     <!-- This season, both teams: playoff and title odds before → after, and who moves into each lineup (the card shows your title odds). -->
     <!-- How the trade changes each team: on the card, as soon as there's a trade. -->
-    <details id="teamImpact" class="calc-disclosure border-t border-white/5 px-4 sm:px-5">
-      <summary>Roster and timeline details</summary>
+    <section id="teamImpact" aria-label="How it changes each team" class="border-t border-white/5 px-4 sm:px-5 py-4">
+      <div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">How it changes each team</div>
       <div class="grid lg:grid-cols-2 gap-3">
         <div id="analysisA" class="hidden min-w-0"></div>
         <div id="analysisB" class="hidden min-w-0"></div>
       </div>
-    </details>
+    </section>
     <!-- A deliberate what-if separate from the official verdict and existing season-long loss check. -->
     <section id="stressTest" aria-label="Trade Stress Test" class="hidden border-t border-white/5">
       <details id="stressWrap" class="group">
         <summary class="px-4 sm:px-5 py-3 cursor-pointer text-[13px] text-zinc-300 hover:text-white font-medium">
-          What-if scenarios
+          What-if scenarios <span class="text-zinc-500 font-normal">· Explore risk</span>
         </summary>
         <div class="px-4 sm:px-5 pb-4 space-y-4">
           <p class="text-[12px] text-zinc-400">Explore hypothetical changes without changing the official trade grade. Both teams are compared with and without the trade under identical assumptions.</p>
@@ -207,12 +167,11 @@
     <!-- Everything else, on demand: the numbers behind the grade and how to even it up. -->
     <details id="tradeDetails" class="group border-t border-white/5">
       <summary class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200">
-        <span>Price details and market evidence</span>
+        <span>Market evidence and comparisons</span>
         <span><span class="group-open:hidden">Show ▾</span><span class="hidden group-open:inline">Hide ▴</span></span>
       </summary>
       <div class="px-4 sm:px-5 pb-4 space-y-3">
         <!-- Fairness for both teams: trade value plus each team's roster fit and timeline. -->
-        <div id="priceExtras"></div>
         <div id="priceBucket" class="text-[12px] text-zinc-400"></div>
         <!-- What managers paid for the headline player (market.js). -->
         <div id="marketRead" class="max-w-[560px]"></div>
@@ -231,19 +190,14 @@
       </div>
       <div class="flex items-center gap-2 flex-wrap ml-auto">
         <span id="offerBtn"></span>
-        <details class="calc-action"><summary>Share</summary><div class="calc-action-body">        <button onclick="shareTrade(this)" title="Copy a link for the other manager: it opens on their side, as your offer to them, and they can adjust it and send it back" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors inline-flex items-center gap-1.5"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Send offer link</button>
+        <button onclick="pinTrade()" title="Keep this trade to compare with others side by side" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">Pin to compare</button>
+        <button onclick="shareTrade(this)" title="Copy a link for the other manager: it opens on their side, as your offer to them, and they can adjust it and send it back" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors inline-flex items-center gap-1.5"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Send offer link</button>
         <button onclick="shareTradeImage(this)" title="Make a picture of this trade and its verdict for your league chat" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">Share image</button>
         <button onclick="copyTradeText(this)" title="Copy the trade as plain text" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">Copy text</button>
-</div></details>
-        <details class="calc-action"><summary>More</summary><div class="calc-action-body">        <button onclick="pinTrade()" title="Keep this trade to compare with others side by side" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">Pin to compare</button>
-</div></details>
         <button onclick="resetTrade()" title="Clear the whole trade" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-400 hover:text-rose-300 hover:border-rose-400/40 transition-colors">Reset</button>
       </div>
     </div>
   </div>
-
-  </div><!-- /wizardReview -->
-  <div class="wizard-footer"><button id="wizardBack" type="button" onclick="wizardGo(wizardStep-1)" class="wizard-back">Back</button><button id="wizardNext" type="button" onclick="wizardGo(wizardStep+1)" class="btn-gold-solid rounded-lg px-4 py-2">Continue</button></div>
 
   <!-- The verdict, kept on screen while the trade card is scrolled away (picking
        from the rosters below): tap to go back to it (renderVerdictDock). -->
@@ -253,6 +207,53 @@
   <div id="compareTray" class="hidden mb-4"></div>
 
   <!-- Trade-wide verdict + archetype (applies to both sides, so spans full width) -->
+
+  <div id="emptyState" class="text-center text-[13px] text-zinc-400 py-4 mb-2">
+    <span class="block text-[16px] font-semibold text-zinc-100 mb-1">Build your offer</span><span class="block">Choose a trade partner and select players or picks from either roster.</span>
+    <div id="recentTrades" class="empty:hidden mt-3 flex flex-col items-center gap-1 text-[12px]"></div>
+  </div>
+
+  <!-- The two rosters, side by side: where trades get built. -->
+  <div class="grid lg:grid-cols-2 gap-4 trade-rosters">
+    <!-- Team A roster -->
+    <div class="group min-w-0 trade-roster-card">
+      <div class="mb-3">
+        <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Your team</div>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-[13px] font-semibold text-black">A</div>
+          <select id="teamA" data-search="Type your team…" aria-label="Your team" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
+        </div>
+        <div class="flex items-center gap-2 mt-1.5 pl-[42px]">
+          <div class="text-[12px] text-zinc-400 mono" id="totalA"></div>
+          <span id="archA" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
+        </div>
+        <div id="needsA" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
+      </div>
+      <div class="rounded-2xl card overflow-hidden">
+        <div id="playersA" class="divide-y divide-white/5"></div>
+      </div>
+    </div>
+
+    <!-- Team B roster -->
+    <div class="group min-w-0 trade-roster-card">
+      <div class="mb-3">
+        <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Trade partner</div>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-[13px] font-semibold text-black">B</div>
+          <select id="teamB" data-search="Type a trade partner…" aria-label="Trade partner" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
+        </div>
+        <div class="flex items-center gap-2 mt-1.5 pl-[42px]">
+          <div class="text-[12px] text-zinc-400 mono" id="totalB"></div>
+          <span id="archB" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
+        </div>
+        <div id="needsB" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
+      </div>
+      <div class="rounded-2xl card overflow-hidden">
+        <div id="playersB" class="divide-y divide-white/5"></div>
+      </div>
+    </div>
+
+  </div>
 
   </div><!-- /builder -->
   </div><!-- /tools -->
@@ -292,7 +293,6 @@ let playerTrend = new Map(), pickTrend = new Map(), playerVolatility = new Map()
 let ddValues = null, raValues = null; // other sites' values, for the bars on the trade card
 let selectedA = new Set();
 let selectedB = new Set();
-let wizardStep = 1;
 // 'coach' (the Trade Coach pop-up is open) or 'builder'. The Trade Builder is always the
 // page underneath.
 let view = 'builder';
@@ -619,7 +619,7 @@ function applyTradeFromUrl() {
   }));
   if (by === 'A' || by === 'B') offeredBy = by;
   render('A'); render('B');
-  if (b || selectedA.size) {setView('builder');wizardOpenLoaded();}
+  if (b || selectedA.size) setView('builder');
   // A link can outlive the rosters it was made from (a player got traded or
   // dropped since) — say so instead of silently showing a different trade.
   if (missing) {
@@ -946,7 +946,6 @@ function resetTrade() {
   Object.assign(stressSettings,{player:'',pick:'',decline:0,missed:0,tier:'current'});
   stressContext=null;
   render('A'); render('B');
-  wizardGo(1,false);
 }
 
 
@@ -1582,7 +1581,7 @@ function renderVerdictDock(html) {
   const r = tiles && tiles.getBoundingClientRect();
   const inView = !r || !r.height || (r.bottom > 60 && r.top < innerHeight - 140);
   // Not over the Trade Coach pop-up.
-  dock.classList.toggle('hidden', !dock.innerHTML || inView || view === 'coach' || wizardStep!==4);
+  dock.classList.toggle('hidden', !dock.innerHTML || inView || view === 'coach');
 }
 let dockFrame = 0;
 ['scroll', 'resize'].forEach(ev => addEventListener(ev, () => { if (!dockFrame) dockFrame = requestAnimationFrame(() => { dockFrame = 0; renderVerdictDock(); }); }, { passive: true }));
@@ -1637,11 +1636,11 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
     </div>
     <div class="text-[15px] text-zinc-200 mt-3 max-w-[740px] leading-relaxed"><span class="font-semibold">Why it matters: </span>${improvementReason(imp, null)}${imp.outOfRace ? ` This season's points don't count: you're out of the playoff race (under ${VAULT_CONFIG.OUT_OF_RACE_PCT}% odds).` : ''}${them && them.outOfRace ? ` <span class="text-zinc-400">${Vault.escapeHtml(teamB.teamName)} is out of the playoff race, so this season's points don't count in their verdict.</span>` : ''}</div>${overpayNoteHtml(imp)}
     ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}
+    ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,bAssets,aAssets,{market:Vault._gradeMarket??null}),teamA.teamName,teamB.teamName,Vault.escapeHtml):''}
     <details id="advancedVerdict" class="trade-advanced" ${document.getElementById('tradeBar').dataset.advanced === 'open' ? 'open' : ''} ontoggle="if(this.isConnected) document.getElementById('tradeBar').dataset.advanced=this.open?'open':'closed'">
       <summary>Pricing breakdown and team plans</summary>
       <div class="trade-advanced-content">
         ${timelineRow}
-    ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,bAssets,aAssets,{market:Vault._gradeMarket??null}),teamA.teamName,teamB.teamName,Vault.escapeHtml):''}
         ${decisionLens}
         ${VaultPriceAuditUI.html(prices, teamA, teamB, Vault.escapeHtml)}
         ${Vault.verdictRecordText(imp) ? `<div class="text-[12px] text-zinc-400 mt-2 max-w-[640px]">${Vault.verdictRecordText(imp)}${Vault.info('trackRecord')}</div>` : ''}
@@ -2315,12 +2314,33 @@ function openRecent(i) {
   negLoad(p.give, p.get);
 }
 
-// Compatibility for programmatic links: open a disclosure without hiding the verdict.
+// Phones: which part of the trade shows. The sections it opens have nothing else to do there.
 function tradeTab(tab) {
-  const map={teams:'teamImpact',stress:'stressWrap',season:'seasonWrap',details:'tradeDetails'};
-  if(tab==='verdict'){Object.values(map).forEach(id=>{document.getElementById(id).open=false;});return;}
-  if(map[tab])document.getElementById(map[tab]).open=true;
+  const allowed = ['verdict', 'teams', 'stress', 'season', 'details'];
+  if (!allowed.includes(tab)) return;
+  document.getElementById('tradeBar').dataset.tab = tab;
+  document.querySelectorAll('#tradeTabs [role="tab"]').forEach(b => {
+    const active = b.dataset.tt === tab;
+    b.setAttribute('aria-selected', String(active));
+    b.tabIndex = active ? 0 : -1;
+  });
+  if (tab === 'stress') document.getElementById('stressWrap').open = true;
+  if (tab === 'season') document.getElementById('seasonWrap').open = true;
+  if (tab === 'details') document.getElementById('tradeDetails').open = true;
 }
+// Accessible keyboard navigation for the phone-only tab strip.
+document.getElementById('tradeTabs').addEventListener('keydown', e => {
+  if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+  const tabs = [...document.querySelectorAll('#tradeTabs [role="tab"]')];
+  const i = tabs.indexOf(document.activeElement);
+  if (i === -1) return;
+  e.preventDefault();
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 :
+    (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+  tradeTab(tabs[next].dataset.tt);
+  tabs[next].focus();
+});
+
 function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
   const one = (team, assets) => {
     const stars = assets.map(a => ({ a, c: Vault.cornerstone(team, a) })).filter(x => x.c);
@@ -2335,65 +2355,13 @@ function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
   return one(teamA, aAssets) + one(teamB, bAssets);
 }
 
-function wizardLimit() {
-  if(!teamOf('B')) return 1;
-  if(!selectedA.size) return 2;
-  if(!selectedB.size) return 3;
-  return 4;
-}
-function wizardGo(step, focus=true) {
-  wizardStep=Math.max(1,Math.min(wizardLimit(),Number(step)||1));
-  wizardSync();
-  if(focus) document.getElementById('wizardTitle').focus({preventScroll:true});
-}
-function wizardOpenLoaded(){wizardGo(wizardLimit(),false);}
-function wizardSync() {
-  const limit=wizardLimit();
-  wizardStep=Math.min(wizardStep,limit);
-  const labels=['Choose a trade partner','What are you sending?','What are you receiving?','Review your trade'];
-  const hints=['Select the two teams involved.','Add the players and draft picks you would give up.','Add the players and draft picks you want back.','Compare both teams before making an offer.'];
-  document.getElementById('wizardTitle').textContent=labels[wizardStep-1];
-  document.getElementById('wizardHint').textContent=hints[wizardStep-1];
-  document.querySelectorAll('[data-wizard-panel]').forEach(el=>{el.hidden=Number(el.dataset.wizardPanel)!==wizardStep;});
-  document.querySelectorAll('[data-wizard-nav]').forEach(el=>{const n=Number(el.dataset.wizardNav);el.disabled=n>limit;if(n===wizardStep)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
-  const back=document.getElementById('wizardBack'),next=document.getElementById('wizardNext');
-  back.hidden=wizardStep===1;next.hidden=wizardStep===4;next.disabled=wizardStep>=limit;
-  next.textContent=['Choose assets','Choose return','Review trade','Review trade'][wizardStep-1];
-  const names=(t,set)=>[...set].map(k=>t?.assets.find(a=>a.key===k)?.name).filter(Boolean).map(Vault.escapeHtml).join(', ')||'None';
-  const a=teamOf('A'),b=teamOf('B');
-  document.getElementById('wizardSummary').innerHTML=[['You send',a,selectedA,2],['You receive',b,selectedB,3]].map(([label,t,set,n])=>'<section class="card rounded-xl p-3"><div class="wizard-summary-head"><strong>'+label+'</strong><button type="button" onclick="wizardGo('+n+')" class="text-amber-300 text-[13px]">Edit</button></div><p class="text-[13px] text-zinc-300">'+names(t,set)+'</p></section>').join('');
-  renderVerdictDock();
-}
-function renderTradeSelection(teamA, teamB) {
-  const aAssets = [...selectedA].map(k => teamA?.assets.find(x => x.key === k)).filter(Boolean);
-  const bAssets = [...selectedB].map(k => teamB?.assets.find(x => x.key === k)).filter(Boolean);
-  const giveChip = (side, a) => `<div class="flex items-center gap-2 min-w-0">
-      <span class="text-[11px] font-semibold w-9 text-center py-0.5 rounded border shrink-0 ${POS_BADGE(a.type === 'pick' ? '' : a.pos)}">${a.type === 'pick' ? 'Pick' : a.pos}</span>
-      <span class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-        <span class="text-[14px] font-medium text-zinc-100 truncate min-w-0 max-w-full">${Vault.assetLink(a)}${a.type === 'player' ? Vault.watchMark(a.name) : ''}</span>${a.type === 'player' ? `<span class="text-[12px] text-zinc-400 whitespace-nowrap">${Vault.escapeHtml(Vault.playerInfo(a))}</span>` : ''}
-        ${injuryBadge(a)}
-      </span>
-      <span class="text-[13px] mono text-zinc-400 shrink-0">${Math.round(a.value).toLocaleString()}</span>
-      <button onclick="toggle('${side}','${a.key}')" title="Remove from trade" aria-label="Remove ${Vault.escapeHtml(a.name)} from the trade" class="size-7 shrink-0 grid place-items-center rounded-md text-zinc-500 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"><span aria-hidden="true">✕</span></button>
-    </div>`;
-  const nothing = side => `<div class="text-[13px] text-zinc-500 py-1">No assets added.</div>`;
-  document.getElementById('giveALabel').innerHTML = `<span class="text-zinc-100 font-medium">${teamA ? Vault.teamLink(teamA) : 'Your team'}</span> sends`;
-  document.getElementById('giveBLabel').innerHTML = `<span class="text-zinc-100 font-medium">${teamB ? Vault.teamLink(teamB) : 'Trade partner'}</span> sends`;
-  document.getElementById('giveA').innerHTML = aAssets.length ? aAssets.map(a => giveChip('A', a)).join('') : nothing('A');
-  document.getElementById('giveB').innerHTML = bAssets.length ? bAssets.map(a => giveChip('B', a)).join('') : nothing('B');
-
-
-}
 function updateTrade() {
   syncTradeUrl();
   rememberTrade();
   renderRecent();
   const teamA = teamOf('A'), teamB = teamOf('B');
-  renderTradeSelection(teamA, teamB);
-  wizardSync();
   document.getElementById('offeredByWrap').classList.toggle('hidden', !teamB);
   if (!teamB) {
-    renderVerdictDock('');
     ['tradeBar', 'analysisA', 'analysisB'].forEach(id => document.getElementById(id).classList.add('hidden'));
     document.getElementById('stressTest').classList.add('hidden');
     stressContext=null;
@@ -2419,7 +2387,6 @@ function updateTrade() {
   const empty = document.getElementById('emptyState');
 
   if (!aAssets.length && !bAssets.length) {
-    renderVerdictDock('');
     bar.classList.add('hidden');
     document.getElementById('analysisA').classList.add('hidden');
     document.getElementById('analysisB').classList.add('hidden');
@@ -2429,6 +2396,21 @@ function updateTrade() {
   }
   empty.classList.add('hidden');
   bar.classList.remove('hidden');
+
+  const giveChip = (side, a) => `<div class="flex items-center gap-2 min-w-0">
+      <span class="text-[11px] font-semibold w-9 text-center py-0.5 rounded border shrink-0 ${POS_BADGE(a.type === 'pick' ? '' : a.pos)}">${a.type === 'pick' ? 'Pick' : a.pos}</span>
+      <span class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+        <span class="text-[14px] font-medium text-zinc-100 truncate min-w-0 max-w-full">${Vault.assetLink(a)}${a.type === 'player' ? Vault.watchMark(a.name) : ''}</span>${a.type === 'player' ? `<span class="text-[12px] text-zinc-400 whitespace-nowrap">${Vault.escapeHtml(Vault.playerInfo(a))}</span>` : ''}
+        ${injuryBadge(a)}
+      </span>
+      <span class="text-[13px] mono text-zinc-400 shrink-0">${Math.round(a.value).toLocaleString()}</span>
+      <button onclick="toggle('${side}','${a.key}')" title="Remove from trade" aria-label="Remove ${Vault.escapeHtml(a.name)} from the trade" class="size-7 shrink-0 grid place-items-center rounded-md text-zinc-500 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"><span aria-hidden="true">✕</span></button>
+    </div>`;
+  const nothing = side => `<div class="text-[13px] text-zinc-500 py-1">Nothing yet. Pick from ${side === 'A' ? 'your roster' : 'their roster'} below.</div>`;
+  document.getElementById('giveALabel').innerHTML = `<span class="text-zinc-100 font-medium">${Vault.teamLink(teamA)}</span> sends`;
+  document.getElementById('giveBLabel').innerHTML = `<span class="text-zinc-100 font-medium">${Vault.teamLink(teamB)}</span> sends`;
+  document.getElementById('giveA').innerHTML = aAssets.length ? aAssets.map(a => giveChip('A', a)).join('') : nothing('A');
+  document.getElementById('giveB').innerHTML = bAssets.length ? bAssets.map(a => giveChip('B', a)).join('') : nothing('B');
 
   // Computed once here and reused by renderAnalysis below instead of recomputing —
   // this already runs positionalFitNotes/archetypeFitNotes/simulateTrade, real work
@@ -2464,8 +2446,7 @@ function updateTrade() {
   const cardNumbers = aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 grid grid-cols-2 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-10 gap-y-3">
       <div id="titleStat" class="empty:hidden"></div>
       ${priceStatHtml(tradeEdge, `${Vault.escapeHtml(teamA.teamName)} pays · Vault VBA price`, PRICE_TIP.trade, 'text-[24px]')}${priceStatHtml(ktcEdge, "KTC's calculator", PRICE_TIP.ktc, 'text-[24px]')}<div id="marketStat" class="empty:hidden"></div></div><div id="stressLine" class="mt-3 text-[13px] text-zinc-300 empty:hidden"></div><div id="realTrades" class="mt-3 text-[12px] leading-relaxed text-zinc-400 empty:hidden"></div>` : '';
-  document.getElementById('priceExtras').innerHTML = cardNumbers;
-  diffLabelEl.innerHTML = `<div id="forYou"></div>${aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : ''}<div id="workBoth"></div>
+  diffLabelEl.innerHTML = `<div id="forYou"></div>${cardNumbers}${aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : ''}<div id="workBoth"></div>
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>
@@ -3035,7 +3016,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
 init();
 </script>
 <script src="share-image.js?v=a4003002"></script>
-<script src="negotiation.js?v=wizard20261130"></script>
+<script src="negotiation.js?v=sitewide20261129"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="market.js?v=22c28c17"></script>
