@@ -74,3 +74,24 @@ const noEvidence=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:1
 assert.equal(noEvidence.objective,'unknown');assert.equal(noEvidence.score,0);
 assert.equal(Vault.provisionalTradeScore(0,{...ctx,profile:futureFocus,rosterNow:0,current:0,hasPicks:true,future:[0,0],assetFit:{credit:0}}).score,0);
 console.log('PASS shared roster/timeline decomposition, archetype, historical labels, exact tier stress and core cache versions');
+
+// Roster-level trade direction: age at completion, pick acquisition and recency.
+Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  tradeDirectionEvidence(','  /* Best-lineup PPG')+'})')(Vault,cfg));
+Vault.ARCHETYPE_GRID={'bottom2,bottomHalf':'Limbo','top2,top2':'Powerhouse'};
+Vault.ARCHETYPE_INFO={Limbo:{cls:'limbo'},Rebuilder:{cls:'rebuild'},Powerhouse:{cls:'power'},Balanced:{cls:'balanced'}};
+const now=Date.UTC(2026,10,30),day=86400000;
+const db={old:{position:'WR',birth_date:'1993-01-01'},young:{position:'WR',birth_date:'2003-01-01'}};
+const tx=(id,days)=>({transaction_id:id,type:'trade',status:'complete',status_updated:now-days*day,roster_ids:[9,1],adds:{old:1,young:9},drops:{old:9,young:1}});
+const gain={...tx('p',100),draft_picks:[{round:1,season:2027,owner_id:9,previous_owner_id:1},{round:1,season:2028,owner_id:9,previous_owner_id:1}]};
+const weeks=Array.from({length:19},()=>[]);weeks[1]=[gain,tx('a',40),tx('a',40),tx('b',15),{...tx('pending',10),status:'pending'},tx('ancient',181)];
+const evidence=Vault.tradeDirectionEvidence(weeks,db,2026,now);
+const e=evidence.byRoster.get('9'),op=evidence.byRoster.get('1');
+assert.equal(e.trades,3);assert.equal(e.rebuild,3);assert.equal(e.direction,'rebuild');assert.equal(op.direction,'contend');assert.equal(e.pickNet,-op.pickNet);
+const weak={contendTier:'bottom2',longevityTier:'bottomHalf',pickZ:1.2,ageZ:-.2,playoffEliminated:true,tradeDirection:e};
+Vault.applyArchetype(weak);assert.equal(weak.arch,'Rebuilder');assert.equal(weak.baseArch,'Limbo');assert.equal(weak.longevityTier,'bottomHalf');assert.equal(Vault.teamMode(weak),'rebuild');
+assert.equal(Vault.archetype({contendTier:'bottom2',longevityTier:'bottomHalf'})[0],'Limbo');
+assert.equal(Vault.archetype({...weak,contendTier:'top2',longevityTier:'top2'})[0],'Powerhouse');
+const missing=Vault.tradeDirectionEvidence([weeks[1],...Array(18).fill(null)],db,2026,now).byRoster.get('9');assert.equal(missing.direction,'unclear');
+assert.equal(Vault.archetype({...weak,tradeDirection:missing})[0],'Limbo');
+assert.equal(Vault.archetype({...weak,tradeDirection:op})[0],'Limbo');
+console.log('PASS trade-direction evidence, symmetry, deduplication, pending/old exclusion, partial coverage and original roster profile');

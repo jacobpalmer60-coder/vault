@@ -1645,9 +1645,9 @@ const Vault = {
     'Win-Now': { cls: 'from-orange-500/20 to-red-600/20 text-orange-200 border-orange-600/40', desc: 'Strong right now, but this exact core won’t stay this good as long as the league’s best-positioned teams — the value is in cashing in while it’s here, not a knock on the roster.' },
     'Going For It': { cls: 'from-orange-600/25 to-red-700/25 text-orange-100 border-orange-700/50', desc: 'Elite production paired with the shortest projected window in the league — about as all-in as a roster gets. The bill comes due soon, but that IS what going for it means.' },
     'Balanced': { cls: 'from-zinc-600/20 to-neutral-600/20 text-zinc-200 border-zinc-600/40', desc: 'Middling on both fronts — not clearly built for now or for later, could tip either direction depending on what happens next.' },
-    'Rebuilder': { cls: 'from-sky-600/20 to-cyan-600/20 text-sky-200 border-sky-600/40', desc: 'Not much going on today, but projected to be genuinely competitive for years once it comes together — building on purpose, not by accident.' },
+    'Rebuilder': { cls: 'from-sky-600/20 to-cyan-600/20 text-sky-200 border-sky-600/40', desc: 'Not much going on today, but projected to be genuinely competitive for years once it comes together — a future-focused roster, or a weak roster with corroborated rebuilding behavior. A rebuild is not a guarantee of future contention.' },
     'Teardown': { cls: 'from-cyan-700/25 to-sky-800/25 text-cyan-100 border-cyan-700/50', desc: 'The weakest team today, but with the longest projected runway in the league — a full, deliberate rebuild around what’s coming rather than what’s here.' },
-    'Limbo': { cls: 'from-slate-600/20 to-slate-700/20 text-slate-200 border-slate-600/40', desc: 'Weak today with a short-to-average runway ahead, without being the very worst — a roster that needs an actual plan.' },
+    'Limbo': { cls: 'from-slate-600/20 to-slate-700/20 text-slate-200 border-slate-600/40', desc: 'Weak today with a short-to-average runway ahead, without being the very worst — a weak roster with a limited projected window; observed strategy may differ.' },
     'Lightweight': { cls: 'from-stone-700/30 to-stone-800/30 text-stone-300 border-stone-700/40', desc: 'The least of both — weak today, and the shortest projected window in the league too.' }
   },
 
@@ -1708,10 +1708,127 @@ const Vault = {
      the opposite. Picks are still tracked (see Vault.rebuildScore, used by
      Vault.teamMode for trade-value posture, and the Picks column everywhere else) —
      they just don't drive this specific identity grid anymore. */
+  // Roster-level evidence, not a claim about a manager's private intent.
+  // Only completed two-team deals; age at completion, and draft opportunity by round/year.
+  tradeDirectionEvidence(weeks, players, season, asOf=Date.now()) {
+    const expected=Array.isArray(weeks)?weeks.length:0;
+    const coverage=(weeks||[]).filter(Array.isArray).length;
+    const rows=new Map(),seen=new Set(),day=86400000;
+    const playerStage=(id,ms)=>{
+      const p=players?.[String(id)],band=VAULT_CONFIG.ARCH_AGE_BANDS[p?.position];
+      if(!band)return null;
+      const birth=Date.parse(p.birth_date||'');
+      const age=Number.isFinite(birth)?(ms-birth)/(365.2425*day):Number.isFinite(p.age)?p.age-(asOf-ms)/(365.2425*day):null;
+      if(!Number.isFinite(age)||age<18||age>50)return null;
+      return Math.max(-2,Math.min(2,(age-(band.young+band.veteran)/2)/Math.max(1,(band.veteran-band.young)/2)));
+    };
+    const pickQuality=p=>{
+      const round=Number(p.round),year=Number(p.season);
+      if(!Number.isInteger(round)||round<1||round>10||!Number.isInteger(year)||year<season||year>season+8)return null;
+      return Math.pow(.57,round-1)*Math.pow(.85,Math.max(0,year-season-1));
+    };
+    for(const t of (weeks||[]).filter(Array.isArray).flat()){
+      if(t?.status!=='complete'||t.type!=='trade'||!t.transaction_id||seen.has(String(t.transaction_id)))continue;
+      const ms=Number(t.status_updated||t.created),days=(asOf-ms)/day;
+      const ids=[...new Set((t.roster_ids||[]).map(String))];
+      if(ids.length!==2||!Number.isFinite(ms)||days<0||days>180)continue;
+      seen.add(String(t.transaction_id));
+      const [a,b]=ids,stages={[a]:[],[b]:[]};
+      let pickNet=0,unknownPicks=false,unknownPlayers=false,valid=true;
+      for(const [id,to] of Object.entries(t.adds||{})){
+        const receiver=String(to),sender=String(t.drops?.[id]??'');
+        if(!ids.includes(receiver)||sender===receiver||!ids.includes(sender)){valid=false;break;}
+        const stage=playerStage(id,ms);
+        if(stage===null)unknownPlayers=true;else stages[receiver].push(stage);
+      }
+      if(!valid)continue;
+      for(const p of t.draft_picks||[]){
+        const to=String(p.owner_id),from=String(p.previous_owner_id),q=pickQuality(p);
+        if(q===null||!ids.includes(to)||!ids.includes(from)||to===from){unknownPicks=true;continue;}
+        pickNet+=(to===a?1:-1)*q;
+      }
+      const mean=xs=>xs.reduce((n,v)=>n+v,0)/xs.length;
+      const ageShift=!unknownPlayers&&stages[a].length&&stages[b].length?mean(stages[b])-mean(stages[a]):null;
+      const pickVote=!unknownPicks&&Math.abs(pickNet)>=.75?Math.sign(pickNet):0;
+      const ageVote=ageShift!==null&&Math.abs(ageShift)>=.65?Math.sign(ageShift):0;
+      // A substantial pick package may outweigh a conflicting age signal.
+      // Smaller contradictions are mixed rather than forced to a plan.
+      const vote=pickVote&&ageVote&&pickVote!==ageVote?(Math.abs(pickNet)>=1.5?pickVote:0):pickVote||ageVote;
+      const weight=days<=60?1:days<=120?.75:.5;
+      for(const [id,sign] of [[a,1],[b,-1]]){
+        const row=rows.get(id)||{trades:0,rebuild:0,contend:0,mixed:0,weighted:0,pickNet:0,ageEvidence:0};
+        row.trades++;
+        if(vote*sign>0)row.rebuild++;else if(vote*sign<0)row.contend++;else row.mixed++;
+        row.weighted+=vote*sign*weight;
+        if(!unknownPicks)row.pickNet+=pickNet*sign;
+        if(ageShift!==null)row.ageEvidence++;
+        rows.set(id,row);
+      }
+    }
+    const result=new Map();
+    for(const [id,row] of rows){
+      const sufficient=expected>0&&coverage/expected>=.75;
+      const direction=sufficient&&row.rebuild>=2&&row.weighted>=.75&&row.rebuild>row.contend?'rebuild':
+        sufficient&&row.contend>=2&&row.weighted<=-.75&&row.contend>row.rebuild?'contend':'unclear';
+      result.set(id,{...row,direction,coverage,expected,sufficient});
+    }
+    return {byRoster:result,coverage,expected};
+  },
+  async fetchDirectionWeeks(leagueId) {
+    // Bounded current-season reads. Missing weeks remain null (not zero activity).
+    const key=String(leagueId);
+    Vault._directionLoads ||= new Map();
+    const prior=Vault._directionLoads.get(key);
+    if(prior&&Date.now()-prior.at<300000)return prior.promise;
+    const promise=(async()=>{
+      const weeks=Array(19).fill(null);let next=0;
+      await Promise.all(Array.from({length:6},async()=>{
+        while(next<weeks.length){
+          const w=next++;
+          try{
+            const v=await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+key+'/transactions/'+w,5);
+            if(Array.isArray(v))weeks[w]=v;
+          }catch{}
+        }
+      }));
+      return weeks;
+    })();
+    Vault._directionLoads.set(key,{at:Date.now(),promise});
+    return promise;
+  },
+  directionProfile(t={}) {
+    const e=t.tradeDirection;
+    const out=t.playoffEliminated===true||t.outOfRace===true;
+    const weak=['bottomHalf','bottom2'].includes(t.contendTier);
+    const capital=Number.isFinite(t.pickZ)&&t.pickZ>=.5;
+    const youth=Number.isFinite(t.ageZ)&&t.ageZ>=.5;
+    const observed=e?.direction||'unclear';
+    const supported=observed==='rebuild'&&(out||weak)&&(capital||youth||out);
+    const direction=supported?'rebuild':observed==='contend'?'contend':'unclear';
+    const reason=direction==='rebuild'?
+      'Observed rebuild: '+e.rebuild+' future-focused, '+e.contend+' present-focused completed trades in the last 180 days; '+(capital?'above-average draft capital':youth?'younger roster':'out of the playoff race')+'.':
+      direction==='contend'?'Observed present-focused asset movement: '+e.contend+' completed trades.':
+      e?.sufficient?'No clear supported recent trade direction; roster-based plan.':'Trade history incomplete or unavailable; roster-based plan.';
+    return {direction,observed,reason,capital,youth,out,weak,coverage:e?.coverage??0,expected:e?.expected??0};
+  },
+  archetypeDescription(t={}) {
+    const base=Vault.ARCHETYPE_INFO[t.arch]?.desc||'Roster classification.';
+    const p=t.directionProfile;
+    return p?.direction==='rebuild'&&t.baseArch!==t.arch?base+' Underlying roster profile: '+t.baseArch+'. '+p.reason:
+      p?.reason?base+' '+p.reason:base;
+  },
   archetype(t) {
     const key = `${t.contendTier},${t.longevityTier}`;
-    const name = Vault.ARCHETYPE_GRID[key] || 'Balanced';
-    return [name, Vault.ARCHETYPE_INFO[name].cls];
+    const base = Vault.ARCHETYPE_GRID[key] || 'Balanced';
+    const p=Vault.directionProfile(t);
+    const name=p.direction==='rebuild'&&['Balanced','Limbo','Lightweight'].includes(base)?'Rebuilder':base;
+    return [name,Vault.ARCHETYPE_INFO[name].cls];
+  },
+  applyArchetype(t) {
+    t.baseArch=Vault.ARCHETYPE_GRID[`${t.contendTier},${t.longevityTier}`]||'Balanced';
+    t.directionProfile=Vault.directionProfile(t);
+    const [a,c]=Vault.archetype(t);
+    t.arch=a;t.archCls=c;
   },
 
   /* Best-lineup PPG for a player pool given a league's starting slots, plus which
@@ -2242,6 +2359,7 @@ const Vault = {
      Fixing that drift was the main reason to centralize this. */
   async buildLeagueTeams(leagueId) {
     const { league, users, rosters, players, traded, drafts } = await Vault.fetchSleeperCore(leagueId);
+    const directionLoad=Vault.fetchDirectionWeeks(leagueId).catch(()=>Array(19).fill(null));
     const { ktcData, projData, gradeData } = await Vault.fetchValueSheets();
     const isSF = Vault.isSuperflex(league);
     const pickYears = Vault.futurePickYears(league, drafts);
@@ -2508,9 +2626,11 @@ const Vault = {
     // sort; t.overall just breaks ties within a shared label, scaled well below the
     // per-archetype bucket size so it can never cross into the next archetype's range.
     const archOrder = Object.keys(Vault.ARCHETYPE_INFO);
+    const direction=Vault.tradeDirectionEvidence(await directionLoad,players,Number(league.season));
     built.forEach(t => {
-      const [a, c] = Vault.archetype(t);
-      t.arch = a; t.archCls = c;
+      t.tradeDirection=direction.byRoster.get(String(t.rosterId))||{trades:0,rebuild:0,contend:0,mixed:0,direction:'unclear',coverage:direction.coverage,expected:direction.expected,sufficient:direction.expected>0&&direction.coverage/direction.expected>=.75};
+      Vault.applyArchetype(t);
+      const a=t.arch;
       t.archScore = t.valP + t.ppgP;
       t.archSort = (archOrder.length - archOrder.indexOf(a)) * 1e7 + t.overall;
     });
@@ -2649,8 +2769,7 @@ const Vault = {
       t.rebuildTier = Vault.rankBand(rebuildRankOf.get(t), pool.length);
       t.longevityTier = Vault.rankBand(longevityRankOf.get(t), pool.length);
       t.pickTier = Vault.rankBand(pickRankOf.get(t), pool.length);
-      const [a, c] = Vault.archetype(t);
-      t.arch = a; t.archCls = c;
+      Vault.applyArchetype(t);
       t.archScore = t.valP + t.ppgP;
     });
 
@@ -4090,7 +4209,8 @@ const Vault = {
     const strong=['Powerhouse','Contender','Win-Now','Going For It'].includes(t.arch)||['top2','topHalf'].includes(t.contendTier);
     const young=['Rebuilder','Teardown','Lightweight'].includes(t.arch)||['top2','topHalf'].includes(t.rebuildTier);
     const out=t.playoffEliminated===true||t.outOfRace===true;
-    const mode=out?(chosen==='rebuild'?'rebuild':chosen==='flexible'||strong?'flexible':young||t.arch==='Limbo'?'rebuild':'flexible'):chosen||(strong?'contend':young?'rebuild':t.mode||'flexible');
+    const observedRebuild=t.directionProfile?.direction==='rebuild';
+    const mode=out?(chosen==='rebuild'?'rebuild':chosen==='flexible'?'flexible':observedRebuild?'rebuild':strong?'flexible':young||t.arch==='Limbo'?'rebuild':'flexible'):chosen||(strong?'contend':observedRebuild||young?'rebuild':t.mode||'flexible');
     const profiles={
       Powerhouse:[1,[.8,.7],.3,.8,.25,'Sustain contention with proven young starters and durable depth.'],
       Contender:[1,[.7,.55],.25,.7,.2,'Improve starters and depth without shortening the window.'],
@@ -4103,7 +4223,7 @@ const Vault = {
       Lightweight:[.2,[.8,.75],-.45,.8,.8,'Build foundational talent and future assets.']
     };
     let v=profiles[t.arch]||(mode==='contend'?profiles.Contender:mode==='rebuild'?profiles.Rebuilder:profiles.Balanced);
-    if(chosen&&!out)v=chosen==='rebuild'?profiles.Rebuilder:chosen==='contend'?(strong?v:profiles.Contender):profiles.Balanced;
+    if((chosen||observedRebuild)&&!out)v=mode==='rebuild'?profiles.Rebuilder:mode==='contend'?(strong?v:profiles.Contender):profiles.Balanced;
     if(out)v=mode==='rebuild'?profiles.Rebuilder:[0,[.85,.65],-.35,.85,.6,'Retool for the next realistic window: young proven starters, recoverable injuries and draft flexibility.'];
     const future=[...v[1],v[1][1]*.65,v[1][1]*.4];
     const season=Number(t.strategySeason),start=t.windowStart,end=t.windowEnd;
