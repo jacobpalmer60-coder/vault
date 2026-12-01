@@ -64,8 +64,58 @@
  .trade-polish .trade-roster-card :is(#totalA,#totalB){white-space:normal}
 }
 </style>
+<style>
+/* Modern calculator surface, scoped to this route. Keep live grading and original click-to-select rosters. */
+.trade-page .vault-bg{background:#0b0e13}
+.trade-page .vault-bg::before{background:none}
+.trade-page #main{max-width:1320px}
+.trade-page #main>div:first-child h1{font-family:Inter,system-ui,sans-serif;font-size:25px;letter-spacing:-.035em;color:#f2f3f6}
+.trade-page #status{font-size:12px;margin-top:4px}
+.trade-paste{font-size:12px;font-weight:600;padding:9px 12px;border:1px solid #343d4a;background:#1b222c;border-radius:9px;color:#e5e7eb}
+.trade-page #coachLauncher{background:linear-gradient(115deg,#29251b,#171c23 75%);border:1px solid #62522f;border-radius:14px;padding:13px 14px;box-shadow:none}
+.trade-page #coachLauncher:hover{border-color:#b99a55;background:#25251f}
+.trade-page #coachLauncher>span:first-child{background:#3a301d;color:#f2cf83;border-color:#705b31}
+.trade-coach-arrow{font-size:23px;color:#e6bc69;padding:0 2px}
+.trade-page .trade-empty{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0;color:#aab4c2}
+.trade-empty-copy{display:grid;gap:3px;font-size:12px}.trade-empty-copy strong{font-size:15px;color:#f0f2f6}
+.trade-recent{min-width:0;max-width:100%;font-size:12px}
+.trade-recent>summary{cursor:pointer;color:#d3b571;min-height:32px;display:flex;align-items:center;gap:6px}
+.trade-recent>summary::after{content:"+"}.trade-recent[open]>summary::after{content:"−"}
+.trade-recent #recentTrades{display:grid;gap:5px;text-align:left;max-width:100%}
+.trade-recent #recentTrades button{text-align:left;overflow-wrap:anywhere;padding:8px;border-radius:8px;background:#151c26}
+.trade-matchup{background:#131922;border:1px solid #303947;border-radius:14px;padding:14px;margin:0 0 14px}
+.trade-section-title{font-size:13px;color:#d1d8e2;font-weight:650;margin-bottom:10px}
+.trade-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.trade-team-choice{padding:11px;border:1px solid #303947;border-radius:11px;background:#0d131b;min-width:0}
+.trade-eyebrow{text-transform:uppercase;font-size:10px;font-weight:650;letter-spacing:.07em;color:#9da9ba;margin-bottom:8px}
+.trade-team-choice>div:nth-child(2){gap:7px}.trade-team-choice>div:nth-child(2)>div:first-child{width:25px;height:25px;border-radius:7px;font-size:11px}
+.trade-team-choice .vs-wrap{min-width:0}
+.trade-team-choice .vs-input{font-size:14px;min-width:0}
+.trade-team-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:8px}
+.trade-team-meta>div{font-size:11px}
+.trade-team-plan{margin-top:5px;font-size:11px;color:#a9b4c3}
+.trade-team-plan>summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:5px}
+.trade-team-plan>summary::after{content:"+";color:#cbb078}.trade-team-plan[open]>summary::after{content:"−"}
+.trade-team-plan>div{padding:4px 0}
+.trade-suggestions{margin-top:9px;font-size:12px;color:#a9b4c3}
+.trade-suggestions>summary{cursor:pointer;min-height:38px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #303947}
+.trade-suggestions>summary::after{content:"+";color:#cbb078}.trade-suggestions[open]>summary::after{content:"−"}
+.trade-suggest-body{padding:3px 0}
+.trade-page .trade-roster-card{background:#141b25;border:1px solid #303947;border-radius:14px;overflow:visible}
+.trade-page .trade-roster-card>.trade-roster-title{padding:13px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:650}
+.trade-roster-name{font-size:12px;font-weight:500;color:#abb7c7;text-align:right;overflow-wrap:anywhere}
+.trade-page .trade-roster-card>div:last-child{border-top:1px solid #303947}
+.trade-page .trade-position-row{padding:11px 14px;min-height:48px}
+.trade-position-row[aria-expanded=true]{background:#242d3a}
+.trade-position-value{font-size:14px;color:#dce3ec;font-weight:550;font-variant-numeric:tabular-nums}
+.trade-page #tradeBar{background:#131922;border:1px solid #364353}
+.trade-page #tradeBar>div:first-child>section{background:#0e141c;border-color:#33404e}
+.trade-page .trade-verdict-grid>div{background:#1d2734;border-color:#3b495a}
+.trade-page #tradeTabs{background:#0d131c}
+@media(max-width:420px){.trade-matchup{padding:10px}.trade-team-grid{grid-template-columns:1fr 1fr;gap:6px}.trade-team-choice{padding:8px}.trade-team-choice>div:nth-child(2)>div:first-child{display:none}.trade-team-choice .vs-input{font-size:13px}.trade-team-meta{align-items:flex-start}.trade-team-meta>span{font-size:10px}}
+</style>
 </head>
-<body class="text-zinc-100 antialiased">
+<body class="text-zinc-100 antialiased trade-page">
 <div class="vault-bg"></div>
 
 <div id="vault-nav"></div>
@@ -74,9 +124,9 @@
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <div>
       <h1 class="display text-[28px] font-semibold gold-text">Trade Calculator</h1>
-      <p class="text-[14px] text-zinc-300 mt-2">Build a trade. See how it helps both teams.</p><p id="status" class="text-[13px] text-zinc-400 mt-1.5">Connecting...</p>
+      <p id="status" class="text-[13px] text-zinc-400 mt-1.5">Connecting...</p>
     </div>
-    <button id="pasteLauncher" type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="hidden shrink-0 text-[12px] px-2.5 py-1 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">Paste a trade</button>
+    <button id="pasteLauncher" type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="hidden trade-paste shrink-0" aria-label="Paste a trade">Paste a trade</button>
   </div>
 
   <!-- Setup: just your team. The partner is picked on the page, or filled in
@@ -96,7 +146,7 @@
   <button id="coachLauncher" onclick="openCoach('best')" class="w-full mb-3 card card-hover rounded-xl px-3 py-2.5 sm:px-4 text-left flex gap-3 items-center hover:bg-white/[0.02] transition-colors border border-amber-400/20">
     <span class="size-9 shrink-0 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
     <span class="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3"><span class="block shrink-0 text-[16px] font-semibold text-zinc-100">Trade Coach</span><span class="block text-[13px] text-zinc-400">Find trades that fit both teams.</span></span>
-    <span class="shrink-0 text-[13px] px-4 py-1.5 rounded-lg btn-gold-solid hidden sm:inline-block">Find trades</span>
+    <span class="trade-coach-arrow" aria-hidden="true">→</span>
   </button>
 
   <!-- Trade Builder: the trade bar, both rosters, and the verdict. -->
@@ -208,53 +258,48 @@
 
   <!-- Trade-wide verdict + archetype (applies to both sides, so spans full width) -->
 
-  <div id="emptyState" class="text-center text-[13px] text-zinc-400 py-4 mb-2">
-    <span class="block text-[16px] font-semibold text-zinc-100 mb-1">Build your offer</span><span class="block">Choose a trade partner and select players or picks from either roster.</span>
-    <div id="recentTrades" class="empty:hidden mt-3 flex flex-col items-center gap-1 text-[12px]"></div>
+  <div id="emptyState" class="trade-empty">
+    <div class="trade-empty-copy"><strong>Build your offer</strong><span>Choose teams, then tap players or picks.</span></div>
+    <details id="recentOffers" class="trade-recent"><summary>Recent offers</summary><div id="recentTrades" class="empty:hidden"></div></details>
   </div>
 
-  <!-- The two rosters, side by side: where trades get built. -->
-  <div class="grid lg:grid-cols-2 gap-4 trade-rosters">
-    <!-- Team A roster -->
-    <div class="group min-w-0 trade-roster-card">
-      <div class="mb-3">
-        <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Your team</div>
+  <!-- Keep both team choices above the original roster pickers. -->
+  <section class="trade-matchup" aria-label="Choose trading teams">
+    <div class="trade-section-title">Trade matchup</div>
+    <div class="trade-team-grid">      <div class="trade-team-choice">
+        <div class="trade-eyebrow">Your team</div>
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-[13px] font-semibold text-black">A</div>
           <select id="teamA" data-search="Type your team…" aria-label="Your team" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
         </div>
-        <div class="flex items-center gap-2 mt-1.5 pl-[42px]">
+        <div class="trade-team-meta">
           <div class="text-[12px] text-zinc-400 mono" id="totalA"></div>
           <span id="archA" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
         </div>
-        <div id="needsA" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
+        <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsA" class="text-[12px] leading-relaxed"></div></details>
       </div>
-      <div class="rounded-2xl card overflow-hidden">
-        <div id="playersA" class="divide-y divide-white/5"></div>
-      </div>
-    </div>
 
-    <!-- Team B roster -->
-    <div class="group min-w-0 trade-roster-card">
-      <div class="mb-3">
-        <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Trade partner</div>
+      <div class="trade-team-choice">
+        <div class="trade-eyebrow">Trade partner</div>
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-[13px] font-semibold text-black">B</div>
           <select id="teamB" data-search="Type a trade partner…" aria-label="Trade partner" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
         </div>
-        <div class="flex items-center gap-2 mt-1.5 pl-[42px]">
+        <div class="trade-team-meta">
           <div class="text-[12px] text-zinc-400 mono" id="totalB"></div>
           <span id="archB" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
         </div>
-        <div id="needsB" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
+        <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsB" class="text-[12px] leading-relaxed"></div></details>
       </div>
-      <div class="rounded-2xl card overflow-hidden">
+</div>
+    <details id="suggestedPartnersPanel" class="trade-suggestions"><summary>Suggested trade partners</summary><div id="suggestedPartners"></div></details>
+  </section>
+  <div class="grid lg:grid-cols-2 gap-4 trade-rosters"><section id="rosterPanelA" class="trade-roster-card" aria-label="Your team roster"><div class="trade-roster-title"><span>You send</span><span id="rosterNameA" class="trade-roster-name">Your team</span></div>      <div class="rounded-2xl card overflow-hidden">
+        <div id="playersA" class="divide-y divide-white/5"></div>
+      </div></section>
+<section id="rosterPanelB" class="trade-roster-card hidden" aria-label="Trade partner roster"><div class="trade-roster-title"><span>You receive</span><span id="rosterNameB" class="trade-roster-name">Trade partner</span></div>      <div class="rounded-2xl card overflow-hidden">
         <div id="playersB" class="divide-y divide-white/5"></div>
-      </div>
-    </div>
-
-  </div>
-
+      </div></section></div>
   </div><!-- /builder -->
   </div><!-- /tools -->
   </div><!-- /workspace -->
@@ -405,8 +450,11 @@ function renderNoPartner() {
   ['totalB', 'needsB'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   const arch = document.getElementById('archB'); arch.textContent = ''; arch.className = 'hidden';
   const partners = Vault.tradePartnerSuggestions(me, teams, 3);
-  document.getElementById('playersB').innerHTML = `<div class="p-3">
-      <div class="text-[13px] text-zinc-300 mb-3">Pick a trade partner from the menu above, or start with one of these:</div>
+  document.getElementById('rosterPanelB').classList.add('hidden');
+  document.getElementById('playersB').innerHTML = '';
+  document.getElementById('suggestedPartnersPanel').classList.remove('hidden');
+  document.getElementById('suggestedPartners').innerHTML = `<div class="trade-suggest-body">
+      <div class="text-[13px] text-zinc-300 mb-3">Based on roster needs and competitive windows:</div>
       <div class="space-y-1.5">${partners.map(p => `
         <button onclick="useSuggestedPartner(${p.rosterId})" class="w-full text-left px-3 py-2.5 rounded-lg border border-white/10 hover:border-white/20 hover:bg-white/[0.04] transition-colors">
           <div class="text-[13px] font-medium text-zinc-100">${Vault.escapeHtml(p.teamName)}</div>
@@ -885,6 +933,8 @@ function render(side) {
   const team = teamOf(side);
   if (!team) { renderNoPartner(); updateTrade(); return; }
   document.getElementById(`arch${side}`).classList.remove('hidden');
+  document.getElementById(`rosterName${side}`).textContent=team.teamName;
+  if(side==='B'){document.getElementById('rosterPanelB').classList.remove('hidden');document.getElementById('suggestedPartnersPanel').classList.add('hidden');}
   const selected = side === 'A' ? selectedA : selectedB;
   const container = document.getElementById(`players${side}`);
   document.getElementById(`total${side}`).textContent = `${team.assets.length} assets • ${Math.round(team.overall).toLocaleString()}`;
@@ -913,11 +963,11 @@ function render(side) {
       ${open ? `<div class="p-1 pt-0">${items.map(a => assetRow(side, a, selected.has(a.key), '', sec.gainFor)).join('')}</div>` : ''}
     </div>`;
     return `<div>
-      <button onclick="toggleSection('${side}','${sec.key}')" ${items.length ? '' : 'disabled'} aria-expanded="${open}" class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${items.length ? 'hover:bg-white/[0.03]' : 'opacity-40 cursor-default'}">
+      <button onclick="toggleSection('${side}','${sec.key}')" ${items.length ? '' : 'disabled'} aria-expanded="${open}" class="trade-position-row w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${items.length ? 'hover:bg-white/[0.03]' : 'opacity-40 cursor-default'}">
         ${tag}
         <span class="text-[12px] text-zinc-400">${items.length} ${sec.key === 'PICK' ? (items.length === 1 ? 'pick' : 'picks') : (items.length === 1 ? 'asset' : 'assets')}</span>
         ${picked ? `<span class="text-[11px] px-1.5 py-px rounded-md bg-amber-400/15 text-amber-200 border border-amber-400/30">${picked} selected</span>` : ''}
-        <span class="ml-auto text-[12px] mono text-zinc-400">${Math.round(total).toLocaleString()}</span>
+        <span class="trade-position-value ml-auto mono">${Math.round(total).toLocaleString()}</span>
         <svg class="size-4 shrink-0 text-zinc-500 transition-transform ${open ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       ${open ? `<div class="scrollbar max-h-[60vh] overflow-auto p-1 pt-0">${items.map(a => assetRow(side, a, selected.has(a.key))).join('')}</div>` : ''}
@@ -1630,7 +1680,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Manager response</div><div class="text-[13px] font-medium text-zinc-100">Not confirmed · Trade Coach</div><div class="text-[11px] text-zinc-400">${Vault.escapeHtml(evidence.sample)} · not a probability</div></div>
     </div>`;
   el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Contextual strategic judgment · uncalibrated</div>':'<div class="text-[12px] text-zinc-400 mb-2">Legacy grade · provisional inputs unavailable</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 max-w-[640px]">
+    <div class="trade-verdict-grid grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 max-w-[640px]">
       ${tile(`For ${Vault.escapeHtml(teamA.teamName)}`, yourLabel, Vault.VERDICT_TIER_TEXT[imp.tier], yourSub, closeCallHtml(imp), Vault.info('verdict'))}
       ${them ? tile(`For ${Vault.escapeHtml(teamB.teamName)}`, them.label, Vault.VERDICT_TIER_TEXT[them.tier], theirSub, closeCallHtml(them)) : ''}
     </div>
@@ -2306,6 +2356,7 @@ function renderRecent() {
     const give = p.give.map(k => nameOf(a, k)).filter(Boolean), get = p.get.map(k => nameOf(b, k)).filter(Boolean);
     return give.length === p.give.length && get.length === p.get.length && a === teamOf('A') ? `<button type="button" onclick="openRecent(${i})" class="text-zinc-300 hover:text-white underline underline-offset-2 decoration-white/20">${esc(give.join(', '))} for ${esc(get.join(', '))}</button>` : '';
   }).join('');
+  document.getElementById('recentOffers').classList.toggle('hidden',!box.innerHTML.trim());
 }
 function openRecent(i) {
   const p = readRecent()[i], selB = document.getElementById('teamB');
