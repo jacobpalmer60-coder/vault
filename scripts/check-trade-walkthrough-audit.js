@@ -39,7 +39,7 @@ assert.ok(html.includes('teamImpactLedgerHtml(impactBySide[side])'),'both teams 
 assert.ok(html.includes('negJudgeFor(teamA, o.A, teamB, o.B, contextB).accepts'));
 assert.ok(html.includes('negJudgeFor(teamB, o.B, teamA, o.A, contextA).accepts'));
 assert.ok(coach.includes('const j = coachJudged(coachMe(), o.partner, o.give, o.get)'));
-assert.ok(coach.includes('return j.accepts && coachTheirScore(o) >= theirMin'),'Coach must consider counterpart manager acceptance');
+assert.ok(coach.includes('return j.accepts && Number.isFinite(mine) && Number.isFinite(theirs) && theirs >= theirMin'),'Coach must consider counterpart manager acceptance');
 assert.ok(negotiation.includes('VaultTradePolicy.receiverDecision({will, ask, drops, level: receivingVerdict.level, available:'), 'receiver acceptance must use the central decision policy, including roster cuts and receiving-team verdict');
 assert.ok(html.includes('Official grading, Even It Out and Trade Coach are unaffected.'),'What-if discloses isolation');
 assert.ok(smoke.includes("output.includes('Official grading, Even It Out and Trade Coach are unaffected')"),'browser smoke checks current copy');
