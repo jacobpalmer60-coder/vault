@@ -199,7 +199,7 @@ function renderSingle(t) {
   const rank=(key)=>ev?.ranks[key]==null?'Unavailable':Math.round(ev.ranks[key]*100)+'th percentile';
   const explanation=`<section class="card rounded-vault p-5 mb-4"><h2 class="text-[17px] font-semibold">Why this direction?</h2>
     <p class="text-[15px] text-zinc-100 mt-2">${esc(direction)} · ${esc(t.arch)}${t.playoffEliminated===true?' · Eliminated':''}</p><p class="text-[13px] text-zinc-300 mt-1">${esc(Vault.strategicProfile(t).description)}</p>
-    <p class="text-[13px] text-zinc-400 mt-1">${esc(Vault.ARCHETYPE_INFO[t.arch]?.desc||'Roster classification reflects current strength and projected longevity.')} ${Vault.planOverride[t.rosterId]?'Plan selected manually.':'Plan inferred from the roster; manager intent is not confirmed.'}</p>
+    <p class="text-[13px] text-zinc-400 mt-1">${esc(Vault.archetypeDescription(t))} ${Vault.planOverride[t.rosterId]?'Plan selected manually.':'Plan inferred from roster and available completed trade evidence; manager intent is not confirmed.'}</p>
     <div class="grid grid-cols-2 gap-3 mt-4 text-[13px]">
       <div><div class="text-zinc-400">Projected starters</div><strong>${rank('lineup')}</strong></div>
       <div><div class="text-zinc-400">Priced draft capital</div><strong>${rank('pickValue')}</strong></div>
@@ -225,7 +225,7 @@ function renderSingle(t) {
         <h2 class="display text-[22px] sm:text-[24px] leading-tight gold-text">${Vault.escapeHtml(t.teamName)}</h2>
         <p class="text-[12px] text-zinc-400">${[t.username ? '@' + Vault.escapeHtml(t.username) : '', `#${t.rank} of ${all.length} in value`, t.record ? `${t.record.wins}-${t.record.losses}${t.record.ties ? '-' + t.record.ties : ''}` : '', Number.isFinite(t.playoffPct) ? `${pctText(t.playoffPct)} playoff odds` : ''].filter(Boolean).join(' · ')}</p>
       </div>
-      <span title="${Vault.escapeHtml(Vault.ARCHETYPE_INFO[t.arch]?.desc || '')}" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] border bg-gradient-to-r ${t.archCls}">${t.arch}</span>
+      <span title="${Vault.escapeHtml(Vault.archetypeDescription(t))}" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] border bg-gradient-to-r ${t.archCls}">${t.arch}</span>
     </div>
     <div class="[.tiles-off_&]:max-sm:hidden mt-4">
       <div class="grid grid-cols-3 gap-2 sm:gap-4">${[0,2,5].map(i=>statTiles[i]).join('')}</div>

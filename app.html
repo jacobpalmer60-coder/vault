@@ -633,7 +633,7 @@ function showTeam(id) {
         </div>
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] bg-white/[0.03] border shrink-0 ${t.archCls.replace(/from-\S+|to-\S+/g, '').trim()}">${t.arch}</span>
       </div>
-      ${Vault.ARCHETYPE_INFO[t.arch]?.desc ? `<p class="text-[12px] text-zinc-400 mt-2">${Vault.escapeHtml(Vault.ARCHETYPE_INFO[t.arch].desc)}</p>` : ''}
+      ${Vault.ARCHETYPE_INFO[t.arch]?.desc ? `<p class="text-[12px] text-zinc-400 mt-2">${Vault.escapeHtml(Vault.archetypeDescription(t))}</p>` : ''}
       <div class="mt-3 text-[13px]"><strong>${t.playoffEliminated===true?'Eliminated · Future focus':t.outOfRace?'Very low playoff odds · Future focus':'Strategic priorities'}</strong><p class="text-zinc-300 mt-1">${Vault.escapeHtml(Vault.strategicProfile(t).description)}</p></div>
       <div class="mt-3 rounded-lg border border-white/10 p-3 text-[13px]"><div class="font-medium text-zinc-100">Why this ranking?</div><p class="text-zinc-300 mt-1">Dynasty value rank ${ord(rankMap(x=>x.overall).get(t.rosterId))} measures priced players and picks. It is separate from current scoring strength and the future contention window.</p><details class="mt-2"><summary class="cursor-pointer text-zinc-300">Ranking evidence and assumptions</summary><p class="text-zinc-400 mt-2">Projected best-lineup points: ${Number.isFinite(t.next4)?t.next4.toFixed(1):'unavailable'} per week. Projected longevity: ${Number.isFinite(t.windowYears)?t.windowYears+' years':'unavailable'}. Archetypes describe relative team construction, not a manager's confirmed plan. Future performance is not guaranteed.</p></details></div>
       <div class="mt-4">${posChips(t)}</div>
@@ -763,7 +763,7 @@ function render() {
         ${microBar(t.longevity, minLongevity, maxLongevity)}
       </td>
       <td class="hidden min-[1100px]:table-cell px-2.5 py-3.5">
-        <span title="${Vault.escapeHtml(Vault.ARCHETYPE_INFO[t.arch]?.desc || '')}" class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap bg-white/[0.03] border ${t.archCls.replace(/from-\S+|to-\S+/g, '').trim()}">${t.arch}</span>
+        <span title="${Vault.escapeHtml(Vault.archetypeDescription(t))}" class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap bg-white/[0.03] border ${t.archCls.replace(/from-\S+|to-\S+/g, '').trim()}">${t.arch}</span>
         <div class="text-[12px] text-zinc-400 mt-1 whitespace-nowrap">${Vault.PICK_TIER_LABEL[t.pickTier]}${t.playoffEliminated===true?' · Eliminated':''}</div>
       </td>
     </tr>

@@ -940,7 +940,7 @@ function render(side) {
   document.getElementById(`total${side}`).textContent = `${team.assets.length} assets • ${Math.round(team.overall).toLocaleString()}`;
   const archEl = document.getElementById(`arch${side}`);
   archEl.textContent = team.arch;
-  archEl.title = Vault.ARCHETYPE_INFO[team.arch]?.desc || '';
+  archEl.title = Vault.archetypeDescription(team);
   archEl.className = `text-[12px] px-2 py-0.5 rounded-full border inline-block mt-1 ${team.archCls.replace(/from-\S+|to-\S+/g, '').trim()}`;
   renderNeeds(side, team);
 
