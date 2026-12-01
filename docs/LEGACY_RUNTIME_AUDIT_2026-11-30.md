@@ -19,3 +19,8 @@ check-sitewide-grading.cjs rejects retired grade calls on primary live paths and
 
 ## Remaining validation
 Full browser behavior and live league acceptance after this revision; historical held-out research requires a private point-in-time context export. No claim that current strategic judgment is calibrated or that every unrelated UI route was exercised. Negotiation heuristics and the direction thresholds remain provisional. Data recovery and market freshness are tracked independently.
+
+## Follow-through: missing evidence and seasonal boundaries
+- Coach direct, precomputed and cached scores now reject null/nonfinite results; both team scores must be finite before a suggestion passes the acceptance gate. Removed unused legacy premium/ranking constants.
+- Teams carry projection-season provenance. Live grading with a mismatched projection season is withheld, while price evidence remains available. A completed season has zero remaining current-year weight rather than the previous full-season default. Weekly roster outlook remains an estimate, not historical fact.
+- Tests exercise null cached scores, both-side gating and zero remaining-season focus.

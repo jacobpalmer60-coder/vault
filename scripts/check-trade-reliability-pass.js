@@ -85,3 +85,16 @@ assert.ok(audit.findings.some(x=>x.severity==='sensitivity'));
 assert.throws(()=>audits.audit({...sample,schemaVersion:1}),/schema v2/);
 assert.ok(audit.guardrails.some(x=>x.includes('not auto-change live')));
 console.log('PASS two-team adjustment freshness, Coach cache reset, Stress Test isolation and accuracy-audit guardrails');
+
+// Cache paths must never coerce null to a zero-grade recommendation.
+const scoreCode=part(coach,'function coachScore(o) {','// Ranking uses the same active contextual judgment');
+const theirCode=part(coach,'function coachTheirScore(o) {','// They have to come out fine too');
+const unknownCtx={coachCacheFor:()=>{},coachMe:()=>({rosterId:1}),coachScoreMemo:new Map(),Vault:{planOverride:{}},negKeys:xs=>xs.map(x=>x.key),coachJudged:()=>({an:{}}),improvementOf:()=>({score:null})};
+const scoreFns=vm.runInNewContext(scoreCode+'\n'+theirCode+'\n({coachScore,coachTheirScore})',unknownCtx);
+const candidate={partner:{rosterId:2},give:[{key:'a'}],get:[{key:'b'}]};
+assert.equal(scoreFns.coachScore(candidate),-Infinity);
+assert.equal(scoreFns.coachTheirScore(candidate),-Infinity);
+assert.equal(scoreFns.coachScore({...candidate,score:null}),-Infinity);
+assert.equal(scoreFns.coachScore({...candidate,an:{}}),-Infinity);
+assert.equal(scoreFns.coachScore(candidate),-Infinity,'cached unavailable remains unavailable');
+console.log('PASS missing cached strategic scores cannot become neutral grades');

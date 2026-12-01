@@ -15,7 +15,7 @@ const stress=require('../trade-stress.js'),pick={season:2028,round:1,original:8,
 const team={plist:[],picks:[pick],opt:0},empty={plist:[],picks:[],opt:0};
 const out=stress.evaluate({before:{A:team,B:empty},after:{A:empty,B:team},tradeA:[pick],tradeB:[],pick:stress.pickId(pick),tier:'early'});
 assert.equal(out.tierQuote.value,5175);
-for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=audit20261130',p);}
+for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=audit2-20261130',p);}
 
 const cfg={ARCH_AGE_BANDS:{QB:{young:26,veteran:30},WR:{young:24,veteran:27}},VBA_REFERENCE:5500};
 Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  playoffRace(','  teamMode(')+cut('  recordEliminated(','  pickCapitalShare(')+'})')(Vault,cfg));
@@ -107,3 +107,11 @@ for(const page of ['trade.html','coach.js','negotiation.js','managers.html']){
  for(const name of ['tradeImprovement','gradedImprovement','ownTradeRead','blendedFairness','verdictValuePct','verdictValueTilt'])assert.ok(!active.includes('Vault.'+name+'('),page+' must not call retired scoring: '+name);
 }
 console.log('PASS legacy grading calls excluded from active production paths');
+
+const tradeSource=fs.readFileSync(path.join(__dirname,'..','trade.html'),'utf8');
+assert.ok(tradeSource.includes('bef.projectionSeasonMatches!==false'),'wrong-season projections withhold live strategic grade');
+assert.ok(tradeSource.includes('const remain=Math.min(1,remaining/17)'),'empty season never treated as full year');
+assert.ok(c.includes('t.projectionSeasonMatches=projectionSeasonMatches'),'projection provenance travels with team data');
+const finished=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:10,current:10,remaining:0,season:2026,hasPicks:true,assetFit:buy});
+assert.equal(finished.focus,'future');assert.equal(finished.currentWeight,0);
+console.log('PASS completed-season strategy cannot reward obsolete current-year production');

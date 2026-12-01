@@ -35,17 +35,16 @@ const coachScoreMemo = new Map();
 function coachScore(o) {
   coachCacheFor(coachMe());
   if (o.an) { const score=improvementOf(o.an,'A').score; return Number.isFinite(score)?score:-Infinity; }
-  if (o.score != null) return o.score;
+  if ('score' in o) return Number.isFinite(o.score)?o.score:-Infinity;
   const id = `${o.partner.rosterId}:${negKeys(o.give).join()}>${negKeys(o.get).join()}:${Vault.planOverride[coachMe().rosterId] || ''}`;
-  if (!coachScoreMemo.has(id)) coachScoreMemo.set(id, improvementOf(coachJudged(coachMe(), o.partner, o.give, o.get).an, 'A').score);
-  return coachScoreMemo.get(id);
+  if (!coachScoreMemo.has(id)) {
+    const score=improvementOf(coachJudged(coachMe(), o.partner, o.give, o.get).an, 'A').score;
+    coachScoreMemo.set(id,Number.isFinite(score)?score:-Infinity);
+  }
+  const score=coachScoreMemo.get(id);
+  return Number.isFinite(score)?score:-Infinity;
 }
-// For ORDER only, value beyond about 4% your way earns no extra credit, so the
-// list leads with trades that improve your team on the field and fit, not the
-// ones squeezing the most out of the other manager (those read as a stretch;
-// 2026-10-06 the user asked for closer trades). Labels and the filter use the
-// true score, so a card's verdict matches the calculator's.
-const COACH_VALUE_CREDIT = 4;
+// Ranking uses the same active contextual judgment as the calculator; no retired value-credit clamp.
 function coachRankScore(o) {
   coachCacheFor(coachMe());
   const imp = o.an ? improvementOf(o.an, 'A') : null;
@@ -105,13 +104,16 @@ const coachValuePct = o => { const tv = Vault.marketSideValues(o.give, o.get); r
 // to pay over a little?"); the card shows how much.
 // Trades with one team too when you're the buyer, getting the best piece in the deal
 // (user, 2026-10-24: "The buyer doesn't set the price. Seller does").
-const COACH_PREMIUM_OK = new Set(['target', 'position', 'want', 'upgrade']), COACH_TARGET_PREMIUM = 6;
 // The other team's verdict score for the same trade (memoized like coachScore).
 function coachTheirScore(o) {
   coachCacheFor(coachMe());
   const id = `them:${o.partner.rosterId}:${negKeys(o.give).join()}>${negKeys(o.get).join()}:${Vault.planOverride[coachMe().rosterId] || ''}`;
-  if (!coachScoreMemo.has(id)) coachScoreMemo.set(id, improvementOf(coachJudged(coachMe(), o.partner, o.give, o.get).an, 'B').score);
-  return coachScoreMemo.get(id);
+  if (!coachScoreMemo.has(id)) {
+    const score=improvementOf(coachJudged(coachMe(), o.partner, o.give, o.get).an, 'B').score;
+    coachScoreMemo.set(id,Number.isFinite(score)?score:-Infinity);
+  }
+  const score=coachScoreMemo.get(id);
+  return Number.isFinite(score)?score:-Infinity;
 }
 // They have to come out fine too: the same verdict score from their side (their
 // value, roster fit, timeline, and this season's points if they're playing to
@@ -293,7 +295,8 @@ function coachTheyTake(o, option) {
   // same manager acceptance decision. An appealing price and positive verdict
   // are not, alone, proof that the receiving manager would accept.
   const j = coachJudged(coachMe(), o.partner, o.give, o.get);
-  return j.accepts && coachTheirScore(o) >= theirMin &&
+  const mine=coachScore(o),theirs=coachTheirScore(o);
+  return j.accepts && Number.isFinite(mine) && Number.isFinite(theirs) && theirs >= theirMin &&
     (COACH_PRICE_PLAYS.has(option) || option === 'downtier' || coachPriceFair(o.give, o.get, option, improvementOf(j.an,'A'), improvementOf(j.an,'B')));
 }
 

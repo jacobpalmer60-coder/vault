@@ -2363,7 +2363,8 @@ const Vault = {
     const slots = (league.roster_positions || []).filter(s => !['BN', 'IR', 'TAXI'].includes(s));
     // Weeks left to build this season's lineups over (Vault.seasonLineupDetail);
     // only when the projections are for this league's season.
-    Vault._lineupWeeks = String(projData.season) === String(league.season) ? Vault.lineupWeeks(league, rosters) : [];
+    const projectionSeasonMatches=projData.season!=null&&league.season!=null&&String(projData.season)===String(league.season);
+    Vault._lineupWeeks = projectionSeasonMatches ? Vault.lineupWeeks(league, rosters) : [];
     Vault._availById = new Map();
 
     // Replacement-level PPG per position, for VORP (see Vault.computeReplacementLevels)
@@ -2552,7 +2553,7 @@ const Vault = {
     // every page, not just League Overview — see contentionWindow. Best effort: if
     // the schedule can't be fetched, windows fall back to the paper projection.
     const race=Vault.playoffRace(built,league);
-    built.forEach(t=>{t.playoffEliminated=race.get(String(t.rosterId))??null;t.strategySeason=Number(league.season);});
+    built.forEach(t=>{t.playoffEliminated=race.get(String(t.rosterId))??null;t.strategySeason=Number(league.season);t.projectionSeasonMatches=projectionSeasonMatches;});
     let remainingWeeks = null; // returned too, so the Trade Calculator can re-run the season with a trade
     try {
       // Weeks already counted in the standings, read off the records themselves:

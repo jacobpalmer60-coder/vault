@@ -322,7 +322,7 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=audit20261130"></script>
+<script src="vault-core.js?v=audit2-20261130"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
 <script src="vault-nav.js?v=b1f8289e"></script>
@@ -1549,12 +1549,13 @@ function outOfRace(team) {
 function improvementOf(an, side = 'A') {
   const bef = an.before[side], aft = an.after[side];
   const out = outOfRace(teams.find(t => t.rosterId === bef.rosterId));
-  const pts = out ? 0 : (aft.opt - bef.opt) + Vault.depthShift('contend', bef, aft, slots).perWeek;
+  const remaining=Vault._lineupWeeks.length;
+  const pts = out || !remaining ? 0 : (aft.opt - bef.opt) + Vault.depthShift('contend', bef, aft, slots).perWeek;
   // Age assumptions are scenario inputs, not estimated career forecasts.
   // Same legal slots and same retention curve applied to both counterfactual rosters.
-  if (an.pndPriced && bef.opt > 0 && Number.isFinite(aft.opt)) {
+  if (an.pndPriced && bef.projectionSeasonMatches!==false && bef.opt > 0 && Number.isFinite(aft.opt)) {
     const profile=Vault.strategicProfile({...bef,outOfRace:out}),mode=profile.mode;
-    const remain=Vault._lineupWeeks.length ? Math.min(1,Vault._lineupWeeks.length/17) : 1;
+    const remain=Math.min(1,remaining/17); // completed season is zero, never a full-season fallback
     const cache=an.pndFuture||(an.pndFuture={});
     if (!(side in cache)) {
       const players=[...bef.plist,...aft.plist];
@@ -1581,7 +1582,7 @@ function improvementOf(an, side = 'A') {
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
   }
   const price=an.pndPriced?an.heads[side].pct:null;
-  return {...Vault.liveTradeImprovement({valuePct:price,mode:Vault.teamMode(bef),reason:an.pndPriced?'Roster projection unavailable; strategic verdict withheld.':'Both sides need usable asset prices before a trade can be graded.'}),pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
+  return {...Vault.liveTradeImprovement({valuePct:price,mode:Vault.teamMode(bef),reason:!an.pndPriced?'Both sides need usable asset prices before a trade can be graded.':bef.projectionSeasonMatches===false?'Projection season does not match the league; strategic verdict withheld.':'Roster projection unavailable; strategic verdict withheld.'}),pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
 }
 // "You get 9% more value, but it costs you 3.9 points a week this season (title odds 32% → 27%)."
 function improvementReason(imp, s) {
@@ -3058,6 +3059,6 @@ init();
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="market.js?v=22c28c17"></script>
-<script src="coach.js?v=audit20261130"></script>
+<script src="coach.js?v=audit2-20261130"></script>
 </body>
 </html>

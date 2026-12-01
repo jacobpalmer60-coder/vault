@@ -137,11 +137,12 @@ const coachEnd=coachSource.indexOf('// Filler:',coachStart);
 assert.ok(coachStart>=0&&coachEnd>coachStart,'coach acceptance source present');
 const coachAcceptance=coachSource.slice(coachStart,coachEnd)+'\ncoachTheyTake;';
 const coachOffer={partner:{rosterId:2},give:[{key:'a'}],get:[{key:'b'}]};
-function checkCoachAcceptance(managerAccepts, theirScore=0) {
+function checkCoachAcceptance(managerAccepts, theirScore=0, myScore=0) {
  const ctx={
   coachJudged:()=>({accepts:managerAccepts}),
   coachMe:()=>({rosterId:1}),
   coachTheirScore:()=>theirScore,
+  coachScore:()=>myScore,
   COACH_UPGRADE_THEIR_MIN:-15,COACH_THEIR_MIN:-6,
   COACH_PRICE_PLAYS:new Set(['shop']),
   coachPriceFair:()=>true
@@ -151,6 +152,8 @@ function checkCoachAcceptance(managerAccepts, theirScore=0) {
 assert.equal(checkCoachAcceptance(false),false,'Coach cannot offer a negotiation rejection');
 assert.equal(checkCoachAcceptance(true),true,'Coach keeps an accepted offer');
 assert.equal(checkCoachAcceptance(true,-20),false,'Coach retains its own partner verdict floor');
+assert.equal(checkCoachAcceptance(true,null),false,'Unknown partner score is not neutral');
+assert.equal(checkCoachAcceptance(true,0,null),false,'Unknown own score is not neutral');
 console.log('PASS Coach recommendations agree with manager negotiation acceptance');
 
 console.log('All deep calculator parity tests passed.');
