@@ -88,7 +88,7 @@ const evidence=Vault.tradeDirectionEvidence(weeks,db,2026,now);
 const e=evidence.byRoster.get('9'),op=evidence.byRoster.get('1');
 assert.equal(e.trades,3);assert.equal(e.rebuild,3);assert.equal(e.direction,'rebuild');assert.equal(op.direction,'contend');assert.equal(e.pickNet,-op.pickNet);
 const weak={contendTier:'bottom2',longevityTier:'bottomHalf',pickZ:1.2,ageZ:-.2,playoffEliminated:true,tradeDirection:e};
-Vault.applyArchetype(weak);assert.equal(weak.arch,'Rebuilder');assert.equal(weak.baseArch,'Limbo');assert.equal(weak.longevityTier,'bottomHalf');assert.equal(Vault.teamMode(weak),'rebuild');
+Vault.applyArchetype(weak);assert.equal(weak.arch,'Rebuilder');assert.equal(weak.baseArch,'Limbo');assert.equal(weak.longevityTier,'bottomHalf');assert.equal(Vault.strategicProfile(weak).mode,'rebuild');
 assert.equal(Vault.archetype({contendTier:'bottom2',longevityTier:'bottomHalf'})[0],'Limbo');
 assert.equal(Vault.archetype({...weak,contendTier:'top2',longevityTier:'top2'})[0],'Powerhouse');
 const missing=Vault.tradeDirectionEvidence([weeks[1],...Array(18).fill(null)],db,2026,now).byRoster.get('9');assert.equal(missing.direction,'unclear');
