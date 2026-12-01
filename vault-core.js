@@ -1527,7 +1527,10 @@ const Vault = {
   // in its verdict, as in the Trade Calculator.
   historicalDisplayGrade(g,side) {
     const p=g?.historicalStrategy?.[side];
-    if(p&&Number.isFinite(p.score))return {...p,gradeBasis:'estimated strategy'};
+    if(p?.decisionModel==='contextual-v3'&&p.ordinal&&Number.isFinite(p.score))return {...p,gradeBasis:'estimated strategy'};
+    return Vault.historicalPriceGrade(g,side);
+  },
+  historicalPriceGrade(g,side) {
     if(!g||g.anyMissingValue||g.valuedAt!=='trade')return {tier:'tossup',level:'tossup',label:'Unavailable',gradeBasis:'no historical price',score:null};
     // Price-only really means price-only, even if an old imported record has fit fields.
     const valuePct=side==='A'?-g.signedPctDiff:g.signedPctDiff;
@@ -1536,22 +1539,8 @@ const Vault = {
     return {tier,level:tier==='slight'?'good':tier==='leansbad'?'bad':'tossup',label:tier==='slight'?'Value gained':tier==='leansbad'?'Value lost':'Similar value',gradeBasis:'price only',score:null,valuePct,mode:'price-only'};
 
   },
-  gradedImprovement(g, side) {
-    const fit = g['fit' + side], tl = g['timeline' + side], arch = g['arch' + side], dep = g['depth' + side] || {};
-    const rosterFit = (fit?.posFit || 0) + (g['optNote' + side]?.fit || 0) + (g['vorpNote' + side]?.fit || 0) + (dep.fit || 0);
-    const timelineFit = (tl?.fit || 0) + (arch?.archFit || 0);
-    const valuePct = side === 'A' ? -g.signedPctDiff : g.signedPctDiff; // signedPctDiff > 0: A gave more
-    const outOfRace = !!g['outOfRace' + side];
-    const ptsPerWeek = outOfRace ? 0 : (g['dOpt' + side] || 0) + (dep.perWeek || 0);
-    const tilt = side === 'A' ? Vault.verdictValueTilt(g.toA, g.toB, tl?.mode || 'flexible') : Vault.verdictValueTilt(g.toB, g.toA, tl?.mode || 'flexible');
-    if (g.historyFitUnavailable) {
-      // No archived roster/projection context: show the measured price edge, not a fake team fit.
-      const tier = valuePct >= VAULT_CONFIG.FAIR_PCT ? 'slight' : valuePct <= -VAULT_CONFIG.FAIR_PCT ? 'leansbad' : 'tossup';
-      const style = { slight: { level: 'good', label: 'Value gained' }, leansbad: { level: 'bad', label: 'Value lost' }, tossup: { level: 'tossup', label: 'Similar value' } }[tier];
-      return { ...style, tier, mode: 'price-only', valuePct, rosterFit: 0, timelineFit: 0, ptsPerWeek: 0, outOfRace: false };
-    }
-    return { ...Vault.tradeImprovement({ valuePct, rosterFit, timelineFit, mode: tl?.mode || 'flexible', ptsPerWeek, valueTilt: tilt.pct }), outOfRace };
-  },
+  // Compatibility for old external scripts; no weighted grade fallback.
+  gradedImprovement(g,side) { return Vault.historicalPriceGrade(g,side); },
   /* Playoff odds as of a week of this season (2026-10-23, for Trade Grades' out-of-race
      read): standings through the week before it, from the Season Report's weekly results
      (Vault.seasonReport), then the rest of the regular season played out, the weeks

@@ -276,7 +276,9 @@ function managerTradeRecordGroups(allGraded, rosterId) {
     // manager's trading record. Unknown prices also have no grade to count.
     if (g.tx?._ownerAttributionUncertain) { uncertain++; return; }
     if (g.anyMissingValue||g.valuedAt!=='trade') { unavailable++; return; }
-    const tier = Vault.gradedImprovement(g, side).tier;
+    const priceGrade=Vault.historicalPriceGrade(g,side);
+    if(priceGrade.gradeBasis!=='price only'){unavailable++;return;}
+    const tier = priceGrade.tier;
     const group = groups.find(x => x.tiers.includes(tier));
     if (!group) { unavailable++; return; }
     group.n++;

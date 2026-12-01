@@ -9,7 +9,7 @@ const start = html.indexOf('function managerTradeRecordGroups(');
 const stop = html.indexOf('let managerRecordState = null;', start);
 assert.ok(start > 0 && stop > start, 'missing league-wide manager trade helper');
 const Vault = {
-  gradedImprovement: (g, side) => ({ tier: side === 'A' ? 'slight' : 'leansbad' }),
+  historicalPriceGrade: (g, side) => ({ gradeBasis:'price only', tier: side === 'A' ? 'slight' : 'leansbad' }),
   escapeHtml: x => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 };
 const groups = vm.runInNewContext(html.slice(start, stop) + '\nmanagerTradeRecordGroups;', { Vault, Map, Set });

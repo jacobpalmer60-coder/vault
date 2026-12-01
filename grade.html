@@ -131,8 +131,10 @@ function paint() {
   $('getList').innerHTML = sides.get.map(a => rowHtml('get', a)).join('');
   const box = $('result'), { send, get } = sides;
   if (!send.length || !get.length) { box.classList.add('hidden'); return; }
-  Vault._gradeMarket = new Map(Object.entries(gradeData?.formats?.[field()] || {}));
+  const table=gradeData?.formats?.[field()];
+  Vault._gradeMarket=table&&Object.keys(table).length?new Map(Object.entries(table)):null;
   box.classList.remove('hidden');
+  if(![...send,...get].every(a=>Number.isFinite(a.value)&&a.value>0)){++token;box.textContent='Price unavailable: at least one asset has no usable value.';return;}
   const v = Vault.marketSideValues(send, get), k = Vault.ktcSideValues(send, get), edge = edgeOf(v.valueA, v.valueB), ktcEdge = edgeOf(k.valueA, k.valueB);
   const word = Vault.priceWord(Vault.fairnessBucket(Math.abs(edge), 0, 0));
   const who = Math.abs(edge) < 3 ? 'About an even price' : edge > 0 ? 'The price favors you' : 'The price favors them';

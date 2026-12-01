@@ -2,13 +2,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const c=fs.readFileSync(path.join(__dirname,'..','vault-core.js'),'utf8'),cut=(a,b)=>c.slice(c.indexOf(a),c.indexOf(b,c.indexOf(a)));
 const Vault={gradedImprovement:()=>({label:'Value gained',tier:'slight',level:'good'})};
-Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  historicalDisplayGrade(','  gradedImprovement(')+cut('  provisionalTradeScore(','  tradeImprovement(')+'})')(Vault,{FAIR_PCT:14,LOPSIDED_PCT:41}));
+Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  historicalDisplayGrade(','  // Compatibility for old external scripts;')+cut('  provisionalTradeScore(','  tradeImprovement(')+'})')(Vault,{FAIR_PCT:14,LOPSIDED_PCT:41}));
 const ctx={baseline:100,current:-10,remaining:.5,future:[10,20],hasPicks:true,pickShare:.5};
 const r=Vault.provisionalTradeScore(0,{...ctx,mode:'rebuild'}),a=Vault.provisionalTradeScore(0,{...ctx,mode:'contend'}),f=Vault.provisionalTradeScore(0,{...ctx,mode:'flexible'});
 assert.equal(r.rosterCredit,a.rosterCredit);assert.equal(r.rosterCredit,f.rosterCredit);
 for(const v of [r,a,f])assert.ok(Math.abs(v.credit-Math.max(-40,Math.min(40,v.rosterCredit+v.timelineCredit)))<1e-8);
 assert.ok(Math.abs(r.credit-40)<1e-8);assert.ok(Math.abs(a.credit-14)<1e-8);assert.equal(r.currentWeight,0);
-assert.equal(Vault.historicalDisplayGrade({historicalStrategy:{A:{score:16,label:'Good'}}},'A').gradeBasis,'estimated strategy');
+assert.equal(Vault.historicalDisplayGrade({historicalStrategy:{A:{score:16,label:'Good',decisionModel:'contextual-v3',ordinal:true}}},'A').gradeBasis,'estimated strategy');
 assert.equal(Vault.historicalDisplayGrade({valuedAt:'trade'},'A').score,null);
 assert.equal(Vault.historicalDisplayGrade({valuedAt:'today'},'A').label,'Unavailable');
 const stress=require('../trade-stress.js'),pick={season:2028,round:1,original:8,ktcTier:'mid',value:4482,tierPrices:{early:5175,mid:4482,late:4168},type:'pick'};
@@ -100,3 +100,10 @@ assert.equal(Vault.historicalDisplayGrade({valuedAt:'trade',signedPctDiff:20,fit
 assert.equal(Vault.liveTradeImprovement({valuePct:10}).score,null);
 assert.equal(Vault.liveTradeImprovement({valuePct:10,provisional:{baseline:100,current:5,remaining:1,mode:'contend'}}).model,'unavailable');
 console.log('PASS live verdict cannot fall through to weighted research adapter');
+
+for(const page of ['trade.html','coach.js','negotiation.js','managers.html']){
+ const src=fs.readFileSync(path.join(__dirname,'..',page),'utf8');
+ const active=src.split('\n').filter(l=>!['//','*','<!--'].some(p=>l.trim().startsWith(p))).join('\n');
+ for(const name of ['tradeImprovement','gradedImprovement','ownTradeRead','blendedFairness','verdictValuePct','verdictValueTilt'])assert.ok(!active.includes('Vault.'+name+'('),page+' must not call retired scoring: '+name);
+}
+console.log('PASS legacy grading calls excluded from active production paths');

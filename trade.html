@@ -1487,14 +1487,9 @@ function valueTableHtml(giveVal, getVal, fairness, me, partner, bonusGive, bonus
   // so its totals can differ from KTC's before any premium: name the biggest mover.
   const mover = pieces.filter(a => Math.abs(Vault.gradeMarketPct(a)) >= 1).sort((x, y) => Math.abs(Vault.gradeMarketPct(y) * y.value) - Math.abs(Vault.gradeMarketPct(x) * x.value))[0];
   const priced = mover ? ` · Trade value prices each piece at what it actually trades for (${Vault.escapeHtml(mover.name)}: ${Math.round(Math.abs(Vault.gradeMarketPct(mover)))}% ${Vault.gradeMarketPct(mover) > 0 ? 'over' : 'under'} KTC), so its totals differ from KTC's` : '';
-  const avg = (giveVal + getVal) / 2;
-  const adjGive = avg * (1 + fairness.overallSigned / 200), adjGet = avg * (1 - fairness.overallSigned / 200);
+  // Never synthesize price totals from strategic scores.
   const n = v => Math.round(v).toLocaleString();
   const d = v => `<span class="${Math.abs(v) < 1 ? 'text-zinc-300' : v > 0 ? 'text-emerald-400' : 'text-rose-400'}">${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v))}</span>`;
-  const held = Math.abs(fairness.blend) < Math.abs(fairness.value) - 0.5;
-  // The Adjusted row only when need, fit and timeline actually move the numbers.
-  const showAdj = Math.abs(adjGive - giveVal) >= 1 || Math.abs(adjGet - getVal) >= 1;
-  const favored = fairness.roster + fairness.timeline > 0 ? partner.teamName : me.teamName; // who fit leans toward (positive = partner)
   return `<div class="grid grid-cols-[auto_auto_auto_auto] gap-x-4 gap-y-1 items-baseline text-right tabular-nums">
       <span></span>
       <span class="text-[11px] text-zinc-400 max-w-[140px] leading-tight justify-self-end">${Vault.teamLink(me)} sends</span>
@@ -1512,12 +1507,9 @@ function valueTableHtml(giveVal, getVal, fairness, me, partner, bonusGive, bonus
       <span class="text-[14px] text-zinc-400">${n(ktc.valueA)}</span>
       <span class="text-[14px] text-zinc-400">${n(ktc.valueB)}</span>
       <span class="text-[14px] font-medium">${d(ktc.valueB - ktc.valueA)}</span>` : ''}
-      ${!showAdj ? '' : `<span class="text-[12px] text-zinc-400 text-left" title="The primary market-price comparison with independent roster-fit and timeline assessments — weighted ${VAULT_CONFIG.FAIRNESS_WEIGHTS.value}% trade value, ${VAULT_CONFIG.FAIRNESS_WEIGHTS.roster}% roster fit, ${VAULT_CONFIG.FAIRNESS_WEIGHTS.timeline}% timeline, the same blend as the grade.">Adjusted</span>
-      <span class="text-[14px] text-zinc-100">${n(adjGive)}</span>
-      <span class="text-[14px] text-zinc-100">${n(adjGet)}</span>
-      <span class="text-[14px] font-medium">${d(adjGet - adjGive)}</span>`}
+
     </div>
-    <details class="mt-1 text-right"><summary class="py-1 text-[12px] text-zinc-400 hover:text-zinc-200 cursor-pointer list-none [&::-webkit-details-marker]:hidden">About these numbers ▾</summary><div class="text-[12px] text-zinc-400 mt-1">${listedGive === null || listedGet === null ? '' : 'Listed prices = simple sums before consolidation and completed-trade price adjustments; they are not a recommendation. · '}Primary market value adds every asset at its individually estimated price, without a package bonus. ${ktc && (ktc.bonusA >= 1 || ktc.bonusB >= 1) ? ` · KTC's calculator adds +${n(Math.max(ktc.bonusA, ktc.bonusB))} instead` : ''}${priced}${showAdj ? ' · Adjusted = need, fit, and timeline' : ''}${held ? ` · fit favors ${Vault.escapeHtml(favored)}, but grades never read closer to even than trade value` : ''}</div></details>`;
+    <details class="mt-1 text-right"><summary class="py-1 text-[12px] text-zinc-400 hover:text-zinc-200 cursor-pointer list-none [&::-webkit-details-marker]:hidden">About these numbers ▾</summary><div class="text-[12px] text-zinc-400 mt-1">${listedGive === null || listedGet === null ? '' : 'Listed prices = simple sums before consolidation and completed-trade price adjustments; they are not a recommendation. · '}Vault VBA uses the active market-price method. Roster and Timeline are separate strategic assessments, not dollar adjustments. ${ktc && (ktc.bonusA >= 1 || ktc.bonusB >= 1) ? ` · KTC's calculator adds +${n(Math.max(ktc.bonusA, ktc.bonusB))} instead` : ''}${priced}</div></details>`;
 }
 
 /* ---------- This season: playoff and title odds, before → after ----------
@@ -1708,7 +1700,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   // Why: what moved the verdict, and how trades scored like this turned out.
   const why = document.getElementById('whyVerdict');
   loadTradeFacts();
-  if (why) why.innerHTML = `${blendNote(imp, teamA, bAssets, aAssets)}${pieceLinesHtml(teamA, aAssets, bAssets, analysis, imp)}${agedHtml(aAssets, bAssets)}${teamB ? pieceLinesHtml(teamB, bAssets, aAssets, analysis, them, 'B') : ''}${tiltNote(imp)}`;
+  if (why) why.innerHTML = `${pieceLinesHtml(teamA, aAssets, bAssets, analysis, imp)}${agedHtml(aAssets, bAssets)}${teamB ? pieceLinesHtml(teamB, bAssets, aAssets, analysis, them, 'B') : ''}`;
   // Even It Out is a tool, not a badge restricted to bad trades. Keep its
   // launch button visible even when Vault sees a close/toss-up trade.
   const wb = document.getElementById('workBoth');
@@ -1990,15 +1982,8 @@ function overpayNoteHtml(imp) {
 }
 // Close call (2026-10-24): the tier a 2% change in price would move the verdict to,
 // 2% being about the noise in a trade's price (COACH_VALUE_FLOOR), or '' when it holds.
-function closeCallHtml(imp) {
-  if (!imp) return '';
-  if(imp.model==='provisional-pnd-v1'||imp.model==='unavailable')return ''; // no calibrated price-noise band yet
-  for (const d of [2, -2]) {
-    const t = Vault.verdictTier(Vault.tradeImprovement({ ...imp, valuePct: imp.valuePct + d }).score);
-    if (t.key !== imp.tier) return `<div class="text-[11px] text-zinc-500 mt-0.5" title="A 2% ${d > 0 ? 'better' : 'worse'} price would make this a ${t.label}: 2% is about the noise in a trade's price, so this one could go either way.">close to ${t.label}</div>`;
-  }
-  return '';
-}
+function closeCallHtml(imp) { return ''; } // No calibrated price-noise tier sensitivity.
+
 // Why the verdict reads a little better or worse than the price alone (Vault.verdictValueTilt).
 function tiltNote(imp) {
   const t = imp.tilt;
@@ -2819,17 +2804,16 @@ function computeTradeAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj) 
   // closer to even than value alone (see Vault.blendedFairness). overallPct is
   // what gates the badge, verdict, and bar from here on; pctDiff stays the raw
   // KTC number for the "KTC says X%" readouts.
-  const fairness = Vault.blendedFairness(signedPctDiff, rosterFit.A, rosterFit.B, timelineFit.A, timelineFit.B);
+  const fairness = {value:signedPctDiff,overallSigned:signedPctDiff,overallPct:Math.abs(signedPctDiff),roster:0,timeline:0,blend:signedPctDiff,fitMovedIt:false}; // live price never mixed with strategy
   const overallPct = fairness.overallPct;
   const favored = fairness.overallSigned > 0 ? 'B' : 'A';
   const verdict = overallVerdict(heads.A.tone, heads.B.tone, resA, resB, overallPct, dValueAdjA, teamA.teamName, teamB.teamName, avgSideAdj, posResults.A, posResults.B, favored);
   const bucket = Vault.fairnessBucket(overallPct, resA.fit, resB.fit);
 
   // The verdict's value read beyond the price (Vault.verdictValueTilt): A gets giveB, B gets giveA.
-  const tilt = { A: Vault.verdictValueTilt(giveB, giveA, resA.mode), B: Vault.verdictValueTilt(giveA, giveB, resB.mode) };
+  // Retired piece-price tilt is not part of live analysis.
   // The verdict's value read on verdict piece values (Vault.verdictValuePct); null falls back to the price.
-  const vpct = { A: Vault.verdictValuePct(giveB, giveA), B: Vault.verdictValuePct(giveA, giveB) };
-  return { before, after, pool, resA, resB, trade, heads, wins, rosterFit, timelineFit, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, signedPctDiff, bandPct, fairness, overallPct, verdict, bucket, tilt, vpct, pndPriced:giveA.length>0&&giveB.length>0&&[...aAssets,...bAssets].every(x=>Number.isFinite(x.value)&&x.value>0&&Number.isFinite(Vault.gradeValue(x))&&Vault.gradeValue(x)>0),pndAssets:{A:{received:giveB.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null})),given:giveA.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null}))},B:{received:giveA.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null})),given:giveB.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null}))}},pndHasPicks:[...giveA,...giveB].some(x=>x.type==='pick'),pndPickShare:{A:Vault.pickCapitalShare(giveB,giveA),B:Vault.pickCapitalShare(giveA,giveB)} };
+  return { before, after, pool, resA, resB, trade, heads, wins, rosterFit, timelineFit, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, signedPctDiff, bandPct, fairness, overallPct, verdict, bucket, pndPriced:giveA.length>0&&giveB.length>0&&[...aAssets,...bAssets].every(x=>Number.isFinite(x.value)&&x.value>0&&Number.isFinite(Vault.gradeValue(x))&&Vault.gradeValue(x)>0),pndAssets:{A:{received:giveB.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null})),given:giveA.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null}))},B:{received:giveA.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null})),given:giveB.map(a=>({...a,availability:a.type==='player'?Vault.availShare(Vault._availById.get(String(a.id))||a):null}))}},pndHasPicks:[...giveA,...giveB].some(x=>x.type==='pick'),pndPickShare:{A:Vault.pickCapitalShare(giveB,giveA),B:Vault.pickCapitalShare(giveA,giveB)} };
 }
 
 function toggleOfferedBy(side) {
@@ -3024,7 +3008,8 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
   const impactBySide = VaultTradeImpact.pair(before, after, aAssets, bAssets);
   const assessment = VaultTradeImpact.assessment(analysis,aAssets,bAssets,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket,legacyGrades:aAssets.length&&bAssets.length?{A:improvementOf(analysis,'A'),B:improvementOf(analysis,'B')}:null,remainingWeeks:Vault._lineupWeeks.length||null,optimize:plist=>Vault.seasonLineupDetail(plist,slots).total});
   [['A', before.A, after.A, resA, dValueAdjA], ['B', before.B, after.B, resB, dValueAdjB]].forEach(([side, bef, aft, res, dValueAdj]) => {
-    const head = heads[side];
+    const imp=improvementOf(analysis,side);
+    const head={tone:imp.level==='good'?'good':imp.level==='bad'?'bad':'neutral',text:imp.label};
     const win = wins[side];
 
     document.getElementById(`analysis${side}`).innerHTML = `
@@ -3035,7 +3020,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
         </div>
         <div class="flex items-start gap-2 mb-3">
           <span class="size-2 rounded-full shrink-0 mt-1.5 ${TONE_DOT[head.tone]}"></span>
-          <p class="text-[13px] ${TONE[head.tone]} leading-relaxed"><span class="font-medium">${head.text}.</span> <span class="font-normal">${Vault.buildSynopsis('', res.notes)}</span></p>
+          <p class="text-[13px] ${TONE[head.tone]} leading-relaxed"><span class="font-medium">${head.text}.</span> <span class="font-normal">${Vault.escapeHtml(improvementReason(imp,null))}</span></p>
         </div>
         ${VaultTradeImpact.assessmentHtml(assessment,{only:side})}
         ${side === 'B' ? '<p id="habitLine" class="text-[12px] text-zinc-400 mb-3 empty:hidden"></p>' : ''}
