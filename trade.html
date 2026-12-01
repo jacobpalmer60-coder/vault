@@ -30,6 +30,23 @@
 <style>
 #tradeBar #advancedVerdict:not([open]) > .trade-advanced-content {display:none}
 @media(max-width:767px){#tradeBar:not([data-tab="verdict"]) #tradeAnswer{display:none}}
+ 
+.calc-simple{max-width:920px;margin:0 auto}
+.calc-simple [hidden]{display:none!important}
+.wizard-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 18px}
+.wizard-nav button{display:grid;justify-items:center;gap:4px;padding:7px 2px;border-radius:9px;font-size:11px;color:var(--text-2);border:1px solid var(--line)}
+.wizard-nav button span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:rgba(255,255,255,.07);font-weight:600}
+.wizard-nav button[aria-current="step"]{border-color:var(--gold-hi);color:var(--gold-hi);background:rgba(227,176,75,.08)}
+.wizard-nav button:disabled{opacity:.45}
+.wizard-heading{margin:0 0 14px}.wizard-heading h2{font-size:20px;font-weight:600;margin-bottom:4px}
+.wizard-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:14px}
+.wizard-footer button{min-height:44px}.wizard-footer button:disabled{opacity:.4;cursor:not-allowed}
+.wizard-back{padding:8px 15px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.wizard-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.wizard-summary-head{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;margin-bottom:6px}
+.wizard-summary p{overflow-wrap:anywhere}
+#wizardStep1 .calc-rosters{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:639px){#wizardStep1 .calc-rosters{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
 .calc-simple .calc-layout{display:grid;gap:16px;align-items:start}
@@ -87,14 +104,16 @@
 
   <!-- Trade Builder: the trade bar, both rosters, and the verdict. -->
   <div id="builder" class="calc-simple">
-  <div class="calc-layout">
-  <section class="min-w-0" aria-label="Build your trade">
-  <h2 class="text-[16px] font-semibold mb-2">Build your trade</h2>
-  <!-- The two rosters, side by side: where trades get built. -->
+<div id="wizardNav" class="wizard-nav" aria-label="Trade building progress">
+<button type="button" data-wizard-nav="1" onclick="wizardGo(1)"><span>1</span>Partner</button>
+<button type="button" data-wizard-nav="2" onclick="wizardGo(2)"><span>2</span>You send</button>
+<button type="button" data-wizard-nav="3" onclick="wizardGo(3)"><span>3</span>You receive</button>
+<button type="button" data-wizard-nav="4" onclick="wizardGo(4)"><span>4</span>Review</button>
+</div>
+<div class="wizard-heading"><h2 id="wizardTitle" tabindex="-1">Choose a trade partner</h2><p id="wizardHint" class="text-[13px] text-zinc-400"></p></div>
+<div id="wizardStep1" data-wizard-panel="1">
   <div class="calc-rosters grid sm:grid-cols-2 gap-3">
-    <!-- Team A roster -->
-    <div class="card rounded-xl p-3 min-w-0">
-      <div class="mb-3">
+    <div class="card rounded-xl p-3 min-w-0">      <div class="mb-3">
         <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Your team</div>
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-[13px] font-semibold text-black">A</div>
@@ -106,17 +125,8 @@
         </div>
         <div id="needsA" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
       </div>
-      <section aria-label="Your team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
-        <div id="giveALabel" class="text-[12px] text-zinc-400 mb-2 truncate">Your team sends</div>
-        <div id="giveA" class="space-y-1"></div>
-        <div data-side-add class="hidden mt-2" data-field-box><select id="addA" data-search="Add a player or pick…" aria-label="Add from this team" class="w-full bg-transparent text-[12px] text-zinc-300 outline-none"></select></div>
-      </section>
-      <details class="calc-disclosure mt-2"><summary>Browse your roster</summary><div id="playersA" class="divide-y divide-white/5"></div></details>
-    </div>
-
-    <!-- Team B roster -->
-    <div class="card rounded-xl p-3 min-w-0">
-      <div class="mb-3">
+</div>
+    <div class="card rounded-xl p-3 min-w-0">      <div class="mb-3">
         <div class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1.5">Trade partner</div>
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-[13px] font-semibold text-black">B</div>
@@ -128,24 +138,31 @@
         </div>
         <div id="needsB" class="pl-[42px] mt-1 text-[12px] leading-relaxed"></div>
       </div>
-      <section aria-label="Their team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
+</div>
+  </div>
+  <details id="wizardRecent" class="calc-disclosure mt-3"><summary>Recent offers</summary><div id="recentTrades" class="empty:hidden flex flex-col items-start gap-2 text-[12px]"></div></details>
+</div>
+<div id="wizardStep2" data-wizard-panel="2" hidden class="card rounded-xl p-3">      <section aria-label="Your team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
+        <div id="giveALabel" class="text-[12px] text-zinc-400 mb-2 truncate">Your team sends</div>
+        <div id="giveA" class="space-y-1"></div>
+        <div data-side-add class="hidden mt-2" data-field-box><select id="addA" data-search="Add a player or pick…" aria-label="Add from this team" class="w-full bg-transparent text-[12px] text-zinc-300 outline-none"></select></div>
+      </section>
+      <details class="calc-disclosure mt-2"><summary>Browse your roster</summary><div id="playersA" class="divide-y divide-white/5"></div></details>
+</div>
+<div id="wizardStep3" data-wizard-panel="3" hidden class="card rounded-xl p-3">      <section aria-label="Their team sends" class="min-w-0 rounded-xl bg-black/25 border border-white/5 p-3">
         <div id="giveBLabel" class="text-[12px] text-zinc-400 mb-2 truncate">Their team sends</div>
         <div id="giveB" class="space-y-1"></div>
         <div data-side-add class="hidden mt-2" data-field-box><select id="addB" data-search="Add a player or pick…" aria-label="Add from this team" class="w-full bg-transparent text-[12px] text-zinc-300 outline-none"></select></div>
       </section>
       <details class="calc-disclosure mt-2"><summary>Browse roster or suggested partners</summary><div id="playersB" class="divide-y divide-white/5"></div></details>
-    </div>
-
-  </div>
-
-
-  </section>
-  <section class="min-w-0" aria-label="Trade results">
+</div>
+<div id="wizardReview" data-wizard-panel="4" hidden>
+  <div id="wizardSummary" class="wizard-summary"></div>
   <!-- Trade slip: the deal, side by side; the read (grade, fairness bar, KTC vs
        adjusted); a suggestion to even it up; then every action in one row. -->
   <div id="emptyState" class="text-center text-[13px] text-zinc-400 py-4 mb-2">
     <span class="block text-[16px] font-semibold text-zinc-100 mb-1">Build your offer</span><span class="block">Choose a partner and add assets to both sides. Your verdict will appear here.</span>
-    <div id="recentTrades" class="empty:hidden mt-3 flex flex-col items-center gap-1 text-[12px]"></div>
+
   </div>
   <div id="tradeBar" class="hidden mb-4 rounded-2xl card overflow-hidden">
     <!-- The answer: the verdict for your team, then one price row (trade value,
@@ -225,8 +242,8 @@
     </div>
   </div>
 
-  </section>
-  </div><!-- /calc-layout -->
+  </div><!-- /wizardReview -->
+  <div class="wizard-footer"><button id="wizardBack" type="button" onclick="wizardGo(wizardStep-1)" class="wizard-back">Back</button><button id="wizardNext" type="button" onclick="wizardGo(wizardStep+1)" class="btn-gold-solid rounded-lg px-4 py-2">Continue</button></div>
 
   <!-- The verdict, kept on screen while the trade card is scrolled away (picking
        from the rosters below): tap to go back to it (renderVerdictDock). -->
@@ -275,6 +292,7 @@ let playerTrend = new Map(), pickTrend = new Map(), playerVolatility = new Map()
 let ddValues = null, raValues = null; // other sites' values, for the bars on the trade card
 let selectedA = new Set();
 let selectedB = new Set();
+let wizardStep = 1;
 // 'coach' (the Trade Coach pop-up is open) or 'builder'. The Trade Builder is always the
 // page underneath.
 let view = 'builder';
@@ -601,7 +619,7 @@ function applyTradeFromUrl() {
   }));
   if (by === 'A' || by === 'B') offeredBy = by;
   render('A'); render('B');
-  if (b || selectedA.size) setView('builder');
+  if (b || selectedA.size) {setView('builder');wizardOpenLoaded();}
   // A link can outlive the rosters it was made from (a player got traded or
   // dropped since) — say so instead of silently showing a different trade.
   if (missing) {
@@ -928,6 +946,7 @@ function resetTrade() {
   Object.assign(stressSettings,{player:'',pick:'',decline:0,missed:0,tier:'current'});
   stressContext=null;
   render('A'); render('B');
+  wizardGo(1,false);
 }
 
 
@@ -1563,7 +1582,7 @@ function renderVerdictDock(html) {
   const r = tiles && tiles.getBoundingClientRect();
   const inView = !r || !r.height || (r.bottom > 60 && r.top < innerHeight - 140);
   // Not over the Trade Coach pop-up.
-  dock.classList.toggle('hidden', !dock.innerHTML || inView || view === 'coach');
+  dock.classList.toggle('hidden', !dock.innerHTML || inView || view === 'coach' || wizardStep!==4);
 }
 let dockFrame = 0;
 ['scroll', 'resize'].forEach(ev => addEventListener(ev, () => { if (!dockFrame) dockFrame = requestAnimationFrame(() => { dockFrame = 0; renderVerdictDock(); }); }, { passive: true }));
@@ -2316,6 +2335,35 @@ function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
   return one(teamA, aAssets) + one(teamB, bAssets);
 }
 
+function wizardLimit() {
+  if(!teamOf('B')) return 1;
+  if(!selectedA.size) return 2;
+  if(!selectedB.size) return 3;
+  return 4;
+}
+function wizardGo(step, focus=true) {
+  wizardStep=Math.max(1,Math.min(wizardLimit(),Number(step)||1));
+  wizardSync();
+  if(focus) document.getElementById('wizardTitle').focus({preventScroll:true});
+}
+function wizardOpenLoaded(){wizardGo(wizardLimit(),false);}
+function wizardSync() {
+  const limit=wizardLimit();
+  wizardStep=Math.min(wizardStep,limit);
+  const labels=['Choose a trade partner','What are you sending?','What are you receiving?','Review your trade'];
+  const hints=['Select the two teams involved.','Add the players and draft picks you would give up.','Add the players and draft picks you want back.','Compare both teams before making an offer.'];
+  document.getElementById('wizardTitle').textContent=labels[wizardStep-1];
+  document.getElementById('wizardHint').textContent=hints[wizardStep-1];
+  document.querySelectorAll('[data-wizard-panel]').forEach(el=>{el.hidden=Number(el.dataset.wizardPanel)!==wizardStep;});
+  document.querySelectorAll('[data-wizard-nav]').forEach(el=>{const n=Number(el.dataset.wizardNav);el.disabled=n>limit;if(n===wizardStep)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
+  const back=document.getElementById('wizardBack'),next=document.getElementById('wizardNext');
+  back.hidden=wizardStep===1;next.hidden=wizardStep===4;next.disabled=wizardStep>=limit;
+  next.textContent=['Choose assets','Choose return','Review trade','Review trade'][wizardStep-1];
+  const names=(t,set)=>[...set].map(k=>t?.assets.find(a=>a.key===k)?.name).filter(Boolean).map(Vault.escapeHtml).join(', ')||'None';
+  const a=teamOf('A'),b=teamOf('B');
+  document.getElementById('wizardSummary').innerHTML=[['You send',a,selectedA,2],['You receive',b,selectedB,3]].map(([label,t,set,n])=>'<section class="card rounded-xl p-3"><div class="wizard-summary-head"><strong>'+label+'</strong><button type="button" onclick="wizardGo('+n+')" class="text-amber-300 text-[13px]">Edit</button></div><p class="text-[13px] text-zinc-300">'+names(t,set)+'</p></section>').join('');
+  renderVerdictDock();
+}
 function renderTradeSelection(teamA, teamB) {
   const aAssets = [...selectedA].map(k => teamA?.assets.find(x => x.key === k)).filter(Boolean);
   const bAssets = [...selectedB].map(k => teamB?.assets.find(x => x.key === k)).filter(Boolean);
@@ -2342,6 +2390,7 @@ function updateTrade() {
   renderRecent();
   const teamA = teamOf('A'), teamB = teamOf('B');
   renderTradeSelection(teamA, teamB);
+  wizardSync();
   document.getElementById('offeredByWrap').classList.toggle('hidden', !teamB);
   if (!teamB) {
     renderVerdictDock('');
@@ -2986,7 +3035,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
 init();
 </script>
 <script src="share-image.js?v=a4003002"></script>
-<script src="negotiation.js?v=sitewide20261129"></script>
+<script src="negotiation.js?v=wizard20261130"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="market.js?v=22c28c17"></script>
