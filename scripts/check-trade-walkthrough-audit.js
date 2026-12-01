@@ -43,5 +43,6 @@ assert.ok(coach.includes('return j.accepts && coachTheirScore(o) >= theirMin'),'
 assert.ok(negotiation.includes('VaultTradePolicy.receiverDecision({will, ask, drops, level: receivingVerdict.level})'), 'receiver acceptance must use the central decision policy, including roster cuts and receiving-team verdict');
 assert.ok(html.includes('Official grading, Even It Out and Trade Coach are unaffected.'),'What-if discloses isolation');
 assert.ok(smoke.includes("output.includes('Official grading, Even It Out and Trade Coach are unaffected')"),'browser smoke checks current copy');
-assert.ok(smoke.includes("['teams','stress','season','details','verdict']"),'all phone sections exercised');
+assert.ok(smoke.includes("['teamImpact','stressWrap','seasonWrap','tradeDetails']"),'all analysis disclosures exercised');
+assert.ok(smoke.includes("Back lost trade selections")&&smoke.includes("Empty send can advance"),'guided flow and retained assets exercised');
 console.log('PASS listed vs adjusted prices, bidirectional price display, dual manager grades, coach/negotiation, What-if isolation and phone audit');
