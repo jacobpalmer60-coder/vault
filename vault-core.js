@@ -1529,7 +1529,12 @@ const Vault = {
     const p=g?.historicalStrategy?.[side];
     if(p&&Number.isFinite(p.score))return {...p,gradeBasis:'estimated strategy'};
     if(!g||g.anyMissingValue||g.valuedAt!=='trade')return {tier:'tossup',level:'tossup',label:'Unavailable',gradeBasis:'no historical price',score:null};
-    return {...Vault.gradedImprovement(g,side),gradeBasis:'price only',score:null};
+    // Price-only really means price-only, even if an old imported record has fit fields.
+    const valuePct=side==='A'?-g.signedPctDiff:g.signedPctDiff;
+    if(!Number.isFinite(valuePct))return {tier:'tossup',level:'tossup',label:'Unavailable',gradeBasis:'no historical price',score:null};
+    const tier=valuePct>=VAULT_CONFIG.FAIR_PCT?'slight':valuePct<=-VAULT_CONFIG.FAIR_PCT?'leansbad':'tossup';
+    return {tier,level:tier==='slight'?'good':tier==='leansbad'?'bad':'tossup',label:tier==='slight'?'Value gained':tier==='leansbad'?'Value lost':'Similar value',gradeBasis:'price only',score:null,valuePct,mode:'price-only'};
+
   },
   gradedImprovement(g, side) {
     const fit = g['fit' + side], tl = g['timeline' + side], arch = g['arch' + side], dep = g['depth' + side] || {};
@@ -3581,6 +3586,16 @@ const Vault = {
  const timelineCredit=playerTimelineCredit+capitalCredit+assetCredit;
  const credit=Math.max(-40,Math.min(40,rosterCredit+(timelineCredit??0)));
  return {score:price+credit,credit,rosterCredit,timelineCredit,capitalCredit,assetCredit,resourceCredit,profile,mode,futurePartial:!futureAvailable,assetPartial:!!profile&&(!context.assetFit||context.assetFit.partial||context.resourceFit?.partial||context.reservePartial),allowance:Math.max(0,Math.min(25,credit)),requiredDiscount:Math.max(0,-credit),currentWeight,futureWeights:futureAvailable?futureWeights:futureWeights.map(()=>0),futureAvailable,model:'provisional-pnd-v1',calibrated:false};
+  },
+  // The live path fails closed. The legacy research adapter below must never
+  // supply an official verdict when current strategic inputs are incomplete.
+  liveTradeImprovement({valuePct,rosterFit,timelineFit,mode,ptsPerWeek,provisional=null,reason=null}={}) {
+    const p=provisional&&Vault.provisionalTradeScore(valuePct,provisional);
+    if(p?.decisionModel==='contextual-v3'&&p.ordinal){
+      const t=Vault.verdictTier(p.score);
+      return {...p,provisional,own:valuePct,level:t.level,tier:t.key,label:t.label,record:null,mode:p.mode,valuePct,rosterFit,timelineFit,ptsPerWeek:ptsPerWeek||0};
+    }
+    return {model:'unavailable',decisionModel:'unavailable',level:'unknown',tier:'tossup',label:'Insufficient data',score:null,mode:mode||'flexible',valuePct:Number.isFinite(valuePct)?valuePct:null,reason:reason||'Current roster or strategic inputs are incomplete. No legacy grade substituted.',ptsPerWeek:null};
   },
   tradeImprovement({ valuePct, rosterFit, timelineFit, mode, ptsPerWeek, valueTilt = 0, provisional = null }) {
     const p = provisional && Vault.provisionalTradeScore(valuePct, provisional);

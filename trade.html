@@ -1300,6 +1300,7 @@ function consolidationAdviceHtml(aAssets, bAssets, teamA, teamB) {
 // Colored only from PRICE_TINT_PCT: a 1-3% gap is an even trade, not a warning.
 const PRICE_TINT_PCT = 5;
 function priceStatHtml(v, label, tip = '', size = 'text-[30px]') {
+  if(!Number.isFinite(v))return `<div><div class="num ${size} text-zinc-400">—</div><div class="text-[11px] text-zinc-500 mt-1.5">${label} · unavailable</div></div>`;
   const even = Math.abs(v) < 1;
   return `<div><div class="num ${size} ${Math.abs(v) < PRICE_TINT_PCT ? 'text-zinc-100' : v > 0 ? 'text-emerald-300' : 'text-orange-300'}">${even ? 'Even' : `${capPct(Math.abs(v)).toFixed(0)}% ${v > 0 ? 'under' : 'over'}`}</div><div class="text-[11px] text-zinc-500 mt-1.5"${tip ? ` title="${tip}"` : ''}>${even ? 'with ' : ''}${label}</div></div>`;
 }
@@ -1584,16 +1585,15 @@ function improvementOf(an, side = 'A') {
     const current=aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0)+ra.total-rb.total;
     const provisional={profile,season,assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial,baseline:bef.opt,current,rosterNow:current,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
     const price=an.heads[side].pct;
-    const imp=Vault.tradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
+    const imp=Vault.liveTradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
   }
-  const tilt = an.tilt ? an.tilt[side] : { pct: 0, why: null };
-  const price = an.heads[side].pct, blended = an.vpct ? an.vpct[side] : null;
-  // pricePct: the price on its own (the sentence and Coach's price checks read it); the score reads the blend.
-  return { ...Vault.tradeImprovement({ valuePct: blended ?? price, rosterFit: an.rosterFit[side], timelineFit: an.timelineFit[side], mode: an['res' + side].mode, ptsPerWeek: pts, valueTilt: tilt.pct }), tiltWhy: tilt.why, tilt, pricePct: price, outOfRace: out };
+  const price=an.pndPriced?an.heads[side].pct:null;
+  return {...Vault.liveTradeImprovement({valuePct:price,mode:Vault.teamMode(bef),reason:an.pndPriced?'Roster projection unavailable; strategic verdict withheld.':'Both sides need usable asset prices before a trade can be graded.'}),pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
 }
 // "You get 9% more value, but it costs you 3.9 points a week this season (title odds 32% → 27%)."
 function improvementReason(imp, s) {
+  if(imp.model==='unavailable')return imp.reason;
   if(imp.ordinal)return imp.reason+(imp.assetPartial?' Some asset evidence is incomplete.':'')+(imp.pickTrade?' Rookie outcomes are unknown.':'');
   if(imp.model==='provisional-pnd-v1'){
     const signed=x=>Number.isFinite(x)?(x>0?'+':'')+x.toFixed(1):'unknown';
@@ -1647,7 +1647,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   lastAnalysis = analysis;
   // Good for you but Leans bad or worse for them: One-sided (user, 2026-10-19).
   const oneSided = !!them && imp.level === 'good' && them.level === 'bad';
-  const both = !!them && imp.level === 'good' && them.level !== 'bad';
+  const both = !!them && imp.level === 'good' && ['good','tossup'].includes(them.level);
   lastImprovement.oneSided = oneSided;
   // The price can be one managers accept while the deal still reads bad for their team: say
   // which it is, so this tag doesn't argue with the acceptable range on the bar below.
@@ -1655,7 +1655,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   // Offered to you (an offer link opened on your side, or Who's offering): the
   // question is whether to take it.
   const offered = offeredBy === 'B';
-  const yourLabel = offered ? { good: 'Worth accepting', tossup: 'Worth a counter', bad: 'Decline' }[imp.level] : imp.label;
+  const yourLabel = offered ? ({ good: 'Worth accepting', tossup: 'Worth a counter', bad: 'Decline' }[imp.level] || imp.label) : imp.label;
   // The team name on one line (2026-10-24 phone pass: long names took three). Phones stack the two, so it fits (2026-11-05).
   const tile = (who, label, cls, sub, close = '', help = '') => `<div class="rounded-xl bg-black/25 border border-white/5 px-3 sm:px-4 py-3 min-w-0">
       <div class="flex items-center justify-between gap-1"><div class="text-[11px] uppercase tracking-wider text-zinc-500 truncate min-w-0" title="${who}">${who}</div>${help}</div>
@@ -1670,8 +1670,8 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   const prices = VaultTradePolicy.priceAudit(Vault, aAssets, bAssets);
   const managerStyle = typeof Negotiation === 'undefined' ? null : Negotiation.styles?.get(teamB.rosterId);
   const evidence = VaultTradePolicy.evidence({style:managerStyle, basis:'market'});
-  const gapWord = v => Math.abs(v || 0).toFixed(0) + '%';
-  const marketBucket = Vault.priceWord(Vault.fairnessBucket(Math.abs(prices.market.signedPct), 0, 0));
+  const gapWord = v => analysis.pndPriced&&Number.isFinite(v)?Math.abs(v).toFixed(0)+'%':'Unavailable';
+  const marketBucket = analysis.pndPriced?Vault.priceWord(Vault.fairnessBucket(Math.abs(prices.market.signedPct), 0, 0)):'Unavailable';
   const modelConflict = prices.materialDisagreement;
   const bothGradeText = 'Both sides grade Fair or better · acceptance unconfirmed';
   const decisionLens = `<div id="tradeDecisionLens" class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 max-w-[740px]" aria-label="Independent VBA price, raw market totals and manager response">
@@ -1679,7 +1679,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Raw market totals (reference)</div><div class="text-[13px] font-medium text-zinc-100">${gapWord(prices.additive.signedPct)} apart</div><div class="text-[11px] text-zinc-400">Before VBA adjustment</div></div>
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Manager response</div><div class="text-[13px] font-medium text-zinc-100">Not confirmed · Trade Coach</div><div class="text-[11px] text-zinc-400">${Vault.escapeHtml(evidence.sample)} · not a probability</div></div>
     </div>`;
-  el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Contextual strategic judgment · uncalibrated</div>':'<div class="text-[12px] text-zinc-400 mb-2">Legacy grade · provisional inputs unavailable</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
+  el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Contextual strategic judgment · uncalibrated</div>':'<div class="text-[12px] text-zinc-400 mb-2">Strategic grade unavailable · missing inputs</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
     <div class="trade-verdict-grid grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 max-w-[640px]">
       ${tile(`For ${Vault.escapeHtml(teamA.teamName)}`, yourLabel, Vault.VERDICT_TIER_TEXT[imp.tier], yourSub, closeCallHtml(imp), Vault.info('verdict'))}
       ${them ? tile(`For ${Vault.escapeHtml(teamB.teamName)}`, them.label, Vault.VERDICT_TIER_TEXT[them.tier], theirSub, closeCallHtml(them)) : ''}
@@ -1789,6 +1789,7 @@ function evenPlan() {
     return { A: improvementOf(an, 'A'), B: improvementOf(an, 'B') };
   };
   const contextB = negContextFor(teamB), contextA = negContextFor(teamA), now = judge(A0, B0);
+  if(![now.A,now.B].every(x=>Number.isFinite(x.score)))return null;
   const badTargets = ['B', 'A'].filter(s => now[s].level === 'bad');
   // A manager can explicitly seek a better price or another package even
   // when both teams already grade Toss-up or better.
@@ -1832,7 +1833,7 @@ function evenPlan() {
     // Keep competitive add/drop/package/swap candidates, not just the cheapest 80.
     for (const c of VaultTradePolicy.evenShortlist(priced)) {
       const j = judge(c.A, c.B);
-      if (j.A.score < -6 || j.B.score < -6) continue;
+      if (![j.A.score,j.B.score].every(Number.isFinite) || j.A.score < -6 || j.B.score < -6) continue;
       let improvement = null;
       if (balanced) {
         improvement = VaultTradePolicy.evenImprovement({
@@ -1976,6 +1977,7 @@ function agedHtml(aAssets, bAssets) {
 }
 // A contender paying over for this season's points: what that did in real trades. Information, not the verdict.
 function overpayNoteHtml(imp) {
+  if(imp.model==='unavailable')return '';
   if(imp.ordinal)return '<div class="text-[12px] text-zinc-300 mt-2">No evidence-based overpay allowance yet; Coach stays within the fair price band.</div>';
   if(imp.model==='provisional-pnd-v1')return '<div class="text-[12px] text-zinc-300 mt-2">Provisional break-even allowance (Coach capped at 25%): '+imp.allowance.toFixed(1)+'% overpay'+(imp.requiredDiscount>0?' · requires '+imp.requiredDiscount.toFixed(1)+'% discount':'')+'. Not a recommended target or acceptance probability.</div>';
   const rows = TRADE_FACTS?.find?.overpay;
@@ -1990,7 +1992,7 @@ function overpayNoteHtml(imp) {
 // 2% being about the noise in a trade's price (COACH_VALUE_FLOOR), or '' when it holds.
 function closeCallHtml(imp) {
   if (!imp) return '';
-  if(imp.model==='provisional-pnd-v1')return ''; // no calibrated price-noise band yet
+  if(imp.model==='provisional-pnd-v1'||imp.model==='unavailable')return ''; // no calibrated price-noise band yet
   for (const d of [2, -2]) {
     const t = Vault.verdictTier(Vault.tradeImprovement({ ...imp, valuePct: imp.valuePct + d }).score);
     if (t.key !== imp.tier) return `<div class="text-[11px] text-zinc-500 mt-0.5" title="A 2% ${d > 0 ? 'better' : 'worse'} price would make this a ${t.label}: 2% is about the noise in a trade's price, so this one could go either way.">close to ${t.label}</div>`;
@@ -2496,14 +2498,14 @@ function updateTrade() {
   // Two by two on phones (2026-10-24: four rows took a whole screen), one row from sm up.
   const cardNumbers = aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 grid grid-cols-2 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-10 gap-y-3">
       <div id="titleStat" class="empty:hidden"></div>
-      ${priceStatHtml(tradeEdge, `${Vault.escapeHtml(teamA.teamName)} pays · Vault VBA price`, PRICE_TIP.trade, 'text-[24px]')}${priceStatHtml(ktcEdge, "KTC's calculator", PRICE_TIP.ktc, 'text-[24px]')}<div id="marketStat" class="empty:hidden"></div></div><div id="stressLine" class="mt-3 text-[13px] text-zinc-300 empty:hidden"></div><div id="realTrades" class="mt-3 text-[12px] leading-relaxed text-zinc-400 empty:hidden"></div>` : '';
+      ${priceStatHtml(analysis.pndPriced?tradeEdge:null, `${Vault.escapeHtml(teamA.teamName)} pays · Vault VBA price`, PRICE_TIP.trade, 'text-[24px]')}${priceStatHtml(analysis.pndPriced?ktcEdge:null, "KTC's calculator", PRICE_TIP.ktc, 'text-[24px]')}<div id="marketStat" class="empty:hidden"></div></div><div id="stressLine" class="mt-3 text-[13px] text-zinc-300 empty:hidden"></div><div id="realTrades" class="mt-3 text-[12px] leading-relaxed text-zinc-400 empty:hidden"></div>` : '';
   diffLabelEl.innerHTML = `<div id="forYou"></div>${cardNumbers}${aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : ''}<div id="workBoth"></div>
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>
       ${cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets)}` : marketAcceptHtml(accept, teamA.teamName, teamB.teamName)}`;
   renderSiteStatus({ teamA, teamB, aAssets, bAssets });
-  document.getElementById('priceBucket').innerHTML = (aAssets.length || bAssets.length) ? `<span title="Market price only; strategic grades are separate.">Market price: <span class="font-medium ${bucketColor(Vault.fairnessBucket(pctDiff,0,0))}">${Vault.fairnessBucket(pctDiff,0,0)}</span> · ${offPct.toFixed(0)}% off, ${leans}</span>` : '';
+  document.getElementById('priceBucket').innerHTML = !analysis.pndPriced ? '<span>Market price: unavailable until both sides are priced.</span>' : (aAssets.length || bAssets.length) ? `<span title="Market price only; strategic grades are separate.">Market price: <span class="font-medium ${bucketColor(Vault.fairnessBucket(pctDiff,0,0))}">${Vault.fairnessBucket(pctDiff,0,0)}</span> · ${offPct.toFixed(0)}% off, ${leans}</span>` : '';
   document.getElementById('consolidation').innerHTML = aAssets.length && bAssets.length ? consolidationAdviceHtml(aAssets, bAssets, teamA, teamB) : '';
   document.getElementById('priceBucket').title = 'Market-price gap only; Price–Roster–Timeline scores are shown independently for each team.';
   diffLabelEl.className = '';

@@ -7,11 +7,11 @@ const VaultTradePolicy = (() => {
   const sortByTarget = (pool, value) => [...pool].sort((a,b) =>
     Math.abs(n(a.value) - value) - Math.abs(n(b.value) - value));
 
-  function receiverDecision({will, ask, drops = 0, level}) {
+  function receiverDecision({will, ask, drops = 0, level, available=true}) {
     // Willingness to accept and whether the recipient benefits are different
     // questions. Historical trades include accepted deals graded poorly for one
     // manager, so don't manufacture false rejections just to match the grade.
-    const accepts = Number.isFinite(will) && Number.isFinite(ask) &&
+    const accepts = available && Number.isFinite(will) && Number.isFinite(ask) &&
       will >= ask && drops <= 1;
     return {accepts, gradeConflict:accepts && level === 'bad',
       receiverLevel:level || 'unknown'};
@@ -97,6 +97,7 @@ const VaultTradePolicy = (() => {
   // A better historical package curve number is never a reason to give a
   // valuable player away. Both sides' independent roster verdicts must survive.
   function evenImprovement({before, after, priceBefore, priceAfter}) {
+    if(![before.A.score,before.B.score,after.A.score,after.B.score].every(Number.isFinite))return null;
     const gainA = after.A.score - before.A.score, gainB = after.B.score - before.B.score;
     const priceGain = priceBefore - priceAfter;
     if (![gainA, gainB, priceGain].every(Number.isFinite)) return null;

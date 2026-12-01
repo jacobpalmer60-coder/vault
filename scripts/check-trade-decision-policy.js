@@ -177,3 +177,8 @@ assert.match(searchLine.textContent,/Finding alternative packages/);
 assert.match(trade,/Both sides grade Fair or better · acceptance unconfirmed/);
 console.log('PASS Even It Out can be launched manually on any trade and auto-repairs bad offers');
 
+
+assert.equal(Policy.receiverDecision({will:100,ask:-12,available:false}).accepts,false);
+negCtx.improvementOf=()=>({level:'unknown',model:'unavailable'});
+assert.equal(judge({rosterId:1},give,manager,get,{basis:'market',needs:[],surpluses:[]}).accepts,false);
+console.log('PASS incomplete prices or grades cannot authorize negotiation');

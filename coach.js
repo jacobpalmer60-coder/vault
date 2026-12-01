@@ -34,7 +34,7 @@ const coachScoreMemo = new Map();
 // o: a judge result (has .an) or an offer { partner, give, get }.
 function coachScore(o) {
   coachCacheFor(coachMe());
-  if (o.an) return improvementOf(o.an, 'A').score;
+  if (o.an) { const score=improvementOf(o.an,'A').score; return Number.isFinite(score)?score:-Infinity; }
   if (o.score != null) return o.score;
   const id = `${o.partner.rosterId}:${negKeys(o.give).join()}>${negKeys(o.get).join()}:${Vault.planOverride[coachMe().rosterId] || ''}`;
   if (!coachScoreMemo.has(id)) coachScoreMemo.set(id, improvementOf(coachJudged(coachMe(), o.partner, o.give, o.get).an, 'A').score);
@@ -49,12 +49,11 @@ const COACH_VALUE_CREDIT = 4;
 function coachRankScore(o) {
   coachCacheFor(coachMe());
   const imp = o.an ? improvementOf(o.an, 'A') : null;
-  if (imp?.model==='provisional-pnd-v1') return imp.score;
-  if (imp) return Vault.tradeImprovement({ ...imp, valuePct: Math.min(imp.valuePct, COACH_VALUE_CREDIT) }).score;
+  if (imp) return Number.isFinite(imp.score)?imp.score:-Infinity;
   const id = `rank:${o.partner.rosterId}:${negKeys(o.give).join()}>${negKeys(o.get).join()}:${Vault.planOverride[coachMe().rosterId] || ''}`;
   if (!coachScoreMemo.has(id)) {
     const i2 = improvementOf(coachJudged(coachMe(), o.partner, o.give, o.get).an, 'A');
-    coachScoreMemo.set(id, i2.model==='provisional-pnd-v1'?i2.score:Vault.tradeImprovement({ ...i2, valuePct: Math.min(i2.valuePct, COACH_VALUE_CREDIT) }).score);
+    coachScoreMemo.set(id, Number.isFinite(i2.score)?i2.score:-Infinity);
   }
   return coachScoreMemo.get(id);
 }
@@ -89,12 +88,9 @@ const coachKtcPct = (give, get) => { const k = Vault.ktcSideValues(give, get); r
 const coachTvPct = (give, get) => { const v = Vault.marketSideValues(give, get); return (v.valueB - v.valueA) / (((v.valueA + v.valueB) / 2) || 1) * 100; };
 const coachPriceFair = (give, get, option, a=null,b=null) => {
   const p=coachTvPct(give,get),k=coachKtcPct(give,get);
-  if(!Number.isFinite(p)||!Number.isFinite(k)||Math.abs(k)>=VAULT_CONFIG.LOPSIDED_PCT)return false;
+  if(!Number.isFinite(p)||!Number.isFinite(k)||Math.abs(k)>=VAULT_CONFIG.LOPSIDED_PCT||![...give,...get].every(x=>Number.isFinite(x.value)&&x.value>0)||!give.length||!get.length)return false;
   if(Math.abs(p)<VAULT_CONFIG.FAIR_PCT)return true;
-  if(a?.model!=='provisional-pnd-v1'||b?.model!=='provisional-pnd-v1')return false;
-  if(a.ordinal||b.ordinal)return false; // no empirically justified premium yet
-  const payer=p<0?a:b;
-  return Math.abs(p)<=25&&Math.abs(p)<=payer.allowance&&payer.score>=0&&a.score>=-6&&b.score>=-6;
+  return false; // no empirically justified premium; research-only adapters cannot loosen this
 };
 // Not asking for the other team's cornerstone (Vault.cornerstone: its best
 // player, or a contender's top 3): managers rarely trade them at any fair price.
@@ -207,7 +203,7 @@ function coachOffers(me, partner, get, { protect = new Set(), ceiling = null, li
   // before keeping the best for you: the best-for-you ones were lowballs they'd turn
   // down, so Get a player listed nothing (2026-10-24: Josh Allen's 8 offers all -13 to
   // -24 for his team, under the -6 the list needs, with fair offers cut before the check).
-  const takes = o => !option || coachTheyTake(o, option);
+  const takes = o => Number.isFinite(o.score) && (!option || coachTheyTake(o, option));
   let taken = judge(packs);
   let found = taken.filter(x => valueEdge(x.give) < ceiling).map(offer).filter(takes);
   if (found.length < limit) {
@@ -387,7 +383,7 @@ function coachWorkRead(me, w, give = w.give, get = w.get) {
   const j = coachJudged(me, w.partner, give, get), o = { partner: w.partner, give, get }, you = coachValuePct(o);
   const yes = j.accepts && coachTheyTake(o, w.option);
   const receiver=improvementOf(j.an,'B');
-  const roomLimit=receiver.ordinal?VAULT_CONFIG.FAIR_PCT:receiver.model==='provisional-pnd-v1'?Math.max(VAULT_CONFIG.FAIR_PCT,receiver.allowance):VAULT_CONFIG.FAIR_PCT;
+  const roomLimit=VAULT_CONFIG.FAIR_PCT;
   const room = yes ? Math.min(j.will - j.ask, roomLimit - you) : j.will - j.ask;
   return { j, o, score: coachScore(o), yes, room, you, them: improvementOf(j.an, 'B') };
 }
@@ -1549,7 +1545,7 @@ document.addEventListener('keydown', e => {
    Tolerances are explicit review rules, not fitted probabilities. */
 function coachRealityCheck({ analysis, improvement, incoming, outgoing, drops = 0 }) {
   const unknown = { level: 'unknown', reasons: [], concerns: ['Not enough roster information to explain their benefit.'], suggest: false };
-  if (!analysis || !improvement || !incoming?.length || !outgoing?.length) return unknown;
+  if (!analysis || !improvement || improvement.model==='unavailable' || !incoming?.length || !outgoing?.length) return unknown;
   const res = analysis.resB;
   if (!res || !Number.isFinite(res.dOpt) || !Number.isFinite(res.dDepth) || !Number.isFinite(res.dPicks) || !Number.isFinite(improvement.ptsPerWeek)) return unknown;
   const reasons = [], concerns = [];

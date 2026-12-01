@@ -173,7 +173,7 @@ function negConcerns(out, inc, ctx, drops) {
     const pos = (i.pos || '').toLowerCase();
     if (i.type === 'player' && ctx.surpluses.includes(pos)) list.push({ w: -3, text: `They're already deep at ${i.pos}, so ${Vault.escapeHtml(i.name)} doesn't fill a hole.`, say: `I'm already deep at ${i.pos}. I don't need ${Vault.escapeHtml(i.name)}.` });
     else if (i.type === 'player' && ctx.needs.includes(pos)) list.push({ w: 3, text: `${i.pos} is a need for them — ${Vault.escapeHtml(i.name)} helps.`, say: `I could use a ${i.pos} like ${Vault.escapeHtml(i.name)}.` });
-    if (i.type === 'player' && ctx.lean === 'rebuild' && i.age >= 28) list.push({ w: -3, text: `At ${Math.floor(i.age)}, ${Vault.escapeHtml(i.name)} doesn't fit a rebuild.`, say: `I'm rebuilding. ${Vault.escapeHtml(i.name)} at ${i.age.toFixed(0)} doesn't help me.` });
+    if (i.type === 'player' && ctx.lean === 'rebuild' && i.age >= (VAULT_CONFIG.ARCH_AGE_BANDS[i.pos]?.veteran??99)) list.push({ w: -3, text: `At ${Math.floor(i.age)}, ${Vault.escapeHtml(i.name)} doesn't fit a rebuild.`, say: `I'm rebuilding. ${Vault.escapeHtml(i.name)} at ${i.age.toFixed(0)} doesn't help me.` });
     if (i.type === 'pick' && ctx.lean === 'contend') list.push({ w: -2, text: `${Vault.escapeHtml(i.name)} doesn't help a contender win now.`, say: `${Vault.escapeHtml(i.name)} doesn't help me win this year.` });
   });
   if (drops) list.push({ w: -2 * drops, text: `They'd have to drop ${drops} player${drops === 1 ? '' : 's'} to fit this.`, say: `I'd have to cut ${drops === 1 ? 'someone' : drops + ' players'} to fit this.` });
@@ -201,9 +201,9 @@ function negJudgeFor(teamO, oAssets, teamR, rAssets, ctx) {
   const { valueA, valueB } = Vault.marketSideValues(oAssets, rAssets);
   const an = computeTradeAnalysis(teamO, teamR, oAssets, rAssets, valueA, valueB);
   const fair = an.fairness; // positive favors the receiving team (side B here)
-  const edge = fair.overallSigned;
+  const edge = Number.isFinite(fair.value)?fair.value:NaN;
   const fit = { roster: VAULT_CONFIG.ROSTER_FIT_SCALE * an.rosterFit.B, timeline: VAULT_CONFIG.TIMELINE_FIT_SCALE * an.timelineFit.B }; // theirs only
-  const own = Vault.ownTradeRead(fair.value, an.rosterFit.B, an.timelineFit.B);
+  const own = edge; // price edge only; current strategic grade and explicit concerns are separate
   const drops = rosterCap ? Math.max(0, projectedRosterCount(teamR, rAssets, oAssets) - rosterCap) : 0;
   // Players they send off taxi or IR free no active spot, which is why a 2-for-1
   // can still mean 2 cuts. Named in the summary so the count makes sense.
@@ -213,8 +213,7 @@ function negJudgeFor(teamO, oAssets, teamR, rAssets, ctx) {
   // Getting the trade's single best piece for more pieces than they send: real
   // managers pay a premium to consolidate (the market's ~1.5x), so they'll accept
   // being further behind on KTC value.
-  const top = [...oAssets, ...rAssets].sort((x, y) => y.value - x.value)[0];
-  if (top && oAssets.includes(top) && rAssets.length > oAssets.length) concerns.push({ w: NEG.CONSOLIDATION_BONUS, text: `They'd get the best piece in the deal, ${Vault.escapeHtml(top.name)}, and managers pay a premium to consolidate.`, say: `${Vault.escapeHtml(top.name)} is the kind of piece I'd pay up for.` });
+  // Package premium is already accounted for in the active VBA price. No second consolidation credit.
   // Stars rarely move 1-for-1: managers want a second piece for one, even at even value.
   const star = rAssets.length === 1 && oAssets.length === 1 ? NEG.STAR_1FOR1.find(([v]) => rAssets[0].value >= v) : null;
   if (star) concerns.push({ w: -star[1], text: `Stars like ${Vault.escapeHtml(rAssets[0].name)} almost never move 1-for-1 (about ${star[0] >= 8000 ? '1 in 100' : '1 in 20'} trades for a player this valuable); a second piece usually gets it done.`, say: `I'm not moving ${Vault.escapeHtml(rAssets[0].name)} straight up for one player.` });
@@ -230,7 +229,7 @@ function negJudgeFor(teamO, oAssets, teamR, rAssets, ctx) {
   // shape from their side) typically go in trades they accept.
   const ask = ctx.basis === 'market' ? -Vault.acceptTolerance(oAssets, rAssets) : ctx.ask;
   const evidence = VaultTradePolicy.evidence(ctx);
-  const decision = VaultTradePolicy.receiverDecision({will, ask, drops, level: receivingVerdict.level});
+  const decision = VaultTradePolicy.receiverDecision({will, ask, drops, level: receivingVerdict.level, available: receivingVerdict.model!=='unavailable'&&an.pndPriced!==false});
   const { accepts, gradeConflict } = decision;
   return { an, edge, own, will, ask, drops, stashed, concerns, accepts, gradeConflict, siteSaysNo, receivingVerdict, evidence, fair, fit, headO: an.heads.A };
 }

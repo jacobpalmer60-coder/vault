@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const c=fs.readFileSync(path.join(__dirname,'..','vault-core.js'),'utf8'),cut=(a,b)=>c.slice(c.indexOf(a),c.indexOf(b,c.indexOf(a)));
 const Vault={gradedImprovement:()=>({label:'Value gained',tier:'slight',level:'good'})};
-Object.assign(Vault,new Function('Vault','return ({'+cut('  historicalDisplayGrade(','  gradedImprovement(')+cut('  provisionalTradeScore(','  tradeImprovement(')+'})')(Vault));
+Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  historicalDisplayGrade(','  gradedImprovement(')+cut('  provisionalTradeScore(','  tradeImprovement(')+'})')(Vault,{FAIR_PCT:14,LOPSIDED_PCT:41}));
 const ctx={baseline:100,current:-10,remaining:.5,future:[10,20],hasPicks:true,pickShare:.5};
 const r=Vault.provisionalTradeScore(0,{...ctx,mode:'rebuild'}),a=Vault.provisionalTradeScore(0,{...ctx,mode:'contend'}),f=Vault.provisionalTradeScore(0,{...ctx,mode:'flexible'});
 assert.equal(r.rosterCredit,a.rosterCredit);assert.equal(r.rosterCredit,f.rosterCredit);
@@ -95,3 +95,8 @@ const missing=Vault.tradeDirectionEvidence([weeks[1],...Array(18).fill(null)],db
 assert.equal(Vault.archetype({...weak,tradeDirection:missing})[0],'Limbo');
 assert.equal(Vault.archetype({...weak,tradeDirection:op})[0],'Limbo');
 console.log('PASS trade-direction evidence, symmetry, deduplication, pending/old exclusion, partial coverage and original roster profile');
+
+assert.equal(Vault.historicalDisplayGrade({valuedAt:'trade',signedPctDiff:20,fitA:{posFit:999}},'A').label,'Value lost');
+assert.equal(Vault.liveTradeImprovement({valuePct:10}).score,null);
+assert.equal(Vault.liveTradeImprovement({valuePct:10,provisional:{baseline:100,current:5,remaining:1,mode:'contend'}}).model,'unavailable');
+console.log('PASS live verdict cannot fall through to weighted research adapter');
