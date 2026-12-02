@@ -205,10 +205,14 @@ async function historical(state,currentSeason,known){
     const all = [...new Set([
       ...Object.keys(crawl.revisit || {}),
       ...Object.keys(crawl.currentLeagues || {}).filter(id => !known.has(hash(id))),
-      ...(crawl.leagues || []).filter(id => !known.has(hash(id)))
+      ...Object.keys(crawl.seenLeagues || {}).filter(id => traded.has(hash(id)) && !known.has(hash(id))),
+      ...(crawl.leagues || []).filter(id => !known.has(hash(id)) && traded.has(hash(id)))
     ])];
+    // Missing full snapshots first, then live updates. Already-known
+    // nontrading current leagues are not repeatedly requested.
     ids = [
-      ...all.filter(id => traded.has(hash(id))),
+      ...all.filter(id => traded.has(hash(id)) && !known.has(hash(id))),
+      ...all.filter(id => traded.has(hash(id)) && known.has(hash(id))),
       ...all.filter(id => !traded.has(hash(id)) && !known.has(hash(id)))
     ];
   }
@@ -219,7 +223,7 @@ async function historical(state,currentSeason,known){
   let fulls = 0;
   for (const id of todo) {
     if (outOfTime()) break;
-    const h = hash(id), r = await pullLeague(id, state.from, week, !known.has(h));
+    const h = hash(id), r = await pullLeague(id, state.from, week, !known.has(h), season);
     if (!r) continue;
     done.add(h);
     if (r.skip) continue;
