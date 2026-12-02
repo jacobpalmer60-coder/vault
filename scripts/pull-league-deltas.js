@@ -115,62 +115,85 @@ function seal(plain, pubPem) {
 // Historical work uses the existing crawl's private raw IDs, matched against
 // actual annual market league hashes, and never logs individual IDs.
 function marketTargets(doc){const m=new Map();for(const t of Object.values(doc.trades||{}))if(Array.isArray(t)&&typeof t[1]==='string')m.set(t[1],(m.get(t[1])||0)+1);return m;}
+// A reconciliation plan is opt-in evidence of missing endpoints. Without
+// it, never blindly backfill historical leagues already present locally.
+const PLAN=path.join(ROOT,'data','league-repair-plan.json.gz');
+const F={league:1,rosters:2,traded_picks:4,drafts:8,draft_picks:16,winners_bracket:32,losers_bracket:64};
+const weekList=m=>Array.from({length:18},(_,i)=>i+1).filter(w=>m&(1<<(w-1)));
+function validTask(x){return Array.isArray(x)&&x.length===5&&x.every(Number.isSafeInteger)&&x[0]>=0&&x[0]<=127&&x[1]>=0&&x[1]<2**18&&x[2]>=0&&x[2]<2**17&&x[3]>0&&[0,1].includes(x[4]);}
+async function pullRepair(id,y,task){
+ const [fields,txMask,matchMask,,full]=task;
+ if(full)return pullLeague(id,1,18,true,y);
+ const out={h:hash(id),league_id:id,repair:true,full:false,captured_at:new Date().toISOString()};
+ if(fields&F.league){const lg=await get('/league/'+id);if(!lg)return null;if(lg.settings?.type!==2||String(lg.season)!==String(y))return {skip:true};out.league=lg;}
+ for(const k of ['rosters','traded_picks','winners_bracket','losers_bracket']){
+  if(!(fields&F[k]))continue;
+  const v=await get('/league/'+id+'/'+k);if(!Array.isArray(v)||(k==='rosters'&&!v.length))return null;out[k]=v;
+ }
+ if(fields&(F.drafts|F.draft_picks)){
+  const drafts=await get('/league/'+id+'/drafts');if(!Array.isArray(drafts))return null;
+  out.drafts=drafts;
+  if(fields&F.draft_picks){out.draft_picks={};for(const d of drafts){if(!d.draft_id)return null;const v=await get('/draft/'+d.draft_id+'/picks');if(!Array.isArray(v))return null;out.draft_picks[d.draft_id]=v;}}
+ }
+ if(txMask){out.transactions=[];out.transaction_weeks=[];for(const w of weekList(txMask)){const v=await get('/league/'+id+'/transactions/'+w);if(!Array.isArray(v))return null;out.transactions.push(...v.map(t=>({...t,leg:t.leg||w})));out.transaction_weeks.push(w);}}
+ if(matchMask){out.matchups={};for(const w of weekList(matchMask)){const v=await get('/league/'+id+'/matchups/'+w);if(!Array.isArray(v))return null;out.matchups[w]=v;}}
+ return stopped?null:out;
+}
 async function historical(state,currentSeason,known){
- const crawl=loadJson(path.join(ROOT,'.crawl','sleeper-state.json'),null);
- if(!crawl)return null;
- const ids=new Map(),collisions=new Set();for(const id of [...Object.keys(crawl.seenLeagues||{}),...(crawl.leagues||[]),...Object.keys(crawl.revisit||{}),...Object.keys(crawl.currentLeagues||{})]){
+ if(!fs.existsSync(PLAN))return {empty:true,reason:'waiting for offline reconciliation plan'};
+ const bytes=fs.readFileSync(PLAN),digest=crypto.createHash('sha256').update(bytes).digest('hex'),plan=JSON.parse(zlib.gunzipSync(bytes));
+ if(plan.schemaVersion!==1||!plan.seasons||Object.entries(F).some(([k,v])=>plan.fields?.[k]!==v))throw Error('Invalid reconciliation plan schema');
+ const crawl=loadJson(path.join(ROOT,'.crawl','sleeper-state.json'),null);if(!crawl)return null;
+ const ids=new Map(),collisions=new Set();
+ for(const id of [...Object.keys(crawl.seenLeagues||{}),...(crawl.leagues||[]),...Object.keys(crawl.revisit||{}),...Object.keys(crawl.currentLeagues||{})]){
   const h=hash(id);if(ids.has(h)&&ids.get(h)!==id)collisions.add(h);else ids.set(h,id);
  }
  for(const h of collisions)ids.delete(h);
- const history=state.history||{},stats={},choices=[];
- // Older seasons have no local primary archive. Rotate seasons so one
- // permanently unavailable league cannot starve other seasons.
- for(let y=2021;y<currentSeason;y++){
+ if(state.repairPlan?.digest!==digest)state.repairPlan={digest,history:{},year:2020};
+ const history=state.repairPlan.history,stats={},choices=[];
+ for(const [year,tasks] of Object.entries(plan.seasons).sort()){
+  const y=Number(year);if(!Number.isInteger(y)||y<2021||y>=currentSeason)continue;
   const file=path.join(ROOT,'data','sleeper-trades',y+'.json.gz');if(!fs.existsSync(file))continue;
   const targets=marketTargets(JSON.parse(zlib.gunzipSync(fs.readFileSync(file))));
   const old=history[y]||{done:[],retry:{},skip:[]},done=new Set(old.done||[]),skip=new Set(old.skip||[]),retry=old.retry||{};
-  let matched=0,knownCount=0,unresolved=0,deferred=0;const queue=[];
-  for(const [h,n] of targets){
-   if(done.has(h)||known.has(h)){knownCount++;continue;}
+  const queue=[];let unknown=0,completed=0,deferred=0,unresolved=0,notInMarket=0;
+  for(const [h,t] of Object.entries(tasks)){
+   if(!/^[0-9a-f]{12}$/.test(h)||!validTask(t))throw Error('Invalid endpoint repair task');
+   if(!targets.has(h)){notInMarket++;continue;}
+   if(done.has(h)){completed++;continue;}
    if(skip.has(h)){unresolved++;continue;}
-   if(!ids.has(h))continue;
-   matched++;
+   if(!ids.has(h)){unknown++;continue;}
    if(retry[h]?.after>Date.now()){deferred++;continue;}
-   queue.push({h,id:ids.get(h),n});
+   queue.push({h,id:ids.get(h),t,n:targets.get(h)});
   }
-  queue.sort((a,b)=>b.n-a.n||a.h.localeCompare(b.h));
-  const unknown=[...targets.keys()].filter(h=>!done.has(h)&&!known.has(h)&&!skip.has(h)&&!ids.has(h)).length;
-  stats[y]={marketLeagueSeasons:targets.size,alreadyKnownOrCollected:knownCount,missingRawId:unknown,unresolved,eligible:matched,deferred,ready:queue.length};
+  // Prioritize partial repairs before full pulls, then high trade coverage.
+  queue.sort((a,b)=>a.t[4]-b.t[4]||b.n-a.n||a.h.localeCompare(b.h));
+  stats[y]={planned:Object.keys(tasks).length,completed,missingRawId:unknown,unresolved,deferred,notInMarket,ready:queue.length};
   if(queue.length)choices.push({y,queue,done,skip,retry});
  }
  if(!choices.length)return {empty:true,stats};
- // Prioritize years not yet in the local 2024–2026 primary archive, but
- // rotate across all available seasons once each has a turn.
- const prev=Number(state.historyYear)||2020;
- const choice=choices.find(c=>c.y>prev)||choices[0],{y,queue,done,skip,retry}=choice;
- const pulled=[];let attempted=0;
+ const prev=Number(state.repairPlan.year)||2020,choice=choices.find(c=>c.y>prev)||choices[0],{y,queue,done,skip,retry}=choice;
+ const pulled=[];let attempted=0,fulls=0;
  for(const x of queue){
-  // Reserve enough budget to finish a full league and seal the result.
   if(outOfTime()||DEADLINE-Date.now()<20000)break;
-  attempted++;const r=await pullLeague(x.id,1,18,true,y);
+  attempted++;const r=await pullRepair(x.id,y,x.t);
   if(!r){if(stopped||outOfTime())break;const attempts=(retry[x.h]?.attempts||0)+1;retry[x.h]={attempts,after:Date.now()+Math.min(7,attempts)*86400000};continue;}
   if(r.skip){skip.add(x.h);delete retry[x.h];continue;}
-  pulled.push(r);done.add(x.h);delete retry[x.h];
+  pulled.push(r);if(r.full)fulls++;done.add(x.h);delete retry[x.h];
  }
- history[y]={done:[...done],skip:[...skip],retry};state.history=history;state.historyYear=y;
+ history[y]={done:[...done],skip:[...skip],retry};state.repairPlan.year=y;
  const cycle=y+'-w18';
  if(pulled.length){
   fs.mkdirSync(path.dirname(OUT),{recursive:true});
   const pub=fs.readFileSync(path.join(ROOT,'scripts','keys','league-pull.pub.pem'),'utf8');
-  fs.writeFileSync(OUT,seal(zlib.gzipSync(JSON.stringify({cycle,season:y,week:18,kind:'historical-backfill-v1',leagues:pulled}),{level:9}),pub));
+  fs.writeFileSync(OUT,seal(zlib.gzipSync(JSON.stringify({cycle,season:y,week:18,kind:'targeted-repair-v1',planDigest:digest,leagues:pulled}),{level:9}),pub));
  }
- stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;
- stats[y].collectedByBackfill=done.size;stats[y].unresolved=skip.size;
- if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,`more=no\nfile=${pulled.length?OUT:''}\ncycle=${cycle}\n`);
- const receipt={schemaVersion:2,mode:'historical-backfill',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:pulled.length,calls,stopped:!!stopped,scope:'Market league hashes matched to available private crawler IDs; known hashes are collector claims, not audited local archive completeness'};
+ stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;stats[y].completed=done.size;
+ if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'more=no\nfile='+(pulled.length?OUT:'')+'\ncycle='+cycle+'\n');
+ const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:fulls,calls,stopped:!!stopped,scope:'Offline missing endpoint plan, resolved against current market and private crawler IDs; success means requested responses collected, not verified reconstruction'};
  if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
  fs.mkdirSync(path.dirname(STATE),{recursive:true});fs.writeFileSync(STATE,JSON.stringify(state));
- console.log('Historical '+y+': '+pulled.length+' complete snapshots, '+attempted+' attempted, '+calls+' calls; aggregate coverage recorded');
+ console.log('Historical repair '+y+': '+pulled.length+' requests completed ('+fulls+' full leagues), '+calls+' API calls');
  return {completed:true};
 }
 (async () => {
