@@ -62,38 +62,42 @@ async function get(p, retry = true) {
 }
 
 // Null unless every part of the league arrived, so a half-read league is tried again next run.
-async function pullLeague(id, from, week, full) {
+async function pullLeague(id, from, week, full, expectedSeason = null) {
   const league = await get(`/league/${id}`);
   if (!league) return null;
   if (league.settings?.type !== 2) return { skip: true };
+  if(expectedSeason!==null && String(league.season)!==String(expectedSeason))return {skip:true};
   const rosters = await get(`/league/${id}/rosters`);
   const traded = await get(`/league/${id}/traded_picks`);
-  if (!rosters || !traded) return null;
+  if (!Array.isArray(rosters) || !rosters.length || !Array.isArray(traded)) return null;
   const start = full ? 1 : from, transactions = [], matchups = {};
   for (let w = start; w <= Math.min(18, week); w++) {
     const t = await get(`/league/${id}/transactions/${w}`);
-    if (t == null) return null;
+    if (!Array.isArray(t)) return null;
     t.forEach(x => transactions.push({ ...x, leg: x.leg || w }));
   }
   for (let w = start; w <= Math.min(17, week); w++) {
     const m = await get(`/league/${id}/matchups/${w}`);
-    if (m == null) return null;
+    if (!Array.isArray(m)) return null;
     matchups[w] = m;
   }
   const out = { h: hash(id), full, from: start, league, rosters, traded_picks: traded, transactions, matchups };
   if (full || league.status === 'post_season' || league.status === 'complete') {
-    out.winners_bracket = await get(`/league/${id}/winners_bracket`) || [];
-    out.losers_bracket = await get(`/league/${id}/losers_bracket`) || [];
+    const winners = await get(`/league/${id}/winners_bracket`), losers = await get(`/league/${id}/losers_bracket`);
+    if(!Array.isArray(winners)||!Array.isArray(losers))return null;
+    out.winners_bracket=winners;out.losers_bracket=losers;
   }
   if (full) {
     const users = await get(`/league/${id}/users`), drafts = await get(`/league/${id}/drafts`);
-    if (!users || !drafts) return null;
+    if (!Array.isArray(users) || !Array.isArray(drafts)) return null;
     out.users = users.map(u => ({ user_id: u.user_id, is_owner: u.is_owner }));
     out.drafts = drafts;
     out.draft_picks = {};
-    for (const d of drafts) { const p = await get(`/draft/${d.draft_id}/picks`); if (p) out.draft_picks[d.draft_id] = p; }
+    for (const d of drafts) { if(!d.draft_id)return null;const p = await get(`/draft/${d.draft_id}/picks`); if (!Array.isArray(p))return null;out.draft_picks[d.draft_id] = p; }
   }
-  return outOfTime() && stopped ? null : out;
+  out.captured_at=new Date().toISOString();
+  out.endpoint_coverage={transactions:[start,Math.min(18,week)],matchups:[start,Math.min(17,week)],drafts:full,brackets:full||league.status==='post_season'||league.status==='complete'};
+  return stopped ? null : out;
 }
 
 function seal(plain, pubPem) {
@@ -106,11 +110,74 @@ function seal(plain, pubPem) {
   return Buffer.concat([len, wrapped, iv, cipher.getAuthTag(), body]);
 }
 
+// The existing unified job owns the only league API budget. One run in
+// three is assigned to historical backfill; the other two preserve live deltas.
+// Historical work uses the existing crawl's private raw IDs, matched against
+// actual annual market league hashes, and never logs individual IDs.
+function marketTargets(doc){const m=new Map();for(const t of Object.values(doc.trades||{}))if(Array.isArray(t)&&typeof t[1]==='string')m.set(t[1],(m.get(t[1])||0)+1);return m;}
+async function historical(state,currentSeason,known){
+ const crawl=loadJson(path.join(ROOT,'.crawl','sleeper-state.json'),null);
+ if(!crawl)return null;
+ const ids=new Map(),collisions=new Set();for(const id of [...Object.keys(crawl.seenLeagues||{}),...(crawl.leagues||[]),...Object.keys(crawl.revisit||{}),...Object.keys(crawl.currentLeagues||{})]){
+  const h=hash(id);if(ids.has(h)&&ids.get(h)!==id)collisions.add(h);else ids.set(h,id);
+ }
+ for(const h of collisions)ids.delete(h);
+ const history=state.history||{},stats={},choices=[];
+ // Older seasons have no local primary archive. Rotate seasons so one
+ // permanently unavailable league cannot starve other seasons.
+ for(let y=2021;y<currentSeason;y++){
+  const file=path.join(ROOT,'data','sleeper-trades',y+'.json.gz');if(!fs.existsSync(file))continue;
+  const targets=marketTargets(JSON.parse(zlib.gunzipSync(fs.readFileSync(file))));
+  const old=history[y]||{done:[],retry:{},skip:[]},done=new Set(old.done||[]),skip=new Set(old.skip||[]),retry=old.retry||{};
+  let matched=0,knownCount=0,unresolved=0,deferred=0;const queue=[];
+  for(const [h,n] of targets){
+   if(done.has(h)||known.has(h)){knownCount++;continue;}
+   if(skip.has(h)){unresolved++;continue;}
+   if(!ids.has(h))continue;
+   matched++;
+   if(retry[h]?.after>Date.now()){deferred++;continue;}
+   queue.push({h,id:ids.get(h),n});
+  }
+  queue.sort((a,b)=>b.n-a.n||a.h.localeCompare(b.h));
+  const unknown=[...targets.keys()].filter(h=>!done.has(h)&&!known.has(h)&&!skip.has(h)&&!ids.has(h)).length;
+  stats[y]={marketLeagueSeasons:targets.size,alreadyKnownOrCollected:knownCount,missingRawId:unknown,unresolved,eligible:matched,deferred,ready:queue.length};
+  if(queue.length)choices.push({y,queue,done,skip,retry});
+ }
+ if(!choices.length)return {empty:true,stats};
+ // Prioritize years not yet in the local 2024–2026 primary archive, but
+ // rotate across all available seasons once each has a turn.
+ const prev=Number(state.historyYear)||2020;
+ const choice=choices.find(c=>c.y>prev)||choices[0],{y,queue,done,skip,retry}=choice;
+ const pulled=[];let attempted=0;
+ for(const x of queue){
+  // Reserve enough budget to finish a full league and seal the result.
+  if(outOfTime()||DEADLINE-Date.now()<20000)break;
+  attempted++;const r=await pullLeague(x.id,1,18,true,y);
+  if(!r){if(stopped||outOfTime())break;const attempts=(retry[x.h]?.attempts||0)+1;retry[x.h]={attempts,after:Date.now()+Math.min(7,attempts)*86400000};continue;}
+  if(r.skip){skip.add(x.h);delete retry[x.h];continue;}
+  pulled.push(r);done.add(x.h);delete retry[x.h];
+ }
+ history[y]={done:[...done],skip:[...skip],retry};state.history=history;state.historyYear=y;
+ const cycle=y+'-w18';
+ if(pulled.length){
+  fs.mkdirSync(path.dirname(OUT),{recursive:true});
+  const pub=fs.readFileSync(path.join(ROOT,'scripts','keys','league-pull.pub.pem'),'utf8');
+  fs.writeFileSync(OUT,seal(zlib.gzipSync(JSON.stringify({cycle,season:y,week:18,kind:'historical-backfill-v1',leagues:pulled}),{level:9}),pub));
+ }
+ stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;
+ stats[y].collectedByBackfill=done.size;stats[y].unresolved=skip.size;
+ if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,`more=no\nfile=${pulled.length?OUT:''}\ncycle=${cycle}\n`);
+ const receipt={schemaVersion:2,mode:'historical-backfill',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:pulled.length,calls,stopped:!!stopped,scope:'Market league hashes matched to available private crawler IDs; known hashes are collector claims, not audited local archive completeness'};
+ if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
+ fs.mkdirSync(path.dirname(STATE),{recursive:true});fs.writeFileSync(STATE,JSON.stringify(state));
+ console.log('Historical '+y+': '+pulled.length+' complete snapshots, '+attempted+' attempted, '+calls+' calls; aggregate coverage recorded');
+ return {completed:true};
+}
 (async () => {
   const nfl = await get('/state/nfl');
   if (!nfl) throw new Error('no NFL state from Sleeper');
   const season = +nfl.league_season || +nfl.season, week = +nfl.week || 0;
-  if (!(week >= 1) || nfl.season_type === 'off') return console.log('Offseason: nothing to pull');
+  const offseason=!(week>=1)||nfl.season_type==='off';
   const test = process.env.LEAGUE_LIST ? loadJson(process.env.LEAGUE_LIST, []) : null;
   const state = test ? { done: [], known: [] } : loadJson(STATE, { done: [], known: [] });
   const cycle = `${season}-w${week}`;
@@ -120,6 +187,10 @@ function seal(plain, pubPem) {
   const known = new Set(state.known);
   if (fs.existsSync(KNOWN)) zlib.gunzipSync(fs.readFileSync(KNOWN)).toString('utf8').split('\n').filter(Boolean).forEach(h => known.add(h));
 
+  if(!test){state.backfillTurn=(Number(state.backfillTurn)||0)+1;
+    if(offseason||state.backfillTurn%3===0){const backfill=await historical(state,season,known);if(backfill?.completed)return;}
+  }
+  if(offseason)return console.log('Offseason: no available historical queue');
   let ids = test;
   if (!ids) {
     const crawl = loadJson(path.join(ROOT, '.crawl', 'sleeper-state.json'), null);
