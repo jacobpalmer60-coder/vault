@@ -161,10 +161,13 @@ jobs:
       - name: Publish encrypted league context
         if: steps.league.outputs.file != ''
         run: |
-          gh release view league-pull >/dev/null 2>&1 || gh release create league-pull --title "League pull (sealed)" --notes "Encrypted to the private key held only on the research computer." --latest=false
+          # Bound asset count per release. Preserve the legacy league-pull
+          # release; local importer discovers all weekly encrypted shards.
+          tag="league-pull-$(date -u +%G-w%V)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "League pull (sealed) $(date -u +%G-w%V)" --notes "Encrypted to the private key held only on the research computer." --latest=false
           name="pull-${{ steps.league.outputs.cycle }}-${{ github.run_id }}.bin"
           mv "${{ steps.league.outputs.file }}" "$RUNNER_TEMP/$name"
-          gh release upload league-pull "$RUNNER_TEMP/$name" --clobber
+          gh release upload "$tag" "$RUNNER_TEMP/$name" --clobber
 
       # Save only after uploading, so failed uploads cannot mark leagues complete.
       - uses: actions/cache/save@v4
