@@ -180,3 +180,20 @@ const partialWindow=Vault.provisionalTradeScore(0,{...windowContext,profile:{...
 assert.equal(partialWindow.windowPartial,true);assert.deepEqual(partialWindow.timelineYears,[2030]);
 assert.equal(Vault.provisionalTradeScore(-50,{...capitalContext,profile:nearWindow}).decision,'avoid');
 console.log('PASS independent neutral roster resources, draft timing, competitive-window coverage, missing evidence and price safeguards');
+
+const gapWindow=Vault.provisionalTradeScore(0,{...windowContext,profile:{...nearWindow,windowStart:2027,windowEnd:2030,competitiveYears:[2027,2030]},future:[-5,200,200,5]});
+assert.deepEqual(gapWindow.timelineYears,[2027,2030]);
+const winSeason={...power,windowStart:2026,windowEnd:2026};
+const immediate={...windowContext,profile:winSeason,current:10,rosterNow:10,remaining:1,rosterBaseline:100};
+const full=Vault.provisionalTradeScore(0,immediate),late=Vault.provisionalTradeScore(0,{...immediate,remaining:.1});
+assert.equal(full.rosterCredit,late.rosterCredit);
+assert.ok(full.timelineCredit>late.timelineCredit);
+assert.ok(late.timelineCredit>0);
+const hurt=Vault.provisionalTradeScore(0,{...immediate,current:-10});
+assert.equal(full.rosterCredit,hurt.rosterCredit);
+assert.ok(hurt.timelineCredit<0);
+assert.ok(Vault.strategicAssetPriority(win,early27,2026).fit>0,'Win-now teams must not be rewarded simply for discarding a pick');
+assert.equal(partialWindow.decision,'review');
+assert.equal(Vault.provisionalTradeScore(0,{...capitalContext,profile:nearWindow,resourceFit:{credit:null,partial:true}}).decision,'review');
+assert.equal(Vault.provisionalTradeScore(-50,{...capitalContext,profile:nearWindow,resourceFit:{credit:null,partial:true}}).decision,'avoid');
+console.log('PASS calendar-independent roster, availability timing, exact competitive years, incomplete-window decision and positive pick utility');
