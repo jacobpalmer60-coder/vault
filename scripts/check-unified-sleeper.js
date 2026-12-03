@@ -14,6 +14,9 @@ fs.mkdirSync(path.join(src, 'keys'), { recursive: true });
 const copy = filename => fs.copyFileSync(path.join(root, 'scripts', filename), path.join(src, filename));
 copy('crawl-sleeper-trades.js');
 copy('pull-league-deltas.js');
+copy('sleeper-rate-safety.js');
+copy('sleeper-endpoint-cache.js');
+copy('sleeper-historical-checkpoint.js');
 copy('keys/league-pull.pub.pem');
 const id = '1313454100225990656';
 const mock = `
