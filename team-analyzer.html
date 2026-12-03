@@ -36,8 +36,8 @@
        lives on League Overview; this page is one team at a time. -->
   <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
-      <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Team Analyzer<span class="term-i" data-term="page_analyzer" tabindex="0" role="note">?</span></h1></div>
-      <p class="text-[14px] text-zinc-300 mt-2">Understand any roster, its biggest needs and its next move.</p><div id="status" class="text-[13px] text-zinc-400 mt-1">Loading league…</div>
+      <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Team profile<span class="term-i" data-term="page_analyzer" tabindex="0" role="note">?</span></h1></div>
+      <p class="text-[14px] text-zinc-300 mt-2">One team profile: roster, season performance, trade outcomes and future plan.</p><div id="status" class="text-[13px] text-zinc-400 mt-1">Loading league…</div>
     </div>
     <select id="teamSelect" data-search="Type a team…" aria-label="Team" class="bg-black/60 border border-white/10 rounded-xl px-3 py-2.5 text-[14px] min-w-[240px] hidden"></select>
   </div>
@@ -49,6 +49,7 @@
   <section data-tab="roster" role="tabpanel" id="rosterCard" class="hidden card rounded-vault p-6 mb-10"></section>
   <section data-tab="season" role="tabpanel" id="seasonExtras" class="hidden mb-4 [&>*:first-child]:mt-0"></section>
   <section data-tab="season" role="tabpanel" id="seasonCard" class="hidden card rounded-vault p-6 mb-10"></section>
+  <section data-tab="trades" role="tabpanel" id="tradePerformanceCard" class="hidden mb-10" aria-label="Team trade performance"></section>
   <section data-tab="future" role="tabpanel" id="timelineCard" class="hidden card rounded-vault p-6 mb-4"></section>
   <section data-tab="future" role="tabpanel" id="futureExtras" class="hidden mb-10 [&>*:first-child]:mt-0"></section>
 </main>
@@ -81,12 +82,13 @@ function renderSeason(rosterId) {
 /* ---------- Tabs ----------
    Overview, Roster, This season, Contend or rebuild: one at a time, in the address
    (#roster…) so a link opens on it, and remembered in this browser. */
-const TEAM_TABS = [['overview', 'Overview'], ['roster', 'Roster'], ['season', 'This season'], ['future', 'Future plan']];
+const TEAM_TABS = [['overview', 'Overview'], ['roster', 'Roster'], ['season', 'Season'], ['trades', 'Trade results'], ['future', 'Future plan']];
 function showTab(key) {
   if (!TEAM_TABS.some(([k]) => k === key)) key = 'overview';
   document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('hidden', el.dataset.tab !== key));
   $('#singleCard').classList.toggle('tiles-off', key !== 'overview');
   $('#teamTabs').innerHTML = TEAM_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${label}</button>`).join('');
+  if(key==='trades'&&shownTeam)renderTeamTradePerformance(shownTeam);
   try { localStorage.setItem('vault_team_tab', key); } catch {}
   const u = new URL(location.href); u.hash = key === 'overview' ? '' : key; history.replaceState(null, '', u);
 }
@@ -96,6 +98,32 @@ const pctText = v => (v > 0 && v < 1 ? '<1' : v > 99 && v < 100 ? '>99' : Math.r
 // Overview's first card: one line from This season and one from Contend or rebuild?,
 // each filled in when its section has the numbers.
 let shownTeam = null, suggestion = null;
+let tradePerformancePromise=null;
+async function renderTeamTradePerformance(team){
+  const box=$('#tradePerformanceCard');if(!team||!box)return;
+  const esc=Vault.escapeHtml,key=String(team.rosterId),signed=v=>Number.isFinite(v)?(Math.abs(v)<.005?'0.00':(v>0?'+':'')+v.toFixed(2)):'—';
+  const url=(page)=>{const u=new URL(Vault.linkTo(page),location.href);u.searchParams.set('team',key);return esc(u.href);};
+  box.innerHTML='<div class="card rounded-vault p-4"><p role="status" class="text-[13px] text-zinc-400">Loading trade outcomes for '+esc(team.teamName)+'…</p></div>';
+  try{
+    // The same historical pipeline and joint allocation used by Managers and
+    // Trade Grades; only load it when someone actually opens the tab.
+    if(!tradePerformancePromise)tradePerformancePromise=Vault.fetchAndGradeAllTrades(Vault.getLeagueId(),{includeOutcomes:true,includeManagerPortfolio:true}).catch(e=>{tradePerformancePromise=null;throw e;});
+    const data=await tradePerformancePromise;
+    if(shownTeam!==team)return;
+    const all=data.allGraded.filter(g=>!g.tx._ownerAttributionUncertain&&(String(g.teamA.rosterId)===key||String(g.teamB.rosterId)===key)).sort((a,b)=>b.created-a.created);
+    const p=data.managerPortfolio?.get(key),play=data.managerPlayoffPortfolio?.get(key);
+    const eff=Vault.managerOutcomeEfficiency(all,key,p);
+    const actualCount=all.filter(g=>g.realizedImprovement?.weeks>0).length,pending=all.filter(g=>g.realizedImprovement?.reason==='pending-games').length;
+    const completed=(data.tradeActivity||[]).filter(g=>!g._ownerAttributionUncertain&&(g.roster_ids||[]).some(id=>String(id)===key)).length;
+    const tile=(label,val,detail='')=>'<div class="rounded-xl border border-white/10 p-3 bg-black/20 min-w-0"><p class="text-[12px] text-zinc-400">'+label+'</p><p class="num text-[24px] '+(val>0?'text-emerald-400':val<0?'text-rose-400':'text-zinc-200')+'">'+signed(val)+'</p>'+(detail?'<p class="text-[11px] text-zinc-400">'+detail+'</p>':'')+'</div>';
+    const rows=all.map(g=>{
+      const side=String(g.teamA.rosterId)===key?'A':'B',r=g.realizedImprovement?.[side],a=g.allocatedOutcome?.[side]?.regular,project=g.historicalStrategy?.[side]?.healthyDelta,receive=(g['to'+side]||[]).map(a=>a.name).join(', ');
+      const link=esc(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(g.tx.transaction_id));
+      return '<a class="block rounded-xl border border-white/10 p-3 bg-black/20 hover:border-white/30" href="'+link+'"><p class="text-[14px] font-medium break-words">'+esc(receive||'Recorded trade')+'</p><p class="text-[11px] text-zinc-400">'+esc(new Date(g.created).toLocaleDateString())+' · vs '+esc(g[side==='A'?'teamB':'teamA'].teamName)+'</p><div class="grid grid-cols-2 gap-2 mt-3"><div><p class="text-[11px] text-zinc-400">Projected lineup</p><p class="mono text-[14px]">'+signed(project)+' pts/wk</p></div><div><p class="text-[11px] text-zinc-400">Realized lineup estimate</p><p class="mono text-[14px]">'+(Number.isFinite(r?.deltaPpg)?signed(r.deltaPpg)+' pts/wk':'—')+'</p></div></div><p class="text-[12px] mt-2 text-zinc-300">'+(a?'Allocated '+signed(a.head+a.median)+' win equivalents · '+a.weeks+' covered weeks':esc(Vault.tradeOutcomeReason(g.realizedImprovement)))+'</p></a>';
+    }).join('');
+    box.innerHTML='<section class="card rounded-vault p-4 sm:p-5"><h2 class="text-[17px] font-semibold">How trades changed this team</h2><p class="text-[12px] text-zinc-400 mt-1">Combined impact of eligible trades using historical league scoring. Not a market-value ranking.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+tile('Head-to-head wins',p?.weeks?p.head:null)+tile('Median wins',p?.weeks?p.median:null)+tile('Net lineup points',p?.weeks?p.points:null)+tile('Playoff wins',play?.weeks?play.head:null)+'</div><p class="text-[12px] text-zinc-400 mt-3">'+completed+' attributable recorded trades · '+actualCount+' lineup comparisons'+(pending?' · '+pending+' pending games':'')+(p?.weeks?' · '+p.weeks+' distinct scored weeks':' · no joint win estimate yet')+'</p><details class="mt-3 text-[12px] text-zinc-400"><summary class="cursor-pointer">Coverage and advanced outcomes</summary><p class="mt-2">Points per 1,000 historical price per week: '+signed(eff.pointsPer1000PerWeek)+' · '+eff.rows.length+' eligible player-only trades. Championship-game impact: '+signed(play?.championshipWeeks?play.championshipImpact:null)+'. Missing and future games are not zero. Wins are allocated across overlapping eligible trades; these are scenario estimates, not causal proof.</p></details></section><section class="mt-4"><h2 class="text-[17px] font-semibold mb-2">Individual trades</h2><div class="grid gap-2 sm:grid-cols-2">'+(rows||'<p class="text-[13px] text-zinc-400">No attributable graded trades.</p>')+'</div></section><div class="flex flex-wrap gap-2 mt-4"><a class="vault-btn vault-btn-muted" href="'+url('managers.html')+'">Manager comparisons</a><a class="vault-btn vault-btn-muted" href="'+url('trade_grades.html')+'">All graded trades</a><a class="vault-btn vault-btn-muted" href="'+url('activity.html')+'">All transactions</a></div>';
+  }catch(e){if(shownTeam!==team)return;box.innerHTML='<div class="card rounded-vault p-4"><p class="text-[13px] text-zinc-400">'+esc(Vault.loadError(e))+'</p><button type="button" onclick="renderTeamTradePerformance(shownTeam)" class="vault-btn vault-btn-muted mt-2">Retry trade history</button></div>';}
+}
 function renderGlance() {
   const box = $('#glance');
   if (!box || !shownTeam) return;
@@ -106,6 +134,7 @@ function renderGlance() {
       <button onclick="showTab('${tab}')" class="text-left sm:text-right text-[12px] text-zinc-300 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">${link}</button>
     </div>`;
   box.innerHTML = row('This season', st ? Vault.escapeHtml(st.verdict) : season ? '<span class="text-zinc-400">No games played yet.</span>' : '<span class="text-zinc-400">Loading this season…</span>', 'season', 'Luck, injuries, lineup calls')
+    + row('Trade performance','See how completed trades affected this roster and its results.','trades','View trade results')
     + row('Which way', suggestion ? `<span class="font-semibold text-amber-200">${suggestion.label}</span> <span class="text-zinc-400">is suggested.</span> ${Vault.escapeHtml(suggestion.why)}` : '<span class="text-zinc-400">Working out the four paths…</span>', 'future', 'All four paths');
 }
 
@@ -263,6 +292,7 @@ function renderSingle(t) {
   $('#futureExtras').innerHTML = picksGrid(t, all);
   wireWhatIf(t, all);
   renderGlance();
+  if(location.hash==='#trades')renderTeamTradePerformance(t);
   $('#rosterCard').innerHTML = `<div class="flex justify-end gap-2 mb-2"><button type="button" id="printTeam" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20">Print report</button><button type="button" id="copyRoster" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20">Copy as CSV</button></div>${Vault.teamRosterPanel(t, all)}`;
   $('#printTeam').onclick = () => printReport(t, all);
   $('#copyRoster').onclick = async e => {
