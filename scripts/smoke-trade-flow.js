@@ -143,28 +143,30 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }
       // The simplified verdict must retain all deeper price evidence.
       await page.evaluate(()=>{if(innerWidth<768)tradeTab('verdict')});
-      await page.waitForSelector('#advancedVerdict > summary',{visible:true,timeout:10000});
+      await page.waitForSelector('#advancedVerdictToggle',{visible:true,timeout:10000});
       const initialAdvanced=await page.evaluate(()=>({
-        open:document.getElementById('advancedVerdict').open,
+        open:document.getElementById('advancedVerdictToggle').getAttribute('aria-expanded')==='true',
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
         answer:document.getElementById('forYou').innerText.includes('Why it matters:')
       }));
       if(initialAdvanced.open||initialAdvanced.visible||!initialAdvanced.answer)errors.push('simple-first verdict is not the default: '+JSON.stringify(initialAdvanced));
       const packageBefore=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
       // Scroll into the unobstructed center, then exercise a real pointer click.
-      await page.$eval('#advancedVerdict > summary',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-      const hit=await page.$eval('#advancedVerdict > summary',el=>{const r=el.getBoundingClientRect(),p=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {reachable:!!p&&el.contains(p),target:p?.id||p?.className||p?.tagName};});
+      await page.$eval('#advancedVerdictToggle',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      const hit=await page.$eval('#advancedVerdictToggle',el=>{const r=el.getBoundingClientRect(),p=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {reachable:!!p&&el.contains(p),target:p?.id||p?.className||p?.tagName};});
       if(!hit.reachable)errors.push('advanced pricing summary covered: '+JSON.stringify(hit));
-      await page.click('#advancedVerdict > summary');
+      await page.click('#advancedVerdictToggle');
+      await page.waitForFunction(()=>document.getElementById('advancedVerdictToggle')?.getAttribute('aria-expanded')==='true',{timeout:3000}).catch(()=>{});
       const expanded=await page.evaluate(()=>({
-        open:document.getElementById('advancedVerdict').open,
+        open:document.getElementById('advancedVerdictToggle').getAttribute('aria-expanded')==='true',
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
         unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]}),
         wide:document.documentElement.scrollWidth-innerWidth
       }));
       if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade: '+JSON.stringify(expanded));
-      await page.$eval('#advancedVerdict > summary',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-      await page.click('#advancedVerdict > summary');
+      await page.$eval('#advancedVerdictToggle',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await page.click('#advancedVerdictToggle');
+      await page.waitForFunction(()=>document.getElementById('advancedVerdictToggle')?.getAttribute('aria-expanded')==='false',{timeout:3000});
       await page.evaluate(()=>{if(innerWidth<768)tradeTab('details');else document.getElementById('tradeDetails').open=true;});
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length);
       if(!compareVisible)errors.push('other calculator results not accessible in details');
