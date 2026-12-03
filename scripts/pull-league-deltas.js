@@ -117,7 +117,7 @@ function seal(plain, pubPem) {
 function marketTargets(doc){const m=new Map();for(const t of Object.values(doc.trades||{}))if(Array.isArray(t)&&typeof t[1]==='string')m.set(t[1],(m.get(t[1])||0)+1);return m;}
 // A reconciliation plan is opt-in evidence of missing endpoints. Without
 // it, never blindly backfill historical leagues already present locally.
-const PLAN=path.join(ROOT,'data','league-repair-plan.json.gz');
+const PLAN=process.env.LEAGUE_REPAIR_PLAN || path.join(ROOT,'data','league-repair-plan.json.gz');
 const F={league:1,rosters:2,traded_picks:4,drafts:8,draft_picks:16,winners_bracket:32,losers_bracket:64};
 const weekList=m=>Array.from({length:18},(_,i)=>i+1).filter(w=>m&(1<<(w-1)));
 function validTask(x){return Array.isArray(x)&&x.length===5&&x.every(Number.isSafeInteger)&&x[0]>=0&&x[0]<=127&&x[1]>=0&&x[1]<2**18&&x[2]>=0&&x[2]<2**17&&x[3]>0&&[0,1].includes(x[4]);}
@@ -156,6 +156,9 @@ async function historical(state,currentSeason,known){
   const file=path.join(ROOT,'data','sleeper-trades',y+'.json.gz');if(!fs.existsSync(file))continue;
   const targets=marketTargets(JSON.parse(zlib.gunzipSync(fs.readFileSync(file))));
   const old=history[y]||{done:[],retry:{},skip:[]},done=new Set(old.done||[]),skip=new Set(old.skip||[]),retry=old.retry||{};
+  const target=plan.coverageTargets?.[year];
+  if(target&&(!Number.isSafeInteger(target.additional)||target.additional<0||Object.values(tasks).some(t=>!validTask(t)||t[4]!==1)))throw Error('Invalid coverage-target plan');
+  const quota=target?target.additional:Infinity;
   const queue=[];let unknown=0,completed=0,deferred=0,unresolved=0,notInMarket=0;
   for(const [h,t] of Object.entries(tasks)){
    if(!/^[0-9a-f]{12}$/.test(h)||!validTask(t))throw Error('Invalid endpoint repair task');
@@ -168,14 +171,14 @@ async function historical(state,currentSeason,known){
   }
   // Prioritize partial repairs before full pulls, then high trade coverage.
   queue.sort((a,b)=>a.t[4]-b.t[4]||b.n-a.n||a.h.localeCompare(b.h));
-  stats[y]={planned:Object.keys(tasks).length,completed,missingRawId:unknown,unresolved,deferred,notInMarket,ready:queue.length};
-  if(queue.length)choices.push({y,queue,done,skip,retry});
+  stats[y]={planned:Object.keys(tasks).length,completed,missingRawId:unknown,unresolved,deferred,notInMarket,ready:queue.length,...(target?{baseline:target.baseline,marketLeagues:target.marketLeagues,additionalTarget:quota,remainingTarget:Math.max(0,quota-completed)}:{})};
+  if(queue.length&&completed<quota)choices.push({y,queue,done,skip,retry,remaining:quota-completed});
  }
  if(!choices.length)return {empty:true,stats};
- const prev=Number(state.repairPlan.year)||2020,choice=choices.find(c=>c.y>prev)||choices[0],{y,queue,done,skip,retry}=choice;
+ const prev=Number(state.repairPlan.year)||2020,choice=choices.find(c=>c.y>prev)||choices[0],{y,queue,done,skip,retry,remaining}=choice;
  const pulled=[];let attempted=0,fulls=0;
  for(const x of queue){
-  if(outOfTime()||DEADLINE-Date.now()<20000)break;
+  if(pulled.length>=remaining||outOfTime()||DEADLINE-Date.now()<20000)break;
   attempted++;const r=await pullRepair(x.id,y,x.t);
   if(!r){if(stopped||outOfTime())break;const attempts=(retry[x.h]?.attempts||0)+1;retry[x.h]={attempts,after:Date.now()+Math.min(7,attempts)*86400000};continue;}
   if(r.skip){skip.add(x.h);delete retry[x.h];continue;}
@@ -188,7 +191,7 @@ async function historical(state,currentSeason,known){
   const pub=fs.readFileSync(path.join(ROOT,'scripts','keys','league-pull.pub.pem'),'utf8');
   fs.writeFileSync(OUT,seal(zlib.gzipSync(JSON.stringify({cycle,season:y,week:18,kind:'targeted-repair-v1',planDigest:digest,leagues:pulled}),{level:9}),pub));
  }
- stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;stats[y].completed=done.size;
+ stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;stats[y].completed+=pulled.length;if(Number.isFinite(remaining))stats[y].remainingTarget=Math.max(0,remaining-pulled.length);
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'more=no\nfile='+(pulled.length?OUT:'')+'\ncycle='+cycle+'\n');
  const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:fulls,calls,stopped:!!stopped,scope:'Offline missing endpoint plan, resolved against current market and private crawler IDs; success means requested responses collected, not verified reconstruction'};
  if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
