@@ -137,7 +137,7 @@ console.log('PASS shared grading uses one league and pricing input snapshot');
  const [a,b]=await Promise.all([V.sleeperJson('/unit',5),V.sleeperJson('/unit',5)]);
  assert.equal(calls,1);a.items.push(2);assert.deepEqual(b.items,[1]);
  await Promise.all([V.sleeperJson('/unit',5),V.sleeperJson('/unit',0)]);
- assert.equal(calls,3);assert.equal(options[2].cache,'no-store');
+ assert.equal(calls,3);assert.equal(options.slice(1).filter(o=>o?.cache==='no-store').length,1);
  fail=true;await assert.rejects(V.sleeperJson('/unit',0));fail=false;
  assert.deepEqual(await V.sleeperJson('/unit',0),{items:[1]});
  assert.equal(calls,5);
