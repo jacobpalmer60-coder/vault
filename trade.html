@@ -28,10 +28,10 @@
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
 <style>
-#tradeBar #advancedVerdict:not([open]) > .trade-advanced-content {display:none}
-#tradeBar #advancedVerdict > summary {scroll-margin-block:100px;position:relative;touch-action:manipulation}
+#tradeBar #advancedVerdictContent[hidden]{display:none!important}
+#tradeBar #advancedVerdictToggle {scroll-margin-block:100px;position:relative;touch-action:manipulation}
 @media(max-width:767px){html{scroll-padding-top:24px;scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
-@media(max-width:380px){#tradeBar #advancedVerdict,#tradeBar #advancedVerdict .trade-advanced-content,#tradeBar #advancedVerdict .trade-advanced-content>*{min-width:0;max-width:100%;overflow-wrap:anywhere}#tradeBar #advancedVerdict .trade-advanced-content .grid{grid-template-columns:minmax(0,1fr)}#tradeBar #advancedVerdict .trade-advanced-content :is(.flex,.inline-flex){flex-wrap:wrap;min-width:0}#tradeBar #advancedVerdict .trade-advanced-content :is(table,pre){display:block;max-width:100%;overflow:auto}#tradeBar #advancedVerdict summary{white-space:normal;overflow-wrap:anywhere}}
+@media(max-width:380px){#tradeBar #advancedVerdict,#tradeBar #advancedVerdict .trade-advanced-content,#tradeBar #advancedVerdict .trade-advanced-content>*{min-width:0;max-width:100%;overflow-wrap:anywhere}#tradeBar #advancedVerdict .trade-advanced-content .grid{grid-template-columns:minmax(0,1fr)}#tradeBar #advancedVerdict .trade-advanced-content :is(.flex,.inline-flex){flex-wrap:wrap;min-width:0}#tradeBar #advancedVerdict .trade-advanced-content :is(table,pre){display:block;max-width:100%;overflow:auto}#tradeBar #advancedVerdictToggle{white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:767px){#tradeBar:not([data-tab="verdict"]) #tradeAnswer{display:none}}
 </style>
 <style>
@@ -1642,6 +1642,12 @@ function renderVerdictDock(html) {
 }
 let dockFrame = 0;
 ['scroll', 'resize'].forEach(ev => addEventListener(ev, () => { if (!dockFrame) dockFrame = requestAnimationFrame(() => { dockFrame = 0; renderVerdictDock(); }); }, { passive: true }));
+function toggleAdvancedVerdict(){
+  const bar=document.getElementById('tradeBar'),panel=document.getElementById('advancedVerdict'),button=document.getElementById('advancedVerdictToggle'),content=document.getElementById('advancedVerdictContent');
+  if(!bar||!panel||!button||!content)return;
+  const open=bar.dataset.advanced!=='open';
+  bar.dataset.advanced=open?'open':'closed';panel.dataset.open=String(open);button.setAttribute('aria-expanded',String(open));content.hidden=!open;
+}
 function renderForYou(teamA, aAssets, bAssets, analysis) {
   const el = document.getElementById('forYou');
   lastImprovement = null;
@@ -1693,16 +1699,16 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
     </div>
     <div class="text-[15px] text-zinc-200 mt-3 max-w-[740px] leading-relaxed"><span class="font-semibold">Why it matters: </span>${improvementReason(imp, null)}${imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : ''}${them && them.outOfRace ? ` <span class="text-zinc-400">${Vault.escapeHtml(teamB.teamName)} is out of the playoff race, so this season's points don't count in their verdict.</span>` : ''}</div>${overpayNoteHtml(imp)}
     ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}
-    <details id="advancedVerdict" class="trade-advanced" ${document.getElementById('tradeBar').dataset.advanced === 'open' ? 'open' : ''} ontoggle="if(this.isConnected) document.getElementById('tradeBar').dataset.advanced=this.open?'open':'closed'">
-      <summary onclick="event.preventDefault();const d=this.parentElement;d.open=!d.open;document.getElementById('tradeBar').dataset.advanced=d.open?'open':'closed'">Pricing breakdown and team plans</summary>
-      <div class="trade-advanced-content">
+    <div id="advancedVerdict" class="trade-advanced" data-open="${document.getElementById('tradeBar').dataset.advanced === 'open'}">
+      <button type="button" id="advancedVerdictToggle" aria-expanded="${document.getElementById('tradeBar').dataset.advanced === 'open'}" aria-controls="advancedVerdictContent" onclick="toggleAdvancedVerdict()" class="w-full text-left py-3 text-[13px] font-medium text-amber-200">Pricing breakdown and team plans <span aria-hidden="true">▾</span></button>
+      <div id="advancedVerdictContent" class="trade-advanced-content" ${document.getElementById('tradeBar').dataset.advanced === 'open'?'':'hidden'}>
         ${timelineRow}
         ${decisionLens}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,bAssets,aAssets,{market:Vault._gradeMarket??null}),teamA.teamName,teamB.teamName,Vault.escapeHtml):''}
         ${VaultPriceAuditUI.html(prices, teamA, teamB, Vault.escapeHtml)}
         ${Vault.verdictRecordText(imp) ? `<div class="text-[12px] text-zinc-400 mt-2 max-w-[640px]">${Vault.verdictRecordText(imp)}${Vault.info('trackRecord')}</div>` : ''}
       </div>
-    </details>`;
+    </div>`;
   const dockSide = (who, label, cls) => `<div class="min-w-0"><div class="text-[10px] uppercase tracking-wider text-zinc-500 truncate">${who}</div><div class="num text-[17px] leading-tight ${cls}">${label}</div></div>`;
   renderVerdictDock(`<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3">
       ${dockSide(`For ${Vault.escapeHtml(teamA.teamName)}`, yourLabel, Vault.VERDICT_TIER_TEXT[imp.tier])}
