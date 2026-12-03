@@ -159,7 +159,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,p=document.elementFromPoint(x,y);
         return {x,y,reachable:!!p&&el.contains(p),target:p?.id||p?.className||p?.tagName};
       });
-      if(!hit.reachable)errors.push('pricing control covered: '+JSON.stringify(hit));
+      if(!hit.reachable||hit.x<0||hit.x>width||hit.y<0||hit.y>height)errors.push('pricing control covered or offscreen: '+JSON.stringify(hit));
       await page.evaluate(()=>{window.__vaultPricingEvents=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>{window.__vaultPricingEvents.push({type,id:e.target.id,tag:e.target.tagName,className:String(e.target.className)});},{capture:true,once:true});});
       if(width<600)await page.touchscreen.tap(hit.x,hit.y);else await page.mouse.click(hit.x,hit.y);
       await page.waitForFunction(()=>!!document.getElementById('tradeDecisionLens')?.getClientRects().length,{timeout:4000}).catch(()=>{});

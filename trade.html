@@ -115,6 +115,16 @@
 .trade-page #tradeBar>div:first-child>section{background:#0e141c;border-color:#33404e}
 .trade-page .trade-verdict-grid>div{background:#1d2734;border-color:#3b495a}
 .trade-page #tradeTabs{background:#0d131c}
+/* Keep the local calculator navigation at a stable location while async
+   price data updates, and reserve space above the global app navigation. */
+@media(max-width:767px){
+  body.trade-page:has(#tradeBar:not(.hidden)){padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))!important}
+  html:has(body.trade-page #tradeBar:not(.hidden)){scroll-padding-bottom:calc(132px + env(safe-area-inset-bottom,0px));overflow-anchor:none}
+  .trade-page #tradeBar:not(.hidden) #tradeTabs{position:fixed;inset:auto 0 calc(60px + env(safe-area-inset-bottom,0px)) 0;z-index:41;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px 6px;background:#0d131c;border-top:1px solid #364353;box-shadow:0 -4px 14px #0005;touch-action:manipulation}
+  .trade-page #tradeTabs button{min-height:44px;min-width:0;font-size:12px;white-space:nowrap;touch-action:manipulation}
+  .trade-page #verdictDock{display:none!important}
+}
+
 @media(max-width:420px){.trade-matchup{padding:10px}.trade-team-grid{grid-template-columns:1fr 1fr;gap:6px}.trade-team-choice{padding:8px}.trade-team-choice>div:nth-child(2)>div:first-child{display:none}.trade-team-choice .vs-input{font-size:13px}.trade-team-meta{align-items:flex-start}.trade-team-meta>span{font-size:10px}}
 </style>
 </head>
