@@ -6926,6 +6926,7 @@ globalThis.addEventListener?.('popstate', e => { if (Vault._cardPop?.()) e.stopI
   function build() {
     box = document.createElement('div');
     box.className = 'hidden fixed inset-0 z-[60]';
+    box.id='vaultPopupOverlay';
     box.innerHTML = `<div class="absolute inset-0 bg-black/75" data-popup-close></div>
       <div class="relative h-full flex items-center justify-center sm:p-6 pointer-events-none">
         <div id="vaultPopupPanel" role="dialog" aria-modal="true" aria-labelledby="vaultPopupTitle" tabindex="-1" class="pointer-events-auto w-full sm:max-w-[720px] h-[100dvh] sm:h-auto sm:max-h-full flex flex-col bg-[#14161a] sm:border sm:border-white/10 sm:rounded-2xl shadow-2xl shadow-black/60 outline-none fade-in">
