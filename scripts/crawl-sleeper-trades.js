@@ -90,7 +90,9 @@ async function get(p, retry = true) {
     return null;
   }
   if (!res.ok) return null;
-  return res.json().catch(() => null);
+  const value=await res.json().catch(() => null);
+  require('./sleeper-endpoint-cache.js').write(p,value);
+  return value;
 }
 
 function loadJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } }
