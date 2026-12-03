@@ -72,6 +72,33 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
       assert.equal(s.model,'contextual-v3');assert.equal(s.ordinal,true);assert.ok(s.reason&&s.decision);
     }
   }
+  // Audit every loaded completed trade; unpriced or unreconstructed trades
+  // remain evidence gaps. No current-roster substitutions for older trades.
+  const audit=await page.evaluate(()=>{
+    const result={graded:allGraded.length,strategicSides:0,priceOnlySides:0,missingRoster:0,missingTimeline:0,partialWindow:0,pickSides:0,byMode:{},decisions:{},violations:[]};
+    for(const g of allGraded)for(const k of ['A','B']){
+      const s=g.historicalStrategy?.[k];
+      if(!s){result.priceOnlySides++;continue;}
+      result.strategicSides++;
+      result.byMode[s.mode]=(result.byMode[s.mode]||0)+1;
+      result.decisions[s.decision]=(result.decisions[s.decision]||0)+1;
+      if(s.rosterCredit===null)result.missingRoster++;
+      if(s.timelineCredit===null)result.missingTimeline++;
+      if(s.windowPartial)result.partialWindow++;
+      if(s.pickTrade)result.pickSides++;
+      const issue=[];
+      if(s.strategicRevision!=='roster-window-v2')issue.push('wrong strategy revision');
+      if(s.profile?.out&&s.currentWeight!==0)issue.push('eliminated current weight');
+      if(s.priceBand==='severe-overpay'&&s.decision!=='avoid')issue.push('severe overpay not avoided');
+      if(s.decision==='beneficial'&&(s.rosterCredit===null||s.timelineCredit===null||(!s.pickTrade&&s.windowPartial)))issue.push('beneficial with unavailable evidence');
+      if(s.timelineYears?.some(y=>s.profile?.windowStart!=null&&(y<s.profile.windowStart||y>s.profile.windowEnd)))issue.push('out of window year');
+      if(issue.length)result.violations.push({id:g.tx.transaction_id,side:k,issue});
+    }
+    return result;
+  });
+  console.log('FULL LEAGUE STRATEGY AUDIT '+JSON.stringify(audit));
+  assert.equal(audit.violations.length,0,'Real trade strategic invariant violations');
+  assert.ok(audit.graded>0,'Real league audit must actually load graded trades');
   assert.deepEqual(errors,[],'Unhandled browser errors during real manager/grade pages');
   await context.close();
   console.log('PASS real league: manager trade ID, grades evidence, small-screen layout and no JS errors');
