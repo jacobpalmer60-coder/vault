@@ -111,3 +111,10 @@ const nomed=Vault.realizedTradeImprovement(rg,{...re,settings:{league_average_ma
 assert.equal(Vault.realizedTradeImprovement(rg,{...re,missingWeeks:[1]},[],rp,['WR']).weeks,0);
 assert.equal(Vault.realizedTradeImprovement(rg,re,[{owner:1,at:Date.UTC(2026,8,8),sent:['player:y']}],rp,['WR']).weeks,0);
 console.log('PASS league-scored realized lineup delta, simultaneous opponent replay, median wins, ownership cutoff and missing evidence');
+
+// Two trades can independently flip the same win. The portfolio can only gain one.
+const alloc=Vault.allocateTradeMarginals(2,mask=>({head:mask===0?1:0,median:mask===0?1:0,points:142-12*((mask&1?1:0)+(mask&2?1:0))}));
+assert.equal(alloc.delta.head,1);assert.equal(alloc.alloc[0].head,.5);assert.equal(alloc.alloc[1].head,.5);assert.equal(alloc.delta.points,24);assert.equal(alloc.alloc[0].points,12);
+const approx=Vault.allocateTradeMarginals(7,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}));assert.equal(approx.method,'balanced-order approximation');assert.ok(Math.abs(approx.alloc.reduce((s,v)=>s+v.head,0)-1)<1e-9);
+const pg={...rg,tx:{...rg.tx,transaction_id:'t1'},realizedImprovement:rr};const portfolio=Vault.managerTradePortfolio([pg],new Map([[2026,re]]),new Map([[2026,['WR']]]),rp);assert.equal(portfolio.get('1').head,1);assert.equal(portfolio.get('1').median,1);assert.equal(portfolio.get('1').byTrade.t1.points,10);assert.equal(portfolio.get('2').head,-1);
+console.log('PASS joint trade portfolio attribution, no double-counted wins, and exact/approximate reconciliation');
