@@ -501,9 +501,9 @@ async function init() {
     box.innerHTML = VaultTradeEvidence.render(evidence, {activityHref:Vault.linkTo('activity.html')});
     box.classList.remove('hidden');
     const activityCount = (tradeActivity || []).length;
-    const ungradedCount = (tradeActivity || []).filter(tx => !tx.priced).length;
+    const ungradedCount = evidence.leagueUngraded;
     const coverage = document.getElementById('tradeCoverage');
-    coverage.textContent = `Checked ${new Date().toLocaleTimeString()} · ${activityCount} completed Sleeper trades found · ${allGraded.length} displayed in Trade Grades${ungradedCount?` · ${ungradedCount} without fully reliable prices`:''}${pendingTrades?.length?` · ${pendingTrades.length} pending processing`:''}.` +
+    coverage.textContent = `Checked ${new Date().toLocaleTimeString()} · ${activityCount} completed Sleeper trades found · ${evidence.leagueGraded} priceable in Trade Grades · ${evidence.graded} attributed to current managers${ungradedCount?` · ${ungradedCount} without fully reliable prices`:''}${pendingTrades?.length?` · ${pendingTrades.length} pending processing`:''}.` +
       (weekErrors?.length ? ` Some transaction weeks failed to load (${weekErrors.map(s => `${s.season}: ${s.weeks.join(', ')}`).join(' · ')}); trade counts may be incomplete.` : '');
     coverage.className = 'text-[12px] mt-1 ' + (weekErrors?.length || ungradedCount || pendingTrades?.length ? 'text-amber-300' : 'text-zinc-400');
 
