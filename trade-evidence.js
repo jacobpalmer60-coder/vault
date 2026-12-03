@@ -20,9 +20,23 @@
    const graded=all.filter(tx=>priceable.has(id(tx.transaction_id))).length;
    const weekFailures=Array.isArray(weekErrors)?weekErrors:[];
    const excluded=all.filter(tx=>!priceable.has(id(tx.transaction_id)));
-   const archivePriced=excluded.filter(tx=>tx.leagueArchive?.price).length;
+   const allGradeById=new Map((allGraded||[]).filter(g=>g?.tx?.transaction_id!=null).map(g=>[id(g.tx.transaction_id),g]));
+   // A complete trade-date comparison survives loss of current owner identity.
+   // Do not use today's prices or unverified asset routing to fill missing history.
+   const archivedGrades=excluded.flatMap(tx=>{
+     const a=tx.leagueArchive,p=a?.price,g=allGradeById.get(id(tx.transaction_id));
+     if(!a||!Array.isArray(a.sides)||a.sides.length!==2||!a.sides.every(s=>s.assets?.length&&s.assets.every(x=>finite(x.value)&&x.value>0))||!finite(p?.receivedA)||!finite(p?.receivedB)||p.receivedA<=0||p.receivedB<=0)return [];
+     const signed=200*(p.receivedB-p.receivedA)/(p.receivedA+p.receivedB);
+     return [{tx:{...tx,_ownerAttributionUncertain:true},archiveOnly:true,created:a.created??tx.created,season:a.season,
+       teamA:{rosterId:null,teamName:'Original roster '+a.sides[0].originalRosterId},
+       teamB:{rosterId:null,teamName:'Original roster '+a.sides[1].originalRosterId},
+       toA:a.sides[0].assets,toB:a.sides[1].assets,valuedAt:'trade',anyMissingValue:false,
+       signedPctDiff:signed,pctDiff:Math.abs(signed),fairness:{overallPct:Math.abs(signed),overallSigned:signed,fitMovedIt:false},
+       bandPct:g?.bandPct??null,archivePrice:p}];
+   });
+   const archivePriced=archivedGrades.length,leagueGraded=graded+archivePriced,leagueUngraded=total-leagueGraded;
    return {total,graded,ungraded:total-graded,
-     excluded,archivePriced,ownerUncertain:all.filter(tx=>tx._ownerAttributionUncertain).length,
+     excluded,archivePriced,archivedGrades,leagueGraded,leagueUngraded,ownerUncertain:all.filter(tx=>tx._ownerAttributionUncertain).length,
      missingWeeks:weekFailures.reduce((n,s)=>n+(Array.isArray(s.weeks)?s.weeks.length:0),0),
      weekFailures,pricedIds:new Set(priceable.keys()),
      reliableGrades:[...priceable.values()]};
@@ -40,19 +54,21 @@
  function render(s,{activityHref='activity.html'}={}){
    const n=x=>Number(x).toLocaleString();
    const attr=String(activityHref).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
-   const warning=s.missingWeeks>0||s.ungraded>0;
+   const warning=s.missingWeeks>0||s.leagueUngraded>0;
    const entries=[
      [n(s.total),'Recorded trades','Completed Sleeper deals, including ones without a price'],
-     [n(s.graded),'Reliable grades','Complete valuation and manager attribution'],
-     [n(s.ungraded),'Needs evidence','Deals without a trustworthy grade'],
+     [n(s.leagueGraded),'League price coverage','Priceable trades including archived former-manager transactions'],
+     [n(s.graded),'Manager-attributed grades','Complete valuation and manager attribution'],
+     [n(s.leagueUngraded),'Needs price evidence','Deals without an available complete price comparison'],
      [s.missingWeeks?n(s.missingWeeks):'None','Missing weeks','Transaction-week feeds that failed after retry']
    ];
-   const note=(s.ungraded?n(s.ungraded)+' completed trade'+(s.ungraded===1?'':'s')+' cannot receive a trustworthy verdict. ':'')+
+   const note=(s.leagueUngraded?n(s.leagueUngraded)+' completed trade'+(s.leagueUngraded===1?'':'s')+' cannot receive a trustworthy verdict. ':'')+
+     (s.archivePriced?n(s.archivePriced)+' additional historical price comparisons are included in league coverage but not in current manager grades. ':'')+
      (s.ownerUncertain?n(s.ownerUncertain)+' trade'+(s.ownerUncertain===1?' has':'s have')+' uncertain historical ownership. ':'')+
      (s.missingWeeks?n(s.missingWeeks)+' transaction week'+(s.missingWeeks===1?'':'s')+' failed to load; counts may be incomplete.':'No transaction-week fetch failures reported.');
    const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
    const archives=(s.excluded||[]).filter(tx=>tx.leagueArchive);
-   const details=archives.length?'<details class="mt-3 text-[12px]"><summary class="cursor-pointer">Excluded transactions ('+archives.length+') · '+(s.archivePriced||0)+' archived price comparisons</summary><p class="mt-2">Original season roster numbers are not current manager identities. Archived prices are league-level evidence only; no manager grade or win credit is assigned here.</p>'+archives.map(tx=>{
+   const details=archives.length?'<details class="mt-3 text-[12px]"><summary class="cursor-pointer">Historical transactions without manager grades ('+archives.length+') · '+(s.archivePriced||0)+' archived price comparisons</summary><p class="mt-2">Original season roster numbers are not current manager identities. Archived prices are league-level evidence only; no manager grade or win credit is assigned here.</p>'+archives.map(tx=>{
      const a=tx.leagueArchive,p=a.price;
      const reason=tx._ownerAttributionUncertain?'Historical owner uncertain':tx.roster_ids?.some(r=>r==null)?'Historical roster not mapped':!tx.graded?'Grade unavailable':!tx.priced?'Incomplete valuation':'Grade evidence unavailable';
      return '<div class="border-t border-white/10 mt-2 pt-2"><strong>'+esc(a.season)+' · Sleeper #'+esc(tx.transaction_id)+'</strong><p>'+esc(reason)+'</p>'+a.sides.map((side,i)=>'<p class="mt-1">Original roster '+esc(side.originalRosterId)+' received '+esc(side.assets.map(x=>x.name+(finite(x.value)&&x.value>0?' ('+n(x.value)+')':' (price unavailable)')).join(', ')||'no listed assets')+(p?' · adjusted total '+n(i?p.receivedB:p.receivedA):'')+'</p>').join('')+(!p?'<p>Complete historical price comparison unavailable.</p>':'')+'</div>';
