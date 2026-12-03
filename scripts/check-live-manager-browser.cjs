@@ -44,6 +44,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   const panel=await page.locator('#manager-detail-'+rosterId).innerText();
   assert.ok(panel.includes(target),'Recent completed trade '+target+' missing from Manager history');
+  const impact=page.locator('#manager-detail-'+rosterId).getByRole('region',{name:'Team impact from trades'});
+  assert.ok(await impact.isVisible(),'Manager details must expose team impact');
+  assert.ok((await impact.innerText()).includes('Head-to-head wins gained'));
+  await impact.getByText(/Individual trade outcomes/).click();
+  assert.ok((await impact.innerText()).includes('Projected lineup')||(await impact.innerText()).includes('No attributable graded trades.'),'Individual outcomes must be inspectable');
   // These views intentionally hide *grades* lacking historical prices.
   // Their raw count must still be displayed; not every trade should get a
   // fabricated grade just to make the UI look complete.
