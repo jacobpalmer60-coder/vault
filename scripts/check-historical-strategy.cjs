@@ -138,7 +138,7 @@ assert.equal(Vault.ownershipProduction({asset:'player:vet',acquiredAt:rg.created
 console.log('PASS unpriced outcome records, verified scoring recovery, explicit historical eligibility and bounded lineage');
 
 // Separate trades can change a manager's opponent and the shared median.
-const bothTrades=[pg,{...pg,tx:{...pg.tx,transaction_id:'t2',adds:{z:4,k:3}},teamA:{rosterId:3},teamB:{rosterId:4},realizedImprovement:{weeks:1,recordWeeks:1,weekly:[{week:1,recordA:{},recordB:{}}]}}];
+const bothTrades=[pg,{...pg,tx:{...pg.tx,transaction_id:'t2',adds:{z:3,k:4}},teamA:{rosterId:3},teamB:{rosterId:4},realizedImprovement:{weeks:1,recordWeeks:1,weekly:[{week:1,recordA:{},recordB:{}}]}}];
 const leaguePortfolio=Vault.managerTradePortfolio(bothTrades,new Map([[2026,{...re,rosterByOwner:new Map([['1',1],['2',2],['3',3],['4',4]])}]]),new Map([[2026,['WR']]]),rp);
 assert.equal(leaguePortfolio.get('1').weekly[0].trades,2);assert.equal(leaguePortfolio.get('3').weekly[0].trades,2);assert.equal(Object.keys(leaguePortfolio.get('1').byTrade).join(','),'t1');assert.equal(leaguePortfolio.get('1').weekly[0].actualPoints,20);assert.equal(leaguePortfolio.get('1').weekly[0].withoutEligibleTrades,10);
 const larger=Vault.allocateTradeMarginals(16,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}));assert.ok(Math.abs(larger.alloc.reduce((s,v)=>s+v.head,0)-larger.delta.head)<1e-9);
