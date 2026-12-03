@@ -54,6 +54,12 @@
 
   <section class="mb-6">
     <h2 class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Historical research snapshots</h2>
+    <div class="card rounded-xl p-4 mb-3">
+      <h3 class="text-[16px] font-semibold text-zinc-100">Historical recovery · 90% target</h3>
+      <p class="text-[12px] text-zinc-400 mt-1">Archive presence, not complete endpoint or trade-time reconstruction coverage. Fixed research census from Dec 2, 2026; new league discoveries may change the denominator.</p>
+      <div id="historicalRecovery" class="grid sm:grid-cols-2 gap-3 mt-3" aria-live="polite">Loading recovery progress…</div>
+      <p id="historicalRecoveryNote" class="text-[12px] text-zinc-400 mt-3"></p>
+    </div>
     <div id="leaguePullCoverage" class="text-[12px] text-zinc-400 mb-3">Loading sealed collection coverage…</div>
     <p class="text-[12px] text-zinc-400 mb-3">These archives are not all updated by the daily feed. Their dates describe the actual data, not today's website deployment.</p>
     <div id="research" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
@@ -254,9 +260,28 @@ async function formats() {
     <div class="text-[11px] text-zinc-500 mt-2">A trade can't be priced when a piece has no KTC price that day (pick prices start September 2023; some veterans KTC stopped tracking).</div>`;
 }
 
+async function recovery() {
+  const [latest, saved] = await Promise.all([getJson('data/market-history/league-pull-coverage.json'), getJson('data/market-history/historical-recovery-coverage.json')]);
+  const receipt = [latest,saved].filter(d=>d?.schemaVersion===3 && d.historical).sort((a,b)=>Date.parse(b.generated)-Date.parse(a.generated))[0];
+  const baseline = {2024:[25418,76352],2025:[37355,103377]};
+  const rows = Object.entries(baseline).map(([y,[existing,total]])=>{
+    const target=Math.ceil(total*.9), row=receipt?.historical?.[y];
+    const valid=row?.baseline===existing&&row?.marketLeagues===total&&Number.isSafeInteger(row.completed)&&row.completed>=0&&row.completed<=total-existing;
+    const collected=valid?row.completed:0, estimated=existing+collected, pct=100*estimated/total;
+    return tile(y+' · '+pct.toFixed(1)+'%',n(estimated)+' / '+n(total),
+      n(existing)+' baseline archives · '+(valid?n(collected)+' collected by crawler':'new collection not verified')+' · '+n(Math.max(0,target-estimated))+' to target',valid?estimated>=target:undefined);
+  });
+  document.getElementById('historicalRecovery').innerHTML=rows.join('');
+  document.getElementById('historicalRecoveryNote').textContent=receipt?'Latest historical receipt '+receipt.generated+' · '+n(receipt.calls)+' API calls · '+n(receipt.reusedResponses??0)+' reused responses (if tracked). Crawler additions require local import and reconciliation.':'No historical recovery receipt has been published yet. The baseline is not a live progress report.';
+  const el=document.getElementById('leaguePullCoverage');
+  if(latest?.schemaVersion===1)el.textContent='Current sealed collection '+latest.cycle+': '+n(latest.pulled)+' pulled this run ('+n(latest.full)+' full), '+n(latest.remaining)+' selected queue leagues left. '+latest.generated+'. Not historical archive coverage.';
+  else if(latest?.schemaVersion===3)el.textContent='Latest sealed collection was historical recovery ('+latest.cycle+'). Current-season queue not updated by that run.';
+  else el.textContent='Sealed league collection coverage not yet published.';
+}
+
 (async () => {
   const status = document.getElementById('status');
-  await Promise.allSettled([jobs(), values(), trades(), research(), crawl(), formats(), (async()=>{const el=document.getElementById('leaguePullCoverage');try{const d=await getJson('data/market-history/league-pull-coverage.json');if(!d||d.schemaVersion!==1)throw Error('unavailable');el.textContent='Sealed league collection '+d.cycle+': '+d.knownAfter.toLocaleString()+' of '+d.queue.toLocaleString()+' selected queue leagues known; '+d.pulled+' pulled this run ('+d.full+' full), '+d.remaining+' left. '+d.generated+'. Not verified historical snapshot coverage.';}catch{el.textContent='Sealed league collection coverage not yet published.';}})()]);
+  await Promise.allSettled([jobs(), values(), trades(), research(), crawl(), formats(), recovery()]);
   status.textContent = `Checked ${new Date().toLocaleString()}`;
 })();
 </script>
