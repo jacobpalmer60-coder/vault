@@ -19,8 +19,10 @@
    const all=[...activity.values()],total=all.length;
    const graded=all.filter(tx=>priceable.has(id(tx.transaction_id))).length;
    const weekFailures=Array.isArray(weekErrors)?weekErrors:[];
+   const excluded=all.filter(tx=>!priceable.has(id(tx.transaction_id)));
+   const archivePriced=excluded.filter(tx=>tx.leagueArchive?.price).length;
    return {total,graded,ungraded:total-graded,
-     ownerUncertain:all.filter(tx=>tx._ownerAttributionUncertain).length,
+     excluded,archivePriced,ownerUncertain:all.filter(tx=>tx._ownerAttributionUncertain).length,
      missingWeeks:weekFailures.reduce((n,s)=>n+(Array.isArray(s.weeks)?s.weeks.length:0),0),
      weekFailures,pricedIds:new Set(priceable.keys()),
      reliableGrades:[...priceable.values()]};
@@ -48,10 +50,17 @@
    const note=(s.ungraded?n(s.ungraded)+' completed trade'+(s.ungraded===1?'':'s')+' cannot receive a trustworthy verdict. ':'')+
      (s.ownerUncertain?n(s.ownerUncertain)+' trade'+(s.ownerUncertain===1?' has':'s have')+' uncertain historical ownership. ':'')+
      (s.missingWeeks?n(s.missingWeeks)+' transaction week'+(s.missingWeeks===1?'':'s')+' failed to load; counts may be incomplete.':'No transaction-week fetch failures reported.');
+   const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+   const archives=(s.excluded||[]).filter(tx=>tx.leagueArchive);
+   const details=archives.length?'<details class="mt-3 text-[12px]"><summary class="cursor-pointer">Excluded transactions ('+archives.length+') · '+(s.archivePriced||0)+' archived price comparisons</summary><p class="mt-2">Original season roster numbers are not current manager identities. Archived prices are league-level evidence only; no manager grade or win credit is assigned here.</p>'+archives.map(tx=>{
+     const a=tx.leagueArchive,p=a.price;
+     const reason=tx._ownerAttributionUncertain?'Historical owner uncertain':tx.roster_ids?.some(r=>r==null)?'Historical roster not mapped':!tx.graded?'Grade unavailable':!tx.priced?'Incomplete valuation':'Grade evidence unavailable';
+     return '<div class="border-t border-white/10 mt-2 pt-2"><strong>'+esc(a.season)+' · Sleeper #'+esc(tx.transaction_id)+'</strong><p>'+esc(reason)+'</p>'+a.sides.map((side,i)=>'<p class="mt-1">Original roster '+esc(side.originalRosterId)+' received '+esc(side.assets.map(x=>x.name+(finite(x.value)&&x.value>0?' ('+n(x.value)+')':' (price unavailable)')).join(', ')||'no listed assets')+(p?' · adjusted total '+n(i?p.receivedB:p.receivedA):'')+'</p>').join('')+(!p?'<p>Complete historical price comparison unavailable.</p>':'')+'</div>';
+   }).join('')+'</details>':'';
    return '<div class="vault-evidence-header"><span class="vault-kicker">LEAGUE TRADE EVIDENCE</span>'+
      '<a class="vault-link" href="'+attr+'">View all activity</a></div>'+
      '<dl class="vault-evidence-metrics">'+entries.map(([value,label,meaning])=>'<div title="'+meaning+'"><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>'+
-     '<p class="vault-evidence-note'+(warning?' vault-evidence-caution':'')+'">'+note+'</p>';
+     '<p class="vault-evidence-note'+(warning?' vault-evidence-caution':'')+'">'+note+'</p>'+details;
  }
  const api=Object.freeze({reliable,summarize,byManager,render});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
