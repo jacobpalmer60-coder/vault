@@ -1692,7 +1692,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
     <div class="text-[15px] text-zinc-200 mt-3 max-w-[740px] leading-relaxed"><span class="font-semibold">Why it matters: </span>${improvementReason(imp, null)}${imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : ''}${them && them.outOfRace ? ` <span class="text-zinc-400">${Vault.escapeHtml(teamB.teamName)} is out of the playoff race, so this season's points don't count in their verdict.</span>` : ''}</div>${overpayNoteHtml(imp)}
     ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}
     <details id="advancedVerdict" class="trade-advanced" ${document.getElementById('tradeBar').dataset.advanced === 'open' ? 'open' : ''} ontoggle="if(this.isConnected) document.getElementById('tradeBar').dataset.advanced=this.open?'open':'closed'">
-      <summary>Pricing breakdown and team plans</summary>
+      <summary onclick="document.getElementById('tradeBar').dataset.advanced=this.parentElement.open?'closed':'open'">Pricing breakdown and team plans</summary>
       <div class="trade-advanced-content">
         ${timelineRow}
         ${decisionLens}
