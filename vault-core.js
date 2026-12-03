@@ -5198,6 +5198,7 @@ const Vault = {
     const rounds=Number(full?.settings?.rounds??draft?.settings?.rounds),teams=ids.length;
     const valid=new Set(ids.map(String)),slots=full?.slot_to_roster_id;
     if(draft?.status!=='complete'||!Number.isFinite(start)||start<=0||!Number.isFinite(end)||end<start||!Number.isInteger(rounds)||rounds<1||!teams||!Array.isArray(picks)||picks.length!==teams*rounds)return null;
+    if(new Set(Array.from({length:teams},(_,i)=>String(slots?.[i+1]))).size!==teams)return null;
     const pids=new Set(),numbers=new Set(),keys=new Set(),entries=[];
     for(const p of picks){
       const id=String(p?.player_id??''),owner=String(p?.roster_id),round=Number(p?.round),slot=Number(p?.draft_slot),no=Number(p?.pick_no);
@@ -5250,7 +5251,7 @@ const Vault = {
 
   historicalStrategicEstimate(g,playersDb,weekly,previous,settings,slots,currentSeason,injuries=null,options={}) {
     const tx=g.tx,r=tx?._rosterReplay,season=Number(tx?.season),ms=g.created;
-    const diagnostic=g.historicalEvidence={replay:r?.status??'unavailable',reason:null,missingProduction:[],unknownAge:[],injurySnapshot:null,windowBasis:'unavailable',draftCapital:tx?._historicalPickEvidence??null,portfolio:tx?._historicalPortfolio??null,forecastInputs:[],forecastModel:'observed games + empirical young-player cohort (uncalibrated)'};
+    const diagnostic=g.historicalEvidence={replay:r?.status??'unavailable',reason:null,missingProduction:[],unknownAge:[],injurySnapshot:null,windowBasis:'unavailable',draftCapital:tx?._historicalPickEvidence??null,portfolio:tx?._historicalPortfolio??null,rewoundDrafts:r?.rewoundDrafts??0,forecastInputs:[],forecastModel:'observed games + empirical young-player cohort (uncalibrated)'};
     const unavailable=reason=>{diagnostic.reason=reason;return null;};
     if(!['replayed','no-player-transfers'].includes(r?.status))return unavailable('roster-'+diagnostic.replay);
     if(!['replayed','no-player-transfers'].includes(r?.status)||!Array.isArray(r.rostersBefore)||r.rostersBefore.length!==2||g.valuedAt!=='trade'||g.anyMissingValue||!g.toA?.length||!g.toB?.length||!Number.isFinite(g.signedPctDiff)||!Number.isFinite(ms)||!Number.isInteger(season)||!settings||!Array.isArray(slots)||!slots.length||slots.some(s=>!Vault.slotAllows(s).every(p=>['QB','RB','WR','TE'].includes(p))))return unavailable('missing-price-or-league-configuration');
@@ -5391,6 +5392,8 @@ const Vault = {
     });
     if(!sides.every(Boolean))return unavailable(diagnostic.reason||'strategic-input-unavailable');
     diagnostic.reason='estimated';
+    diagnostic.cohortPlayers=[...pool.values()].filter(p=>p?.basis==='rookie age-position cohort proxy').length;
+    diagnostic.limitedSamplePlayers=[...pool.values()].filter(p=>p?.basis==='limited sample + prior cohort').length;
     return sides.every(Boolean)?{A:sides[0],B:sides[1],weeks,hasPicks,method:'prior-eight-games-contextual',estimated:true,injuryDate:injury?.date||null,transferredInjuries:Object.keys(tx.adds||{}).map(id=>({name:load(id)?.name||id,status:injury?.s?.[id]||null,irWeeks:load(id)?.irWeeks||0})).filter(x=>x.status)}:null;
   },
 
@@ -5404,13 +5407,13 @@ const Vault = {
       .filter(t => { const id = String(t.transaction_id || ''); if (!id || seen.has(id)) return false; seen.add(id); return true; })
       .sort((a, b) => when(b) - when(a) || String(b.transaction_id).localeCompare(String(a.transaction_id)));
     let chainIntact = held.size > 0 && Number.isFinite(minTimestamp) && minTimestamp >= 0;
-    const drafts=[...draftEvents].sort((a,b)=>b.end-a.end);let d=0;
+    const drafts=[...draftEvents].sort((a,b)=>b.end-a.end);let d=0,rewoundDrafts=0;
     for (const tx of events) {
       while(d<drafts.length&&when(tx)<drafts[d].start){
         const draft=drafts[d++];
         const during=events.some(t=>when(t)>=draft.start&&when(t)<=draft.end&&(Object.keys(t.adds||{}).length||Object.keys(t.drops||{}).length));
         if(during||draft.entries.some(p=>!held.get(p.owner)?.has(p.id)))chainIntact=false;
-        if(chainIntact)for(const p of draft.entries)held.get(p.owner).delete(p.id);
+        if(chainIntact){for(const p of draft.entries)held.get(p.owner).delete(p.id);rewoundDrafts++;}
       }
       if(d<drafts.length&&when(tx)>=drafts[d].start&&when(tx)<=drafts[d].end){
         if(tx.type==='trade')evidence.set(String(tx.transaction_id),{status:'during-draft'});
@@ -5436,7 +5439,7 @@ const Vault = {
         const counts = tx.roster_ids.map(rid => held.get(String(rid))?.size ?? null);
         const status = !beforeIntact || !aligned || !validRosters || !transferPairKnown || counts.some(x => x == null)
           ? 'partial' : adds.length ? 'replayed' : 'no-player-transfers';
-        evidence.set(String(tx.transaction_id), { status, rosterCountsBefore: counts, movedPlayers: playersMoved.length, ...(includeMembers&&['replayed','no-player-transfers'].includes(status)?{rostersBefore:tx.roster_ids.map(rid=>[...held.get(String(rid))]),rosterIdsBefore:tx.roster_ids.map(String),leagueRostersBefore:[...held].map(([id,ids])=>[id,[...ids]])}:{}) });
+        evidence.set(String(tx.transaction_id), { status, rosterCountsBefore: counts, movedPlayers: playersMoved.length, rewoundDrafts, ...(includeMembers&&['replayed','no-player-transfers'].includes(status)?{rostersBefore:tx.roster_ids.map(rid=>[...held.get(String(rid))]),rosterIdsBefore:tx.roster_ids.map(String),leagueRostersBefore:[...held].map(([id,ids])=>[id,[...ids]])}:{}) });
       }
       if (!aligned || !validRosters) chainIntact = false;
     }
@@ -5575,10 +5578,8 @@ const Vault = {
         .filter(t => t?.type === 'trade' && ['pending','review'].includes(t.status) && (t.roster_ids || []).length === 2)
         .map(tx => ({ transaction_id: tx.transaction_id, status: tx.status,
           roster_ids: tx.roster_ids.map(translateRoster), created: Vault.tradeCompletedAt(tx), season: s.season })) : [];
-      // A draft changes roster membership without necessarily appearing as an
-      // ordinary add/drop transaction. Rewind only as far as the last completed
-      // draft; earlier trade rosters remain unavailable until draft replay exists.
-      // A missing API week or draft list also disables this evidence (not grades).
+      // Reverse complete, independently verified draft events. Stop at the
+      // most recent unresolved boundary; incomplete API weeks disable replay.
       const ids=(seasonRosters||[]).map(r=>r.roster_id);
       const completedDrafts=Array.isArray(seasonDrafts)?seasonDrafts.filter(d=>d.status==='complete'):[];
       const draftEvents=[],unresolvedDrafts=[];
@@ -5591,7 +5592,8 @@ const Vault = {
       }
       const draftCutoff=Array.isArray(seasonDrafts)&&weeks.every(Array.isArray)?Math.max(0,...unresolvedDrafts.map(d=>Number(d.last_picked||d.start_time)||Infinity)):Infinity;
       const replay=Vault.replayTradeRosters(seasonRosters,completeTxs,{minTimestamp:draftCutoff,includeMembers:true,draftEvents:draftEvents.filter(d=>d.start>=draftCutoff)});
-      const rounds=Number(s.settings?.draft_rounds??(draftEvents.length===1?draftEvents[0].rounds:0));
+      const configuredRounds=Number(s.settings?.draft_rounds);
+      const rounds=Number.isInteger(configuredRounds)&&configuredRounds>0?configuredRounds:draftEvents.length===1?draftEvents[0].rounds:0;
       const portfolios=weeks.every(Array.isArray)&&Array.isArray(seasonDrafts)?Vault.historicalPickPortfolios(ids,Number(s.season),rounds,seasonTraded,completeTxs,completedDrafts.length===draftEvents.length?draftEvents:[],VAULT_CONFIG.PICK_YEARS_WINDOW-1):new Map();
       const pickEvidence=weeks.every(Array.isArray)?Vault.historicalFuturePickEvidence(ids,Number(s.season),seasonTraded,completeTxs):new Map();
       const completed=tx=>Vault.historicalCompletedWeeks(Number(s.season),Vault.tradeCompletedAt(tx),Number(tx.leg));
