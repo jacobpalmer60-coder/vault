@@ -316,6 +316,19 @@ function projectedImprovementHtml(g) {
   return '<section aria-label="Projected improvement" class="mt-3 mb-3 rounded-xl border border-white/10 bg-black/20 p-3"><h3 class="font-semibold text-[14px]">Projected improvement · Then vs Now</h3><div class="grid sm:grid-cols-2 gap-2 mt-2">'+rows+'</div><p class="text-[11px] text-zinc-400 mt-2">Then is a reconstructed lineup estimate, not an archived prediction. Now shows team results, not proof that this trade caused the change. Regular season only; potentially mixed trade week excluded. League median games count in records when enabled. Acquired-player points are gross lineup contribution, not net trade benefit; usage ends at the next observed departure.</p></section>';
 }
 
+function assetLineageHtml(g){
+  if(!g.assetLineage)return '';
+  const esc=Vault.escapeHtml;
+  const row=n=>{
+    const date=n.at?new Date(n.at).toLocaleDateString():'';
+    const text={drafted:'Selected in draft',traded:'Subsequently traded',departed:'Recorded departure', 'no-recorded-exit':'No later exit recorded','shared-event-reference':'Same package shown above','uncertain-transfer':'Transfer uncertain','trace-limit':'Further history omitted'}[n.status]||'Unknown';
+    return '<li class="mt-1"><span class="text-zinc-200">'+esc(n.name)+'</span> <span class="text-zinc-400">· '+text+(date?' · '+esc(date):'')+'</span>'+
+      (n.shared?'<p class="text-[11px] text-zinc-400">Shared proceeds; package also included '+esc(n.sentNames?.join(', ')||'other assets')+'. Not attributed in full to this one asset.</p>':'')+
+      (n.children?.length?'<ul class="ml-3 pl-2 border-l border-white/10">'+n.children.map(row).join('')+'</ul>':'')+'</li>';
+  };
+  return '<details class="mt-3 rounded-xl border border-white/10 p-3"><summary class="cursor-pointer font-medium text-[13px]">What these assets became</summary><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p><ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Observed transfers, not net value or causal points. Shared packages are linked once within each side; cross-season ownership and draft mappings can be incomplete.</p></details>';
+}
+
 function historicalRosterReplayText(g) {
   if (!g.historyFitUnavailable) return '';
   const r = g.tx?._rosterReplay;
@@ -396,6 +409,7 @@ function renderGrade(g) {
       ${outOfRaceNote(g)}
       ${historicalRosterReplayText(g)}
       ${projectedImprovementHtml(g)}
+      ${assetLineageHtml(g)}
        ${g.tx._ownerAttributionUncertain ? '<p class="mb-3 text-[12px] text-zinc-400">Manager attribution is uncertain after a roster ownership change; team labels refer to current rosters.</p>' : ''}
       <div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>
       <div class="grid md:grid-cols-2 gap-4 mb-3">
