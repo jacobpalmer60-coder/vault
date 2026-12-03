@@ -150,6 +150,21 @@ jobs:
             unified-league-pull-
             league-pull-
 
+      # The private research machine publishes only authenticated ciphertext.
+      # The key is an Actions secret; neither plan contents nor key are logged.
+      - name: Load encrypted historical repair plan
+        env:
+          REPAIR_PLAN_KEY: ${{ secrets.LEAGUE_REPAIR_PLAN_KEY }}
+        run: |
+          if [ -z "$REPAIR_PLAN_KEY" ]; then
+            echo "Historical repair plan not configured; continuing current collection"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/league-repair"
+          gh release download league-repair-plan-sealed --pattern repair-plan.bin --dir "$RUNNER_TEMP/league-repair" --clobber
+          node -e 'const fs=require("fs"),c=require("crypto");const k=Buffer.from(process.env.REPAIR_PLAN_KEY,"hex"),b=fs.readFileSync(process.argv[1]);if(k.length!==32||b.length<33||b.subarray(0,4).toString()!=="VLP1")throw Error("Invalid encrypted plan envelope");const d=c.createDecipheriv("aes-256-gcm",k,b.subarray(4,16));d.setAuthTag(b.subarray(16,32));fs.writeFileSync(process.argv[2],Buffer.concat([d.update(b.subarray(32)),d.final()]),{mode:0o600});' "$RUNNER_TEMP/league-repair/repair-plan.bin" "$RUNNER_TEMP/league-repair/plan.json.gz"
+          echo "LEAGUE_REPAIR_PLAN=$RUNNER_TEMP/league-repair/plan.json.gz" >> "$GITHUB_ENV"
+
       - name: Collect whole-league context
         id: league
         env:
