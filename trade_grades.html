@@ -294,6 +294,7 @@ function renderRow(g, i) {
         <span class="text-zinc-400 mono">${date}</span>
         <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair).text}">${word}</span><span class="text-zinc-400">${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
+      ${g.archiveOnly?'<span class="block text-[11px] text-zinc-400">Historical price · manager attribution unavailable</span>':''}
       ${side('A')}${side('B')}
     </button>`;
 }
@@ -423,7 +424,18 @@ function historicalPricePanel(g) {
     ${g.valuedAt==='trade'?[...a,...b].filter(x=>x.type==='pick'&&x.historicalPickSlot).map(x=>'<p class="text-[12px] text-zinc-400 mt-2">'+esc(x.name)+' · '+esc(x.historicalPickSlot.tier)+' KTC round '+x.historicalPickSlot.round+' ('+esc(x.historicalPickSlot.basis)+')</p>').join(''):''}
     ${g.historicalStrategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Draft picks have strategic opportunity value. Future rookie production is unknown, so player-only future totals do not grade pick trades.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">List grades use strategic estimates when available; price only otherwise.</p></section>`;
 }
+function renderArchiveGrade(g) {
+  const esc=Vault.escapeHtml,fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:0});
+  const cards=['A','B'].map(s=>'<div class="grade-teamcard"><p class="grade-statusline">'+esc(g['team'+s].teamName)+'</p><p class="font-semibold">'+fmt(g.archivePrice['received'+s])+' adjusted value received</p>'+g['to'+s].map(a=>'<p class="text-[13px]">'+esc(a.name)+' · '+fmt(a.value)+'</p>').join('')+'</div>').join('');
+  return '<div class="grade-workspace"><div class="grade-tabbar" role="tablist" aria-label="Trade detail" onkeydown="gradeTabKeys(event)">'+[['summary','Overview'],['grade','Grade'],['outcomes','Outcomes'],['history','Asset history']].map(([id,label])=>'<button type="button" role="tab" id="grade-tab-'+id+'" aria-controls="grade-section-'+id+'" aria-selected="'+(gradeView===id)+'" tabindex="'+(gradeView===id?'0':'-1')+'" data-grade-tab="'+id+'" onclick="setGradeView(&quot;'+id+'&quot;)">'+label+'</button>').join('')+'</div>'+
+   '<p class="text-[12px] text-zinc-400 my-3">Historical league transaction · '+esc(g.season)+'. Original roster IDs refer to the season of the trade, not current manager identities. This price comparison does not affect current manager grades.</p>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-summary" id="grade-section-summary" data-grade-section="summary"><p class="grade-statusline mb-3">'+esc(new Date(g.created).toLocaleDateString())+' · '+esc(Vault.priceWord(g.bucket))+' · '+capPct(g.pctDiff)+'% price gap</p><div class="grade-teamcards">'+cards+'</div></section>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-grade" id="grade-section-grade" data-grade-section="grade" hidden>'+historicalPricePanel(g)+'</section>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-outcomes" id="grade-section-outcomes" data-grade-section="outcomes" hidden><p class="grade-statusline">Manager-attributed roster and win outcomes unavailable: historical ownership is uncertain.</p></section>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-history" id="grade-section-history" data-grade-section="history" hidden><div class="grade-teamcards">'+cards+'</div><p class="grade-statusline mt-2">Original received assets and trade-date prices. Subsequent ownership and production are not verified.</p></section></div>';
+}
 function renderGrade(g) {
+  if(g.archiveOnly)return renderArchiveGrade(g);
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const bucket = g.bucket;
   const notes = [
@@ -575,7 +587,7 @@ async function init() {
     status.textContent = 'Loading player database and trade history…';
     const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchLeagueAnalysis(leagueId, { onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     const evidence = VaultTradeEvidence.summarize({tradeActivity,allGraded:graded,weekErrors});
-    allGraded = evidence.reliableGrades;
+    allGraded = [...evidence.reliableGrades,...evidence.archivedGrades.map(g=>({...g,bucket:Vault.fairnessBucket(g.pctDiff,0,0)}))];
     recordedTradeCount = evidence.total;
     document.getElementById('tradeEvidence').innerHTML = VaultTradeEvidence.render(evidence, {activityHref:Vault.linkTo('activity.html')});
     ctx = { league, teams, slots, remainingWeeks };
@@ -583,8 +595,9 @@ async function init() {
     recordedMarket=await fetch('data/grade-values-history/recorded-'+format+'.json').then(r=>r.ok?r.json():[]).then(x=>Array.isArray(x)?x:[]).catch(()=>[]);
     if(teamFilter && teamFilter !== 'mine' && !teams.some(t=>String(t.rosterId)===String(teamFilter))) teamFilter = '';
 
-    status.textContent = `${evidence.graded} reliably graded of ${evidence.total} completed Sleeper trades • ${league.name} • ${isSF ? 'Superflex' : '1QB'}`+
-      (evidence.ungraded ? ` · ${evidence.ungraded} need evidence` : '')+
+    status.textContent = `${evidence.leagueGraded} reliably graded of ${evidence.total} completed Sleeper trades • ${league.name} • ${isSF ? 'Superflex' : '1QB'}`+
+      (evidence.leagueUngraded ? ` · ${evidence.leagueUngraded} need evidence` : '')+
+      (evidence.archivePriced ? ` · ${evidence.archivePriced} historical price-only, no manager attribution` : '')+
       (evidence.missingWeeks ? ` · ${evidence.missingWeeks} missing transaction weeks` : '');
     status.className = 'text-[13px] text-zinc-400 mt-1';
     renderFilters();
@@ -598,7 +611,7 @@ async function init() {
     else if (linked) status.textContent += ' · Requested trade has no reliable grade; open League Activity to see the transaction.';
     // Out of the playoff race when they traded (this season's trades): needs Sleeper's
     // weekly scores, so it fills in after the list is up.
-    Vault.seasonReport(leagueId).then(report => { if (Vault.markOutOfRace(allGraded, report, ctx)) renderList(); }).catch(e => console.warn('Out-of-race check unavailable', e));
+    Vault.seasonReport(leagueId).then(report => { if (Vault.markOutOfRace(allGraded.filter(g=>!g.archiveOnly), report, ctx)) renderList(); }).catch(e => console.warn('Out-of-race check unavailable', e));
   } catch (e) {
     console.error(e);
     status.textContent = Vault.loadError(e);
