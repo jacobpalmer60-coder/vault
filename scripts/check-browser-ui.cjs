@@ -102,7 +102,7 @@ async function main(){
         const body=p==='/v1/league/123'?league:p==='/v1/league/123/users'?[{user_id:'u1',display_name:'Team One'},{user_id:'u2',display_name:'Team Two'}]:p==='/v1/league/123/rosters'?[{roster_id:1,owner_id:'u1'},{roster_id:2,owner_id:'u2'}]:null;
         return r.fulfill({json:body,status:body===null?404:200});
       });
-      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\\nObject.assign(Vault,{isDynastyLeague:l=>l?.settings?.type===2,getSleeperUserId:()=>null,getMyTeamId:()=>null,teamLabel:(u,id)=>u.display_name||'Team '+id,setLeagueId:()=>{},setMyTeamId:()=>{}});",contentType:'text/javascript'}));
+      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{isDynastyLeague:l=>l?.settings?.type===2,getSleeperUserId:()=>null,getMyTeamId:()=>null,teamLabel:(u,id)=>u.display_name||'Team '+id,setLeagueId:()=>{},setMyTeamId:()=>{}});",contentType:'text/javascript'}));
       await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
       await page.locator('#leagueIdDetails > summary').click();
       await page.locator('#directLeagueId').fill('abc');
