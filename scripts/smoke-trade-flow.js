@@ -158,7 +158,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]}),
         wide:document.documentElement.scrollWidth-innerWidth
       }));
-      if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade');
+      if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade: '+JSON.stringify(expanded));
       await page.click('#advancedVerdict > summary');
       await page.evaluate(()=>{if(innerWidth<768)tradeTab('details');else document.getElementById('tradeDetails').open=true;});
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length);
