@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+'use strict';
+// Read-only local review of the actual Trade Grades page. No data uploads.
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {chromium}=require('playwright');
+const [league,output]=process.argv.slice(2);
+assert.match(league||'',/^\d+$/,'Specify a Sleeper league ID');
+assert.ok(output,'Specify a report path outside the checkout');
+const root=path.resolve(__dirname,'..'),dest=path.resolve(output);
+const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.gz':'application/gzip','.svg':'image/svg+xml','.woff2':'font/woff2'};
+(async()=>{
+ const server=http.createServer((req,res)=>{
+  try{
+   const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+   if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
+   const st=fs.statSync(file);if(!st.isFile())throw Error('not file');
+   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Content-Length':st.size});
+   fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
+  }catch{res.writeHead(404);res.end('not found');}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(id=>{localStorage.setItem('vault_league_id',id);localStorage.setItem('vault_my_team_'+id,'1');},league);
+  console.log('Loading actual Trade Grades page for league '+league);
+  await page.goto('http://127.0.0.1:'+server.address().port+'/trade_grades.html?league_id='+league,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.locator('#tradeEvidence:not(.hidden)').waitFor({timeout:300000});
+  const report=await page.evaluate(()=>{
+   const rows=allGraded.map(g=>({
+    id:String(g.tx.transaction_id),season:g.tx.season,date:new Date(g.created).toISOString(),
+    teams:[g.teamA?.teamName,g.teamB?.teamName],
+    receivedA:(g.toA||[]).map(a=>({name:a.name,type:a.type,value:a.value,year:a.season,round:a.round,tier:a.historicalPickSlot?.tier??null})),
+    receivedB:(g.toB||[]).map(a=>({name:a.name,type:a.type,value:a.value,year:a.season,round:a.round,tier:a.historicalPickSlot?.tier??null})),
+    priceBasis:g.valuedAt,sides:['A','B'].map(k=>{
+     const s=g.historicalStrategy?.[k],price=k==='A'?-g.signedPctDiff:g.signedPctDiff;
+     if(!s)return {side:k,price,gradeBasis:'price only',roster:null,timeline:null};
+     const issues=[];
+     if(s.strategicRevision!=='roster-window-v2')issues.push('unexpected strategy revision');
+     if(s.profile?.out&&s.currentWeight!==0)issues.push('eliminated team current-season weight');
+     if(s.priceBand==='severe-overpay'&&s.decision!=='avoid')issues.push('overpay safeguard');
+     if(s.decision==='beneficial'&&(s.rosterCredit===null||s.timelineCredit===null||(!s.pickTrade&&s.windowPartial)))issues.push('beneficial with unavailable evidence');
+     if(s.timelineYears?.some(y=>s.profile?.windowStart!=null&&(y<s.profile.windowStart||y>s.profile.windowEnd)))issues.push('out-of-window year');
+     return {side:k,price,gradeBasis:'estimated strategy',revision:s.strategicRevision,roster:s.rosterCredit,playerRoster:s.playerRosterCredit,draftRoster:s.draftRosterCredit,timeline:s.timelineCredit,timelineBasis:s.timelineBasis,timelineYears:s.timelineYears,score:s.score,decision:s.decision,objective:s.objective,reason:s.reason,mode:s.mode,arch:s.profile?.arch,focus:s.focus,eliminated:s.profile?.out,standing:s.standing,windowStart:s.profile?.windowStart,windowEnd:s.profile?.windowEnd,currentWeight:s.currentWeight,current:s.provisional?.current,future:s.provisional?.future,rosterPartial:s.rosterPartial,windowPartial:s.windowPartial,assetPartial:s.assetPartial,pickTrade:s.pickTrade,issues};
+    })
+   }));
+   const sides=rows.flatMap(r=>r.sides),estimated=sides.filter(s=>s.gradeBasis==='estimated strategy');
+   return {status:document.getElementById('status').innerText,evidence:document.getElementById('tradeEvidence').innerText,recordedTradeCount,gradedTrades:rows.length,strategicSides:estimated.length,priceOnlySides:sides.length-estimated.length,missingRoster:estimated.filter(s=>s.roster===null).length,missingTimeline:estimated.filter(s=>s.timeline===null).length,partialEvidence:estimated.filter(s=>s.rosterPartial||s.windowPartial||s.assetPartial).length,decisions:estimated.reduce((m,s)=>(m[s.decision]=(m[s.decision]||0)+1,m),{}),violations:rows.flatMap(r=>r.sides.filter(s=>s.issues?.length).map(s=>({id:r.id,side:s.side,issues:s.issues}))),rows};
+  });
+  const result={kind:'vault-local-roster-timeline-audit',commit:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),generated:new Date().toISOString(),league,errors,...report};
+  fs.mkdirSync(path.dirname(dest),{recursive:true});
+  fs.writeFileSync(dest,JSON.stringify(result,null,2)+'\n');
+  const {rows,...summary}=result;console.log(JSON.stringify(summary,null,2));console.log('Report: '+dest);
+  if(!result.gradedTrades||result.violations.length||errors.length)process.exitCode=1;
+ }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e.stack||e);process.exitCode=1;});
