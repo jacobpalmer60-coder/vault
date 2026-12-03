@@ -26,6 +26,8 @@
 <link rel="stylesheet" href="vault.css?v=dashboard-20261202">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 <style>
+#vaultPopupOverlay:not(.hidden),body > div:not(.hidden):has(>div>#vaultPopupPanel .grade-workspace){position:fixed;inset:0;z-index:1000;display:block;background:rgba(0,0,0,.75)}
+#vaultPopupOverlay.hidden{display:none!important}
 #vaultPopupPanel:has(.grade-workspace){width:min(100%,760px);max-width:760px;max-height:calc(100dvh - 32px);height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;background:#14161a;isolation:isolate}
 #vaultPopupPanel:has(.grade-workspace) #vaultPopupBody{padding:0;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #vaultPopupPanel:has(.grade-workspace) #vaultPopupTitle{font-size:19px;line-height:1.25;overflow-wrap:anywhere}
