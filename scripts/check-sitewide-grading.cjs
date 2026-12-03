@@ -15,7 +15,7 @@ const stress=require('../trade-stress.js'),pick={season:2028,round:1,original:8,
 const team={plist:[],picks:[pick],opt:0},empty={plist:[],picks:[],opt:0};
 const out=stress.evaluate({before:{A:team,B:empty},after:{A:empty,B:team},tradeA:[pick],tradeB:[],pick:stress.pickId(pick),tier:'early'});
 assert.equal(out.tierQuote.value,5175);
-for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=roster-window-20261202b',p);}
+for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=historical-evidence-20261202',p);}
 
 const cfg={ARCH_AGE_BANDS:{QB:{young:26,veteran:30},WR:{young:24,veteran:27}},VBA_REFERENCE:5500};
 Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  playoffRace(','  teamMode(')+cut('  recordEliminated(','  pickCapitalShare(')+'})')(Vault,cfg));

@@ -41,3 +41,33 @@ assert.ok(Vault.provisionalTradeScore(-16,ctx).capitalCredit>5);
 assert.equal(Vault.provisionalTradeScore(-16,{...ctx,mode:'contend'}).capitalCredit,0);
 assert.equal(Vault.provisionalTradeScore(16,{...ctx,pickShare:-capital}).capitalCredit,-Vault.provisionalTradeScore(-16,ctx).capitalCredit);
 console.log('PASS League of Gold date/record regression, IR horizon and rebuild pick credit');
+
+const rows=[
+ {id:'1',valid:true,years:[100,70,50,80,60]},
+ {id:'2',valid:true,years:[90,80,70,60,80]},
+ {id:'3',valid:true,years:[80,90,80,70,70]},
+ {id:'4',valid:true,years:[70,60,60,90,90]}
+];
+const windows=Vault.historicalProductionWindows(rows,2026,2,new Map([['1',{eliminated:true}]]));
+assert.equal(Array.from(windows.get('1').competitiveYears).join(','),'2029');
+assert.equal(Array.from(windows.get('2').competitiveYears).join(','),'2026,2027,2028,2030');
+assert.equal(Vault.historicalProductionWindows(rows,2026,0,null),null);
+assert.equal(Vault.historicalProductionWindows(rows.map((r,i)=>i? r:{...r,valid:false}),2026,2,null),null);
+assert.equal(Vault.historicalProductionWindows(rows.map((r,i)=>i? r:{...r,years:[1,2,3,4,NaN]}),2026,2,null),null);
+const pick={season:2027,round:1,roster_id:1},move=(id,created,from,to,pk=pick)=>({transaction_id:id,created,status:'complete',draft_picks:[{...pk,previous_owner_id:from,owner_id:to}]});
+const events=[move('a',1,1,2),move('b',2,2,3),move('old',3,1,2,{...pick,season:2026})];
+const ledger=Vault.historicalFuturePickEvidence([1,2,3,4],2026,[{...pick,owner_id:3}],events);
+assert.equal(ledger.get('a').verified,1);assert.equal(ledger.get('b').verified,1);
+assert.equal(ledger.get('old').verified,0);
+const conflict=Vault.historicalFuturePickEvidence([1,2,3,4],2026,[{...pick,owner_id:4}],events);
+assert.equal(conflict.get('a').verified,0);assert.equal(conflict.get('b').verified,0);
+assert.equal(Vault.historicalFuturePickEvidence([1,2,3,4],2026,null,events).size,0);
+const sameTime=Vault.historicalFuturePickEvidence([1,2,3,4],2026,[{...pick,owner_id:3}],[move('a',1,1,2),move('b',1,2,3)]);
+assert.equal(sameTime.get('b').verified,0);
+const gap={...g,tx:{...tx,_rosterReplay:{status:'before-draft'}}};
+assert.equal(estimate(gap),null);assert.equal(gap.historicalEvidence.reason,'roster-before-draft');
+const rookie={...g};
+assert.equal(Vault.historicalStrategicEstimate(rookie,{...players,y:{age:22,position:'WR',years_exp:0}},{...week,players:{x:week.players.x}},null,{rec:1},['WR'],2026),null);
+assert.equal(rookie.historicalEvidence.reason,'traded-player-no-prior-production');
+assert.equal(rookie.historicalEvidence.missingProduction[0].rookieCandidate,true);
+console.log('PASS historical peer-window proxy, eliminated seasons, missing inputs, sparse pick ownership and rookie evidence diagnostics');
