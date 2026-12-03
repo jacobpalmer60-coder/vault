@@ -322,11 +322,15 @@ function assetLineageHtml(g){
   const row=n=>{
     const date=n.at?new Date(n.at).toLocaleDateString():'';
     const text={drafted:'Selected in draft',traded:'Subsequently traded',departed:'Recorded departure', 'no-recorded-exit':'No later exit recorded','shared-event-reference':'Same package shown above','uncertain-transfer':'Transfer uncertain','trace-limit':'Further history omitted'}[n.status]||'Unknown';
-    return '<li class="mt-1"><span class="text-zinc-200">'+esc(n.name)+'</span> <span class="text-zinc-400">· '+text+(date?' · '+esc(date):'')+'</span>'+
+    const acquired=Number.isFinite(n.acquiredAt)?new Date(n.acquiredAt).toLocaleDateString():'Unknown';
+    const departure=Number.isFinite(n.departedAt)?new Date(n.departedAt).toLocaleDateString():'No confirmed exit';
+    const p=n.production;
+    const usage=p?'<div class="text-[11px] text-zinc-400">'+(p.covered?p.starts+' starts · '+p.bench+' bench weeks'+(p.points!==null?' · '+p.points.toFixed(1)+' recorded starter points':''):'No eligible observed lineup weeks')+(p.partial?' · partial evidence':'')+'</div>':'';
+    return '<li class="mt-2"><div class="rounded-lg border border-white/10 bg-black/20 p-2"><span class="font-medium text-zinc-200">'+esc(n.name)+'</span> <span class="text-zinc-400">· '+text+(date?' · '+esc(date):'')+'</span><div class="text-[11px] text-zinc-400">Acquired '+esc(acquired)+' → '+esc(departure)+'</div>'+usage+
       (n.shared?'<p class="text-[11px] text-zinc-400">Shared proceeds; package also included '+esc(n.sentNames?.join(', ')||'other assets')+'. Not attributed in full to this one asset.</p>':'')+
-      (n.children?.length?'<ul class="ml-3 pl-2 border-l border-white/10">'+n.children.map(row).join('')+'</ul>':'')+'</li>';
+      '</div>'+(n.children?.length?'<ul class="ml-3 pl-3 border-l border-white/20">'+n.children.map(row).join('')+'</ul>':'')+'</li>';
   };
-  return '<details class="mt-3 rounded-xl border border-white/10 p-3"><summary class="cursor-pointer font-medium text-[13px]">What these assets became</summary><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p><ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Observed transfers, not net value or causal points. Shared packages are linked once within each side; cross-season ownership and draft mappings can be incomplete.</p></details>';
+  return '<details class="mt-3 rounded-xl border border-white/10 p-3"><summary class="cursor-pointer font-medium text-[13px]">Asset lineage · What these assets became</summary><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p><ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Ownership dates follow recorded transactions. Starter points are observed regular-season contributions during eligible ownership weeks, not net trade benefit. Mixed transfer weeks are excluded conservatively. Shared packages are linked once per side; incomplete cross-season ownership and draft mappings can limit coverage.</p></details>';
 }
 
 function historicalRosterReplayText(g) {
