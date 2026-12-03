@@ -4277,7 +4277,7 @@ const Vault = {
     const future=[...v[1],v[1][1]*.65,v[1][1]*.4];
     const season=Number(t.strategySeason),start=t.windowStart,end=t.windowEnd;
     if(Number.isInteger(season)&&Number.isInteger(start)&&Number.isInteger(end)){
-      for(let i=0;i<future.length;i++){const year=season+i+1;if(year>=start&&year<=end)future[i]*=1.15;}
+      for(let i=0;i<future.length;i++){const year=season+i+1;if(year>=start&&year<=end&&(!Array.isArray(t.competitiveYears)||t.competitiveYears.includes(year)))future[i]*=1.15;}
     }
     return {arch:t.arch||null,mode,out,current:v[0],future,veteran:v[2],young:v[3],picks:v[4],description:v[5],windowStart:Number.isInteger(start)?start:null,windowEnd:Number.isInteger(end)?end:null,competitiveYears:Array.isArray(t.competitiveYears)?t.competitiveYears.filter(Number.isInteger):null};
   },
@@ -5038,7 +5038,9 @@ const Vault = {
   // Conservative elimination bound: even winning every remaining game cannot
   // catch enough strictly higher teams. No claim of exact playoff odds.
   recordEliminated(rows,r,remaining,spots) {
-    return rows.filter(x=>x.id!==r.id&&x.wins>r.wins+r.ties+remaining).length>=spots;
+    // A tied game contributes half a win to winning percentage. Equal maximum
+    // records are not proof of elimination: future tiebreakers are unknown.
+    return rows.filter(x=>x.id!==r.id&&x.wins+x.ties/2>r.wins+r.ties/2+remaining).length>=spots;
   },
   // Temporary preference for liquid future assets on an explicitly rebuild-oriented
   // roster. Price already contains the pick itself; only the incremental strategic
@@ -5080,13 +5082,21 @@ const Vault = {
       if(median){const p=m.map(x=>x.points).sort((a,b)=>a-b),mid=(p[Math.floor((n-1)/2)]+p[Math.floor(n/2)])/2;for(const x of m)compare(rows.get(String(x.roster_id)),x.points,mid);}
     }
     const remaining=(start-1-reg)*(median?2:1);
-    const sorted=[...rows.values()].sort((a,b)=>b.wins-a.wins||b.ties-a.ties||b.points-a.points||a.id.localeCompare(b.id));
+    const recordPoints=r=>r.wins+r.ties/2;
+    const sorted=[...rows.values()].sort((a,b)=>recordPoints(b)-recordPoints(a)||b.points-a.points||a.id.localeCompare(b.id));
     const standard=!(Number(settings.divisions)>0)&&[0,1].includes(Number(settings.playoff_seed_type??0));
     for(let i=0;i<n;i++){
-      const r=sorted[i];r.rank=n-i;
+      const r=sorted[i];
+      const tied=sorted.filter(x=>recordPoints(x)===recordPoints(r)&&x.points===r.points);
+      const ahead=sorted.filter(x=>recordPoints(x)>recordPoints(r)||(recordPoints(x)===recordPoints(r)&&x.points>r.points)).length;
+      r.rank=reg>0?ahead+1:null;
+      r.draftRank=reg>0&&standard&&tied.length===1?n-ahead:null;
+      r.rankBasis=reg>0?'record and points; 1 is best':'preseason; no standings';
+      r.eliminationKnown=standard;
       r.eliminated=standard&&Vault.recordEliminated(sorted,r,remaining,spots);
-      r.mode=r.eliminated?'rebuild':reg>=3&&i<spots?'contend':'flexible';
+      r.mode=r.eliminated?'rebuild':standard&&reg>=3&&ahead+tied.length<=spots?'contend':'flexible';
       r.completed=reg;
+      r.losses=reg*(median?2:1)-r.wins-r.ties;
     }
     return rows;
   },
@@ -5096,8 +5106,8 @@ const Vault = {
     const n=ids.length,round=Number(pk.round),year=Number(pk.season);
     if(!Number.isInteger(round)||round<1||!n||!Number.isInteger(year))return null;
     const r=standings?.get(String(pk.roster_id));
-    const near=year===Number(season)+1&&r&&r.completed>=3;
-    const rank=near?r.rank:Math.ceil(n/2);
+    const near=year===Number(season)+1&&r&&r.completed>=3&&Number.isInteger(r.draftRank);
+    const rank=near?r.draftRank:Math.ceil(n/2);
     return {...Vault.ktcPickSlot((round-1)*n+rank),rank,basis:near?'trade-date standings estimate':'midpoint estimate',originalRoster:String(pk.roster_id)};
   },
   historicalInjurySnapshot(lines,ms) {
@@ -5146,12 +5156,17 @@ const Vault = {
     if(!Number.isInteger(season)||!Number.isInteger(spots)||spots<1||spots>=rows.length||rows.length<4||
       new Set(rows.map(r=>r.id)).size!==rows.length||
       rows.some(r=>!r.valid||r.years?.length!==5||r.years.some(v=>!Number.isFinite(v)||v<0)))return null;
-    const thresholds=Array.from({length:5},(_,y)=>rows.map(r=>r.years[y]).sort((a,b)=>b-a)[spots-1]);
-    if(thresholds.some(v=>v<=0))return null;
+    // An eliminated team cannot occupy a current-season playoff place.
+    // Future seasons retain all peers. No arbitrary year caps or forced diversity.
+    const eligible=rows.filter(r=>standings?.get(String(r.id))?.eliminated!==true);
+    if(eligible.length<spots)return null;
+    const thresholds=Array.from({length:5},(_,y)=>(y===0?eligible:rows).map(r=>r.years[y]).sort((a,b)=>b-a)[spots-1]);
+    if(thresholds.some(v=>!Number.isFinite(v)||v<=0))return null;
     return new Map(rows.map(r=>{
       const eliminated=standings?.get(String(r.id))?.eliminated===true;
       const competitiveYears=r.years.flatMap((v,i)=>v>=thresholds[i]&&!(i===0&&eliminated)?[season+i]:[]);
-      return [String(r.id),{competitiveYears,windowStart:competitiveYears[0]??null,windowEnd:competitiveYears.at(-1)??null,windowBasis:'historical production-only proxy',thresholds}];
+      const margins=r.years.map((v,i)=>({year:season+i,projected:v,cutoff:thresholds[i],relativeMargin:(v-thresholds[i])/thresholds[i],eligible:!(i===0&&eliminated)}));
+      return [String(r.id),{competitiveYears,windowStart:competitiveYears[0]??null,windowEnd:competitiveYears.at(-1)??null,windowBasis:'historical production-only proxy',thresholds,margins}];
     }));
   },
 
@@ -5248,6 +5263,7 @@ const Vault = {
        const profile=Vault.strategicProfile({...proxy,...window,mode:standing?.mode==='rebuild'?'flexible':standing?.mode||'flexible',playoffEliminated:standing?.eliminated===true,strategySeason:season});
        profile.windowBasis=window?.windowBasis??'unavailable';
        profile.windowThresholds=window?.thresholds??null;
+       profile.windowMargins=window?.margins??null;
        profile.noProjectedWindow=!!window&&!window.competitiveYears.length;
        profile.historicalProxy=proxy?'prior production and retention ranks':'standings only; roster archetype unavailable';
        const received=historicalAssets(i===0?g.toA:g.toB),given=historicalAssets(i===0?g.toB:g.toA);
