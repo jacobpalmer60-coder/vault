@@ -3555,7 +3555,9 @@ const Vault = {
    if(currentWeight>0&&Number.isInteger(season))years.unshift({delta:context.current,year:season,weight:currentWeight});
    const relevant=(hasWindow?years.filter(x=>x.year>=profile.windowStart&&x.year<=profile.windowEnd&&(!profile.competitiveYears?.length||profile.competitiveYears.includes(x.year))):years).filter(x=>ok(x.weight)&&x.weight>0);
    const weight=relevant.reduce((s,x)=>s+x.weight,0);
-   const windowPartial=hasWindow&&Math.max(season+1,profile.windowStart)<=profile.windowEnd&&(!futureAvailable||profile.windowEnd>season+context.future.length);
+   const targetYears=hasWindow&&profile.competitiveYears?.length?profile.competitiveYears.filter(y=>y>season):null;
+   const forecastEnd=season+(futureAvailable?context.future.length:0);
+   const windowPartial=hasWindow&&(targetYears?targetYears.some(y=>y>forecastEnd):Math.max(season+1,profile.windowStart)<=profile.windowEnd&&profile.windowEnd>forecastEnd);
    const playerFuture=!pickTrade&&weight>0?200/context.baseline*relevant.reduce((s,x)=>s+x.delta*x.weight,0)/Math.max(1,weight):null;
    const futureSignal=playerFuture===null?null:bounded(playerFuture,20);
    // A known window outside the forecast must not silently use other years.
@@ -3565,7 +3567,7 @@ const Vault = {
    const fair=typeof VAULT_CONFIG!=='undefined'?VAULT_CONFIG.FAIR_PCT:14;
    const severe=typeof VAULT_CONFIG!=='undefined'?VAULT_CONFIG.LOPSIDED_PCT:41;
    const direction=(x,floor)=>!ok(x)?null:x>floor?1:x< -floor?-1:0;
-   const r=direction(context.rosterNow,.3),rosterDirection=direction(rosterCredit,2),t=direction(timelineCredit,2),assetDirection=direction(assetSignal,2);
+   const r=direction(context.current,.3),rosterDirection=direction(rosterCredit,2),t=direction(timelineCredit,2),assetDirection=direction(assetSignal,2);
    const priceBand=price<=-severe?'severe-overpay':price>=severe?'severe-underpay':price<=-fair?'overpay':price>=fair?'underpay':'fair';
    const eliminated=!!(profile.out||context.outOfRace);
    const futureWindow=Number.isInteger(profile.windowStart)&&Number.isInteger(season)&&profile.windowStart>season;
