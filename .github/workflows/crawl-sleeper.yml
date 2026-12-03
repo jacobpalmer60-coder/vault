@@ -20,6 +20,8 @@ on:
     paths:
       - scripts/crawl-sleeper-trades.js
       - scripts/pull-league-deltas.js
+      - scripts/sleeper-endpoint-cache.js
+      - scripts/sleeper-historical-checkpoint.js
       - .github/workflows/crawl-sleeper.yml
 
 permissions:
@@ -46,6 +48,7 @@ jobs:
       RUN_MINUTES: '29'
       CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
       SLEEPER_COOLDOWN_FILE: .crawl/sleeper-cooldown.json
+      SLEEPER_ENDPOINT_CACHE: ${{ runner.temp }}/sleeper-endpoints
     steps:
       - uses: actions/checkout@v4
 
@@ -177,6 +180,7 @@ jobs:
         if: steps.rate.outputs.blocked != 'true'
         env:
           RUN_MINUTES: '16'
+          SLEEPER_CHECKPOINT_KEY: ${{ secrets.LEAGUE_REPAIR_PLAN_KEY }}
           COVERAGE_FILE: ${{ runner.temp }}/league-pull-coverage.json
         run: |
           if node -e 'const fs=require("fs"),p=process.env.SLEEPER_COOLDOWN_FILE;process.exit(fs.existsSync(p)&&Date.now()<JSON.parse(fs.readFileSync(p)).until?0:1)'; then
@@ -208,6 +212,10 @@ jobs:
         with:
           path: .league-pull
           key: unified-league-pull-${{ github.run_id }}
+
+      - name: Remove transient raw endpoint cache
+        if: always()
+        run: rm -rf -- "$SLEEPER_ENDPOINT_CACHE"
 
       # Heavy market repricing has its own 90-minute budget, retries and
       # six-hour schedule. A pricing OOM must never mark a completed trade
