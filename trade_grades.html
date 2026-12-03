@@ -25,7 +25,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=dashboard-20261202">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
-</head>
+<style>
+#vaultPopupOverlay:not(.hidden),body > div:not(.hidden):has(>div>#vaultPopupPanel .grade-workspace){position:fixed;inset:0;z-index:1000;display:block;background:rgba(0,0,0,.75)}
+#vaultPopupOverlay.hidden{display:none!important}
+#vaultPopupPanel:has(.grade-workspace){width:min(100%,760px);max-width:760px;max-height:calc(100dvh - 32px);height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;background:#14161a;isolation:isolate}
+#vaultPopupPanel:has(.grade-workspace) #vaultPopupBody{padding:0;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#vaultPopupPanel:has(.grade-workspace) #vaultPopupTitle{font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+#vaultPopupPanel:has(.grade-workspace) #vaultPopupFoot{background:#14161a;padding-bottom:env(safe-area-inset-bottom,0px)}
+.grade-workspace{width:100%;min-width:0}
+.grade-tabbar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px 12px;background:#14161a;border-bottom:1px solid #30333a}
+.grade-tabbar button{font-size:12px;min-height:42px;border-radius:8px;color:#a1a1aa;border:1px solid transparent;padding:6px 2px;white-space:normal;line-height:1.2}
+.grade-tabbar button[aria-selected=true]{color:#f1d18d;background:#3a3020;border-color:#77613a}
+.grade-section{padding:16px;min-width:0;overflow-wrap:anywhere}
+.grade-section[hidden]{display:none!important}
+.grade-teamcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grade-teamcard{min-width:0;border:1px solid #34363d;background:#1b1e24;padding:12px;border-radius:12px}
+.grade-teamcard strong{display:block;font-size:16px;line-height:1.3;margin:6px 0 10px}
+.grade-statusline{font-size:12px;line-height:1.45;color:#a1a1aa}
+.grade-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:10px 12px;border-top:1px solid #30333a}
+.grade-nav button{min-height:40px;padding:6px 8px!important;white-space:normal;font-size:12px}
+.grade-nav-middle{display:grid;justify-items:center;gap:2px;font-size:11px;color:#a1a1aa}
+@media(max-width:767px){#vaultPopupPanel:has(.grade-workspace){position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0;padding-top:env(safe-area-inset-top,0px)}body:has(.grade-workspace) .vn-bar{visibility:hidden}.grade-section{padding:12px}.grade-teamcards{grid-template-columns:minmax(0,1fr)}}
+</style></head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
 
@@ -53,9 +74,9 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=historical-evidence-20261202"></script>
+<script src="vault-core.js?v=workspace-20261203"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
-<script src="vault-nav.js?v=dashboard-20261202"></script>
+<script src="vault-nav.js?v=workspace-20261203"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="season-report.js?v=18c77b80"></script>
@@ -273,11 +294,14 @@ function renderRow(g, i) {
         <span class="text-zinc-400 mono">${date}</span>
         <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair).text}">${word}</span><span class="text-zinc-400">${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
+      ${g.archiveOnly?'<span class="block text-[11px] text-zinc-400">Historical price · manager attribution unavailable</span>':''}
       ${side('A')}${side('B')}
     </button>`;
 }
 // The list as shown, for Previous and Next in the pop-up.
-let shown = [], gradeAt = 0;
+let shown = [], gradeAt = 0, gradeView = 'summary', gradeViewId = null;
+function setGradeView(view){if(!['summary','grade','outcomes','history'].includes(view))return;gradeView=view;const root=document.querySelector('.grade-workspace');if(!root)return;root.querySelectorAll('[data-grade-tab]').forEach(el=>{const active=el.dataset.gradeTab===view;el.setAttribute('aria-selected',String(active));el.tabIndex=active?0:-1;});root.querySelectorAll('[data-grade-section]').forEach(el=>{el.hidden=el.dataset.gradeSection!==view;});const body=document.getElementById('vaultPopupBody');if(body)body.scrollTop=0;}
+function gradeTabKeys(event){const views=['summary','grade','outcomes','history'];let i=views.indexOf(gradeView);if(event.key==='ArrowRight')i=(i+1)%4;else if(event.key==='ArrowLeft')i=(i+3)%4;else if(event.key==='Home')i=0;else if(event.key==='End')i=3;else return;event.preventDefault();setGradeView(views[i]);document.querySelector('[data-grade-tab="'+views[i]+'"]')?.focus();}
 const gradeHash = g => `#trade-${g.tx.transaction_id}`;
 async function copyGradeLink(btn) {
   const url = `${new URL(Vault.linkTo('trade_grades.html'), location.href)}${gradeHash(shown[gradeAt])}`;
@@ -288,12 +312,14 @@ function showGrade(i) {
   const g = shown[i];
   if (!g) return;
   gradeAt = i;
+  const id=String(g.tx.transaction_id);if(id!==gradeViewId||!Vault.popupOpen())gradeView='summary';gradeViewId=id;
   const nav = (to, label, on) => `<button onclick="showGrade(${to})" ${on ? '' : 'disabled'} class="text-[13px] px-3.5 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors">${label}</button>`;
   Vault.popup({
     title: `${Vault.escapeHtml(g.teamA.teamName)} and ${Vault.escapeHtml(g.teamB.teamName)}`,
     html: renderGrade(g),
-    foot: `<div class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-t border-white/[0.06]">${nav(i - 1, '← Previous', i > 0)}<span class="flex items-center gap-3 text-[12px] text-zinc-400"><span>${i + 1} of ${shown.length}</span><button onclick="copyGradeLink(this)" class="py-2 text-zinc-300 hover:text-white">Copy link</button></span>${nav(i + 1, 'Next →', i < shown.length - 1)}</div>`,
+    foot: `<div class="grade-nav">${nav(i - 1, '← Previous', i > 0)}<span class="grade-nav-middle"><span>${i + 1} of ${shown.length}</span><button onclick="copyGradeLink(this)" class="py-2 text-zinc-300 hover:text-white">Copy link</button></span>${nav(i + 1, 'Next →', i < shown.length - 1)}</div>`,
   });
+  setGradeView(gradeView);
   // On the pop-up's own history entry, so closing it takes the address back too.
   history.replaceState(history.state, '', gradeHash(g));
 }
@@ -312,18 +338,19 @@ function projectedImprovementHtml(g) {
     const md=x=>x.medianWins+'–'+x.medianLosses+(x.medianTies?'–'+x.medianTies:'');
     const winDelta=rec?rec.actual.wins-rec.without.wins+.5*(rec.actual.ties-rec.without.ties):null;
     const medianDelta=rec?rec.actual.medianWins-rec.without.medianWins+.5*(rec.actual.medianTies-rec.without.medianTies):null;
-    const signedWin=v=>(v>0?'+':'')+v;
+    const signedWin=v=>Math.abs(v)<1e-8?'0':(v>0?'+':'')+Number(v.toFixed(2));
     return '<div class="rounded-lg border border-white/10 p-3 min-w-0"><p class="font-medium text-zinc-100 mb-2">'+esc(g['team'+s].teamName)+'</p>'+
       '<p class="text-[11px] uppercase text-zinc-400">Then · estimated starting-lineup improvement</p><p class="text-[15px] mono">'+signed(projected,' pts/week')+'</p><p class="text-[12px] text-zinc-400">Estimated depth coverage: '+signed(Number.isFinite(strategy?.depthCredit)?strategy.depthCredit*4:null,' pts per starter absence')+'</p>'+
       '<p class="mt-3 text-[11px] uppercase text-zinc-400">Now · estimated realized lineup gain</p>'+
-      (realized?'<p class="text-[18px] font-semibold mono '+(realized.deltaPpg>0?'text-emerald-400':realized.deltaPpg<0?'text-rose-400':'text-zinc-100')+'">'+signed(realized.deltaPpg,' pts/week')+'</p><p class="text-[12px] text-zinc-300">Best lineup with trade '+ppg({ppg:realized.withPpg})+' · without '+ppg({ppg:realized.withoutPpg})+'</p><p class="text-[11px] text-zinc-400">'+net.weeks+' paired weeks'+(net.missing?' · '+net.missing+' missing':'')+(net.weeks<3?' · small sample':'')+(net.includesPicks?' · players only; picks tracked separately':'')+'</p>':'<p class="text-[12px] text-zinc-400">Insufficient weekly roster or scoring evidence.</p>')+
+      (realized?'<p class="text-[18px] font-semibold mono '+(realized.deltaPpg>0?'text-emerald-400':realized.deltaPpg<0?'text-rose-400':'text-zinc-100')+'">'+signed(realized.deltaPpg,' pts/week')+'</p><p class="text-[12px] text-zinc-300">Best lineup with trade '+ppg({ppg:realized.withPpg})+' · without '+ppg({ppg:realized.withoutPpg})+'</p><p class="text-[11px] text-zinc-400">'+net.weeks+' paired weeks'+(net.missing?' · '+net.missing+' missing':'')+(net.weeks<3?' · small sample':'')+(net.includesPicks?' · players only; picks tracked separately':'')+(net.recoveredScores?' · '+net.recoveredScores+' archive scores recovered':'')+(net.eligibilityUnknownWeeks?' · historical IR/taxi eligibility incomplete':'')+'</p>':'<p class="text-[12px] text-zinc-400">'+esc(Vault.tradeOutcomeReason(net))+'</p>')+
       (rec?'<p class="mt-2 text-[11px] uppercase text-zinc-400">Estimated win impact · '+net.recordWeeks+' weeks</p><p class="text-[15px] mono">'+signedWin(winDelta+medianDelta)+' win equivalents</p><p class="text-[12px] text-zinc-300">Head-to-head: actual '+fmt(rec.actual)+' · without '+fmt(rec.without)+'</p>'+((rec.actual.medianWins+rec.actual.medianLosses+rec.actual.medianTies)>0?'<p class="text-[12px] text-zinc-300">Median: actual '+md(rec.actual)+' · without '+md(rec.without)+'</p>':'')+'<details class="mt-2 text-[11px] text-zinc-400"><summary class="cursor-pointer">Weekly matchup evidence</summary>'+net.weekly.filter(w=>w[s==='A'?'recordA':'recordB']).map(w=>{const q=w[s==='A'?'recordA':'recordB'];return '<p>Week '+w.week+': '+q.actual.toFixed(1)+' → '+q.without.toFixed(1)+' without trade; opponent '+q.opponentActual.toFixed(1)+' → '+q.opponentWithout.toFixed(1)+'</p>';}).join('')+'</details>':'')+
       (allocation?.regular||allocation?.playoff?'<div class="mt-3 pt-2 border-t border-white/10"><p class="text-[11px] uppercase text-zinc-400">Contribution within manager’s trading portfolio</p>'+[ ['Regular season',allocation.regular],['Playoffs',allocation.playoff] ].filter(([,v])=>v).map(([label,v])=>'<p class="text-[12px] text-zinc-300">'+label+': '+signedWin(v.head+v.median)+' allocated win equivalents · '+signed(v.points,' lineup points')+' · '+v.weeks+' weeks</p>').join('')+'<p class="text-[11px] text-zinc-400">Shared credit across overlapping eligible trades; not additional wins.</p></div>':'')+
+      (r?.mixedWeek?'<div class="mt-3 rounded-lg border border-white/10 p-2"><p class="text-[12px] font-medium">Week '+r.mixedWeek.week+' · recorded transfer-week evidence</p>'+r.mixedWeek.players.map(p=>'<p class="text-[12px] text-zinc-300">'+esc((s==='A'?g.toA:g.toB).find(a=>String(a.id)===p.id)?.name||'Player')+': '+esc(p.status)+(Number.isFinite(p.points)?' · '+p.points.toFixed(1)+' pts':'')+'</p>').join('')+'<p class="text-[11px] text-zinc-400">Not attributed to wins: transfer-week lineup timing uncertain.</p></div>':'')+
       '<p class="mt-3 text-[11px] uppercase text-zinc-400">Team context · actual regular-season results</p>'+
       (known?'<p class="text-[15px] mono">'+signed(r.ppgDelta,' pts/week')+'</p><p class="text-[12px] text-zinc-300">PPG: '+ppg(r.before)+' → '+ppg(r.after)+'</p><p class="text-[12px] text-zinc-300">Record: '+record(r.before)+' → '+record(r.after)+'</p><p class="text-[12px] text-zinc-400">Win rate change: '+signed(r.winRateDelta===null?null:r.winRateDelta*100,' pp')+'</p><p class="text-[11px] text-zinc-400">'+r.before.weeks+' weeks before · '+r.after.weeks+' weeks after'+(Math.min(r.before.weeks,r.after.weeks)<3?' · small sample':'')+'</p>':'<p class="text-[12px] text-zinc-400">Unavailable: incomplete matchup evidence or uncertain team attribution.</p>')+
       (known&&Array.isArray(r.usage)&&r.usage.length?'<p class="mt-2 text-[11px] uppercase text-zinc-400">Acquired players · observed usage</p>'+r.usage.map(u=>{const asset=(s==='A'?g.toA:g.toB).find(a=>String(a.id)===u.id);return '<p class="text-[12px] text-zinc-300">'+esc(asset?.name||'Player')+': '+(u.covered?u.starts+' starts · '+u.bench+' bench weeks'+(u.points!==null?' · '+u.points.toFixed(1)+' starter points':''):'No eligible observed weeks')+'</p>';}).join(''):'')+'</div>';
   }).join('');
-  return '<section aria-label="Projected improvement" class="mt-3 mb-3 rounded-xl border border-white/10 bg-black/20 p-3"><h3 class="font-semibold text-[14px]">Projected improvement · Then vs Now</h3><div class="grid sm:grid-cols-2 gap-2 mt-2">'+rows+'</div><p class="text-[11px] text-zinc-400 mt-2">Then is a reconstructed forecast. Realized gain compares optimal weekly lineups using the league’s recorded fantasy points and starting slots. Win impact subtracts that lineup gain from actual scores, holding lineup inefficiency constant; both sides and the league median are recalculated. This is a scenario, not a causal result. The direct player-swap window ends at the first transferred-player departure; later assets are in lineage. Team context is not trade attribution. Regular season only; potentially mixed trade week excluded. League median games count in records when enabled. Acquired-player points are gross lineup contribution, not net trade benefit; usage ends at the next observed departure.</p></section>';
+  return '<section aria-label="Projected improvement" class="mt-3 mb-3 rounded-xl border border-white/10 bg-black/20 p-3"><h3 class="font-semibold text-[14px]">Projected improvement · Then vs Now</h3><div class="grid sm:grid-cols-2 gap-2 mt-2">'+rows+'</div><details class="mt-3 text-[12px] text-zinc-400"><summary class="cursor-pointer">How outcomes are calculated</summary><p class="mt-2">Then is a reconstructed forecast. Realized gain uses recorded league points and optimal lineups; win impact adjusts actual scores by the lineup gain, holding lineup inefficiency constant. Both sides and the median are recalculated. Mixed transfer weeks are excluded from attribution. Player points are gross contribution, not net benefit.</p></details></section>';
 }
 
 function assetLineageHtml(g){
@@ -340,7 +367,7 @@ function assetLineageHtml(g){
       (n.shared?'<p class="text-[11px] text-zinc-400">Shared proceeds; package also included '+esc(n.sentNames?.join(', ')||'other assets')+'. Not attributed in full to this one asset.</p>':'')+
       '</div>'+(n.children?.length?'<ul class="ml-3 pl-3 border-l border-white/20">'+n.children.map(row).join('')+'</ul>':'')+'</li>';
   };
-  return '<details class="mt-3 rounded-xl border border-white/10 p-3"><summary class="cursor-pointer font-medium text-[13px]">Asset lineage · What these assets became</summary><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p><ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Ownership dates follow recorded transactions. Starter points are observed regular-season contributions during eligible ownership weeks, not net trade benefit. Mixed transfer weeks are excluded conservatively. Shared packages are linked once per side; incomplete cross-season ownership and draft mappings can limit coverage.</p></details>';
+  return '<details open class="mt-3 rounded-xl border border-white/10 p-3"><summary class="cursor-pointer font-medium text-[13px]">Asset lineage · What these assets became</summary><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p><ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Ownership dates follow recorded transactions. Starter points are observed regular-season contributions during eligible ownership weeks, not net trade benefit. Mixed transfer weeks are excluded conservatively. Shared packages are linked once per side; incomplete cross-season ownership and draft mappings can limit coverage.</p></details>';
 }
 
 function historicalRosterReplayText(g) {
@@ -397,7 +424,18 @@ function historicalPricePanel(g) {
     ${g.valuedAt==='trade'?[...a,...b].filter(x=>x.type==='pick'&&x.historicalPickSlot).map(x=>'<p class="text-[12px] text-zinc-400 mt-2">'+esc(x.name)+' · '+esc(x.historicalPickSlot.tier)+' KTC round '+x.historicalPickSlot.round+' ('+esc(x.historicalPickSlot.basis)+')</p>').join(''):''}
     ${g.historicalStrategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Draft picks have strategic opportunity value. Future rookie production is unknown, so player-only future totals do not grade pick trades.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">List grades use strategic estimates when available; price only otherwise.</p></section>`;
 }
+function renderArchiveGrade(g) {
+  const esc=Vault.escapeHtml,fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:0});
+  const cards=['A','B'].map(s=>'<div class="grade-teamcard"><p class="grade-statusline">'+esc(g['team'+s].teamName)+'</p><p class="font-semibold">'+fmt(g.archivePrice['received'+s])+' adjusted value received</p>'+g['to'+s].map(a=>'<p class="text-[13px]">'+esc(a.name)+' · '+fmt(a.value)+'</p>').join('')+'</div>').join('');
+  return '<div class="grade-workspace"><div class="grade-tabbar" role="tablist" aria-label="Trade detail" onkeydown="gradeTabKeys(event)">'+[['summary','Overview'],['grade','Grade'],['outcomes','Outcomes'],['history','Asset history']].map(([id,label])=>'<button type="button" role="tab" id="grade-tab-'+id+'" aria-controls="grade-section-'+id+'" aria-selected="'+(gradeView===id)+'" tabindex="'+(gradeView===id?'0':'-1')+'" data-grade-tab="'+id+'" onclick="setGradeView(&quot;'+id+'&quot;)">'+label+'</button>').join('')+'</div>'+
+   '<p class="text-[12px] text-zinc-400 my-3">Historical league transaction · '+esc(g.season)+'. Original roster IDs refer to the season of the trade, not current manager identities. This price comparison does not affect current manager grades.</p>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-summary" id="grade-section-summary" data-grade-section="summary"><p class="grade-statusline mb-3">'+esc(new Date(g.created).toLocaleDateString())+' · '+esc(Vault.priceWord(g.bucket))+' · '+capPct(g.pctDiff)+'% price gap</p><div class="grade-teamcards">'+cards+'</div></section>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-grade" id="grade-section-grade" data-grade-section="grade" hidden>'+historicalPricePanel(g)+'</section>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-outcomes" id="grade-section-outcomes" data-grade-section="outcomes" hidden><p class="grade-statusline">Manager-attributed roster and win outcomes unavailable: historical ownership is uncertain.</p></section>'+
+   '<section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-history" id="grade-section-history" data-grade-section="history" hidden><div class="grade-teamcards">'+cards+'</div><p class="grade-statusline mt-2">Original received assets and trade-date prices. Subsequent ownership and production are not verified.</p></section></div>';
+}
 function renderGrade(g) {
+  if(g.archiveOnly)return renderArchiveGrade(g);
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const bucket = g.bucket;
   const notes = [
@@ -414,16 +452,21 @@ function renderGrade(g) {
     ...(g.vorpNoteB ? [{ ...g.vorpNoteB, who: g.teamB.teamName }] : []),
     ...(g.depthB?.note ? [{ ...g.depthB.note, who: g.teamB.teamName }] : [])
   ];
-  return `
+  const tabs=[['summary','Overview'],['grade','Grade'],['outcomes','Outcomes'],['history','Asset history']];
+  const cards=['A','B'].map(s=>{const team=g['team'+s],imp=Vault.historicalDisplayGrade(g,s),assets=g['to'+s];return '<div class="grade-teamcard"><p class="grade-statusline">'+Vault.escapeHtml(team.teamName)+'</p><strong class="'+Vault.VERDICT_TIER_TEXT[imp.tier]+'">'+Vault.escapeHtml(imp.label)+'</strong><div class="text-[13px]">'+assetChips(assets)+'</div>'+sideValueLine(assets)+'</div>';}).join('');
+  return `<div class="grade-workspace"><div class="grade-tabbar" role="tablist" aria-label="Trade detail" onkeydown="gradeTabKeys(event)">${tabs.map(([id,label])=>'<button type="button" role="tab" id="grade-tab-'+id+'" aria-controls="grade-section-'+id+'" aria-selected="'+(gradeView===id)+'" tabindex="'+(gradeView===id?'0':'-1')+'" data-grade-tab="'+id+'" onclick="setGradeView(\''+id+'\')">'+label+'</button>').join('')}</div>
+      <section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-summary" id="grade-section-summary" data-grade-section="summary" ${gradeView==='summary'?'':'hidden'}>
+      <p class="grade-statusline mb-3">${date} · ${Vault.escapeHtml(Vault.priceWord(bucket))} · ${Math.abs(g.signedPctDiff).toFixed(0)}% price gap</p>
+      <div class="grade-teamcards">${cards}</div><p class="grade-statusline mt-3">${g.historicalStrategy?'Estimated trade-date strategy':'Historical price only'}</p>
+      <div class="mt-4 rounded-xl border border-white/10 p-3"><h3 class="font-semibold text-[14px]">Projected vs. actual</h3><p class="grade-statusline mt-1">${Vault.escapeHtml(Vault.tradeOutcomeReason(g.realizedImprovement))}</p><button type="button" class="mt-2 text-[13px] text-amber-200" onclick="setGradeView('outcomes')">View outcomes →</button></div>
+      <button type="button" class="mt-4 text-[13px] text-amber-200" onclick="setGradeView('grade')">Price · Roster · Timeline →</button></section>
+      <section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-grade" id="grade-section-grade" data-grade-section="grade" ${gradeView==='grade'?'':'hidden'}>
       <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
         <div class="text-[12px] text-zinc-400 mono">${date}</div>
         <div class="flex items-center gap-x-4 gap-y-1 flex-wrap">${['A', 'B'].map(side => { const imp = Vault.historicalDisplayGrade(g, side); return `<span class="inline-flex items-center gap-1.5" title="${imp.gradeBasis==='estimated strategy'?'Estimated historical strategic grade':imp.gradeBasis==='price only'?'Historical price only':'Historical grade unavailable'}"><span class="size-2 rounded-full ${VERDICT_DOT[imp.level]}"></span><span class="text-[13px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}">${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span><span class="text-[12px] text-zinc-400">for ${Vault.escapeHtml(g['team' + side].teamName)}</span></span>`; }).join('')}</div>
       </div>
       
       ${outOfRaceNote(g)}
-      ${historicalRosterReplayText(g)}
-      ${projectedImprovementHtml(g)}
-      ${assetLineageHtml(g)}
        ${g.tx._ownerAttributionUncertain ? '<p class="mb-3 text-[12px] text-zinc-400">Manager attribution is uncertain after a roster ownership change; team labels refer to current rosters.</p>' : ''}
       <div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>
       <div class="grid md:grid-cols-2 gap-4 mb-3">
@@ -446,7 +489,7 @@ function renderGrade(g) {
         ${valueAloneText(g)}
         ${agedText(g) ? `<div class="text-[12px] text-zinc-400 mt-1.5">${agedText(g)}</div>` : ''}
       </div>
-      ${`<details open class="group mt-3 pt-2 border-t border-white/5">
+      ${`<details class="group mt-3 pt-2 border-t border-white/5">
         <summary class="flex items-center gap-1.5 py-1 cursor-pointer select-none list-none text-[12px] text-zinc-400 hover:text-zinc-300 transition-colors [&::-webkit-details-marker]:hidden">
           <svg class="size-3 shrink-0 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           <span>More: ${seasonEffect(g) && !seasonEffect(g).gone ? 'this season\'s odds, ' : ''}how it's graded${notes.length ? `, the full breakdown (${notes.length})` : ''}</span>
@@ -456,7 +499,10 @@ function renderGrade(g) {
         <div class="space-y-1.5 mt-3">
           ${notes.map(n => `<div class="flex gap-2 text-[12px]"><span class="mt-1 size-1.5 rounded-full shrink-0 ${TONE_DOT[n.tone]}"></span><span class="min-w-0"><span class="text-zinc-400">${Vault.escapeHtml(n.who)}:</span> <span class="${TONE[n.tone]}">${n.text}</span></span></div>`).join('')}
         </div>
-      </details>`}`;
+      </details>`}
+      <details class="mt-3 text-[12px] text-zinc-400"><summary class="cursor-pointer">Historical roster evidence</summary>${historicalRosterReplayText(g)||'Unavailable'}</details></section>
+      <section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-outcomes" id="grade-section-outcomes" data-grade-section="outcomes" ${gradeView==='outcomes'?'':'hidden'}>${projectedImprovementHtml(g)}</section>
+      <section class="grade-section" role="tabpanel" aria-labelledby="grade-tab-history" id="grade-section-history" data-grade-section="history" ${gradeView==='history'?'':'hidden'}>${assetLineageHtml(g)||'<p class="grade-statusline">Asset history unavailable.</p>'}</section></div>`;
 }
 
 const FAIR_FILTER_TITLE = {
@@ -539,9 +585,9 @@ async function init() {
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchLeagueAnalysis(leagueId, { onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     const evidence = VaultTradeEvidence.summarize({tradeActivity,allGraded:graded,weekErrors});
-    allGraded = evidence.reliableGrades;
+    allGraded = [...evidence.reliableGrades,...evidence.archivedGrades.map(g=>({...g,bucket:Vault.fairnessBucket(g.pctDiff,0,0)}))];
     recordedTradeCount = evidence.total;
     document.getElementById('tradeEvidence').innerHTML = VaultTradeEvidence.render(evidence, {activityHref:Vault.linkTo('activity.html')});
     ctx = { league, teams, slots, remainingWeeks };
@@ -549,8 +595,9 @@ async function init() {
     recordedMarket=await fetch('data/grade-values-history/recorded-'+format+'.json').then(r=>r.ok?r.json():[]).then(x=>Array.isArray(x)?x:[]).catch(()=>[]);
     if(teamFilter && teamFilter !== 'mine' && !teams.some(t=>String(t.rosterId)===String(teamFilter))) teamFilter = '';
 
-    status.textContent = `${evidence.graded} reliably graded of ${evidence.total} completed Sleeper trades • ${league.name} • ${isSF ? 'Superflex' : '1QB'}`+
-      (evidence.ungraded ? ` · ${evidence.ungraded} need evidence` : '')+
+    status.textContent = `${evidence.leagueGraded} reliably graded of ${evidence.total} completed Sleeper trades • ${league.name} • ${isSF ? 'Superflex' : '1QB'}`+
+      (evidence.leagueUngraded ? ` · ${evidence.leagueUngraded} need evidence` : '')+
+      (evidence.archivePriced ? ` · ${evidence.archivePriced} historical price-only, no manager attribution` : '')+
       (evidence.missingWeeks ? ` · ${evidence.missingWeeks} missing transaction weeks` : '');
     status.className = 'text-[13px] text-zinc-400 mt-1';
     renderFilters();
@@ -564,7 +611,7 @@ async function init() {
     else if (linked) status.textContent += ' · Requested trade has no reliable grade; open League Activity to see the transaction.';
     // Out of the playoff race when they traded (this season's trades): needs Sleeper's
     // weekly scores, so it fills in after the list is up.
-    Vault.seasonReport(leagueId).then(report => { if (Vault.markOutOfRace(allGraded, report, ctx)) renderList(); }).catch(e => console.warn('Out-of-race check unavailable', e));
+    Vault.seasonReport(leagueId).then(report => { if (Vault.markOutOfRace(allGraded.filter(g=>!g.archiveOnly), report, ctx)) renderList(); }).catch(e => console.warn('Out-of-race check unavailable', e));
   } catch (e) {
     console.error(e);
     status.textContent = Vault.loadError(e);

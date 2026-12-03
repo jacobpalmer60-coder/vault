@@ -8,6 +8,8 @@ const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'browser-smoke-artifacts
 const core=fs.readFileSync(path.join(ROOT,'vault-core.js'),'utf8');
 const sharedBars=core.slice(core.indexOf('  strategicBarsHtml('),core.indexOf('  fairnessPanelHtml('));
 const sharedHistoricalGrade=core.slice(core.indexOf('  historicalDisplayGrade('),core.indexOf('  gradedImprovement('));
+const sharedOutcomeReason=core.slice(core.indexOf('  tradeOutcomeReason('),core.indexOf('  realizedTradeImprovement('));
+const sharedEfficiency=core.slice(core.indexOf('  managerOutcomeEfficiency('),core.indexOf('  managerTradePortfolio('));
 const fixture=`
 let historicalRosterAttempts=0;
 const Vault={
@@ -61,6 +63,8 @@ Object.assign(Vault,{
  managerTendencyNotes:()=>[],
  gradedImprovement:()=>({tier:'slight',level:'tossup',label:'Toss-up'}),
  ${sharedHistoricalGrade}
+ ${sharedOutcomeReason}
+ ${sharedEfficiency}
  ${sharedBars}
  marketSideValues:(a,b)=>{const sum=xs=>xs.reduce((n,x)=>n+x.value,0),rawA=sum(a),rawB=sum(b);return {valueA:rawA,valueB:rawB,rawA,rawB};},
  VERDICT_TIER_TEXT:{slight:'text-emerald-300'},BUCKET_STYLE:{Fair:{text:'text-amber-200'}},
@@ -69,6 +73,7 @@ Object.assign(Vault,{
  popupOpen:()=>false,seasonReport:async()=>null,markOutOfRace:()=>false,
  fetchAndGradeAllTrades:async()=>({league:{name:'Fixture League'},isSF:true,teams:four,allGraded:graded,
    tradeActivity:tradeRecords,pendingTrades:[],weekErrors:[{season:'2025',weeks:[8]}],slots:[],remainingWeeks:[]}),
+ fetchLeagueAnalysis:async(...args)=>Vault.fetchAndGradeAllTrades(...args),clearLeagueAnalysis:()=>{},
  buildManagerStats:()=>reportStats
 });`;
 async function main(){
@@ -182,8 +187,33 @@ async function main(){
       assert.ok(tableRow.includes('—'),'Unpriced manager incorrectly receives a zero net '+width+': '+tableRow);
       await fourth.focus();await fourth.press('Enter');
       assert.equal(await page.locator('#manager-toggle-4').getAttribute('aria-expanded'),'true');
-      const detail=await page.locator('#manager-detail-4 > td > div').boundingBox();
+      const impact=page.locator('#manager-detail-4').getByRole('region',{name:'Team impact from trades'});assert.ok(await impact.isVisible());assert.ok((await impact.innerText()).includes('unknown, not zero'));
+      const detail=await page.locator('#manager-detail-4 .manager-detail-content').boundingBox();
+      assert.ok(await page.locator('#manager-detail-4').getByRole('region',{name:'Trading behavior'}).isVisible());
+      if(width>=1200)assert.ok(await page.getByRole('complementary',{name:'Selected manager'}).locator('#manager-detail-4').isVisible());
       assert.ok(detail&&detail.x+detail.width<=width+2,'Manager detail panel clipped '+width);
+      const managerDetail=page.locator('#manager-detail-4');
+      const focus=managerDetail.getByRole('group',{name:'Manager detail views'});
+      await focus.getByRole('button',{name:'Trading style',exact:true}).click();
+      assert.ok(await managerDetail.getByRole('region',{name:'Trading behavior'}).isVisible());
+      assert.equal(await impact.isVisible(),false);
+      await focus.getByRole('button',{name:'Team impact',exact:true}).click();
+      assert.ok(await impact.isVisible());
+      assert.equal(await managerDetail.getByRole('region',{name:'Trading behavior'}).isVisible(),false);
+      await focus.getByRole('button',{name:'Market record',exact:true}).click();
+      assert.ok(await managerDetail.locator('[data-manager-section="market"]').first().isVisible());
+      assert.equal(await impact.isVisible(),false);
+      await focus.getByRole('button',{name:'Overview',exact:true}).click();
+      assert.ok(await impact.isVisible());
+      assert.ok(await managerDetail.getByRole('region',{name:'Trading behavior'}).isVisible());
+      const managerSearch=page.getByRole('searchbox',{name:'Search managers'});
+      await managerSearch.fill('Team 4');
+      assert.equal(await page.locator('#managerSummaryTable tbody tr[data-manager-search]:visible').count(),1);
+      await managerSearch.fill('no such manager');
+      assert.ok(await page.locator('#managerFilterEmpty').isVisible());
+      await managerSearch.fill('');
+      assert.equal(await page.locator('#managerSummaryTable tbody tr[data-manager-search]:visible').count(),4);
+      await fourth.focus();
       assert.equal(await page.locator('#manager-toggle-4').evaluate(el=>document.activeElement===el),true,'Manager focus not restored '+width);
       assert.equal(await page.locator('#manager-sort-netValue').isVisible(),false,'Advanced manager columns initially hidden');
       await page.locator('#managerColumnsToggle').click();

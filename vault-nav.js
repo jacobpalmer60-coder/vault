@@ -9,50 +9,44 @@
   // group, opening its first page; a group with more than one page shows them as a
   // second row under it. Start/Sit, Waivers, Playoff Schedule and Rookie Draft were
   // removed; Season Report and the contend-or-rebuild plan live in the team view.
+  // Workspaces are organized around user tasks, not implementation modules.
   const GROUPS = [
-    { label: 'League', tabs: [
-      { key: 'today', short: 'My team', label: 'Your Team Today', href: 'today.html' },
-      { key: 'overview', short: 'Overview', label: 'League Overview', href: 'app.html' },
-      { key: 'analyzer', short: 'Teams', label: 'Team Analyzer', href: 'team-analyzer.html' },
-      { key: 'playoffs', short: 'Playoff Race', label: 'Playoff Race', href: 'playoffs.html' },
-      { key: 'draft', short: 'Draft Center', label: 'Draft Center', href: 'draft.html' },
-      { key: 'recap', short: 'Weekly Recap', label: 'Weekly Recap', href: 'weekly_recap.html' },
-      { key: 'history', short: 'History', label: 'League History', href: 'league_history.html' }
-    ] },
-    { label: 'Trade Calculator', tabs: [
-      { key: 'trade', short: 'Trade Calculator', label: 'Trade Calculator', href: 'trade.html' }
-    ] },
-    { label: 'Market', tabs: [
-      { key: 'market', short: 'Player Market', label: 'Player Market', href: 'market.html' },
-      { key: 'rankings', short: 'Rankings', label: 'Player Rankings', href: 'player_rankings.html' },
-      { key: 'compare', short: 'Compare', label: 'Compare Players', href: 'compare.html' },
-      { key: 'database', short: 'Trade Search', label: 'Trade Search', href: 'trade_database.html' }
-    ] },
-    { label: 'League Trades', tabs: [
-      { key: 'grades', short: 'Trade Grades', label: 'Trade Grades', href: 'trade_grades.html' },
-      { key: 'activity', short: 'Activity', label: 'League Activity', href: 'activity.html' },
-      { key: 'managers', short: 'Managers', label: 'Managers', href: 'managers.html' }
-    ] },
-    { label: 'Trade Lab', tabs: [
-      { key: 'lab', short: 'Trade Lab', label: 'Trade Lab', href: 'trade_lab.html' }
-    ] }
+    {label:'My Team',tabs:[{key:'today',short:'Dashboard',label:'My Team',href:'today.html'}]},
+    {label:'League',tabs:[
+      {key:'overview',short:'Teams & standings',label:'League',href:'app.html'},
+      {key:'analyzer',short:'Team profile',label:'Team profile',href:'team-analyzer.html'},
+      {key:'managers',short:'Managers',label:'Manager performance',href:'managers.html'},
+      {key:'playoffs',short:'Playoffs',label:'Playoff Race',href:'playoffs.html'},
+      {key:'recap',short:'Weekly results',label:'Weekly Recap',href:'weekly_recap.html'},
+      {key:'history',short:'History',label:'League History',href:'league_history.html'}
+    ]},
+    {label:'Trades',tabs:[
+      {key:'trade',short:'Build a trade',label:'Trade Calculator & Coach',href:'trade.html'},
+      {key:'grades',short:'Trade results',label:'Trade Grades',href:'trade_grades.html'},
+      {key:'activity',short:'Activity',label:'League Activity',href:'activity.html'}
+    ]},
+    {label:'Market',tabs:[
+      {key:'market',short:'Players',label:'Player Market',href:'market.html'},
+      {key:'rankings',short:'Rankings',label:'Player Rankings',href:'player_rankings.html'},
+      {key:'compare',short:'Compare',label:'Compare Players',href:'compare.html'},
+      {key:'draft',short:'Draft',label:'Draft Center',href:'draft.html'},
+      {key:'database',short:'Trade search',label:'Trade Search',href:'trade_database.html'}
+    ]}
   ];
-  const TABS = GROUPS.flatMap(g => g.tabs);
-  // About-the-site pages: small links in the top row, not tabs.
-  // Icons for the phone tab bar, one per group.
-  const ICONS = {
-    League: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',
-    'Trade Calculator': '<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>',
-    Market: '<path d="M4 19h16M6 15l4-5 4 3 5-7"/>',
-    'League Trades': '<path d="M9 5h10M9 12h10M9 19h10M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/>',
-    'Trade Lab': '<path d="M10 3h4M11 3v6l-5.5 9.5A1.7 1.7 0 0 0 7 21h10a1.7 1.7 0 0 0 1.5-2.5L13 9V3M8 15h8"/>'
+  const RESEARCH={key:'lab',label:'Trade Lab · research',href:'trade_lab.html'};
+  const TABS=[...GROUPS.flatMap(g=>g.tabs),RESEARCH];
+  const ICONS={
+    'My Team':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    League:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',
+    Trades:'<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>',
+    Market:'<path d="M4 19h16M6 15l4-5 4 3 5-7"/>'
   };
-  const TAB_NAME = { League:'Home', 'Trade Calculator': 'Trade', Market:'Players', 'League Trades': 'Activity', 'Trade Lab': 'Research' };
-  const INFO = [
-    { key: 'method', label: 'How We Grade', href: 'how_we_grade.html' },
-    { key: 'proof', label: 'Does It Work?', href: 'proof.html' },
-    { key: 'patch', label: 'Patch Notes', href: 'patch_notes.html' },
-    { key: 'status', label: 'Data status', href: 'status.html' }
+  const TAB_NAME={};
+  const INFO=[
+    {key:'method',label:'How We Grade',href:'how_we_grade.html'},
+    {key:'proof',label:'Does It Work?',href:'proof.html'},
+    {key:'patch',label:'Patch Notes',href:'patch_notes.html'},
+    {key:'status',label:'Data status',href:'status.html'}
   ];
 
   function currentPage() {
@@ -89,14 +83,16 @@
     // Wide screens: the five group tabs share the logo's row; the active group's pages sit under it.
     // Phones: the same five tabs as a bar along the bottom, and the group's pages under the logo.
     const activeGroup = GROUPS.find(g => g.tabs.some(t => t.key === active));
-    const groupLabel = g => g.label === 'Trade Calculator' ? 'Trade' : g.label === 'League Trades' ? 'Activity' : g.label === 'Trade Lab' ? 'Research' : g.label;
+    const groupLabel = g => g.label;
+    const sidebarHtml=isTool?`<aside class="vn-desktop-sidebar" aria-label="Vault workspaces"><a class="vn-desktop-brand" href="${Vault.linkTo('today.html',leagueId)}"><img src="brand/vault-dial-128.png" width="34" height="34" alt=""><span>The Vault<small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Desktop workspaces">${GROUPS.map(g=>`<section><div class="vn-desktop-group"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICONS[g.label]}</svg>${g.label}</div>${g.tabs.map(t=>`<a href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${Vault.escapeHtml(t.short)}</a>`).join('')}</section>`).join('')}</nav><div class="vn-desktop-footer"><a href="${Vault.linkTo('status.html',leagueId)}">Data status</a><a href="index.html">Switch league</a></div></aside>`:'';
+    if(isTool)document.body.classList.add('vault-desktop-shell');
     const tabsHtml = GROUPS.map(g => {
       const on = g === activeGroup;
       return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" ${on ? 'aria-current="page"' : ''}
          class="relative px-3 py-1.5 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap shrink-0
-                ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}">${groupLabel(g)}</a>`;
+                ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${groupLabel(g)}</span></a>`;
     }).join('');
-    const subHtml = activeGroup && activeGroup.tabs.length > 1 ? `<div class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-2 flex items-center gap-1 overflow-x-auto scrollbar-none" role="group" aria-label="${activeGroup.label}">${activeGroup.tabs.map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="px-3 py-1.5 rounded-full text-[13px] sm:text-[12px] whitespace-nowrap transition-colors ${active === t.key ? 'bg-amber-400/15 text-amber-100' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}">${t.short}</a>`).join('')}</div>` : '';
+    const subHtml = activeGroup && activeGroup.tabs.length > 1 ? `<div class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-2 flex items-center flex-wrap gap-1" role="group" aria-label="${activeGroup.label}">${activeGroup.tabs.map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="px-3 py-1.5 rounded-full text-[13px] sm:text-[12px] whitespace-nowrap transition-colors ${active === t.key ? 'bg-amber-400/15 text-amber-100' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}">${t.short}</a>`).join('')}</div>` : '';
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
       const on = g === activeGroup;
       return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" aria-label="${g.label}" ${on ? 'aria-current="page"' : ''} class="${on ? 'text-amber-300' : 'text-zinc-400'}"><svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${TAB_NAME[g.label] || g.label}</span></a>`;
@@ -107,7 +103,7 @@
       <div class="relative shrink-0">
         <button id="vnMore" type="button" aria-label="More pages" aria-expanded="false" aria-controls="vnMoreMenu" class="btn-ghost size-8 grid place-items-center"><svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
         <div id="vnMoreMenu" class="hidden absolute right-0 top-full mt-2 z-50 w-[200px] rounded-xl border border-white/10 bg-[#14161a] shadow-2xl p-1.5">
-          ${INFO.map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="block px-3 py-2.5 sm:py-2 rounded-lg text-[14px] sm:text-[13px] ${active === t.key ? 'bg-amber-400/10 text-amber-100' : 'text-zinc-200 hover:bg-white/[0.05]'}">${t.label}</a>`).join('')}
+          ${[RESEARCH,...INFO].map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="block px-3 py-2.5 sm:py-2 rounded-lg text-[14px] sm:text-[13px] ${active === t.key ? 'bg-amber-400/10 text-amber-100' : 'text-zinc-200 hover:bg-white/[0.05]'}">${t.label}</a>`).join('')}
           <div class="my-1 border-t border-white/[0.07]"></div>
           ${switchLink}
         </div>
@@ -132,12 +128,18 @@
     if (!document.getElementById('vn-style')) {
       const st = document.createElement('style');
       st.id = 'vn-style';
-      st.textContent = `.vn-tabs{display:none}.vn-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);background:#0c0d10;border-top:1px solid rgba(255,255,255,.08)}
+      st.textContent = `.vn-tabs{display:none}.vn-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);background:#0c0d10;border-top:1px solid rgba(255,255,255,.08)}
 .vn-bar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;font-size:11px;font-weight:500;line-height:1}
 body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom:calc(68px + env(safe-area-inset-bottom))}
 .scrollbar-none{scrollbar-width:none}.scrollbar-none::-webkit-scrollbar{display:none}
 @media (min-width:768px){.vn-tabs{display:flex}.vn-bar{display:none}body{padding-bottom:0}#verdictDock{bottom:12px}}
-@media print{.vn-bar{display:none}}`;
+@media print{.vn-bar{display:none}}
+.vn-group-icon{width:18px;height:18px;flex:none}.vn-tabs>a{gap:7px}.vn-tabs{padding:4px;background:#0c1118;border:1px solid rgba(211,220,235,.10);border-radius:12px}.vn-tabs>a[aria-current]{box-shadow:inset 0 0 0 1px rgba(227,176,75,.18)}.vn-bar a{min-height:54px}.vn-bar a:focus-visible,.vn-tabs a:focus-visible{outline:2px solid #e3b04b;outline-offset:-2px}
+@media(min-width:768px) and (max-width:1050px){.vn-group-icon{display:none}.vn-tabs>a{padding-inline:8px}}
+.vn-desktop-sidebar{display:none}
+@media(min-width:1200px){body.vault-desktop-shell{padding-left:206px}.vault-desktop-shell .vn-desktop-sidebar{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:206px;z-index:35;background:#10151d;border-right:1px solid #303946;padding:15px 11px;overflow-y:auto;overscroll-behavior:contain}.vault-desktop-shell #vault-nav header .vn-tabs,.vault-desktop-shell #vault-nav header [role=group]{display:none}.vault-desktop-shell #vault-nav header>div:first-child>a{display:none}.vault-desktop-shell #vault-nav header>div:first-child{justify-content:flex-end}.vault-desktop-shell #vault-nav header .vn-context{padding-left:24px}.vault-desktop-shell [data-league-required]{max-width:1680px;margin-inline:auto}.vn-desktop-brand{display:flex;align-items:center;gap:8px;padding:7px 4px 16px;color:#e7edf4;font-size:16px;font-weight:650}.vn-desktop-brand small{display:block;color:#9da8b8;font-size:9px;font-weight:500;letter-spacing:.045em}.vn-desktop-sidebar nav{flex:1}.vn-desktop-sidebar nav section{margin:0 0 14px}.vn-desktop-group{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#a4afbf;padding:8px 7px}.vn-desktop-group svg{width:17px;height:17px;color:#d2ad62}.vn-desktop-sidebar nav a,.vn-desktop-footer a{display:block;padding:8px 9px 8px 30px;border-radius:7px;font-size:13px;color:#b8c2cf}.vn-desktop-sidebar nav a[aria-current=page]{color:#efd195;background:#2b2720;box-shadow:inset 3px 0 #d2ad62}.vn-desktop-sidebar a:hover{background:#202a37;color:white}.vn-desktop-sidebar a:focus-visible{outline:2px solid #d2ad62;outline-offset:-2px}.vn-desktop-footer{border-top:1px solid #303946;padding-top:10px}.vn-desktop-footer a{padding-left:10px}}
+@media print{.vn-desktop-sidebar{display:none!important}body.vault-desktop-shell{padding-left:0!important}}
+`;
       document.head.appendChild(st);
     }
 
@@ -162,7 +164,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
         ${isTool ? `<div class="vn-context"><span><strong id="vnLeagueName">Your league</strong> <span aria-hidden="true">/</span> ${Vault.escapeHtml(TABS.find(t=>t.key===active)?.label||"Dashboard")}</span><a href="${Vault.linkTo('today.html',leagueId)}">My dashboard</a></div>` : ""}
       </header>
       <div id="vnNotices" class="max-w-[1400px] mx-auto px-4 sm:px-6 empty:hidden flex flex-col gap-2 pt-3"></div>
-      ${barHtml}`;
+      ${barHtml}${sidebarHtml}`;
     // Between phone and full desktop the row can still overflow: start it at the current tab.
     const row = mount.querySelector('.vn-tabs'), cur = row.querySelector('[aria-current]');
     if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - row.offsetLeft - 24);

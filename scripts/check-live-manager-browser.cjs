@@ -44,6 +44,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   const panel=await page.locator('#manager-detail-'+rosterId).innerText();
   assert.ok(panel.includes(target),'Recent completed trade '+target+' missing from Manager history');
+  const impact=page.locator('#manager-detail-'+rosterId).getByRole('region',{name:'Team impact from trades'});
+  assert.ok(await impact.isVisible(),'Manager details must expose team impact');
+  assert.ok((await impact.innerText()).includes('Head-to-head wins gained'));
+  await impact.getByText(/Individual trade outcomes/).click();
+  assert.ok((await impact.innerText()).includes('Projected lineup')||(await impact.innerText()).includes('No attributable completed trades.'),'Individual outcomes must be inspectable');
   // These views intentionally hide *grades* lacking historical prices.
   // Their raw count must still be displayed; not every trade should get a
   // fabricated grade just to make the UI look complete.
@@ -51,13 +56,65 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.ok((await page.locator('#status').innerText()).includes('reliably graded of'));
   if(await page.locator('#list > button').count()){
    await page.locator('#list > button').first().click();
+   await page.getByRole('tab',{name:'Grade',exact:true}).click();
    const panel=page.getByRole('region',{name:'Historical trade evaluation'});
    await panel.waitFor({timeout:15000});
    for(const factor of ['Price','Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"]').count(),1);
    if((await panel.innerText()).includes('only price can be graded'))for(const factor of ['Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"] [aria-label="Unavailable; no score or marker"]').count(),1);
    assert.ok(await panel.getByText('Raw asset totals',{exact:true}).isVisible());
-   console.log('PASS real completed trade detail and shared strategy bars');
+   await page.getByRole('tab',{name:'Outcomes',exact:true}).click();assert.ok(await page.locator('#grade-section-outcomes').isVisible());assert.ok(!(await panel.isVisible()));
+   await page.getByRole('tab',{name:'Asset history',exact:true}).click();assert.ok(await page.locator('#grade-section-history').isVisible());
+   await page.getByRole('tab',{name:'Overview',exact:true}).click();assert.ok(await page.locator('#grade-section-summary').isVisible());
+   console.log('PASS real completed trade detail, shared strategy bars and separate detail tabs');
   }
+  // Exercise an exact long-lived trade, not just the page's presence.
+  const outcomeAudit=await page.evaluate(async()=>{
+    const snapshot=await Vault.fetchLeagueAnalysis(Vault.getLeagueId());
+    const rows=snapshot.outcomeTrades||[];
+    const evidence=VaultTradeEvidence.summarize(snapshot);
+    const grades=new Map(snapshot.allGraded.map(g=>[String(g.tx.transaction_id),g]));
+    const outcomes=new Set(rows.map(g=>String(g.tx.transaction_id)));
+    const teams=new Map(snapshot.teams.map(t=>[String(t.rosterId),t.teamName]));
+    const excluded=snapshot.tradeActivity.filter(tx=>!evidence.pricedIds.has(String(tx.transaction_id))).map(tx=>{
+      const id=String(tx.transaction_id),g=grades.get(id),rosters=tx.roster_ids||[];
+      const reasons=[];
+      if(tx._ownerAttributionUncertain)reasons.push('historical-manager-attribution-uncertain');
+      if(rosters.some(r=>!teams.has(String(r))))reasons.push('unmapped-roster');
+      if(rosters.length!==2)reasons.push('non-bilateral');
+      if(!g)reasons.push('grade-record-not-built');
+      else{
+        if(g.anyMissingValue)reasons.push('missing-or-zero-asset-value');
+        if(g.valuedAt!=='trade')reasons.push('no-complete-trade-date-prices');
+        if(!Number.isFinite(g.fairness?.overallPct))reasons.push('invalid-price-comparison');
+      }
+      return {id,season:tx.season,created:tx.created,rosters,teams:rosters.map(r=>teams.get(String(r))||null),reasons,hasOutcome:outcomes.has(id),missingAssets:g?[...g.toA,...g.toB].filter(a=>!(a.value>0)).map(a=>({name:a.name,value:a.value})):[]};
+    });
+    const excludedAudit={total:evidence.total,reliable:evidence.graded,leagueGraded:evidence.leagueGraded,archivePriced:evidence.archivePriced,leagueUngraded:evidence.leagueUngraded,archiveIds:evidence.archivedGrades.map(g=>String(g.tx.transaction_id)),excluded};
+
+    const byReason={};for(const g of rows){const reason=g.realizedImprovement?.weeks?'scored':g.realizedImprovement?.reason||'unavailable';byReason[reason]=(byReason[reason]||0)+1;}
+    const sample=rows.find(g=>String(g.tx.transaction_id)==='1394925696073072640');
+    return {excludedAudit,count:rows.length,byReason,unpriced:rows.filter(g=>g.outcomeOnly).length,sample:sample?{teams:[sample.teamA.teamName,sample.teamB.teamName],assets:[sample.toA.map(a=>a.name),sample.toB.map(a=>a.name)],realized:sample.realizedImprovement,usage:sample.tx._observedImprovement,allocation:sample.allocatedOutcome}:null};
+  });
+  console.log('LIVE EXCLUDED TRADE AUDIT '+JSON.stringify(outcomeAudit.excludedAudit));
+  if(String(leagueId)==='1313454100225990656'){
+    const recovered=['1401331720761933824','1399154925442732032','1348855456918929408','1327100247960215552','1327088105961828352'];
+    for(const id of recovered)assert.ok(outcomeAudit.excludedAudit.archiveIds.includes(id)||!outcomeAudit.excludedAudit.excluded.some(t=>t.id===id),'Known former-owner trade not recoverable: '+id);
+    const archiveId=outcomeAudit.excludedAudit.archiveIds[0];
+    if(archiveId){
+      await page.evaluate(id=>{teamFilter='';fairFilter='All';renderList();showGrade(shown.findIndex(g=>String(g.tx.transaction_id)===id));},archiveId);
+      await page.getByRole('tab',{name:'Grade',exact:true}).click();
+      const historical=page.getByRole('region',{name:'Historical trade evaluation'});
+      assert.ok(await historical.isVisible());
+      for(const factor of ['Roster','Timeline'])assert.equal(await historical.locator('[data-strategic-bar="'+factor+'"] [aria-label="Unavailable; no score or marker"]').count(),1);
+      await page.getByRole('tab',{name:'Outcomes',exact:true}).click();
+      assert.ok((await page.locator('#grade-section-outcomes').innerText()).includes('historical ownership is uncertain'));
+      await page.goto(origin+'/trade_grades.html?league_id='+leagueId,{waitUntil:'domcontentloaded'});
+      await page.locator('#tradeEvidence:not(.hidden)').waitFor();
+    }
+  }
+  console.log('LIVE OUTCOME COVERAGE '+JSON.stringify(outcomeAudit));
+  assert.ok(outcomeAudit.count>0,'Actual outcome dataset is empty');
+  if(String(leagueId)==='1313454100225990656'){assert.ok(outcomeAudit.sample,'Taylor/Collins trade missing from outcome dataset');assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Jonathan Taylor')));assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Nico Collins')));}
   // Log objective components for the actual public league trades, not just a
   // page-load check. Match exact player IDs and the pair of team names.
   const cases=await page.evaluate(()=>allGraded.filter(g=>
@@ -75,8 +132,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   // Audit every loaded completed trade; unpriced or unreconstructed trades
   // remain evidence gaps. No current-roster substitutions for older trades.
   const audit=await page.evaluate(()=>{
-    const result={graded:allGraded.length,strategicSides:0,priceOnlySides:0,missingRoster:0,missingTimeline:0,partialWindow:0,pickSides:0,byMode:{},decisions:{},violations:[]};
-    for(const g of allGraded)for(const k of ['A','B']){
+    const result={graded:allGraded.filter(g=>!g.archiveOnly).length,archiveGrades:allGraded.filter(g=>g.archiveOnly).length,strategicSides:0,priceOnlySides:0,missingRoster:0,missingTimeline:0,partialWindow:0,pickSides:0,byMode:{},decisions:{},violations:[]};
+    for(const g of allGraded.filter(g=>!g.archiveOnly))for(const k of ['A','B']){
       const s=g.historicalStrategy?.[k];
       if(!s){result.priceOnlySides++;continue;}
       result.strategicSides++;
