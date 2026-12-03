@@ -2,7 +2,7 @@ name: Unified Sleeper ingestion
 
 # One coordinated ingestion job collects both historical trades and encrypted
 # whole-league context. Its two sequential phases SHARE the same runner and API
-# quota (400 requests/minute total; never concurrent). This replaces the separate
+# quota (800 requests/minute trial ceiling total; never concurrent). This replaces the separate
 # league-pull.yml schedule. No change to the existing public trade assets or the
 # private, RSA-sealed league pull format.
 # A successful run starts the next; schedule is a backup, not a second worker.
@@ -44,7 +44,8 @@ jobs:
       # (pricing every season takes 5-10 minutes now; at 48 most runs timed out
       # mid-publish, 2026-10-20).
       RUN_MINUTES: '29'
-      CALLS_PER_MIN: '400'   # one sequential worker; under Sleeper's 1000/min guidance
+      CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
+      SLEEPER_COOLDOWN_FILE: .crawl/sleeper-cooldown.json
     steps:
       - uses: actions/checkout@v4
 
@@ -60,6 +61,11 @@ jobs:
           path: .crawl
           key: sleeper-crawl-${{ github.run_id }}
           restore-keys: sleeper-crawl-
+
+      - name: Enforce shared Sleeper cooldown
+        id: rate
+        run: |
+          node -e 'const fs=require("fs");const p=process.env.SLEEPER_COOLDOWN_FILE;let c={};if(fs.existsSync(p))c=JSON.parse(fs.readFileSync(p));const now=Date.now(),blocked=now<(c.until||0),rate=now<(c.reduceUntil||0)?400:800;fs.appendFileSync(process.env.GITHUB_OUTPUT,"blocked="+blocked+"\n");fs.appendFileSync(process.env.GITHUB_ENV,"CALLS_PER_MIN="+rate+"\n");console.log("Sleeper collection "+(blocked?"paused for cooldown":"ceiling "+rate+"/min"));'
 
       - name: Get the trades collected so far
         run: |
@@ -118,6 +124,7 @@ jobs:
       # (2026-11-24). Keep the limit below hosted runner RAM and leave headroom
       # for gzip buffers/OS; a failure still preserves the last published data.
       - name: Crawl Sleeper trades
+        if: steps.rate.outputs.blocked != 'true'
         run: node --max-old-space-size=5632 scripts/crawl-sleeper-trades.js
 
       - name: Save them back to the release
@@ -167,11 +174,23 @@ jobs:
 
       - name: Collect whole-league context
         id: league
+        if: steps.rate.outputs.blocked != 'true'
         env:
           RUN_MINUTES: '16'
-          CALLS_PER_MIN: '400'
           COVERAGE_FILE: ${{ runner.temp }}/league-pull-coverage.json
-        run: node scripts/pull-league-deltas.js
+        run: |
+          if node -e 'const fs=require("fs"),p=process.env.SLEEPER_COOLDOWN_FILE;process.exit(fs.existsSync(p)&&Date.now()<JSON.parse(fs.readFileSync(p)).until?0:1)'; then
+            echo "Skipping league collection during Sleeper cooldown"
+            exit 0
+          fi
+          node scripts/pull-league-deltas.js
+
+      # Persist a cooldown written by either phase before another run starts.
+      - uses: actions/cache/save@v4
+        if: always() && steps.rate.outcome == 'success'
+        with:
+          path: .crawl
+          key: sleeper-crawl-final-${{ github.run_id }}
 
       - name: Publish encrypted league context
         if: steps.league.outputs.file != ''
@@ -231,11 +250,20 @@ jobs:
       # Keep it going: start the next run (queued behind this one until it ends).
       - name: Start the next unified run
         if: success()
-        run: gh workflow run crawl-sleeper.yml --ref main
+        run: |
+          if node -e 'const fs=require("fs"),p=process.env.SLEEPER_COOLDOWN_FILE;process.exit(fs.existsSync(p)&&Date.now()<JSON.parse(fs.readFileSync(p)).until?0:1)'; then
+            echo "Sleeper cooldown active; leaving next attempt to scheduled workflow"
+            exit 0
+          fi
+          gh workflow run crawl-sleeper.yml --ref main
 
       - name: Try once more after a failure
         if: failure()
         run: |
+          if node -e 'const fs=require("fs"),p=process.env.SLEEPER_COOLDOWN_FILE;process.exit(fs.existsSync(p)&&Date.now()<JSON.parse(fs.readFileSync(p)).until?0:1)'; then
+            echo "Sleeper cooldown active; no immediate retry"
+            exit 0
+          fi
           before=$(gh run list --workflow crawl-sleeper.yml --limit 2 --json conclusion --jq '.[1].conclusion')
           if [ "$before" = "failure" ]; then echo "Two failures in a row: waiting for the schedule"; exit 0; fi
           sleep 300
