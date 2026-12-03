@@ -15,7 +15,7 @@ const stress=require('../trade-stress.js'),pick={season:2028,round:1,original:8,
 const team={plist:[],picks:[pick],opt:0},empty={plist:[],picks:[],opt:0};
 const out=stress.evaluate({before:{A:team,B:empty},after:{A:empty,B:team},tradeA:[pick],tradeB:[],pick:stress.pickId(pick),tier:'early'});
 assert.equal(out.tierQuote.value,5175);
-for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=dashboard-20261202',p);}
+for(const p of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){const s=fs.readFileSync(path.join(__dirname,'..',p),'utf8');for(const m of s.matchAll(/<script[^>]+src="vault-core\.js([^"]*)"/g))assert.equal(m[1],'?v=roster-window-20261202',p);}
 
 const cfg={ARCH_AGE_BANDS:{QB:{young:26,veteran:30},WR:{young:24,veteran:27}},VBA_REFERENCE:5500};
 Object.assign(Vault,new Function('Vault','VAULT_CONFIG','return ({'+cut('  playoffRace(','  teamMode(')+cut('  recordEliminated(','  pickCapitalShare(')+'})')(Vault,cfg));
@@ -59,16 +59,16 @@ const futureFocus=Vault.strategicProfile({arch:'Lightweight',playoffEliminated:t
 assert.equal(futureFocus.mode,'rebuild');
 const sell=Vault.strategicAssetFit(futureFocus,[first,second],[wr(27,20)],2026);
 const buy=Vault.strategicAssetFit(power,[wr(27,20)],[first,second],2026);
-const sold=Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:[-12,-11,-10,-9],assetFit:sell});
-const bought=Vault.provisionalTradeScore(2.8,{...ctx,profile:power,rosterNow:12,current:12,hasPicks:true,future:[12,11,10,9],assetFit:buy});
+const sold=Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:[-12,-11,-10,-9],assetFit:sell,resourceFit:Vault.rosterResourceFit([first,second],[wr(27,20)],2026)});
+const bought=Vault.provisionalTradeScore(2.8,{...ctx,profile:power,rosterNow:12,current:12,hasPicks:true,future:[12,11,10,9],assetFit:buy,resourceFit:Vault.rosterResourceFit([wr(27,20)],[first,second],2026)});
 assert.equal(sold.decisionModel,'contextual-v3');assert.ok(sold.rosterCredit<0);assert.ok(sold.timelineCredit>0);assert.ok(sold.score>0);assert.ok(bought.score>0);
 assert.equal(sold.playerFuture,null);assert.equal(sold.futurePartial,true);
-assert.equal(sold.score,Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell}).score);
-assert.ok(Vault.provisionalTradeScore(-100,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell}).score< -6);
+assert.equal(sold.score,Vault.provisionalTradeScore(-2.8,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell,resourceFit:Vault.rosterResourceFit([first,second],[wr(27,20)],2026)}).score);
+assert.ok(Vault.provisionalTradeScore(-100,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,future:null,assetFit:sell,resourceFit:Vault.rosterResourceFit([first,second],[wr(27,20)],2026)}).score< -6);
 assert.equal(sold.ordinal,true);assert.equal(sold.weightPrice,undefined);assert.equal(sold.allowance,0);
 assert.equal(sold.decision,'beneficial');
-assert.equal(Vault.provisionalTradeScore(-16,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,assetFit:sell}).decision,'counter');
-const conflict=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:-12,current:-12,hasPicks:true,assetFit:buy});
+assert.equal(Vault.provisionalTradeScore(-16,{...ctx,profile:futureFocus,rosterNow:-12,current:-12,hasPicks:true,assetFit:sell,resourceFit:Vault.rosterResourceFit([first,second],[wr(27,20)],2026)}).decision,'counter');
+const conflict=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:-12,current:-12,hasPicks:true,assetFit:buy,resourceFit:Vault.rosterResourceFit([wr(27,20)],[first,second],2026)});
 assert.equal(conflict.objective,'mixed');assert.equal(conflict.decision,'review');
 const noEvidence=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:12,current:12,hasPicks:true,assetFit:null});
 assert.equal(noEvidence.objective,'unknown');assert.equal(noEvidence.score,0);
@@ -112,7 +112,7 @@ const tradeSource=fs.readFileSync(path.join(__dirname,'..','trade.html'),'utf8')
 assert.ok(tradeSource.includes('bef.projectionSeasonMatches!==false'),'wrong-season projections withhold live strategic grade');
 assert.ok(tradeSource.includes('const remain=Math.min(1,remaining/17)'),'empty season never treated as full year');
 assert.ok(c.includes('t.projectionSeasonMatches=projectionSeasonMatches'),'projection provenance travels with team data');
-const finished=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:10,current:10,remaining:0,season:2026,hasPicks:true,assetFit:buy});
+const finished=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:10,current:10,remaining:0,season:2026,hasPicks:true,assetFit:buy,resourceFit:Vault.rosterResourceFit([wr(27,20)],[first,second],2026)});
 assert.equal(finished.focus,'future');assert.equal(finished.currentWeight,0);
 console.log('PASS completed-season strategy cannot reward obsolete current-year production');
 
@@ -143,3 +143,40 @@ console.log('PASS shared grading uses one league and pricing input snapshot');
  assert.equal(calls,5);
  console.log('PASS browser request coalescing, isolated responses, cache failure fallback and retry after rejection');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+ // Roster and timeline must not collapse into the same metric.
+const early27={...pickEarly,season:2027},early30={...pickEarly,season:2030};
+const nearWindow={...futureFocus,windowStart:2027,windowEnd:2028};
+const farWindow={...futureFocus,windowStart:2029,windowEnd:2030};
+const capitalSwap=Vault.rosterResourceFit([early27],[early30],2026);
+assert.equal(capitalSwap.credit,0,'Same round/tier is the same neutral inventory opportunity, regardless of delivery year');
+const fitNear=Vault.strategicAssetFit(nearWindow,[early27],[early30],2026);
+assert.ok(fitNear.credit>0);
+assert.ok(Vault.strategicAssetPriority(nearWindow,early30,2026).fit < Vault.strategicAssetPriority(farWindow,early30,2026).fit);
+const pickGain=Vault.rosterResourceFit([early27,early30],[{...early27,round:3}],2026);
+const pickLoss=Vault.rosterResourceFit([{...early27,round:3}],[early27,early30],2026);
+assert.ok(pickGain.credit>0);assert.equal(pickGain.credit,-pickLoss.credit);
+const capitalContext={baseline:100,current:0,rosterNow:0,remaining:0,season:2026,hasPicks:true,future:[0,0,0,0],assetFit:{credit:2},resourceFit:pickGain};
+const rebuilt=Vault.provisionalTradeScore(0,{...capitalContext,profile:nearWindow});
+const contending=Vault.provisionalTradeScore(0,{...capitalContext,profile:power});
+assert.ok(rebuilt.rosterCredit>0);
+assert.equal(rebuilt.rosterCredit,rebuilt.draftRosterCredit);
+assert.equal(rebuilt.rosterCredit,contending.rosterCredit);
+assert.equal(Vault.provisionalTradeScore(0,{...capitalContext,profile:nearWindow,resourceFit:pickLoss}).rosterCredit,-rebuilt.rosterCredit);
+assert.equal(Vault.provisionalTradeScore(0,{...capitalContext,profile:nearWindow,resourceFit:{credit:null,partial:true}}).rosterCredit,null);
+assert.equal(Vault.rosterResourceFit([{...early27,round:undefined}],[early30],2026).credit,null);
+assert.equal(Vault.rosterResourceFit([{...early27,ktcTier:null}],[early30],2026).partial,true);
+const windowContext={baseline:100,current:0,rosterNow:0,remaining:0,season:2026,hasPicks:false,future:[-10,-10,10,10],assetFit:{credit:0},resourceFit:{credit:0}};
+const near=Vault.provisionalTradeScore(0,{...windowContext,profile:nearWindow});
+const far=Vault.provisionalTradeScore(0,{...windowContext,profile:farWindow});
+assert.equal(near.rosterCredit,far.rosterCredit);
+assert.ok(near.timelineCredit<0&&far.timelineCredit>0);
+assert.deepEqual(near.timelineYears,[2027,2028]);
+assert.deepEqual(far.timelineYears,[2029,2030]);
+const uncovered=Vault.provisionalTradeScore(0,{...windowContext,profile:{...nearWindow,windowStart:2031,windowEnd:2032}});
+assert.equal(uncovered.timelineCredit,null);assert.equal(uncovered.windowPartial,true);
+assert.equal(uncovered.decision,'review');
+const partialWindow=Vault.provisionalTradeScore(0,{...windowContext,profile:{...nearWindow,windowStart:2030,windowEnd:2032}});
+assert.equal(partialWindow.windowPartial,true);assert.deepEqual(partialWindow.timelineYears,[2030]);
+assert.equal(Vault.provisionalTradeScore(-50,{...capitalContext,profile:nearWindow}).decision,'avoid');
+console.log('PASS independent neutral roster resources, draft timing, competitive-window coverage, missing evidence and price safeguards');

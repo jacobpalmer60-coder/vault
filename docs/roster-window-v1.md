@@ -1,0 +1,11 @@
+# Roster and competitive-window revision (2026-12-02)
+
+Production remains a provisional contextual decision policy; no claim of calibrated scores or independent statistical estimation.
+
+- **Price:** unchanged primary market package model and overpay safeguards.
+- **Roster:** neutral player-strength index averages available current and future player-only production scenarios, including legal lineups and reserve/depth contributions, then incorporates the existing bounded draft opportunity credit. Round and estimated tier determine draft inventory quality; delivery year does not. Missing round or year withholds the combined roster index; midpoint tiers are explicitly partial. The score is a provisional index, not PPG, price or win probability.
+- **Timeline:** player-only scenarios use positive strategy weights over years overlapping the competitive window, including the current season only when relevant. Explicit windows outside forecast coverage are unavailable, not replaced by unrelated years. Partially covered windows are labeled. Pick trades use the existing strategic asset proxy, discounting later delivery and reducing direct timing fit for picks arriving after the window. Picks do not receive fabricated rookie production. Unknown historical slot data does not borrow present-day tier in the strategic inputs.
+- **Overall:** price safeguards and contextual ordinal rubric remain. Balanced strategies compare neutral roster resources against window fit; win-now strategies still consider immediate production. No weighted blend of the three displayed indices is introduced.
+- Shared core applies to live calculator and historical grade estimates, and exposes separate player/draft contributions and timeline evidence basis. Coach uses shared asset timing and calculator evaluation; no direct claim of manager acceptance.
+
+Limitations: neutral future player forecasts use existing age-decay scenarios and incomplete injury/production data. Draft opportunity factors (round .57 decay, tier .85/1/1.15, inventory credit 2x capped at 5, timing delay .85 and after-window factor .35) are heuristic, not empirically calibrated. The same asset's underlying attributes can inform different questions; these metrics are not statistically independent. No historical holdout promotion or model-weight fitting until the approved research gate and validation.
