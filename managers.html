@@ -143,7 +143,7 @@ function renderCard(s) {
         ${s.trades ? `<div class="flex gap-3 flex-wrap"><a href="${tradesLink(s.rosterId)}" class="vault-link text-[12px]">Graded trades</a><a href="${activityLink(s.rosterId)}" class="vault-link text-[12px]">All activity</a></div>` : `<a href="${activityLink(s.rosterId)}" class="vault-link text-[12px]">See all activity</a>`}
       </div>
 
-      <div class="border border-white/10 rounded-lg p-3 mb-3 text-[13px]"><div class="font-medium text-zinc-100">How to approach this manager</div><p class="text-zinc-300 mt-1">${Vault.escapeHtml(guidance)}</p><p class="text-[12px] text-zinc-400 mt-2">${Vault.escapeHtml(sample)}${n==null?'':' · '+n+' completed trades in the last 180 days'} · coverage: ${Vault.escapeHtml(coverage||'unknown')}</p><p class="text-[12px] text-zinc-400 mt-1">Past trades show behavior, not availability, intent, or the probability of accepting an offer.</p><a href="${Vault.escapeHtml(reviewRoster)}" class="vault-link inline-block mt-2 text-[13px]">Review current roster and plan</a></div>
+      <div class="border border-white/10 rounded-lg p-3 mb-3 text-[13px]"><div class="font-medium text-zinc-100">How to approach this manager</div><p class="text-zinc-300 mt-1">${Vault.escapeHtml(guidance)}</p><p class="text-[12px] text-zinc-400 mt-2">${Vault.escapeHtml(sample)}${n==null?'':' · '+n+' completed trades in the last 180 days'} · coverage: ${Vault.escapeHtml(coverage||'unknown')}</p><p class="text-[12px] text-zinc-400 mt-1">Past trades show behavior, not availability, intent, or the probability of accepting an offer.</p><a href="${Vault.escapeHtml(reviewRoster)}" class="vault-link inline-block mt-2 text-[13px]">Open team profile</a> <a href="${Vault.escapeHtml(reviewRoster+'#trades')}" class="vault-link inline-block mt-2 text-[13px]">Trade results in team profile</a></div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-3 gap-x-1 text-center py-3 border-y border-white/5 mb-4">
         <div><div class="text-[14px] mono">${s.trades}</div><div class="text-[12px] text-zinc-400">Trades · ${s.pricedTrades} priced</div></div>
         <div title="Trades they came out ahead in: at today's prices, and (below) at each trade's own"><div class="text-[14px] mono">${s.pricedTrades ? `${s.wonNow} of ${s.pricedTrades}` : '—'} <span class="text-[12px] text-zinc-500">won now</span></div><div class="text-[12px] text-zinc-400">${s.pricedTrades ? `${s.won} of ${s.pricedTrades}` : 'No reliable prices'} then</div></div>
@@ -404,7 +404,9 @@ function renderManagerRecord(rosterId) {
 function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio) {
   if (!teams?.length) return;
   managerRecordState = { allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio };
-  renderManagerRecord(Vault.myTeam(teams)?.rosterId ?? teams[0].rosterId);
+  const asked=new URLSearchParams(location.search).get('team');const selected=teams.find(t=>String(t.rosterId)===asked)||Vault.myTeam(teams)||teams[0];
+  if(asked&&String(selected.rosterId)===asked)openManagers.add(selected.rosterId);
+  renderManagerRecord(selected.rosterId);
 }
 
 async function init() {
