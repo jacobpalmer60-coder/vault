@@ -47,7 +47,7 @@ jobs:
       # mid-publish, 2026-10-20).
       RUN_MINUTES: '29'
       CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
-      SLEEPER_COOLDOWN_FILE: .crawl/sleeper-cooldown.json
+      SLEEPER_COOLDOWN_FILE: .sleeper-cooldown/sleeper-cooldown.json
     steps:
       - uses: actions/checkout@v4
 
@@ -64,10 +64,21 @@ jobs:
           key: sleeper-crawl-${{ github.run_id }}
           restore-keys: sleeper-crawl-
 
+      # The cooldown is independent of market progress. Persisting it must
+      # never advance a failed market upload's crawl checkpoint.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .sleeper-cooldown
+          key: sleeper-cooldown-${{ github.run_id }}
+          restore-keys: sleeper-cooldown-
+
       - name: Enforce shared Sleeper cooldown
         id: rate
         run: |
           echo "SLEEPER_ENDPOINT_CACHE=$RUNNER_TEMP/sleeper-endpoints" >> "$GITHUB_ENV"
+          mkdir -p .sleeper-cooldown
+          if [ ! -f "$SLEEPER_COOLDOWN_FILE" ] && [ -f .crawl/sleeper-cooldown.json ]; then cp .crawl/sleeper-cooldown.json "$SLEEPER_COOLDOWN_FILE"; fi
+          if [ ! -f "$SLEEPER_COOLDOWN_FILE" ]; then echo '{"until":0,"reduceUntil":0}' > "$SLEEPER_COOLDOWN_FILE"; fi
           node -e 'const fs=require("fs");const p=process.env.SLEEPER_COOLDOWN_FILE;let c={};if(fs.existsSync(p))c=JSON.parse(fs.readFileSync(p));const now=Date.now(),blocked=now<(c.until||0),rate=now<(c.reduceUntil||0)?400:800;fs.appendFileSync(process.env.GITHUB_OUTPUT,"blocked="+blocked+"\n");fs.appendFileSync(process.env.GITHUB_ENV,"CALLS_PER_MIN="+rate+"\n");console.log("Sleeper collection "+(blocked?"paused for cooldown":"ceiling "+rate+"/min"));'
 
       - name: Get the trades collected so far
@@ -193,8 +204,8 @@ jobs:
       - uses: actions/cache/save@v4
         if: always() && steps.rate.outcome == 'success'
         with:
-          path: .crawl
-          key: sleeper-crawl-final-${{ github.run_id }}
+          path: .sleeper-cooldown
+          key: sleeper-cooldown-${{ github.run_id }}
 
       - name: Publish encrypted league context
         if: steps.league.outputs.file != ''
@@ -232,6 +243,10 @@ jobs:
           if [ -f "$RUNNER_TEMP/league-pull-coverage.json" ]; then
             cp "$RUNNER_TEMP/league-pull-coverage.json" data/market-history/league-pull-coverage.json
             git add data/market-history/league-pull-coverage.json
+            if node -e 'process.exit(require(process.argv[1]).schemaVersion===3?0:1)' "$RUNNER_TEMP/league-pull-coverage.json"; then
+              cp "$RUNNER_TEMP/league-pull-coverage.json" data/market-history/historical-recovery-coverage.json
+              git add data/market-history/historical-recovery-coverage.json
+            fi
           fi
           git add data/market-history/crawl-stats.json
           git diff --cached --quiet && exit 0
