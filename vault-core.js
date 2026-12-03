@@ -5090,6 +5090,31 @@ const Vault = {
     }
     return rows;
   },
+  // Observed regular-season team results; deliberately independent of the trade grade.
+  // Omit the potentially mixed trade week, not just the trade's transaction leg.
+  observedTradeImprovement(ids,matchups,settings,season,tradeMs,through) {
+    const regularEnd=Number(settings?.playoff_week_start)-1;
+    if(!Number.isInteger(regularEnd)||regularEnd<1||regularEnd>17||!Number.isFinite(tradeMs)||tradeMs<=0||!Number.isInteger(through)||through<0)return null;
+    through=Math.min(through,regularEnd);
+    const pre=Math.min(through,Vault.historicalCompletedWeeks(season,tradeMs));
+    const boundary=tradeMs<Date.UTC(season,8,1)?pre:Math.min(through,pre+1);
+    const a=Vault.historicalStandings(ids,matchups,pre,settings);
+    const b=Vault.historicalStandings(ids,matchups,boundary,settings);
+    const z=Vault.historicalStandings(ids,matchups,through,settings);
+    if(!a||!b||!z)return null;
+    const gamesPerWeek=Number(settings.league_average_match)===1?2:1;
+    const summarize=(x,y,weeks)=>{
+      const wins=y.wins-x.wins,ties=y.ties-x.ties,games=weeks*gamesPerWeek;
+      return {weeks,games,wins,ties,losses:games-wins-ties,ppg:weeks?(y.points-x.points)/weeks:null,winRate:games?(wins+.5*ties)/games:null};
+    };
+    const zero={wins:0,ties:0,points:0};
+    const rows={};
+    for(const id of ids){
+      const k=String(id),before=summarize(zero,a.get(k),pre),after=summarize(b.get(k),z.get(k),through-boundary);
+      rows[k]={before,after,ppgDelta:before.ppg===null||after.ppg===null?null:after.ppg-before.ppg,winRateDelta:before.winRate===null||after.winRate===null?null:after.winRate-before.winRate};
+    }
+    return {rows,through,excludedWeek:boundary>pre?boundary:null};
+  },
   historicalPickSlot(pk,season,ids,standings) {
     // Original pick owner, not the recipient or current owner. Next draft uses
     // the as-of standings proxy; more distant drafts are regressed to the middle.
@@ -5390,7 +5415,7 @@ const Vault = {
     await Promise.all([...Array(Math.min(8, total))].map(worker));
     return out;
   },
-  async fetchAndGradeAllTrades(leagueId, { onProgress = null } = {}) {
+  async fetchAndGradeAllTrades(leagueId, { onProgress = null, includeOutcomes = false } = {}) {
     const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = await Vault.buildLeagueTeams(leagueId);
     const seasonChain = await Vault.fetchSeasonChain(leagueId, league);
     // Start I/O alongside player and price histories, not after they finish.
@@ -5448,15 +5473,24 @@ const Vault = {
       const ids=(seasonRosters||[]).map(r=>r.roster_id);
       const pickEvidence=weeks.every(Array.isArray)?Vault.historicalFuturePickEvidence(ids,Number(s.season),seasonTraded,completeTxs):new Map();
       const completed=tx=>Vault.historicalCompletedWeeks(Number(s.season),Vault.tradeCompletedAt(tx),Number(tx.leg));
-      const maxWeek=Math.max(0,...rawTrades.map(completed));
+      const observedThrough=includeOutcomes&&rawTrades.length?Math.max(0,Math.min(Number(s.settings?.playoff_week_start)-1||0,Vault.historicalCompletedWeeks(Number(s.season),Date.now()))):0;
+      const maxWeek=Math.max(observedThrough,0,...rawTrades.map(completed));
       const matchups=new Map();let nextWeek=1;
       await Promise.all(Array.from({length:Math.min(4,maxWeek)},async()=>{while(nextWeek<=maxWeek){const w=nextWeek++;const m=await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+s.leagueId+'/matchups/'+w,4).catch(()=>null);matchups.set(w,m);}}));
       const standingsCache=new Map();
       const standingsAt=tx=>{const w=completed(tx);if(!standingsCache.has(w))standingsCache.set(w,Vault.historicalStandings(ids,matchups,w,s.settings));return standingsCache.get(w);};
 
+      const outcomeCache=new Map();
+      const outcomeAt=tx=>{
+        if(!includeOutcomes)return null;
+        const pre=completed(tx),key=pre+':'+(Vault.tradeCompletedAt(tx)<Date.UTC(Number(s.season),8,1));
+        if(!outcomeCache.has(key))outcomeCache.set(key,Vault.observedTradeImprovement(ids,matchups,s.settings,Number(s.season),Vault.tradeCompletedAt(tx),observedThrough));
+        const o=outcomeCache.get(key);return o?{through:o.through,excludedWeek:o.excludedWeek,A:o.rows[String(tx.roster_ids[0])],B:o.rows[String(tx.roster_ids[1])]}:null;
+      };
       return { missingWeeks, season: s.season, openTrades, trades: rawTrades.map(tx => ({
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
+        _observedImprovement:outcomeAt(tx),
         _historicalPickEvidence:pickEvidence.get(String(tx.transaction_id))??null,
         _rosterReplay: replay.get(String(tx.transaction_id)) || null, // original season roster IDs, before translation
         _historicalContention:tx.roster_ids.map(id=>standingsAt(tx)?.get(String(id))||null),
