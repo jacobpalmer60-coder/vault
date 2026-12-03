@@ -2654,7 +2654,7 @@ const Vault = {
     built.sort((a, b) => b.overall - a.overall);
     built.forEach((t, i) => t.rank = i + 1);
 
-    return { league, isSF, slots, startable, replacementLevels, teams: built, remainingWeeks };
+    return { league, isSF, slots, startable, replacementLevels, teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData } };
   },
 
   /* ---------- Trade simulation ----------
@@ -5276,17 +5276,15 @@ const Vault = {
     return out;
   },
   async fetchAndGradeAllTrades(leagueId, { onProgress = null } = {}) {
-    const { league, isSF, teams, slots, replacementLevels, remainingWeeks } = await Vault.buildLeagueTeams(leagueId);
+    const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = await Vault.buildLeagueTeams(leagueId);
     const seasonChain = await Vault.fetchSeasonChain(leagueId, league);
     // Start I/O alongside player and price histories, not after they finish.
     const weekLoad = Vault.fetchLeagueTradeWeeks(seasonChain, leagueId, onProgress);
 
-    const [playersDb, ktcData, projData, rosters, traded, playerHist, pickHist] = await Promise.all([
-      Vault.fetchSleeperPlayers(),
-      Vault.fetchKtcValues(),
-      Vault.fetchProjections(),
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/rosters`).then(r => r.json()),
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/traded_picks`).then(r => r.json()),
+    // Use exactly the current inputs that produced the teams above. Refetching
+    // rosters, picks or sheets here can mix two snapshots during a trade.
+    const { players: playersDb, ktcData, projData, rosters, traded } = source;
+    const [playerHist, pickHist] = await Promise.all([
       Vault.fetchPlayerValueHistory(isSF, league.scoring_settings?.bonus_rec_te),
       Vault.fetchPickValueHistory()
     ]);
