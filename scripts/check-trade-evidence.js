@@ -28,3 +28,15 @@ const empty=Evidence.summarize({tradeActivity:[{transaction_id:'Z',roster_ids:[2
 assert.equal(empty.total,1);assert.equal(empty.graded,0);
 assert.ok(Evidence.render(empty).includes('cannot receive a trustworthy verdict'));
 console.log('PASS trade evidence: all-team parity, missing prices, duplicates, uncertain owners and incomplete seasons');
+
+const archive={season:'2026',sides:[{originalRosterId:'2',assets:[{name:'Player A',value:3000}]},{originalRosterId:'7',assets:[{name:'Player B',value:4000}]}],price:{receivedA:3000,receivedB:4000}};
+const archived=Evidence.summarize({tradeActivity:[{transaction_id:'former-owner',roster_ids:[1,null],_ownerAttributionUncertain:true,leagueArchive:archive}]});
+assert.equal(archived.total,1);
+assert.equal(archived.graded,0);
+assert.equal(archived.archivePriced,1);
+assert.equal(archived.reliableGrades.length,0);
+assert.deepEqual([...Evidence.byManager(archived.excluded,known)],[['1',0],['2',0],['3',0],['4',0]]);
+const html=Evidence.render(archived);
+assert.ok(html.includes('Original roster 7 received Player B'));
+assert.ok(html.includes('no manager grade or win credit'));
+console.log('PASS historical archive price evidence remains separate from current manager grading');
