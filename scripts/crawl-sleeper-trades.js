@@ -80,7 +80,7 @@ async function get(p, retry = true) {
   let res, problem = '';
   try { res = await fetch(API + p, { headers: { 'User-Agent': UA, Accept: 'application/json' } }); }
   catch (e) { problem = `network error: ${e.message}`; }
-  if (res?.status === 429) { stopped = 'Sleeper answered 429 (too many requests); stopping to be safe'; return null; }
+  if (res?.status === 429) { require('./sleeper-rate-safety.js').recordRateLimit(res); stopped = 'Sleeper answered 429 (too many requests); stopping to be safe'; return null; }
   if (!problem && res.status >= 500) problem = `Sleeper answered ${res.status}`;
   if (problem) {
     // One retry after a minute (a lone 5xx is usually a hiccup on their side); twice in a row stops the run.
