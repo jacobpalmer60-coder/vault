@@ -34,9 +34,22 @@ const archived=Evidence.summarize({tradeActivity:[{transaction_id:'former-owner'
 assert.equal(archived.total,1);
 assert.equal(archived.graded,0);
 assert.equal(archived.archivePriced,1);
+assert.equal(archived.leagueGraded,1);
+assert.equal(archived.leagueUngraded,0);
+assert.ok(Math.abs(archived.archivedGrades[0].signedPctDiff-200/7)<1e-9);
+assert.equal(archived.archivedGrades[0].teamA.rosterId,null);
+assert.equal(archived.archivedGrades[0].tx._ownerAttributionUncertain,true);
 assert.equal(archived.reliableGrades.length,0);
 assert.deepEqual([...Evidence.byManager(archived.excluded,known)],[['1',0],['2',0],['3',0],['4',0]]);
 const html=Evidence.render(archived);
 assert.ok(html.includes('Original roster 7 received Player B'));
 assert.ok(html.includes('no manager grade or win credit'));
 console.log('PASS historical archive price evidence remains separate from current manager grading');
+
+const missingArchive=Evidence.summarize({tradeActivity:[{transaction_id:'missing',_ownerAttributionUncertain:true,leagueArchive:{...archive,sides:[archive.sides[0],{...archive.sides[1],assets:[{name:'Missing',value:null}]}]}}]});
+assert.equal(missingArchive.leagueGraded,0);
+assert.equal(missingArchive.leagueUngraded,1);
+assert.equal(missingArchive.archivedGrades.length,0);
+const duplicate=Evidence.summarize({tradeActivity:[activity[0],{...activity[0],leagueArchive:archive}],allGraded:[graded[0]]});
+assert.equal(duplicate.leagueGraded,1);assert.equal(duplicate.archivePriced,0);
+console.log('PASS league price coverage, archive detail, missing-value exclusion and no double counting');
