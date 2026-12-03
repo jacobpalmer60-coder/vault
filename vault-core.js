@@ -5195,6 +5195,11 @@ const Vault = {
   // Both rosters use the league's recorded per-player fantasy scores and
   // season-specific lineup slots. This is a retrospective opportunity estimate,
   // not a claim that the manager would have chosen an optimal lineup.
+  tradeOutcomeReason(result) {
+    if(result?.weeks>0)return 'Completed scoring weeks available';
+    const reasons={'pending-games':'Pending games · no completed eligible scoring weeks yet.','no-complete-ownership-weeks':'No complete scoring weeks during this ownership period.','no-player-exchange':'Draft capital only · follow asset history for later player production.','missing-transaction-weeks':'Missing data · transaction history incomplete.','no-scoreable-paired-weeks':'Missing data · completed weeks lack comparable roster or scoring evidence.','configuration-or-owner':'Missing data · league configuration or ownership could not be verified.','roster-mapping':'Missing data · historical team could not be mapped.','unmapped-player-transfer':'Missing data · player ownership could not be verified.'};
+    return reasons[result?.reason]||'Outcome evidence unavailable.';
+  },
   realizedTradeImprovement(g,evidence,events,playersDb,slots) {
     const unavailable=(reason,extra={})=>({reason,weeks:0,...extra});
     const tx=g.tx,at=g.created,y=Number(tx?.season);
@@ -5210,7 +5215,7 @@ const Vault = {
     const start=Math.max(evidence.fromWeek||1,at<kickoff?1:Vault.historicalCompletedWeeks(y,at)+2);
     const end=Math.min(evidence.through,Number.isFinite(exit)?Vault.historicalCompletedWeeks(y,exit):evidence.through);
     const context={start,end,exit:Number.isFinite(exit)?exit:null,includesPicks:!!tx.draft_picks?.length};
-    if(!Number.isInteger(end)||start>end)return unavailable('no-complete-ownership-weeks',context);
+    if(!Number.isInteger(end)||start>end){const regularEnd=Number(evidence.settings?.playoff_week_start)-1;const limit=evidence.fromWeek?Number(evidence.through):regularEnd;const pending=!Number.isFinite(exit)&&Number.isInteger(end)&&start>end&&(!Number.isInteger(limit)||start<=limit)&&Number(y)>=new Date().getUTCFullYear();return unavailable(pending?'pending-games':'no-complete-ownership-weeks',context);}
     const allowed=new Set(slots.flatMap(s=>Vault.slotAllows(s)));
     const sums=[{with:0,without:0},{with:0,without:0}],weekly=[];
     const record=()=>({wins:0,losses:0,ties:0,medianWins:0,medianLosses:0,medianTies:0});
@@ -5791,6 +5796,7 @@ const Vault = {
             for(let w=(o.excludedWeek??row.before.weeks)+1;w<=end;w++){
               const m=matchups.get(w)?.find(x=>String(x.roster_id)===String(rid));
               if(!Array.isArray(m?.starters)||!Array.isArray(m?.players))continue;
+              if(!m.starters.map(String).includes(id)&&!m.players.map(String).includes(id))continue;
               covered++;
               if(m.starters.map(String).includes(id)){
                 starts++;const v=m.players_points?.[id];if(Number.isFinite(v))points+=v;else pointsKnown=false;
@@ -5798,7 +5804,9 @@ const Vault = {
             }
             return {id,starts,bench,covered,points:pointsKnown&&covered?points:null};
           });
-          return {...row,usage};
+          const mixed=o.excludedWeek?matchups.get(o.excludedWeek)?.find(x=>String(x.roster_id)===String(rid)):null;
+          const mixedWeek=mixed&&Array.isArray(mixed.starters)&&Array.isArray(mixed.players)?{week:o.excludedWeek,points:mixed.points,players:incoming.map(id=>({id,status:mixed.starters.map(String).includes(id)?'Started':mixed.players.map(String).includes(id)?'On roster':'Not listed on roster',points:mixed.players_points?.[id]}))}:null;
+          return {...row,usage,mixedWeek};
         };
         return {through:o.through,excludedWeek:o.excludedWeek,A:side(tx.roster_ids[0]),B:side(tx.roster_ids[1])};
       };
