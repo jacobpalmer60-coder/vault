@@ -58,7 +58,8 @@ const CALL_BUDGET = Math.floor(RUN_MINUTES * CALLS_PER_MIN);
 // near 430 a minute, so the call budget alone ran ~58 minutes and hit the job's
 // time limit before anything was saved (every run 2026-10-02 to 10-03).
 const DEADLINE = Date.now() + RUN_MINUTES * 60000;
-const MIN_SEASON = 2021;
+// Vault primary research scope: preserve existing pre-2024 files, but do not collect older league seasons.
+const MIN_SEASON = 2024;
 const SEEDS = ['1313454100225990656'];                  // The League of Gold
 const ROOT = path.join(__dirname, '..');
 const STATE = path.join(ROOT, '.crawl', 'sleeper-state.json');
