@@ -298,6 +298,23 @@ function showGrade(i) {
   history.replaceState(history.state, '', gradeHash(g));
 }
 
+// Forecast vs realized team results are separate evidence, not a hindsight grade.
+function projectedImprovementHtml(g) {
+  const o=g.tx._observedImprovement,esc=Vault.escapeHtml;
+  const signed=(v,suffix='')=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+suffix:'Unavailable';
+  const record=x=>x&&x.games?x.wins+'–'+x.losses+(x.ties?'–'+x.ties:''):'No games';
+  const ppg=x=>Number.isFinite(x?.ppg)?x.ppg.toFixed(1):'—';
+  const rows=['A','B'].map(s=>{
+    const r=o?.[s],projected=g.historicalStrategy?.[s]?.healthyDelta;
+    const known=!g.tx._ownerAttributionUncertain&&r;
+    return '<div class="rounded-lg border border-white/10 p-3 min-w-0"><p class="font-medium text-zinc-100 mb-2">'+esc(g['team'+s].teamName)+'</p>'+
+      '<p class="text-[11px] uppercase text-zinc-400">Then · estimated starting-lineup improvement</p><p class="text-[15px] mono">'+signed(projected,' pts/week')+'</p>'+
+      '<p class="mt-3 text-[11px] uppercase text-zinc-400">Now · actual regular-season results</p>'+
+      (known?'<p class="text-[15px] mono">'+signed(r.ppgDelta,' pts/week')+'</p><p class="text-[12px] text-zinc-300">PPG: '+ppg(r.before)+' → '+ppg(r.after)+'</p><p class="text-[12px] text-zinc-300">Record: '+record(r.before)+' → '+record(r.after)+'</p><p class="text-[12px] text-zinc-400">Win rate change: '+signed(r.winRateDelta===null?null:r.winRateDelta*100,' pp')+'</p><p class="text-[11px] text-zinc-400">'+r.before.weeks+' weeks before · '+r.after.weeks+' weeks after'+(Math.min(r.before.weeks,r.after.weeks)<3?' · small sample':'')+'</p>':'<p class="text-[12px] text-zinc-400">Unavailable: incomplete matchup evidence or uncertain team attribution.</p>')+'</div>';
+  }).join('');
+  return '<section aria-label="Projected improvement" class="mt-3 mb-3 rounded-xl border border-white/10 bg-black/20 p-3"><h3 class="font-semibold text-[14px]">Projected improvement · Then vs Now</h3><div class="grid sm:grid-cols-2 gap-2 mt-2">'+rows+'</div><p class="text-[11px] text-zinc-400 mt-2">Then is a reconstructed lineup estimate, not an archived prediction. Now shows team results, not proof that this trade caused the change. Regular season only; potentially mixed trade week excluded. League median games count in records when enabled.</p></section>';
+}
+
 function historicalRosterReplayText(g) {
   if (!g.historyFitUnavailable) return '';
   const r = g.tx?._rosterReplay;
@@ -377,6 +394,7 @@ function renderGrade(g) {
       
       ${outOfRaceNote(g)}
       ${historicalRosterReplayText(g)}
+      ${projectedImprovementHtml(g)}
        ${g.tx._ownerAttributionUncertain ? '<p class="mb-3 text-[12px] text-zinc-400">Manager attribution is uncertain after a roster ownership change; team labels refer to current rosters.</p>' : ''}
       <div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>
       <div class="grid md:grid-cols-2 gap-4 mb-3">
@@ -492,7 +510,7 @@ async function init() {
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchAndGradeAllTrades(leagueId, { onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     const evidence = VaultTradeEvidence.summarize({tradeActivity,allGraded:graded,weekErrors});
     allGraded = evidence.reliableGrades;
     recordedTradeCount = evidence.total;
