@@ -80,3 +80,11 @@ assert.equal(obs.excludedWeek,2);assert.equal(obs.rows['1'].before.ppg,40);asser
 assert.equal(Vault.observedTradeImprovement(ids,new Map(),observedSettings,2026,Date.UTC(2026,8,17),4),null);
 const preseason=Vault.observedTradeImprovement(ids,observedWeeks,observedSettings,2026,Date.UTC(2026,8,1),4);assert.equal(preseason.rows['1'].before.ppg,null);assert.equal(preseason.rows['1'].after.weeks,4);assert.equal(preseason.rows['1'].ppgDelta,null);
 console.log('PASS observed team points and median records, mixed-week exclusion and missing/preseason evidence');
+
+// Generic asset lineage: veteran -> package -> rookie; package proceeds are shared.
+const lineageEvents=[{owner:1,id:'t1',at:2,kind:'trade',sent:['player:vet','player:bench'],received:['pick:2027-1-2','player:rb']},{owner:1,id:'d1',at:3,kind:'draft',sent:['pick:2027-1-2'],received:['player:rookie']},{owner:1,id:'t2',at:4,kind:'trade',sent:['player:rookie'],received:['player:wr']},{owner:2,id:'wrong',at:3,kind:'trade',sent:['player:rb'],received:['player:wrong']}];
+const lineage=Vault.traceTradeAssets(lineageEvents,1,['player:vet','player:bench'],1);
+assert.equal(lineage.roots[0].status,'traded');assert.equal(lineage.roots[0].shared,true);assert.equal(lineage.roots[1].status,'shared-event-reference');assert.equal(lineage.roots[0].children[0].children[0].children[0].asset,'player:wr');assert.equal(lineage.roots[0].children[1].status,'no-recorded-exit');
+assert.equal(Vault.traceTradeAssets([{owner:1,id:'drop',at:2,kind:'departure',sent:['player:vet'],received:[]}],1,['player:vet'],1).roots[0].status,'departed');
+assert.equal(Vault.traceTradeAssets(lineageEvents,1,['player:vet'],5,{partial:true}).partial,true);
+console.log('PASS generic veteran/pick/rookie asset lineage, shared package, owner isolation, and departures');
