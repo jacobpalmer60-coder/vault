@@ -677,7 +677,7 @@ function showTeam(id) {
         ${stat(proj ? proj.championshipPct.toFixed(1) + '%' : '—', Vault.term('title', 'Title %'), (proj?.championshipPct ?? 0) >= 15 ? 'text-zinc-100 font-medium' : 'text-zinc-200')}
       </div>`,
     // location.replace: Back from the team page comes here, not to the spare entry the pop-up added.
-    foot: `<div class="px-4 sm:px-6 py-3 border-t border-white/[0.06]"><a href="${teamLink(t)}" onclick="event.preventDefault(); location.replace(this.href)" class="block text-center text-[13px] px-4 py-2.5 rounded-lg btn-gold-solid">Open team page</a></div>`,
+    foot: `<div class="px-4 sm:px-6 py-3 border-t border-white/[0.06]"><a href="${teamLink(t)}" onclick="event.preventDefault(); location.replace(this.href)" class="block text-center text-[13px] px-4 py-2.5 rounded-lg btn-gold-solid">Open team profile</a><a href="${teamLink(t)}#trades" onclick="event.preventDefault(); location.replace(this.href)" class="block mt-2 text-center text-[13px] py-2 text-amber-200">Trade performance</a></div>`,
   });
 }
 
