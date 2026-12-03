@@ -115,3 +115,15 @@ assert.ok(c.includes('t.projectionSeasonMatches=projectionSeasonMatches'),'proje
 const finished=Vault.provisionalTradeScore(0,{...ctx,profile:power,rosterNow:10,current:10,remaining:0,season:2026,hasPicks:true,assetFit:buy});
 assert.equal(finished.focus,'future');assert.equal(finished.currentWeight,0);
 console.log('PASS completed-season strategy cannot reward obsolete current-year production');
+
+ // The shared grading path must use the same raw snapshot that built its teams.
+const begin=c.indexOf('  async fetchAndGradeAllTrades(');
+const end=c.indexOf('  /* ---------- Manager tendencies',begin);
+assert.ok(begin>=0&&end>begin);
+const pipeline=c.slice(begin,end);
+assert.match(pipeline,/remainingWeeks, source } = await Vault\.buildLeagueTeams/);
+assert.match(pipeline,/const { players: playersDb, ktcData, projData, rosters, traded } = source/);
+assert.doesNotMatch(pipeline,/Vault\.fetch(?:SleeperPlayers|KtcValues|Projections)\(/);
+assert.doesNotMatch(pipeline,/\$\{leagueId\}\/(?:rosters|traded_picks)\x60/);
+assert.match(c,/teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData }/);
+console.log('PASS shared grading uses one league and pricing input snapshot');
