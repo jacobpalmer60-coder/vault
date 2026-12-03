@@ -127,3 +127,19 @@ assert.doesNotMatch(pipeline,/Vault\.fetch(?:SleeperPlayers|KtcValues|Projection
 assert.doesNotMatch(pipeline,/\$\{leagueId\}\/(?:rosters|traded_picks)\x60/);
 assert.match(c,/teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData }/);
 console.log('PASS shared grading uses one league and pricing input snapshot');
+
+(async()=>{
+ const method=cut('  async sleeperJson(url, keepMinutes) {','  /* One meaning');
+ const V={},assert=require('node:assert/strict');
+ let calls=0,fail=false,options=[];
+ const fakeFetch=async(u,opt)=>{calls++;options.push(opt);if(fail)throw Error('offline');return {ok:true,text:async()=>JSON.stringify({items:[1]})};};
+ Object.assign(V,new Function('Vault','fetch','globalThis','caches','Response','return ({'+method+'})')(V,fakeFetch,{caches:true},{open:async()=>{throw Error('cache disabled');}},globalThis.Response));
+ const [a,b]=await Promise.all([V.sleeperJson('/unit',5),V.sleeperJson('/unit',5)]);
+ assert.equal(calls,1);a.items.push(2);assert.deepEqual(b.items,[1]);
+ await Promise.all([V.sleeperJson('/unit',5),V.sleeperJson('/unit',0)]);
+ assert.equal(calls,3);assert.equal(options[2].cache,'no-store');
+ fail=true;await assert.rejects(V.sleeperJson('/unit',0));fail=false;
+ assert.deepEqual(await V.sleeperJson('/unit',0),{items:[1]});
+ assert.equal(calls,5);
+ console.log('PASS browser request coalescing, isolated responses, cache failure fallback and retry after rejection');
+})().catch(e=>{console.error(e);process.exitCode=1;});
