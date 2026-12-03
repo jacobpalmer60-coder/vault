@@ -89,13 +89,29 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
       }
       return {id,season:tx.season,created:tx.created,rosters,teams:rosters.map(r=>teams.get(String(r))||null),reasons,hasOutcome:outcomes.has(id),missingAssets:g?[...g.toA,...g.toB].filter(a=>!(a.value>0)).map(a=>({name:a.name,value:a.value})):[]};
     });
-    const excludedAudit={total:evidence.total,reliable:evidence.graded,excluded};
+    const excludedAudit={total:evidence.total,reliable:evidence.graded,leagueGraded:evidence.leagueGraded,archivePriced:evidence.archivePriced,leagueUngraded:evidence.leagueUngraded,archiveIds:evidence.archivedGrades.map(g=>String(g.tx.transaction_id)),excluded};
 
     const byReason={};for(const g of rows){const reason=g.realizedImprovement?.weeks?'scored':g.realizedImprovement?.reason||'unavailable';byReason[reason]=(byReason[reason]||0)+1;}
     const sample=rows.find(g=>String(g.tx.transaction_id)==='1394925696073072640');
     return {excludedAudit,count:rows.length,byReason,unpriced:rows.filter(g=>g.outcomeOnly).length,sample:sample?{teams:[sample.teamA.teamName,sample.teamB.teamName],assets:[sample.toA.map(a=>a.name),sample.toB.map(a=>a.name)],realized:sample.realizedImprovement,usage:sample.tx._observedImprovement,allocation:sample.allocatedOutcome}:null};
   });
   console.log('LIVE EXCLUDED TRADE AUDIT '+JSON.stringify(outcomeAudit.excludedAudit));
+  if(String(leagueId)==='1313454100225990656'){
+    const recovered=['1401331720761933824','1399154925442732032','1348855456918929408','1327100247960215552','1327088105961828352'];
+    for(const id of recovered)assert.ok(outcomeAudit.excludedAudit.archiveIds.includes(id)||!outcomeAudit.excludedAudit.excluded.some(t=>t.id===id),'Known former-owner trade not recoverable: '+id);
+    const archiveId=outcomeAudit.excludedAudit.archiveIds[0];
+    if(archiveId){
+      await page.evaluate(id=>{teamFilter='';fairFilter='All';renderList();showGrade(shown.findIndex(g=>String(g.tx.transaction_id)===id));},archiveId);
+      await page.getByRole('tab',{name:'Grade',exact:true}).click();
+      const historical=page.getByRole('region',{name:'Historical trade evaluation'});
+      assert.ok(await historical.isVisible());
+      for(const factor of ['Roster','Timeline'])assert.equal(await historical.locator('[data-strategic-bar="'+factor+'"] [aria-label="Unavailable; no score or marker"]').count(),1);
+      await page.getByRole('tab',{name:'Outcomes',exact:true}).click();
+      assert.ok((await page.locator('#grade-section-outcomes').innerText()).includes('historical ownership is uncertain'));
+      await page.goto(origin+'/trade_grades.html?league_id='+leagueId,{waitUntil:'domcontentloaded'});
+      await page.locator('#tradeEvidence:not(.hidden)').waitFor();
+    }
+  }
   console.log('LIVE OUTCOME COVERAGE '+JSON.stringify(outcomeAudit));
   assert.ok(outcomeAudit.count>0,'Actual outcome dataset is empty');
   if(String(leagueId)==='1313454100225990656'){assert.ok(outcomeAudit.sample,'Taylor/Collins trade missing from outcome dataset');assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Jonathan Taylor')));assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Nico Collins')));}
@@ -116,8 +132,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   // Audit every loaded completed trade; unpriced or unreconstructed trades
   // remain evidence gaps. No current-roster substitutions for older trades.
   const audit=await page.evaluate(()=>{
-    const result={graded:allGraded.length,strategicSides:0,priceOnlySides:0,missingRoster:0,missingTimeline:0,partialWindow:0,pickSides:0,byMode:{},decisions:{},violations:[]};
-    for(const g of allGraded)for(const k of ['A','B']){
+    const result={graded:allGraded.filter(g=>!g.archiveOnly).length,archiveGrades:allGraded.filter(g=>g.archiveOnly).length,strategicSides:0,priceOnlySides:0,missingRoster:0,missingTimeline:0,partialWindow:0,pickSides:0,byMode:{},decisions:{},violations:[]};
+    for(const g of allGraded.filter(g=>!g.archiveOnly))for(const k of ['A','B']){
       const s=g.historicalStrategy?.[k];
       if(!s){result.priceOnlySides++;continue;}
       result.strategicSides++;
