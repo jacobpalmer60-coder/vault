@@ -3806,6 +3806,20 @@ const Vault = {
   // Value is "trade value": KTC values combined the way real trades combine them;
   // KTC's own calculator number sits in the trade slip for checking.
   // Shared display: market gap is bilateral; strategic utility belongs to each team.
+  projectedTradeProduction(analysis,side,slots) {
+    const before=analysis?.before?.[side],after=analysis?.after?.[side];
+    if(!before||!after||before.projectionSeasonMatches===false||after.projectionSeasonMatches===false||!Number.isFinite(before.opt)||before.opt<=0||!Number.isFinite(after.opt)||!Array.isArray(slots)||!slots.length)return {lineup:null,depth:null};
+    const depth=Vault.depthShift('contend',before,after,slots).perWeek;
+    return {lineup:after.opt-before.opt,depth:Number.isFinite(depth)?depth:null};
+  },
+  projectedTradeProductionHtml(analysis,teamA,teamB,slots) {
+    const fmt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+' pts/wk':'Unavailable';
+    const esc=Vault.escapeHtml;
+    return '<section aria-label="Projected improvement" class="mt-3 max-w-[640px] rounded-xl border border-white/10 p-3"><h3 class="text-[14px] font-semibold">Projected improvement</h3><div class="grid grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{
+      const p=Vault.projectedTradeProduction(analysis,s,slots),team=s==='A'?teamA:teamB;
+      return '<div class="min-w-0 break-words"><p class="text-[13px] font-medium">'+esc(team?.teamName||'Team '+s)+'</p><p class="text-[12px] text-zinc-400">Starting lineup</p><p class="mono">'+fmt(p.lineup)+'</p><p class="text-[12px] text-zinc-400 mt-1">Depth / injury coverage</p><p class="mono">'+fmt(p.depth)+'</p></div>';
+    }).join('')+'</div><p class="text-[11px] text-zinc-400 mt-2">Estimated from current league projections; not an actual result. Future picks have no immediate scoring production.</p></section>';
+  },
   strategicBarsHtml({nameA,nameB,priceSigned=null,band=null,accept=null,gradeA=null,gradeB=null,historical=false}={}) {
     const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
     const signed=x=>Math.abs(x)<1e-9?'0.0':(x>0?'+':'−')+(Math.abs(x)<.01?'<0.01':Math.abs(x).toFixed(Math.abs(x)<.05?2:1));
