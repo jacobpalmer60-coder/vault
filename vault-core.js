@@ -5116,6 +5116,34 @@ const Vault = {
     }
     return {rows,through,excludedWeek:boundary>pre?boundary:null};
   },
+  // A chronological, owner-scoped transaction tree. It is evidence of asset
+  // movement, not a dollar allocation or an attribution of team wins.
+  traceTradeAssets(events,owner,roots,after,{partial=false,maxDepth=8}={}) {
+    const exits=new Map(),key=String(owner);
+    for(const e of events||[]){
+      if(String(e.owner)!==key||!Number.isFinite(e.at)||e.at<after)continue;
+      for(const asset of new Set(e.sent||[])){
+        if(!exits.has(asset))exits.set(asset,[]);
+        exits.get(asset).push(e);
+      }
+    }
+    for(const list of exits.values())list.sort((a,b)=>a.at-b.at);
+    const seen=new Set();
+    let budget=60;
+    const trace=(asset,from,depth)=>{
+      const node={asset,status:'no-recorded-exit'};
+      if(--budget<0||depth>=maxDepth)return {...node,status:'trace-limit'};
+      const list=(exits.get(asset)||[]).filter(e=>e.at>from);
+      if(!list.length)return node;
+      const e=list[0],event=String(e.id);
+      if(list[1]?.at===e.at||e.uncertain)return {...node,status:'uncertain-transfer',event};
+      if(seen.has(event))return {...node,status:'shared-event-reference',event};
+      seen.add(event);
+      const shared=e.sent.length>1,received=[...new Set(e.received||[])];
+      return {...node,status:e.kind==='draft'?'drafted':e.kind==='trade'?'traded':'departed',event,at:e.at,shared,sent:e.sent,children:received.map(a=>trace(a,e.at,depth+1))};
+    };
+    return {partial,roots:[...new Set(roots)].map(a=>trace(a,after,0))};
+  },
   historicalPickSlot(pk,season,ids,standings) {
     // Original pick owner, not the recipient or current owner. Next draft uses
     // the as-of standings proxy; more distant drafts are regressed to the middle.
@@ -5344,7 +5372,9 @@ const Vault = {
         const orig = currentRosterIdForOwner.get(owner.get(slotRoster[pk.draft_slot]));
         const p = pk.player_id && playersDb[pk.player_id];
         if (!orig || !p) return;
-        out.set(`${s.season}-${pk.round}-${orig}`, { pid: String(pk.player_id), name: `${p.first_name || ''} ${p.last_name || ''}`.trim() });
+        const recipient=currentRosterIdForOwner.get(owner.get(pk.roster_id));
+        const at=Number(pk.picked_at||full?.last_picked||draft.last_picked||0);
+        out.set(`${s.season}-${pk.round}-${orig}`, { pid: String(pk.player_id), name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),recipient,at });
       });
     }));
     return out;
@@ -5511,7 +5541,27 @@ const Vault = {
         };
         return {through:o.through,excludedWeek:o.excludedWeek,A:side(tx.roster_ids[0]),B:side(tx.roster_ids[1])};
       };
-      return { missingWeeks, season: s.season, openTrades, trades: rawTrades.map(tx => ({
+      // Retain even unpriced trades and non-trade departures for the asset trace.
+      const lineageEvents=[];
+      if(includeOutcomes)for(const tx of completeTxs){
+        const at=Vault.tradeCompletedAt(tx);
+        if(!Number.isFinite(at)||!at||!tx.transaction_id)continue;
+        const isTrade=tx.type==='trade';
+        const uncertain=isTrade&&!!tx.creator&&!(tx.roster_ids||[]).some(id=>String(ownerByOldRoster.get(id))===String(tx.creator));
+        const sides=new Map();
+        const side=rid=>{const r=translateRoster(Number(rid));if(r==null)return null;if(!sides.has(r))sides.set(r,{owner:r,sent:[],received:[]});return sides.get(r);};
+        for(const [id,r] of Object.entries(tx.drops||{}))side(r)?.sent.push('player:'+id);
+        if(isTrade){
+          for(const [id,r] of Object.entries(tx.adds||{}))side(r)?.received.push('player:'+id);
+          for(const pk of tx.draft_picks||[]){
+            const orig=translateRoster(Number(pk.roster_id));if(orig==null)continue;
+            const asset='pick:'+pk.season+'-'+pk.round+'-'+orig;
+            side(pk.previous_owner_id)?.sent.push(asset);side(pk.owner_id)?.received.push(asset);
+          }
+        }
+        for(const x of sides.values())if(x.sent.length)lineageEvents.push({...x,id:String(tx.transaction_id)+':'+x.owner,at,kind:isTrade?'trade':'departure',uncertain});
+      }
+      return { missingWeeks, lineageEvents, season: s.season, openTrades, trades: rawTrades.map(tx => ({
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
         _observedImprovement:outcomeAt(tx),
@@ -5552,10 +5602,11 @@ const Vault = {
     // ownership-tracking + tier + value methodology buildLeagueTeams uses for the
     // live window, just not limited to it.
     const referencedYears = [...new Set(trades.flatMap(tx => (tx.draft_picks || []).map(pk => +pk.season)))];
-    const pickValueByKey = new Map();
+    const pickValueByKey = new Map(), lineageDrafts=[];
     if (referencedYears.length) {
       const pickMap = Vault.buildKtcPickMap(ktcData, isSF, referencedYears, league.scoring_settings?.bonus_rec_te);
       const drafted = await Vault.draftedPickPlayers(seasonChain, referencedYears, currentRosterIdForOwner, playersDb);
+      if(includeOutcomes)for(const [key,p] of drafted)if(p.recipient!=null&&p.at>0)lineageDrafts.push({owner:p.recipient,at:p.at,id:'draft:'+key,kind:'draft',sent:['pick:'+key],received:['player:'+p.pid]});
       const ROUNDS = VAULT_CONFIG.PICK_ROUNDS;
       const pickOwner = new Map();
       referencedYears.forEach(y => ROUNDS.forEach(r => rosters.forEach(ro => pickOwner.set(`${y}-${r}-${ro.roster_id}`, ro.roster_id))));
@@ -5582,6 +5633,27 @@ const Vault = {
     }
 
     const allGraded = trades.map(tx => Vault.gradeTrade(tx, teamById, playersDb, valMap, pickValueByKey, teams, ppgMap, slots, replacementLevels, playerVolatility, pricer)).filter(Boolean);
+    if(includeOutcomes){
+      const events=[...seasonTrades.flatMap(s=>s.lineageEvents),...lineageDrafts];
+      const partial=weekErrors.length>0;
+      const names={};
+      const label=asset=>{
+        if(asset.startsWith('player:')){const p=playersDb[asset.slice(7)];return p?((p.first_name||'')+' '+(p.last_name||'')).trim():'Unknown player';}
+        const [year,round,orig]=asset.slice(5).split('-');return year+' round '+round+' pick ('+(teamById.get(Number(orig))?.teamName||'original team unavailable')+')';
+      };
+      for(const g of allGraded){
+        if(g.tx._ownerAttributionUncertain)continue;
+        g.assetLineage={};
+        for(const s of ['A','B']){
+          const rid=g['team'+s].rosterId;
+          const roots=Object.entries(g.tx.adds||{}).filter(([,r])=>String(r)===String(rid)).map(([id])=>'player:'+id);
+          for(const p of g.tx.draft_picks||[])if(String(p.owner_id)===String(rid)&&p.roster_id!=null)roots.push('pick:'+p.season+'-'+p.round+'-'+p.roster_id);
+          const tree=Vault.traceTradeAssets(events,rid,roots,g.created,{partial:partial||g.tx.draft_picks?.some(p=>p.roster_id==null||p.previous_owner_id==null)});
+          const decorate=n=>{n.name=names[n.asset]??(names[n.asset]=label(n.asset));if(n.sent)n.sentNames=n.sent.map(label);n.children?.forEach(decorate);};
+          tree.roots.forEach(decorate);g.assetLineage[s]=tree;
+        }
+      }
+    }
     // Only load weekly stat books when there is a successfully replayed trade.
     // Estimates are separate from historical price statistics and manager grades.
     const replayYears=[...new Set(allGraded.filter(g=>g.valuedAt==='trade'&&!g.anyMissingValue&&g.tx._rosterReplay?.rostersBefore).flatMap(g=>[Number(g.tx.season),Number(g.tx.season)-1]))].filter(y=>Number.isInteger(y)&&y>=2018&&y<=Number(league.season));
