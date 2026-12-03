@@ -152,7 +152,7 @@ async function historical(state,currentSeason,known){
  if(state.repairPlan?.digest!==digest)state.repairPlan={digest,history:{},year:2020};
  const history=state.repairPlan.history,stats={},choices=[];
  for(const [year,tasks] of Object.entries(plan.seasons).sort()){
-  const y=Number(year);if(!Number.isInteger(y)||y<2021||y>=currentSeason)continue;
+  const y=Number(year);if(!Number.isInteger(y)||y<2024||y>=currentSeason)continue;
   const file=path.join(ROOT,'data','sleeper-trades',y+'.json.gz');if(!fs.existsSync(file))continue;
   const targets=marketTargets(JSON.parse(zlib.gunzipSync(fs.readFileSync(file))));
   const old=history[y]||{done:[],retry:{},skip:[]},done=new Set(old.done||[]),skip=new Set(old.skip||[]),retry=old.retry||{};
