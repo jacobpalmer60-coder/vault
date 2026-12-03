@@ -8,6 +8,8 @@ const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'browser-smoke-artifacts
 const core=fs.readFileSync(path.join(ROOT,'vault-core.js'),'utf8');
 const sharedBars=core.slice(core.indexOf('  strategicBarsHtml('),core.indexOf('  fairnessPanelHtml('));
 const sharedHistoricalGrade=core.slice(core.indexOf('  historicalDisplayGrade('),core.indexOf('  gradedImprovement('));
+const sharedOutcomeReason=core.slice(core.indexOf('  tradeOutcomeReason('),core.indexOf('  realizedTradeImprovement('));
+const sharedEfficiency=core.slice(core.indexOf('  managerOutcomeEfficiency('),core.indexOf('  managerTradePortfolio('));
 const fixture=`
 let historicalRosterAttempts=0;
 const Vault={
@@ -61,6 +63,8 @@ Object.assign(Vault,{
  managerTendencyNotes:()=>[],
  gradedImprovement:()=>({tier:'slight',level:'tossup',label:'Toss-up'}),
  ${sharedHistoricalGrade}
+ ${sharedOutcomeReason}
+ ${sharedEfficiency}
  ${sharedBars}
  marketSideValues:(a,b)=>{const sum=xs=>xs.reduce((n,x)=>n+x.value,0),rawA=sum(a),rawB=sum(b);return {valueA:rawA,valueB:rawB,rawA,rawB};},
  VERDICT_TIER_TEXT:{slight:'text-emerald-300'},BUCKET_STYLE:{Fair:{text:'text-amber-200'}},
@@ -182,6 +186,7 @@ async function main(){
       assert.ok(tableRow.includes('—'),'Unpriced manager incorrectly receives a zero net '+width+': '+tableRow);
       await fourth.focus();await fourth.press('Enter');
       assert.equal(await page.locator('#manager-toggle-4').getAttribute('aria-expanded'),'true');
+      const impact=page.locator('#manager-detail-4').getByRole('region',{name:'Team impact from trades'});assert.ok(await impact.isVisible());assert.ok((await impact.innerText()).includes('unknown, not zero'));
       const detail=await page.locator('#manager-detail-4 > td > div').boundingBox();
       assert.ok(detail&&detail.x+detail.width<=width+2,'Manager detail panel clipped '+width);
       assert.equal(await page.locator('#manager-toggle-4').evaluate(el=>document.activeElement===el),true,'Manager focus not restored '+width);
