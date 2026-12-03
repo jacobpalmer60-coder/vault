@@ -51,12 +51,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.ok((await page.locator('#status').innerText()).includes('reliably graded of'));
   if(await page.locator('#list > button').count()){
    await page.locator('#list > button').first().click();
+   await page.getByRole('tab',{name:'Grade',exact:true}).click();
    const panel=page.getByRole('region',{name:'Historical trade evaluation'});
    await panel.waitFor({timeout:15000});
    for(const factor of ['Price','Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"]').count(),1);
    if((await panel.innerText()).includes('only price can be graded'))for(const factor of ['Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"] [aria-label="Unavailable; no score or marker"]').count(),1);
    assert.ok(await panel.getByText('Raw asset totals',{exact:true}).isVisible());
-   console.log('PASS real completed trade detail and shared strategy bars');
+   await page.getByRole('tab',{name:'Outcomes',exact:true}).click();assert.ok(await page.locator('#grade-section-outcomes').isVisible());assert.ok(!(await panel.isVisible()));
+   await page.getByRole('tab',{name:'Asset history',exact:true}).click();assert.ok(await page.locator('#grade-section-history').isVisible());
+   await page.getByRole('tab',{name:'Overview',exact:true}).click();assert.ok(await page.locator('#grade-section-summary').isVisible());
+   console.log('PASS real completed trade detail, shared strategy bars and separate detail tabs');
   }
   // Log objective components for the actual public league trades, not just a
   // page-load check. Match exact player IDs and the pair of team names.
