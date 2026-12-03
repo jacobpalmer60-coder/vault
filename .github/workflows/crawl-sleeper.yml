@@ -48,7 +48,6 @@ jobs:
       RUN_MINUTES: '29'
       CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
       SLEEPER_COOLDOWN_FILE: .crawl/sleeper-cooldown.json
-      SLEEPER_ENDPOINT_CACHE: ${{ runner.temp }}/sleeper-endpoints
     steps:
       - uses: actions/checkout@v4
 
@@ -68,6 +67,7 @@ jobs:
       - name: Enforce shared Sleeper cooldown
         id: rate
         run: |
+          echo "SLEEPER_ENDPOINT_CACHE=$RUNNER_TEMP/sleeper-endpoints" >> "$GITHUB_ENV"
           node -e 'const fs=require("fs");const p=process.env.SLEEPER_COOLDOWN_FILE;let c={};if(fs.existsSync(p))c=JSON.parse(fs.readFileSync(p));const now=Date.now(),blocked=now<(c.until||0),rate=now<(c.reduceUntil||0)?400:800;fs.appendFileSync(process.env.GITHUB_OUTPUT,"blocked="+blocked+"\n");fs.appendFileSync(process.env.GITHUB_ENV,"CALLS_PER_MIN="+rate+"\n");console.log("Sleeper collection "+(blocked?"paused for cooldown":"ceiling "+rate+"/min"));'
 
       - name: Get the trades collected so far
@@ -215,7 +215,8 @@ jobs:
 
       - name: Remove transient raw endpoint cache
         if: always()
-        run: rm -rf -- "$SLEEPER_ENDPOINT_CACHE"
+        run: |
+          if [ -n "${SLEEPER_ENDPOINT_CACHE:-}" ]; then rm -rf -- "$SLEEPER_ENDPOINT_CACHE"; fi
 
       # Heavy market repricing has its own 90-minute budget, retries and
       # six-hour schedule. A pricing OOM must never mark a completed trade
