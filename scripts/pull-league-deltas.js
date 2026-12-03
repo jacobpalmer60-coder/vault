@@ -50,7 +50,7 @@ async function get(p, retry = true) {
   calls++;
   let res, problem = '';
   try { res = await fetch(API + p, { headers: { 'User-Agent': UA, Accept: 'application/json' } }); } catch { problem = 'network error'; }
-  if (res?.status === 429) { stopped = 'Sleeper answered 429; stopping to be safe'; return null; }
+  if (res?.status === 429) { require('./sleeper-rate-safety.js').recordRateLimit(res); stopped = 'Sleeper answered 429; stopping to be safe'; return null; }
   if (!problem && res.status >= 500) problem = `Sleeper answered ${res.status}`;
   if (problem) {
     await sleep(60000);
