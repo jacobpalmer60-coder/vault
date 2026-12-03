@@ -71,3 +71,12 @@ assert.equal(Vault.historicalStrategicEstimate(rookie,{...players,y:{age:22,posi
 assert.equal(rookie.historicalEvidence.reason,'traded-player-no-prior-production');
 assert.equal(rookie.historicalEvidence.missingProduction[0].rookieCandidate,true);
 console.log('PASS historical peer-window proxy, eliminated seasons, missing inputs, sparse pick ownership and rookie evidence diagnostics');
+
+// Observed results do not use grade scores or present-day roster IDs. Week 2 is mixed and excluded.
+const observedSettings={playoff_teams:2,playoff_week_start:5,league_average_match:1};
+const observedWeeks=new Map([1,2,3,4].map(w=>[w,[{roster_id:1,matchup_id:1,points:w===1?40:100},{roster_id:2,matchup_id:1,points:60},{roster_id:3,matchup_id:2,points:80},{roster_id:4,matchup_id:2,points:20}]]));
+const obs=Vault.observedTradeImprovement(ids,observedWeeks,observedSettings,2026,Date.UTC(2026,8,17),4);
+assert.equal(obs.excludedWeek,2);assert.equal(obs.rows['1'].before.ppg,40);assert.equal(obs.rows['1'].after.ppg,100);assert.equal(obs.rows['1'].ppgDelta,60);assert.equal(obs.rows['1'].after.games,4);assert.equal(obs.rows['1'].before.wins,0);assert.equal(obs.rows['1'].after.wins,4);
+assert.equal(Vault.observedTradeImprovement(ids,new Map(),observedSettings,2026,Date.UTC(2026,8,17),4),null);
+const preseason=Vault.observedTradeImprovement(ids,observedWeeks,observedSettings,2026,Date.UTC(2026,8,1),4);assert.equal(preseason.rows['1'].before.ppg,null);assert.equal(preseason.rows['1'].after.weeks,4);assert.equal(preseason.rows['1'].ppgDelta,null);
+console.log('PASS observed team points and median records, mixed-week exclusion and missing/preseason evidence');
