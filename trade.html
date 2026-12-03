@@ -1578,7 +1578,15 @@ function improvementOf(an, side = 'A') {
     const ba=Vault.bestSlotAssignment(bef.plist,slots,score),aa=Vault.bestSlotAssignment(aft.plist,slots,score);
     const rb=Vault.reserveProduction(bef.plist,ba,score),ra=Vault.reserveProduction(aft.plist,aa,score);
     const current=aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0)+ra.total-rb.total;
-    const provisional={profile,season,assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial,baseline:bef.opt,current,rosterNow:current,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
+    // Neutral roster strength is independent of the week of the season and
+    // temporary availability. The current competitive effect uses actual
+    // available production above; injury and bye-week loss stays visible there.
+    const healthy=roster=>Vault.bestSlotAssignment(roster,slots,p=>p.ppg);
+    const hb=healthy(bef.plist),ha=healthy(aft.plist);
+    const nb=Vault.reserveProduction(bef.plist,hb),na=Vault.reserveProduction(aft.plist,ha);
+    const neutralDepth=Vault.forecastDepthLoss(bef.plist,hb,healthy)-Vault.forecastDepthLoss(aft.plist,ha,healthy);
+    const rosterNow=ha.total-hb.total+.25*neutralDepth+na.total-nb.total;
+    const provisional={profile,season,assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial||na.partial||nb.partial,baseline:bef.opt,rosterBaseline:hb.total,current,rosterNow,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
     const price=an.heads[side].pct;
     const imp=Vault.liveTradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
