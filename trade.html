@@ -114,17 +114,18 @@
 .trade-page #tradeBar{background:#131922;border:1px solid #364353}
 .trade-page #tradeBar>div:first-child>section{background:#0e141c;border-color:#33404e}
 .trade-page .trade-verdict-grid>div{background:#1d2734;border-color:#3b495a}
-.trade-page #tradeTabs{background:#0d131c}
+.trade-page #tradeTabs{display:none;background:#0d131c}
 /* Keep the local calculator navigation at a stable location while async
    price data updates, and reserve space above the global app navigation. */
 @media(max-width:767px){
   body.trade-page:has(#tradeBar:not(.hidden)){padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))!important}
   html:has(body.trade-page #tradeBar:not(.hidden)){scroll-padding-bottom:calc(132px + env(safe-area-inset-bottom,0px));overflow-anchor:none}
-  .trade-page #tradeBar:not(.hidden) #tradeTabs{position:fixed;inset:auto 0 calc(60px + env(safe-area-inset-bottom,0px)) 0;z-index:41;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px 6px;background:#0d131c;border-top:1px solid #364353;box-shadow:0 -4px 14px #0005;touch-action:manipulation}
-  .trade-page #tradeTabs button{min-height:44px;min-width:0;font-size:12px;white-space:nowrap;touch-action:manipulation}
+  body.trade-page:has(#tradeBar:not(.hidden)):not(:has(#main.hidden)) #tradeTabs{position:fixed;box-sizing:border-box;width:100%;max-width:100vw;min-width:0;inset:auto 0 calc(60px + env(safe-area-inset-bottom,0px)) 0;z-index:41;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px 6px;background:#0d131c;border-top:1px solid #364353;box-shadow:0 -4px 14px #0005;touch-action:manipulation}
+  .trade-page #tradeTabs button{min-height:44px;min-width:0;max-width:100%;padding-inline:0;font-size:12px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
   .trade-page #verdictDock{display:none!important}
 }
 
+@media(max-width:350px){.trade-page #tradeTabs button{font-size:11px}.trade-page #tradeTabs{gap:2px;padding-inline:4px}}
 @media(max-width:420px){.trade-matchup{padding:10px}.trade-team-grid{grid-template-columns:1fr 1fr;gap:6px}.trade-team-choice{padding:8px}.trade-team-choice>div:nth-child(2)>div:first-child{display:none}.trade-team-choice .vs-input{font-size:13px}.trade-team-meta{align-items:flex-start}.trade-team-meta>span{font-size:10px}}
 </style>
 </head>
@@ -181,14 +182,7 @@
         <div data-side-add class="hidden mt-2" data-field-box><select id="addB" data-search="Add a player or pick…" aria-label="Add from this team" class="w-full bg-transparent text-[12px] text-zinc-300 outline-none"></select></div>
       </section>
     </div>
-    <!-- Phones: one part of the trade at a time (vault.css). Wider screens show them all. -->
-    <div id="tradeTabs" role="tablist" aria-label="Parts of the trade" class="md:hidden flex gap-1 px-3 py-2 border-t border-white/5">
-      <button type="button" role="tab" data-tt="verdict" aria-selected="true" aria-controls="tradeAnswer" tabindex="0" onclick="tradeTab('verdict')">Verdict</button>
-      <button type="button" role="tab" data-tt="teams" aria-selected="false" aria-controls="teamImpact" tabindex="-1" onclick="tradeTab('teams')">Teams</button>
-      <button type="button" role="tab" data-tt="stress" aria-selected="false" aria-controls="stressTest" tabindex="-1" onclick="tradeTab('stress')">What-if</button>
-      <button type="button" role="tab" data-tt="season" aria-selected="false" aria-controls="seasonWrap" tabindex="-1" onclick="tradeTab('season')">Season</button>
-      <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Pricing</button>
-    </div>
+
     <!-- The answer: the verdict for your team, then one price row (trade value,
          KTC's calculator, the market) and whether managers take trades like it. -->
     <div id="tradeAnswer" class="border-t border-white/5 px-4 sm:px-5 py-4 grid gap-4 items-start">
@@ -327,6 +321,15 @@
   </div><!-- /tools -->
   </div><!-- /workspace -->
 </div>
+
+    <!-- Phones: one part of the trade at a time (vault.css). Wider screens show them all. -->
+    <div id="tradeTabs" role="tablist" aria-label="Parts of the trade" class="md:hidden flex gap-1 px-3 py-2 border-t border-white/5">
+      <button type="button" role="tab" data-tt="verdict" aria-selected="true" aria-controls="tradeAnswer" tabindex="0" onclick="tradeTab('verdict')">Verdict</button>
+      <button type="button" role="tab" data-tt="teams" aria-selected="false" aria-controls="teamImpact" tabindex="-1" onclick="tradeTab('teams')">Teams</button>
+      <button type="button" role="tab" data-tt="stress" aria-selected="false" aria-controls="stressTest" tabindex="-1" onclick="tradeTab('stress')">What-if</button>
+      <button type="button" role="tab" data-tt="season" aria-selected="false" aria-controls="seasonWrap" tabindex="-1" onclick="tradeTab('season')">Season</button>
+      <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Pricing</button>
+    </div>
 
 <!-- Trade Coach pop-up (user, 2026-11-04): one decision a screen, the rail on top fills in as
      you go, Back undoes the last decision. A full-screen sheet on phones. Lives outside the
