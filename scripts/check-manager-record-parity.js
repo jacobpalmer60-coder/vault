@@ -40,7 +40,7 @@ const selected = html.slice(html.indexOf('function renderManagerRecord('), html.
 assert.ok(selected.includes('state.teams.find('));
 assert.ok(selected.includes('state.teams].sort('));
 assert.ok(selected.includes('No completed trades'));
-assert.ok(html.includes('initManagerRecord(allGraded, teams, tradeActivity, pendingTrades)'), 'manager record must receive all unpriced activity and pending trades');
+assert.ok(html.includes('initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio);'), 'manager record must receive all unpriced activity and pending trades');
 console.log('PASS manager dropdown and no-trade state are available');
 assert.ok(html.includes('vault-manager-toggle'), 'manager row is a keyboard-accessible button');
 assert.ok(html.includes('manager-sort-'), 'sorting controls are buttons');
