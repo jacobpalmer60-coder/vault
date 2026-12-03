@@ -73,6 +73,7 @@ Object.assign(Vault,{
  popupOpen:()=>false,seasonReport:async()=>null,markOutOfRace:()=>false,
  fetchAndGradeAllTrades:async()=>({league:{name:'Fixture League'},isSF:true,teams:four,allGraded:graded,
    tradeActivity:tradeRecords,pendingTrades:[],weekErrors:[{season:'2025',weeks:[8]}],slots:[],remainingWeeks:[]}),
+ fetchLeagueAnalysis:async(...args)=>Vault.fetchAndGradeAllTrades(...args),clearLeagueAnalysis:()=>{},
  buildManagerStats:()=>reportStats
 });`;
 async function main(){
