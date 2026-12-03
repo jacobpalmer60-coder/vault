@@ -24,6 +24,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const checkpoint = require('./sleeper-historical-checkpoint.js');
 
 const API = 'https://api.sleeper.app/v1';
 const CALLS_PER_MIN = +process.env.CALLS_PER_MIN || 450;
@@ -62,38 +63,38 @@ async function get(p, retry = true) {
 }
 
 // Null unless every part of the league arrived, so a half-read league is tried again next run.
-async function pullLeague(id, from, week, full, expectedSeason = null) {
-  const league = await get(`/league/${id}`);
+async function pullLeague(id, from, week, full, expectedSeason = null, read = get) {
+  const league = await read(`/league/${id}`);
   if (!league) return null;
   if (league.settings?.type !== 2) return { skip: true };
   if(expectedSeason!==null && String(league.season)!==String(expectedSeason))return {skip:true};
-  const rosters = await get(`/league/${id}/rosters`);
-  const traded = await get(`/league/${id}/traded_picks`);
+  const rosters = await read(`/league/${id}/rosters`);
+  const traded = await read(`/league/${id}/traded_picks`);
   if (!Array.isArray(rosters) || !rosters.length || !Array.isArray(traded)) return null;
   const start = full ? 1 : from, transactions = [], matchups = {};
   for (let w = start; w <= Math.min(18, week); w++) {
-    const t = await get(`/league/${id}/transactions/${w}`);
+    const t = await read(`/league/${id}/transactions/${w}`);
     if (!Array.isArray(t)) return null;
     t.forEach(x => transactions.push({ ...x, leg: x.leg || w }));
   }
   for (let w = start; w <= Math.min(17, week); w++) {
-    const m = await get(`/league/${id}/matchups/${w}`);
+    const m = await read(`/league/${id}/matchups/${w}`);
     if (!Array.isArray(m)) return null;
     matchups[w] = m;
   }
   const out = { h: hash(id), full, from: start, league, rosters, traded_picks: traded, transactions, matchups };
   if (full || league.status === 'post_season' || league.status === 'complete') {
-    const winners = await get(`/league/${id}/winners_bracket`), losers = await get(`/league/${id}/losers_bracket`);
+    const winners = await read(`/league/${id}/winners_bracket`), losers = await read(`/league/${id}/losers_bracket`);
     if(!Array.isArray(winners)||!Array.isArray(losers))return null;
     out.winners_bracket=winners;out.losers_bracket=losers;
   }
   if (full) {
-    const users = await get(`/league/${id}/users`), drafts = await get(`/league/${id}/drafts`);
+    const users = await read(`/league/${id}/users`), drafts = await read(`/league/${id}/drafts`);
     if (!Array.isArray(users) || !Array.isArray(drafts)) return null;
     out.users = users.map(u => ({ user_id: u.user_id, is_owner: u.is_owner }));
     out.drafts = drafts;
     out.draft_picks = {};
-    for (const d of drafts) { if(!d.draft_id)return null;const p = await get(`/draft/${d.draft_id}/picks`); if (!Array.isArray(p))return null;out.draft_picks[d.draft_id] = p; }
+    for (const d of drafts) { if(!d.draft_id)return null;const p = await read(`/draft/${d.draft_id}/picks`); if (!Array.isArray(p))return null;out.draft_picks[d.draft_id] = p; }
   }
   out.captured_at=new Date().toISOString();
   out.endpoint_coverage={transactions:[start,Math.min(18,week)],matchups:[start,Math.min(17,week)],drafts:full,brackets:full||league.status==='post_season'||league.status==='complete'};
@@ -121,9 +122,9 @@ const PLAN=process.env.LEAGUE_REPAIR_PLAN || path.join(ROOT,'data','league-repai
 const F={league:1,rosters:2,traded_picks:4,drafts:8,draft_picks:16,winners_bracket:32,losers_bracket:64};
 const weekList=m=>Array.from({length:18},(_,i)=>i+1).filter(w=>m&(1<<(w-1)));
 function validTask(x){return Array.isArray(x)&&x.length===5&&x.every(Number.isSafeInteger)&&x[0]>=0&&x[0]<=127&&x[1]>=0&&x[1]<2**18&&x[2]>=0&&x[2]<2**17&&x[3]>0&&[0,1].includes(x[4]);}
-async function pullRepair(id,y,task){
+async function pullRepair(id,y,task,read=get){
  const [fields,txMask,matchMask,,full]=task;
- if(full)return pullLeague(id,1,18,true,y);
+ if(full)return pullLeague(id,1,18,true,y,read);
  const out={h:hash(id),league_id:id,repair:true,full:false,captured_at:new Date().toISOString()};
  if(fields&F.league){const lg=await get('/league/'+id);if(!lg)return null;if(lg.settings?.type!==2||String(lg.season)!==String(y))return {skip:true};out.league=lg;}
  for(const k of ['rosters','traded_picks','winners_bracket','losers_bracket']){
@@ -151,6 +152,8 @@ async function historical(state,currentSeason,known){
  for(const h of collisions)ids.delete(h);
  if(state.repairPlan?.digest!==digest)state.repairPlan={digest,history:{},year:2020};
  const history=state.repairPlan.history,stats={},choices=[];
+ const keyHex=process.env.SLEEPER_CHECKPOINT_KEY;
+ const checkpointArgs=y=>({file:path.join(path.dirname(STATE),'historical-partial-'+y+'.bin'),keyHex,digest,season:y});
  for(const [year,tasks] of Object.entries(plan.seasons).sort()){
   const y=Number(year);if(!Number.isInteger(y)||y<2024||y>=currentSeason)continue;
   const file=path.join(ROOT,'data','sleeper-trades',y+'.json.gz');if(!fs.existsSync(file))continue;
@@ -170,18 +173,24 @@ async function historical(state,currentSeason,known){
    queue.push({h,id:ids.get(h),t,n:targets.get(h)});
   }
   // Prioritize partial repairs before full pulls, then high trade coverage.
-  queue.sort((a,b)=>a.t[4]-b.t[4]||b.n-a.n||a.h.localeCompare(b.h));
+  const pending=checkpoint.pending(checkpointArgs(y));
+  queue.sort((a,b)=>Number(b.id===pending)-Number(a.id===pending)||a.t[4]-b.t[4]||b.n-a.n||a.h.localeCompare(b.h));
   stats[y]={planned:Object.keys(tasks).length,completed,missingRawId:unknown,unresolved,deferred,notInMarket,ready:queue.length,...(target?{baseline:target.baseline,marketLeagues:target.marketLeagues,additionalTarget:quota,remainingTarget:Math.max(0,quota-completed)}:{})};
   if(queue.length&&completed<quota)choices.push({y,queue,done,skip,retry,remaining:quota-completed});
  }
  if(!choices.length)return {empty:true,stats};
  const prev=Number(state.repairPlan.year)||2020,choice=choices.find(c=>c.y>prev)||choices[0],{y,queue,done,skip,retry,remaining}=choice;
- const pulled=[];let attempted=0,fulls=0;
+ const pulled=[];let attempted=0,fulls=0,reusedResponses=0;
  for(const x of queue){
   if(pulled.length>=remaining||outOfTime()||DEADLINE-Date.now()<20000)break;
-  attempted++;const r=await pullRepair(x.id,y,x.t);
-  if(!r){if(stopped||outOfTime())break;const attempts=(retry[x.h]?.attempts||0)+1;retry[x.h]={attempts,after:Date.now()+Math.min(7,attempts)*86400000};continue;}
+  attempted++;
+  const cp=x.t[4]===1?checkpoint.open({...checkpointArgs(y),id:x.id,fetchEndpoint:get}):null;
+  const r=await pullRepair(x.id,y,x.t,cp?.read??get);
+  reusedResponses+=cp?.reused??0;
+  if(!r){if(stopped||outOfTime()){cp?.persist();break;}cp?.clear();const attempts=(retry[x.h]?.attempts||0)+1;retry[x.h]={attempts,after:Date.now()+Math.min(7,attempts)*86400000};continue;}
+  cp?.clear();
   if(r.skip){skip.add(x.h);delete retry[x.h];continue;}
+  if(cp)r.endpoint_captured_at=cp.at;
   pulled.push(r);if(r.full)fulls++;done.add(x.h);delete retry[x.h];
  }
  history[y]={done:[...done],skip:[...skip],retry};state.repairPlan.year=y;
@@ -193,10 +202,10 @@ async function historical(state,currentSeason,known){
  }
  stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;stats[y].completed+=pulled.length;if(Number.isFinite(remaining))stats[y].remainingTarget=Math.max(0,remaining-pulled.length);
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'more=no\nfile='+(pulled.length?OUT:'')+'\ncycle='+cycle+'\n');
- const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:fulls,calls,stopped:!!stopped,scope:'Offline missing endpoint plan, resolved against current market and private crawler IDs; success means requested responses collected, not verified reconstruction'};
+ const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:fulls,calls,reusedResponses,stopped:!!stopped,scope:'Offline missing endpoint plan, resolved against current market and private crawler IDs; success means requested responses collected, not verified reconstruction'};
  if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
  fs.mkdirSync(path.dirname(STATE),{recursive:true});fs.writeFileSync(STATE,JSON.stringify(state));
- console.log('Historical repair '+y+': '+pulled.length+' requests completed ('+fulls+' full leagues), '+calls+' API calls');
+ console.log('Historical repair '+y+': '+pulled.length+' requests completed ('+fulls+' full leagues), '+calls+' API calls, '+reusedResponses+' reused endpoint responses');
  return {completed:true};
 }
 (async () => {
