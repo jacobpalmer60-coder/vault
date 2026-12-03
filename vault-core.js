@@ -2092,13 +2092,40 @@ const Vault = {
      between pages doesn't ask for the same weeks again (League Overview made 91 calls). Each
      league's weeks are their own address. Refresh clears it. Falls back to a plain fetch. */
   async sleeperJson(url, keepMinutes) {
-    const get = async () => { const r = await fetch(url, keepMinutes === 0 ? { cache: 'no-store' } : undefined); if (!r.ok) throw new Error(`Sleeper ${r.status}`); return r.text(); };
-    if (!keepMinutes || !globalThis.caches) return JSON.parse(await get());
-    const box = await caches.open('vault-sleeper-v1'), hit = await box.match(url);
-    if (hit && Date.now() - +hit.headers.get('x-saved') < keepMinutes * 60000) return hit.json();
-    const body = await get();
-    box.put(url, new Response(body, { headers: { 'x-saved': String(Date.now()) } })).catch(() => {});
-    return JSON.parse(body);
+    // Coalesce overlapping callers, without allowing a cached read to satisfy
+    // a caller that explicitly requested fresh data. Parse separately for each
+    // caller so one consumer's mutation cannot change another's snapshot.
+    const key = String(url) + '\\n' + (keepMinutes || 0);
+    const inflight = Vault._sleeperInflight ||= new Map();
+    let pending = inflight.get(key);
+    if (!pending) {
+      pending = (async () => {
+        let box;
+        if (keepMinutes && globalThis.caches) {
+          try {
+            box = await caches.open('vault-sleeper-v1');
+            const hit = await box.match(url);
+            const age = hit ? Date.now() - Number(hit.headers.get('x-saved')) : Infinity;
+            if (age >= 0 && age < keepMinutes * 60000) {
+              const body = await hit.text();
+              JSON.parse(body);
+              return body;
+            }
+          } catch { /* cache unavailable or corrupt; fetch normally */ }
+        }
+        const r = await fetch(url, keepMinutes === 0 ? { cache: 'no-store' } : undefined);
+        if (!r.ok) throw new Error(`Sleeper ${r.status}`);
+        const body = await r.text();
+        JSON.parse(body);
+        if (box) {
+          try { await box.put(url, new Response(body, { headers: { 'x-saved': String(Date.now()) } })); } catch {}
+        }
+        return body;
+      })();
+      inflight.set(key, pending);
+    }
+    try { return JSON.parse(await pending); }
+    finally { if (inflight.get(key) === pending) inflight.delete(key); }
   },
   /* One meaning for each word on every page (user, 2026-11-05). Vault.term puts a dotted line under
      a label and Vault.info adds a small ? beside a heading; both open this text on hover, or on a
