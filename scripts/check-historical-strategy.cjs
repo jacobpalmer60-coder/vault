@@ -123,3 +123,23 @@ const eff=Vault.managerOutcomeEfficiency([{...pg,valuedAt:'trade',toA:[{type:'pl
 const playoffEvidence={...re,settings:{playoff_week_start:1,playoff_round_type:0,playoff_teams:4},bracket:[{r:1,p:1,w:1,l:2}]};assert.equal(Vault.verifiedPlayoffMatch(1,1,playoffEvidence).championship,true);assert.equal(Vault.verifiedPlayoffMatch(1,1,{...playoffEvidence,settings:{...playoffEvidence.settings,playoff_round_type:2}}),null);assert.equal(Vault.verifiedPlayoffMatch(1,1,{...playoffEvidence,bracket:[{r:1,p:3,w:1,l:2}]}),null);
 const pp=Vault.managerTradePortfolio([{...pg,playoffImprovement:rr}],new Map([[2026,playoffEvidence]]),new Map([[2026,['WR']]]),rp,{playoffs:true});assert.equal(pp.get('1').championshipImpact,1);assert.equal(pp.get('1').median,0);assert.equal(pp.get('2').championshipImpact,-1);
 console.log('PASS price-normalized production, forecast residuals and verified single-week championship game impact');
+
+const pendingResult=Vault.realizedTradeImprovement({...rg,created:Date.UTC(2026,10,25)}, {...re,through:12,settings:{...re.settings,playoff_week_start:15}}, [],rp,['WR']);assert.equal(pendingResult.reason,'pending-games');assert.match(Vault.tradeOutcomeReason(pendingResult),/Pending games/);assert.match(Vault.tradeOutcomeReason({reason:'no-scoreable-paired-weeks'}),/Missing data/);console.log('PASS pending games distinct from missing evidence');
+
+// A trade lacking any market grade still has a measurable lineup outcome.
+const rawOnly={...rg.tx,transaction_id:'unpriced',roster_ids:[1,2],created:rg.created};
+const rawRecords=Vault.tradeOutcomeRecords([rawOnly],[],new Map([[1,rg.teamA],[2,rg.teamB]]),rp);assert.equal(rawRecords.length,1);assert.equal(rawRecords[0].outcomeOnly,true);assert.equal(Vault.realizedTradeImprovement(rawRecords[0],re,[],rp,['WR']).A.deltaPpg,10);
+const archived={season:2026,keys:['rec'],players:Object.fromEntries(['x','y','z','k','bench'].map((id,i)=>[id,{p:'WR',w:{1:['A','B',0,[10,20,17,14,3][i]]}}]))};
+const bookRows=rw.map((r,i)=>i?{...r}:{...r,players:['y','bench']});const scoreEvidence={...re,weeklyBook:archived,scoring:{rec:1}};
+const scored=Vault.historicalWeekScores(bookRows,scoreEvidence,1);assert.equal(scored.recovered,1);assert.equal(scored.points.get('bench'),3);
+assert.equal(Vault.historicalWeekScores(bookRows,{...scoreEvidence,scoring:{rec:2}},1).points.has('bench'),false);
+const pool=Vault.historicalLineupPool({players:['y','bench','reserve'],starters:['y'],taxi:['bench'],reserve:['reserve']});assert.equal(pool.eligible.has('bench'),false);assert.equal(pool.eligible.has('reserve'),false);assert.equal(pool.eligible.has('y'),true);
+assert.equal(Vault.ownershipProduction({asset:'player:vet',acquiredAt:rg.created,status:'trace-limit'},1,[ownSeason]).covered,0);
+console.log('PASS unpriced outcome records, verified scoring recovery, explicit historical eligibility and bounded lineage');
+
+// Separate trades can change a manager's opponent and the shared median.
+const bothTrades=[pg,{...pg,tx:{...pg.tx,transaction_id:'t2',adds:{z:3,k:4}},teamA:{rosterId:3},teamB:{rosterId:4},realizedImprovement:{weeks:1,recordWeeks:1,weekly:[{week:1,recordA:{},recordB:{}}]}}];
+const leaguePortfolio=Vault.managerTradePortfolio(bothTrades,new Map([[2026,{...re,rosterByOwner:new Map([['1',1],['2',2],['3',3],['4',4]])}]]),new Map([[2026,['WR']]]),rp);
+assert.equal(leaguePortfolio.get('1').weekly[0].trades,2);assert.equal(leaguePortfolio.get('3').weekly[0].trades,2);assert.equal(Object.keys(leaguePortfolio.get('1').byTrade).join(','),'t1');assert.equal(leaguePortfolio.get('1').weekly[0].actualPoints,20);assert.equal(leaguePortfolio.get('1').weekly[0].withoutEligibleTrades,10);
+const larger=Vault.allocateTradeMarginals(16,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}));assert.ok(Math.abs(larger.alloc.reduce((s,v)=>s+v.head,0)-larger.delta.head)<1e-9);
+console.log('PASS shared league-week portfolio baseline, own-decision separation, weekly scores and larger bounded approximation');

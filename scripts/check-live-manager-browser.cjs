@@ -44,6 +44,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   const panel=await page.locator('#manager-detail-'+rosterId).innerText();
   assert.ok(panel.includes(target),'Recent completed trade '+target+' missing from Manager history');
+  const impact=page.locator('#manager-detail-'+rosterId).getByRole('region',{name:'Team impact from trades'});
+  assert.ok(await impact.isVisible(),'Manager details must expose team impact');
+  assert.ok((await impact.innerText()).includes('Head-to-head wins gained'));
+  await impact.getByText(/Individual trade outcomes/).click();
+  assert.ok((await impact.innerText()).includes('Projected lineup')||(await impact.innerText()).includes('No attributable completed trades.'),'Individual outcomes must be inspectable');
   // These views intentionally hide *grades* lacking historical prices.
   // Their raw count must still be displayed; not every trade should get a
   // fabricated grade just to make the UI look complete.
@@ -51,13 +56,28 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.ok((await page.locator('#status').innerText()).includes('reliably graded of'));
   if(await page.locator('#list > button').count()){
    await page.locator('#list > button').first().click();
+   await page.getByRole('tab',{name:'Grade',exact:true}).click();
    const panel=page.getByRole('region',{name:'Historical trade evaluation'});
    await panel.waitFor({timeout:15000});
    for(const factor of ['Price','Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"]').count(),1);
    if((await panel.innerText()).includes('only price can be graded'))for(const factor of ['Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"] [aria-label="Unavailable; no score or marker"]').count(),1);
    assert.ok(await panel.getByText('Raw asset totals',{exact:true}).isVisible());
-   console.log('PASS real completed trade detail and shared strategy bars');
+   await page.getByRole('tab',{name:'Outcomes',exact:true}).click();assert.ok(await page.locator('#grade-section-outcomes').isVisible());assert.ok(!(await panel.isVisible()));
+   await page.getByRole('tab',{name:'Asset history',exact:true}).click();assert.ok(await page.locator('#grade-section-history').isVisible());
+   await page.getByRole('tab',{name:'Overview',exact:true}).click();assert.ok(await page.locator('#grade-section-summary').isVisible());
+   console.log('PASS real completed trade detail, shared strategy bars and separate detail tabs');
   }
+  // Exercise an exact long-lived trade, not just the page's presence.
+  const outcomeAudit=await page.evaluate(async()=>{
+    const snapshot=await Vault.fetchLeagueAnalysis(Vault.getLeagueId());
+    const rows=snapshot.outcomeTrades||[];
+    const byReason={};for(const g of rows){const reason=g.realizedImprovement?.weeks?'scored':g.realizedImprovement?.reason||'unavailable';byReason[reason]=(byReason[reason]||0)+1;}
+    const sample=rows.find(g=>String(g.tx.transaction_id)==='1394925696073072640');
+    return {count:rows.length,byReason,unpriced:rows.filter(g=>g.outcomeOnly).length,sample:sample?{teams:[sample.teamA.teamName,sample.teamB.teamName],assets:[sample.toA.map(a=>a.name),sample.toB.map(a=>a.name)],realized:sample.realizedImprovement,usage:sample.tx._observedImprovement,allocation:sample.allocatedOutcome}:null};
+  });
+  console.log('LIVE OUTCOME COVERAGE '+JSON.stringify(outcomeAudit));
+  assert.ok(outcomeAudit.count>0,'Actual outcome dataset is empty');
+  if(String(leagueId)==='1313454100225990656'){assert.ok(outcomeAudit.sample,'Taylor/Collins trade missing from outcome dataset');assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Jonathan Taylor')));assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Nico Collins')));}
   // Log objective components for the actual public league trades, not just a
   // page-load check. Match exact player IDs and the pair of team names.
   const cases=await page.evaluate(()=>allGraded.filter(g=>
