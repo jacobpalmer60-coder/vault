@@ -103,7 +103,7 @@
       const r=e.recent,key=String(e.rosterId),p=portfolio?.get?.(key),coverage=e.coverage;
       const enough=d=>coverage==='loaded'&&d>=4;
       const pattern=(n,d,label)=>enough(d)&&n>=3&&n/d>=.6?label:null;
-      const counts={contend:0,rebuild:0,flexible:0},price={premium:0,discount:0,near:0,n:0},age={sum:0,n:0},production={up:0,down:0,flat:0,n:0},seen=new Set();
+      const counts={contend:0,rebuild:0,flexible:0},price={premium:0,discount:0,near:0,n:0},production={up:0,down:0,flat:0,n:0},seen=new Set();
       for(const g of recentRecords){
         const id=String(g.tx?.transaction_id||'');if(!id||seen.has(id))continue;
         const side=String(g.teamA?.rosterId)===key?'A':String(g.teamB?.rosterId)===key?'B':null;if(!side)continue;seen.add(id);
@@ -113,9 +113,6 @@
           const paid=(side==='A'?1:-1)*g.signedPctDiff;
           price.n++;price[paid>10?'premium':paid< -10?'discount':'near']++;
         }
-        // Age is only available when the historical estimate explicitly
-        // exposes a finite age delta; never infer age from current rosters.
-        if(valid(s?.dAge)){age.sum+=s.dAge;age.n++;}
         if(valid(s?.healthyDelta)){production.n++;production[s.healthyDelta>.05?'up':s.healthyDelta<-.05?'down':'flat']++;}
       }
       const contexts=Object.values(counts).reduce((a,b)=>a+b,0);
