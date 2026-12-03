@@ -94,7 +94,7 @@
       const on = g === activeGroup;
       return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" ${on ? 'aria-current="page"' : ''}
          class="relative px-3 py-1.5 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap shrink-0
-                ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}">${groupLabel(g)}</a>`;
+                ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${groupLabel(g)}</span></a>`;
     }).join('');
     const subHtml = activeGroup && activeGroup.tabs.length > 1 ? `<div class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-2 flex items-center gap-1 overflow-x-auto scrollbar-none" role="group" aria-label="${activeGroup.label}">${activeGroup.tabs.map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="px-3 py-1.5 rounded-full text-[13px] sm:text-[12px] whitespace-nowrap transition-colors ${active === t.key ? 'bg-amber-400/15 text-amber-100' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}">${t.short}</a>`).join('')}</div>` : '';
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
@@ -137,7 +137,10 @@
 body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom:calc(68px + env(safe-area-inset-bottom))}
 .scrollbar-none{scrollbar-width:none}.scrollbar-none::-webkit-scrollbar{display:none}
 @media (min-width:768px){.vn-tabs{display:flex}.vn-bar{display:none}body{padding-bottom:0}#verdictDock{bottom:12px}}
-@media print{.vn-bar{display:none}}`;
+@media print{.vn-bar{display:none}}
+.vn-group-icon{width:18px;height:18px;flex:none}.vn-tabs>a{gap:7px}.vn-tabs{padding:4px;background:#0c1118;border:1px solid rgba(211,220,235,.10);border-radius:12px}.vn-tabs>a[aria-current]{box-shadow:inset 0 0 0 1px rgba(227,176,75,.18)}.vn-bar a{min-height:54px}.vn-bar a:focus-visible,.vn-tabs a:focus-visible{outline:2px solid #e3b04b;outline-offset:-2px}
+@media(min-width:768px) and (max-width:1050px){.vn-group-icon{display:none}.vn-tabs>a{padding-inline:8px}}
+`;
       document.head.appendChild(st);
     }
 
