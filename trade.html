@@ -142,10 +142,11 @@
 
   <div id="workspace" class="hidden">
   <div id="tools">
+  <div class="mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose two teams, add assets from their rosters, then compare the price and benefit for each side. Open the breakdown for more detail.</div>
   <!-- Trade Coach is the single league-wide player discovery entry point. -->
   <button id="coachLauncher" onclick="openCoach('best')" class="w-full mb-3 card card-hover rounded-xl px-3 py-2.5 sm:px-4 text-left flex gap-3 items-center hover:bg-white/[0.02] transition-colors border border-amber-400/20">
     <span class="size-9 shrink-0 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
-    <span class="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3"><span class="block shrink-0 text-[16px] font-semibold text-zinc-100">Trade Coach</span><span class="block text-[13px] text-zinc-400">Find trades that fit both teams.</span></span>
+    <span class="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3"><span class="block shrink-0 text-[16px] font-semibold text-zinc-100">Trade Coach</span><span class="block text-[13px] text-zinc-400">Explore potential trades based on both teams' needs.</span></span>
     <span class="trade-coach-arrow" aria-hidden="true">→</span>
   </button>
 
@@ -1635,7 +1636,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   if (!analysis.heads || !aAssets.length || !bAssets.length) { el.innerHTML = ''; renderVerdictDock(''); return; }
   const imp = improvementOf(analysis, 'A');
   const s = seasonFor.get(teamA.rosterId);
-  lastImprovement = { ...imp, reason: improvementReason(imp, s) + (imp.outOfRace ? ` This season's points don't count: you're out of the playoff race (under ${VAULT_CONFIG.OUT_OF_RACE_PCT}% odds).` : '') };
+  lastImprovement = { ...imp, reason: improvementReason(imp, s) + (imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : '') };
   const teamB = teamOf('B'), them = theirsOf(analysis);
   lastAnalysis = analysis;
   // Good for you but Leans bad or worse for them: One-sided (user, 2026-10-19).
@@ -1672,19 +1673,19 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Raw market totals (reference)</div><div class="text-[13px] font-medium text-zinc-100">${gapWord(prices.additive.signedPct)} apart</div><div class="text-[11px] text-zinc-400">Before VBA adjustment</div></div>
       <div class="rounded-lg border border-white/10 bg-black/20 px-3 py-2"><div class="text-[11px] uppercase tracking-wider text-zinc-400">Manager response</div><div class="text-[13px] font-medium text-zinc-100">Not confirmed · Trade Coach</div><div class="text-[11px] text-zinc-400">${Vault.escapeHtml(evidence.sample)} · not a probability</div></div>
     </div>`;
-  el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Contextual strategic judgment · uncalibrated</div>':'<div class="text-[12px] text-zinc-400 mb-2">Strategic grade unavailable · missing inputs</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
+  el.innerHTML = `${imp.model==='provisional-pnd-v1'?'<div class="text-[12px] text-amber-200 mb-2">Provisional team grade · not a validated prediction</div>':'<div class="text-[12px] text-zinc-400 mb-2">Team grade unavailable · incomplete data</div>'}${oneSided || both ? `<div class="mb-2"><span class="text-[11px] px-2 py-0.5 rounded border ${oneSided ? 'border-orange-400/40 text-orange-300' : modelConflict ? 'border-amber-400/30 text-amber-200' : 'border-emerald-400/30 text-emerald-300'}">${oneSided ? oneSidedText : bothGradeText}</span></div>` : ''}
     <div class="trade-verdict-grid grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 max-w-[640px]">
       ${tile(`For ${Vault.escapeHtml(teamA.teamName)}`, yourLabel, Vault.VERDICT_TIER_TEXT[imp.tier], yourSub, closeCallHtml(imp), Vault.info('verdict'))}
       ${them ? tile(`For ${Vault.escapeHtml(teamB.teamName)}`, them.label, Vault.VERDICT_TIER_TEXT[them.tier], theirSub, closeCallHtml(them)) : ''}
     </div>
-    <div class="text-[15px] text-zinc-200 mt-3 max-w-[740px] leading-relaxed"><span class="font-semibold">Why it matters: </span>${improvementReason(imp, null)}${imp.outOfRace ? ` This season's points don't count: you're out of the playoff race (under ${VAULT_CONFIG.OUT_OF_RACE_PCT}% odds).` : ''}${them && them.outOfRace ? ` <span class="text-zinc-400">${Vault.escapeHtml(teamB.teamName)} is out of the playoff race, so this season's points don't count in their verdict.</span>` : ''}</div>${overpayNoteHtml(imp)}
+    <div class="text-[15px] text-zinc-200 mt-3 max-w-[740px] leading-relaxed"><span class="font-semibold">Why it matters: </span>${improvementReason(imp, null)}${imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : ''}${them && them.outOfRace ? ` <span class="text-zinc-400">${Vault.escapeHtml(teamB.teamName)} is out of the playoff race, so this season's points don't count in their verdict.</span>` : ''}</div>${overpayNoteHtml(imp)}
     ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}
-    ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,bAssets,aAssets,{market:Vault._gradeMarket??null}),teamA.teamName,teamB.teamName,Vault.escapeHtml):''}
     <details id="advancedVerdict" class="trade-advanced" ${document.getElementById('tradeBar').dataset.advanced === 'open' ? 'open' : ''} ontoggle="if(this.isConnected) document.getElementById('tradeBar').dataset.advanced=this.open?'open':'closed'">
       <summary>Pricing breakdown and team plans</summary>
       <div class="trade-advanced-content">
         ${timelineRow}
         ${decisionLens}
+    ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,bAssets,aAssets,{market:Vault._gradeMarket??null}),teamA.teamName,teamB.teamName,Vault.escapeHtml):''}
         ${VaultPriceAuditUI.html(prices, teamA, teamB, Vault.escapeHtml)}
         ${Vault.verdictRecordText(imp) ? `<div class="text-[12px] text-zinc-400 mt-2 max-w-[640px]">${Vault.verdictRecordText(imp)}${Vault.info('trackRecord')}</div>` : ''}
       </div>
