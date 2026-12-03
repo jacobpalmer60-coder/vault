@@ -71,3 +71,55 @@ assert.equal(Vault.historicalStrategicEstimate(rookie,{...players,y:{age:22,posi
 assert.equal(rookie.historicalEvidence.reason,'traded-player-no-prior-production');
 assert.equal(rookie.historicalEvidence.missingProduction[0].rookieCandidate,true);
 console.log('PASS historical peer-window proxy, eliminated seasons, missing inputs, sparse pick ownership and rookie evidence diagnostics');
+
+// Observed results do not use grade scores or present-day roster IDs. Week 2 is mixed and excluded.
+const observedSettings={playoff_teams:2,playoff_week_start:5,league_average_match:1};
+const observedWeeks=new Map([1,2,3,4].map(w=>[w,[{roster_id:1,matchup_id:1,points:w===1?40:100},{roster_id:2,matchup_id:1,points:60},{roster_id:3,matchup_id:2,points:80},{roster_id:4,matchup_id:2,points:20}]]));
+const obs=Vault.observedTradeImprovement(ids,observedWeeks,observedSettings,2026,Date.UTC(2026,8,17),4);
+assert.equal(obs.excludedWeek,2);assert.equal(obs.rows['1'].before.ppg,40);assert.equal(obs.rows['1'].after.ppg,100);assert.equal(obs.rows['1'].ppgDelta,60);assert.equal(obs.rows['1'].after.games,4);assert.equal(obs.rows['1'].before.wins,0);assert.equal(obs.rows['1'].after.wins,4);
+assert.equal(Vault.observedTradeImprovement(ids,new Map(),observedSettings,2026,Date.UTC(2026,8,17),4),null);
+const preseason=Vault.observedTradeImprovement(ids,observedWeeks,observedSettings,2026,Date.UTC(2026,8,1),4);assert.equal(preseason.rows['1'].before.ppg,null);assert.equal(preseason.rows['1'].after.weeks,4);assert.equal(preseason.rows['1'].ppgDelta,null);
+console.log('PASS observed team points and median records, mixed-week exclusion and missing/preseason evidence');
+
+// Generic asset lineage: veteran -> package -> rookie; package proceeds are shared.
+const lineageEvents=[{owner:1,id:'t1',at:2,kind:'trade',sent:['player:vet','player:bench'],received:['pick:2027-1-2','player:rb']},{owner:1,id:'d1',at:3,kind:'draft',sent:['pick:2027-1-2'],received:['player:rookie']},{owner:1,id:'t2',at:4,kind:'trade',sent:['player:rookie'],received:['player:wr']},{owner:2,id:'wrong',at:3,kind:'trade',sent:['player:rb'],received:['player:wrong']}];
+const lineage=Vault.traceTradeAssets(lineageEvents,1,['player:vet','player:bench'],1);
+assert.equal(lineage.roots[0].status,'traded');assert.equal(lineage.roots[0].shared,true);assert.equal(lineage.roots[1].status,'shared-event-reference');assert.equal(lineage.roots[0].children[0].children[0].children[0].asset,'player:wr');assert.equal(lineage.roots[0].children[1].status,'no-recorded-exit');
+assert.equal(Vault.traceTradeAssets([{owner:1,id:'drop',at:2,kind:'departure',sent:['player:vet'],received:[]}],1,['player:vet'],1).roots[0].status,'departed');
+assert.equal(Vault.traceTradeAssets(lineageEvents,1,['player:vet'],5,{partial:true}).partial,true);
+console.log('PASS generic veteran/pick/rookie asset lineage, shared package, owner isolation, and departures');
+
+// Ownership windows preserve exact transfer dates and stop at the first exit.
+assert.equal(lineage.roots[0].acquiredAt,1);assert.equal(lineage.roots[0].departedAt,2);assert.equal(lineage.roots[1].departedAt,2);assert.equal(lineage.roots[0].children[0].children[0].acquiredAt,3);
+const ownWeeks=new Map([1,2,3,4].map(w=>[w,[{roster_id:1,starters:w===2?[]:['vet'],players:['vet'],players_points:{vet:w*10}}]]));
+const ownSeason={season:2026,through:4,matchups:ownWeeks,missingWeeks:[],rosterByOwner:new Map([['1',1]])};
+const own=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(2026,7,16),departedAt:Date.UTC(2026,8,24),status:'traded'},1,[ownSeason],Date.UTC(2026,10,1));
+assert.equal(own.starts,1);assert.equal(own.bench,1);assert.equal(own.points,10);assert.equal(own.covered,2);
+const previous={...ownSeason,season:2025,through:1};
+const multi=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(2025,7,16),departedAt:Date.UTC(2026,8,24),status:'traded'},1,[ownSeason,previous],Date.UTC(2026,10,1));
+assert.equal(multi.starts,2);assert.equal(multi.points,20);assert.equal(multi.bySeason.length,2);
+const missingOwn=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(2026,7,16),departedAt:Date.UTC(2026,8,24),status:'traded'},1,[{...ownSeason,missingWeeks:[1]}],Date.UTC(2026,10,1));assert.equal(missingOwn.points,null);assert.equal(missingOwn.partial,true);
+console.log('PASS dated asset ownership, starter/bench accounting, multi-season windows and missing evidence');
+
+// League-specific scores and median outcomes: both partners change simultaneously.
+const rg={created:Date.UTC(2026,7,16),tx:{season:2026,adds:{x:2,y:1}},teamA:{rosterId:1},teamB:{rosterId:2}};
+const rp={x:{position:'WR'},y:{position:'WR'},z:{position:'WR'},k:{position:'WR'}};
+const rw=[{roster_id:1,matchup_id:1,points:20,players:['y'],starters:['y'],players_points:{y:20}},{roster_id:2,matchup_id:1,points:10,players:['x'],starters:['x'],players_points:{x:10}},{roster_id:3,matchup_id:2,points:17,players:['z'],starters:['z'],players_points:{z:17}},{roster_id:4,matchup_id:2,points:14,players:['k'],starters:['k'],players_points:{k:14}}];
+const re={season:2026,through:1,settings:{league_average_match:1},expectedRosters:4,missingWeeks:[],matchups:new Map([[1,rw]]),rosterByOwner:new Map([['1',1],['2',2]])};
+const rr=Vault.realizedTradeImprovement(rg,re,[],rp,['WR']);assert.equal(rr.A.deltaPpg,10);assert.equal(rr.B.deltaPpg,-10);assert.equal(rr.A.record.actual.wins,1);assert.equal(rr.A.record.without.losses,1);assert.equal(rr.A.record.actual.medianWins,1);assert.equal(rr.A.record.without.medianLosses,1);assert.equal(rr.B.record.without.wins,1);assert.equal(rr.weekly[0].recordA.opponentWithout,20);
+const nomed=Vault.realizedTradeImprovement(rg,{...re,settings:{league_average_match:0}},[],rp,['WR']);assert.equal(nomed.A.record.actual.medianWins,0);
+assert.equal(Vault.realizedTradeImprovement(rg,{...re,missingWeeks:[1]},[],rp,['WR']).weeks,0);
+assert.equal(Vault.realizedTradeImprovement(rg,re,[{owner:1,at:Date.UTC(2026,8,8),sent:['player:y']}],rp,['WR']).weeks,0);
+console.log('PASS league-scored realized lineup delta, simultaneous opponent replay, median wins, ownership cutoff and missing evidence');
+
+// Two trades can independently flip the same win. The portfolio can only gain one.
+const alloc=Vault.allocateTradeMarginals(2,mask=>({head:mask===0?1:0,median:mask===0?1:0,points:142-12*((mask&1?1:0)+(mask&2?1:0))}));
+assert.equal(alloc.delta.head,1);assert.equal(alloc.alloc[0].head,.5);assert.equal(alloc.alloc[1].head,.5);assert.equal(alloc.delta.points,24);assert.equal(alloc.alloc[0].points,12);
+const approx=Vault.allocateTradeMarginals(7,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}));assert.equal(approx.method,'balanced-order approximation');assert.ok(Math.abs(approx.alloc.reduce((s,v)=>s+v.head,0)-1)<1e-9);
+const pg={...rg,tx:{...rg.tx,transaction_id:'t1'},realizedImprovement:rr};const portfolio=Vault.managerTradePortfolio([pg],new Map([[2026,re]]),new Map([[2026,['WR']]]),rp);assert.equal(portfolio.get('1').head,1);assert.equal(portfolio.get('1').median,1);assert.equal(portfolio.get('1').byTrade.t1.points,10);assert.equal(portfolio.get('2').head,-1);
+console.log('PASS joint trade portfolio attribution, no double-counted wins, and exact/approximate reconciliation');
+
+const eff=Vault.managerOutcomeEfficiency([{...pg,valuedAt:'trade',toA:[{type:'player',value:2000}],toB:[{type:'player',value:1000}],historicalStrategy:{A:{healthyDelta:8}},realizedImprovement:{...rr,weeks:3}}],1,{byTrade:{t1:{points:30,weeks:3}}});assert.equal(eff.pointsPer1000PerWeek,10);assert.equal(eff.forecastMae,2);assert.equal(eff.forecastBias,2);
+const playoffEvidence={...re,settings:{playoff_week_start:1,playoff_round_type:0,playoff_teams:4},bracket:[{r:1,p:1,w:1,l:2}]};assert.equal(Vault.verifiedPlayoffMatch(1,1,playoffEvidence).championship,true);assert.equal(Vault.verifiedPlayoffMatch(1,1,{...playoffEvidence,settings:{...playoffEvidence.settings,playoff_round_type:2}}),null);assert.equal(Vault.verifiedPlayoffMatch(1,1,{...playoffEvidence,bracket:[{r:1,p:3,w:1,l:2}]}),null);
+const pp=Vault.managerTradePortfolio([{...pg,playoffImprovement:rr}],new Map([[2026,playoffEvidence]]),new Map([[2026,['WR']]]),rp,{playoffs:true});assert.equal(pp.get('1').championshipImpact,1);assert.equal(pp.get('1').median,0);assert.equal(pp.get('2').championshipImpact,-1);
+console.log('PASS price-normalized production, forecast residuals and verified single-week championship game impact');

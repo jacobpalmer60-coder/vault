@@ -3806,6 +3806,20 @@ const Vault = {
   // Value is "trade value": KTC values combined the way real trades combine them;
   // KTC's own calculator number sits in the trade slip for checking.
   // Shared display: market gap is bilateral; strategic utility belongs to each team.
+  projectedTradeProduction(analysis,side,slots) {
+    const before=analysis?.before?.[side],after=analysis?.after?.[side];
+    if(!before||!after||before.projectionSeasonMatches===false||after.projectionSeasonMatches===false||!Number.isFinite(before.opt)||before.opt<=0||!Number.isFinite(after.opt)||!Array.isArray(slots)||!slots.length)return {lineup:null,depth:null};
+    const depth=Vault.depthShift('contend',before,after,slots).perWeek;
+    return {lineup:after.opt-before.opt,depth:Number.isFinite(depth)?depth:null};
+  },
+  projectedTradeProductionHtml(analysis,teamA,teamB,slots) {
+    const fmt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+' pts/wk':'Unavailable';
+    const esc=Vault.escapeHtml;
+    return '<section aria-label="Projected improvement" class="mt-3 max-w-[640px] rounded-xl border border-white/10 p-3"><h3 class="text-[14px] font-semibold">Projected improvement</h3><div class="grid grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{
+      const p=Vault.projectedTradeProduction(analysis,s,slots),team=s==='A'?teamA:teamB;
+      return '<div class="min-w-0 break-words"><p class="text-[13px] font-medium">'+esc(team?.teamName||'Team '+s)+'</p><p class="text-[12px] text-zinc-400">Starting lineup</p><p class="mono">'+fmt(p.lineup)+'</p><p class="text-[12px] text-zinc-400 mt-1">Depth / injury coverage</p><p class="mono">'+fmt(p.depth)+'</p></div>';
+    }).join('')+'</div><p class="text-[11px] text-zinc-400 mt-2">Estimated from current league projections; not an actual result. Future picks have no immediate scoring production.</p></section>';
+  },
   strategicBarsHtml({nameA,nameB,priceSigned=null,band=null,accept=null,gradeA=null,gradeB=null,historical=false}={}) {
     const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
     const signed=x=>Math.abs(x)<1e-9?'0.0':(x>0?'+':'−')+(Math.abs(x)<.01?'<0.01':Math.abs(x).toFixed(Math.abs(x)<.05?2:1));
@@ -5090,6 +5104,304 @@ const Vault = {
     }
     return rows;
   },
+  // Observed regular-season team results; deliberately independent of the trade grade.
+  // Omit the potentially mixed trade week, not just the trade's transaction leg.
+  observedTradeImprovement(ids,matchups,settings,season,tradeMs,through) {
+    const regularEnd=Number(settings?.playoff_week_start)-1;
+    if(!Number.isInteger(regularEnd)||regularEnd<1||regularEnd>17||!Number.isFinite(tradeMs)||tradeMs<=0||!Number.isInteger(through)||through<0)return null;
+    through=Math.min(through,regularEnd);
+    const pre=Math.min(through,Vault.historicalCompletedWeeks(season,tradeMs));
+    const sep1=new Date(Date.UTC(season,8,1)),kickoff=Date.UTC(season,8,1+(8-sep1.getUTCDay())%7+3);
+    const boundary=tradeMs<kickoff?pre:Math.min(through,pre+1);
+    const a=Vault.historicalStandings(ids,matchups,pre,settings);
+    const b=Vault.historicalStandings(ids,matchups,boundary,settings);
+    const z=Vault.historicalStandings(ids,matchups,through,settings);
+    if(!a||!b||!z)return null;
+    const gamesPerWeek=Number(settings.league_average_match)===1?2:1;
+    const summarize=(x,y,weeks)=>{
+      const wins=y.wins-x.wins,ties=y.ties-x.ties,games=weeks*gamesPerWeek;
+      return {weeks,games,wins,ties,losses:games-wins-ties,ppg:weeks?(y.points-x.points)/weeks:null,winRate:games?(wins+.5*ties)/games:null};
+    };
+    const zero={wins:0,ties:0,points:0};
+    const rows={};
+    for(const id of ids){
+      const k=String(id),before=summarize(zero,a.get(k),pre),after=summarize(b.get(k),z.get(k),through-boundary);
+      rows[k]={before,after,ppgDelta:before.ppg===null||after.ppg===null?null:after.ppg-before.ppg,winRateDelta:before.winRate===null||after.winRate===null?null:after.winRate-before.winRate};
+    }
+    return {rows,through,excludedWeek:boundary>pre?boundary:null};
+  },
+  // A chronological, owner-scoped transaction tree. It is evidence of asset
+  // movement, not a dollar allocation or an attribution of team wins.
+  traceTradeAssets(events,owner,roots,after,{partial=false,maxDepth=8}={}) {
+    const exits=new Map(),key=String(owner);
+    for(const e of events||[]){
+      if(String(e.owner)!==key||!Number.isFinite(e.at)||e.at<after)continue;
+      for(const asset of new Set(e.sent||[])){
+        if(!exits.has(asset))exits.set(asset,[]);
+        exits.get(asset).push(e);
+      }
+    }
+    for(const list of exits.values())list.sort((a,b)=>a.at-b.at);
+    const seen=new Set();
+    let budget=60;
+    const trace=(asset,from,depth)=>{
+      const node={asset,acquiredAt:from,departedAt:null,status:'no-recorded-exit'};
+      if(--budget<0||depth>=maxDepth)return {...node,status:'trace-limit'};
+      const list=(exits.get(asset)||[]).filter(e=>e.at>from);
+      if(!list.length)return node;
+      const e=list[0],event=String(e.id);
+      if(list[1]?.at===e.at||e.uncertain)return {...node,status:'uncertain-transfer',event,uncertainAt:e.at};
+      if(seen.has(event))return {...node,status:'shared-event-reference',event,departedAt:e.at,at:e.at};
+      seen.add(event);
+      const shared=e.sent.length>1,received=[...new Set(e.received||[])];
+      return {...node,status:e.kind==='draft'?'drafted':e.kind==='trade'?'traded':'departed',event,at:e.at,departedAt:e.at,shared,sent:e.sent,children:received.map(a=>trace(a,e.at,depth+1))};
+    };
+    return {partial,roots:[...new Set(roots)].map(a=>trace(a,after,0))};
+  },
+  // Count only fully eligible scoring weeks and actual Sleeper lineup entries.
+  // Exact transaction timestamps do not establish exact lineup-lock timestamps.
+  // Leave mixed acquisition/departure weeks out rather than misattribute points.
+  ownershipProduction(node,owner,seasonEvidence,asOf=Date.now()) {
+    if(!node.asset.startsWith('player:')||!Number.isFinite(node.acquiredAt)||!Number.isFinite(asOf))return null;
+    const from=node.acquiredAt,until=Math.min(asOf,node.departedAt??node.uncertainAt??asOf),id=node.asset.slice(7);
+    let starts=0,bench=0,points=0,pointWeeks=0,covered=0,missing=0,excluded=0;
+    const bySeason=[];
+    let partial=node.status==='uncertain-transfer'||node.status==='trace-limit';
+    for(const s of [...seasonEvidence].sort((a,b)=>a.season-b.season)){
+      const y=Number(s.season),sep1=new Date(Date.UTC(y,8,1)),kickoff=Date.UTC(y,8,1+(8-sep1.getUTCDay())%7+3);
+      if(until<=kickoff||from>=Date.UTC(y+1,1,1))continue;
+      const through=Math.min(s.through,Vault.historicalCompletedWeeks(y,until));
+      if(!Number.isInteger(through)||through<1)continue;
+      const before=from<kickoff?0:Vault.historicalCompletedWeeks(y,from);
+      const first=from<kickoff?1:before+2;
+      if(from>=kickoff&&before+1<=through)excluded++;
+      if(first>through)continue;
+      const rid=s.rosterByOwner.get(String(owner));
+      if(s.missingWeeks?.length||rid==null){partial=true;missing+=through-first+1;continue;}
+      const result={season:y,starts:0,bench:0,points:0,covered:0,pointWeeks:0};
+      for(let w=first;w<=through;w++){
+        const rows=s.matchups.get(w),m=Array.isArray(rows)?rows.find(x=>String(x.roster_id)===String(rid)):null;
+        if(!Array.isArray(m?.starters)||!Array.isArray(m?.players)){missing++;partial=true;continue;}
+        const started=m.starters.map(String).includes(id),held=m.players.map(String).includes(id);
+        if(!started&&!held){missing++;partial=true;continue;}
+        covered++;result.covered++;
+        if(started){starts++;result.starts++;const v=m.players_points?.[id];if(Number.isFinite(v)){points+=v;result.points+=v;pointWeeks++;result.pointWeeks++;}else{missing++;partial=true;}}
+        else{bench++;result.bench++;}
+      }
+      if(result.covered)bySeason.push(result);
+    }
+    return {starts,bench,points:pointWeeks||(!starts&&covered)?points:null,pointWeeks,covered,missing,excluded,partial,bySeason,from,until:node.departedAt??null};
+  },
+  // Both rosters use the league's recorded per-player fantasy scores and
+  // season-specific lineup slots. This is a retrospective opportunity estimate,
+  // not a claim that the manager would have chosen an optimal lineup.
+  realizedTradeImprovement(g,evidence,events,playersDb,slots) {
+    const unavailable=(reason,extra={})=>({reason,weeks:0,...extra});
+    const tx=g.tx,at=g.created,y=Number(tx?.season);
+    if(!evidence||Number(evidence.season)!==y||!Number.isFinite(at)||tx._ownerAttributionUncertain||!Array.isArray(slots)||!slots.length||slots.some(s=>!Vault.slotAllows(s).every(p=>['QB','RB','WR','TE'].includes(p))))return unavailable('configuration-or-owner');
+    const ids=[g.teamA?.rosterId,g.teamB?.rosterId].map(String);
+    if(ids[0]===ids[1]||ids.some(id=>!evidence.rosterByOwner.has(id)))return unavailable('roster-mapping');
+    const incoming=ids.map(r=>Object.entries(tx.adds||{}).filter(([,v])=>String(v)===r).map(([id])=>String(id)));
+    if(!incoming.flat().length)return unavailable('no-player-exchange');
+    if(incoming.flat().length!==Object.keys(tx.adds||{}).length)return unavailable('unmapped-player-transfer');
+    if(evidence.missingWeeks?.length)return unavailable('missing-transaction-weeks');
+    const exit=(events||[]).filter(e=>Number.isFinite(e.at)&&e.at>at&&ids.some((r,i)=>String(e.owner)===r&&((e.sent||[]).some(a=>a.startsWith('player:')&&incoming[i].includes(a.slice(7)))||(e.received||[]).some(a=>a.startsWith('player:')&&incoming[1-i].includes(a.slice(7)))))).reduce((first,e)=>Math.min(first,e.at),Infinity);
+    const sep1=new Date(Date.UTC(y,8,1)),kickoff=Date.UTC(y,8,1+(8-sep1.getUTCDay())%7+3);
+    const start=Math.max(evidence.fromWeek||1,at<kickoff?1:Vault.historicalCompletedWeeks(y,at)+2);
+    const end=Math.min(evidence.through,Number.isFinite(exit)?Vault.historicalCompletedWeeks(y,exit):evidence.through);
+    const context={start,end,exit:Number.isFinite(exit)?exit:null,includesPicks:!!tx.draft_picks?.length};
+    if(!Number.isInteger(end)||start>end)return unavailable('no-complete-ownership-weeks',context);
+    const allowed=new Set(slots.flatMap(s=>Vault.slotAllows(s)));
+    const sums=[{with:0,without:0},{with:0,without:0}],weekly=[];
+    const record=()=>({wins:0,losses:0,ties:0,medianWins:0,medianLosses:0,medianTies:0});
+    const records=ids.map(()=>({actual:record(),without:record()}));
+    let missing=0,recordWeeks=0,endedOnMismatch=false;
+    for(let w=start;w<=end;w++){
+      const rows=evidence.matchups.get(w);
+      if(!Array.isArray(rows)){missing++;continue;}
+      const pair=ids.map(id=>rows.find(r=>String(r.roster_id)===String(evidence.rosterByOwner.get(id))));
+      if(pair.some(r=>!Array.isArray(r?.players)||!Array.isArray(r?.starters))){missing++;continue;}
+      const pools=pair.map(r=>new Set([...r.players,...r.starters].filter(id=>id!=null&&String(id)!=='0').map(String)));
+      if(pools.some((p,i)=>incoming[i].some(id=>!p.has(id))||incoming[1-i].some(id=>p.has(id)))){endedOnMismatch=true;break;}
+      const points=new Map(),conflicts=new Set();
+      for(const row of rows)for(const [id,v] of Object.entries(row.players_points||{})){
+        if(!Number.isFinite(v))continue;
+        if(points.has(id)&&points.get(id)!==v)conflicts.add(id);
+        points.set(id,v);
+      }
+      const lineup=pool=>{
+        const list=[];
+        for(const id of pool){
+          const pos=playersDb[id]?.position;
+          if(!pos)return null;
+          if(!allowed.has(pos))continue;
+          if(!points.has(id)||conflicts.has(id))return null;
+          list.push({id,pos,ppg:points.get(id)});
+        }
+        return Vault.bestSlotAssignment(list,slots,p=>p.ppg).total;
+      };
+      const sides=pools.map((pool,i)=>{
+        const alternative=new Set(pool);
+        for(const id of incoming[i])alternative.delete(id);
+        for(const id of incoming[1-i])alternative.add(id);
+        const withTrade=lineup(pool),without=lineup(alternative);
+        if(!Number.isFinite(withTrade)||!Number.isFinite(without))return null;
+        return {with:withTrade,without,delta:withTrade-without};
+      });
+      if(sides.some(s=>!s)){missing++;continue;}
+      const week={week:w,A:sides[0].delta,B:sides[1].delta};
+      weekly.push(week);
+      for(let i=0;i<2;i++){sums[i].with+=sides[i].with;sums[i].without+=sides[i].without;}
+      // Preserve observed lineup inefficiency as a scenario assumption.
+      // Update both partners together, including head-to-head matchups and
+      // the entire league's median. Never substitute generic PPR scoring.
+      if(!evidence.settings||rows.length!==evidence.expectedRosters||new Set(rows.map(r=>String(r.roster_id))).size!==rows.length||rows.some(r=>!Number.isFinite(r.points)||r.matchup_id==null))continue;
+      const actual=new Map(rows.map(r=>[String(r.roster_id),r.points]));
+      const alternate=new Map(actual);
+      pair.forEach((r,i)=>alternate.set(String(r.roster_id),r.points-sides[i].delta));
+      const matchups=new Map();
+      for(const r of rows){const list=matchups.get(r.matchup_id)||[];list.push(String(r.roster_id));matchups.set(r.matchup_id,list);}
+      if([...matchups.values()].some(p=>p.length!==2))continue;
+      const median=m=>{const a=[...m.values()].sort((a,b)=>a-b);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;};
+      const aMedian=median(actual),bMedian=median(alternate),hasMedian=Number(evidence.settings.league_average_match)===1;
+      const compare=(rec,x,y,med)=>{const k=x>y?'wins':x<y?'losses':'ties';rec[med?'median'+k[0].toUpperCase()+k.slice(1):k]++;return x>y?1:x<y?0:.5;};
+      recordWeeks++;
+      pair.forEach((r,i)=>{
+        const rid=String(r.roster_id),opp=matchups.get(r.matchup_id).find(id=>id!==rid);
+        const a=compare(records[i].actual,actual.get(rid),actual.get(opp),false),b=compare(records[i].without,alternate.get(rid),alternate.get(opp),false);
+        const am=hasMedian?compare(records[i].actual,actual.get(rid),aMedian,true):0,bm=hasMedian?compare(records[i].without,alternate.get(rid),bMedian,true):0;
+        week[i?'recordB':'recordA']={actual:actual.get(rid),without:alternate.get(rid),opponentActual:actual.get(opp),opponentWithout:alternate.get(opp),headToHeadDelta:a-b,medianDelta:am-bm};
+      });
+    }
+    if(!weekly.length)return unavailable('no-scoreable-paired-weeks',{...context,missing,endedOnMismatch});
+    const side=(r,i)=>({withPpg:r.with/weekly.length,withoutPpg:r.without/weekly.length,deltaPpg:(r.with-r.without)/weekly.length,totalDelta:r.with-r.without,record:recordWeeks?records[i]:null});
+    return {...context,weeks:weekly.length,recordWeeks,missing,endedOnMismatch,weekly,A:side(sums[0],0),B:side(sums[1],1)};
+  },
+  // Marginal contributions in win equivalents (head-to-head and median).
+  // Exact Shapley values for small portfolios; deterministic order paths for
+  // larger ones. Every path telescopes to the same combined outcome.
+  allocateTradeMarginals(n,evaluate) {
+    if(!Number.isInteger(n)||n<1||n>12)return null;
+    const full=(1<<n)-1,cache=new Map(),get=mask=>{if(!cache.has(mask))cache.set(mask,evaluate(mask));return cache.get(mask);};
+    const actual=get(0),without=get(full);
+    if(!actual||!without)return null;
+    const keys=['head','median','points'],alloc=Array.from({length:n},()=>({head:0,median:0,points:0}));
+    const add=(i,a,b,w)=>{if(!a||!b)return false;for(const k of keys){if(!Number.isFinite(a[k])||!Number.isFinite(b[k]))return false;alloc[i][k]+=(a[k]-b[k])*w;}return true;};
+    if(n<=6){
+      const fact=[1];for(let i=1;i<=n;i++)fact[i]=fact[i-1]*i;
+      for(let mask=0;mask<=full;mask++){
+        let count=0;for(let x=mask;x;x&=x-1)count++;
+        if(count===n)continue;
+        const weight=fact[count]*fact[n-count-1]/fact[n];
+        for(let i=0;i<n;i++)if(!(mask&(1<<i))&&!add(i,get(mask),get(mask|(1<<i)),weight))return null;
+      }
+    }else{
+      // Rotations and reverse rotations balance position in the removal order.
+      for(let start=0;start<n;start++)for(const dir of [1,-1]){
+        let mask=0;
+        for(let j=0;j<n;j++){const i=(start+dir*j+n)%n,next=mask|(1<<i);if(!add(i,get(mask),get(next),1/(2*n)))return null;mask=next;}
+      }
+    }
+    return {method:n<=6?'exact':'balanced-order approximation',actual,without,alloc,delta:Object.fromEntries(keys.map(k=>[k,actual[k]-without[k]]))};
+  },
+  // Historical single-week championship-bracket matchups only. Verify the
+  // recorded winner against the actual scores; never infer an entire alternate
+  // bracket from a score change in one round.
+  verifiedPlayoffMatch(week,owner,evidence) {
+    const start=Number(evidence?.settings?.playoff_week_start),type=Number(evidence?.settings?.playoff_round_type);
+    if(!Number.isInteger(start)||type!==0||![4,6,8].includes(Number(evidence.settings?.playoff_teams))||!Array.isArray(evidence.bracket))return null;
+    const round=week-start+1,rid=String(evidence.rosterByOwner.get(String(owner))),rows=evidence.matchups.get(week);
+    if(round<1||!Array.isArray(rows))return null;
+    const games=evidence.bracket.filter(b=>Number(b.r)===round&&b.w!=null&&b.l!=null&&(b.p==null||Number(b.p)===1)&&[String(b.w),String(b.l)].includes(rid));
+    if(games.length!==1)return null;
+    const b=games[0],a=rows.find(x=>String(x.roster_id)===String(b.w)),z=rows.find(x=>String(x.roster_id)===String(b.l));
+    if(!a||!z||a.matchup_id==null||a.matchup_id!==z.matchup_id||!Number.isFinite(a.points)||!Number.isFinite(z.points)||a.points<=z.points)return null;
+    return {round,championship:Number(b.p)===1,opponent:String(b.w)===rid?String(b.l):String(b.w)};
+  },
+  // Efficiency is a descriptive price-normalized output, not a value grade.
+  // Compare like exposures: pure player exchanges, reliable at-trade prices,
+  // and paired observed weeks. Do not pretend picks have zero cost or value.
+  managerOutcomeEfficiency(grades,owner,portfolio) {
+    const rows=[],forecast=[];
+    for(const g of grades){
+      if(g.tx?._ownerAttributionUncertain)continue;
+      const side=String(g.teamA?.rosterId)===String(owner)?'A':String(g.teamB?.rosterId)===String(owner)?'B':null;
+      if(!side)continue;
+      const actual=g.realizedImprovement?.[side],projected=g.historicalStrategy?.[side]?.healthyDelta,weeks=g.realizedImprovement?.weeks||0;
+      if(weeks>=3&&Number.isFinite(actual?.deltaPpg)&&Number.isFinite(projected))forecast.push({id:String(g.tx.transaction_id),projected,realized:actual.deltaPpg,error:actual.deltaPpg-projected});
+      const paid=side==='A'?g.toB:g.toA,received=side==='A'?g.toA:g.toB,id=String(g.tx.transaction_id),share=portfolio?.byTrade?.[id];
+      if(g.valuedAt!=='trade'||g.anyMissingValue||g.tx?.draft_picks?.length||!paid?.length||!received?.length||[...paid,...received].some(a=>a.type!=='player'||!Number.isFinite(a.value)||a.value<=0)||!share||share.weeks<3||!Number.isFinite(share.points))continue;
+      const cost=paid.reduce((s,a)=>s+a.value,0);
+      rows.push({id,cost,weeks:share.weeks,points:share.points,pointsPer1000PerWeek:1000*share.points/(cost*share.weeks)});
+    }
+    const exposure=rows.reduce((s,r)=>s+r.cost*r.weeks,0),points=rows.reduce((s,r)=>s+r.points,0);
+    return {rows,pointsPer1000PerWeek:exposure?1000*points/exposure:null,forecastCount:forecast.length,forecastMae:forecast.length?forecast.reduce((s,r)=>s+Math.abs(r.error),0)/forecast.length:null,forecastBias:forecast.length?forecast.reduce((s,r)=>s+r.error,0)/forecast.length:null,forecast};
+  },
+  managerTradePortfolio(grades,seasons,slotMap,playersDb,{playoffs=false}={}) {
+    const grouped=new Map(),out=new Map();
+    // Only paired, individually scoreable direct-player windows are candidates.
+    for(const g of grades){
+      const r=playoffs?g.playoffImprovement:g.realizedImprovement,year=Number(g.tx?.season);
+      if(!(playoffs?r?.weeks:r?.recordWeeks)||g.tx?._ownerAttributionUncertain)continue;
+      const owners=[g.teamA.rosterId,g.teamB.rosterId].map(String);
+      const incoming=owners.map(id=>Object.entries(g.tx.adds||{}).filter(([,rid])=>String(rid)===id).map(([pid])=>String(pid)));
+      for(const w of r.weekly.filter(w=>playoffs?true:w.recordA&&w.recordB))for(const owner of owners){
+        if(playoffs&&!Vault.verifiedPlayoffMatch(w.week,owner,seasons.get(year)))continue;
+        const key=owner+':'+year+':'+w.week;
+        if(!grouped.has(key))grouped.set(key,{owner,year,week:w.week,trades:[]});
+        grouped.get(key).trades.push({id:String(g.tx.transaction_id),owners,incoming});
+      }
+    }
+    for(const {owner,year,week,trades} of grouped.values()){
+      if(!out.has(owner))out.set(owner,{weeks:0,skipped:0,exactWeeks:0,approxWeeks:0,head:0,median:0,points:0,championshipWeeks:0,championshipImpact:0,byTrade:{},weekly:[]});
+      const summary=out.get(owner),ev=seasons.get(year),slots=slotMap.get(year),rows=ev?.matchups.get(week);
+      if(!Array.isArray(rows)||!slots?.length||trades.length>12){summary.skipped++;continue;}
+      const playoff=playoffs?Vault.verifiedPlayoffMatch(week,owner,ev):null;if(playoffs&&!playoff){summary.skipped++;continue;}
+      const seen=new Set(),involved=new Set();
+      let conflict=false;
+      for(const t of trades){for(const pid of t.incoming.flat()){if(seen.has(pid))conflict=true;seen.add(pid);}t.owners.forEach(r=>involved.add(r));}
+      if(conflict){summary.skipped++;continue;}
+      const actual=new Map(rows.map(r=>[String(r.roster_id),r.points])),rosterRows=new Map(rows.map(r=>[String(r.roster_id),r]));
+      const mapped=new Map([...involved].map(id=>[id,String(ev.rosterByOwner.get(id))]));
+      if(new Set(mapped.values()).size!==mapped.size||[...mapped.values()].some(id=>!rosterRows.has(id))||(!playoffs&&rows.length!==ev.expectedRosters)||actual.size!==rows.length||[...actual.values()].some(v=>!Number.isFinite(v))){summary.skipped++;continue;}
+      const target=mapped.get(owner),mine=rosterRows.get(target),opponents=rows.filter(r=>r.matchup_id===mine.matchup_id&&String(r.roster_id)!==target);
+      if(opponents.length!==1||mine.matchup_id==null){summary.skipped++;continue;}
+      const opponent=String(opponents[0].roster_id),pools=new Map(),points=new Map(),bad=new Set(),allowed=new Set(slots.flatMap(s=>Vault.slotAllows(s)));
+      for(const row of rows)for(const [id,v] of Object.entries(row.players_points||{})){if(!Number.isFinite(v))continue;if(points.has(id)&&points.get(id)!==v)bad.add(id);points.set(id,v);}
+      for(const rid of mapped.values()){
+        const r=rosterRows.get(rid);if(!Array.isArray(r.players)||!Array.isArray(r.starters)){conflict=true;break;}
+        pools.set(rid,new Set([...r.players,...r.starters].filter(id=>id!=null&&String(id)!=='0').map(String)));
+      }
+      if(conflict){summary.skipped++;continue;}
+      const scoreCache=new Map(),score=pool=>{
+        const key=[...pool].sort().join(',');if(scoreCache.has(key))return scoreCache.get(key);
+        const list=[];for(const id of pool){const pos=playersDb[id]?.position;if(!pos)return null;if(!allowed.has(pos))continue;if(!points.has(id)||bad.has(id))return null;list.push({id,pos,ppg:points.get(id)});}
+        const v=Vault.bestSlotAssignment(list,slots,p=>p.ppg).total;scoreCache.set(key,v);return v;
+      };
+      const baseline=new Map([...pools].map(([rid,pool])=>[rid,score(pool)]));
+      if([...baseline.values()].some(v=>!Number.isFinite(v))){summary.skipped++;continue;}
+      const win=(x,y)=>x>y?1:x<y?0:.5;
+      const evaluate=mask=>{
+        const alternative=new Map([...pools].map(([rid,pool])=>[rid,new Set(pool)]));
+        for(let i=0;i<trades.length;i++)if(mask&(1<<i)){
+          const t=trades[i],a=alternative.get(mapped.get(t.owners[0])),b=alternative.get(mapped.get(t.owners[1]));
+          for(const [from,to,pids] of [[a,b,t.incoming[0]],[b,a,t.incoming[1]]])for(const pid of pids){if(!from.has(pid)||to.has(pid))return null;from.delete(pid);to.add(pid);}
+        }
+        const scores=new Map(actual);
+        for(const [rid,pool] of alternative){const v=score(pool);if(!Number.isFinite(v))return null;scores.set(rid,actual.get(rid)+v-baseline.get(rid));}
+        const values=[...scores.values()].sort((a,b)=>a-b),mid=(values[Math.floor((values.length-1)/2)]+values[Math.floor(values.length/2)])/2;
+        return {head:win(scores.get(target),scores.get(opponent)),median:!playoffs&&Number(ev.settings?.league_average_match)===1?win(scores.get(target),mid):0,points:scores.get(target)};
+      };
+      const result=Vault.allocateTradeMarginals(trades.length,evaluate);
+      if(!result){summary.skipped++;continue;}
+      summary.weeks++;summary[result.method==='exact'?'exactWeeks':'approxWeeks']++;
+      for(const k of ['head','median','points'])summary[k]+=result.delta[k];
+      if(playoff?.championship){summary.championshipWeeks++;summary.championshipImpact+=result.delta.head;}
+      summary.weekly.push({year,week,trades:trades.length,method:result.method,championship:!!playoff?.championship,...result.delta});
+      trades.forEach((t,i)=>{const a=summary.byTrade[t.id]||(summary.byTrade[t.id]={head:0,median:0,points:0,weeks:0});a.weeks++;for(const k of ['head','median','points'])a[k]+=result.alloc[i][k];});
+    }
+    return out;
+  },
   historicalPickSlot(pk,season,ids,standings) {
     // Original pick owner, not the recipient or current owner. Next draft uses
     // the as-of standings proxy; more distant drafts are regressed to the middle.
@@ -5318,7 +5630,9 @@ const Vault = {
         const orig = currentRosterIdForOwner.get(owner.get(slotRoster[pk.draft_slot]));
         const p = pk.player_id && playersDb[pk.player_id];
         if (!orig || !p) return;
-        out.set(`${s.season}-${pk.round}-${orig}`, { pid: String(pk.player_id), name: `${p.first_name || ''} ${p.last_name || ''}`.trim() });
+        const recipient=currentRosterIdForOwner.get(owner.get(pk.roster_id));
+        const at=Number(pk.picked_at||full?.last_picked||draft.last_picked||0);
+        out.set(`${s.season}-${pk.round}-${orig}`, { pid: String(pk.player_id), name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),recipient,at });
       });
     }));
     return out;
@@ -5390,7 +5704,7 @@ const Vault = {
     await Promise.all([...Array(Math.min(8, total))].map(worker));
     return out;
   },
-  async fetchAndGradeAllTrades(leagueId, { onProgress = null } = {}) {
+  async fetchAndGradeAllTrades(leagueId, { onProgress = null, includeOutcomes = false, includeManagerPortfolio = false } = {}) {
     const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = await Vault.buildLeagueTeams(leagueId);
     const seasonChain = await Vault.fetchSeasonChain(leagueId, league);
     // Start I/O alongside player and price histories, not after they finish.
@@ -5448,15 +5762,71 @@ const Vault = {
       const ids=(seasonRosters||[]).map(r=>r.roster_id);
       const pickEvidence=weeks.every(Array.isArray)?Vault.historicalFuturePickEvidence(ids,Number(s.season),seasonTraded,completeTxs):new Map();
       const completed=tx=>Vault.historicalCompletedWeeks(Number(s.season),Vault.tradeCompletedAt(tx),Number(tx.leg));
-      const maxWeek=Math.max(0,...rawTrades.map(completed));
+      const observedThrough=includeOutcomes?Math.max(0,Math.min(Number(s.settings?.playoff_week_start)-1||0,Vault.historicalCompletedWeeks(Number(s.season),Date.now()))):0;
+      const playoffStart=Number(s.settings?.playoff_week_start),playoffTeams=Number(s.settings?.playoff_teams);
+      const playoffThrough=includeOutcomes&&Number(s.settings?.playoff_round_type)===0&&[4,6,8].includes(playoffTeams)&&Number.isInteger(playoffStart)?Math.min(playoffStart-1+Math.ceil(Math.log2(playoffTeams)),Vault.historicalCompletedWeeks(Number(s.season),Date.now())):0;
+      const bracket=playoffThrough>=playoffStart?await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+s.leagueId+'/winners_bracket',4).catch(()=>null):null;
+      const maxWeek=Math.max(observedThrough,playoffThrough,0,...rawTrades.map(completed));
       const matchups=new Map();let nextWeek=1;
       await Promise.all(Array.from({length:Math.min(4,maxWeek)},async()=>{while(nextWeek<=maxWeek){const w=nextWeek++;const m=await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+s.leagueId+'/matchups/'+w,4).catch(()=>null);matchups.set(w,m);}}));
       const standingsCache=new Map();
       const standingsAt=tx=>{const w=completed(tx);if(!standingsCache.has(w))standingsCache.set(w,Vault.historicalStandings(ids,matchups,w,s.settings));return standingsCache.get(w);};
 
-      return { missingWeeks, season: s.season, openTrades, trades: rawTrades.map(tx => ({
+      const outcomeCache=new Map();
+      const outcomeAt=tx=>{
+        if(!includeOutcomes)return null;
+        const pre=completed(tx),sep1=new Date(Date.UTC(Number(s.season),8,1)),kickoff=Date.UTC(Number(s.season),8,1+(8-sep1.getUTCDay())%7+3);
+        const key=pre+':'+(Vault.tradeCompletedAt(tx)<kickoff);
+        if(!outcomeCache.has(key))outcomeCache.set(key,Vault.observedTradeImprovement(ids,matchups,s.settings,Number(s.season),Vault.tradeCompletedAt(tx),observedThrough));
+        const o=outcomeCache.get(key);if(!o)return null;
+        // Credit only observed appearances on the receiving roster, before a later
+        // transfer/drop of that player. Do not treat gross starter points as net gain.
+        const side=rid=>{
+          const row=o.rows[String(rid)];if(!row)return null;
+          const incoming=Object.entries(tx.adds||{}).filter(([id,r])=>String(r)===String(rid)).map(([id])=>id);
+          const usage=missingWeeks.length?null:incoming.map(id=>{
+            const later=completeTxs.filter(t=>Vault.tradeCompletedAt(t)>Vault.tradeCompletedAt(tx)&&String(t.drops?.[id])===String(rid)).sort((a,b)=>Vault.tradeCompletedAt(a)-Vault.tradeCompletedAt(b))[0];
+            const end=later?Math.min(o.through,completed(later)):o.through;
+            let starts=0,bench=0,points=0,pointsKnown=true,covered=0;
+            for(let w=(o.excludedWeek??row.before.weeks)+1;w<=end;w++){
+              const m=matchups.get(w)?.find(x=>String(x.roster_id)===String(rid));
+              if(!Array.isArray(m?.starters)||!Array.isArray(m?.players))continue;
+              covered++;
+              if(m.starters.map(String).includes(id)){
+                starts++;const v=m.players_points?.[id];if(Number.isFinite(v))points+=v;else pointsKnown=false;
+              }else if(m.players.map(String).includes(id))bench++;
+            }
+            return {id,starts,bench,covered,points:pointsKnown&&covered?points:null};
+          });
+          return {...row,usage};
+        };
+        return {through:o.through,excludedWeek:o.excludedWeek,A:side(tx.roster_ids[0]),B:side(tx.roster_ids[1])};
+      };
+      // Retain even unpriced trades and non-trade departures for the asset trace.
+      const lineageEvents=[];
+      if(includeOutcomes)for(const tx of completeTxs){
+        const at=Vault.tradeCompletedAt(tx);
+        if(!Number.isFinite(at)||!at||!tx.transaction_id)continue;
+        const isTrade=tx.type==='trade';
+        const uncertain=isTrade&&!!tx.creator&&!(tx.roster_ids||[]).some(id=>String(ownerByOldRoster.get(id))===String(tx.creator));
+        const sides=new Map();
+        const side=rid=>{const r=translateRoster(Number(rid));if(r==null)return null;if(!sides.has(r))sides.set(r,{owner:r,sent:[],received:[]});return sides.get(r);};
+        for(const [id,r] of Object.entries(tx.drops||{}))side(r)?.sent.push('player:'+id);
+        if(isTrade){
+          for(const [id,r] of Object.entries(tx.adds||{}))side(r)?.received.push('player:'+id);
+          for(const pk of tx.draft_picks||[]){
+            const orig=translateRoster(Number(pk.roster_id));if(orig==null)continue;
+            const asset='pick:'+pk.season+'-'+pk.round+'-'+orig;
+            side(pk.previous_owner_id)?.sent.push(asset);side(pk.owner_id)?.received.push(asset);
+          }
+        }
+        for(const x of sides.values())if(x.sent.length)lineageEvents.push({...x,id:String(tx.transaction_id)+':'+x.owner,at,kind:isTrade?'trade':'departure',uncertain});
+      }
+      const ownershipEvidence=includeOutcomes?{season:Number(s.season),through:observedThrough,playoffThrough,bracket,matchups,missingWeeks,settings:s.settings,expectedRosters:ids.length,rosterByOwner:new Map(ids.flatMap(id=>{const r=translateRoster(id);return r==null?[]:[[String(r),id]];}))}:null;
+      return { missingWeeks, lineageEvents, ownershipEvidence, season: s.season, openTrades, trades: rawTrades.map(tx => ({
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
+        _observedImprovement:outcomeAt(tx),
         _historicalPickEvidence:pickEvidence.get(String(tx.transaction_id))??null,
         _rosterReplay: replay.get(String(tx.transaction_id)) || null, // original season roster IDs, before translation
         _historicalContention:tx.roster_ids.map(id=>standingsAt(tx)?.get(String(id))||null),
@@ -5494,10 +5864,11 @@ const Vault = {
     // ownership-tracking + tier + value methodology buildLeagueTeams uses for the
     // live window, just not limited to it.
     const referencedYears = [...new Set(trades.flatMap(tx => (tx.draft_picks || []).map(pk => +pk.season)))];
-    const pickValueByKey = new Map();
+    const pickValueByKey = new Map(), lineageDrafts=[];
     if (referencedYears.length) {
       const pickMap = Vault.buildKtcPickMap(ktcData, isSF, referencedYears, league.scoring_settings?.bonus_rec_te);
       const drafted = await Vault.draftedPickPlayers(seasonChain, referencedYears, currentRosterIdForOwner, playersDb);
+      if(includeOutcomes)for(const [key,p] of drafted)if(p.recipient!=null&&p.at>0)lineageDrafts.push({owner:p.recipient,at:p.at,id:'draft:'+key,kind:'draft',sent:['pick:'+key],received:['player:'+p.pid]});
       const ROUNDS = VAULT_CONFIG.PICK_ROUNDS;
       const pickOwner = new Map();
       referencedYears.forEach(y => ROUNDS.forEach(r => rosters.forEach(ro => pickOwner.set(`${y}-${r}-${ro.roster_id}`, ro.roster_id))));
@@ -5524,6 +5895,47 @@ const Vault = {
     }
 
     const allGraded = trades.map(tx => Vault.gradeTrade(tx, teamById, playersDb, valMap, pickValueByKey, teams, ppgMap, slots, replacementLevels, playerVolatility, pricer)).filter(Boolean);
+    let managerPortfolio=null,managerPlayoffPortfolio=null;
+    if(includeOutcomes){
+      const events=[...seasonTrades.flatMap(s=>s.lineageEvents),...lineageDrafts];
+      const partial=weekErrors.length>0;
+      const ownershipEvidence=seasonTrades.map(s=>s.ownershipEvidence).filter(Boolean);
+      const names={};
+      const evidenceBySeason=new Map(ownershipEvidence.map(s=>[Number(s.season),s]));
+      const slotsBySeason=new Map(seasonChain.map(s=>[Number(s.season),s.slots]));
+      const playoffEvidence=new Map(ownershipEvidence.filter(s=>Array.isArray(s.bracket)&&s.playoffThrough>=Number(s.settings?.playoff_week_start)).map(s=>[Number(s.season),{...s,through:s.playoffThrough,fromWeek:Number(s.settings.playoff_week_start)}]));
+      const label=asset=>{
+        if(asset.startsWith('player:')){const p=playersDb[asset.slice(7)];return p?((p.first_name||'')+' '+(p.last_name||'')).trim():'Unknown player';}
+        const [year,round,orig]=asset.slice(5).split('-');return year+' round '+round+' pick ('+(teamById.get(Number(orig))?.teamName||'original team unavailable')+')';
+      };
+      for(const g of allGraded){
+        if(g.tx._ownerAttributionUncertain)continue;
+        const season=Number(g.tx.season);
+        g.realizedImprovement=Vault.realizedTradeImprovement(g,evidenceBySeason.get(season),events,playersDb,slotsBySeason.get(season));
+        if(playoffEvidence.has(season))g.playoffImprovement=Vault.realizedTradeImprovement(g,playoffEvidence.get(season),events,playersDb,slotsBySeason.get(season));
+        g.assetLineage={};
+        for(const s of ['A','B']){
+          const rid=g['team'+s].rosterId;
+          const roots=Object.entries(g.tx.adds||{}).filter(([,r])=>String(r)===String(rid)).map(([id])=>'player:'+id);
+          for(const p of g.tx.draft_picks||[])if(String(p.owner_id)===String(rid)&&p.roster_id!=null)roots.push('pick:'+p.season+'-'+p.round+'-'+p.roster_id);
+          const tree=Vault.traceTradeAssets(events,rid,roots,g.created,{partial:partial||g.tx.draft_picks?.some(p=>p.roster_id==null||p.previous_owner_id==null)});
+          const decorate=n=>{n.name=names[n.asset]??(names[n.asset]=label(n.asset));if(n.sent)n.sentNames=n.sent.map(label);if(n.asset.startsWith('player:')){n.production=Vault.ownershipProduction(n,rid,ownershipEvidence);if(n.production&&tree.partial)n.production.partial=true;}n.children?.forEach(decorate);};
+          tree.roots.forEach(decorate);g.assetLineage[s]=tree;
+        }
+      }
+      if(includeManagerPortfolio){
+        managerPortfolio=Vault.managerTradePortfolio(allGraded,evidenceBySeason,slotsBySeason,playersDb);
+        managerPlayoffPortfolio=Vault.managerTradePortfolio(allGraded,playoffEvidence,slotsBySeason,playersDb,{playoffs:true});
+        for(const g of allGraded){
+          const id=String(g.tx.transaction_id);
+          if(g.tx._ownerAttributionUncertain)continue;
+          g.allocatedOutcome=Object.fromEntries(['A','B'].map(s=>{
+            const owner=String(g['team'+s]?.rosterId);
+            return [s,{regular:managerPortfolio.get(owner)?.byTrade[id]??null,playoff:managerPlayoffPortfolio.get(owner)?.byTrade[id]??null}];
+          }));
+        }
+      }
+    }
     // Only load weekly stat books when there is a successfully replayed trade.
     // Estimates are separate from historical price statistics and manager grades.
     const replayYears=[...new Set(allGraded.filter(g=>g.valuedAt==='trade'&&!g.anyMissingValue&&g.tx._rosterReplay?.rostersBefore).flatMap(g=>[Number(g.tx.season),Number(g.tx.season)-1]))].filter(y=>Number.isInteger(y)&&y>=2018&&y<=Number(league.season));
@@ -5548,7 +5960,7 @@ const Vault = {
       graded: gradeIds.has(String(tx.transaction_id)),
       priced: fullyPricedIds.has(String(tx.transaction_id))
     }));
-    return { league, isSF, teams, slots, allGraded, tradeActivity, pendingTrades, weekErrors, remainingWeeks: remainingWeeks || [] };
+    return { league, isSF, teams, slots, allGraded, tradeActivity, pendingTrades, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
   },
 
   /* ---------- Manager tendencies ----------

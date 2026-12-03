@@ -29,6 +29,9 @@
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
 <style>
 #tradeBar #advancedVerdict:not([open]) > .trade-advanced-content {display:none}
+#tradeBar #advancedVerdict > summary {scroll-margin-block:100px;position:relative;touch-action:manipulation}
+@media(max-width:767px){html{scroll-padding-top:24px;scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:380px){#tradeBar #advancedVerdict,#tradeBar #advancedVerdict .trade-advanced-content,#tradeBar #advancedVerdict .trade-advanced-content>*{min-width:0;max-width:100%;overflow-wrap:anywhere}#tradeBar #advancedVerdict .trade-advanced-content .grid{grid-template-columns:minmax(0,1fr)}#tradeBar #advancedVerdict .trade-advanced-content :is(.flex,.inline-flex){flex-wrap:wrap;min-width:0}#tradeBar #advancedVerdict .trade-advanced-content :is(table,pre){display:block;max-width:100%;overflow:auto}#tradeBar #advancedVerdict summary{white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:767px){#tradeBar:not([data-tab="verdict"]) #tradeAnswer{display:none}}
 </style>
 <style>
@@ -1632,7 +1635,8 @@ function renderVerdictDock(html) {
   if (!dock) return;
   if (html !== undefined) dock.innerHTML = html;
   const r = tiles && tiles.getBoundingClientRect();
-  const inView = !r || !r.height || (r.bottom > 60 && r.top < innerHeight - 140);
+  const bar=document.getElementById('tradeBar')?.getBoundingClientRect();
+  const inView = !r || !r.height || (r.bottom > 60 && r.top < innerHeight - 140) || (innerWidth<768&&bar&&bar.top<innerHeight-80&&bar.bottom>80);
   // Not over the Trade Coach pop-up.
   dock.classList.toggle('hidden', !dock.innerHTML || inView || view === 'coach');
 }
@@ -1690,7 +1694,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
     <div class="text-[15px] text-zinc-200 mt-3 max-w-[740px] leading-relaxed"><span class="font-semibold">Why it matters: </span>${improvementReason(imp, null)}${imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : ''}${them && them.outOfRace ? ` <span class="text-zinc-400">${Vault.escapeHtml(teamB.teamName)} is out of the playoff race, so this season's points don't count in their verdict.</span>` : ''}</div>${overpayNoteHtml(imp)}
     ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}
     <details id="advancedVerdict" class="trade-advanced" ${document.getElementById('tradeBar').dataset.advanced === 'open' ? 'open' : ''} ontoggle="if(this.isConnected) document.getElementById('tradeBar').dataset.advanced=this.open?'open':'closed'">
-      <summary>Pricing breakdown and team plans</summary>
+      <summary onclick="event.preventDefault();const d=this.parentElement;d.open=!d.open;document.getElementById('tradeBar').dataset.advanced=d.open?'open':'closed'">Pricing breakdown and team plans</summary>
       <div class="trade-advanced-content">
         ${timelineRow}
         ${decisionLens}
@@ -2495,7 +2499,8 @@ function updateTrade() {
   const cardNumbers = aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 grid grid-cols-2 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-10 gap-y-3">
       <div id="titleStat" class="empty:hidden"></div>
       ${priceStatHtml(analysis.pndPriced?tradeEdge:null, `${Vault.escapeHtml(teamA.teamName)} pays · Vault VBA price`, PRICE_TIP.trade, 'text-[24px]')}${priceStatHtml(analysis.pndPriced?ktcEdge:null, "KTC's calculator", PRICE_TIP.ktc, 'text-[24px]')}<div id="marketStat" class="empty:hidden"></div></div><div id="stressLine" class="mt-3 text-[13px] text-zinc-300 empty:hidden"></div><div id="realTrades" class="mt-3 text-[12px] leading-relaxed text-zinc-400 empty:hidden"></div>` : '';
-  diffLabelEl.innerHTML = `<div id="forYou"></div>${cardNumbers}${aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : ''}<div id="workBoth"></div>
+  const projectedImprovement = aAssets.length && bAssets.length ? Vault.projectedTradeProductionHtml(analysis,teamA,teamB,slots) : '';
+  diffLabelEl.innerHTML = `<div id="forYou"></div>${cardNumbers}${projectedImprovement}${aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : ''}<div id="workBoth"></div>
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>

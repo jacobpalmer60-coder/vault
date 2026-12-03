@@ -245,6 +245,7 @@ function renderSingle(t) {
       </div>
       <div class="card rounded-vault p-5">
         <h2 class="text-[17px] font-semibold mb-3">Potential trade partners</h2>
+        <p class="text-[12px] text-zinc-400 mb-3">Explore projected improvement in the Trade Calculator, or review <a class="vault-link underline" href="${Vault.linkTo('trade_grades.html')}">historical trade outcomes</a>. Current roster projections are not realized trade results.</p>
         <a href="${discoverUrl}" class="vault-btn btn-gold-solid inline-flex items-center mb-4">${isMine?'Find trades for my team':'Explore trades for this team'} →</a>
         <div class="space-y-4">${partners.map(p => `
           <div>
