@@ -2394,7 +2394,6 @@ function openRecent(i) {
 
 // Phones: which part of the trade shows. The sections it opens have nothing else to do there.
 function tradeTab(tab) {
-  syncAdvancedPricingLayout();
   const allowed = ['verdict', 'teams', 'stress', 'season', 'details'];
   if (!allowed.includes(tab)) return;
   document.getElementById('tradeBar').dataset.tab = tab;
