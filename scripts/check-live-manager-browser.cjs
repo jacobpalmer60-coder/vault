@@ -71,10 +71,31 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   const outcomeAudit=await page.evaluate(async()=>{
     const snapshot=await Vault.fetchLeagueAnalysis(Vault.getLeagueId());
     const rows=snapshot.outcomeTrades||[];
+    const evidence=VaultTradeEvidence.summarize(snapshot);
+    const grades=new Map(snapshot.allGraded.map(g=>[String(g.tx.transaction_id),g]));
+    const outcomes=new Set(rows.map(g=>String(g.tx.transaction_id)));
+    const teams=new Map(snapshot.teams.map(t=>[String(t.rosterId),t.teamName]));
+    const excluded=snapshot.tradeActivity.filter(tx=>!evidence.pricedIds.has(String(tx.transaction_id))).map(tx=>{
+      const id=String(tx.transaction_id),g=grades.get(id),rosters=tx.roster_ids||[];
+      const reasons=[];
+      if(tx._ownerAttributionUncertain)reasons.push('historical-manager-attribution-uncertain');
+      if(rosters.some(r=>!teams.has(String(r))))reasons.push('unmapped-roster');
+      if(rosters.length!==2)reasons.push('non-bilateral');
+      if(!g)reasons.push('grade-record-not-built');
+      else{
+        if(g.anyMissingValue)reasons.push('missing-or-zero-asset-value');
+        if(g.valuedAt!=='trade')reasons.push('no-complete-trade-date-prices');
+        if(!Number.isFinite(g.fairness?.overallPct))reasons.push('invalid-price-comparison');
+      }
+      return {id,season:tx.season,created:tx.created,rosters,teams:rosters.map(r=>teams.get(String(r))||null),reasons,hasOutcome:outcomes.has(id),missingAssets:g?[...g.toA,...g.toB].filter(a=>!(a.value>0)).map(a=>({name:a.name,value:a.value})):[]};
+    });
+    const excludedAudit={total:evidence.total,reliable:evidence.graded,excluded};
+
     const byReason={};for(const g of rows){const reason=g.realizedImprovement?.weeks?'scored':g.realizedImprovement?.reason||'unavailable';byReason[reason]=(byReason[reason]||0)+1;}
     const sample=rows.find(g=>String(g.tx.transaction_id)==='1394925696073072640');
-    return {count:rows.length,byReason,unpriced:rows.filter(g=>g.outcomeOnly).length,sample:sample?{teams:[sample.teamA.teamName,sample.teamB.teamName],assets:[sample.toA.map(a=>a.name),sample.toB.map(a=>a.name)],realized:sample.realizedImprovement,usage:sample.tx._observedImprovement,allocation:sample.allocatedOutcome}:null};
+    return {excludedAudit,count:rows.length,byReason,unpriced:rows.filter(g=>g.outcomeOnly).length,sample:sample?{teams:[sample.teamA.teamName,sample.teamB.teamName],assets:[sample.toA.map(a=>a.name),sample.toB.map(a=>a.name)],realized:sample.realizedImprovement,usage:sample.tx._observedImprovement,allocation:sample.allocatedOutcome}:null};
   });
+  console.log('LIVE EXCLUDED TRADE AUDIT '+JSON.stringify(outcomeAudit.excludedAudit));
   console.log('LIVE OUTCOME COVERAGE '+JSON.stringify(outcomeAudit));
   assert.ok(outcomeAudit.count>0,'Actual outcome dataset is empty');
   if(String(leagueId)==='1313454100225990656'){assert.ok(outcomeAudit.sample,'Taylor/Collins trade missing from outcome dataset');assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Jonathan Taylor')));assert.ok(outcomeAudit.sample.assets.flat().some(n=>n.includes('Nico Collins')));}
