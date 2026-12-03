@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
 <style>
-#tradeBar #advancedVerdict[hidden],#tradeBar #advancedVerdictContent[hidden]{display:none!important}
+#tradeBar #advancedVerdict[hidden],#tradeBar #advancedVerdictContent[hidden],#advancedVerdictToggle[hidden],#advancedVerdictMobileTitle[hidden]{display:none!important}
 #tradeBar #advancedVerdictToggle {scroll-margin-block:100px;position:relative;touch-action:manipulation}
 @media(max-width:767px){html{scroll-padding-top:24px;scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:380px){#tradeBar #advancedVerdict,#tradeBar #advancedVerdict .trade-advanced-content,#tradeBar #advancedVerdict .trade-advanced-content>*{min-width:0;max-width:100%;overflow-wrap:anywhere}#tradeBar #advancedVerdict .trade-advanced-content .grid{grid-template-columns:minmax(0,1fr)}#tradeBar #advancedVerdict .trade-advanced-content :is(.flex,.inline-flex){flex-wrap:wrap;min-width:0}#tradeBar #advancedVerdict .trade-advanced-content :is(table,pre){display:block;max-width:100%;overflow:auto}#tradeBar #advancedVerdictToggle{white-space:normal;overflow-wrap:anywhere}}
@@ -177,7 +177,7 @@
       <button type="button" role="tab" data-tt="teams" aria-selected="false" aria-controls="teamImpact" tabindex="-1" onclick="tradeTab('teams')">Teams</button>
       <button type="button" role="tab" data-tt="stress" aria-selected="false" aria-controls="stressTest" tabindex="-1" onclick="tradeTab('stress')">What-if</button>
       <button type="button" role="tab" data-tt="season" aria-selected="false" aria-controls="seasonWrap" tabindex="-1" onclick="tradeTab('season')">Season</button>
-      <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Details</button>
+      <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Pricing</button>
     </div>
     <!-- The answer: the verdict for your team, then one price row (trade value,
          KTC's calculator, the market) and whether managers take trades like it. -->
@@ -186,6 +186,7 @@
            when async market, season, or price data arrives. -->
       <div id="advancedVerdict" class="trade-advanced min-w-0" data-open="false" hidden>
         <button type="button" id="advancedVerdictToggle" aria-expanded="false" aria-controls="advancedVerdictContent" onclick="toggleAdvancedVerdict()" class="w-full text-left py-3 text-[13px] font-medium text-amber-200">Pricing breakdown and team plans <span aria-hidden="true">▾</span></button>
+        <h3 id="advancedVerdictMobileTitle" class="py-3 text-[14px] font-semibold" hidden>Pricing breakdown and team plans</h3>
         <div id="advancedVerdictContent" class="trade-advanced-content" hidden></div>
       </div>
       <div id="tradeVerdict" class="min-w-0">
@@ -232,6 +233,7 @@
       </summary>
       <div class="px-4 sm:px-5 pb-4 space-y-3">
         <!-- Fairness for both teams: trade value plus each team's roster fit and timeline. -->
+        <div id="mobilePricingMount"></div>
         <div id="priceBucket" class="text-[12px] text-zinc-400"></div>
         <!-- What managers paid for the headline player (market.js). -->
         <div id="marketRead" class="max-w-[560px]"></div>
@@ -1648,6 +1650,16 @@ function renderVerdictDock(html) {
 }
 let dockFrame = 0;
 ['scroll', 'resize'].forEach(ev => addEventListener(ev, () => { if (!dockFrame) dockFrame = requestAnimationFrame(() => { dockFrame = 0; renderVerdictDock(); }); }, { passive: true }));
+function syncAdvancedPricingLayout(){
+  const panel=document.getElementById('advancedVerdict'),mount=document.getElementById('mobilePricingMount'),answer=document.getElementById('tradeAnswer'),bar=document.getElementById('tradeBar');
+  if(!panel||!mount||!answer||!bar)return;
+  const mobile=matchMedia('(max-width:767px)').matches,button=document.getElementById('advancedVerdictToggle'),content=document.getElementById('advancedVerdictContent');
+  if(mobile&&panel.parentElement!==mount)mount.append(panel);
+  if(!mobile&&panel.parentElement!==answer)answer.prepend(panel);
+  button.hidden=mobile;document.getElementById('advancedVerdictMobileTitle').hidden=!mobile;
+  const open=mobile||bar.dataset.advanced==='open';panel.dataset.open=String(open);button.setAttribute('aria-expanded',String(open));content.hidden=!open;
+}
+matchMedia('(max-width:767px)').addEventListener('change',syncAdvancedPricingLayout);
 function toggleAdvancedVerdict(){
   const bar=document.getElementById('tradeBar'),panel=document.getElementById('advancedVerdict'),button=document.getElementById('advancedVerdictToggle'),content=document.getElementById('advancedVerdictContent');
   if(!bar||!panel||!button||!content)return;
@@ -1708,8 +1720,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
     ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}
     `;
   advanced.hidden=false;
-  const advancedOpen=document.getElementById('tradeBar').dataset.advanced==='open';
-  advanced.dataset.open=String(advancedOpen);advancedToggle.setAttribute('aria-expanded',String(advancedOpen));advancedContent.hidden=!advancedOpen;
+  syncAdvancedPricingLayout();
   advancedContent.innerHTML=`
         ${timelineRow}
         ${decisionLens}
@@ -2383,6 +2394,7 @@ function openRecent(i) {
 
 // Phones: which part of the trade shows. The sections it opens have nothing else to do there.
 function tradeTab(tab) {
+  syncAdvancedPricingLayout();
   const allowed = ['verdict', 'teams', 'stress', 'season', 'details'];
   if (!allowed.includes(tab)) return;
   document.getElementById('tradeBar').dataset.tab = tab;
