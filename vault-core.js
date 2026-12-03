@@ -5097,7 +5097,8 @@ const Vault = {
     if(!Number.isInteger(regularEnd)||regularEnd<1||regularEnd>17||!Number.isFinite(tradeMs)||tradeMs<=0||!Number.isInteger(through)||through<0)return null;
     through=Math.min(through,regularEnd);
     const pre=Math.min(through,Vault.historicalCompletedWeeks(season,tradeMs));
-    const boundary=tradeMs<Date.UTC(season,8,1)?pre:Math.min(through,pre+1);
+    const sep1=new Date(Date.UTC(season,8,1)),kickoff=Date.UTC(season,8,1+(8-sep1.getUTCDay())%7+3);
+    const boundary=tradeMs<kickoff?pre:Math.min(through,pre+1);
     const a=Vault.historicalStandings(ids,matchups,pre,settings);
     const b=Vault.historicalStandings(ids,matchups,boundary,settings);
     const z=Vault.historicalStandings(ids,matchups,through,settings);
@@ -5483,9 +5484,32 @@ const Vault = {
       const outcomeCache=new Map();
       const outcomeAt=tx=>{
         if(!includeOutcomes)return null;
-        const pre=completed(tx),key=pre+':'+(Vault.tradeCompletedAt(tx)<Date.UTC(Number(s.season),8,1));
+        const pre=completed(tx),sep1=new Date(Date.UTC(Number(s.season),8,1)),kickoff=Date.UTC(Number(s.season),8,1+(8-sep1.getUTCDay())%7+3);
+        const key=pre+':'+(Vault.tradeCompletedAt(tx)<kickoff);
         if(!outcomeCache.has(key))outcomeCache.set(key,Vault.observedTradeImprovement(ids,matchups,s.settings,Number(s.season),Vault.tradeCompletedAt(tx),observedThrough));
-        const o=outcomeCache.get(key);return o?{through:o.through,excludedWeek:o.excludedWeek,A:o.rows[String(tx.roster_ids[0])],B:o.rows[String(tx.roster_ids[1])]}:null;
+        const o=outcomeCache.get(key);if(!o)return null;
+        // Credit only observed appearances on the receiving roster, before a later
+        // transfer/drop of that player. Do not treat gross starter points as net gain.
+        const side=rid=>{
+          const row=o.rows[String(rid)];if(!row)return null;
+          const incoming=Object.entries(tx.adds||{}).filter(([id,r])=>String(r)===String(rid)).map(([id])=>id);
+          const usage=missingWeeks.length?null:incoming.map(id=>{
+            const later=completeTxs.filter(t=>Vault.tradeCompletedAt(t)>Vault.tradeCompletedAt(tx)&&String(t.drops?.[id])===String(rid)).sort((a,b)=>Vault.tradeCompletedAt(a)-Vault.tradeCompletedAt(b))[0];
+            const end=later?Math.min(o.through,completed(later)):o.through;
+            let starts=0,bench=0,points=0,pointsKnown=true,covered=0;
+            for(let w=(o.excludedWeek??row.before.weeks)+1;w<=end;w++){
+              const m=matchups.get(w)?.find(x=>String(x.roster_id)===String(rid));
+              if(!Array.isArray(m?.starters)||!Array.isArray(m?.players))continue;
+              covered++;
+              if(m.starters.map(String).includes(id)){
+                starts++;const v=m.players_points?.[id];if(Number.isFinite(v))points+=v;else pointsKnown=false;
+              }else if(m.players.map(String).includes(id))bench++;
+            }
+            return {id,starts,bench,covered,points:pointsKnown&&covered?points:null};
+          });
+          return {...row,usage};
+        };
+        return {through:o.through,excludedWeek:o.excludedWeek,A:side(tx.roster_ids[0]),B:side(tx.roster_ids[1])};
       };
       return { missingWeeks, season: s.season, openTrades, trades: rawTrades.map(tx => ({
         ...tx,
