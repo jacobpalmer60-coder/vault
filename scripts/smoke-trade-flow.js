@@ -151,6 +151,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       }));
       if(initialAdvanced.open||initialAdvanced.visible||!initialAdvanced.answer)errors.push('simple-first verdict is not the default: '+JSON.stringify(initialAdvanced));
       const packageBefore=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
+      // Scroll into the unobstructed center, then exercise a real pointer click.
+      await page.$eval('#advancedVerdict > summary',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      const hit=await page.$eval('#advancedVerdict > summary',el=>{const r=el.getBoundingClientRect(),p=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {reachable:!!p&&el.contains(p),target:p?.id||p?.className||p?.tagName};});
+      if(!hit.reachable)errors.push('advanced pricing summary covered: '+JSON.stringify(hit));
       await page.click('#advancedVerdict > summary');
       const expanded=await page.evaluate(()=>({
         open:document.getElementById('advancedVerdict').open,
@@ -159,6 +163,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         wide:document.documentElement.scrollWidth-innerWidth
       }));
       if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade: '+JSON.stringify(expanded));
+      await page.$eval('#advancedVerdict > summary',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
       await page.click('#advancedVerdict > summary');
       await page.evaluate(()=>{if(innerWidth<768)tradeTab('details');else document.getElementById('tradeDetails').open=true;});
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length);
