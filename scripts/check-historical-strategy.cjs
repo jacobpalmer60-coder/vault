@@ -100,3 +100,14 @@ const multi=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(20
 assert.equal(multi.starts,2);assert.equal(multi.points,20);assert.equal(multi.bySeason.length,2);
 const missingOwn=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(2026,7,16),departedAt:Date.UTC(2026,8,24),status:'traded'},1,[{...ownSeason,missingWeeks:[1]}],Date.UTC(2026,10,1));assert.equal(missingOwn.points,null);assert.equal(missingOwn.partial,true);
 console.log('PASS dated asset ownership, starter/bench accounting, multi-season windows and missing evidence');
+
+// League-specific scores and median outcomes: both partners change simultaneously.
+const rg={created:Date.UTC(2026,7,16),tx:{season:2026,adds:{x:2,y:1}},teamA:{rosterId:1},teamB:{rosterId:2}};
+const rp={x:{position:'WR'},y:{position:'WR'},z:{position:'WR'},k:{position:'WR'}};
+const rw=[{roster_id:1,matchup_id:1,points:20,players:['y'],starters:['y'],players_points:{y:20}},{roster_id:2,matchup_id:1,points:10,players:['x'],starters:['x'],players_points:{x:10}},{roster_id:3,matchup_id:2,points:17,players:['z'],starters:['z'],players_points:{z:17}},{roster_id:4,matchup_id:2,points:14,players:['k'],starters:['k'],players_points:{k:14}}];
+const re={season:2026,through:1,settings:{league_average_match:1},expectedRosters:4,missingWeeks:[],matchups:new Map([[1,rw]]),rosterByOwner:new Map([['1',1],['2',2]])};
+const rr=Vault.realizedTradeImprovement(rg,re,[],rp,['WR']);assert.equal(rr.A.deltaPpg,10);assert.equal(rr.B.deltaPpg,-10);assert.equal(rr.A.record.actual.wins,1);assert.equal(rr.A.record.without.losses,1);assert.equal(rr.A.record.actual.medianWins,1);assert.equal(rr.A.record.without.medianLosses,1);assert.equal(rr.B.record.without.wins,1);assert.equal(rr.weekly[0].recordA.opponentWithout,20);
+const nomed=Vault.realizedTradeImprovement(rg,{...re,settings:{league_average_match:0}},[],rp,['WR']);assert.equal(nomed.A.record.actual.medianWins,0);
+assert.equal(Vault.realizedTradeImprovement(rg,{...re,missingWeeks:[1]},[],rp,['WR']).weeks,0);
+assert.equal(Vault.realizedTradeImprovement(rg,re,[{owner:1,at:Date.UTC(2026,8,8),sent:['player:y']}],rp,['WR']).weeks,0);
+console.log('PASS league-scored realized lineup delta, simultaneous opponent replay, median wins, ownership cutoff and missing evidence');
