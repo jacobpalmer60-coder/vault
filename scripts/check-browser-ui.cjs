@@ -188,7 +188,9 @@ async function main(){
       await fourth.focus();await fourth.press('Enter');
       assert.equal(await page.locator('#manager-toggle-4').getAttribute('aria-expanded'),'true');
       const impact=page.locator('#manager-detail-4').getByRole('region',{name:'Team impact from trades'});assert.ok(await impact.isVisible());assert.ok((await impact.innerText()).includes('unknown, not zero'));
-      const detail=await page.locator('#manager-detail-4 > td > div').boundingBox();
+      const detail=await page.locator('#manager-detail-4 .manager-detail-content').boundingBox();
+      assert.ok(await page.locator('#manager-detail-4').getByRole('region',{name:'Trading behavior'}).isVisible());
+      if(width>=1200)assert.ok(await page.getByRole('complementary',{name:'Selected manager'}).locator('#manager-detail-4').isVisible());
       assert.ok(detail&&detail.x+detail.width<=width+2,'Manager detail panel clipped '+width);
       assert.equal(await page.locator('#manager-toggle-4').evaluate(el=>document.activeElement===el),true,'Manager focus not restored '+width);
       assert.equal(await page.locator('#manager-sort-netValue').isVisible(),false,'Advanced manager columns initially hidden');
