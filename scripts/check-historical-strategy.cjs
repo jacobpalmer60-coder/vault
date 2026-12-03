@@ -125,3 +125,14 @@ const pp=Vault.managerTradePortfolio([{...pg,playoffImprovement:rr}],new Map([[2
 console.log('PASS price-normalized production, forecast residuals and verified single-week championship game impact');
 
 const pendingResult=Vault.realizedTradeImprovement({...rg,created:Date.UTC(2026,10,25)}, {...re,through:12,settings:{...re.settings,playoff_week_start:15}}, [],rp,['WR']);assert.equal(pendingResult.reason,'pending-games');assert.match(Vault.tradeOutcomeReason(pendingResult),/Pending games/);assert.match(Vault.tradeOutcomeReason({reason:'no-scoreable-paired-weeks'}),/Missing data/);console.log('PASS pending games distinct from missing evidence');
+
+// A trade lacking any market grade still has a measurable lineup outcome.
+const rawOnly={...rg.tx,transaction_id:'unpriced',roster_ids:[1,2],created:rg.created};
+const rawRecords=Vault.tradeOutcomeRecords([rawOnly],[],new Map([[1,rg.teamA],[2,rg.teamB]]),rp);assert.equal(rawRecords.length,1);assert.equal(rawRecords[0].outcomeOnly,true);assert.equal(Vault.realizedTradeImprovement(rawRecords[0],re,[],rp,['WR']).A.deltaPpg,10);
+const archived={season:2026,keys:['rec'],players:Object.fromEntries(['x','y','z','k','bench'].map((id,i)=>[id,{p:'WR',w:{1:['A','B',0,[10,20,17,14,3][i]]}}]))};
+const bookRows=rw.map((r,i)=>i?{...r}:{...r,players:['y','bench']});const scoreEvidence={...re,weeklyBook:archived,scoring:{rec:1}};
+const scored=Vault.historicalWeekScores(bookRows,scoreEvidence,1);assert.equal(scored.recovered,1);assert.equal(scored.points.get('bench'),3);
+assert.equal(Vault.historicalWeekScores(bookRows,{...scoreEvidence,scoring:{rec:2}},1).points.has('bench'),false);
+const pool=Vault.historicalLineupPool({players:['y','bench','reserve'],starters:['y'],taxi:['bench'],reserve:['reserve']});assert.equal(pool.eligible.has('bench'),false);assert.equal(pool.eligible.has('reserve'),false);assert.equal(pool.eligible.has('y'),true);
+assert.equal(Vault.ownershipProduction({asset:'player:vet',acquiredAt:rg.created,status:'trace-limit'},1,[ownSeason]).covered,0);
+console.log('PASS unpriced outcome records, verified scoring recovery, explicit historical eligibility and bounded lineage');
