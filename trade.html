@@ -1633,7 +1633,8 @@ function renderVerdictDock(html) {
   if (!dock) return;
   if (html !== undefined) dock.innerHTML = html;
   const r = tiles && tiles.getBoundingClientRect();
-  const inView = !r || !r.height || (r.bottom > 60 && r.top < innerHeight - 140);
+  const bar=document.getElementById('tradeBar')?.getBoundingClientRect();
+  const inView = !r || !r.height || (r.bottom > 60 && r.top < innerHeight - 140) || (innerWidth<768&&bar&&bar.top<innerHeight-80&&bar.bottom>80);
   // Not over the Trade Coach pop-up.
   dock.classList.toggle('hidden', !dock.innerHTML || inView || view === 'coach');
 }
