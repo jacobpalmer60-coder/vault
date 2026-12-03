@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
     paths:
+      - '**.html'
+      - vault-core.js
+      - coach.js
+      - trade-policy.js
       - draft.html
       - draft-rules.js
       - draft-center.js

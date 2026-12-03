@@ -795,12 +795,12 @@ const Vault = {
   /* ---------- Sleeper API ---------- */
   async fetchSleeperCore(leagueId) {
     const [league, users, rosters, players, traded, drafts] = await Promise.all([
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}`).then(r => r.json()),
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/users`).then(r => r.json()),
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/rosters`).then(r => r.json()),
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}`, 0),
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/users`, 0),
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/rosters`, 0),
       Vault.fetchSleeperPlayers(),
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/traded_picks`).then(r => r.json()),
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/drafts`).then(r => r.json()).catch(() => [])
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/traded_picks`, 0),
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/drafts`, 0).catch(() => [])
     ]);
     if (!league || league.error) {
       Vault.leagueProblem('League not found', "Sleeper doesn't have a league with this ID. Check the ID, or pick your league again.");

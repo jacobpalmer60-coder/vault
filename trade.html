@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=af54b007">
+<link rel="stylesheet" href="vault.css?v=dashboard-20261202">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
@@ -142,7 +142,7 @@
 
   <div id="workspace" class="hidden">
   <div id="tools">
-  <div class="mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose two teams, add assets from their rosters, then compare the price and benefit for each side. Open the breakdown for more detail.</div>
+  <div class="mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams below, then select the players or picks they would exchange. Your verdict updates automatically.</div>
   <!-- Trade Coach is the single league-wide player discovery entry point. -->
   <button id="coachLauncher" onclick="openCoach('best')" class="w-full mb-3 card card-hover rounded-xl px-3 py-2.5 sm:px-4 text-left flex gap-3 items-center hover:bg-white/[0.02] transition-colors border border-amber-400/20">
     <span class="size-9 shrink-0 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
@@ -266,7 +266,7 @@
 
   <!-- Keep both team choices above the original roster pickers. -->
   <section class="trade-matchup" aria-label="Choose trading teams">
-    <div class="trade-section-title">Trade matchup</div>
+    <div class="trade-section-title">1. Choose two teams</div>
     <div class="trade-team-grid">      <div class="trade-team-choice">
         <div class="trade-eyebrow">Your team</div>
         <div class="flex items-center gap-2.5 min-w-0">
@@ -295,6 +295,7 @@
 </div>
     <details id="suggestedPartnersPanel" class="trade-suggestions"><summary>Suggested trade partners</summary><div id="suggestedPartners"></div></details>
   </section>
+  <p class="vault-workflow-label mb-2">2. Select players and picks to exchange</p>
   <div class="grid lg:grid-cols-2 gap-4 trade-rosters"><section id="rosterPanelA" class="trade-roster-card" aria-label="Your team roster"><div class="trade-roster-title"><span>You send</span><span id="rosterNameA" class="trade-roster-name">Your team</span></div>      <div class="rounded-2xl card overflow-hidden">
         <div id="playersA" class="divide-y divide-white/5"></div>
       </div></section>
@@ -323,10 +324,10 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=audit2-20261130"></script>
+<script src="vault-core.js?v=dashboard-20261202"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=b1f8289e"></script>
+<script src="vault-nav.js?v=dashboard-20261202"></script>
 <script src="trade-policy.js?v=audit20261130"></script>
 <script src="trade-price-audit-ui.js?v=a893439b"></script>
 <script src="team-impact.js?v=sitewide20261129"></script>

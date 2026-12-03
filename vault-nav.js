@@ -89,11 +89,12 @@
     // Wide screens: the five group tabs share the logo's row; the active group's pages sit under it.
     // Phones: the same five tabs as a bar along the bottom, and the group's pages under the logo.
     const activeGroup = GROUPS.find(g => g.tabs.some(t => t.key === active));
+    const groupLabel = g => g.label === 'Trade Calculator' ? 'Trade' : g.label === 'League Trades' ? 'Activity' : g.label === 'Trade Lab' ? 'Research' : g.label;
     const tabsHtml = GROUPS.map(g => {
       const on = g === activeGroup;
       return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" ${on ? 'aria-current="page"' : ''}
          class="relative px-3 py-1.5 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap shrink-0
-                ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}">${g.label}</a>`;
+                ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}">${groupLabel(g)}</a>`;
     }).join('');
     const subHtml = activeGroup && activeGroup.tabs.length > 1 ? `<div class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-2 flex items-center gap-1 overflow-x-auto scrollbar-none" role="group" aria-label="${activeGroup.label}">${activeGroup.tabs.map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="px-3 py-1.5 rounded-full text-[13px] sm:text-[12px] whitespace-nowrap transition-colors ${active === t.key ? 'bg-amber-400/15 text-amber-100' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}">${t.short}</a>`).join('')}</div>` : '';
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
@@ -158,6 +159,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
           </div>
         </div>
         ${subHtml}
+        ${isTool ? `<div class="vn-context"><span><strong id="vnLeagueName">Your league</strong> <span aria-hidden="true">/</span> ${Vault.escapeHtml(TABS.find(t=>t.key===active)?.label||"Dashboard")}</span><a href="${Vault.linkTo('today.html',leagueId)}">My dashboard</a></div>` : ""}
       </header>
       <div id="vnNotices" class="max-w-[1400px] mx-auto px-4 sm:px-6 empty:hidden flex flex-col gap-2 pt-3"></div>
       ${barHtml}`;
@@ -259,10 +261,12 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     if (!leagueId) return;
     try {
       const [league, users, rosters] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${leagueId}`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${leagueId}/users`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${leagueId}/rosters`).then(r => r.json())
+        Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}`, 0),
+        Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/users`, 0),
+        Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/rosters`, 0)
       ]);
+      const contextName=document.getElementById('vnLeagueName');
+      if(contextName&&league?.name)contextName.textContent=league.name;
       const userById = new Map((users || []).map(u => [u.user_id, u]));
       const teams = (rosters || []).map(r => {
         const u = userById.get(r.owner_id) || {};

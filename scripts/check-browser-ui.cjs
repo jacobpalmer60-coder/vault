@@ -95,6 +95,29 @@ async function main(){
       await page.route('**/player-card.js*',r=>r.fulfill({body:'',contentType:'text/javascript'}));
       await page.route('**/season-report.js*',r=>r.fulfill({body:'',contentType:'text/javascript'}));
       await page.route(/https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,r=>r.abort());
+      // First-time onboarding: real page logic, controlled Sleeper API.
+      await page.route('**/api.sleeper.app/v1/**',r=>{
+        const p=new URL(r.request().url()).pathname;
+        const league={league_id:'123',name:'Fixture League',season:'2026',settings:{type:2}};
+        const body=p==='/v1/league/123'?league:p==='/v1/league/123/users'?[{user_id:'u1',display_name:'Team One'},{user_id:'u2',display_name:'Team Two'}]:p==='/v1/league/123/rosters'?[{roster_id:1,owner_id:'u1'},{roster_id:2,owner_id:'u2'}]:null;
+        return r.fulfill({json:body,status:body===null?404:200});
+      });
+      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\\nObject.assign(Vault,{isDynastyLeague:l=>l?.settings?.type===2,getSleeperUserId:()=>null,getMyTeamId:()=>null,teamLabel:(u,id)=>u.display_name||'Team '+id,setLeagueId:()=>{},setMyTeamId:()=>{}});",contentType:'text/javascript'}));
+      await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
+      await page.locator('#leagueIdDetails > summary').click();
+      await page.locator('#directLeagueId').fill('abc');
+      await page.locator('#directBtn').click();
+      assert.ok((await page.locator('#errorMsg').innerText()).includes('numeric'));
+      await page.locator('#directLeagueId').fill('123');
+      await page.locator('#directBtn').click();
+      await page.locator('#step-team:not(.hidden)').waitFor();
+      assert.equal(await page.locator('#btnOverview').isEnabled(),false);
+      await page.locator('#teamSelect').selectOption('2');
+      assert.equal(await page.locator('#btnOverview').isEnabled(),true);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Onboarding overflow '+width);
+      await page.screenshot({path:path.join(OUT,'onboarding-'+width+'.png'),fullPage:true});
+      await page.unroute('**/vault-core.js*');
+      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
       await page.goto(origin+'/draft.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#draftContent:not(.hidden)').waitFor();
       assert.equal(await page.locator('#orderRows tr').count(),6);

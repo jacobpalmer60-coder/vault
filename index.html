@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="vault.css?v=af54b007">
+  <link rel="stylesheet" href="vault.css?v=dashboard-20261202">
   <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 </head>
 <body class="min-h-screen text-zinc-100 antialiased">
@@ -48,11 +48,11 @@
       <div class="card rounded-vault p-5 sm:p-8">
         <!-- Username -->
         <div id="step-username">
-          <h2 class="text-[20px] font-semibold mb-2">Connect your league</h2>
+          <div class="vault-start-step"><b>1</b> Connect your league</div><h2 class="text-[20px] font-semibold mb-2">Find your Sleeper leagues</h2>
           <p class="text-[14px] text-zinc-400 mb-5">Start with your Sleeper username. No account or password needed.</p>
           <label for="username" class="block text-sm font-medium text-zinc-300 mb-2">Sleeper Username</label>
           <div class="flex gap-2">
-            <input id="username" type="text" placeholder="Username" class="flex-1 min-w-0 h-12 px-4 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400/60 outline-none transition-colors" />
+            <input id="username" type="text" autocomplete="username" spellcheck="false" placeholder="Username" class="flex-1 min-w-0 h-12 px-4 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400/60 outline-none transition-colors" />
             <button id="loadBtn" class="btn-gold-solid h-12 px-5">Find leagues</button>
           </div>
           <p class="mt-2 text-[13px] text-zinc-400">Vault only reads publicly available league information.</p>
@@ -64,8 +64,8 @@
           <summary class="cursor-pointer text-[14px] text-zinc-300">Use a league ID instead</summary>
           <label for="directLeagueId" class="block text-sm font-medium text-zinc-300 mb-2 mt-3">Sleeper league ID</label>
           <div class="flex gap-2">
-            <input id="directLeagueId" type="text" placeholder="Enter league id here" class="flex-1 min-w-0 h-12 px-4 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400/60 outline-none mono text-sm" />
-            <button id="directBtn" class="btn-gold h-12 px-5 text-sm text-zinc-300">Go</button>
+            <input id="directLeagueId" type="text" inputmode="numeric" spellcheck="false" placeholder="Enter league id here" class="flex-1 min-w-0 h-12 px-4 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400/60 outline-none mono text-sm" />
+            <button id="directBtn" class="btn-gold h-12 px-5 text-sm text-zinc-300">Find league</button>
           </div>
           <p class="mt-2 text-[12px] text-zinc-500">The long number in your league's web address on sleeper.com.</p>
         </details>
@@ -73,14 +73,14 @@
 
         <!-- League Select -->
         <div id="step-league" class="hidden mt-8 pt-8 border-t border-white/5">
-          <label class="block text-sm font-medium text-zinc-300 mb-2">Select League</label>
+          <div class="vault-start-step"><b>2</b> Choose a league</div><label for="leagueSelect" class="block text-sm font-medium text-zinc-300 mb-2">Select league</label>
           <select id="leagueSelect" class="w-full h-12 px-4 rounded-xl bg-black/40 border border-white/10"></select>
           <div id="leagueCards" class="mt-3 space-y-2 empty:hidden"></div>
         </div>
 
         <!-- Your team: every tool opens on it (required, with the league, to use the tools). -->
         <div id="step-team" class="hidden mt-6">
-          <label for="teamSelect" class="block text-sm font-medium text-zinc-300 mb-2">Which team is yours?</label>
+          <div class="vault-start-step"><b>3</b> Choose your team</div><label for="teamSelect" class="block text-sm font-medium text-zinc-300 mb-2">Which team is yours?</label>
           <select id="teamSelect" class="w-full h-12 px-4 rounded-xl bg-black/40 border border-white/10"></select>
           <p id="teamHint" class="mt-2 text-[12px] text-zinc-500">Every tool opens on your team. Change it anytime under Your team at the top of each page.</p>
         </div>
@@ -96,7 +96,7 @@
       <dl class="mt-8 border-t border-white/[0.07] divide-y divide-white/[0.07] text-[13px]">
         <div class="grid grid-cols-[76px_1fr] gap-4 py-3.5">
           <dt class="text-zinc-500">League</dt>
-          <dd class="text-zinc-300 leading-relaxed">Every team ranked by dynasty value, with playoff odds, contention windows, and a deep dive on any team.</dd>
+          <dd class="text-zinc-300 leading-relaxed">Compare every roster, see the playoff picture and understand which teams are building for the future.</dd>
         </div>
         <div class="grid grid-cols-[76px_1fr] gap-4 py-3.5">
           <dt class="text-zinc-500">Players</dt>
@@ -111,7 +111,7 @@
     </div>
   </main>
 
-  <script src="vault-core.js?v=audit2-20261130"></script>
+  <script src="vault-core.js?v=dashboard-20261202"></script>
   <script>
     /* The way in (user, 2026-10-20): every tool needs your league and your team.
        Username: pick one of your dynasty leagues; your team there is found from your
@@ -126,7 +126,7 @@
       const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
       const stored = k => { try { return localStorage.getItem(k); } catch { return null; } };
       const fail = msg => { errorMsg.textContent = msg; errorMsg.classList.remove('hidden'); };
-      const getJson = url => fetch(url).then(r => r.json()).catch(() => null);
+      const getJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
 
       // Where to go once a league and team are picked: the page you were opening
       // (only a page of this site), else League Overview.
@@ -158,7 +158,8 @@
         stepTeam.classList.add('hidden'); stepActions.classList.add('hidden'); current = null;
         const [league, users, rosters] = await Promise.all([getJson(`https://api.sleeper.app/v1/league/${id}`), getJson(`https://api.sleeper.app/v1/league/${id}/users`), getJson(`https://api.sleeper.app/v1/league/${id}/rosters`)]);
         if (request !== activation) return;
-        if (!league || league.error || !league.name) return fail('League not found. Double-check the league ID.');
+        if (!league || league.error || !league.name) return fail('League not found or Sleeper is unavailable. Check the league ID and try again.');
+        if (!Array.isArray(users) || !Array.isArray(rosters)) return fail('Sleeper could not load the teams. Try finding the league again.');
         if (!usable(league)) return fail(`"${league.name}" is a redraft or keeper league. The Vault only supports dynasty leagues.`);
         const byUser = new Map((users || []).map(u => [u.user_id, u]));
         const teams = (rosters || []).map(r => {
@@ -187,30 +188,22 @@
 
       /* Someone in several leagues sees how each is going (user's list, 2026-11-05): the standing
          straight away, then odds and value league by league, since those take a full league build. */
-      async function leagueCards(leagues, uid) {
+      async function leagueCards(leagues, uid, request) {
         const box = $('leagueCards'), ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10] || 'th');
         box.innerHTML = '';
         if (leagues.length < 2) return;
         const rows = (await Promise.all(leagues.map(async l => {
           const rosters = await getJson(`https://api.sleeper.app/v1/league/${l.league_id}/rosters`);
-          const mine = (rosters || []).find(r => [r.owner_id, ...(r.co_owners || [])].includes(uid));
+          const mine = (Array.isArray(rosters) ? rosters : []).find(r => [r.owner_id, ...(r.co_owners || [])].includes(uid));
           if (!mine) return null;
           const points = r => (r.settings?.fpts || 0) + (r.settings?.fpts_decimal || 0) / 100, wins = r => r.settings?.wins || 0;
           const rank = [...rosters].sort((a, b) => wins(b) - wins(a) || points(b) - points(a)).indexOf(mine) + 1;
           return { l, mine, text: `${l.status === 'in_season' ? '' : `${l.season}: `}${wins(mine)}-${mine.settings?.losses || 0}${mine.settings?.ties ? `-${mine.settings.ties}` : ''} · ${ord(rank)} of ${rosters.length}` };
         }))).filter(Boolean);
+        if (request !== activation) return;
         box.innerHTML = rows.map(({ l, text }) => `<button type="button" data-league="${esc(l.league_id)}" class="w-full text-left rounded-xl bg-black/25 border border-white/5 hover:border-white/20 px-3 py-2.5 transition-colors"><div class="text-[14px] text-zinc-100 truncate">${esc(l.name)}</div><div class="text-[12px] text-zinc-400 mt-0.5">${text}<span data-more="${esc(l.league_id)}"></span></div></button>`).join('');
         box.onclick = e => { const b = e.target.closest('[data-league]'); if (!b) return; leagueSelect.value = b.dataset.league; activate(b.dataset.league, { user: uid }); };
-        for (const { l, mine } of rows) {
-          try {
-            const { teams } = await Vault.buildLeagueTeams(l.league_id);
-            const me = teams.find(t => t.rosterId === mine.roster_id), rank = [...teams].sort((a, b) => b.overall - a.overall).indexOf(me) + 1, odds = me?.projected?.playoffPct;
-            const el = box.querySelector(`[data-more="${l.league_id}"]`);
-            // Odds mean something only with a season under way: games played, none of it finished.
-            const live = l.status === 'in_season' && (mine.settings?.wins || 0) + (mine.settings?.losses || 0) + (mine.settings?.ties || 0) > 0;
-            if (el && me) el.textContent = ` · ${ord(rank)} in value${live && Number.isFinite(odds) ? ` · ${Math.round(odds)}% playoff odds` : ''}`;
-          } catch { /* the standing is still there */ }
-        }
+        // Detailed projections belong on the dashboard, not the league picker.
       }
 
       // Username: their dynasty leagues, each once (its newest season).
@@ -230,7 +223,7 @@
           store('vault_username', user); // filled in next time
           const allLeagues = await Promise.all(
             // From next year back (new-season leagues appear before the calendar turns).
-            [...Array(13)].map((_, i) => getJson(`https://api.sleeper.app/v1/user/${u.user_id}/leagues/nfl/${new Date().getFullYear() + 1 - i}`).then(a => a || []))
+            [...Array(13)].map((_, i) => getJson(`https://api.sleeper.app/v1/user/${u.user_id}/leagues/nfl/${new Date().getFullYear() + 1 - i}`).then(a => Array.isArray(a) ? a : []))
           ).then(a => a.flat());
           if (request !== activation) return;
           if (!allLeagues.length) throw new Error('No leagues found for that username.');
@@ -239,14 +232,14 @@
           const dyn = allLeagues.filter(usable);
           if (!dyn.length) throw new Error(`Found ${allLeagues.length} league(s) for that username, but none are dynasty. The Vault only supports dynasty leagues.`);
           const older = new Set(dyn.map(l => l.previous_league_id).filter(Boolean));
-          // (A league restarted without that link shows up under the same name: newest season only.)
+          // Separate leagues may have the same name; deduplicate only by identity.
           const seen = new Set();
           const leagues = dyn.filter(l => !older.has(l.league_id)).sort((a, b) => b.season - a.season || a.name.localeCompare(b.name))
-            .filter(l => { const k = Vault.norm(l.name); if (seen.has(k)) return false; seen.add(k); return true; });
+            .filter(l => { const k = String(l.league_id); if (seen.has(k)) return false; seen.add(k); return true; });
           leagueSelect.innerHTML = (leagues.length > 1 ? '<option value="">Pick a league…</option>' : '') + leagues.map(l => `<option value="${l.league_id}">${esc(l.name)} • ${l.season}</option>`).join('');
           stepLeague.classList.remove('hidden');
           stepTeam.classList.add('hidden'); stepActions.classList.add('hidden'); current = null;
-          leagueCards(leagues, u.user_id);
+          leagueCards(leagues, u.user_id, request);
           if (leagues.length === 1) activate(leagues[0].league_id, { user: u.user_id });
           else leagueSelect.focus();
         } catch (e) { if (request === activation) fail(e.message); }
@@ -260,7 +253,7 @@
       $('directLeagueId').addEventListener('keydown', e => { if (e.key === 'Enter') $('directBtn').click(); });
       $('directBtn').onclick = () => {
         const id = $('directLeagueId').value.trim();
-        if (!id) return;
+        if (!/^\d+$/.test(id)) return fail('Enter a numeric Sleeper league ID.');
         stepLeague.classList.add('hidden');
         activate(id);
       };

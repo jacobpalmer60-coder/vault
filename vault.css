@@ -514,3 +514,32 @@ th.text-right .vault-sort-button {justify-content:flex-end;width:100%;}
   #tradeBar #tradeDetails,#tradeBar #seasonWrap,#tradeBar #stressWrap {padding-top:12px;}
 }
 @media(prefers-reduced-motion:reduce){.vault-dashboard .dash-action,#coachLauncher,.card{transition:none;}}
+
+/* Professional dashboard finish: one reading rhythm, restrained surfaces and
+   consistent interactive affordances. Data cells keep their existing density. */
+:root {--bg:#10141b;--surface:#19202a;--surface-2:#212a36;--surface-raised:#293443;--line:rgba(188,205,225,.12);--line-strong:rgba(188,205,225,.23);--text:#edf1f6;--text-2:#b5c0cf;}
+.vault-bg::before {background:none;}
+.display {font-family:Inter,system-ui,sans-serif;letter-spacing:-.025em;}
+#main h1.display,main h1.display {font-size:clamp(1.55rem,2.7vw,2rem);letter-spacing:-.035em;}
+.num,.stat-tile .stat-value,.vault-evidence-metrics dd {font-family:Inter,system-ui,sans-serif;font-weight:650;letter-spacing:-.035em;}
+.stat-tile .stat-value.mono,.num.mono {font-family:Inter,system-ui,sans-serif!important;}
+.card {border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.14);}
+.rounded-vault,.rounded-vault-sm {border-radius:12px;}
+#main .vault-page-intro,main .vault-page-intro {font-size:14px;line-height:1.65;color:var(--text-2);}
+#main :is(table,.vault-table),main :is(table,.vault-table) {font-variant-numeric:tabular-nums;}
+#main table thead th,main table thead th {font-weight:600;letter-spacing:.025em;}
+#main table tbody tr,main table tbody tr {transition:background-color .12s ease;}
+#main table tbody tr:hover,main table tbody tr:hover {background:rgba(188,205,225,.04);}
+#main :is(.vault-btn,.btn-gold,.btn-gold-solid),main :is(.vault-btn,.btn-gold,.btn-gold-solid) {border-radius:8px;}
+#main .vault-link,main .vault-link {text-underline-offset:3px;}
+.vault-dashboard #teamOutlook {background:var(--surface);border-color:var(--line-strong);}
+.vault-dashboard .dash-action {border-radius:12px;}
+.vault-dashboard .dash-action-primary {background:rgba(227,176,75,.055);}
+#vault-nav .vn-context {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;max-width:1400px;margin:auto;font-size:12px;color:var(--text-2);}
+#vault-nav .vn-context strong {color:var(--text);font-weight:600;}
+#vault-nav .vn-context a {color:var(--gold-hi);white-space:nowrap;}
+#vault-nav .vn-context span {min-width:0;overflow-wrap:anywhere;}
+.vault-start-step {display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin-bottom:10px;}
+.vault-start-step b {display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--surface-2);color:var(--text);font-variant-numeric:tabular-nums;}
+.vault-workflow-label {font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:.025em;}
+@media(max-width:639px){#vault-nav .vn-context {padding:7px 16px;font-size:12px;} .vault-dashboard .dash-action {min-height:94px;}}
