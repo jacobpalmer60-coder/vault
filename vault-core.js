@@ -5923,7 +5923,18 @@ const Vault = {
           tree.roots.forEach(decorate);g.assetLineage[s]=tree;
         }
       }
-      if(includeManagerPortfolio){managerPortfolio=Vault.managerTradePortfolio(allGraded,evidenceBySeason,slotsBySeason,playersDb);managerPlayoffPortfolio=Vault.managerTradePortfolio(allGraded,playoffEvidence,slotsBySeason,playersDb,{playoffs:true});}
+      if(includeManagerPortfolio){
+        managerPortfolio=Vault.managerTradePortfolio(allGraded,evidenceBySeason,slotsBySeason,playersDb);
+        managerPlayoffPortfolio=Vault.managerTradePortfolio(allGraded,playoffEvidence,slotsBySeason,playersDb,{playoffs:true});
+        for(const g of allGraded){
+          const id=String(g.tx.transaction_id);
+          if(g.tx._ownerAttributionUncertain)continue;
+          g.allocatedOutcome=Object.fromEntries(['A','B'].map(s=>{
+            const owner=String(g['team'+s]?.rosterId);
+            return [s,{regular:managerPortfolio.get(owner)?.byTrade[id]??null,playoff:managerPlayoffPortfolio.get(owner)?.byTrade[id]??null}];
+          }));
+        }
+      }
     }
     // Only load weekly stat books when there is a successfully replayed trade.
     // Estimates are separate from historical price statistics and manager grades.
