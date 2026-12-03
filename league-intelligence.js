@@ -90,6 +90,49 @@
     }
     return [...byId.values()];
   }
+  // Multi-dimensional manager scouting. Activity, roster construction, price
+  // behavior, team context and measured results are independent observations.
+  // Do not infer personal intent, acceptance probability or skill from a label.
+  function managerScouting(teams,records,activity,asOf,weekErrors=[],portfolio=new Map()){
+    const evidence=managerEvidence(teams,records,activity,asOf,weekErrors);
+    const recentMean=evidence.length?evidence.reduce((s,e)=>s+e.recent.completed,0)/evidence.length:0;
+    const recentRecords=(records||[]).filter(g=>!g.tx?._ownerAttributionUncertain&&Number.isFinite(g.created)&&g.created>=asOf-windowMs&&g.created<=asOf);
+    const valid=(n)=>typeof n==='number'&&Number.isFinite(n);
+    const ratio=(n,d)=>d>0?n/d:null;
+    return evidence.map(e=>{
+      const r=e.recent,key=String(e.rosterId),p=portfolio?.get?.(key),coverage=e.coverage;
+      const enough=d=>coverage==='loaded'&&d>=4;
+      const pattern=(n,d,label)=>enough(d)&&n>=3&&n/d>=.6?label:null;
+      const counts={contend:0,rebuild:0,flexible:0},price={premium:0,discount:0,near:0,n:0},production={up:0,down:0,flat:0,n:0},seen=new Set();
+      for(const g of recentRecords){
+        const id=String(g.tx?.transaction_id||'');if(!id||seen.has(id))continue;
+        const side=String(g.teamA?.rosterId)===key?'A':String(g.teamB?.rosterId)===key?'B':null;if(!side)continue;seen.add(id);
+        const s=g.historicalStrategy?.[side],mode=s?.profile?.mode||s?.mode;
+        if(Object.hasOwn(counts,mode))counts[mode]++;
+        if(g.valuedAt==='trade'&&!g.anyMissingValue&&valid(g.signedPctDiff)){
+          const paid=(side==='A'?1:-1)*g.signedPctDiff;
+          price.n++;price[paid>10?'premium':paid< -10?'discount':'near']++;
+        }
+        if(valid(s?.healthyDelta)){production.n++;production[s.healthyDelta>.05?'up':s.healthyDelta<-.05?'down':'flat']++;}
+      }
+      const contexts=Object.values(counts).reduce((a,b)=>a+b,0);
+      const context=pattern(counts.contend,contexts,'Contending context')||pattern(counts.rebuild,contexts,'Rebuilding context')||pattern(counts.flexible,contexts,'Flexible context')||(enough(contexts)?'Mixed context':'Limited evidence');
+      const activityLabel=coverage!=='loaded'?'Partial history':!r.completed?'No recent trades':r.completed<4?'Limited sample':recentMean&&r.completed>=recentMean*1.5?'High activity':recentMean&&r.completed<=recentMean*.5?'Low activity':'Typical activity';
+      const shape=pattern(r.consolidates,r.shapes,'Consolidates')||pattern(r.splits,r.shapes,'Expands packages')||(enough(r.shapes)?'Mixed packages':'Limited evidence');
+      const picks=pattern(r.buysPicks,r.priced,'Acquires draft capital')||pattern(r.sellsPicks,r.priced,'Spends draft capital')||(enough(r.priced)?'Mixed draft capital':'Limited evidence');
+      const pricing=pattern(price.premium,price.n,'Often pays more')||pattern(price.discount,price.n,'Often receives more')||pattern(price.near,price.n,'Near-even pricing')||(enough(price.n)?'Mixed pricing':'Limited evidence');
+      const dimensions=[
+        {id:'activity',label:'Activity',value:activityLabel,detail:r.completed+' recent trades · '+recentMean.toFixed(1)+' league average',n:r.completed},
+        {id:'strategy',label:'Competitive context',value:context,detail:counts.contend+' contend · '+counts.rebuild+' rebuild · '+counts.flexible+' flexible',n:contexts},
+        {id:'construction',label:'Package construction',value:shape,detail:r.consolidates+' consolidate · '+r.splits+' expand · '+Math.max(0,r.shapes-r.consolidates-r.splits)+' equal count',n:r.shapes,segments:[r.consolidates,r.splits,Math.max(0,r.shapes-r.consolidates-r.splits)]},
+        {id:'capital',label:'Draft capital',value:picks,detail:r.buysPicks+' add · '+r.sellsPicks+' spend · '+Math.max(0,r.priced-r.buysPicks-r.sellsPicks)+' other',n:r.priced,segments:[r.buysPicks,r.sellsPicks,Math.max(0,r.priced-r.buysPicks-r.sellsPicks)]},
+        {id:'pricing',label:'Historical price behavior',value:pricing,detail:price.premium+' paid more · '+price.discount+' received more · '+price.near+' near-even',n:price.n,segments:[price.premium,price.discount,price.near]},
+        {id:'projection',label:'Projected lineup direction',value:pattern(production.up,production.n,'Often improves lineup')||pattern(production.down,production.n,'Often reduces lineup')||(enough(production.n)?'Mixed lineup moves':'Limited evidence'),detail:production.up+' improve · '+production.down+' reduce · '+production.flat+' unchanged',n:production.n,segments:[production.up,production.down,production.flat]}
+      ];
+      const outcome=p?.weeks&&valid(p.head)&&valid(p.median)&&valid(p.points)?{weeks:p.weeks,wins:p.head+p.median,points:p.points}:null;
+      return {rosterId:e.rosterId,coverage,days:180,dimensions,outcome,completed:r.completed,prior:e.prior.completed,shapeCount:r.shapes,pricedCount:price.n};
+    });
+  }
   function evidenceLines(e,period='recent'){
     if(!e)return ['Manager evidence not loaded'];
     const r=e[period];
@@ -112,5 +155,5 @@
     if(best)out.push({title:'Explore '+best.teamName,detail:'Roster fit signal; no offer or acceptance is confirmed.'});
     return out.slice(0,4);
   }
-  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions};
+  return {profileLeague,liveEvidence,managerEvidence,managerScouting,evidenceLines,rosterActions};
 });

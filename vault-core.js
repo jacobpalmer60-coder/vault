@@ -4921,6 +4921,29 @@ const Vault = {
     return assets;
   },
 
+  // Independent league archive: season-local roster IDs are not current manager IDs.
+  // Complete historical prices can be compared without assigning a result to a replacement.
+  leagueArchiveTrade(tx, playersDb, pricer, season, ids, standings) {
+    const original=(tx.roster_ids||[]).map(String), at=Vault.tradeCompletedAt(tx);
+    const sides=original.map(rid=>{
+      const assets=[
+        ...Object.entries(tx.adds||{}).filter(([,to])=>String(to)===rid).map(([pid])=>{
+          const p=playersDb[pid]||{},name=[p.first_name,p.last_name].filter(Boolean).join(' ')||'Player '+pid;
+          return {name,type:'player',id:String(pid),value:pricer?.player(name,at)??null};
+        }),
+        ...(tx.draft_picks||[]).filter(p=>String(p.owner_id)===rid).map(p=>{
+          const slot=ids.some(id=>String(id)===String(p.roster_id))?Vault.historicalPickSlot(p,season,ids,standings):null;
+          return {name:p.season+' round '+p.round+' pick (original roster '+p.roster_id+')',type:'pick',slot,value:slot?pricer?.pick(p.season,slot.round,slot.tier,at)??null:null};
+        })
+      ];
+      return {originalRosterId:rid,assets};
+    });
+    const valid=Number.isFinite(at)&&at>0&&sides.length===2&&original[0]!==original[1]&&sides.every(s=>s.assets.length>0&&s.assets.every(a=>Number.isFinite(a.value)&&a.value>0));
+    const accounted=sides.reduce((n,s)=>n+s.assets.length,0)===Object.keys(tx.adds||{}).length+(tx.draft_picks||[]).length;
+    const price=valid&&accounted?Vault.marketSideValues(sides[0].assets,sides[1].assets,{market:false}):null;
+    return {season:String(season),created:at,sides,price:price?{receivedA:price.valueA,receivedB:price.valueB,rawA:price.rawA,rawB:price.rawB}:null,reason:price?null:!accounted?'incomplete-asset-routing':'incomplete-historical-prices'};
+  },
+
   // Re-prices a trade's assets as of the day it happened (Vault.buildHistoricalPricer).
   // All-or-nothing: if any single asset has no price that far back, the whole trade
   // stays on today's prices — half-then/half-now would be worse than either.
@@ -5789,7 +5812,7 @@ const Vault = {
   // A single tab-scoped league analysis snapshot is shared across the three
   // workspaces. Short-lived, versioned, and keyed by league and selected team.
   // The persisted payload stays in the user's browser, not a public repository.
-  leagueAnalysisKey(leagueId){return 'vault-analysis-v1:'+String(leagueId)+':'+String(Vault.getMyTeamId(leagueId)||'');},
+  leagueAnalysisKey(leagueId){return 'vault-analysis-v2:'+String(leagueId)+':'+String(Vault.getMyTeamId(leagueId)||'');},
   clearLeagueAnalysis(leagueId){const key=Vault.leagueAnalysisKey(leagueId);Vault._analysisInflight?.delete(key);try{sessionStorage.removeItem(key);}catch{}},
   async fetchLeagueAnalysis(leagueId,{onProgress=null,refresh=false}={}){
     const key=Vault.leagueAnalysisKey(leagueId);
@@ -5933,6 +5956,7 @@ const Vault = {
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
         _observedImprovement:outcomeAt(tx),
+        _leagueArchive:Vault.leagueArchiveTrade(tx,playersDb,pricer,s.season,ids,standingsAt(tx)),
         _historicalPickEvidence:pickEvidence.get(String(tx.transaction_id))??null,
         _rosterReplay: replay.get(String(tx.transaction_id)) || null, // original season roster IDs, before translation
         _historicalContention:tx.roster_ids.map(id=>standingsAt(tx)?.get(String(id))||null),
@@ -6066,6 +6090,7 @@ const Vault = {
       transaction_id: tx.transaction_id, roster_ids: tx.roster_ids,
       _ownerAttributionUncertain: tx._ownerAttributionUncertain,
       season: tx.season, created: Vault.tradeCompletedAt(tx),
+      leagueArchive:tx._leagueArchive,
       graded: gradeIds.has(String(tx.transaction_id)),
       priced: fullyPricedIds.has(String(tx.transaction_id))
     }));

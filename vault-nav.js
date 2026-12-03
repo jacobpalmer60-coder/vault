@@ -84,6 +84,8 @@
     // Phones: the same five tabs as a bar along the bottom, and the group's pages under the logo.
     const activeGroup = GROUPS.find(g => g.tabs.some(t => t.key === active));
     const groupLabel = g => g.label;
+    const sidebarHtml=isTool?`<aside class="vn-desktop-sidebar" aria-label="Vault workspaces"><a class="vn-desktop-brand" href="${Vault.linkTo('today.html',leagueId)}"><img src="brand/vault-dial-128.png" width="34" height="34" alt=""><span>The Vault<small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Desktop workspaces">${GROUPS.map(g=>`<section><div class="vn-desktop-group"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICONS[g.label]}</svg>${g.label}</div>${g.tabs.map(t=>`<a href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${Vault.escapeHtml(t.short)}</a>`).join('')}</section>`).join('')}</nav><div class="vn-desktop-footer"><a href="${Vault.linkTo('status.html',leagueId)}">Data status</a><a href="index.html">Switch league</a></div></aside>`:'';
+    if(isTool)document.body.classList.add('vault-desktop-shell');
     const tabsHtml = GROUPS.map(g => {
       const on = g === activeGroup;
       return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" ${on ? 'aria-current="page"' : ''}
@@ -134,6 +136,9 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
 @media print{.vn-bar{display:none}}
 .vn-group-icon{width:18px;height:18px;flex:none}.vn-tabs>a{gap:7px}.vn-tabs{padding:4px;background:#0c1118;border:1px solid rgba(211,220,235,.10);border-radius:12px}.vn-tabs>a[aria-current]{box-shadow:inset 0 0 0 1px rgba(227,176,75,.18)}.vn-bar a{min-height:54px}.vn-bar a:focus-visible,.vn-tabs a:focus-visible{outline:2px solid #e3b04b;outline-offset:-2px}
 @media(min-width:768px) and (max-width:1050px){.vn-group-icon{display:none}.vn-tabs>a{padding-inline:8px}}
+.vn-desktop-sidebar{display:none}
+@media(min-width:1200px){body.vault-desktop-shell{padding-left:206px}.vault-desktop-shell .vn-desktop-sidebar{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:206px;z-index:35;background:#10151d;border-right:1px solid #303946;padding:15px 11px;overflow-y:auto;overscroll-behavior:contain}.vault-desktop-shell #vault-nav header .vn-tabs,.vault-desktop-shell #vault-nav header [role=group]{display:none}.vault-desktop-shell #vault-nav header>div:first-child>a{display:none}.vault-desktop-shell #vault-nav header>div:first-child{justify-content:flex-end}.vault-desktop-shell #vault-nav header .vn-context{padding-left:24px}.vault-desktop-shell [data-league-required]{max-width:1680px;margin-inline:auto}.vn-desktop-brand{display:flex;align-items:center;gap:8px;padding:7px 4px 16px;color:#e7edf4;font-size:16px;font-weight:650}.vn-desktop-brand small{display:block;color:#9da8b8;font-size:9px;font-weight:500;letter-spacing:.045em}.vn-desktop-sidebar nav{flex:1}.vn-desktop-sidebar nav section{margin:0 0 14px}.vn-desktop-group{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#a4afbf;padding:8px 7px}.vn-desktop-group svg{width:17px;height:17px;color:#d2ad62}.vn-desktop-sidebar nav a,.vn-desktop-footer a{display:block;padding:8px 9px 8px 30px;border-radius:7px;font-size:13px;color:#b8c2cf}.vn-desktop-sidebar nav a[aria-current=page]{color:#efd195;background:#2b2720;box-shadow:inset 3px 0 #d2ad62}.vn-desktop-sidebar a:hover{background:#202a37;color:white}.vn-desktop-sidebar a:focus-visible{outline:2px solid #d2ad62;outline-offset:-2px}.vn-desktop-footer{border-top:1px solid #303946;padding-top:10px}.vn-desktop-footer a{padding-left:10px}}
+@media print{.vn-desktop-sidebar{display:none!important}body.vault-desktop-shell{padding-left:0!important}}
 `;
       document.head.appendChild(st);
     }
@@ -159,7 +164,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
         ${isTool ? `<div class="vn-context"><span><strong id="vnLeagueName">Your league</strong> <span aria-hidden="true">/</span> ${Vault.escapeHtml(TABS.find(t=>t.key===active)?.label||"Dashboard")}</span><a href="${Vault.linkTo('today.html',leagueId)}">My dashboard</a></div>` : ""}
       </header>
       <div id="vnNotices" class="max-w-[1400px] mx-auto px-4 sm:px-6 empty:hidden flex flex-col gap-2 pt-3"></div>
-      ${barHtml}`;
+      ${barHtml}${sidebarHtml}`;
     // Between phone and full desktop the row can still overflow: start it at the current tab.
     const row = mount.querySelector('.vn-tabs'), cur = row.querySelector('[aria-current]');
     if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - row.offsetLeft - 24);
