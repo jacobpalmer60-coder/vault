@@ -88,3 +88,15 @@ assert.equal(lineage.roots[0].status,'traded');assert.equal(lineage.roots[0].sha
 assert.equal(Vault.traceTradeAssets([{owner:1,id:'drop',at:2,kind:'departure',sent:['player:vet'],received:[]}],1,['player:vet'],1).roots[0].status,'departed');
 assert.equal(Vault.traceTradeAssets(lineageEvents,1,['player:vet'],5,{partial:true}).partial,true);
 console.log('PASS generic veteran/pick/rookie asset lineage, shared package, owner isolation, and departures');
+
+// Ownership windows preserve exact transfer dates and stop at the first exit.
+assert.equal(lineage.roots[0].acquiredAt,1);assert.equal(lineage.roots[0].departedAt,2);assert.equal(lineage.roots[1].departedAt,2);assert.equal(lineage.roots[0].children[0].children[0].acquiredAt,3);
+const ownWeeks=new Map([1,2,3,4].map(w=>[w,[{roster_id:1,starters:w===2?[]:['vet'],players:['vet'],players_points:{vet:w*10}}]]));
+const ownSeason={season:2026,through:4,matchups:ownWeeks,missingWeeks:[],rosterByOwner:new Map([['1',1]])};
+const own=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(2026,7,16),departedAt:Date.UTC(2026,8,24),status:'traded'},1,[ownSeason],Date.UTC(2026,10,1));
+assert.equal(own.starts,1);assert.equal(own.bench,1);assert.equal(own.points,10);assert.equal(own.covered,2);
+const previous={...ownSeason,season:2025,through:1};
+const multi=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(2025,7,16),departedAt:Date.UTC(2026,8,24),status:'traded'},1,[ownSeason,previous],Date.UTC(2026,10,1));
+assert.equal(multi.starts,2);assert.equal(multi.points,20);assert.equal(multi.bySeason.length,2);
+const missingOwn=Vault.ownershipProduction({asset:'player:vet',acquiredAt:Date.UTC(2026,7,16),departedAt:Date.UTC(2026,8,24),status:'traded'},1,[{...ownSeason,missingWeeks:[1]}],Date.UTC(2026,10,1));assert.equal(missingOwn.points,null);assert.equal(missingOwn.partial,true);
+console.log('PASS dated asset ownership, starter/bench accounting, multi-season windows and missing evidence');
