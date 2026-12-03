@@ -126,18 +126,18 @@ async function pullRepair(id,y,task,read=get){
  const [fields,txMask,matchMask,,full]=task;
  if(full)return pullLeague(id,1,18,true,y,read);
  const out={h:hash(id),league_id:id,repair:true,full:false,captured_at:new Date().toISOString()};
- if(fields&F.league){const lg=await get('/league/'+id);if(!lg)return null;if(lg.settings?.type!==2||String(lg.season)!==String(y))return {skip:true};out.league=lg;}
+ if(fields&F.league){const lg=await read('/league/'+id);if(!lg)return null;if(lg.settings?.type!==2||String(lg.season)!==String(y))return {skip:true};out.league=lg;}
  for(const k of ['rosters','traded_picks','winners_bracket','losers_bracket']){
   if(!(fields&F[k]))continue;
-  const v=await get('/league/'+id+'/'+k);if(!Array.isArray(v)||(k==='rosters'&&!v.length))return null;out[k]=v;
+  const v=await read('/league/'+id+'/'+k);if(!Array.isArray(v)||(k==='rosters'&&!v.length))return null;out[k]=v;
  }
  if(fields&(F.drafts|F.draft_picks)){
-  const drafts=await get('/league/'+id+'/drafts');if(!Array.isArray(drafts))return null;
+  const drafts=await read('/league/'+id+'/drafts');if(!Array.isArray(drafts))return null;
   out.drafts=drafts;
-  if(fields&F.draft_picks){out.draft_picks={};for(const d of drafts){if(!d.draft_id)return null;const v=await get('/draft/'+d.draft_id+'/picks');if(!Array.isArray(v))return null;out.draft_picks[d.draft_id]=v;}}
+  if(fields&F.draft_picks){out.draft_picks={};for(const d of drafts){if(!d.draft_id)return null;const v=await read('/draft/'+d.draft_id+'/picks');if(!Array.isArray(v))return null;out.draft_picks[d.draft_id]=v;}}
  }
- if(txMask){out.transactions=[];out.transaction_weeks=[];for(const w of weekList(txMask)){const v=await get('/league/'+id+'/transactions/'+w);if(!Array.isArray(v))return null;out.transactions.push(...v.map(t=>({...t,leg:t.leg||w})));out.transaction_weeks.push(w);}}
- if(matchMask){out.matchups={};for(const w of weekList(matchMask)){const v=await get('/league/'+id+'/matchups/'+w);if(!Array.isArray(v))return null;out.matchups[w]=v;}}
+ if(txMask){out.transactions=[];out.transaction_weeks=[];for(const w of weekList(txMask)){const v=await read('/league/'+id+'/transactions/'+w);if(!Array.isArray(v))return null;out.transactions.push(...v.map(t=>({...t,leg:t.leg||w})));out.transaction_weeks.push(w);}}
+ if(matchMask){out.matchups={};for(const w of weekList(matchMask)){const v=await read('/league/'+id+'/matchups/'+w);if(!Array.isArray(v))return null;out.matchups[w]=v;}}
  return stopped?null:out;
 }
 async function historical(state,currentSeason,known){
@@ -184,7 +184,7 @@ async function historical(state,currentSeason,known){
  for(const x of queue){
   if(pulled.length>=remaining||outOfTime()||DEADLINE-Date.now()<20000)break;
   attempted++;
-  const cp=x.t[4]===1?checkpoint.open({...checkpointArgs(y),id:x.id,fetchEndpoint:get}):null;
+  const cp=checkpoint.open({...checkpointArgs(y),id:x.id,fetchEndpoint:get});
   const r=await pullRepair(x.id,y,x.t,cp?.read??get);
   reusedResponses+=cp?.reused??0;
   if(!r){if(stopped||outOfTime()){cp?.persist();break;}cp?.clear();const attempts=(retry[x.h]?.attempts||0)+1;retry[x.h]={attempts,after:Date.now()+Math.min(7,attempts)*86400000};continue;}
