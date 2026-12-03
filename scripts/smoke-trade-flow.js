@@ -141,33 +141,36 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         if(state.wide>1)errors.push('horizontal overflow in mobile tab '+tab);
        }
       }
-      // The simplified verdict must retain all deeper price evidence.
+      // Desktop keeps a disclosure; mobile has an always-expanded Pricing
+      // tab so detailed evidence cannot be hidden behind nested controls.
       await page.evaluate(()=>{if(innerWidth<768)tradeTab('verdict')});
-      await page.waitForSelector('#advancedVerdictToggle',{visible:true,timeout:10000});
       const initialAdvanced=await page.evaluate(()=>({
-        open:document.getElementById('advancedVerdictToggle').getAttribute('aria-expanded')==='true',
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
         answer:document.getElementById('forYou').innerText.includes('Why it matters:')
       }));
-      if(initialAdvanced.open||initialAdvanced.visible||!initialAdvanced.answer)errors.push('simple-first verdict is not the default: '+JSON.stringify(initialAdvanced));
+      if(initialAdvanced.visible||!initialAdvanced.answer)errors.push('simple-first verdict is not the default: '+JSON.stringify(initialAdvanced));
       const packageBefore=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
-      // Scroll into the unobstructed center, then exercise a real pointer click.
-      await page.$eval('#advancedVerdictToggle',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-      const hit=await page.$eval('#advancedVerdictToggle',el=>{const r=el.getBoundingClientRect(),p=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {reachable:!!p&&el.contains(p),target:p?.id||p?.className||p?.tagName};});
-      if(!hit.reachable)errors.push('advanced pricing summary covered: '+JSON.stringify(hit));
-      await page.evaluate(()=>{window.__vaultPricingEvents=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>{window.__vaultPricingEvents.push({type,id:e.target.id,tag:e.target.tagName});},{capture:true,once:true});});
-      if(width<600)await page.tap('#advancedVerdictToggle');else await page.click('#advancedVerdictToggle');
-      await page.waitForFunction(()=>document.getElementById('advancedVerdictToggle')?.getAttribute('aria-expanded')==='true',{timeout:3000}).catch(()=>{});
+      const selector=width<768?'#tradeTabs [data-tt="details"]':'#advancedVerdictToggle';
+      await page.waitForSelector(selector,{visible:true,timeout:10000});
+      // Touch the real tab/control at its visible CSS viewport coordinate.
+      const hit=await page.$eval(selector,async el=>{
+        el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,p=document.elementFromPoint(x,y);
+        return {x,y,reachable:!!p&&el.contains(p),target:p?.id||p?.className||p?.tagName};
+      });
+      if(!hit.reachable)errors.push('pricing control covered: '+JSON.stringify(hit));
+      await page.evaluate(()=>{window.__vaultPricingEvents=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>{window.__vaultPricingEvents.push({type,id:e.target.id,tag:e.target.tagName,className:String(e.target.className)});},{capture:true,once:true});});
+      if(width<600)await page.touchscreen.tap(hit.x,hit.y);else await page.mouse.click(hit.x,hit.y);
+      await page.waitForFunction(()=>!!document.getElementById('tradeDecisionLens')?.getClientRects().length,{timeout:4000}).catch(()=>{});
       const expanded=await page.evaluate(()=>({
-        open:document.getElementById('advancedVerdictToggle').getAttribute('aria-expanded')==='true',
+        open:innerWidth<768?document.getElementById('tradeBar').dataset.tab==='details':document.getElementById('advancedVerdictToggle').getAttribute('aria-expanded')==='true',
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
-        unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]}),
-        wide:document.documentElement.scrollWidth-innerWidth,events:window.__vaultPricingEvents,stored:document.getElementById('tradeBar').dataset.advanced
+        unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]}),wide:document.documentElement.scrollWidth-innerWidth,
+        events:window.__vaultPricingEvents,stored:document.getElementById('tradeBar').dataset.advanced
       }));
-      if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade: '+JSON.stringify(expanded));
-      await page.$eval('#advancedVerdictToggle',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-      if(width<600)await page.tap('#advancedVerdictToggle');else await page.click('#advancedVerdictToggle');
-      await page.waitForFunction(()=>document.getElementById('advancedVerdictToggle')?.getAttribute('aria-expanded')==='false',{timeout:3000});
+      if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('pricing section failed or mutated trade: '+JSON.stringify(expanded));
+      if(width>=768){await page.click('#advancedVerdictToggle');await page.waitForFunction(()=>document.getElementById('advancedVerdictToggle')?.getAttribute('aria-expanded')==='false',{timeout:3000});}
       await page.evaluate(()=>{if(innerWidth<768)tradeTab('details');else document.getElementById('tradeDetails').open=true;});
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length);
       if(!compareVisible)errors.push('other calculator results not accessible in details');
