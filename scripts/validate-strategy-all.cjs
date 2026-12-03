@@ -40,8 +40,13 @@ try{
   const consistent=a.gradedTrades===a.rows.length&&a.gradedTrades*2===a.strategicSides+a.priceOnlySides&&a.strategicSides===sides.length;
   const windows=sides.every(s=>s.windowBasis!=='historical production-only proxy'||Array.isArray(s.windowMargins)&&s.windowMargins.length===5);
   const rank=sides.every(s=>!s.standing||Object.hasOwn(s.standing,'draftRank'));
-  report.checks.push({name:'Report integrity',passed:sameCommit&&consistent&&windows&&rank&&Array.isArray(a.errors)&&!a.errors.length&&Array.isArray(a.violations)&&!a.violations.length,details:{sameCommit,consistent,windows,rank}});
-  report.coverage={recorded:a.recordedTradeCount,priceGraded:a.gradedTrades,strategyGradedTrades:a.rows.filter(r=>r.sides.every(s=>s.gradeBasis==='estimated strategy')).length,priceOnlySides:a.priceOnlySides,partialStrategySides:a.partialEvidence,verifiedPickTransfers:a.verifiedPickTransfers,unavailableReasons:a.unavailableReasons,windowPatterns:a.windowPatterns,missingRoster:a.missingRoster,missingTimeline:a.missingTimeline,modelCalibration:'not established'};
+  const phases=!!a.phaseCoverage&&Number.isInteger(a.phaseCoverage.draftRewindTrades)&&Number.isInteger(a.phaseCoverage.portfolioTrades)&&Number.isInteger(a.phaseCoverage.rookieProxyTrades);
+  report.checks.push({name:'Report integrity',passed:sameCommit&&consistent&&windows&&rank&&phases&&a.missingRoster===0&&a.missingTimeline===0&&Array.isArray(a.errors)&&!a.errors.length&&Array.isArray(a.violations)&&!a.violations.length,details:{sameCommit,consistent,windows,rank,phases}});
+  report.coverage={recorded:a.recordedTradeCount,priceGraded:a.gradedTrades,strategyGradedTrades:a.rows.filter(r=>r.sides.every(s=>s.gradeBasis==='estimated strategy')).length,priceOnlySides:a.priceOnlySides,partialStrategySides:a.partialEvidence,verifiedPickTransfers:a.verifiedPickTransfers,unavailableReasons:a.unavailableReasons,windowPatterns:a.windowPatterns,missingRoster:a.missingRoster,missingTimeline:a.missingTimeline,phaseCoverage:a.phaseCoverage,modelCalibration:'not established'};
+  if(league==='1313454100225990656'){
+   const baseline={recorded:29,priceGraded:24,strategyGradedTrades:13,priceOnlySides:22,partialStrategySides:25,verifiedPickTransfers:11};
+   report.v5Comparison={baseline,delta:Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,report.coverage[k]-v])),baselineCommit:'6a5b6a1eb93289ecb309684a00b998df398ae542',note:'Coverage comparison only; new transactions may change totals.'};
+  }
  }else{report.checks.push({name:'Report integrity',passed:false,error:'No browser audit report produced'});}
  report.passed=report.checks.length===4&&report.checks.every(c=>c.passed);
 }catch(e){report.error=e.stack||String(e);}
