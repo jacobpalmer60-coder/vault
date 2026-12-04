@@ -327,7 +327,7 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=historical-evidence-20261202"></script>
+<script src="vault-core.js?v=overall-tier-20261204"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
 <script src="vault-nav.js?v=dashboard-20261202"></script>
@@ -2500,7 +2500,18 @@ function updateTrade() {
       <div id="titleStat" class="empty:hidden"></div>
       ${priceStatHtml(analysis.pndPriced?tradeEdge:null, `${Vault.escapeHtml(teamA.teamName)} pays · Vault VBA price`, PRICE_TIP.trade, 'text-[24px]')}${priceStatHtml(analysis.pndPriced?ktcEdge:null, "KTC's calculator", PRICE_TIP.ktc, 'text-[24px]')}<div id="marketStat" class="empty:hidden"></div></div><div id="stressLine" class="mt-3 text-[13px] text-zinc-300 empty:hidden"></div><div id="realTrades" class="mt-3 text-[12px] leading-relaxed text-zinc-400 empty:hidden"></div>` : '';
   const projectedImprovement = aAssets.length && bAssets.length ? Vault.projectedTradeProductionHtml(analysis,teamA,teamB,slots) : '';
-  diffLabelEl.innerHTML = `<div id="forYou"></div>${cardNumbers}${projectedImprovement}${aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : ''}<div id="workBoth"></div>
+  // Show material disagreement at the main result, not only in collapsed details.
+  // The model remains provisional until the frozen holdout research completes.
+  const priceAudit = analysis.pndPriced ? VaultTradePolicy.priceAudit(Vault,aAssets,bAssets) : null;
+  const modelGap = priceAudit?.ktc && Number.isFinite(priceAudit.ktc.signedPct) && Number.isFinite(priceAudit.market.signedPct) ? Math.abs(priceAudit.ktc.signedPct-priceAudit.market.signedPct) : null;
+  const pricingConflict = priceAudit && (priceAudit.materialDisagreement || modelGap>=15);
+  const premiumLine = (label,x) => {
+    const money=v=>Math.round(v).toLocaleString('en-US');
+    return label+': '+[x?.bonusA,x?.bonusB].map((v,i)=>Number.isFinite(v)&&v>=1?Vault.escapeHtml((i===0?teamB:teamA).teamName)+' +'+money(v):null).filter(Boolean).join(' · ');
+  };
+  const conflictHtml = pricingConflict ? '<div class="mt-3 rounded-lg border border-amber-400/30 px-3 py-2 text-[12px] text-zinc-300" role="note"><strong class="text-amber-200">Price disputed — review before accepting.</strong><div class="mt-1">'+(Number.isFinite(modelGap)?'Vault and KTC disagree by '+modelGap.toFixed(1)+' percentage points. ':'')+'The team judgments below use Vault VBA, not a confirmed market price.</div><div class="mt-1">'+premiumLine('Vault package adjustment',priceAudit.package)+'</div>'+(priceAudit.ktc?'<div>'+premiumLine('KTC adjustment',priceAudit.ktc)+'</div>':'')+'<div class="text-zinc-400 mt-1">A package premium is not an increase in individual player value.</div></div>' : '';
+
+  diffLabelEl.innerHTML = `<div id="forYou"></div>${cardNumbers}${conflictHtml}${projectedImprovement}${aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : ''}<div id="workBoth"></div>
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>
