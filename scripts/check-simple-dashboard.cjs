@@ -19,7 +19,10 @@ for(const page of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith
  if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=dashboard-20261202'),page+' shared navigation version');
 }
 assert.ok(today.includes('dash-action-primary')&&today.includes('vault-dashboard'));
-assert.ok(trade.indexOf('id="siteStatus"')>trade.indexOf('id="tradeDetails"'));
+assert.ok(trade.indexOf('id="siteStatus"')>trade.indexOf('id="tradeAnswer"'));
+assert.ok(trade.indexOf('class="trade-provider-links"')<trade.indexOf('id="tradeAnswer"'));
+assert.ok(trade.includes('id="tradePackage"')&&trade.includes('id="tradeBuildColumn"'));
+assert.ok(trade.includes('data-tab="details"] #siteStatus:not(.hidden)'));
 assert.ok(trade.includes('id="advancedVerdict"')&&trade.includes('Pricing breakdown and team plans')&&trade.includes('Why it matters:'));
 assert.ok(trade.includes("basis:'market'"),'no unsupported individual willingness claim in the verdict');
 assert.ok(nav.includes("League:'Home'")&&nav.includes("Vault.linkTo('today.html',leagueId)"));
