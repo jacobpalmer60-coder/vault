@@ -147,7 +147,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const initialAdvanced=await page.evaluate(()=>({
         open:document.getElementById('advancedVerdict').open,
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
-        answer:document.getElementById('forYou').innerText.includes('Why it matters:')
+        answer:document.getElementById('verdictExplanation').innerText.includes('Why it matters:') && !!(document.getElementById('forYou').compareDocumentPosition(document.querySelector('[data-strategic-bar="Overall"]')) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(document.querySelector('[data-strategic-bar="Timeline"]').compareDocumentPosition(document.getElementById('verdictExplanation')) & Node.DOCUMENT_POSITION_FOLLOWING)
       }));
       if(initialAdvanced.open||initialAdvanced.visible||!initialAdvanced.answer)errors.push('simple-first verdict is not the default: '+JSON.stringify(initialAdvanced));
       const packageBefore=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
