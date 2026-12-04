@@ -140,6 +140,7 @@
 .trade-workspace .trade-placeholder a{color:#e7c477;text-decoration:underline}
 .trade-workspace #tradeTabs{position:relative;display:flex;flex-wrap:wrap;padding:8px;gap:4px}
 .trade-workspace #tradeTabs button{flex:1 1 auto;min-width:0;padding:8px 7px}
+.trade-provider-links{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #303947;padding:10px 12px;font-size:12px;color:#aab4c2}.trade-provider-links a,.trade-provider-links button{color:#e7c477;text-decoration:underline;text-underline-offset:3px}.trade-provider-links button{margin-left:auto;min-height:32px}
 .trade-workspace #siteStatus{margin:0 12px 12px;background:#101722;border-color:#364353;overflow-wrap:anywhere}
 .trade-workspace #siteStatus li{align-items:flex-start;padding:5px 0}
 .trade-workspace #tradeBar:not([data-tab="verdict"]):not([data-tab="details"]) #siteStatus{display:none}
@@ -259,11 +260,11 @@
       </div></section></div>
 </div>
   </div>
-  <div id="tradePlaceholder" class="trade-placeholder"><strong>Live trade analysis</strong><p>Select players or picks to see both teams’ grades and compare market prices.</p><nav aria-label="Other trade calculators"><a href="https://keeptradecut.com/trade-calculator" target="_blank" rel="noopener">KeepTradeCut ↗</a><a href="https://rosteraudit.com/trade-calculator/" target="_blank" rel="noopener">Roster Audit ↗</a><a href="https://dynasty-daddy.com/" target="_blank" rel="noopener">Dynasty Daddy ↗</a></nav></div>
+  <div id="tradePlaceholder" class="trade-placeholder"><strong>Live trade analysis</strong><p>Select players or picks to see both teams’ grades and compare market prices.</p><nav aria-label="Other trade calculators"><a href="https://keeptradecut.com/trade-calculator" target="_blank" rel="noopener">KeepTradeCut ↗</a><a href="https://rosteraudit.com/trade-calculator/" target="_blank" rel="noopener">Roster Audit ↗</a><a href="https://dynasty-daddy.com/trade-calculator" target="_blank" rel="noopener">Dynasty Daddy ↗</a></nav></div>
   <!-- Trade slip: the deal, side by side; the read (grade, fairness bar, KTC vs
        adjusted); a suggestion to even it up; then every action in one row. -->
   <div id="tradeBar" data-tab="verdict" class="hidden mb-4 rounded-2xl card overflow-hidden">
-    <!-- Phones: one part of the trade at a time (vault.css). Wider screens show them all. -->
+    <!-- Analysis tabs on all screen sizes; selection remains in the builder. -->
     <div id="tradeTabs" role="tablist" aria-label="Parts of the trade" class="flex gap-1 px-3 py-2 border-t border-white/5">
       <button type="button" role="tab" data-tt="verdict" aria-selected="true" aria-controls="tradeAnswer" tabindex="0" onclick="tradeTab('verdict')">Overview</button>
       <button type="button" role="tab" data-tt="teams" aria-selected="false" aria-controls="teamImpact" tabindex="-1" onclick="tradeTab('teams')">Team impact</button>
@@ -271,6 +272,7 @@
       <button type="button" role="tab" data-tt="season" aria-selected="false" aria-controls="seasonWrap" tabindex="-1" onclick="tradeTab('season')">Season</button>
       <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Pricing</button>
     </div>
+    <nav class="trade-provider-links" aria-label="Compare trade calculators"><span>Compare:</span><a href="https://keeptradecut.com/trade-calculator" target="_blank" rel="noopener">KTC ↗</a><a href="https://rosteraudit.com/trade-calculator/" target="_blank" rel="noopener">Roster Audit ↗</a><a id="ddTradeLink" href="https://dynasty-daddy.com/trade-calculator" target="_blank" rel="noopener">Dynasty Daddy ↗</a><button type="button" onclick="tradeTab('details')">Price comparison</button></nav>
     <!-- The answer: the verdict for your team, then one price row (trade value,
          KTC's calculator, the market) and whether managers take trades like it. -->
     <div id="tradeAnswer" class="border-t border-white/5 px-4 sm:px-5 py-4 grid gap-4 items-start">
@@ -1464,6 +1466,7 @@ function siteStatusHtml({ teamA, teamB, aAssets, bAssets }) {
   // (user, 2026-11-04): Dynasty Daddy's Fair runs to about 10% apart, a real difference.
   const verdict = (fair, team, gap) => (fair ? { dot: 'good', text: gap ? `Fair, leans ${esc(team.teamName)}${gap}` : 'Fair' } : { dot: 'mid', text: `Favors ${esc(team.teamName)}${gap}` });
   const dd = Vault.dynastyDaddyRead(aAssets, bAssets, isSF, ddValues);
+  const ddLink=document.getElementById('ddTradeLink');if(ddLink)ddLink.href=dd.url||'https://dynasty-daddy.com/trade-calculator';
   const ra = Vault.rosterAuditRead(aAssets, bAssets, isSF, raValues);
   const raGrade = rosterAuditGrade(aAssets, bAssets, isSF);
   const raFavors = raGrade && { side_a: teamA, side_b: teamB }[raGrade.winner];
@@ -1482,8 +1485,6 @@ function siteStatusHtml({ teamA, teamB, aAssets, bAssets }) {
     { name: 'Dynasty Daddy', href: dd.url, ...(dd.priced ? { ...verdict(dd.fair, dd.signed > 0 ? teamB : teamA, amount(dd)), note: ddNoTe ? "doesn't factor in TE premium" : '', title: "Dynasty Daddy's values and calculator. Opens this trade on its site." } : { text: ddValues ? `No value for ${esc((dd.missing || []).map(sitePieceName).join(', '))}` : 'Loading…', title: 'It has no value for this piece. Open this trade on its site.' }) }
   ];
   // Compare only the two KTC-derived price bases, never roster utility or raw cross-provider points.
-  const marketA = aAssets.reduce((s, a) => s + Vault.gradeValue(a), 0);
-  const marketB = bAssets.reduce((s, a) => s + Vault.gradeValue(a), 0);
   const listedA = aAssets.reduce((s, a) => s + (a.ktcPrice ?? a.value), 0) + ktc.adjustA;
   const listedB = bAssets.reduce((s, a) => s + (a.ktcPrice ?? a.value), 0) + ktc.adjustB;
   const signed = (a,b) => a+b > 0 ? 200*(b-a)/(a+b) : 0;
@@ -2432,7 +2433,7 @@ function tradeTab(tab) {
   if (tab === 'season') document.getElementById('seasonWrap').open = true;
   if (tab === 'details') document.getElementById('tradeDetails').open = true;
 }
-// Accessible keyboard navigation for the phone-only tab strip.
+// Accessible keyboard navigation for the analysis tab strip.
 document.getElementById('tradeTabs').addEventListener('keydown', e => {
   if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
   const tabs = [...document.querySelectorAll('#tradeTabs [role="tab"]')];
