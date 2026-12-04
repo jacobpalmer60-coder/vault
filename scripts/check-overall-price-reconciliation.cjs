@@ -24,5 +24,5 @@ assert.ok(Math.abs(audit.market.signedPct)>40);assert.ok(Math.abs(audit.market.s
 for(let i=0;i<500;i++){const a=Array.from({length:1+i%5},(_,j)=>({value:500+((i*317+j*1901)%9000)})),b=Array.from({length:1+(i+2)%4},(_,j)=>({value:500+((i*719+j*1237)%9000)}));const x=V.marketSideValues(a,b,{market:false}),y=V.marketSideValues(b,a,{market:false});assert.ok(Math.abs(x.valueA-y.valueB)<1e-6&&Math.abs(x.valueB-y.valueA)<1e-6);assert.ok(x.bonusA<=x.uncappedBonusA+1e-6&&x.bonusB<=x.uncappedBonusB+1e-6);}
 const page=fs.readFileSync(path.join(__dirname,'../trade.html'),'utf8');
 assert.ok(page.includes('Price disputed — review before accepting.'));
-assert.ok(page.includes('\${cardNumbers}\${conflictHtml}\${projectedImprovement}'));
+assert.ok(page.includes('\${conflictHtml}\${strategicSummary}\${cardNumbers}\${projectedImprovement}<div id="verdictExplanation">'));
 console.log('PASS ordinal balance marker, missing evidence, screenshot package premium and visible disagreement disclosure');
