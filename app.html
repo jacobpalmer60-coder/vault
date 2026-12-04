@@ -25,6 +25,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=dashboard-20261202">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
+<style>
+.league-team-cards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.league-team-cards[hidden],#leagueTablePanel[hidden]{display:none!important}
+.league-layout-button{min-height:36px;padding:6px 16px;border-radius:7px;font-weight:600;color:#b2bac8}
+.league-layout-button[aria-pressed=true]{color:#edc168;background:rgba(227,176,75,.12)}
+.league-team-card{min-width:0;text-align:left;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--surface);display:grid;gap:10px}
+.league-team-card:hover{border-color:rgba(227,176,75,.45);background:var(--surface-2)}
+.league-team-card:focus-visible,.league-layout-button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.league-team-card.is-mine{border-color:rgba(227,176,75,.5)}
+.league-team-card .team-metrics{display:none}
+@media(min-width:768px){.league-team-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.league-team-card{padding:16px}.league-team-card .team-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:12px}.league-team-card .team-metrics>span{min-width:0}.league-team-card .team-metrics small{display:block;font-size:11px;color:var(--text-2)}.league-team-card .team-metrics strong{font-size:18px;font-variant-numeric:tabular-nums;color:var(--text)}}
+@media(min-width:1200px){.league-team-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){#leagueTablePanel{display:none!important}.league-team-cards{display:grid!important}}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -53,14 +67,20 @@
     <span id="viewHint" class="text-[12px] text-zinc-400"></span>
   </div>
 
-  <div class="md:hidden flex items-center justify-end gap-2 mb-3 text-[12px] text-zinc-400">
+  <div class="flex items-center justify-between gap-2 flex-wrap mb-3 text-[12px] text-zinc-400">
+    <div class="hidden md:inline-flex rounded-lg border border-white/10 p-1" role="group" aria-label="League layout">
+      <button id="leagueCardView" type="button" aria-pressed="true" class="league-layout-button">Cards</button>
+      <button id="leagueTableView" type="button" aria-pressed="false" class="league-layout-button">Table</button>
+    </div>
+    <div class="flex items-center gap-2 ml-auto">
     <label for="mobileSort">Sort by</label>
     <select id="mobileSort" class="bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-[13px] text-zinc-200 outline-none"></select>
     <button id="mobileFlip" type="button" aria-label="Flip the order" class="btn-ghost size-8 grid place-items-center text-[14px]"></button>
+    </div>
   </div>
-  <div id="mobileCards" class="md:hidden space-y-2"></div>
+  <div id="mobileCards" class="league-team-cards"></div>
 
-  <div class="hidden md:block card rounded-vault overflow-hidden relative">
+  <div id="leagueTablePanel" hidden class="card rounded-vault overflow-hidden relative">
     <div id="tableScroll" class="overflow-x-auto scrollbar">
       <table class="w-full text-[14px]">
         <thead class="bg-black/40 border-b border-white/5 sticky top-0">
@@ -606,7 +626,8 @@ function renderMobileCards(data, minOverall, maxOverall) {
   mobileRange = [minOverall, maxOverall];
   document.getElementById('mobileCards').innerHTML = data.map(t => {
     const [label, value] = mobileStat(t);
-    return `<button onclick="showTeam(${t.rosterId})" class="w-full text-left card card-hover rounded-xl px-3.5 py-2.5 flex items-center gap-3">
+    return `<button onclick="showTeam(${t.rosterId})" class="league-team-card ${youTag(t)?'is-mine':''}">
+      <span class="flex items-center gap-3 min-w-0">
       <span class="w-5 text-right num text-[16px] text-zinc-500 shrink-0">${t.viewRank}</span>
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-1 text-[14px] font-medium text-white"><span class="truncate min-w-0">${Vault.escapeHtml(t.teamName)}</span><span class="shrink-0">${youTag(t)}</span></span>
@@ -614,6 +635,12 @@ function renderMobileCards(data, minOverall, maxOverall) {
       </span>
       <span class="shrink-0 text-right"><span class="block num text-[18px] text-zinc-100">${value}</span><span class="block text-[11px] text-zinc-400">${label}</span></span>
       <span class="shrink-0 text-zinc-500" aria-hidden="true">›</span>
+      </span>
+      <span class="team-metrics">
+        <span><small>Points / game</small><strong>${Number.isFinite(t.actualPpg)?t.actualPpg.toFixed(1):'—'}</strong></span>
+        <span><small>Playoff odds</small><strong>${Number.isFinite(t.playoffPct)?Math.round(t.playoffPct)+'%':'—'}</strong></span>
+        <span><small>Future picks</small><strong>${Array.isArray(t.picks)?t.picks.length:'—'}</strong></span>
+      </span>
     </button>`;
   }).join('');
 }
@@ -650,7 +677,7 @@ function showTeam(id) {
         ${stat(proj ? proj.championshipPct.toFixed(1) + '%' : '—', Vault.term('title', 'Title %'), (proj?.championshipPct ?? 0) >= 15 ? 'text-zinc-100 font-medium' : 'text-zinc-200')}
       </div>`,
     // location.replace: Back from the team page comes here, not to the spare entry the pop-up added.
-    foot: `<div class="px-4 sm:px-6 py-3 border-t border-white/[0.06]"><a href="${teamLink(t)}" onclick="event.preventDefault(); location.replace(this.href)" class="block text-center text-[13px] px-4 py-2.5 rounded-lg btn-gold-solid">Open team page</a></div>`,
+    foot: `<div class="px-4 sm:px-6 py-3 border-t border-white/[0.06]"><a href="${teamLink(t)}" onclick="event.preventDefault(); location.replace(this.href)" class="block text-center text-[13px] px-4 py-2.5 rounded-lg btn-gold-solid">Open team profile</a><a href="${teamLink(t)}#trades" onclick="event.preventDefault(); location.replace(this.href)" class="block mt-2 text-center text-[13px] py-2 text-amber-200">Trade performance</a></div>`,
   });
 }
 
@@ -776,6 +803,24 @@ function render() {
   renderViewToggle();
   updateScrollHint();
 }
+// Cards are the default workspace; keep the full sortable comparison table available.
+let leagueLayout='cards';
+try{if(localStorage.getItem('vault_league_layout')==='table')leagueLayout='table';}catch{}
+const leagueDesktop=matchMedia('(min-width:768px)');
+function setLeagueLayout(layout,persist=false){
+  leagueLayout=layout==='table'?'table':'cards';
+  const table=leagueDesktop.matches&&leagueLayout==='table';
+  document.getElementById('mobileCards').hidden=table;
+  document.getElementById('leagueTablePanel').hidden=!table;
+  document.getElementById('leagueCardView').setAttribute('aria-pressed',String(!table));
+  document.getElementById('leagueTableView').setAttribute('aria-pressed',String(table));
+  if(persist)try{localStorage.setItem('vault_league_layout',leagueLayout);}catch{}
+  if(table)updateScrollHint();
+}
+document.getElementById('leagueCardView').onclick=()=>setLeagueLayout('cards',true);
+document.getElementById('leagueTableView').onclick=()=>setLeagueLayout('table',true);
+leagueDesktop.addEventListener('change',()=>setLeagueLayout(leagueLayout));
+setLeagueLayout(leagueLayout);
 document.getElementById('sortLast3').onclick = e => {
   e.stopPropagation(); // the header's own click sorts by PPG
   if (sort.key === 'last3Sort') sort.dir *= -1; else sort = { key: 'last3Sort', dir: -1 };
