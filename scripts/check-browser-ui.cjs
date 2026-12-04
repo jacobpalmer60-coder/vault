@@ -182,7 +182,7 @@ async function main(){
       assert.ok(tableRow.includes('—'),'Unpriced manager incorrectly receives a zero net '+width+': '+tableRow);
       await fourth.focus();await fourth.press('Enter');
       assert.equal(await page.locator('#manager-toggle-4').getAttribute('aria-expanded'),'true');
-      const detail=await page.locator('#manager-detail-4 > td > div').boundingBox();
+      const detail=await page.locator(width>=1280?'#manager-detail-4':'#manager-detail-4 > td > div').boundingBox();
       assert.ok(detail&&detail.x+detail.width<=width+2,'Manager detail panel clipped '+width);
       assert.equal(await page.locator('#manager-toggle-4').evaluate(el=>document.activeElement===el),true,'Manager focus not restored '+width);
       assert.equal(await page.locator('#manager-sort-netValue').isVisible(),false,'Advanced manager columns initially hidden');
