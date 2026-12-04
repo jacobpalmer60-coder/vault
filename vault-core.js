@@ -7,7 +7,7 @@ const VAULT_CONFIG = {
   // coaching and completed-trade grading. The former accepted-trade fair curve
   // remains a historical reference only. Its old accuracy records are NOT
   // comparable to the new price/grade rules without another holdout.
-  TRADE_PRICE_MODEL: 'vault-recalibrated-vba-v1',
+  TRADE_PRICE_MODEL: 'vault-recalibrated-vba-v2-reference-cap',
   KTC_URL: 'data/ktc-values.json',
   // Our Worker holding the Roster Audit key (worker/roster-audit-verdict.js).
   ROSTER_AUDIT_VERDICT_URL: 'https://vault-roster-audit.jacob-palmer60.workers.dev/',
@@ -3346,7 +3346,22 @@ const Vault = {
   // trade shape diagnostic, never as a secret discount in the live price.
   marketSideValues(assetsA, assetsB, { market = true } = {}) {
     const result = Vault.tradeSideValues(assetsA, assetsB, { market, neverLess: false, recalibrated: true });
-    return { ...result, basis: 'vault-recalibrated-vba' };
+    // Interim reference guard: do not give a package more consolidation
+    // credit than the KTC-style curve allows on the SAME individual prices.
+    // Preserve the existing VBA curve when it is less aggressive.
+    // Canonicalize both orientations to avoid asymmetric tie-break artifacts.
+    const table = market === true ? Vault._gradeMarket : market || null;
+    const vals = assets => assets.map(a => Number(table ? Vault.gradeValue(a, table) : a.value)).filter(v => Number.isFinite(v) && v > 0);
+    const a = vals(assetsA), b = vals(assetsB);
+    let bonusA=0, bonusB=0;
+    if(result.rawA>0&&result.rawB>0&&(a.length>1||b.length>1)){
+      const f=Vault.consolidationAdjustment(a,b),r=Vault.consolidationAdjustment(b,a);
+      // Use the smaller nonnegative allowance supported in both orientations.
+      const cap=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)?Math.max(0,Math.min(x,y)):0;
+      bonusA=Math.min(Math.max(0,result.bonusA),cap(f.adjust1,r.adjust2));
+      bonusB=Math.min(Math.max(0,result.bonusB),cap(f.adjust2,r.adjust1));
+    }
+    return {...result,valueA:result.rawA+bonusA,valueB:result.rawB+bonusB,bonusA,bonusB,display:Math.max(bonusA,bonusB)>=.033*(result.rawA+result.rawB),basis:'vault-recalibrated-vba',guard:'ktc-style-reference-cap-v1',uncappedBonusA:result.bonusA,uncappedBonusB:result.bonusB};
   },
   // { market: false }: KTC values (the market data measuring prices; marketEdge,
   // which applies its own). { market: Map }: that week's prices (past trades).

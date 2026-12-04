@@ -19,8 +19,9 @@ const a=[{type:'player',name:'Eli Raridon',value:3184},{type:'pick',season:2027,
 const k=V.consolidationAdjustment(a.map(x=>x.value),c.map(x=>x.value)),v=V.marketSideValues(a,c,{market:false}),audit=Policy.priceAudit(V,a,c);
 assert.equal(v.rawA,7142);assert.equal(v.rawB,3487);
 assert.ok(Math.abs(k.adjust2-1138)<5);
-assert.ok(v.bonusB>3500);assert.ok(v.bonusB>3*k.adjust2);
-assert.ok(audit.materialDisagreement);
+assert.ok(v.uncappedBonusB>3500);assert.ok(Math.abs(v.bonusB-k.adjust2)<1e-6);assert.ok(v.valueA-v.valueB>2500);
+assert.ok(Math.abs(audit.market.signedPct)>40);assert.ok(Math.abs(audit.market.signedPct-audit.ktc.signedPct)<.1);
+for(let i=0;i<500;i++){const a=Array.from({length:1+i%5},(_,j)=>({value:500+((i*317+j*1901)%9000)})),b=Array.from({length:1+(i+2)%4},(_,j)=>({value:500+((i*719+j*1237)%9000)}));const x=V.marketSideValues(a,b,{market:false}),y=V.marketSideValues(b,a,{market:false});assert.ok(Math.abs(x.valueA-y.valueB)<1e-6&&Math.abs(x.valueB-y.valueA)<1e-6);assert.ok(x.bonusA<=x.uncappedBonusA+1e-6&&x.bonusB<=x.uncappedBonusB+1e-6);}
 const page=fs.readFileSync(path.join(__dirname,'../trade.html'),'utf8');
 assert.ok(page.includes('Price disputed — review before accepting.'));
 assert.ok(page.includes('\${cardNumbers}\${conflictHtml}\${projectedImprovement}'));

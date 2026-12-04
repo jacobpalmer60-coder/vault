@@ -158,8 +158,9 @@ const VaultTradePolicy = (() => {
         .sort((x,y)=>y.price-x.price);
       const other = one.map(asset=>n(Vault.gradeValue(asset)));
       if (other[0] > 0 && pieces.every(x=>x.price>0)) {
-        const fullRatio = Vault.tradeValueRatio(pieces.map(x=>x.price),other,{neverLess:false,recalibrated:true});
-        const leadRatio = Vault.tradeValueRatio([pieces[0].price],other,{neverLess:false,recalibrated:true});
+        const ratio=(a,b)=>{const r=Vault.marketSideValues(a.map(value=>({value})),b.map(value=>({value})),{market:false});return r.valueA/r.valueB;};
+        const fullRatio = ratio(pieces.map(x=>x.price),other);
+        const leadRatio = ratio([pieces[0].price],other);
         const equivalent = other[0]*(fullRatio-leadRatio);
         if (Number.isFinite(equivalent)) {
           marginal = {sendSide:two===sendA?'A':'B',assetName:pieces[1].asset.name || 'Second piece',
