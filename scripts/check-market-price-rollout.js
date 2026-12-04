@@ -22,9 +22,12 @@ const market=Vault.marketSideValues(A,B),legacy=Vault.tradeSideValues(A,B);
 // Preserve the old raw-price fixture as a diagnostic, but the production
 // model since November 28 is recalibrated VBA, not additive totals.
 close(pct(market.rawA,market.rawB),35.019);
-close(pct(market.valueA,market.valueB),0.927635234207518);
+const uncapped=Vault.tradeSideValues(A,B,{neverLess:false,recalibrated:true});
+close(pct(uncapped.valueA,uncapped.valueB),0.927635234207518);
+close(pct(market.valueA,market.valueB),35.019);
+assert.equal(market.guard,'ktc-style-reference-cap-v1');
 close(pct(legacy.valueA,legacy.valueB),1.37985);
-assert.equal(Vault.priceWord(Vault.fairnessBucket(Math.abs(pct(market.valueA,market.valueB)),0,0)),'Fair');
+assert.equal(Vault.priceWord(Vault.fairnessBucket(Math.abs(pct(market.valueA,market.valueB)),0,0)) ,'Lopsided');
 assert.equal(Vault.priceWord(Vault.fairnessBucket(Math.abs(pct(market.rawA,market.rawB)),0,0)),'Lopsided');
 close(market.rawA,6334.976);
 close(market.rawB,4447.092);
@@ -32,7 +35,7 @@ assert.equal(market.basis,'vault-recalibrated-vba');
 assert.equal(Policy.priceAudit(Vault,A,B).primaryBasis,'vault-recalibrated-vba');
 assert.equal(Policy.priceAudit(Vault,A,B).historicalCurveOnly,false);
 assert.equal(JSON.stringify([A,B]),baseline,'pricing must never modify an offer');
-console.log('PASS Boston/Kiner/Kittle: primary recalibrated VBA; raw 35% remains diagnostic');
+console.log('PASS Boston/Kiner/Kittle: uncapped 0.93% retained as diagnostic; bounded primary 35.02%');
 
 for(const [a,b] of [[A,B],[B,A],[A,[B[0],A[1]]],[[A[0]],B],
  [[{value:10,type:'pick'},{value:25,type:'player'}],[{value:35,type:'player'}]]]){
@@ -44,8 +47,10 @@ for(const [a,b] of [[A,B],[B,A],[A,[B[0],A[1]]],[[A[0]],B],
  close(noPremium.rawA,a.reduce((s,x)=>s+x.value,0),1e-10);
  close(noPremium.rawB,b.reduce((s,x)=>s+x.value,0),1e-10);
  const expected=Vault.tradeSideValues(a,b,{market:false,neverLess:false,recalibrated:true});
- close(noPremium.valueA,expected.valueA,1e-10);
- close(noPremium.valueB,expected.valueB,1e-10);
+ const f=Vault.consolidationAdjustment(a.map(x=>x.value),b.map(x=>x.value)),r=Vault.consolidationAdjustment(b.map(x=>x.value),a.map(x=>x.value));
+ const cap=(x,y)=>Math.max(0,Math.min(x,y));
+ close(noPremium.valueA,noPremium.rawA+Math.min(expected.bonusA,cap(f.adjust1,r.adjust2)),1e-9);
+ close(noPremium.valueB,noPremium.rawB+Math.min(expected.bonusB,cap(f.adjust2,r.adjust1)),1e-9);
 }
 const single=Vault.marketSideValues([A[0]],B);
 close(market.rawA-single.rawA,Vault.gradeValue(A[1]),1e-9);
