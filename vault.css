@@ -8,9 +8,7 @@
 
    COLOR TOKENS (below, on :root). Use these instead of new hex values.
 
-   TYPE: Inter for reading and tables; Barlow Condensed (.display, .num)
-   for page titles, section titles and the big numbers a view leads with,
-   like a stat sheet. Table numbers stay Inter with tabular figures
+   TYPE: Inter for headings, reading, tables and prominent figures. Table numbers stay Inter with tabular figures
    (.mono / tabular-nums) so columns line up.
      11  eyebrow — UPPERCASE labels and table headers only (with tracking)
      12  small   — secondary text, badges, chips, captions
@@ -19,7 +17,7 @@
      16  strong  — emphasized stats, lead text
      20  title   — card / subsection titles
      24  section — section headers ("Trade Analysis")
-     30  page    — page <h1> (condensed)
+     30  page    — page <h1>
      42  hero    — landing page only
    Nothing smaller than 11px.
 
@@ -28,17 +26,12 @@
    ============================================================ */
 :root {
   color-scheme: dark;
-  --bg: #0c0d10;
-  --surface: #14161a;
-  --surface-2: #1a1c21;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.13);
-  --text: #ececef;
-  --text-2: #a8a8b1;
-  --gold: #e3b04b;
-  --data: #38bdf8;
-  --gold-hi: #edc168;
-  --gold-ink: #1c1406;
+  --bg:#10141b; --surface:#191f28; --surface-2:#242d39; --surface-raised:#293443;
+  --line:rgba(188,205,225,.12); --line-strong:rgba(188,205,225,.23); --line-visible:rgba(188,205,225,.24);
+  --text:#edf1f6; --text-2:#b5c0cf; --gold:#ddb66a; --gold-hi:#f0d28e; --gold-ink:#1c1406;
+  --data:#75b9e9; --positive:#40c99a; --negative:#f07885; --focus-ring:#f0d28e;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px;
+  --radius-control:8px; --radius-panel:12px; --row-height:40px; --page-max:1600px;
 }
 
 body {
@@ -293,11 +286,7 @@ a.underline::after, a[href="#legend"]::after, #status a::after, footer a::after,
    VAULT SITE DESIGN SYSTEM — shared by every navigation group.
    Dense evidence remains available, but important information leads.
    ============================================================ */
-:root {
-  --surface-raised: #1e2127;
-  --line-visible: rgba(236,236,239,.15);
-  --focus-ring: #edc168;
-}
+/* Palette inherited from the single design-token root. */
 main { min-width: 0; }
 main :is(h1,h2,h3) { text-wrap: balance; }
 main :is(p,li) { overflow-wrap: break-word; }
@@ -437,17 +426,7 @@ th.text-right .vault-sort-button {justify-content:flex-end;width:100%;}
 
 /* Modern, simple-first UI: shared typography, visual hierarchy and touch
    affordances. Keep the brand, semantic colors and dense evidence tables. */
-:root {
-  --bg:#0d1015;
-  --surface:#151a22;
-  --surface-2:#1b222c;
-  --surface-raised:#232b36;
-  --line:rgba(211,220,235,.105);
-  --line-strong:rgba(211,220,235,.18);
-  --line-visible:rgba(211,220,235,.19);
-  --text:#f1f3f7;
-  --text-2:#b2bac8;
-}
+/* Palette inherited from the single design-token root. */
 .vault-bg::before {background:radial-gradient(ellipse at 45% -16%,rgba(79,111,150,.12),transparent 56%);}
 #main h1.display, main h1.display {
   font-family:Inter,system-ui,sans-serif;
@@ -517,7 +496,7 @@ th.text-right .vault-sort-button {justify-content:flex-end;width:100%;}
 
 /* Professional dashboard finish: one reading rhythm, restrained surfaces and
    consistent interactive affordances. Data cells keep their existing density. */
-:root {--bg:#10141b;--surface:#19202a;--surface-2:#212a36;--surface-raised:#293443;--line:rgba(188,205,225,.12);--line-strong:rgba(188,205,225,.23);--text:#edf1f6;--text-2:#b5c0cf;}
+/* Palette inherited from the single design-token root. */
 .vault-bg::before {background:none;}
 .display {font-family:Inter,system-ui,sans-serif;letter-spacing:-.025em;}
 #main h1.display,main h1.display {font-size:clamp(1.55rem,2.7vw,2rem);letter-spacing:-.035em;}
@@ -543,3 +522,58 @@ th.text-right .vault-sort-button {justify-content:flex-end;width:100%;}
 .vault-start-step b {display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--surface-2);color:var(--text);font-variant-numeric:tabular-nums;}
 .vault-workflow-label {font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:.025em;}
 @media(max-width:639px){#vault-nav .vn-context {padding:7px 16px;font-size:12px;} .vault-dashboard .dash-action {min-height:94px;}}
+
+/* Front-office system: common controls and reading rhythm across tool pages. */
+body.vn-app-shell #main{max-width:var(--page-max);min-width:0}
+body.vn-app-shell.trade-page #main{max-width:none;width:100%}
+body.vn-app-shell #main h1{color:var(--text);font-family:Inter,system-ui,sans-serif;letter-spacing:-.035em}
+body.vn-app-shell :is(.card,.vault-panel,.vault-evidence,.vault-event-card,.manager-inspector){border-color:var(--line);border-radius:var(--radius-panel)}
+body.vn-app-shell :is(.vault-panel,.vault-evidence,.manager-inspector){background:var(--surface)}
+body.vn-app-shell :is(.vault-toolbar,.vault-input,.vault-btn,.vault-filter-chip){border-radius:var(--radius-control)}
+body.vn-app-shell :is(.vault-input,select:not(.vs-native)){color:var(--text);color-scheme:dark}
+body.vn-app-shell #main :is(a,button,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+body.vn-app-shell #main table th{font-size:12px;color:var(--text-2);font-weight:600}
+body.vn-app-shell #main table td{font-variant-numeric:tabular-nums}
+body.vn-app-shell[data-density="compact"] #main :is(.vault-event-card,.vault-panel,.vault-evidence){padding:12px}
+body.vn-app-shell[data-density="compact"] #main :is(th,td){padding-block:6px}
+body.vn-app-shell[data-density="comfortable"] #main :is(th,td){padding-block:11px}
+.vault-view-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0;border-bottom:1px solid var(--line);padding-bottom:8px}
+.vault-view-tabs :is(a,button){min-height:36px;padding:7px 12px;border-radius:var(--radius-control);font-size:13px;color:var(--text-2);font-weight:550;text-decoration:none}
+.vault-view-tabs :is([aria-current="page"],[aria-pressed="true"]){background:var(--surface-2);color:var(--gold-hi);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.vault-view-tabs :is(a,button):hover{background:var(--surface-2)}
+.vault-page-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.vault-loading-row{height:12px;max-width:80%;background:var(--surface-raised);border-radius:5px;animation:vault-load 1.5s ease-in-out infinite alternate}
+@keyframes vault-load{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.vault-loading-row{animation:none}}
+@media(pointer:coarse){.vault-view-tabs :is(a,button){min-height:44px}}
+@media(max-width:767px){body.vn-app-shell #main{padding-inline:12px}}
+
+/* Dashboard: a compact, data-first front office. No duplicate headline stats. */
+.vault-dashboard #body:not(.hidden){display:grid;gap:14px;margin-top:16px}
+.vault-dashboard .dash-page-kicker{font-size:11px;font-weight:650;letter-spacing:.09em;color:var(--text-2);margin-bottom:5px}
+.vault-dashboard .dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vault-dashboard .dash-kpis>div{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-panel)}
+.vault-dashboard .dash-kpis .num{font-size:clamp(22px,2.2vw,30px);line-height:1.2;margin:5px 0 2px}
+.vault-dashboard .dash-workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:14px;align-items:start}
+.vault-dashboard .dash-main,.vault-dashboard .dash-rail{display:grid;gap:14px;min-width:0}
+.vault-dashboard #teamOutlook{padding:16px}
+.vault-dashboard #teamOutlook .dash-stat{padding:10px}
+.vault-dashboard .dash-section-title{font-size:15px;letter-spacing:-.015em;margin:0 0 8px}
+.vault-dashboard .dash-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vault-dashboard .dash-quick-grid .dash-action{min-height:86px;padding:12px 30px 12px 44px;gap:3px;border-radius:var(--radius-panel);justify-content:center}
+.vault-dashboard .dash-quick-grid .dash-action strong{font-size:14px;line-height:1.3;padding:0}
+.vault-dashboard .dash-quick-grid .dash-action p{font-size:12px;line-height:1.4}
+.vault-dashboard .dash-quick-grid .dash-action>svg:first-child{position:absolute;left:13px;top:15px;width:19px;height:19px}
+.vault-dashboard .dash-quick-grid .dash-arrow{right:9px;top:15px;width:14px}
+.vault-dashboard .dash-league-links{padding:14px}
+.vault-dashboard .dash-league-links>a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--text);text-decoration:none}
+.vault-dashboard .dash-league-links>a:hover{color:var(--gold-hi)}
+.vault-dashboard .dash-league-links>a>span{color:var(--text-2);font-size:17px}
+.vault-dashboard .dash-rail #gameBox .card>div{flex-wrap:wrap;gap:5px}
+.vault-dashboard .dash-rail #gameBox .card>div>span:last-child{white-space:nowrap}
+.vault-dashboard .dash-loading:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.vault-dashboard .dash-loading[hidden]{display:none}
+.vault-dashboard .dash-loading>div{height:92px;border-radius:var(--radius-panel);border:1px solid var(--line);background:var(--surface);animation:vault-load 1.5s ease-in-out infinite alternate}
+@media(max-width:980px){.vault-dashboard .dash-workspace{grid-template-columns:minmax(0,1fr)}.vault-dashboard .dash-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.vault-dashboard .dash-league-links{grid-column:1/-1}}
+@media(max-width:600px){.vault-dashboard .dash-kpis,.vault-dashboard .dash-loading:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}.vault-dashboard .dash-rail,.vault-dashboard .dash-quick-grid{grid-template-columns:minmax(0,1fr)}.vault-dashboard .dash-quick-grid .dash-action{min-height:68px}.vault-dashboard .dash-kpis>div{padding:10px}.vault-dashboard #teamDetails>summary{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.vault-dashboard .dash-loading>div{animation:none}}

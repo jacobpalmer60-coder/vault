@@ -15,16 +15,14 @@
     {label:'League',tabs:[
       {key:'overview',short:'Teams & standings',label:'League',href:'app.html'},
       {key:'analyzer',short:'Team profile',label:'Team profile',href:'team-analyzer.html'},
+      {key:'grades',short:'League trades',label:'League Trades',href:'trade_grades.html'},
+      {key:'activity',short:'Transactions',label:'League Activity',href:'activity.html'},
       {key:'managers',short:'Managers',label:'Manager performance',href:'managers.html'},
       {key:'playoffs',short:'Playoffs',label:'Playoff Race',href:'playoffs.html'},
       {key:'recap',short:'Weekly results',label:'Weekly Recap',href:'weekly_recap.html'},
       {key:'history',short:'History',label:'League History',href:'league_history.html'}
     ]},
-    {label:'Trades',tabs:[
-      {key:'trade',short:'Build a trade',label:'Trade Calculator & Coach',href:'trade.html'},
-      {key:'grades',short:'Trade results',label:'Trade Grades',href:'trade_grades.html'},
-      {key:'activity',short:'Activity',label:'League Activity',href:'activity.html'}
-    ]},
+    {label:'Trades',tabs:[{key:'trade',short:'Build a trade',label:'Trade Calculator & Coach',href:'trade.html'}]},
     {label:'Market',tabs:[
       {key:'market',short:'Players',label:'Player Market',href:'market.html'},
       {key:'rankings',short:'Rankings',label:'Player Rankings',href:'player_rankings.html'},
@@ -42,7 +40,7 @@
     Market:'<path d="M4 19h16M6 15l4-5 4 3 5-7"/>',
     Draft:'<path d="M9 5h11M9 12h11M9 19h11M4 4h1v3M4 11h2l-2 3h2M4 18h2v3H4"/>'
   };
-  const TAB_NAME={};
+  const TAB_NAME={'My Team':'My Team',Trades:'Trade Center'};
   const INFO=[
     {key:'method',label:'How We Grade',href:'how_we_grade.html'},
     {key:'proof',label:'Does It Work?',href:'proof.html'},
@@ -84,7 +82,7 @@
     // Wide screens: the five group tabs share the logo's row; the active group's pages sit under it.
     // Phones: the same five tabs as a bar along the bottom, and the group's pages under the logo.
     const activeGroup = GROUPS.find(g => g.tabs.some(t => t.key === active));
-    const groupLabel = g => g.label;
+    const groupLabel = g => TAB_NAME[g.label] || g.label;
     const tabsHtml = GROUPS.map(g => {
       const on = g === activeGroup;
       return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" ${on ? 'aria-current="page"' : ''}
@@ -92,7 +90,7 @@
                 ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${groupLabel(g)}</span></a>`;
     }).join('');
     const subHtml = activeGroup && activeGroup.tabs.length > 1 ? `<div class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-2 flex items-center flex-wrap gap-1" role="group" aria-label="${activeGroup.label}">${activeGroup.tabs.map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="px-3 py-1.5 rounded-full text-[13px] sm:text-[12px] whitespace-nowrap transition-colors ${active === t.key ? 'bg-amber-400/15 text-amber-100' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}">${t.short}</a>`).join('')}</div>` : '';
-    const sidebarHtml = isTool ? `<aside class="vn-sidebar" aria-label="Desktop workspaces"><div class="vn-side-title">WORKSPACE</div><nav aria-label="Workspaces">${GROUPS.map(g=>`<div class="vn-side-group"><a href="${Vault.linkTo(g.tabs[0].href,leagueId)}" class="vn-side-primary ${g===activeGroup?'vn-active':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg>${g.label}</a>${g===activeGroup&&g.tabs.length>1?`<div class="vn-side-sub">${g.tabs.map(t=>`<a href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${t.short}</a>`).join('')}</div>`:''}</div>`).join('')}</nav><div class="vn-side-title vn-side-advanced">RESEARCH</div>${[RESEARCH,...INFO].map(t=>`<a class="vn-side-research" href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${t.label}</a>`).join('')}</aside>`:'';
+    const sidebarHtml = isTool ? `<aside class="vn-sidebar" aria-label="Desktop workspaces"><div class="vn-side-title">WORKSPACE</div><nav aria-label="Workspaces">${GROUPS.map(g=>`<div class="vn-side-group"><a href="${Vault.linkTo(g.tabs[0].href,leagueId)}" class="vn-side-primary ${g===activeGroup?'vn-active':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg>${groupLabel(g)}</a>${g===activeGroup&&g.tabs.length>1?`<div class="vn-side-sub">${g.tabs.map(t=>`<a href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${t.short}</a>`).join('')}</div>`:''}</div>`).join('')}</nav><div class="vn-side-title vn-side-advanced">QUICK LINKS</div>${activeGroup?.label!=='League'?`<a class="vn-side-research" href="${Vault.linkTo('trade_grades.html',leagueId)}">League trades</a>`:'' }<div class="vn-side-title">RESEARCH &amp; SUPPORT</div>${[RESEARCH,...INFO].map(t=>`<a class="vn-side-research" href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${t.label}</a>`).join('')}</aside>`:'';
     document.body.classList.toggle('vn-app-shell',isTool);
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
       const on = g === activeGroup;
@@ -107,6 +105,7 @@
           ${[RESEARCH,...INFO].map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="block px-3 py-2.5 sm:py-2 rounded-lg text-[14px] sm:text-[13px] ${active === t.key ? 'bg-amber-400/10 text-amber-100' : 'text-zinc-200 hover:bg-white/[0.05]'}">${t.label}</a>`).join('')}
           <div class="my-1 border-t border-white/[0.07]"></div>
           ${switchLink}
+          ${isTool?'<div class="vn-preferences"><label for="vnDensity">Table density</label><select id="vnDensity" class="vault-input"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select><button type="button" id="vnSidebarToggle" class="vn-desktop-only">Collapse sidebar</button></div>':''}
         </div>
       </div>`;
 
@@ -140,6 +139,19 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
 .vn-sidebar{display:none}
 @media(min-width:1280px){body.vn-app-shell{padding-left:204px}.vn-app-shell #vault-nav .vn-tabs,.vn-app-shell #vault-nav header [role=group]{display:none}.vn-app-shell .vn-sidebar{display:block;position:fixed;inset:0 auto 0 0;width:204px;z-index:35;overflow-y:auto;overscroll-behavior:contain;background:#10151d;border-right:1px solid #303947;padding:80px 12px 20px}.vn-app-shell .vn-side-title{font-size:10px;font-weight:650;color:#a9b4c3;letter-spacing:.08em;padding:8px 10px}.vn-side-primary,.vn-side-research,.vn-side-sub a{display:flex;align-items:center;gap:9px;padding:10px;border-radius:8px;font-size:13px;color:#c7d0dc;text-decoration:none;min-height:40px}.vn-side-primary svg{width:18px;height:18px;flex:none}.vn-side-primary.vn-active,.vn-side-sub a[aria-current],.vn-side-research[aria-current]{color:#ebc97d;background:#30291d}.vn-side-primary:hover,.vn-side-research:hover,.vn-side-sub a:hover{background:#222b37}.vn-side-sub{margin:2px 0 6px 14px;padding-left:7px;border-left:1px solid #354151}.vn-side-sub a{font-size:12px;min-height:34px;padding:7px 8px}.vn-side-advanced{margin-top:20px;border-top:1px solid #303947}.vn-sidebar a:focus-visible{outline:2px solid #e3b04b;outline-offset:-2px}.vn-app-shell .trade-workspace #tradeBar,.vn-app-shell .trade-workspace .trade-placeholder{top:16px;max-height:calc(100dvh - 32px)}}
 @media print{body.vn-app-shell{padding-left:0}.vn-sidebar{display:none!important}}
+.vn-preferences{display:grid;gap:6px;padding:8px;border-top:1px solid var(--line-strong);font-size:12px;color:var(--text-2)}
+.vn-preferences select,.vn-preferences button{width:100%;font-size:12px;min-height:34px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);padding:5px}
+.vn-desktop-only{display:none}
+@media(min-width:1280px){
+ .vn-preferences .vn-desktop-only{display:block}
+ .vn-app-shell .vn-sidebar{background:var(--bg);padding-top:72px}
+ .vn-app-shell .vn-side-primary,.vn-app-shell .vn-side-sub a,.vn-app-shell .vn-side-research{min-height:34px;padding-block:7px}
+ body.vn-app-shell.vn-sidebar-collapsed{padding-left:0}
+ .vn-app-shell.vn-sidebar-collapsed .vn-sidebar{display:none}
+ .vn-app-shell.vn-sidebar-collapsed #vault-nav .vn-tabs,.vn-app-shell.vn-sidebar-collapsed #vault-nav header [role=group]{display:flex}
+ .vn-app-shell .vn-side-primary.vn-active,.vn-app-shell .vn-side-sub a[aria-current]{background:var(--surface-2);color:var(--gold-hi)}
+}
+
 `;
       document.head.appendChild(st);
     }
@@ -175,6 +187,12 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     const btn = document.getElementById('vnMore'), menu = document.getElementById('vnMoreMenu');
     const setOpen = open => { menu.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
     btn.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
+    const getPref=(key,fallback)=>{try{return localStorage.getItem(key)||fallback}catch{return fallback}};
+    const putPref=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
+    const density=document.getElementById('vnDensity'),sidebar=document.getElementById('vnSidebarToggle');
+    if(density){density.value=getPref('vault_ui_density','compact')==='comfortable'?'comfortable':'compact';document.body.dataset.density=density.value;density.onchange=()=>{document.body.dataset.density=density.value;putPref('vault_ui_density',density.value)};}
+    if(sidebar){const apply=closed=>{document.body.classList.toggle('vn-sidebar-collapsed',closed);sidebar.textContent=closed?'Expand sidebar':'Collapse sidebar';sidebar.setAttribute('aria-pressed',String(closed));};apply(getPref('vault_ui_sidebar','open')==='closed');sidebar.onclick=()=>{const closed=!document.body.classList.contains('vn-sidebar-collapsed');apply(closed);putPref('vault_ui_sidebar',closed?'closed':'open');};}
+
     document.addEventListener('click', e => { if (!menu.contains(e.target) && !btn.contains(e.target)) setOpen(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.classList.contains('hidden')) { setOpen(false); btn.focus(); } });
   }

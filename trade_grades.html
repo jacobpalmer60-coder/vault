@@ -6,7 +6,7 @@
 <link rel="icon" href="brand/vault-dial-64.png" type="image/png" sizes="64x64">
   <link rel="icon" href="brand/vault-dial-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="brand/vault-dial-180.png">
-<title>Trade Grades — The Vault</title>
+<title>League Trades — The Vault</title>
 <meta name="description" content="Reliable trade-date price grades for your Sleeper league, with missing evidence clearly disclosed and all transactions accessible.">
 <meta property="og:title" content="Trade Grades — The Vault">
 <meta property="og:description" content="Every completed trade in your Sleeper league, graded on value then and now.">
@@ -32,13 +32,15 @@
 <div id="vault-nav"></div>
 <div class="max-w-[1100px] mx-auto px-4 sm:px-6 py-4 lg:py-6" data-league-required id="main" role="main">
   <div class="mb-4">
-    <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Trade Grades<span class="term-i" data-term="page_grades" tabindex="0" role="note">?</span></h1><a id="methodLink" href="how_we_grade.html#grades" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">How grading works</a></div>
+    <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">League Trades<span class="term-i" data-term="page_grades" tabindex="0" role="note">?</span></h1><a id="methodLink" href="how_we_grade.html#grades" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">How grading works</a></div>
     <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading league…</p>
-    <p class="vault-page-intro">Only completed trades with trustworthy historical prices receive a verdict. Unpriced transactions remain visible in League Activity.</p>
+    <p class="vault-page-intro">Review every recorded completed trade, with grades where evidence supports them. Unknown prices or historical owners never receive an invented verdict.</p>
     <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
   </div>
 
-  <div class="flex items-center justify-between gap-3 flex-wrap mb-5">
+  <div class="vault-view-tabs" aria-label="League trade views"><button id="leagueTradesAll" type="button" aria-pressed="true" onclick="setLeagueTradeView('all')">All trades</button><button id="leagueTradesGraded" type="button" aria-pressed="false" onclick="setLeagueTradeView('graded')">Reliable grades</button><button id="leagueTradesMissing" type="button" aria-pressed="false" onclick="setLeagueTradeView('missing')">Needs evidence</button><a data-vault-page="activity.html">All transactions ↗</a></div>
+  <div class="vault-page-tools mb-3"><label class="flex items-center gap-2 text-[12px] text-zinc-400">Search <input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Team, graded player or trade ID" oninput="visibleLimit=gradePageSize();renderList()"></label></div>
+  <div id="leagueGradeFilters" class="flex items-center justify-between gap-3 flex-wrap mb-5">
     <div id="posFilter" class="flex gap-1.5 flex-wrap"></div>
     <div class="flex items-center gap-1.5">
       <span class="text-[11px] text-zinc-400 uppercase tracking-wider mr-1">Sort</span>
@@ -75,7 +77,7 @@ const FAIR_FILTERS = ['All', 'Fair', 'Lopsided', 'Unfair'];
 const SORTS = { recent: 'Most Recent', lopsided: 'Most Lopsided' };
 
 const gradePageSize = () => window.innerWidth < 640 ? 12 : 30;
-let allGraded = [], recordedTradeCount = 0, visibleLimit = gradePageSize();
+let allGraded = [], rawLeagueTrades=[], leagueTradeView="all", recordedTradeCount = 0, visibleLimit = gradePageSize();
 // For the This season lines: today's league and remaining schedule.
 let ctx = null, recordedMarket = [];
 let fairFilter = 'All';
@@ -495,11 +497,15 @@ function renderTeamPicker() {
   const box = document.getElementById('teamFilterBar');
   if (!ctx) return;
   const mineId = String(Vault.getMyTeamId(Vault.getLeagueId()) || '');
-  const count = id => allGraded.filter(g => !g.tx._ownerAttributionUncertain && (String(g.teamA.rosterId) === id || String(g.teamB.rosterId) === id)).length;
+  const gradedIds=new Set(allGraded.map(g=>String(g.tx.transaction_id)));
+  const missing=rawLeagueTrades.filter(tx=>!gradedIds.has(String(tx.transaction_id)));
+  const showGraded=leagueTradeView!=='missing',showMissing=leagueTradeView!=='graded';
+  const total=(showGraded?allGraded.length:0)+(showMissing?missing.length:0);
+  const count = id => (showGraded?allGraded.filter(g => !g.tx._ownerAttributionUncertain && (String(g.teamA.rosterId) === id || String(g.teamB.rosterId) === id)).length:0)+(showMissing?missing.filter(tx=>!tx._ownerAttributionUncertain&&(tx.roster_ids||[]).some(r=>String(r)===id)).length:0);
   const opt = (v, label) => `<option value="${v}" ${String(teamFilter || '') === v ? 'selected' : ''}>${label}</option>`;
   box.innerHTML = `<label class="inline-flex items-center gap-2 text-[12px] text-zinc-400">Team
       <select onchange="setTeamFilter(this.value)" aria-label="Show one team's trades" class="bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-[13px] text-zinc-100 outline-none focus:border-white/30">
-        ${opt('', `All teams (${allGraded.length})`)}${mineId ? opt('mine', `Your trades (${count(mineId)})`) : ''}
+        ${opt('', `All teams (${total})`)}${mineId ? opt('mine', `Your trades (${count(mineId)})`) : ''}
         ${[...ctx.teams].sort((a, b) => a.teamName.localeCompare(b.teamName)).map(t => opt(String(t.rosterId), `${Vault.escapeHtml(t.teamName)} (${count(String(t.rosterId))})`)).join('')}
       </select></label>`;
   box.classList.remove('hidden');
@@ -507,31 +513,51 @@ function renderTeamPicker() {
 function setSort(k) { sortKey = k; visibleLimit = gradePageSize(); renderFilters(); renderList(); }
 
 function showMoreGrades() { visibleLimit += gradePageSize(); renderList(); }
+function setLeagueTradeView(view){
+ leagueTradeView=['all','graded','missing'].includes(view)?view:'all';
+ fairFilter='All';sortKey='recent';visibleLimit=gradePageSize();renderFilters();renderList();
+}
+function missingTradeRow(tx){
+ const esc=Vault.escapeHtml;
+ const names=(tx.roster_ids||[]).map(id=>tx._ownerAttributionUncertain?'Historical owner unverified':ctx.teams.find(t=>String(t.rosterId)===String(id))?.teamName||'Roster '+id);
+ const date=Number(tx.created)>0?new Date(tx.created).toLocaleDateString():'Date unavailable';
+ return '<article class="card rounded-xl px-4 py-3" data-ungraded-trade="'+esc(String(tx.transaction_id))+'"><div class="flex items-center justify-between gap-2"><span class="text-[12px] text-zinc-400">'+esc(date)+'</span><span class="text-[12px] text-amber-300">Needs evidence</span></div><p class="text-[14px] mt-1">'+esc(names.join(' ↔ ')||'Teams unavailable')+'</p><p class="text-[12px] text-zinc-400 mt-1">'+(tx._ownerAttributionUncertain?'Historical ownership is uncertain.':'Reliable historical price unavailable.')+'</p><a class="vault-link text-[12px]" href="'+esc(Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(tx.season||'')+'&q='+encodeURIComponent(tx.transaction_id))+'">View transaction details ↗</a></article>';
+}
 function renderList() {
+  if(!ctx)return;
   let items = fairFilter === 'All' ? allGraded : allGraded.filter(g => Vault.priceWord(g.bucket) === fairFilter);
   const id = teamFilterId();
   if (id) items = items.filter(g => !g.tx._ownerAttributionUncertain && (String(g.teamA.rosterId) === id || String(g.teamB.rosterId) === id));
+  const q=(document.getElementById('leagueTradesSearch')?.value||'').trim().toLowerCase();
+  const matches=g=>!q||[g.tx.transaction_id,g.teamA.teamName,g.teamB.teamName,...g.toA.map(a=>a.name),...g.toB.map(a=>a.name)].join(' ').toLowerCase().includes(q);
+  items=items.filter(matches);
   renderTeamPicker();
   items = [...items].sort((a, b) => sortKey === 'lopsided' ? b.fairness.overallPct - a.fairness.overallPct : b.created - a.created);
 
+  for(const [view,key] of [['all','leagueTradesAll'],['graded','leagueTradesGraded'],['missing','leagueTradesMissing']])document.getElementById(key).setAttribute('aria-pressed',String(leagueTradeView===view));
+  document.getElementById('leagueGradeFilters').classList.toggle('hidden',leagueTradeView==='missing');
+  const pricedIds=new Set(allGraded.map(g=>String(g.tx.transaction_id)));
+  const missing=rawLeagueTrades.filter(tx=>!pricedIds.has(String(tx.transaction_id))&&(!id||(!tx._ownerAttributionUncertain&&(tx.roster_ids||[]).some(r=>String(r)===id)))&&(!q||[tx.transaction_id,...(!tx._ownerAttributionUncertain?(tx.roster_ids||[]).map(r=>ctx.teams.find(t=>String(t.rosterId)===String(r))?.teamName||''):[])].join(' ').toLowerCase().includes(q)));
   const list = document.getElementById('list');
   const empty = document.getElementById('empty');
   shown = items;
-  const listed = Math.min(visibleLimit, items.length);
+  const rows=(leagueTradeView==='missing'?[]:items.map((g,i)=>({created:g.created,html:()=>renderRow(g,i)}))).concat((leagueTradeView==='missing'||(leagueTradeView==='all'&&fairFilter==='All'&&sortKey==='recent'))?missing.map(tx=>({created:tx.created,html:()=>missingTradeRow(tx)})):[]);
+  if(sortKey==='recent'||leagueTradeView==='missing')rows.sort((a,b)=>b.created-a.created);
+  const listed = Math.min(visibleLimit, rows.length);
   const countEl = document.getElementById('gradeListCount');
-  countEl.textContent = items.length ? 'Showing ' + listed + ' of ' + items.length + ' reliable trade grades' : 'No trade grades match the selected filters';
+  countEl.textContent = rows.length ? 'Showing ' + listed + ' of ' + rows.length + ' matching trades' : 'No trades match the selected filters';
   const more = document.getElementById('moreGrades');
-  more.classList.toggle('hidden', listed === items.length);
-  more.textContent = 'Show next ' + Math.min(gradePageSize(), items.length-listed) + ' trades';
-  if (!items.length) {
+  more.classList.toggle('hidden', listed === rows.length);
+  more.textContent = 'Show next ' + Math.min(gradePageSize(), rows.length-listed) + ' trades';
+  if (!rows.length) {
     list.innerHTML = '';
     empty.classList.remove('hidden');
     empty.textContent = allGraded.length ? `No ${fairFilter === 'All' ? '' : fairFilter.toLowerCase() + ' '}reliable grades found${id ? ' for this team' : ''}.` : (recordedTradeCount ? 'Completed trades were recorded, but none have sufficiently reliable historical prices for a grade. See League Activity.' : 'No completed trades were returned by Sleeper.');
     return;
   }
   empty.classList.add('hidden');
-  list.innerHTML = items.slice(0,visibleLimit).map(renderRow).join('');
-  if (Vault.popupOpen()) showGrade(gradeAt); // the out-of-race check landing with a trade open
+  list.innerHTML = rows.slice(0,visibleLimit).map(row=>row.html()).join('');
+  if (Vault.popupOpen()&&leagueTradeView!=='missing') showGrade(gradeAt); // the out-of-race check landing with a trade open
 }
 
 async function init() {
@@ -542,6 +568,7 @@ async function init() {
     const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     const evidence = VaultTradeEvidence.summarize({tradeActivity,allGraded:graded,weekErrors});
     allGraded = evidence.reliableGrades;
+    rawLeagueTrades=[...new Map((tradeActivity||[]).filter(tx=>tx.transaction_id!=null).map(tx=>[String(tx.transaction_id),tx])).values()];
     recordedTradeCount = evidence.total;
     document.getElementById('tradeEvidence').innerHTML = VaultTradeEvidence.render(evidence, {activityHref:Vault.linkTo('activity.html')});
     ctx = { league, teams, slots, remainingWeeks };
@@ -557,7 +584,7 @@ async function init() {
     // A link to one trade: the whole list, with that trade open.
     const linked = location.hash.match(/^#trade-(.+)$/);
     const target = linked && allGraded.find(g => String(g.tx.transaction_id) === linked[1]);
-    if (target) { teamFilter = ''; history.replaceState(null, '', location.pathname + location.search); }
+    if (target) { teamFilter = '';leagueTradeView='graded'; history.replaceState(null, '', location.pathname + location.search); }
     renderList();
     document.getElementById('tradeEvidence').classList.remove('hidden');
     if (target) showGrade(shown.indexOf(target));

@@ -36,7 +36,9 @@ function render(){
  $('loadMore').textContent='Show more · '+(list.length-displayed.length)+' remaining';
 }
 function filters(){
- const picked=new URLSearchParams(location.search).get('team')||'all';
+ const params=new URLSearchParams(location.search),picked=params.get('team')||'all';
+ if(params.get('kind')&&[...$('activityType').options].some(o=>o.value===params.get('kind')))$('activityType').value=params.get('kind');
+ if(params.has('q'))$('activitySearch').value=params.get('q');
  $('activityTeam').innerHTML='<option value="all">All managers</option>'+result.teams.map(t=>'<option value="'+esc(t.rosterId)+'">'+esc(t.teamName)+'</option>').join('');
  $('activityTeam').value=result.teams.some(t=>String(t.rosterId)===picked)?picked:'all';
  const on=()=>{shown=35;render()};
