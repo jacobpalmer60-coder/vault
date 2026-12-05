@@ -62,7 +62,7 @@ function filter(events,{team='all',kind='all',status='complete',q=''}={}){
  const needle=String(q).toLowerCase().trim(),wanted=id(team);
  return events.filter(e=>(team==='all'||e.participants.includes(wanted))&&
   (kind==='all'||(kind==='roster'?['waiver','free_agent','commissioner'].includes(e.kind):e.kind===kind))&&
-  (status==='all'||e.status===status)&&(!needle||JSON.stringify([e.description,...e.affected.flatMap(a=>[a.name,...a.gets,...a.loses])]).toLowerCase().includes(needle)));
+  (status==='all'||e.status===status)&&(!needle||JSON.stringify([e.id,e.description,...e.affected.flatMap(a=>[a.name,...a.gets,...a.loses])]).toLowerCase().includes(needle)));
 }
 const api=Object.freeze({build,filter,showPlayer});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
