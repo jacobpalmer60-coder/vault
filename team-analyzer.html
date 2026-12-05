@@ -49,13 +49,14 @@
   <section data-tab="roster" role="tabpanel" id="rosterCard" class="hidden card rounded-vault p-6 mb-10"></section>
   <section data-tab="season" role="tabpanel" id="seasonExtras" class="hidden mb-4 [&>*:first-child]:mt-0"></section>
   <section data-tab="season" role="tabpanel" id="seasonCard" class="hidden card rounded-vault p-6 mb-10"></section>
+  <section data-tab="trades" role="tabpanel" id="tradePerformanceCard" class="hidden mb-10" aria-label="Trade performance"></section>
   <section data-tab="future" role="tabpanel" id="timelineCard" class="hidden card rounded-vault p-6 mb-4"></section>
   <section data-tab="future" role="tabpanel" id="futureExtras" class="hidden mb-10 [&>*:first-child]:mt-0"></section>
 </main>
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=dashboard-20261202"></script>
+<script src="vault-nav.js?v=front-office-20261204"></script>
 <script src="season-report.js?v=18c77b80"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
@@ -81,12 +82,13 @@ function renderSeason(rosterId) {
 /* ---------- Tabs ----------
    Overview, Roster, This season, Contend or rebuild: one at a time, in the address
    (#roster…) so a link opens on it, and remembered in this browser. */
-const TEAM_TABS = [['overview', 'Overview'], ['roster', 'Roster'], ['season', 'This season'], ['future', 'Future plan']];
+const TEAM_TABS = [['overview', 'Overview'], ['roster', 'Roster'], ['season', 'This season'], ['trades','Trade results'], ['future', 'Future plan']];
 function showTab(key) {
   if (!TEAM_TABS.some(([k]) => k === key)) key = 'overview';
   document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('hidden', el.dataset.tab !== key));
   $('#singleCard').classList.toggle('tiles-off', key !== 'overview');
   $('#teamTabs').innerHTML = TEAM_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${label}</button>`).join('');
+  if(key==='trades'&&shownTeam)renderTeamTradePerformance(shownTeam);
   try { localStorage.setItem('vault_team_tab', key); } catch {}
   const u = new URL(location.href); u.hash = key === 'overview' ? '' : key; history.replaceState(null, '', u);
 }
@@ -96,6 +98,28 @@ const pctText = v => (v > 0 && v < 1 ? '<1' : v > 99 && v < 100 ? '>99' : Math.r
 // Overview's first card: one line from This season and one from Contend or rebuild?,
 // each filled in when its section has the numbers.
 let shownTeam = null, suggestion = null;
+let tradePerformancePromise=null;
+async function renderTeamTradePerformance(team){
+ const box=$('#tradePerformanceCard');if(!box||!team)return;
+ const esc=Vault.escapeHtml,key=String(team.rosterId),signed=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1):'—';
+ const link=page=>{const u=new URL(Vault.linkTo(page),location.href);u.searchParams.set('team',key);return esc(u.href);};
+ box.innerHTML='<div class="card rounded-vault p-4" role="status">Loading covered trade outcomes…</div>';
+ try{
+  if(!tradePerformancePromise)tradePerformancePromise=Vault.fetchAndGradeAllTrades(Vault.getLeagueId(),{includeOutcomes:true,includeManagerPortfolio:true}).catch(e=>{tradePerformancePromise=null;throw e;});
+  const d=await tradePerformancePromise;if(shownTeam!==team)return;
+  const all=(d.allGraded||[]).filter(g=>!g.tx?._ownerAttributionUncertain&&[g.teamA?.rosterId,g.teamB?.rosterId].map(String).includes(key)).sort((a,b)=>b.created-a.created);
+  const completed=(d.tradeActivity||[]).filter(t=>!t._ownerAttributionUncertain&&(t.roster_ids||[]).map(String).includes(key)).length;
+  const p=d.managerPortfolio?.get(key),play=d.managerPlayoffPortfolio?.get(key),eff=Vault.managerOutcomeEfficiency(all,key,p);
+  const tile=(label,val)=>'<div class="card rounded-vault-sm p-3 min-w-0"><p class="text-[12px] text-zinc-400">'+label+'</p><p class="num text-[24px]">'+signed(val)+'</p></div>';
+  const rows=all.map(g=>{
+   const side=String(g.teamA.rosterId)===key?'A':'B',r=g.realizedImprovement?.[side],projected=g.historicalStrategy?.[side]?.healthyDelta,allocated=g.allocatedOutcome?.[side]?.regular;
+   const href=esc(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(g.tx.transaction_id));
+   return '<a class="block card rounded-vault-sm p-3 min-w-0" href="'+href+'"><p class="text-[14px] font-semibold break-words">'+esc((g['to'+side]||[]).map(x=>x.name).join(', ')||'Recorded trade')+'</p><p class="text-[12px] text-zinc-400">'+esc(new Date(g.created).toLocaleDateString())+'</p><div class="grid grid-cols-2 gap-2 mt-3"><div><p class="text-[11px] text-zinc-400">Projected lineup PPG</p><p class="mono">'+signed(projected)+'</p></div><div><p class="text-[11px] text-zinc-400">Realized lineup PPG estimate</p><p class="mono">'+signed(r?.deltaPpg)+'</p></div></div><p class="text-[12px] text-zinc-400 mt-2">'+(allocated?('Allocated '+signed(allocated.head+allocated.median)+' win equivalents · '+allocated.weeks+' covered weeks'):(g.realizedImprovement?.reason==='pending-games'?'Pending games':'Win estimate unavailable'))+'</p></a>';
+  }).join('');
+  box.innerHTML='<section class="card rounded-vault p-4 sm:p-5"><h2 class="text-[18px] font-semibold">Trade results · '+esc(team.teamName)+'</h2><p class="text-[12px] text-zinc-400 mt-1">'+completed+' attributable completed trades · '+all.length+' priced/graded records'+(d.weekErrors?.length?' · Some weeks unavailable':'')+'</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">'+tile('Head-to-head wins',p?.weeks?p.head:null)+tile('Median wins',p?.weeks?p.median:null)+tile('Lineup points',p?.weeks?p.points:null)+tile('Playoff wins',play?.weeks?play.head:null)+'</div><p class="mt-3 text-[12px] text-zinc-400">Covered direct-player trade scenario estimates. Other trades held fixed; picks and missing evidence may limit coverage. Missing outcomes are not zero.</p><details class="mt-3"><summary class="cursor-pointer text-[13px]">Coverage and efficiency</summary><p class="text-[12px] text-zinc-400 mt-2">'+(p?.weeks||0)+' covered manager-weeks · '+eff.rows.length+' eligible player-only efficiency samples · '+signed(eff.pointsPer1000PerWeek)+' points per 1,000 price per week. Reconstructed forecast MAE: '+signed(eff.forecastMae)+' PPG.</p></details></section><h2 class="font-semibold text-[16px] mt-5 mb-2">Individual graded trades</h2><div class="grid sm:grid-cols-2 gap-2">'+(rows||'<p class="text-[13px] text-zinc-400">No attributable graded trades.</p>')+'</div><div class="flex flex-wrap gap-2 mt-4"><a class="vault-btn vault-btn-muted" href="'+link('managers.html')+'">Manager comparisons</a><a class="vault-btn vault-btn-muted" href="'+link('activity.html')+'">All transactions (including unpriced)</a></div>';
+ }catch(e){if(shownTeam!==team)return;box.innerHTML='<div class="card rounded-vault p-4"><p role="alert">'+esc(Vault.loadError(e))+'</p><button class="vault-btn vault-btn-muted mt-2" onclick="renderTeamTradePerformance(shownTeam)">Retry</button></div>';}
+}
+
 function renderGlance() {
   const box = $('#glance');
   if (!box || !shownTeam) return;
@@ -106,7 +130,8 @@ function renderGlance() {
       <button onclick="showTab('${tab}')" class="text-left sm:text-right text-[12px] text-zinc-300 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">${link}</button>
     </div>`;
   box.innerHTML = row('This season', st ? Vault.escapeHtml(st.verdict) : season ? '<span class="text-zinc-400">No games played yet.</span>' : '<span class="text-zinc-400">Loading this season…</span>', 'season', 'Luck, injuries, lineup calls')
-    + row('Which way', suggestion ? `<span class="font-semibold text-amber-200">${suggestion.label}</span> <span class="text-zinc-400">is suggested.</span> ${Vault.escapeHtml(suggestion.why)}` : '<span class="text-zinc-400">Working out the four paths…</span>', 'future', 'All four paths');
+    + row('Which way', suggestion ? `<span class="font-semibold text-amber-200">${suggestion.label}</span> <span class="text-zinc-400">is suggested.</span> ${Vault.escapeHtml(suggestion.why)}` : '<span class="text-zinc-400">Working out the four paths…</span>', 'future', 'All four paths')
+    + row('Trade results','Review covered roster outcomes and market records.','trades','View trade results');
 }
 
 async function loadLeague(id) {
@@ -172,6 +197,7 @@ function statTile(label, val, display, all, key, rosterId, higherIsBetter, title
 function renderSingle(t) {
   if (!t) return;
   shownTeam = t; suggestion = null;
+  if(location.hash==='#trades')renderTeamTradePerformance(t);
   if (season) renderSeason(t.rosterId);
   const all = window._allTeams || [];
   Timeline.render($('#timelineCard'), t, { extraHtml: windowChart(t, all) + leagueMap(t, all) });

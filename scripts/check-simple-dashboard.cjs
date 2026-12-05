@@ -16,7 +16,7 @@ const css=read('vault.css'),trade=read('trade.html'),nav=read('vault-nav.js');
 for(const page of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){
  const html=read(page);
  if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v=dashboard-20261202'),page+' shared visual version');
- if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=dashboard-20261202'),page+' shared navigation version');
+ if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=front-office-20261204'),page+' shared navigation version');
 }
 assert.ok(today.includes('dash-action-primary')&&today.includes('vault-dashboard'));
 assert.ok(trade.indexOf('id="siteStatus"')>trade.indexOf('id="tradeAnswer"'));
@@ -25,7 +25,10 @@ assert.ok(trade.includes('id="tradePackage"')&&trade.includes('id="tradeBuildCol
 assert.ok(trade.includes('data-tab="details"] #siteStatus:not(.hidden)'));
 assert.ok(trade.includes('id="advancedVerdict"')&&trade.includes('Pricing breakdown and team plans')&&trade.includes('Why it matters:'));
 assert.ok(trade.includes("basis:'market'"),'no unsupported individual willingness claim in the verdict');
-assert.ok(nav.includes("League:'Home'")&&nav.includes("Vault.linkTo('today.html',leagueId)"));
+for(const group of ['My Team','League','Trades','Market','Draft'])assert.ok(nav.includes("label:'"+group+"'"),'Missing workspace '+group);
+assert.ok(nav.includes('repeat(5,minmax(0,1fr))')&&nav.includes('vn-sidebar')&&nav.includes("Vault.linkTo('today.html',leagueId)"));
+assert.ok(nav.includes('[RESEARCH,...INFO]')&&today.includes('myTradeResultsLink'));
+const league=read('app.html');assert.ok(league.includes('leagueCardView')&&league.includes('leagueTableView')&&league.includes('vault_league_layout'));
 assert.ok(css.includes('prefers-reduced-motion')&&css.includes('min-height:44px'));
 console.log('PASS modern shared visual assets, task-led navigation and progressive trade evidence');
 
@@ -36,3 +39,11 @@ assert.ok(managers.includes('More trade stats')&&managers.includes('managerColum
 assert.ok(managers.includes('managerSummaryTable')&&managers.includes('managerMarketDetails'));
 assert.ok(rankings.includes('More player stats')&&rankings.includes('rankingTable')&&rankings.includes('data-columns="basic"'));
 console.log('PASS all-roster Discover access, progressive roster statistics, manager columns and player ranking evidence');
+
+assert.ok(analyzer.includes('id="tradePerformanceCard"')&&analyzer.includes('includeManagerPortfolio:true'));
+assert.ok(managers.includes('manager-inspector')&&managers.includes('inspectorDesktop'));
+assert.ok(trade.includes('id="pricingShortcut"')&&trade.includes('<section id="tradeDetails"')&&trade.indexOf('id="advancedVerdict"')>trade.indexOf('id="tradeDetails"'));
+assert.ok(!trade.includes('disclosurePointer')&&!trade.includes('<details id="advancedVerdict"'),'Pricing must not depend on a nested disclosure or pointer timing');
+
+assert.ok(trade.includes('.trade-workspace .trade-rosters{grid-template-columns:repeat(2,minmax(0,1fr))'),'desktop keeps both roster columns');
+assert.ok(trade.includes('#tradeBar[data-tab="verdict"] #siteStatus{max-height:230px;overflow:auto'),'external comparison remains compact in Overview');

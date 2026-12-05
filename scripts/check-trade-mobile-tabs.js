@@ -34,7 +34,7 @@ assert.equal(buttons[0].tabIndex,-1);
 assert.equal(buttons[1].tabIndex,0);
 ctx.tradeTab('stress');assert.equal(stress.open,true,'What-if scenario panel expands');
 ctx.tradeTab('season');assert.equal(season.open,true,'season view expands');
-ctx.tradeTab('details');assert.equal(details.open,true,'details view expands');
+ctx.tradeTab('details');assert.equal(panel.dataset.tab,'details','pricing panel selected');assert.equal(buttons[4].attributes['aria-selected'],'true');assert.equal(buttons[4].tabIndex,0);assert.ok(html.includes('<section id="tradeDetails"'),'pricing evidence is directly visible, not another disclosure');assert.ok(html.includes('#tradeBar:not([data-tab="details"]) #tradeDetails{display:none}'),'pricing panel is scoped to the active tab');
 const before=panel.dataset.tab;ctx.tradeTab('invalid');assert.equal(panel.dataset.tab,before,'invalid tab ignored');
 buttons[0].focus();
 let prevented=0;

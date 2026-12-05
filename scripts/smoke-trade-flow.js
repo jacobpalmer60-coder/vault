@@ -140,35 +140,50 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         if(state.wide>1)errors.push('horizontal overflow in mobile tab '+tab);
        }
       }
-      // The simplified verdict must retain all deeper price evidence.
+      // Overview stays concise; Pricing is a first-class tab with full evidence.
       await page.evaluate(()=>tradeTab('verdict'));
-      await page.waitForSelector('#advancedVerdict > summary',{visible:true,timeout:10000});
+      await page.waitForSelector('#pricingShortcut',{visible:true,timeout:10000});
       const initialAdvanced=await page.evaluate(()=>({
-        open:document.getElementById('advancedVerdict').open,
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
         answer:document.getElementById('verdictExplanation').innerText.includes('Why it matters:') && !!(document.getElementById('forYou').compareDocumentPosition(document.querySelector('[data-strategic-bar="Overall"]')) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(document.querySelector('[data-strategic-bar="Timeline"]').compareDocumentPosition(document.getElementById('verdictExplanation')) & Node.DOCUMENT_POSITION_FOLLOWING)
       }));
-      if(initialAdvanced.open||initialAdvanced.visible||!initialAdvanced.answer)errors.push('simple-first verdict is not the default: '+JSON.stringify(initialAdvanced));
+      if(initialAdvanced.visible||!initialAdvanced.answer)errors.push('simple-first verdict is not the default: '+JSON.stringify(initialAdvanced));
       const packageBefore=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
-      // Scroll into the unobstructed center, then exercise a real pointer click.
-      await page.$eval('#advancedVerdict > summary',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-      const hit=await page.$eval('#advancedVerdict > summary',el=>{const r=el.getBoundingClientRect(),p=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {reachable:!!p&&el.contains(p),target:p?.id||p?.className||p?.tagName};});
-      if(!hit.reachable)errors.push('advanced pricing summary covered: '+JSON.stringify(hit));
-      await page.click('#advancedVerdict > summary');
+      const pricingSelector='#tradeTabs [data-tt="details"]';
+      await page.$eval(pricingSelector,el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      // Wait for stable, unobstructed geometry, then perform a genuine input event.
+      await page.waitForFunction(sel=>{
+        const el=document.querySelector(sel),r=el?.getBoundingClientRect();
+        if(!r||!r.width||!r.height)return false;
+        const x=r.left+r.width/2,y=r.top+r.height/2;
+        return x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&el.contains(document.elementFromPoint(x,y));
+      },{timeout:5000},pricingSelector);
+      const inputTrace=await page.evaluate(sel=>{
+        const el=document.querySelector(sel),r=el.getBoundingClientRect();
+        window.__pricingInputTrace=[];
+        for(const type of ['pointerdown','touchstart','pointerup','touchend','click'])document.addEventListener(type,e=>{window.__pricingInputTrace.push({type,target:e.target.closest?.('button')?.outerHTML.slice(0,220)||e.target.tagName,scrollY,prevented:e.defaultPrevented})},{capture:true,once:true});
+        return {x:r.left+r.width/2,y:r.top+r.height/2,scrollY,viewport:innerWidth,visualWidth:visualViewport.width,scale:visualViewport.scale};
+      },pricingSelector);
+      if(width<600)await page.tap(pricingSelector);else await page.click(pricingSelector);
+      if(await page.evaluate(()=>document.getElementById('tradeBar').dataset.tab)!=='details')console.log('Pricing input diagnostics',JSON.stringify({before:inputTrace,events:await page.evaluate(()=>window.__pricingInputTrace)}));
       const expanded=await page.evaluate(()=>({
-        open:document.getElementById('advancedVerdict').open,
+        tab:document.getElementById('tradeBar').dataset.tab,
+        selected:document.querySelector('#tradeTabs [data-tt="details"]').getAttribute('aria-selected'),
         visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,
+        evidence:!!document.querySelector('#advancedVerdict .trade-advanced-content')?.innerText.trim(),
         unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]}),
         wide:document.documentElement.scrollWidth-innerWidth
       }));
-      if(!expanded.open||!expanded.visible||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('advanced pricing disclosure failed or mutated trade: '+JSON.stringify(expanded));
-      await page.$eval('#advancedVerdict > summary',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-      await page.click('#advancedVerdict > summary');
-      await page.evaluate(()=>tradeTab('details'));
+      if(expanded.tab!=='details'||expanded.selected!=='true'||!expanded.visible||!expanded.evidence||expanded.unchanged!==packageBefore||expanded.wide>1)errors.push('Pricing tab failed or mutated trade: '+JSON.stringify(expanded));
+      await page.evaluate(()=>tradeTab('verdict'));
+      await page.$eval('#pricingShortcut',el=>{el.focus({preventScroll:true});});
+      await page.keyboard.press('Enter');
+      const shortcut=await page.evaluate(()=>({tab:document.getElementById('tradeBar').dataset.tab,visible:!!document.getElementById('tradeDecisionLens')?.getClientRects().length,unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]})}));
+      if(shortcut.tab!=='details'||!shortcut.visible||shortcut.unchanged!==packageBefore)errors.push('Pricing shortcut keyboard activation failed: '+JSON.stringify(shortcut));
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length && [...document.querySelectorAll('.trade-provider-links a')].length===3 && !!document.getElementById('tradePackage')?.getClientRects().length);
       if(!compareVisible)errors.push('other calculator results or selected offer not accessible in pricing');
-      const layout=await page.evaluate(()=>{const b=document.getElementById('tradeBuildColumn').getBoundingClientRect(),a=document.getElementById('tradeBar').getBoundingClientRect();return {split:innerWidth<1024||b.right<=a.left+1,sticky:innerWidth<1024||getComputedStyle(document.getElementById('tradeBar')).position==='sticky',wide:document.documentElement.scrollWidth-innerWidth};});
-      if(!layout.split||!layout.sticky||layout.wide>1)errors.push('workspace layout: '+JSON.stringify(layout));
+      const layout=await page.evaluate(()=>{const b=document.getElementById('tradeBuildColumn').getBoundingClientRect(),a=document.getElementById('tradeBar').getBoundingClientRect(),r1=document.getElementById('rosterPanelA').getBoundingClientRect(),r2=document.getElementById('rosterPanelB').getBoundingClientRect();return {split:innerWidth<1024||b.right<=a.left+1,sticky:innerWidth<1024||getComputedStyle(document.getElementById('tradeBar')).position==='sticky',rosters:innerWidth<1024||(r1.right<=r2.left+1&&Math.abs(r1.top-r2.top)<2&&r1.width>0&&r2.width>0),wide:document.documentElement.scrollWidth-innerWidth,physicalWidth:visualViewport.width,layoutWidth:innerWidth};});
+      if(!layout.split||!layout.sticky||!layout.rosters||layout.wide>1||Math.abs(layout.physicalWidth-layout.layoutWidth)>1)errors.push('workspace layout: '+JSON.stringify(layout));
       await page.evaluate(()=>tradeTab('verdict'));
       // On every viewport check the new entry and disclosure. On desktop also
       // run the real bounded league-wide search, without editing the builder.
