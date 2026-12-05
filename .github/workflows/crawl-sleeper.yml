@@ -37,13 +37,13 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    # 2 minutes of setup, ~44 crawling, ~1 saving, and pricing, which passed 13 minutes with 4.9M trades
-    # (at 58 the job was killed mid-publish, 2026-11-05). A run ends before the next starts, so a long one costs nothing.
-    timeout-minutes: 85
+    # Reserve publication/cache headroom beyond the 60-minute historical collector.
+    # A run ends before the next starts; the shared cooldown still applies.
+    timeout-minutes: 105
     env:
       GH_TOKEN: ${{ github.token }}
-      # Keep 45 total collection minutes, but prioritize sealed roster/draft evidence.
-      # Historical collection uses all 45 minutes when work is ready.
+      # Give historical recovery a 60-minute window when ready, amortizing setup.
+      # Normal collection still uses the original 45-minute combined budget.
       # Otherwise current context (16) plus trade discovery (29).
       RUN_MINUTES: '29'
       CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
@@ -162,7 +162,7 @@ jobs:
         id: league
         if: steps.rate.outputs.blocked != 'true'
         env:
-          RUN_MINUTES: '45'
+          RUN_MINUTES: '60'
           HISTORICAL_COVERAGE_FILE: ${{ runner.temp }}/historical-recovery-coverage.json
           SLEEPER_CHECKPOINT_KEY: ${{ secrets.LEAGUE_REPAIR_PLAN_KEY }}
           COVERAGE_FILE: ${{ runner.temp }}/league-pull-coverage.json
