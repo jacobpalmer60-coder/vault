@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),today=read('today.html'),home=read('index.html');
-const order=['id="teamOutlook"','id="actionBox"','id="discoverLink"','id="teamDetails"','id="tiles"'];
+const order=['id="tiles"','id="teamOutlook"','id="actionBox"','id="discoverLink"','id="teamDetails"'];
 assert.ok(order.every((k,i)=>today.includes(k)&&(i===0||today.indexOf(k)>today.indexOf(order[i-1]))));
 for(const k of ['Find a trade','Check a trade','Review my roster','Not enough data','No clear need','Suggested direction'])assert.ok(today.includes(k),k);
 assert.ok(today.includes('vault_lastvisit_${Vault.getLeagueId()}_${me.rosterId}'));
@@ -15,8 +15,8 @@ console.log('PASS simple-first dashboard structure, quick actions, optional anal
 const css=read('vault.css'),trade=read('trade.html'),nav=read('vault-nav.js');
 for(const page of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){
  const html=read(page);
- if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v=dashboard-20261202'),page+' shared visual version');
- if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=front-office-20261204'),page+' shared navigation version');
+ if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v=f49c5c21'),page+' shared visual version');
+ if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=1a06beaf'),page+' shared navigation version');
 }
 assert.ok(today.includes('dash-action-primary')&&today.includes('vault-dashboard'));
 assert.ok(trade.indexOf('id="siteStatus"')>trade.indexOf('id="tradeAnswer"'));
@@ -87,3 +87,9 @@ for(const side of ['A','B'])assert.ok(trade.includes('id="rosterValue'+side+'" t
 for(const side of ['A','B'])assert.ok(trade.includes('id="rosterValue'+side+'"'));
 assert.ok(trade.includes('rosterSearchMatches(a,query)&&rosterValueMatches(a,valueFilter)'));
 console.log('PASS expandable value sliders, inclusive maximum, threshold boundaries and unknown values');
+
+assert.ok(today.includes('class="dash-workspace"')&&today.includes('class="dash-rail"')&&today.includes('data-vault-page="trade_grades.html"'));
+assert.ok(today.includes('id="dashboardLoading"')&&today.includes("finally { $('dashboardLoading').hidden=true; }"));
+assert.ok(today.includes("tile('Roster value rank'")&&today.includes("overviewTile('Roster value'"));
+assert.ok(css.includes('.vault-dashboard .dash-kpis')&&css.includes('.vault-dashboard .dash-quick-grid')&&css.includes('.vault-dashboard .dash-rail'));
+console.log('PASS immediately visible team metrics, compact actions, league trade shortcut, responsive dashboard and loading cleanup');

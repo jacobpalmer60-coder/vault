@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=dashboard-20261202">
+<link rel="stylesheet" href="vault.css?v=f49c5c21">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -32,47 +32,54 @@
 <div id="vault-nav"></div>
 
 <main class="vault-dashboard max-w-[1060px] mx-auto px-4 sm:px-6 py-5 lg:py-8" data-league-required>
-  <div class="flex items-center gap-2 text-[12px] text-zinc-400 mb-2"><span class="inline-block size-2 rounded-full bg-amber-400"></span>Your dynasty workspace</div>
+  <div class="dash-page-kicker">FRONT OFFICE / DASHBOARD</div>
   <h1 id="title" class="display font-semibold gold-text">Your Team Today</h1>
   <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading your team…</p>
+  <div id="dashboardLoading" class="dash-loading" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
   <div id="body" class="hidden">
-    <section id="teamOutlook" class="mt-4 card rounded-vault-sm p-4 sm:p-5" aria-label="Your team at a glance"></section>
-    <section id="actionBox" class="mt-6" aria-label="Recommended next steps"></section>
-    <section class="mt-6" aria-label="Quick actions">
-      <h2 class="dash-section-title">What do you want to do?</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="dash-kpis" id="tiles" aria-label="Team key metrics"></div>
+    <div id="sinceVisit" class="empty:hidden dash-changes"></div>
+    <div class="dash-workspace">
+      <div class="dash-main">
+        <section id="teamOutlook" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
+        <section id="actionBox" aria-label="Recommended next steps"></section>
+        <section class="dash-quick" aria-label="Quick actions">
+      <h2 class="dash-section-title">Quick actions</h2>
+      <div class="dash-quick-grid">
         <a id="discoverLink" href="trade.html?coach=discover" class="card dash-action dash-action-primary"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg><svg class="dash-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><strong>Find a trade</strong><p>Get suggested offers based on roster needs.</p></a>
         <a data-vault-page="trade.html" class="card dash-action"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-8 0v6"/></svg><svg class="dash-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><strong>Check a trade</strong><p>Compare price, roster fit and competitive timing.</p></a>
         <a data-vault-page="team-analyzer.html" class="card dash-action"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M6 15v-4m6 4V5m6 10V8"/></svg><svg class="dash-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><strong>Review my roster</strong><p>See lineup strengths, weak spots and future picks.</p></a>
         <a id="myTradeResultsLink" href="team-analyzer.html#trades" class="card dash-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 5-7"/></svg><strong>Review my trades</strong><p>See projected improvement, realized lineup gains and wins.</p></a>
       </div>
     </section>
-    <div id="sinceVisit" class="mt-5 empty:hidden"></div>
-    <section id="gameBox" class="mt-5 empty:hidden"></section>
-    <section id="hurtBox" class="mt-5 empty:hidden"></section>
-    <details class="mt-5 card rounded-vault-sm p-4" id="teamDetails">
-      <summary class="cursor-pointer text-[15px] font-semibold">More team analysis <span class="text-[12px] text-zinc-400 font-normal">· stats, odds and market movement</span></summary>
-      <div id="tiles" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4"></div>
+        <details class="card rounded-vault-sm p-4" id="teamDetails">
+      <summary class="cursor-pointer text-[15px] font-semibold">More team analysis <span class="text-[12px] text-zinc-400 font-normal">· roster needs and market movement</span></summary>
       <section id="moveBox" class="mt-5 empty:hidden"></section>
       <section id="needBox" class="mt-5 empty:hidden"></section>
       <p class="mt-3 text-[12px] text-zinc-400">Values and projected outcomes are estimates, not guarantees.</p>
     </details>
-    <section class="mt-5" aria-label="Explore league">
-      <h2 class="dash-section-title">League and market</h2>
-      <div class="flex gap-2 flex-wrap">
-        <a data-vault-page="app.html" class="vault-btn vault-btn-muted inline-flex items-center">League Overview</a>
-        <a data-vault-page="activity.html" class="vault-btn vault-btn-muted inline-flex items-center">League Activity</a>
-        <a data-vault-page="draft.html" class="vault-btn vault-btn-muted inline-flex items-center">Draft Center</a>
-        <a data-vault-page="managers.html" class="vault-btn vault-btn-muted inline-flex items-center">Manager performance</a>
-        <a data-vault-page="player_rankings.html" class="vault-btn vault-btn-muted inline-flex items-center">Player Rankings</a>
       </div>
-    </section>
+      <aside class="dash-rail" aria-label="Team updates">
+        <section id="gameBox"></section>
+        <section id="hurtBox"></section>
+        <section class="card dash-league-links" aria-label="League shortcuts">
+          <h2 class="dash-section-title">League workspace</h2>
+          <a data-vault-page="app.html">Teams &amp; standings <span aria-hidden="true">›</span></a>
+          <a data-vault-page="trade_grades.html">League Trades <span aria-hidden="true">›</span></a>
+          <a data-vault-page="managers.html">Manager performance <span aria-hidden="true">›</span></a>
+          <a data-vault-page="activity.html">Transactions <span aria-hidden="true">›</span></a>
+          <a data-vault-page="player_rankings.html">Player rankings <span aria-hidden="true">›</span></a>
+          <a data-vault-page="draft.html">Draft center <span aria-hidden="true">›</span></a>
+        </section>
+      </aside>
+    </div>
+
   </div>
 </main>
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=front-office-20261204"></script>
+<script src="vault-nav.js?v=1a06beaf"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script>
@@ -165,10 +172,10 @@ function renderNeeds(me, teams, leagueId) {
     $('status').textContent = `Your team today · ${league.name}`;
     const by = key => [...teams].sort((a, b) => (b[key] || 0) - (a[key] || 0)).indexOf(me) + 1;
     $('tiles').innerHTML = [
-      tile('Record', played ? `${me.record.wins}-${me.record.losses}${me.record.ties ? `-${me.record.ties}` : ''}` : '0-0'),
+      tile('Record', me.record ? `${me.record.wins}-${me.record.losses}${me.record.ties ? `-${me.record.ties}` : ''}` : '—'),
       tile('Playoff odds', pct(me.projected?.playoffPct)),
       tile('Title odds', pct(me.projected?.championshipPct)),
-      tile('Team value', ord(by('overall')), `of ${teams.length}`)
+      tile('Roster value rank', ord(by('overall')), `of ${teams.length}`)
     ].join('');
     const mode=Vault.teamMode(me),profile=Vault.positionalProfile(me,teams),evidence=VaultLeagueIntelligence.liveEvidence(teams);
     const own=evidence.find(r=>String(r.rosterId)===String(me.rosterId));
@@ -180,19 +187,19 @@ function renderNeeds(me, teams, leagueId) {
     const overviewTile=(label,value)=>'<div class="dash-stat"><div class="text-[12px] text-zinc-400">'+label+'</div><div class="dash-value mt-1">'+esc(value)+'</div></div>';
     $('teamOutlook').innerHTML='<div class="text-[12px] text-zinc-400">Suggested direction</div><h2 class="text-[20px] font-semibold text-amber-200 mt-1">'+esc(modeLabel)+'</h2><p class="text-[14px] text-zinc-300 mt-1">'+esc(modeDetail)+'</p><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">'+
       overviewTile('Projected lineup',lineupRank===null?'Not enough data':ord(lineupRank)+' of '+teams.length)+
-      overviewTile('Record',played?me.record.wins+'-'+me.record.losses+(me.record.ties?'-'+me.record.ties:''):'Season not started')+
+      overviewTile('Roster value',Number.isFinite(me.overall)?Math.round(me.overall).toLocaleString():'Unavailable')+
       overviewTile('Roster needs',needs.length?needs.join(' / '):'No clear need')+'</div><p class="mt-2 text-[12px] text-zinc-400">Based on current roster and projections. You can change your team plan in the Team Analyzer.</p>';
     const actions=VaultLeagueIntelligence.rosterActions(me,teams,profile,Vault.tradePartnerSuggestions(me,teams,3),mode).slice(0,3);
     $('actionBox').innerHTML='<h2 class="dash-section-title">Your next steps</h2>'+list(actions.length?actions.map(a=>row('<div class="text-[14px] font-medium text-zinc-100">'+esc(a.title)+'</div><div class="text-[13px] text-zinc-400 mt-1">'+esc(a.detail)+'</div>')):[row('Review your roster before making a move.')]);
     $('discoverLink').href=Vault.linkTo('trade.html',leagueId)+'&coach=discover';
-    $('gameBox').innerHTML = renderGame(me, teams, remainingWeeks || []);
-    $('hurtBox').innerHTML = renderHurt(me);
+    $('gameBox').innerHTML = renderGame(me, teams, remainingWeeks || []) || head('Next matchup') + list([row('No confirmed upcoming matchup available.')]);
+    $('hurtBox').innerHTML = renderHurt(me) || head('Injury watch') + list([row('No flagged injuries among tracked roster assets.')]);
     $('needBox').innerHTML = renderNeeds(me, teams, leagueId);
     renderSinceVisit(teams);
     $('body').classList.remove('hidden');
     const tep = league.scoring_settings?.bonus_rec_te;
     Vault.fetchPlayerValueHistory(isSF, tep).then(h => { $('moveBox').innerHTML = renderMoves(me, h, isSF, tep); }).catch(() => {});
-  } catch (e) { console.error(e); $('status').textContent = Vault.loadError(e); }
+  } catch (e) { console.error(e); $('status').textContent = Vault.loadError(e); } finally { $('dashboardLoading').hidden=true; }
 })();
 </script>
 </body>

@@ -138,7 +138,7 @@ const evenEnd=trade.indexOf('/* ---------- Even it out',evenStart);
 assert.ok(evenStart>0&&evenEnd>evenStart);
 const evenUi=trade.slice(evenStart,evenEnd).replace(/\n}\s*$/, '');
 const showEven=(mine,theirs,plan=null,cached=false)=>{
-  const box={innerHTML:''};let scheduled=0,painted=0;
+  let visible=false;const box={innerHTML:'',classList:{remove:name=>{if(name==='hidden')visible=true;}}};let scheduled=0,painted=0;
   const key='two|managers|original|trade';
   vm.runInNewContext(evenUi,{
     document:{getElementById:id=>id==='workBoth'?box:null},
@@ -147,15 +147,17 @@ const showEven=(mine,theirs,plan=null,cached=false)=>{
     evenLine:cached?{key,plan:null}:null,evenSearchKey:()=>key,
     scheduleEvenLine:()=>{scheduled++;},paintEvenLine:()=>{painted++;}
   });
-  return {html:box.innerHTML,scheduled,painted};
+  return {html:box.innerHTML,scheduled,painted,visible};
 };
 const fairUi=showEven('good','tossup');
 assert.match(fairUi.html,/Even It Out/);
+assert.equal(fairUi.visible,true,'adjustment control is shown for a fair trade');
 assert.match(fairUi.html,/onclick="evenSearch\(\)"/);
 assert.match(fairUi.html,/You can still search for a closer price/);
 assert.equal(fairUi.scheduled,0,'balanced trades never auto-run lineup simulations');
 const badUi=showEven('good','bad');
 assert.match(badUi.html,/Even It Out/);
+assert.equal(badUi.visible,true,'adjustment control is shown for a poor-grade trade');
 assert.match(badUi.html,/id="evenLine"/);
 assert.equal(badUi.scheduled,1,'poor-grade trades still auto-search');
 const oldUi=showEven('good','tossup',null,true);

@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=dashboard-20261202">
+<link rel="stylesheet" href="vault.css?v=f49c5c21">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 <style>
 #summary[data-columns="basic"] #managerSummaryTable > :is(thead,tbody) > tr:not([id^="manager-detail-"]) > :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8)){display:none}
@@ -62,7 +62,7 @@
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=front-office-20261204"></script>
+<script src="vault-nav.js?v=1a06beaf"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="trade-evidence.js?v=sitewide20261129"></script>
@@ -184,6 +184,7 @@ function toggleManager(id) {
   if(inspectorDesktop.matches){inspectorId=inspectorId===id?null:id;openManagers.clear();if(inspectorId!==null)openManagers.add(inspectorId);}else if(openManagers.has(id))openManagers.delete(id);else openManagers.add(id);
   if(openManagers.has(id))renderManagerRecord(id);
   renderSummaryTable(glanceData.rows, glanceData.teams);
+  document.getElementById('yourRecord').classList.toggle('hidden',openManagers.size>0);
   document.getElementById('manager-toggle-' + id)?.focus({preventScroll:true});
 }
 function renderSummaryTable(rows, teams) {
@@ -245,12 +246,12 @@ function renderSummaryTable(rows, teams) {
                 <td class="px-3 py-3 text-right" title="Net value from ${s.pricedTrades} of ${s.trades} recorded trades with reliable prices">${s.pricedTrades ? signedCell(s.netValue) : '—'}</td>
                 <td class="px-3 py-3 text-right" title="Current net value from ${s.pricedTrades} of ${s.trades} recorded trades with reliable prices">${s.pricedTrades ? signedCell(s.netValueToday) : '—'}</td>
                 <td class="hidden sm:table-cell px-4 py-3 text-right mono ${s.avgFit > 0.5 ? 'text-emerald-400' : s.avgFit < -0.5 ? 'text-rose-400' : 'text-zinc-400'}">${s.fitTrades ? (s.avgFit >= 0 ? '+' : '−') + Math.abs(s.avgFit).toFixed(1) : '—'}</td>
-              </tr>${open&&!desktop ? `<tr id="manager-detail-${s.rosterId}"><td colspan="${managerColumnsExpanded?8:(matchMedia('(min-width:640px)').matches?4:3)}" class="px-3 pb-3"><div style="width:680px;max-width:calc(100vw - 80px)">${renderCard(s)}${renderRecentManagerTrades(s.rosterId)}</div></td></tr>` : ''}`;
+              </tr>${open&&!desktop ? `<tr id="manager-detail-${s.rosterId}"><td colspan="${managerColumnsExpanded?8:(matchMedia('(min-width:640px)').matches?4:3)}" class="px-3 pb-3"><div style="width:680px;max-width:calc(100vw - 80px)">${managerRecordHtml(s.rosterId,true)}${renderCard(s)}${renderRecentManagerTrades(s.rosterId)}</div></td></tr>` : ''}`;
             }).join('')}
           </tbody>
         </table>
       </div>
-    </div>${desktop?`<aside class="manager-inspector" aria-label="Selected manager">${selected?`<section id="manager-detail-${selected.rosterId}" class="min-w-0"><h2 class="text-[18px] font-semibold mb-3">${Vault.escapeHtml(selected.teamName)}</h2>${renderCard(selected)}${renderRecentManagerTrades(selected.rosterId)}<a class="vault-btn vault-btn-muted mt-3" href="${Vault.escapeHtml(Vault.linkTo('team-analyzer.html')+'&team='+selected.rosterId+'#trades')}">Full team trade results</a></section>`:'<p class="text-[13px] text-zinc-400">Select a manager to inspect their trading history and tendencies.</p>'}</aside>`:''} </div>`;
+    </div>${desktop?`<aside class="manager-inspector" aria-label="Selected manager">${selected?`<section id="manager-detail-${selected.rosterId}" class="min-w-0"><h2 class="text-[18px] font-semibold mb-3">${Vault.escapeHtml(selected.teamName)}</h2>${managerRecordHtml(selected.rosterId,true)}${renderCard(selected)}${renderRecentManagerTrades(selected.rosterId)}<a class="vault-btn vault-btn-muted mt-3" href="${Vault.escapeHtml(Vault.linkTo('team-analyzer.html')+'&team='+selected.rosterId+'#trades')}">Full team trade results</a></section>`:'<p class="text-[13px] text-zinc-400">Select a manager to inspect their trading history and tendencies.</p>'}</aside>`:''} </div>`;
 }
 
 /* ---------- Who pays up ----------
@@ -338,11 +339,11 @@ function renderRecentManagerTrades(rosterId) {
       '<p class="text-[12px] text-zinc-500 mt-2">No attributable completed trades yet.</p>'}
   </section>`;
 }
-function renderManagerRecord(rosterId) {
-  const state = managerRecordState, box = document.getElementById('yourRecord');
-  if (!state || !box) return;
+function managerRecordHtml(rosterId, embedded=false) {
+  const state = managerRecordState;
+  if (!state) return '';
   const team = state.teams.find(t => String(t.rosterId) === String(rosterId));
-  if (!team) return;
+  if (!team) return '';
   const { groups, total, unavailable, uncertain } = managerTradeRecordGroups(state.allGraded, team.rosterId);
   const estimated=state.allGraded.filter(g=>!g.tx?._ownerAttributionUncertain&&(String(g.teamA?.rosterId)===String(rosterId)||String(g.teamB?.rosterId)===String(rosterId))).map(g=>Vault.historicalDisplayGrade(g,String(g.teamA.rosterId)===String(rosterId)?'A':'B')).filter(x=>x.gradeBasis==='estimated strategy');
   const outcomeRows=state.allGraded.filter(g=>!g.tx?._ownerAttributionUncertain&&(String(g.teamA?.rosterId)===String(rosterId)||String(g.teamB?.rosterId)===String(rosterId))).map(g=>{const side=String(g.teamA.rosterId)===String(rosterId)?'A':'B';return {g,result:g.realizedImprovement?.[side],forecast:g.historicalStrategy?.[side]?.healthyDelta};}).filter(x=>Number.isFinite(x.result?.deltaPpg));
@@ -368,10 +369,10 @@ function renderManagerRecord(rosterId) {
   const row = g => `<div class="flex items-baseline justify-between gap-3 py-2 border-t border-white/5 first:border-t-0 text-[13px]"><span class="${g.tone}">${g.label}</span><span class="text-zinc-300">${g.n ? `<span class="mono text-zinc-100">${g.ahead} of ${g.n}</span> ahead on value today` : '<span class="text-zinc-500">none yet</span>'}</span></div>`;
   const options = [...state.teams].sort((a, b) => a.teamName.localeCompare(b.teamName)).map(t =>
     `<option value="${t.rosterId}" ${String(t.rosterId) === String(rosterId) ? 'selected' : ''}>${Vault.escapeHtml(t.teamName)}</option>`).join('');
-  box.innerHTML = `<div class="card rounded-vault-sm px-5 py-4">
+  return `<div class="card rounded-vault-sm px-4 py-3" aria-label="Manager trading performance">
     <div class="flex items-center justify-between gap-3 flex-wrap">
-      <div class="text-[15px] font-semibold text-zinc-100">Manager trade records</div>
-      <label class="text-[12px] text-zinc-400 flex items-center gap-2">Team <select id="managerRecordTeam" onchange="renderManagerRecord(this.value)" aria-label="Manager trade record team" class="max-w-[220px] bg-black/40 border border-white/10 text-zinc-100 text-[13px] px-2.5 py-1.5 rounded-lg">${options}</select></label>
+      <div class="text-[15px] font-semibold text-zinc-100">Manager trade records</div>${embedded?'':`
+      <label class="text-[12px] text-zinc-400 flex items-center gap-2">Team <select id="managerRecordTeam" onchange="renderManagerRecord(this.value)" aria-label="Manager trade record team" class="max-w-[220px] bg-black/40 border border-white/10 text-zinc-100 text-[13px] px-2.5 py-1.5 rounded-lg">${options}</select></label>`}
     </div>
     <p class="text-[12px] text-zinc-400 mt-1 mb-2">${Vault.escapeHtml(team.teamName)}: how their completed trades were priced at the time and whether the received assets are ahead on value today. This is a price comparison, separate from the estimated strategic grades below.</p>
     ${total ? groups.map(row).join('') : '<p class="py-2 text-[12px] text-zinc-500">No completed trades with fully available prices for this manager.</p>'}
@@ -384,7 +385,10 @@ function renderManagerRecord(rosterId) {
     ${missingGrades ? `<div class="mt-2 text-[12px] text-amber-300">${missingGrades} completed trade${missingGrades===1?'':'s'} without fully reliable prices. Counted as activity, not in value comparisons.<div class="text-zinc-400 mt-2">${ungradedRows}</div></div>` : ''}
     ${(unavailable || uncertain) ? `<p class="text-[11px] text-zinc-500 mt-2">${unavailable ? `${unavailable} trade${unavailable === 1 ? '' : 's'} could not be priced. ` : ''}${uncertain ? `${uncertain} trade${uncertain === 1 ? '' : 's'} excluded because historical manager ownership could not be verified.` : ''}</p>` : ''}
   </div>`;
-  box.classList.remove('hidden');
+}
+function renderManagerRecord(rosterId){
+ const box=document.getElementById('yourRecord');if(!box)return;
+ box.innerHTML=managerRecordHtml(rosterId);box.classList.toggle('hidden',!box.innerHTML||openManagers.size>0);
 }
 function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio) {
   if (!teams?.length) return;
@@ -392,7 +396,7 @@ function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, manag
   const requested=new URLSearchParams(location.search).get('team');
   const chosen=teams.find(t=>String(t.rosterId)===requested)||Vault.myTeam(teams)||teams[0];
   renderManagerRecord(chosen.rosterId);
-  if(requested&&String(chosen.rosterId)===requested){inspectorId=chosen.rosterId;openManagers.add(chosen.rosterId);}
+  if(requested&&String(chosen.rosterId)===requested){inspectorId=chosen.rosterId;openManagers.add(chosen.rosterId);document.getElementById('yourRecord').classList.add('hidden');}
 }
 
 async function init() {
