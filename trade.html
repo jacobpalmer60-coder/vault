@@ -161,6 +161,8 @@
 }
 @media(max-width:1023px){.trade-workspace .trade-placeholder:not(.hidden){display:block}}
 @media(max-width:400px){.trade-workspace #tradeTabs button{font-size:11px;padding:7px 4px}.trade-workspace .trade-package{padding:9px}.trade-workspace #siteStatus{margin:0 10px 10px}}
+/* Stable touch targets: keep all five tabs in a predictable grid, without a nested scroll container on phones. */
+@media(max-width:767px){.trade-workspace #tradeBar{overflow:visible;overflow-anchor:none}.trade-workspace #tradeTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.trade-workspace #tradeTabs button{min-height:44px;touch-action:manipulation;white-space:normal;line-height:1.2}.trade-workspace #tradeTabs button[data-tt="details"]{grid-column:span 2}.trade-page #verdictDock{display:none!important}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
