@@ -44,3 +44,6 @@ assert.ok(analyzer.includes('id="tradePerformanceCard"')&&analyzer.includes('inc
 assert.ok(managers.includes('manager-inspector')&&managers.includes('inspectorDesktop'));
 assert.ok(trade.includes('id="pricingShortcut"')&&trade.includes('<section id="tradeDetails"')&&trade.indexOf('id="advancedVerdict"')>trade.indexOf('id="tradeDetails"'));
 assert.ok(!trade.includes('disclosurePointer')&&!trade.includes('<details id="advancedVerdict"'),'Pricing must not depend on a nested disclosure or pointer timing');
+
+assert.ok(trade.includes('.trade-workspace .trade-rosters{grid-template-columns:repeat(2,minmax(0,1fr))'),'desktop keeps both roster columns');
+assert.ok(trade.includes('#tradeBar[data-tab="verdict"] #siteStatus{max-height:230px;overflow:auto'),'external comparison remains compact in Overview');
