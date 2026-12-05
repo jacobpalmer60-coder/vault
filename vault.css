@@ -8,9 +8,7 @@
 
    COLOR TOKENS (below, on :root). Use these instead of new hex values.
 
-   TYPE: Inter for reading and tables; Barlow Condensed (.display, .num)
-   for page titles, section titles and the big numbers a view leads with,
-   like a stat sheet. Table numbers stay Inter with tabular figures
+   TYPE: Inter for headings, reading, tables and prominent figures. Table numbers stay Inter with tabular figures
    (.mono / tabular-nums) so columns line up.
      11  eyebrow — UPPERCASE labels and table headers only (with tracking)
      12  small   — secondary text, badges, chips, captions
@@ -19,7 +17,7 @@
      16  strong  — emphasized stats, lead text
      20  title   — card / subsection titles
      24  section — section headers ("Trade Analysis")
-     30  page    — page <h1> (condensed)
+     30  page    — page <h1>
      42  hero    — landing page only
    Nothing smaller than 11px.
 
@@ -527,6 +525,7 @@ th.text-right .vault-sort-button {justify-content:flex-end;width:100%;}
 
 /* Front-office system: common controls and reading rhythm across tool pages. */
 body.vn-app-shell #main{max-width:var(--page-max);min-width:0}
+body.vn-app-shell.trade-page #main{max-width:none;width:100%}
 body.vn-app-shell #main h1{color:var(--text);font-family:Inter,system-ui,sans-serif;letter-spacing:-.035em}
 body.vn-app-shell :is(.card,.vault-panel,.vault-evidence,.vault-event-card,.manager-inspector){border-color:var(--line);border-radius:var(--radius-panel)}
 body.vn-app-shell :is(.vault-panel,.vault-evidence,.manager-inspector){background:var(--surface)}
