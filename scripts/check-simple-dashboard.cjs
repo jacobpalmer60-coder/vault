@@ -70,7 +70,7 @@ assert.ok(trade.includes("getElementById('rosterBodyB').classList.add('hidden')"
 assert.ok(trade.includes('#emptyState.hidden{display:none}'),'empty offer must not occupy space during a trade');
 console.log('PASS roster header selectors, unselected partner availability and compact offer state');
 
-const valueStart=trade.indexOf('function rosterValueMatches('),valueEnd=trade.indexOf('function resetRosterFilters(',valueStart);
+const valueStart=trade.indexOf('function rosterValueMatches('),valueEnd=trade.indexOf('function rosterValueFilter(',valueStart);
 const valueMatches=require('node:vm').runInNewContext(trade.slice(valueStart,valueEnd)+'\nrosterValueMatches;');
 assert.ok(valueMatches({value:2999},'lt:3000'));
 assert.ok(!valueMatches({value:3000},'lt:3000'));
@@ -80,6 +80,10 @@ assert.ok(!valueMatches({value:null},'lt:3000'));
 assert.ok(!valueMatches({value:0},'lt:3000'));
 assert.ok(valueMatches({value:0},''));
 assert.ok(!valueMatches({value:2999.9},'lt:3000'),'filter agrees with displayed rounded value');
+assert.ok(valueMatches({value:3000},'lte:3000'));
+assert.ok(!valueMatches({value:3001},'lte:3000'));
+assert.ok(!valueMatches({value:1},'lte:0'));
+for(const side of ['A','B'])assert.ok(trade.includes('id="rosterValue'+side+'" type="range"')&&trade.includes('id="rosterValuePanel'+side+'" class="trade-value-panel" hidden')&&trade.includes('id="rosterValueButton'+side+'"'));
 for(const side of ['A','B'])assert.ok(trade.includes('id="rosterValue'+side+'"'));
 assert.ok(trade.includes('rosterSearchMatches(a,query)&&rosterValueMatches(a,valueFilter)'));
-console.log('PASS independent no-typing price filters, threshold boundaries and unknown values');
+console.log('PASS expandable value sliders, inclusive maximum, threshold boundaries and unknown values');
