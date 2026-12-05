@@ -69,7 +69,7 @@
 /* Modern calculator surface, scoped to this route. Keep live grading and original click-to-select rosters. */
 .trade-page .vault-bg{background:#0b0e13}
 .trade-page .vault-bg::before{background:none}
-.trade-page #main{max-width:1320px}
+.trade-page #main{max-width:none;width:100%}
 .trade-page #main>div:first-child h1{font-family:Inter,system-ui,sans-serif;font-size:25px;letter-spacing:-.035em;color:#f2f3f6}
 .trade-page #status{font-size:12px;margin-top:4px}
 .trade-paste{font-size:12px;font-weight:600;padding:9px 12px;border:1px solid #343d4a;background:#1b222c;border-radius:9px;color:#e5e7eb}
@@ -151,19 +151,68 @@
 .trade-workspace #tradeBar[data-tab="details"] #siteStatus:not(.hidden){display:block}
 .trade-workspace #tradeBar #workBoth{margin-top:12px}
 @media(min-width:1024px){
- .trade-workspace{grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:14px}
- .trade-workspace .trade-build-column{display:flex;flex-direction:column;gap:14px;min-width:0;grid-column:1;grid-row:1}
- .trade-workspace #tradeBar,.trade-workspace .trade-placeholder{grid-column:2;grid-row:1;position:sticky;top:76px;max-height:calc(100dvh - 92px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
- .trade-workspace #compareTray{grid-column:1/-1;grid-row:2}
+ .trade-workspace{grid-template-columns:minmax(0,1fr);gap:10px}
+ .trade-workspace .trade-build-column{display:contents}
+ .trade-workspace #tradeBar,.trade-workspace .trade-placeholder{grid-column:1/-1;min-width:0}
+ .trade-workspace #tradeBar[data-tab="verdict"]:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,25%);align-items:start}
+ .trade-workspace #tradeBar[data-tab="verdict"] #tradeTabs,.trade-workspace #tradeBar[data-tab="verdict"] .trade-provider-links,.trade-workspace #tradeBar[data-tab="verdict"]>.trade-analysis-actions{grid-column:1/-1}
+ .trade-workspace #tradeBar[data-tab="verdict"] #tradeAnswer{grid-column:1;grid-row:3;border-top:0}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{grid-column:2;grid-row:3;margin:10px 10px 10px 0}
+ .trade-workspace #diffLabel{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);column-gap:14px;row-gap:6px;align-items:start}
+ .trade-workspace #diffLabel>#forYou{grid-column:1;grid-row:1;min-width:0}
+ .trade-workspace #diffLabel>.trade-grade-bars{grid-column:2;grid-row:1/span 2;min-width:0;max-width:none;margin:0;padding:0;border:0}
+ .trade-workspace #diffLabel>#verdictExplanation{grid-column:1;grid-row:2;min-width:0}
+ .trade-workspace #diffLabel>.trade-price-conflict,.trade-workspace #diffLabel>.trade-overview-extras{grid-column:1/-1;min-width:0}
+ .trade-workspace #forYou .trade-verdict-grid{max-width:none;gap:6px}
+ .trade-workspace #forYou .trade-verdict-grid>div{padding:8px}
+ .trade-workspace #forYou .trade-verdict-grid .num{font-size:clamp(16px,1.5vw,24px)}
+ .trade-workspace #verdictExplanation>div:first-child{font-size:12px;line-height:1.4;margin-top:0}
+ .trade-workspace #diffLabel .trade-grade-bars [data-strategic-bar="Overall"]{padding-bottom:5px}
+ .trade-workspace #diffLabel .trade-grade-bars [data-strategic-bar] p{font-size:10px;line-height:1.25}
+ .trade-workspace #tradeBar .trade-analysis-actions{padding:6px 10px;gap:6px}
+ .trade-workspace #tradeBar .trade-analysis-actions button{padding:4px 8px}
+ .trade-workspace #compareTray{grid-column:1/-1}
  .trade-workspace .trade-rosters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
  .trade-workspace .trade-rosters>section{min-width:0}
- .trade-workspace #tradePackage{grid-template-columns:repeat(2,minmax(0,1fr))}
- .trade-workspace .trade-placeholder{padding:12px;max-height:160px;overflow:auto}
+ .trade-workspace #tradePackage{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px}
+ .trade-workspace #tradePackage section{padding:8px}
+ .trade-workspace :is(#giveA,#giveB){max-height:145px;overflow-y:auto;scrollbar-width:thin}
+ .trade-workspace .trade-matchup{padding:9px}
+ .trade-team-choice{padding:8px}
+ .trade-section-title{margin-bottom:6px}
+ .trade-team-plan>summary{min-height:24px}
+ .trade-suggestions>summary{min-height:28px}
+ .trade-page #coachLauncher{padding:7px 10px;margin-bottom:8px}
+ .trade-page #coachLauncher>span:first-child{width:28px;height:28px}
+ .trade-polish #emptyState{padding:6px 10px}
+ .trade-workspace .trade-roster-card .trade-roster-title{padding:9px 10px}
+ .trade-workspace .trade-roster-card .trade-position-row{min-height:36px;padding:7px 10px;gap:6px}
+ .trade-polish :is(#playersA,#playersB)>div>button{min-height:36px;padding:7px 10px}
+ .trade-workspace :is(#playersA,#playersB) [class~="group/item"]>div[role=button]{padding:6px 8px}
+ .trade-workspace :is(#playersA,#playersB) [class~="group/item"]>div[role=button]>div:nth-child(2){flex-wrap:wrap;gap:3px}
+ .trade-workspace :is(#playersA,#playersB){max-height:clamp(280px,54dvh,700px);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+ .trade-workspace :is(#playersA,#playersB) .scrollbar{max-height:none;overflow:visible}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{padding:8px}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus li{font-size:11px;line-height:1.3;gap:5px}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus ul{margin:0}
+ .trade-workspace #tradeTabs button{min-height:32px;font-size:11px;padding:5px 4px}
+ .trade-workspace #tradeAnswer{padding:10px}
+
+ .trade-workspace .trade-placeholder{padding:10px 12px;max-height:160px;overflow:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+ .trade-workspace .trade-placeholder.hidden{display:none}
+ .trade-workspace .trade-placeholder p{margin:0}
  .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{max-height:230px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:12px}
- .trade-workspace #tradeTabs{position:sticky;top:0;z-index:2;background:#131922}
- .trade-workspace #verdictDock{display:none}
+ .trade-workspace #tradeTabs{position:relative;background:#131922}
+ .trade-workspace #verdictDock{max-width:420px}
 }
+@media(min-width:768px) and (max-width:1023px){.trade-workspace .trade-rosters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(max-width:1023px){.trade-workspace .trade-placeholder:not(.hidden){display:block}}
+.trade-roster-search{display:flex;align-items:center;gap:6px;margin:0;padding:0 10px 9px;min-width:0}
+.trade-roster-search input{width:100%;min-width:0;padding:8px 9px;font-size:13px;background:#0d131b;border:1px solid #394657;border-radius:8px;color:#f1f5f9;outline:none}
+.trade-roster-search input:focus{border-color:#d3b571;box-shadow:0 0 0 1px #d3b571}
+.trade-roster-search button{min-height:34px;padding:4px 8px;border-radius:7px;background:#253041;color:#e0e7ef;font-size:12px}
+.trade-roster-search button[hidden]{display:none}
+.trade-search-results{padding:8px 10px;color:#aab4c2;font-size:12px}
 @media(max-width:400px){.trade-workspace #tradeTabs button{font-size:11px;padding:7px 4px}.trade-workspace .trade-package{padding:9px}.trade-workspace #siteStatus{margin:0 10px 10px}}
 /* Stable touch targets: keep all five tabs in a predictable grid, without a nested scroll container on phones. */
 @media(max-width:767px){html:has(body.trade-page){overflow-x:hidden}body.trade-page{width:100%;max-width:100%;overflow-x:hidden}.trade-page #main,.trade-workspace,.trade-workspace>*{min-width:0;max-width:100%}.trade-workspace #tradeBar{overflow:hidden;overflow-anchor:none}.trade-workspace #tradeTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.trade-workspace #tradeTabs button{min-height:44px;touch-action:manipulation;white-space:normal;line-height:1.2}.trade-workspace #tradeTabs button[data-tt="details"]{grid-column:span 2}.trade-page #verdictDock{display:none!important}}
@@ -255,19 +304,12 @@
         <div data-side-add class="hidden mt-2" data-field-box><select id="addB" data-search="Add a player or pick…" aria-label="Add from this team" class="w-full bg-transparent text-[12px] text-zinc-300 outline-none"></select></div>
       </section>
     </div>
-<div class="trade-picker">  <p class="vault-workflow-label mb-2">2. Select players and picks to exchange</p>
-  <div class="grid lg:grid-cols-2 gap-4 trade-rosters"><section id="rosterPanelA" class="trade-roster-card" aria-label="Your team roster"><div class="trade-roster-title"><span>You send</span><span id="rosterNameA" class="trade-roster-name">Your team</span></div>      <div class="rounded-2xl card overflow-hidden">
-        <div id="playersA" class="divide-y divide-white/5"></div>
-      </div></section>
-<section id="rosterPanelB" class="trade-roster-card hidden" aria-label="Trade partner roster"><div class="trade-roster-title"><span>You receive</span><span id="rosterNameB" class="trade-roster-name">Trade partner</span></div>      <div class="rounded-2xl card overflow-hidden">
-        <div id="playersB" class="divide-y divide-white/5"></div>
-      </div></section></div>
-</div>
+
   </div>
   <div id="tradePlaceholder" class="trade-placeholder"><strong>Live trade analysis</strong><p>Select players or picks to see both teams’ grades and compare market prices.</p><nav aria-label="Other trade calculators"><a href="https://keeptradecut.com/trade-calculator" target="_blank" rel="noopener">KeepTradeCut ↗</a><a href="https://rosteraudit.com/trade-calculator/" target="_blank" rel="noopener">Roster Audit ↗</a><a href="https://dynasty-daddy.com/trade-calculator" target="_blank" rel="noopener">Dynasty Daddy ↗</a></nav></div>
   <!-- Trade slip: the deal, side by side; the read (grade, fairness bar, KTC vs
        adjusted); a suggestion to even it up; then every action in one row. -->
-  <div id="tradeBar" data-tab="verdict" class="hidden mb-4 rounded-2xl card overflow-hidden">
+  <section id="tradeBar" data-tab="verdict" aria-label="Live trade analysis" class="hidden mb-4 rounded-2xl card overflow-hidden">
     <!-- Analysis tabs on all screen sizes; selection remains in the builder. -->
     <div id="tradeTabs" role="tablist" aria-label="Parts of the trade" class="flex gap-1 px-3 py-2 border-t border-white/5">
       <button type="button" role="tab" data-tt="verdict" aria-selected="true" aria-controls="tradeAnswer" tabindex="0" onclick="tradeTab('verdict')">Overview</button>
@@ -332,7 +374,7 @@
         <div id="gapClose" class="hidden pt-3 border-t border-white/5"></div>
       </div>
     </section>
-    <div class="border-t border-white/5 bg-black/20 px-4 sm:px-5 py-3 flex flex-wrap items-center gap-3">
+    <div class="trade-analysis-actions border-t border-white/5 bg-black/20 px-4 sm:px-5 py-3 flex flex-wrap items-center gap-3">
       <!-- Who's offering: picking one turns the verdict into accept-or-decline advice. -->
       <div id="offeredByWrap" class="hidden flex items-center gap-2 flex-wrap">
         <span class="text-[12px] text-zinc-400" title="Pick one for accept-or-decline advice">Who's offering?</span>
@@ -347,7 +389,18 @@
         <button onclick="resetTrade()" title="Clear the whole trade" class="shrink-0 text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-400 hover:text-rose-300 hover:border-rose-400/40 transition-colors">Reset</button>
       </div>
     </div>
-  </div>
+  </section>
+
+<div class="trade-picker">  <p class="vault-workflow-label mb-2">2. Select players and picks to exchange</p>
+  <div class="grid lg:grid-cols-2 gap-4 trade-rosters"><section id="rosterPanelA" class="trade-roster-card" aria-label="Your team roster"><div class="trade-roster-title"><span>You send</span><span id="rosterNameA" class="trade-roster-name">Your team</span></div>      <div class="rounded-2xl card overflow-hidden">
+        <div class="trade-roster-search"><input id="rosterSearchA" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search your team roster" aria-controls="playersA" oninput="filterRoster('A')"><button type="button" id="clearRosterSearchA" hidden aria-label="Clear your team roster search" onclick="clearRosterSearch('A')">Clear</button></div>
+        <div id="playersA" class="divide-y divide-white/5"></div>
+      </div></section>
+<section id="rosterPanelB" class="trade-roster-card hidden" aria-label="Trade partner roster"><div class="trade-roster-title"><span>You receive</span><span id="rosterNameB" class="trade-roster-name">Trade partner</span></div>      <div class="rounded-2xl card overflow-hidden">
+        <div class="trade-roster-search"><input id="rosterSearchB" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search trade partner roster" aria-controls="playersB" oninput="filterRoster('B')"><button type="button" id="clearRosterSearchB" hidden aria-label="Clear trade partner roster search" onclick="clearRosterSearch('B')">Clear</button></div>
+        <div id="playersB" class="divide-y divide-white/5"></div>
+      </div></section></div>
+</div>
 
   <!-- The verdict, kept on screen while the trade card is scrolled away (picking
        from the rosters below): tap to go back to it (renderVerdictDock). -->
@@ -986,22 +1039,53 @@ function fitSection(side, team, selected) {
   const items = bench.filter(a => lineupGain(partner, a) >= 1).sort((x, y) => lineupGain(partner, y) - lineupGain(partner, x)).slice(0, 5);
   return items.length ? { key: 'FIT', items, title: `Would start for ${names(partner)}`, help: 'theyStart', gainFor: partner } : null;
 }
+// Search is local to each roster. It never changes the trade package or prices.
+const rosterSearchTeam={A:null,B:null};
+function rosterSearchMatches(asset,query){
+ const normalize=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const words=normalize(query).split(/\s+/).filter(Boolean);
+ const hay=normalize([asset.name,asset.pos,asset.team,asset.nflTeam,asset.type,asset.year,asset.round].filter(v=>v!=null).join(' '));
+ return words.every(word=>hay.includes(word));
+}
+function clearRosterSearch(side){
+ const input=document.getElementById('rosterSearch'+side);
+ input.value='';filterRoster(side);input.focus();
+}
+function filterRoster(side){
+ const team=teamOf(side);
+ if(!team)return;
+ const input=document.getElementById('rosterSearch'+side);
+ document.getElementById('clearRosterSearch'+side).hidden=!input.value;
+ renderRosterAssets(side,team);
+}
 function render(side) {
   fillSideAdd(side);
   const team = teamOf(side);
-  if (!team) { renderNoPartner(); updateTrade(); return; }
+  if (!team) { rosterSearchTeam[side]=null;document.getElementById('rosterSearch'+side).value='';document.getElementById('clearRosterSearch'+side).hidden=true;renderNoPartner(); updateTrade(); return; }
+  if(rosterSearchTeam[side]!==String(team.rosterId)){rosterSearchTeam[side]=String(team.rosterId);document.getElementById('rosterSearch'+side).value='';document.getElementById('clearRosterSearch'+side).hidden=true;}
   document.getElementById(`arch${side}`).classList.remove('hidden');
   document.getElementById(`rosterName${side}`).textContent=team.teamName;
   if(side==='B'){document.getElementById('rosterPanelB').classList.remove('hidden');document.getElementById('suggestedPartnersPanel').classList.add('hidden');}
-  const selected = side === 'A' ? selectedA : selectedB;
-  const container = document.getElementById(`players${side}`);
   document.getElementById(`total${side}`).textContent = `${team.assets.length} assets • ${Math.round(team.overall).toLocaleString()}`;
   const archEl = document.getElementById(`arch${side}`);
   archEl.textContent = team.arch;
   archEl.title = Vault.archetypeDescription(team);
   archEl.className = `text-[12px] px-2 py-0.5 rounded-full border inline-block mt-1 ${team.archCls.replace(/from-\S+|to-\S+/g, '').trim()}`;
   renderNeeds(side, team);
-
+  renderRosterAssets(side,team);
+  updateTrade();
+}
+function renderRosterAssets(side,team){
+  const selected=side==='A'?selectedA:selectedB;
+  const container=document.getElementById('players'+side);
+  const query=document.getElementById('rosterSearch'+side).value.trim();
+  const scrollTop=container.scrollTop;
+  if(query){
+    const matches=team.assets.filter(a=>rosterSearchMatches(a,query));
+    container.innerHTML='<div class="trade-search-results" role="status">'+matches.length+' matching '+(matches.length===1?'asset':'assets')+'</div>'+ (matches.length?matches.map(a=>assetRow(side,a,selected.has(a.key))).join(''):'<p class="trade-search-results">No matching players or picks.</p>');
+    container.scrollTop=scrollTop;
+    return;
+  }
   // Their players who'd start for you, best first, above the positions.
   const fit = fitSection(side, team, selected);
   const sections = fit ? [fit, ...ROSTER_SECTIONS] : ROSTER_SECTIONS;
@@ -1031,7 +1115,7 @@ function render(side) {
       ${open ? `<div class="scrollbar max-h-[60vh] overflow-auto p-1 pt-0">${items.map(a => assetRow(side, a, selected.has(a.key))).join('')}</div>` : ''}
     </div>`;
   }).join('');
-  updateTrade();
+  container.scrollTop=scrollTop;
 }
 
 function toggleSection(side, key) {
@@ -2570,15 +2654,16 @@ function updateTrade() {
     const money=v=>Math.round(v).toLocaleString('en-US');
     return label+': '+[x?.bonusA,x?.bonusB].map((v,i)=>Number.isFinite(v)&&v>=1?Vault.escapeHtml((i===0?teamB:teamA).teamName)+' +'+money(v):null).filter(Boolean).join(' · ');
   };
-  const conflictHtml = pricingConflict ? '<div class="mt-3 rounded-lg border border-amber-400/30 px-3 py-2 text-[12px] text-zinc-300" role="note"><strong class="text-amber-200">Price disputed — review before accepting.</strong><div class="mt-1">'+(Number.isFinite(modelGap)?'Vault and KTC disagree by '+modelGap.toFixed(1)+' percentage points. ':'')+'The team judgments below use Vault VBA, not a confirmed market price.</div><div class="mt-1">'+premiumLine('Vault package adjustment',priceAudit.package)+'</div>'+(priceAudit.ktc?'<div>'+premiumLine('KTC adjustment',priceAudit.ktc)+'</div>':'')+'<div class="text-zinc-400 mt-1">A package premium is not an increase in individual player value.</div></div>' : '';
+  const conflictHtml = pricingConflict ? '<div class="trade-price-conflict mt-3 rounded-lg border border-amber-400/30 px-3 py-2 text-[12px] text-zinc-300" role="note"><strong class="text-amber-200">Price disputed — review before accepting.</strong><div class="mt-1">'+(Number.isFinite(modelGap)?'Vault and KTC disagree by '+modelGap.toFixed(1)+' percentage points. ':'')+'The team judgments below use Vault VBA, not a confirmed market price.</div><div class="mt-1">'+premiumLine('Vault package adjustment',priceAudit.package)+'</div>'+(priceAudit.ktc?'<div>'+premiumLine('KTC adjustment',priceAudit.ktc)+'</div>':'')+'<div class="text-zinc-400 mt-1">A package premium is not an increase in individual player value.</div></div>' : '';
 
-  const strategicSummary = aAssets.length && bAssets.length ? `<div class="mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : '';
+  const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : '';
   // Keep the verdict and all four bars together, before secondary detail.
-  diffLabelEl.innerHTML = `<div id="forYou"></div>${conflictHtml}${strategicSummary}${cardNumbers}${projectedImprovement}<div id="verdictExplanation"></div><div id="workBoth"></div>
+  const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
+  diffLabelEl.innerHTML = `<div id="forYou"></div>${strategicSummary}<div id="verdictExplanation"></div>${conflictHtml}<details id="tradeOverviewExtras" class="trade-overview-extras" ${extrasOpen?'open':''}><summary class="cursor-pointer text-[12px] text-zinc-300 py-1">More analysis · projections, price details &amp; Even It Out</summary>${cardNumbers}${projectedImprovement}<div id="workBoth"></div>
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>
-      ${cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets)}` : marketAcceptHtml(accept, teamA.teamName, teamB.teamName)}`;
+      ${cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets)}` : marketAcceptHtml(accept, teamA.teamName, teamB.teamName)}</details>`;
   renderSiteStatus({ teamA, teamB, aAssets, bAssets });
   document.getElementById('priceBucket').innerHTML = !analysis.pndPriced ? '<span>Market price: unavailable until both sides are priced.</span>' : (aAssets.length || bAssets.length) ? `<span title="Market price only; strategic grades are separate.">Market price: <span class="font-medium ${bucketColor(Vault.fairnessBucket(pctDiff,0,0))}">${Vault.fairnessBucket(pctDiff,0,0)}</span> · ${offPct.toFixed(0)}% off, ${leans}</span>` : '';
   document.getElementById('consolidation').innerHTML = aAssets.length && bAssets.length ? consolidationAdviceHtml(aAssets, bAssets, teamA, teamB) : '';
