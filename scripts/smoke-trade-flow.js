@@ -243,6 +243,17 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         });
         if(Object.values(sizing).some(v=>!v))errors.push('Desktop pane sizing: '+JSON.stringify(sizing));
       }
+      // Adjustment must not be trapped in optional details or the height-limited analysis.
+      const adjustment=await page.evaluate(()=>{
+        const panel=document.getElementById('workBoth'),button=panel?.querySelector('button[onclick="evenSearch()"]');
+        const before=JSON.stringify({A:[...selectedA],B:[...selectedB]});
+        const visible=()=>button?.getClientRects().length>0&&getComputedStyle(button).visibility==='visible';
+        const overview=visible()&&!panel.closest('details')&&!panel.closest('#tradeAnswer')&&button.textContent.trim()==='Even It Out';
+        tradeTab('details');const pricing=visible();tradeTab('verdict');
+        button?.click();
+        return {overview,pricing,unchanged:before===JSON.stringify({A:[...selectedA],B:[...selectedB]}),status:!!document.getElementById('evenLine')?.textContent};
+      });
+      if(Object.values(adjustment).some(v=>!v))errors.push('Visible Even It Out action: '+JSON.stringify(adjustment));
       // On every viewport check the new entry and disclosure. On desktop also
       // run the real bounded league-wide search, without editing the builder.
       const beforeDiscover=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
