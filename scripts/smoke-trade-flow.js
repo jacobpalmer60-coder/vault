@@ -182,8 +182,8 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(shortcut.tab!=='details'||!shortcut.visible||shortcut.unchanged!==packageBefore)errors.push('Pricing shortcut keyboard activation failed: '+JSON.stringify(shortcut));
       const compareVisible=await page.evaluate(()=>!!document.getElementById('siteStatus')?.getClientRects().length && [...document.querySelectorAll('.trade-provider-links a')].length===3 && !!document.getElementById('tradePackage')?.getClientRects().length);
       if(!compareVisible)errors.push('other calculator results or selected offer not accessible in pricing');
-      const layout=await page.evaluate(()=>{const b=document.getElementById('tradeBuildColumn').getBoundingClientRect(),a=document.getElementById('tradeBar').getBoundingClientRect();return {split:innerWidth<1024||b.right<=a.left+1,sticky:innerWidth<1024||getComputedStyle(document.getElementById('tradeBar')).position==='sticky',wide:document.documentElement.scrollWidth-innerWidth};});
-      if(!layout.split||!layout.sticky||layout.wide>1)errors.push('workspace layout: '+JSON.stringify(layout));
+      const layout=await page.evaluate(()=>{const b=document.getElementById('tradeBuildColumn').getBoundingClientRect(),a=document.getElementById('tradeBar').getBoundingClientRect(),r1=document.getElementById('rosterPanelA').getBoundingClientRect(),r2=document.getElementById('rosterPanelB').getBoundingClientRect();return {split:innerWidth<1024||b.right<=a.left+1,sticky:innerWidth<1024||getComputedStyle(document.getElementById('tradeBar')).position==='sticky',rosters:innerWidth<1024||(r1.right<=r2.left+1&&Math.abs(r1.top-r2.top)<2&&r1.width>0&&r2.width>0),wide:document.documentElement.scrollWidth-innerWidth,physicalWidth:visualViewport.width,layoutWidth:innerWidth};});
+      if(!layout.split||!layout.sticky||!layout.rosters||layout.wide>1||Math.abs(layout.physicalWidth-layout.layoutWidth)>1)errors.push('workspace layout: '+JSON.stringify(layout));
       await page.evaluate(()=>tradeTab('verdict'));
       // On every viewport check the new entry and disclosure. On desktop also
       // run the real bounded league-wide search, without editing the builder.
