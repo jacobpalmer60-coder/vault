@@ -548,3 +548,33 @@ body.vn-app-shell[data-density="comfortable"] #main :is(th,td){padding-block:11p
 @media(prefers-reduced-motion:reduce){.vault-loading-row{animation:none}}
 @media(pointer:coarse){.vault-view-tabs :is(a,button){min-height:44px}}
 @media(max-width:767px){body.vn-app-shell #main{padding-inline:12px}}
+
+/* Dashboard: a compact, data-first front office. No duplicate headline stats. */
+.vault-dashboard #body:not(.hidden){display:grid;gap:14px;margin-top:16px}
+.vault-dashboard .dash-page-kicker{font-size:11px;font-weight:650;letter-spacing:.09em;color:var(--text-2);margin-bottom:5px}
+.vault-dashboard .dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vault-dashboard .dash-kpis>div{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-panel)}
+.vault-dashboard .dash-kpis .num{font-size:clamp(22px,2.2vw,30px);line-height:1.2;margin:5px 0 2px}
+.vault-dashboard .dash-workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:14px;align-items:start}
+.vault-dashboard .dash-main,.vault-dashboard .dash-rail{display:grid;gap:14px;min-width:0}
+.vault-dashboard #teamOutlook{padding:16px}
+.vault-dashboard #teamOutlook .dash-stat{padding:10px}
+.vault-dashboard .dash-section-title{font-size:15px;letter-spacing:-.015em;margin:0 0 8px}
+.vault-dashboard .dash-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vault-dashboard .dash-quick-grid .dash-action{min-height:86px;padding:12px 30px 12px 44px;gap:3px;border-radius:var(--radius-panel);justify-content:center}
+.vault-dashboard .dash-quick-grid .dash-action strong{font-size:14px;line-height:1.3;padding:0}
+.vault-dashboard .dash-quick-grid .dash-action p{font-size:12px;line-height:1.4}
+.vault-dashboard .dash-quick-grid .dash-action>svg:first-child{position:absolute;left:13px;top:15px;width:19px;height:19px}
+.vault-dashboard .dash-quick-grid .dash-arrow{right:9px;top:15px;width:14px}
+.vault-dashboard .dash-league-links{padding:14px}
+.vault-dashboard .dash-league-links>a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--text);text-decoration:none}
+.vault-dashboard .dash-league-links>a:hover{color:var(--gold-hi)}
+.vault-dashboard .dash-league-links>a>span{color:var(--text-2);font-size:17px}
+.vault-dashboard .dash-rail #gameBox .card>div{flex-wrap:wrap;gap:5px}
+.vault-dashboard .dash-rail #gameBox .card>div>span:last-child{white-space:nowrap}
+.vault-dashboard .dash-loading:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.vault-dashboard .dash-loading[hidden]{display:none}
+.vault-dashboard .dash-loading>div{height:92px;border-radius:var(--radius-panel);border:1px solid var(--line);background:var(--surface);animation:vault-load 1.5s ease-in-out infinite alternate}
+@media(max-width:980px){.vault-dashboard .dash-workspace{grid-template-columns:minmax(0,1fr)}.vault-dashboard .dash-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.vault-dashboard .dash-league-links{grid-column:1/-1}}
+@media(max-width:600px){.vault-dashboard .dash-kpis,.vault-dashboard .dash-loading:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}.vault-dashboard .dash-rail,.vault-dashboard .dash-quick-grid{grid-template-columns:minmax(0,1fr)}.vault-dashboard .dash-quick-grid .dash-action{min-height:68px}.vault-dashboard .dash-kpis>div{padding:10px}.vault-dashboard #teamDetails>summary{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.vault-dashboard .dash-loading>div{animation:none}}
