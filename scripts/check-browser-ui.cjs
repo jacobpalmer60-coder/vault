@@ -8,6 +8,7 @@ const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'browser-smoke-artifacts
 const core=fs.readFileSync(path.join(ROOT,'vault-core.js'),'utf8');
 const sharedBars=core.slice(core.indexOf('  strategicBarsHtml('),core.indexOf('  fairnessPanelHtml('));
 const sharedHistoricalGrade=core.slice(core.indexOf('  historicalDisplayGrade('),core.indexOf('  gradedImprovement('));
+const sharedEfficiency=core.slice(core.indexOf('  managerOutcomeEfficiency('),core.indexOf('  managerTradePortfolio('));
 const fixture=`
 let historicalRosterAttempts=0;
 const Vault={
@@ -61,6 +62,7 @@ Object.assign(Vault,{
  managerTendencyNotes:()=>[],
  gradedImprovement:()=>({tier:'slight',level:'tossup',label:'Toss-up'}),
  ${sharedHistoricalGrade}
+ ${sharedEfficiency}
  ${sharedBars}
  marketSideValues:(a,b)=>{const sum=xs=>xs.reduce((n,x)=>n+x.value,0),rawA=sum(a),rawB=sum(b);return {valueA:rawA,valueB:rawB,rawA,rawB};},
  VERDICT_TIER_TEXT:{slight:'text-emerald-300'},BUCKET_STYLE:{Fair:{text:'text-amber-200'}},
