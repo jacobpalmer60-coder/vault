@@ -36,11 +36,12 @@ assert.equal(other.total, 0);
 assert.equal(other.uncertain, 0);
 console.log('PASS non-trading team can be selected without inheriting other managers’ deals');
 
-const selected = html.slice(html.indexOf('function renderManagerRecord('), html.indexOf('async function init() {'));
+const selected = html.slice(html.indexOf('function managerRecordHtml('), html.indexOf('async function init() {'));
 assert.ok(selected.includes('state.teams.find('));
 assert.ok(selected.includes('state.teams].sort('));
 assert.ok(selected.includes('No completed trades'));
 assert.ok(html.includes('initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio);'), 'manager record must receive all unpriced activity and pending trades');
+assert.ok(html.includes('managerRecordHtml(selected.rosterId,true)')||html.includes('managerRecordHtml(selected.rosterId, true)'),'selected desktop manager receives its own record');
 console.log('PASS manager dropdown and no-trade state are available');
 assert.ok(html.includes('vault-manager-toggle'), 'manager row is a keyboard-accessible button');
 assert.ok(html.includes('manager-sort-'), 'sorting controls are buttons');
