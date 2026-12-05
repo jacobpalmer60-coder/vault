@@ -42,4 +42,5 @@ console.log('PASS all-roster Discover access, progressive roster statistics, man
 
 assert.ok(analyzer.includes('id="tradePerformanceCard"')&&analyzer.includes('includeManagerPortfolio:true'));
 assert.ok(managers.includes('manager-inspector')&&managers.includes('inspectorDesktop'));
-assert.ok(trade.includes('disclosurePointer')&&trade.includes('disclosurePending'));
+assert.ok(trade.includes('id="pricingShortcut"')&&trade.includes('<section id="tradeDetails"')&&trade.indexOf('id="advancedVerdict"')>trade.indexOf('id="tradeDetails"'));
+assert.ok(!trade.includes('disclosurePointer')&&!trade.includes('<details id="advancedVerdict"'),'Pricing must not depend on a nested disclosure or pointer timing');
