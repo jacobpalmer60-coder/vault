@@ -151,7 +151,21 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const packageBefore=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
       const pricingSelector='#tradeTabs [data-tt="details"]';
       await page.$eval(pricingSelector,el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      // Wait for stable, unobstructed geometry, then perform a genuine input event.
+      await page.waitForFunction(sel=>{
+        const el=document.querySelector(sel),r=el?.getBoundingClientRect();
+        if(!r||!r.width||!r.height)return false;
+        const x=r.left+r.width/2,y=r.top+r.height/2;
+        return x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&el.contains(document.elementFromPoint(x,y));
+      },{timeout:5000},pricingSelector);
+      const inputTrace=await page.evaluate(sel=>{
+        const el=document.querySelector(sel),r=el.getBoundingClientRect();
+        window.__pricingInputTrace=[];
+        for(const type of ['pointerdown','touchstart','pointerup','touchend','click'])document.addEventListener(type,e=>{window.__pricingInputTrace.push({type,target:e.target.closest?.('button')?.outerHTML.slice(0,220)||e.target.tagName,scrollY,prevented:e.defaultPrevented})},{capture:true,once:true});
+        return {x:r.left+r.width/2,y:r.top+r.height/2,scrollY,viewport:innerWidth,visualWidth:visualViewport.width,scale:visualViewport.scale};
+      },pricingSelector);
       if(width<600)await page.tap(pricingSelector);else await page.click(pricingSelector);
+      if(await page.evaluate(()=>document.getElementById('tradeBar').dataset.tab)!=='details')console.log('Pricing input diagnostics',JSON.stringify({before:inputTrace,events:await page.evaluate(()=>window.__pricingInputTrace)}));
       const expanded=await page.evaluate(()=>({
         tab:document.getElementById('tradeBar').dataset.tab,
         selected:document.querySelector('#tradeTabs [data-tt="details"]').getAttribute('aria-selected'),
