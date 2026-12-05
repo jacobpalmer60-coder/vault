@@ -2419,6 +2419,23 @@ function openRecent(i) {
 }
 
 // Phones: which part of the trade shows. The sections it opens have nothing else to do there.
+// External comparison feeds may finish while a user taps the disclosure.
+ // Do not replace its DOM between pointerdown and the native click.
+ let disclosurePointer=false,disclosurePending=false,disclosureTimer=null;
+ function releaseDisclosure(){
+   clearTimeout(disclosureTimer);disclosurePointer=false;
+   if(disclosurePending){disclosurePending=false;updateTrade();}
+ }
+ document.addEventListener('pointerdown',e=>{
+   if(e.target.closest?.('#advancedVerdict > summary')){
+     disclosurePointer=true;clearTimeout(disclosureTimer);
+     disclosureTimer=setTimeout(releaseDisclosure,2000);
+   }
+ },true);
+ for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
+   if(disclosurePointer){clearTimeout(disclosureTimer);disclosureTimer=setTimeout(releaseDisclosure,200);}
+ },true);
+
 function tradeTab(tab) {
   const allowed = ['verdict', 'teams', 'stress', 'season', 'details'];
   if (!allowed.includes(tab)) return;
@@ -2445,23 +2462,6 @@ document.getElementById('tradeTabs').addEventListener('keydown', e => {
   tradeTab(tabs[next].dataset.tt);
   tabs[next].focus();
 });
-
-// External comparison feeds may finish while a user taps the disclosure.
- // Do not replace its DOM between pointerdown and the native click.
- let disclosurePointer=false,disclosurePending=false,disclosureTimer=null;
- function releaseDisclosure(){
-   clearTimeout(disclosureTimer);disclosurePointer=false;
-   if(disclosurePending){disclosurePending=false;updateTrade();}
- }
- document.addEventListener('pointerdown',e=>{
-   if(e.target.closest?.('#advancedVerdict > summary')){
-     disclosurePointer=true;clearTimeout(disclosureTimer);
-     disclosureTimer=setTimeout(releaseDisclosure,2000);
-   }
- },true);
- for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
-   if(disclosurePointer){clearTimeout(disclosureTimer);disclosureTimer=setTimeout(releaseDisclosure,200);}
- },true);
 
 function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
   const one = (team, assets) => {
