@@ -39,7 +39,7 @@
   </div>
 
   <div class="vault-view-tabs" aria-label="League trade views"><button id="leagueTradesAll" type="button" aria-pressed="true" onclick="setLeagueTradeView('all')">All trades</button><button id="leagueTradesGraded" type="button" aria-pressed="false" onclick="setLeagueTradeView('graded')">Reliable grades</button><button id="leagueTradesMissing" type="button" aria-pressed="false" onclick="setLeagueTradeView('missing')">Needs evidence</button><a data-vault-page="activity.html">All transactions ↗</a></div>
-  <div class="vault-page-tools mb-3"><label class="flex items-center gap-2 text-[12px] text-zinc-400">Search <input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Team, player or trade ID" oninput="visibleLimit=gradePageSize();renderList()"></label></div>
+  <div class="vault-page-tools mb-3"><label class="flex items-center gap-2 text-[12px] text-zinc-400">Search <input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Team, graded player or trade ID" oninput="visibleLimit=gradePageSize();renderList()"></label></div>
   <div id="leagueGradeFilters" class="flex items-center justify-between gap-3 flex-wrap mb-5">
     <div id="posFilter" class="flex gap-1.5 flex-wrap"></div>
     <div class="flex items-center gap-1.5">
@@ -517,9 +517,10 @@ function missingTradeRow(tx){
  const esc=Vault.escapeHtml;
  const names=(tx.roster_ids||[]).map(id=>tx._ownerAttributionUncertain?'Historical owner unverified':ctx.teams.find(t=>String(t.rosterId)===String(id))?.teamName||'Roster '+id);
  const date=Number(tx.created)>0?new Date(tx.created).toLocaleDateString():'Date unavailable';
- return '<article class="card rounded-xl px-4 py-3" data-ungraded-trade="'+esc(String(tx.transaction_id))+'"><div class="flex items-center justify-between gap-2"><span class="text-[12px] text-zinc-400">'+esc(date)+'</span><span class="text-[12px] text-amber-300">Needs evidence</span></div><p class="text-[14px] mt-1">'+esc(names.join(' ↔ ')||'Teams unavailable')+'</p><p class="text-[12px] text-zinc-400 mt-1">'+(tx._ownerAttributionUncertain?'Historical ownership is uncertain.':'Reliable historical price unavailable.')+'</p><a class="vault-link text-[12px]" href="'+esc(Vault.linkTo('activity.html')+'&kind=trade&q='+encodeURIComponent(tx.transaction_id))+'">View transaction details ↗</a></article>';
+ return '<article class="card rounded-xl px-4 py-3" data-ungraded-trade="'+esc(String(tx.transaction_id))+'"><div class="flex items-center justify-between gap-2"><span class="text-[12px] text-zinc-400">'+esc(date)+'</span><span class="text-[12px] text-amber-300">Needs evidence</span></div><p class="text-[14px] mt-1">'+esc(names.join(' ↔ ')||'Teams unavailable')+'</p><p class="text-[12px] text-zinc-400 mt-1">'+(tx._ownerAttributionUncertain?'Historical ownership is uncertain.':'Reliable historical price unavailable.')+'</p><a class="vault-link text-[12px]" href="'+esc(Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(tx.season||'')+'&q='+encodeURIComponent(tx.transaction_id))+'">View transaction details ↗</a></article>';
 }
 function renderList() {
+  if(!ctx)return;
   let items = fairFilter === 'All' ? allGraded : allGraded.filter(g => Vault.priceWord(g.bucket) === fairFilter);
   const id = teamFilterId();
   if (id) items = items.filter(g => !g.tx._ownerAttributionUncertain && (String(g.teamA.rosterId) === id || String(g.teamB.rosterId) === id));
@@ -552,7 +553,7 @@ function renderList() {
   }
   empty.classList.add('hidden');
   list.innerHTML = rows.slice(0,visibleLimit).map(row=>row.html()).join('');
-  if (Vault.popupOpen()) showGrade(gradeAt); // the out-of-race check landing with a trade open
+  if (Vault.popupOpen()&&leagueTradeView!=='missing') showGrade(gradeAt); // the out-of-race check landing with a trade open
 }
 
 async function init() {
