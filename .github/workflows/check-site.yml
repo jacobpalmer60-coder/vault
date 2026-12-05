@@ -77,6 +77,8 @@ jobs:
         run: node scripts/check-ktc-refresh.js
       - name: Unified Sleeper ingestion integration test (mocked API)
         run: node scripts/check-unified-sleeper.js
+      - name: Historical Sleeper request pacing and rate-limit regression
+        run: node scripts/check-sleeper-paced-reader.cjs
       - name: Audit every static page and research freshness labels
         run: node scripts/check-site-assets.js
       - name: Trade calculator, manager, draft and model regressions
