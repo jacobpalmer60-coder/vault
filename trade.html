@@ -242,6 +242,52 @@
 .trade-page .trade-workspace .trade-roster-search{padding-top:7px}
 .trade-page .trade-workspace .trade-rosters{align-items:start}
 @media(min-width:1024px){.trade-page #main>div:first-child{margin-bottom:6px}.trade-page #tools>div[aria-label="How to use the calculator"]{margin-bottom:6px}}
+/* Desktop workspace: give grade content the width and keep chrome out of the way.
+   Roster list height can be dragged independently; mobile keeps natural flow. */
+@media(min-width:1024px){
+ .trade-page #main{padding-top:12px;padding-bottom:16px}
+ .trade-page #tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center}
+ .trade-page #tools>div[aria-label="How to use the calculator"]{margin:0;font-size:12px}
+ .trade-page #tools>#coachLauncher{width:auto;min-width:0;max-width:100%;margin:0;padding:6px 10px;gap:8px;border-radius:9px}
+ .trade-page #coachLauncher>span:nth-child(2)>span:first-child{font-size:13px}
+ .trade-page #coachLauncher>span:nth-child(2)>span:nth-child(2){display:none}
+ .trade-page #coachLauncher .trade-coach-arrow{font-size:17px}
+ .trade-page #tools>#builder{grid-column:1/-1}
+ .trade-workspace{gap:8px}
+ .trade-workspace #tradePackage{padding:5px;gap:6px}
+ .trade-workspace #tradePackage section{padding:6px 8px}
+ .trade-workspace #tradePackage :is(#giveALabel,#giveBLabel){margin-bottom:4px;font-weight:600}
+ .trade-workspace .trade-package :is(#giveA,#giveB){max-height:104px;gap:4px}
+ .trade-workspace .trade-package :is(#giveA,#giveB)>div{padding:3px 5px}
+ .trade-workspace #tradeBar[data-tab="verdict"]:not(.hidden){grid-template-columns:minmax(0,1fr) clamp(208px,21%,270px)}
+ .trade-workspace #tradeBar[data-tab="verdict"] #tradeAnswer{padding:9px 12px}
+ .trade-workspace #diffLabel{grid-template-columns:minmax(210px,.85fr) minmax(0,1.4fr);column-gap:12px;row-gap:4px}
+ .trade-workspace #diffLabel>.trade-grade-bars>section{display:grid;gap:6px}
+ .trade-workspace #diffLabel>.trade-grade-bars>section>*{margin-top:0!important}
+ .trade-workspace #diffLabel .trade-grade-bars [data-strategic-bar]{display:grid;gap:3px}
+ .trade-workspace #diffLabel .trade-grade-bars [data-strategic-bar]>*{margin-top:0!important}
+ .trade-workspace #diffLabel .trade-grade-bars [data-team-side] strong{font-size:clamp(15px,1.2vw,20px)}
+ .trade-workspace #diffLabel .trade-grade-bars [data-strategic-bar] p{line-height:1.2}
+ .trade-workspace #forYou .trade-verdict-grid{gap:5px}
+ .trade-workspace #forYou .trade-verdict-grid>div{padding:7px}
+ .trade-workspace #tradeTabs{padding:4px 8px}
+ .trade-workspace .trade-provider-links{padding:3px 10px}
+ .trade-workspace .trade-provider-links button{min-height:26px}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{margin:9px 9px 9px 0;height:205px;resize:vertical;min-height:92px;max-height:60dvh}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus li{padding:3px 0}
+ .trade-workspace #tradeBar .trade-analysis-actions{padding:5px 8px}
+ .trade-page .trade-roster-header.trade-team-choice{padding:7px 10px 4px}
+ .trade-roster-header .trade-roster-side{margin-bottom:3px}
+ .trade-roster-header .trade-team-meta{margin-top:3px}
+ .trade-page .trade-workspace .trade-roster-search{padding:5px 8px 6px}
+ .trade-workspace :is(#playersA,#playersB){max-height:66dvh;resize:vertical;min-height:76px}
+ .trade-workspace .trade-roster-card{border-radius:11px}
+ .trade-workspace .trade-roster-card .trade-position-row{min-height:34px;padding:6px 9px}
+}
+@media(min-width:1440px){
+ .trade-workspace #diffLabel{grid-template-columns:minmax(230px,.75fr) minmax(0,1.5fr)}
+}
+
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">

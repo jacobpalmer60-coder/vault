@@ -232,6 +232,17 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const layout=await page.evaluate(()=>{const a=document.getElementById('tradeBar').getBoundingClientRect(),r1=document.getElementById('rosterPanelA').getBoundingClientRect(),r2=document.getElementById('rosterPanelB').getBoundingClientRect(),grades=document.querySelector('.trade-grade-bars').getBoundingClientRect(),sites=document.getElementById('siteStatus').getBoundingClientRect();return {analysisAbove:a.bottom<=r1.top+1&&a.bottom<=r2.top+1,grouped:innerWidth<1024||(grades.right<=sites.left+1&&Math.abs(grades.top-sites.top)<45),rosters:innerWidth<768||(r1.right<=r2.left+1&&Math.abs(r1.top-r2.top)<2&&r1.width>0&&r2.width>0),wide:document.documentElement.scrollWidth-innerWidth,physicalWidth:visualViewport.width,layoutWidth:innerWidth};});
       if(!layout.analysisAbove||!layout.grouped||!layout.rosters||layout.wide>1||Math.abs(layout.physicalWidth-layout.layoutWidth)>1)errors.push('workspace layout: '+JSON.stringify(layout));
       await page.evaluate(()=>tradeTab('verdict'));
+      if(width>=1024){
+        const sizing=await page.evaluate(()=>{
+          const coach=document.getElementById('coachLauncher'),tools=document.getElementById('tools'),a=document.getElementById('playersA'),b=document.getElementById('playersB'),sites=document.getElementById('siteStatus');
+          const grades=document.querySelector('.trade-grade-bars').getBoundingClientRect();
+          return {compactCoach:coach.getBoundingClientRect().width<tools.getBoundingClientRect().width*.5,
+            adjustableRosters:[a,b].every(el=>getComputedStyle(el).resize==='vertical'&&getComputedStyle(el).overflowY==='auto'),
+            compactSites:sites.getBoundingClientRect().width<=270&&getComputedStyle(sites).resize==='vertical',
+            widerBars:grades.width>sites.getBoundingClientRect().width};
+        });
+        if(Object.values(sizing).some(v=>!v))errors.push('Desktop pane sizing: '+JSON.stringify(sizing));
+      }
       // On every viewport check the new entry and disclosure. On desktop also
       // run the real bounded league-wide search, without editing the builder.
       const beforeDiscover=await page.evaluate(()=>JSON.stringify({A:[...selectedA],B:[...selectedB]}));
