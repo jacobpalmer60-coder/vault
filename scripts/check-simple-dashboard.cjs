@@ -47,3 +47,16 @@ assert.ok(!trade.includes('disclosurePointer')&&!trade.includes('<details id="ad
 
 assert.ok(trade.includes('.trade-workspace .trade-rosters{grid-template-columns:repeat(2,minmax(0,1fr))'),'desktop keeps both roster columns');
 assert.ok(trade.includes('#tradeBar[data-tab="verdict"] #siteStatus{max-height:230px;overflow:auto'),'external comparison remains compact in Overview');
+
+const searchStart=trade.indexOf('function rosterSearchMatches('),searchEnd=trade.indexOf('function clearRosterSearch(',searchStart);
+assert.ok(searchStart>=0&&searchEnd>searchStart);
+const matches=require('node:vm').runInNewContext(trade.slice(searchStart,searchEnd)+'\nrosterSearchMatches;');
+assert.ok(matches({name:"Ja'Marr Chase",pos:'WR',team:'CIN',type:'player'},'chase wr'));
+assert.ok(matches({name:'2027 Early 1st',type:'pick',year:2027,round:1},'2027 1st'));
+assert.ok(matches({name:'José Example'},'jose'));
+assert.ok(!matches({name:'Bijan Robinson',pos:'RB'},'chase'));
+for(const side of ['A','B'])assert.ok(trade.includes('id="rosterSearch'+side+'"')&&trade.includes('id="clearRosterSearch'+side+'"'));
+const filter=trade.slice(trade.indexOf('function filterRoster('),trade.indexOf('function render(side)'));
+assert.ok(filter.includes('renderRosterAssets(side,team)')&&!filter.includes('updateTrade('));
+assert.ok(trade.includes('.trade-page #main{max-width:none;width:100%}'));
+console.log('PASS independent roster search matching, read-only filter path and fluid desktop width');
