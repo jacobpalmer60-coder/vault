@@ -120,6 +120,20 @@ async function main(){
       await page.screenshot({path:path.join(OUT,'onboarding-'+width+'.png'),fullPage:true});
       await page.unroute('**/vault-core.js*');
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
+      // Dashboard: use actual rendering and shared league intelligence on a deterministic team.
+      await page.unroute('**/vault-core.js*');
+      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{buildLeagueTeams:async()=>({league:{name:'Fixture League'},teams:four.map((t,i)=>({...t,overall:12000+i*1000,plist:[],lineup:[{id:'p'+i,ppg:15}],opt:90+i*5,picks:[],projected:{playoffPct:60,championshipPct:15}})),remainingWeeks:[],isSF:true}),teamMode:()=> 'contend',positionalProfile:()=>({needs:['rb'],surpluses:[]}),tradePartnerSuggestions:()=>[],fatalFlaws:()=>[],fetchPlayerValueHistory:async()=>null,injuryText:()=>null});",contentType:'text/javascript'}));
+      await page.goto(origin+'/today.html?league_id=123',{waitUntil:'domcontentloaded'});
+      await page.locator('#body:not(.hidden)').waitFor();
+      assert.equal(await page.locator('#tiles > div').count(),4);
+      assert.ok(await page.locator('#tiles').isVisible(),'Headline metrics visible without disclosure');
+      assert.equal(await page.locator('#teamDetails').getAttribute('open'),null,'Optional details stay collapsed');
+      assert.ok(await page.locator('.dash-league-links [data-vault-page="trade_grades.html"]').isVisible());
+      assert.equal(await page.locator('#dashboardLoading').isVisible(),false);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Dashboard overflow '+width);
+      await page.screenshot({path:path.join(OUT,'dashboard-'+width+'.png'),fullPage:true});
+      await page.unroute('**/vault-core.js*');
+      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
       await page.goto(origin+'/draft.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#draftContent:not(.hidden)').waitFor();
       assert.equal(await page.locator('#orderRows tr').count(),6);
@@ -223,7 +237,13 @@ async function main(){
       await page.locator('#moreGrades').click();
       assert.equal(await page.locator('#list > button').count(),Math.min(31,gradeSize*2),'Show more must expose next page '+width);
       await page.locator('#teamFilterBar select').selectOption('4');
-      assert.ok(await page.locator('#empty').isVisible(),'Unpriced manager should not receive fake grades '+width);
+      assert.equal(await page.locator('#list > button').count(),0,'Unpriced manager should not receive fake grades '+width);
+      assert.equal(await page.locator('#list [data-ungraded-trade="UNPRICED"]').count(),1,'All trades must retain ungraded records');
+      await page.locator('#leagueTradesGraded').click();
+      assert.ok(await page.locator('#empty').isVisible(),'Reliable grades view excludes unpriced records');
+      await page.locator('#leagueTradesMissing').click();
+      assert.equal(await page.locator('#list [data-ungraded-trade="UNPRICED"]').count(),1,'Missing evidence view preserves the record');
+      await page.locator('#leagueTradesGraded').click();
       await page.locator('#teamFilterBar select').selectOption('');
       assert.equal(await page.locator('#list > button').count(),gradeSize,'Changing filter resets pagination '+width);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Grades overflow '+width);
