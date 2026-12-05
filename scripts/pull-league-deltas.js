@@ -41,26 +41,49 @@ const UA = 'TheVault-trade-research/1.0 (non-commercial; github.com/jacobpalmer6
 const hash = id => crypto.createHash('sha1').update(String(id)).digest('hex').slice(0, 12);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const loadJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
-let calls = 0, lastCall = 0, stopped = '';
+let calls = 0, lastCall = 0, stopped = '', pauseUntil = 0;
 const outOfTime = () => Date.now() >= DEADLINE || !!stopped;
-
+const rate = Math.max(1,Math.min(800,CALLS_PER_MIN));
+// Single collector, shared paced start gate. Only independent endpoints overlap.
+// No request can start after a stop or deadline; retries use the same gate.
+let startGate = Promise.resolve();
+async function acquire(){
+  const turn=startGate.then(async()=>{
+    while(!outOfTime()){
+      const wait=Math.max(lastCall+Math.ceil(60000/rate),pauseUntil)-Date.now();
+      if(wait<=0){lastCall=Date.now();calls++;return true;}
+      await sleep(Math.min(wait,1000));
+    }
+    return false;
+  });
+  startGate=turn.then(()=>{},()=>{});
+  return turn;
+}
 async function get(p, retry = true) {
-  if (outOfTime()) return null;
-  const wait = lastCall + 60000 / CALLS_PER_MIN - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastCall = Date.now();
-  calls++;
+  if(!await acquire())return null;
   let res, problem = '';
-  try { res = await fetch(API + p, { headers: { 'User-Agent': UA, Accept: 'application/json' } }); } catch { problem = 'network error'; }
-  if (res?.status === 429) { require('./sleeper-rate-safety.js').recordRateLimit(res); stopped = 'Sleeper answered 429; stopping to be safe'; return null; }
+  try { res = await fetch(API + p, { signal:AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'application/json' } }); } catch { problem = 'network error'; }
+  if (res?.status === 429) { if(!stopped){require('./sleeper-rate-safety.js').recordRateLimit(res);} stopped = 'Sleeper answered 429; stopping to be safe'; return null; }
   if (!problem && res.status >= 500) problem = `Sleeper answered ${res.status}`;
   if (problem) {
-    await sleep(60000);
-    if (retry) return get(p, false);
-    stopped = `${problem} after a retry; stopping to be safe`;
-    return null;
+    if(!retry){stopped = `${problem} after a retry; stopping to be safe`;return null;}
+    pauseUntil=Math.max(pauseUntil,Date.now()+60000);
+    return get(p,false);
   }
   return res.ok ? res.json().catch(() => null) : null;
+}
+// Bounded batches keep one league/checkpoint in flight and preserve week order.
+// A failed or stopped batch never marks the league as fully collected.
+async function readWeeks(read,id,kind,weeks){
+  const rows=[];
+  for(let i=0;i<weeks.length;i+=4){
+    if(outOfTime())return null;
+    const batch=weeks.slice(i,i+4);
+    const result=await Promise.all(batch.map(w=>read(`/league/${id}/${kind}/${w}`)));
+    if(stopped||result.some(v=>!Array.isArray(v)))return null;
+    rows.push(...batch.map((w,j)=>[w,result[j]]));
+  }
+  return rows;
 }
 
 // Null unless every part of the league arrived, so a half-read league is tried again next run.
@@ -73,16 +96,13 @@ async function pullLeague(id, from, week, full, expectedSeason = null, read = ge
   const traded = await read(`/league/${id}/traded_picks`);
   if (!Array.isArray(rosters) || !rosters.length || !Array.isArray(traded)) return null;
   const start = full ? 1 : from, transactions = [], matchups = {};
-  for (let w = start; w <= Math.min(18, week); w++) {
-    const t = await read(`/league/${id}/transactions/${w}`);
-    if (!Array.isArray(t)) return null;
-    t.forEach(x => transactions.push({ ...x, leg: x.leg || w }));
-  }
-  for (let w = start; w <= Math.min(17, week); w++) {
-    const m = await read(`/league/${id}/matchups/${w}`);
-    if (!Array.isArray(m)) return null;
-    matchups[w] = m;
-  }
+  const weeks=end=>Array.from({length:Math.max(0,Math.min(end,week)-start+1)},(_,i)=>start+i);
+  const txRows=await readWeeks(read,id,'transactions',weeks(18));
+  if(!txRows)return null;
+  for(const [w,t] of txRows)t.forEach(x=>transactions.push({...x,leg:x.leg||w}));
+  const matchRows=await readWeeks(read,id,'matchups',weeks(17));
+  if(!matchRows)return null;
+  for(const [w,m] of matchRows)matchups[w]=m;
   const out = { h: hash(id), full, from: start, league, rosters, traded_picks: traded, transactions, matchups };
   if (full || league.status === 'post_season' || league.status === 'complete') {
     const winners = await read(`/league/${id}/winners_bracket`), losers = await read(`/league/${id}/losers_bracket`);
@@ -137,8 +157,8 @@ async function pullRepair(id,y,task,read=get){
   out.drafts=drafts;
   if(fields&F.draft_picks){out.draft_picks={};for(const d of drafts){if(!d.draft_id)return null;const v=await read('/draft/'+d.draft_id+'/picks');if(!Array.isArray(v))return null;out.draft_picks[d.draft_id]=v;}}
  }
- if(txMask){out.transactions=[];out.transaction_weeks=[];for(const w of weekList(txMask)){const v=await read('/league/'+id+'/transactions/'+w);if(!Array.isArray(v))return null;out.transactions.push(...v.map(t=>({...t,leg:t.leg||w})));out.transaction_weeks.push(w);}}
- if(matchMask){out.matchups={};for(const w of weekList(matchMask)){const v=await read('/league/'+id+'/matchups/'+w);if(!Array.isArray(v))return null;out.matchups[w]=v;}}
+ if(txMask){out.transactions=[];out.transaction_weeks=[];const rows=await readWeeks(read,id,'transactions',weekList(txMask));if(!rows)return null;for(const [w,v] of rows){out.transactions.push(...v.map(t=>({...t,leg:t.leg||w})));out.transaction_weeks.push(w);}}
+ if(matchMask){out.matchups={};const rows=await readWeeks(read,id,'matchups',weekList(matchMask));if(!rows)return null;for(const [w,v] of rows)out.matchups[w]=v;}
  return stopped?null:out;
 }
 async function historical(state,currentSeason,known){
