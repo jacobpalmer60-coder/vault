@@ -138,7 +138,7 @@
 .trade-workspace .trade-placeholder a{color:#e7c477;text-decoration:underline}
 .trade-workspace #tradeTabs{position:relative;display:flex;flex-wrap:wrap;padding:8px;gap:4px}
 .trade-workspace #tradeTabs button{flex:1 1 auto;min-width:0;padding:8px 7px}
-.trade-provider-links{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #303947;padding:10px 12px;font-size:12px;color:#aab4c2}.trade-provider-links a,.trade-provider-links button{color:#e7c477;text-decoration:underline;text-underline-offset:3px}.trade-provider-links button{margin-left:auto;min-height:32px}
+.trade-provider-links{display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #303947;padding:7px 10px;font-size:11px;color:#aab4c2}.trade-provider-links a,.trade-provider-links button{color:#e7c477;text-decoration:underline;text-underline-offset:3px}.trade-provider-links button{margin-left:auto;min-height:32px}
 .trade-workspace #siteStatus{margin:0 12px 12px;background:#101722;border-color:#364353;overflow-wrap:anywhere}
 .trade-workspace #siteStatus li{align-items:flex-start;padding:5px 0}
 .trade-workspace #tradeBar:not([data-tab="verdict"]):not([data-tab="details"]) #siteStatus{display:none}
@@ -151,18 +151,22 @@
 .trade-workspace #tradeBar[data-tab="details"] #siteStatus:not(.hidden){display:block}
 .trade-workspace #tradeBar #workBoth{margin-top:12px}
 @media(min-width:1024px){
- .trade-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:18px}
+ .trade-workspace{grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:14px}
  .trade-workspace .trade-build-column{display:flex;flex-direction:column;gap:14px;min-width:0;grid-column:1;grid-row:1}
  .trade-workspace #tradeBar,.trade-workspace .trade-placeholder{grid-column:2;grid-row:1;position:sticky;top:76px;max-height:calc(100dvh - 92px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
  .trade-workspace #compareTray{grid-column:1/-1;grid-row:2}
- .trade-workspace .trade-rosters{grid-template-columns:minmax(0,1fr)}
+ .trade-workspace .trade-rosters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+ .trade-workspace .trade-rosters>section{min-width:0}
+ .trade-workspace #tradePackage{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .trade-workspace .trade-placeholder{padding:12px;max-height:160px;overflow:auto}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{max-height:230px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:12px}
  .trade-workspace #tradeTabs{position:sticky;top:0;z-index:2;background:#131922}
  .trade-workspace #verdictDock{display:none}
 }
 @media(max-width:1023px){.trade-workspace .trade-placeholder:not(.hidden){display:block}}
 @media(max-width:400px){.trade-workspace #tradeTabs button{font-size:11px;padding:7px 4px}.trade-workspace .trade-package{padding:9px}.trade-workspace #siteStatus{margin:0 10px 10px}}
 /* Stable touch targets: keep all five tabs in a predictable grid, without a nested scroll container on phones. */
-@media(max-width:767px){.trade-workspace #tradeBar{overflow:visible;overflow-anchor:none}.trade-workspace #tradeTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.trade-workspace #tradeTabs button{min-height:44px;touch-action:manipulation;white-space:normal;line-height:1.2}.trade-workspace #tradeTabs button[data-tt="details"]{grid-column:span 2}.trade-page #verdictDock{display:none!important}}
+@media(max-width:767px){html:has(body.trade-page){overflow-x:hidden}body.trade-page{width:100%;max-width:100%;overflow-x:hidden}.trade-page #main,.trade-workspace,.trade-workspace>*{min-width:0;max-width:100%}.trade-workspace #tradeBar{overflow:hidden;overflow-anchor:none}.trade-workspace #tradeTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.trade-workspace #tradeTabs button{min-height:44px;touch-action:manipulation;white-space:normal;line-height:1.2}.trade-workspace #tradeTabs button[data-tt="details"]{grid-column:span 2}.trade-page #verdictDock{display:none!important}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
@@ -281,7 +285,7 @@
         <button id="pricingShortcut" type="button" class="vault-btn vault-btn-muted mt-3 hidden" onclick="tradeTab('details')">Pricing breakdown and team plans</button>
       </div>
     </div>
-    <aside id="siteStatus" aria-label="How other sites read this trade" class="hidden min-w-0 rounded-xl bg-black/25 border border-white/5 p-3"></aside>
+    <aside id="siteStatus" tabindex="0" aria-label="How other sites read this trade" class="hidden min-w-0 rounded-xl bg-black/25 border border-white/5 p-3"></aside>
     <!-- This season, both teams: playoff and title odds before → after, and who moves into each lineup (the card shows your title odds). -->
     <!-- How the trade changes each team: on the card, as soon as there's a trade. -->
     <section id="teamImpact" aria-label="How it changes each team" class="border-t border-white/5 px-4 sm:px-5 py-4">
