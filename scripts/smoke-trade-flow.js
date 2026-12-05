@@ -64,7 +64,9 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       const selA=document.getElementById('teamA'),selB=document.getElementById('teamB');
       if(!selA.closest('#rosterPanelA')||!selB.closest('#rosterPanelB'))return {error:'Team selectors are not inside their roster headers'};
       selB.value='';selB.dispatchEvent(new Event('change'));
-      if(!selB.getClientRects().length||!document.getElementById('rosterBodyB').classList.contains('hidden'))return {error:'Unselected partner must retain visible team selector and hide only roster body'};
+      // Enhanced team selects retain a hidden native element and expose a visible combobox.
+      const picker=selB.nextElementSibling?.matches('.vs-wrap')?selB.nextElementSibling.querySelector('[role="combobox"]'):selB;
+      if(!picker?.getClientRects().length||!document.getElementById('rosterBodyB').classList.contains('hidden'))return {error:'Unselected partner must retain visible team selector and hide only roster body'};
       selA.value=String(a.rosterId);selA.dispatchEvent(new Event('change'));
       selB.value=String(b.rosterId);selB.dispatchEvent(new Event('change'));
       const aa=a.assets.find(x=>x.type==='player'&&x.value>0);
