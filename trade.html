@@ -306,9 +306,9 @@
  .trade-workspace[data-show-sites="false"] #tradeBar[data-tab="verdict"]{grid-template-columns:minmax(0,1fr)}
  .trade-workspace[data-show-sites="false"] #tradeBar[data-tab="verdict"] #siteStatus{display:none}
  .trade-workspace[data-show-sites="false"] #tradeBar[data-tab="verdict"] #tradeAnswer{grid-column:1/-1}
- .trade-workspace :is(#playersA,#playersB){height:var(--roster-list-height,auto)}
- .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{height:var(--site-height,205px)}
- .trade-page #main{max-width:none}
+ .trade-workspace :is(#playersA,#playersB){height:var(--saved-panel-height,auto)}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{height:var(--saved-panel-height,205px)}
+ body.vn-app-shell.trade-page #main{max-width:none}
 }
 @media print{.trade-layout-toolbar,.trade-layout-options,#tradeRosterDivider{display:none!important}}
 </style>
@@ -530,7 +530,7 @@
  const apply=()=>{normalize();root.style.setProperty('--roster-a',layout.split+'fr');root.style.setProperty('--roster-b',(100-layout.split)+'fr');root.style.setProperty('--analysis-height',layout.height+'px');root.dataset.showSites=String(layout.sites);
   $('tradeRosterSplit').value=layout.split;$('tradeRosterSplitLabel').textContent=layout.split+'/'+(100-layout.split);divider.setAttribute('aria-valuenow',String(layout.split));
   $('tradeAnalysisHeight').value=layout.height;$('tradeAnalysisHeightLabel').textContent=layout.height+'px';$('tradeShowSites').checked=layout.sites;
-  for(const [id,k] of [['playersA','listA'],['playersB','listB'],['siteStatus','siteHeight']]){const el=$(id);if(layout[k]!=null)el.style.height=layout[k]+'px';else el.style.removeProperty('height');}
+  for(const [id,k] of [['playersA','listA'],['playersB','listB'],['siteStatus','siteHeight']]){const el=$(id);if(layout[k]!=null)el.style.setProperty('--saved-panel-height',layout[k]+'px');else el.style.removeProperty('--saved-panel-height');el.style.removeProperty('height');}
  };
  const change=(k,v)=>{layout[k]=v;apply();save()};
  $('tradeLayoutToggle').onclick=()=>{const p=$('tradeLayoutOptions');p.hidden=!p.hidden;$('tradeLayoutToggle').setAttribute('aria-expanded',String(!p.hidden))};
@@ -547,7 +547,7 @@
  for(const [id,k] of [['playersA','listA'],['playersB','listB'],['siteStatus','siteHeight']]){
   const el=$(id);let gesture=null;
   el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();if(innerWidth>=1024&&r.right-e.clientX<=20&&r.bottom-e.clientY<=20)gesture={height:r.height};});
-  window.addEventListener('pointerup',()=>{if(!gesture)return;const h=el.getBoundingClientRect().height;if(Math.abs(h-gesture.height)>3){layout[k]=h;normalize();save()}gesture=null});
+  window.addEventListener('pointerup',()=>{if(!gesture)return;const h=el.getBoundingClientRect().height;if(Math.abs(h-gesture.height)>3){layout[k]=h;apply();save()}gesture=null});
  }
  apply();
 })();
