@@ -60,3 +60,12 @@ const filter=trade.slice(trade.indexOf('function filterRoster('),trade.indexOf('
 assert.ok(filter.includes('renderRosterAssets(side,team)')&&!filter.includes('updateTrade('));
 assert.ok(trade.includes('.trade-page #main{max-width:none;width:100%}'));
 console.log('PASS independent roster search matching, read-only filter path and fluid desktop width');
+
+for(const side of ['A','B']){
+ const start=trade.indexOf('id="rosterPanel'+side+'"'),end=trade.indexOf('</section>',start),panel=trade.slice(start,end);
+ assert.ok(start>=0&&end>start&&panel.includes('id="team'+side+'"')&&panel.includes('id="rosterSearch'+side+'"')&&panel.indexOf('id="team'+side+'"')<panel.indexOf('id="rosterSearch'+side+'"'),'team selector belongs in its own roster header');
+}
+assert.ok(!trade.includes('<section class="trade-matchup"'),'no duplicate team-selection panel');
+assert.ok(trade.includes("getElementById('rosterBodyB').classList.add('hidden')")&&!trade.includes("getElementById('rosterPanelB').classList.add('hidden')"),'partner selector stays available without a selected team');
+assert.ok(trade.includes('#emptyState.hidden{display:none}'),'empty offer must not occupy space during a trade');
+console.log('PASS roster header selectors, unselected partner availability and compact offer state');
