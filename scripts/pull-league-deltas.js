@@ -112,7 +112,7 @@ function seal(plain, pubPem) {
 }
 
 // The existing unified job owns the only league API budget. One run in
-// three is assigned to historical backfill; the other two preserve live deltas.
+// three is reserved for live deltas; the other two prioritize historical evidence.
 // Historical work uses the existing crawl's private raw IDs, matched against
 // actual annual market league hashes, and never logs individual IDs.
 function marketTargets(doc){const m=new Map();for(const t of Object.values(doc.trades||{}))if(Array.isArray(t)&&typeof t[1]==='string')m.set(t[1],(m.get(t[1])||0)+1);return m;}
@@ -223,7 +223,8 @@ async function historical(state,currentSeason,known){
   if (fs.existsSync(KNOWN)) zlib.gunzipSync(fs.readFileSync(KNOWN)).toString('utf8').split('\n').filter(Boolean).forEach(h => known.add(h));
 
   if(!test){state.backfillTurn=(Number(state.backfillTurn)||0)+1;
-    if(offseason||state.backfillTurn%3===0){const backfill=await historical(state,season,known);if(backfill?.completed)return;}
+    if(offseason||state.backfillTurn%3!==0){const backfill=await historical(state,season,known);if(backfill?.completed)return;}
+    // If no historical repair tasks are ready, fall through to current collection.
   }
   if(offseason)return console.log('Offseason: no available historical queue');
   let ids = test;
