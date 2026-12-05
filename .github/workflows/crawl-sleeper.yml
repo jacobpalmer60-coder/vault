@@ -43,8 +43,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       # Keep 45 total collection minutes, but prioritize sealed roster/draft evidence.
-      # 18 trade discovery + 27 league context; no increase in shared API ceiling.
-      RUN_MINUTES: '18'
+      # Historical collection uses all 45 minutes when work is ready.
+      # Otherwise current context (16) plus trade discovery (29).
+      RUN_MINUTES: '29'
       CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
       SLEEPER_COOLDOWN_FILE: .sleeper-cooldown/sleeper-cooldown.json
     steps:
@@ -131,34 +132,6 @@ jobs:
           [ "${last:0:10}" = "$(date -u +%F)" ] && exit 0
           gh release upload sleeper-trades-backup data/sleeper-trades/*.json.gz --clobber
 
-      - run: node scripts/crawl-guard.js mark "$RUNNER_TEMP/crawl-counts.json"
-
-      # The multi-million-trade dataset surpassed V8's default ~4 GB heap
-      # (2026-11-24). Keep the limit below hosted runner RAM and leave headroom
-      # for gzip buffers/OS; a failure still preserves the last published data.
-      - name: Crawl Sleeper trades
-        if: steps.rate.outputs.blocked != 'true'
-        run: node --max-old-space-size=5632 scripts/crawl-sleeper-trades.js
-
-      - name: Save them back to the release
-        run: |
-          ls data/sleeper-trades/*.json.gz >/dev/null 2>&1 || exit 0
-          node scripts/crawl-guard.js same "$RUNNER_TEMP/crawl-counts.json"
-          # Replace one asset at a time. Retry transient GitHub API failures
-          # rather than deleting several old assets concurrently.
-          for file in data/sleeper-trades/*.json.gz; do
-            for attempt in 1 2 3 4; do
-              if gh release upload sleeper-trades "$file" --clobber; then break; fi
-              [ "$attempt" -lt 4 ] || exit 1
-              sleep "$((attempt * 15))"
-            done
-          done
-
-      - uses: actions/cache/save@v4
-        with:
-          path: .crawl
-          key: sleeper-crawl-${{ github.run_id }}
-
       # The old standalone league-pull action is retired. We restore its private
       # progress, gather only changed weeks after the trade phase, then seal full
       # league payloads with the existing research-machine public key.
@@ -189,7 +162,8 @@ jobs:
         id: league
         if: steps.rate.outputs.blocked != 'true'
         env:
-          RUN_MINUTES: '27'
+          RUN_MINUTES: '45'
+          HISTORICAL_COVERAGE_FILE: ${{ runner.temp }}/historical-recovery-coverage.json
           SLEEPER_CHECKPOINT_KEY: ${{ secrets.LEAGUE_REPAIR_PLAN_KEY }}
           COVERAGE_FILE: ${{ runner.temp }}/league-pull-coverage.json
         run: |
@@ -198,13 +172,6 @@ jobs:
             exit 0
           fi
           node scripts/pull-league-deltas.js
-
-      # Persist a cooldown written by either phase before another run starts.
-      - uses: actions/cache/save@v4
-        if: always() && steps.rate.outcome == 'success'
-        with:
-          path: .sleeper-cooldown
-          key: sleeper-cooldown-${{ github.run_id }}
 
       - name: Publish encrypted league context
         if: steps.league.outputs.file != ''
@@ -223,6 +190,51 @@ jobs:
           path: .league-pull
           key: unified-league-pull-${{ github.run_id }}
 
+      - if: steps.league.outputs.discovery == 'yes'
+        run: node scripts/crawl-guard.js mark "$RUNNER_TEMP/crawl-counts.json"
+
+      # The multi-million-trade dataset surpassed V8's default ~4 GB heap
+      # (2026-11-24). Keep the limit below hosted runner RAM and leave headroom
+      # for gzip buffers/OS; a failure still preserves the last published data.
+      - name: Crawl Sleeper trades
+        if: steps.rate.outputs.blocked != 'true' && steps.league.outputs.discovery == 'yes'
+        id: trades
+        run: |
+          if node -e 'const fs=require("fs"),p=process.env.SLEEPER_COOLDOWN_FILE;process.exit(fs.existsSync(p)&&Date.now()<JSON.parse(fs.readFileSync(p)).until?0:1)'; then
+            echo 'Skipping discovery during shared cooldown'
+            exit 0
+          fi
+          node --max-old-space-size=5632 scripts/crawl-sleeper-trades.js
+          echo 'collected=yes' >> "$GITHUB_OUTPUT"
+
+      - name: Save them back to the release
+        if: steps.trades.outputs.collected == 'yes'
+        run: |
+          ls data/sleeper-trades/*.json.gz >/dev/null 2>&1 || exit 0
+          node scripts/crawl-guard.js same "$RUNNER_TEMP/crawl-counts.json"
+          # Replace one asset at a time. Retry transient GitHub API failures
+          # rather than deleting several old assets concurrently.
+          for file in data/sleeper-trades/*.json.gz; do
+            for attempt in 1 2 3 4; do
+              if gh release upload sleeper-trades "$file" --clobber; then break; fi
+              [ "$attempt" -lt 4 ] || exit 1
+              sleep "$((attempt * 15))"
+            done
+          done
+
+      - uses: actions/cache/save@v4
+        if: steps.trades.outputs.collected == 'yes'
+        with:
+          path: .crawl
+          key: sleeper-crawl-${{ github.run_id }}
+
+      # Persist cooldown after BOTH sequential phases.
+      - uses: actions/cache/save@v4
+        if: always() && steps.rate.outcome == 'success'
+        with:
+          path: .sleeper-cooldown
+          key: sleeper-cooldown-${{ github.run_id }}
+
       - name: Remove transient raw endpoint cache
         if: always()
         run: |
@@ -235,10 +247,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          cp data/market-history/crawl-stats.json "$RUNNER_TEMP/crawl-stats.json"
+          if [ "${{ steps.trades.outputs.collected }}" = "yes" ]; then
+            cp data/market-history/crawl-stats.json "$RUNNER_TEMP/crawl-stats.json"
+          fi
           git checkout -- data/market-history/
           git pull --rebase --quiet
-          cp "$RUNNER_TEMP/crawl-stats.json" data/market-history/crawl-stats.json
+          if [ -f "$RUNNER_TEMP/crawl-stats.json" ]; then
+            cp "$RUNNER_TEMP/crawl-stats.json" data/market-history/crawl-stats.json
+          fi
+          if [ -f "$RUNNER_TEMP/historical-recovery-coverage.json" ]; then
+            cp "$RUNNER_TEMP/historical-recovery-coverage.json" data/market-history/historical-recovery-coverage.json
+            git add data/market-history/historical-recovery-coverage.json
+          fi
           if [ -f "$RUNNER_TEMP/league-pull-coverage.json" ]; then
             cp "$RUNNER_TEMP/league-pull-coverage.json" data/market-history/league-pull-coverage.json
             git add data/market-history/league-pull-coverage.json
