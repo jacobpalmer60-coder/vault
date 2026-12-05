@@ -42,10 +42,9 @@ jobs:
     timeout-minutes: 85
     env:
       GH_TOKEN: ${{ github.token }}
-      # 42 leaves room to save, price and publish inside the job's limit
-      # (pricing every season takes 5-10 minutes now; at 48 most runs timed out
-      # mid-publish, 2026-10-20).
-      RUN_MINUTES: '29'
+      # Keep 45 total collection minutes, but prioritize sealed roster/draft evidence.
+      # 18 trade discovery + 27 league context; no increase in shared API ceiling.
+      RUN_MINUTES: '18'
       CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
       SLEEPER_COOLDOWN_FILE: .sleeper-cooldown/sleeper-cooldown.json
     steps:
@@ -190,7 +189,7 @@ jobs:
         id: league
         if: steps.rate.outputs.blocked != 'true'
         env:
-          RUN_MINUTES: '16'
+          RUN_MINUTES: '27'
           SLEEPER_CHECKPOINT_KEY: ${{ secrets.LEAGUE_REPAIR_PLAN_KEY }}
           COVERAGE_FILE: ${{ runner.temp }}/league-pull-coverage.json
         run: |
