@@ -31,6 +31,17 @@
 @media(max-width:767px){html{scroll-padding-top:24px;scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:380px){#tradeBar #advancedVerdict,#tradeBar #advancedVerdict .trade-advanced-content,#tradeBar #advancedVerdict .trade-advanced-content>*{min-width:0;max-width:100%;overflow-wrap:anywhere}#tradeBar #advancedVerdict .trade-advanced-content .grid{grid-template-columns:minmax(0,1fr)}#tradeBar #advancedVerdict .trade-advanced-content :is(.flex,.inline-flex){flex-wrap:wrap;min-width:0}#tradeBar #advancedVerdict .trade-advanced-content :is(table,pre){display:block;max-width:100%;overflow:auto}}
 @media(max-width:767px){#tradeBar:not([data-tab="verdict"]) #tradeAnswer{display:none}}
+
+/* Keep the adjustment action outside scrolling/optional analysis, on every tab. */
+.trade-workspace #tradeBar #workBoth{margin:0;border-bottom:1px solid var(--line);background:rgba(221,182,106,.045);min-width:0}
+.trade-workspace #tradeBar #workBoth.hidden{display:none}
+.trade-adjustment-panel button{min-height:36px}
+@media(pointer:coarse){.trade-adjustment-panel button{min-height:44px}}
+@media(min-width:1024px){
+ .trade-workspace #tradeBar[data-tab="verdict"] #workBoth{grid-column:1/-1;grid-row:3}
+ .trade-workspace #tradeBar[data-tab="verdict"] #tradeAnswer{grid-row:4}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{grid-row:4}
+}
 </style>
 <style>
 /* Calculator-only visual refinement. Original flow, native selectors and analysis tabs remain. */
@@ -383,6 +394,7 @@
       <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Pricing</button>
     </div>
     <nav class="trade-provider-links" aria-label="Compare trade calculators"><span>Compare:</span><a href="https://keeptradecut.com/trade-calculator" target="_blank" rel="noopener">KTC ↗</a><a href="https://rosteraudit.com/trade-calculator/" target="_blank" rel="noopener">Roster Audit ↗</a><a id="ddTradeLink" href="https://dynasty-daddy.com/trade-calculator" target="_blank" rel="noopener">Dynasty Daddy ↗</a><button type="button" onclick="tradeTab('details')">Price comparison</button></nav>
+    <div id="workBoth" class="hidden" aria-label="Trade adjustment"></div>
     <!-- The answer: the verdict for your team, then one price row (trade value,
          KTC's calculator, the market) and whether managers take trades like it. -->
     <div id="tradeAnswer" class="border-t border-white/5 px-4 sm:px-5 py-4 grid gap-4 items-start">
@@ -1948,7 +1960,7 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   const advanced = document.getElementById('advancedVerdict');
   lastImprovement = null;
   if (!el) return;
-  if (!analysis.heads || !aAssets.length || !bAssets.length) { el.innerHTML = ''; if(explanation) explanation.innerHTML = ''; advanced.classList.add('hidden'); document.getElementById('pricingShortcut').classList.add('hidden'); renderVerdictDock(''); return; }
+  if (!analysis.heads || !aAssets.length || !bAssets.length) { const adjustment=document.getElementById('workBoth');adjustment.classList.add('hidden');adjustment.innerHTML=''; el.innerHTML = ''; if(explanation) explanation.innerHTML = ''; advanced.classList.add('hidden'); document.getElementById('pricingShortcut').classList.add('hidden'); renderVerdictDock(''); return; }
   const imp = improvementOf(analysis, 'A');
   const s = seasonFor.get(teamA.rosterId);
   lastImprovement = { ...imp, reason: improvementReason(imp, s) + (imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : '') };
@@ -2024,16 +2036,17 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
   const fix = evenFixLive() ? evenFix : null;
   const cachedEven = evenLine?.key === evenSearchKey();
   if (wb) {
+    wb.classList.remove("hidden");
     const hint = fixFor
       ? 'Look for a package that helps the disadvantaged team without creating a bad deal for the other manager.'
       : 'Vault already grades both teams Fair or better. You can still search for a closer price or a stronger deal for both.';
     const applied = fix ? `<div class="text-[12px] text-zinc-400">Applied an adjustment from the original offer.${fix.options.length > 1 ? ` <button onclick="evenItOutNext()" class="text-amber-200 underline underline-offset-2 hover:text-white">Try another (${fix.at + 1} of ${fix.options.length})</button>` : ''}</div>` : '';
     const status = cachedEven ? '' : fixFor ? 'Checking possible adjustments for both teams…' : '';
-    wb.innerHTML = `<section aria-label="Even It Out" class="mt-3 max-w-[640px] rounded-xl border border-amber-400/20 bg-black/15 px-3 py-3">
+    wb.innerHTML = `<section aria-label="Even It Out" class="trade-adjustment-panel px-3 py-2">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="min-w-0 flex-1"><div class="text-[13px] font-medium text-zinc-100">Even It Out</div>
+        <div class="min-w-0 flex-1"><div class="text-[13px] font-medium text-zinc-100">Adjust trade</div>
           <div class="text-[12px] text-zinc-400 mt-0.5">${hint}</div></div>
-        <button type="button" onclick="evenSearch()" class="shrink-0 text-[13px] px-3.5 py-2 rounded-lg btn-gold-solid">Find alternatives</button>
+        <button type="button" onclick="evenSearch()" class="shrink-0 text-[13px] px-3.5 py-2 rounded-lg btn-gold-solid">Even It Out</button>
       </div>
       ${applied}
       <div id="evenLine" role="status" aria-live="polite" class="mt-2 text-[12px] text-zinc-400 empty:hidden">${status}</div>
@@ -2822,7 +2835,7 @@ function updateTrade() {
   const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : '';
   // Keep the verdict and all four bars together, before secondary detail.
   const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
-  diffLabelEl.innerHTML = `<div id="forYou"></div>${strategicSummary}<div id="verdictExplanation"></div>${conflictHtml}<details id="tradeOverviewExtras" class="trade-overview-extras" ${extrasOpen?'open':''}><summary class="cursor-pointer text-[12px] text-zinc-300 py-1">More analysis · projections, price details &amp; Even It Out</summary>${cardNumbers}${projectedImprovement}<div id="workBoth"></div>
+  diffLabelEl.innerHTML = `<div id="forYou"></div>${strategicSummary}<div id="verdictExplanation"></div>${conflictHtml}<details id="tradeOverviewExtras" class="trade-overview-extras" ${extrasOpen?'open':''}><summary class="cursor-pointer text-[12px] text-zinc-300 py-1">More analysis · projections and price details</summary>${cardNumbers}${projectedImprovement}
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>
