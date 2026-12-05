@@ -69,3 +69,17 @@ assert.ok(!trade.includes('<section class="trade-matchup"'),'no duplicate team-s
 assert.ok(trade.includes("getElementById('rosterBodyB').classList.add('hidden')")&&!trade.includes("getElementById('rosterPanelB').classList.add('hidden')"),'partner selector stays available without a selected team');
 assert.ok(trade.includes('#emptyState.hidden{display:none}'),'empty offer must not occupy space during a trade');
 console.log('PASS roster header selectors, unselected partner availability and compact offer state');
+
+const valueStart=trade.indexOf('function rosterValueMatches('),valueEnd=trade.indexOf('function resetRosterFilters(',valueStart);
+const valueMatches=require('node:vm').runInNewContext(trade.slice(valueStart,valueEnd)+'\nrosterValueMatches;');
+assert.ok(valueMatches({value:2999},'lt:3000'));
+assert.ok(!valueMatches({value:3000},'lt:3000'));
+assert.ok(valueMatches({value:3000},'gte:3000'));
+assert.ok(!valueMatches({value:2999},'gte:3000'));
+assert.ok(!valueMatches({value:null},'lt:3000'));
+assert.ok(!valueMatches({value:0},'lt:3000'));
+assert.ok(valueMatches({value:0},''));
+assert.ok(!valueMatches({value:2999.9},'lt:3000'),'filter agrees with displayed rounded value');
+for(const side of ['A','B'])assert.ok(trade.includes('id="rosterValue'+side+'"'));
+assert.ok(trade.includes('rosterSearchMatches(a,query)&&rosterValueMatches(a,valueFilter)'));
+console.log('PASS independent no-typing price filters, threshold boundaries and unknown values');
