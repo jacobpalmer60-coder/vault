@@ -2446,20 +2446,6 @@ document.getElementById('tradeTabs').addEventListener('keydown', e => {
   tabs[next].focus();
 });
 
-function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
-  const one = (team, assets) => {
-    const stars = assets.map(a => ({ a, c: Vault.cornerstone(team, a) })).filter(x => x.c);
-    if (!stars.length) return '';
-    return stars.map(({ a, c }) => {
-      const oneIn = Math.max(1, Math.round(1 / c.share));
-      const label = c.rank === 1 ? 'best player' : `#${c.rank} player`;
-      const cohort = c.mode === 'contend' ? 'Contending teams' : c.mode === 'rebuild' ? 'Rebuilding teams' : 'Teams like theirs';
-      return `<div class="text-[12px] text-zinc-400 mt-1.5"><span class="text-amber-300 font-medium">${Vault.escapeHtml(team.teamName)} sends their ${label}</span> · ${Vault.escapeHtml(a.name)} ranks ${label} by value on that roster. ${cohort} trade a player this important in only about 1 in ${oneIn} trades, regardless of price. Expect negotiation.</div>`;
-    }).join('');
-  };
-  return one(teamA, aAssets) + one(teamB, bAssets);
-}
-
 // External comparison feeds may finish while a user taps the disclosure.
  // Do not replace its DOM between pointerdown and the native click.
  let disclosurePointer=false,disclosurePending=false,disclosureTimer=null;
@@ -2476,7 +2462,22 @@ function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
  for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
    if(disclosurePointer){clearTimeout(disclosureTimer);disclosureTimer=setTimeout(releaseDisclosure,200);}
  },true);
- function updateTrade() {
+
+function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
+  const one = (team, assets) => {
+    const stars = assets.map(a => ({ a, c: Vault.cornerstone(team, a) })).filter(x => x.c);
+    if (!stars.length) return '';
+    return stars.map(({ a, c }) => {
+      const oneIn = Math.max(1, Math.round(1 / c.share));
+      const label = c.rank === 1 ? 'best player' : `#${c.rank} player`;
+      const cohort = c.mode === 'contend' ? 'Contending teams' : c.mode === 'rebuild' ? 'Rebuilding teams' : 'Teams like theirs';
+      return `<div class="text-[12px] text-zinc-400 mt-1.5"><span class="text-amber-300 font-medium">${Vault.escapeHtml(team.teamName)} sends their ${label}</span> · ${Vault.escapeHtml(a.name)} ranks ${label} by value on that roster. ${cohort} trade a player this important in only about 1 in ${oneIn} trades, regardless of price. Expect negotiation.</div>`;
+    }).join('');
+  };
+  return one(teamA, aAssets) + one(teamB, bAssets);
+}
+
+function updateTrade() {
   if(disclosurePointer){disclosurePending=true;return;}
   syncTradeUrl();
   rememberTrade();
