@@ -42,6 +42,11 @@ const hash = id => crypto.createHash('sha1').update(String(id)).digest('hex').sl
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const loadJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 let calls = 0, lastCall = 0, stopped = '', pauseUntil = 0;
+let inFlight=0,peakInFlight=0,responseCount=0,responseMs=0,latencyMs=300,networkProblems=0;
+let windowLimit=4;
+const maxWindow=12;
+function throughput(){const seconds=Math.max(0.001,(Date.now()-STARTED)/1000);return {collectionSeconds:Math.round(seconds),callsPerMinute:Math.round(calls*60/seconds),peakInFlight,meanResponseMs:responseCount?Math.round(responseMs/responseCount):null,networkProblems,windowLimit,rateCeiling:rate};}
+function observeLatency(ms){responseCount++;responseMs+=ms;latencyMs=0.85*latencyMs+0.15*ms;const desired=Math.max(2,Math.min(maxWindow,Math.ceil(latencyMs*rate/60000)+2));if(desired>windowLimit)windowLimit++;else if(desired<windowLimit)windowLimit--;}
 const outOfTime = () => Date.now() >= DEADLINE || !!stopped;
 const rate = Math.max(1,Math.min(800,CALLS_PER_MIN));
 // Single collector, shared paced start gate. Only independent endpoints overlap.
@@ -61,29 +66,39 @@ async function acquire(){
 }
 async function get(p, retry = true) {
   if(!await acquire())return null;
-  let res, problem = '';
-  try { res = await fetch(API + p, { signal:AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'application/json' } }); } catch { problem = 'network error'; }
+  let res, problem = '', value=null;
+  const began=Date.now();inFlight++;peakInFlight=Math.max(peakInFlight,inFlight);
+  try { res = await fetch(API + p, { signal:AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'application/json' } });if(res.ok)value=await res.json().catch(()=>null); } catch { problem = 'network error'; }
+  finally{inFlight--;if(res?.ok&&value!==null)observeLatency(Date.now()-began);}
   if (res?.status === 429) { if(!stopped){require('./sleeper-rate-safety.js').recordRateLimit(res);} stopped = 'Sleeper answered 429; stopping to be safe'; return null; }
   if (!problem && res.status >= 500) problem = `Sleeper answered ${res.status}`;
   if (problem) {
+    networkProblems++;windowLimit=2;
     if(!retry){stopped = `${problem} after a retry; stopping to be safe`;return null;}
     pauseUntil=Math.max(pauseUntil,Date.now()+60000);
     return get(p,false);
   }
-  return res.ok ? res.json().catch(() => null) : null;
+  return res.ok ? value : null;
 }
-// Bounded batches keep one league/checkpoint in flight and preserve week order.
-// A failed or stopped batch never marks the league as fully collected.
+// Rolling bounded window: a slow endpoint does not stall its peers. Keep one
+// league/checkpoint in flight and return results in original week order.
+// Drain all started work on failure before the checkpoint can be cleared.
 async function readWeeks(read,id,kind,weeks){
-  const rows=[];
-  for(let i=0;i<weeks.length;i+=4){
-    if(outOfTime())return null;
-    const batch=weeks.slice(i,i+4);
-    const result=await Promise.all(batch.map(w=>read(`/league/${id}/${kind}/${w}`)));
-    if(stopped||result.some(v=>!Array.isArray(v)))return null;
-    rows.push(...batch.map((w,j)=>[w,result[j]]));
-  }
-  return rows;
+ const rows=new Array(weeks.length),pending=new Set();let next=0,failed=false;
+ function launch(i){
+  let task;
+  task=Promise.resolve().then(()=>read(`/league/${id}/${kind}/${weeks[i]}`))
+   .then(v=>{if(!Array.isArray(v))failed=true;else rows[i]=[weeks[i],v];},()=>{failed=true;})
+   .finally(()=>pending.delete(task));
+  pending.add(task);
+ }
+ while(next<weeks.length||pending.size){
+  if(outOfTime())failed=true;
+  while(!failed&&next<weeks.length&&pending.size<windowLimit)launch(next++);
+  if(!pending.size)break;
+  await Promise.race(pending);
+ }
+ return failed||stopped||next!==weeks.length?null:rows;
 }
 
 // Null unless every part of the league arrived, so a half-read league is tried again next run.
@@ -204,7 +219,7 @@ async function historical(state,currentSeason,known){
  if(!choices.length){
   const rows=Object.values(stats);
   const complete=rows.length>0&&rows.length===Object.keys(plan.seasons).filter(y=>Number(y)>=2024&&Number(y)<currentSeason).length&&rows.every(r=>r.completed>=(r.additionalTarget??r.planned));
-  const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle:'historical',generated:new Date().toISOString(),historical:stats,pulled:0,full:0,calls,reusedResponses:0,stopped:!!stopped,status:complete?'archive-target-met':'no-ready-work',scope:'Frozen planned cohort; collected endpoints require local verification'};
+  const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle:'historical',generated:new Date().toISOString(),historical:stats,pulled:0,full:0,calls,reusedResponses:0,throughput:throughput(),stopped:!!stopped,status:complete?'archive-target-met':'no-ready-work',scope:'Frozen planned cohort; collected endpoints require local verification'};
   if(process.env.HISTORICAL_COVERAGE_FILE&&rows.length){fs.mkdirSync(path.dirname(process.env.HISTORICAL_COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.HISTORICAL_COVERAGE_FILE,JSON.stringify(receipt));}
   return {empty:true,stats,complete};
  }
@@ -227,11 +242,11 @@ async function historical(state,currentSeason,known){
  if(pulled.length){
   fs.mkdirSync(path.dirname(OUT),{recursive:true});
   const pub=fs.readFileSync(path.join(ROOT,'scripts','keys','league-pull.pub.pem'),'utf8');
-  fs.writeFileSync(OUT,seal(zlib.gzipSync(JSON.stringify({cycle,season:y,week:18,kind:'targeted-repair-v1',planDigest:digest,leagues:pulled}),{level:9}),pub));
+  fs.writeFileSync(OUT,seal(zlib.gzipSync(JSON.stringify({cycle,season:y,week:18,kind:'targeted-repair-v1',planDigest:digest,leagues:pulled}),{level:3}),pub));
  }
  stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;stats[y].completed+=pulled.length;if(Number.isFinite(remaining))stats[y].remainingTarget=Math.max(0,remaining-pulled.length);
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'more=no\nfile='+(pulled.length?OUT:'')+'\ncycle='+cycle+'\n');
- const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:fulls,calls,reusedResponses,stopped:!!stopped,scope:'Offline missing endpoint plan, resolved against current market and private crawler IDs; success means requested responses collected, not verified reconstruction'};
+ const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:fulls,calls,reusedResponses,throughput:throughput(),stopped:!!stopped,scope:'Offline missing endpoint plan, resolved against current market and private crawler IDs; success means requested responses collected, not verified reconstruction'};
  receipt.status='collecting';
  for(const file of [process.env.COVERAGE_FILE,process.env.HISTORICAL_COVERAGE_FILE].filter(Boolean)){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(receipt));}
  fs.mkdirSync(path.dirname(STATE),{recursive:true});fs.writeFileSync(STATE,JSON.stringify(state));
@@ -307,9 +322,9 @@ async function historical(state,currentSeason,known){
   if (pulled.length) {
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     const pub = fs.readFileSync(path.join(ROOT, 'scripts', 'keys', 'league-pull.pub.pem'), 'utf8');
-    fs.writeFileSync(OUT, seal(zlib.gzipSync(JSON.stringify({ cycle, season, week, leagues: pulled }), { level: 9 }), pub));
+    fs.writeFileSync(OUT, seal(zlib.gzipSync(JSON.stringify({ cycle, season, week, leagues: pulled }), { level: 3 }), pub));
   }
-  const receipt={schemaVersion:1,cycle,season,week,generated:new Date().toISOString(),queue:ids.length,knownBefore,knownAfter:ids.filter(id=>known.has(hash(id))).length,remaining:left,pulled:pulled.length,full:fulls,calls,stopped:!!stopped,scope:'Selected current collector queue only; not all Sleeper leagues or verified historical roster coverage'};
+  const receipt={schemaVersion:1,cycle,season,week,generated:new Date().toISOString(),queue:ids.length,knownBefore,knownAfter:ids.filter(id=>known.has(hash(id))).length,remaining:left,pulled:pulled.length,full:fulls,calls,throughput:throughput(),stopped:!!stopped,scope:'Selected current collector queue only; not all Sleeper leagues or verified historical roster coverage'};
   if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
   if (!test) {
     fs.mkdirSync(path.dirname(STATE), { recursive: true });
