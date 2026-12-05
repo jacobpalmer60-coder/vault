@@ -216,6 +216,22 @@
 @media(max-width:400px){.trade-workspace #tradeTabs button{font-size:11px;padding:7px 4px}.trade-workspace .trade-package{padding:9px}.trade-workspace #siteStatus{margin:0 10px 10px}}
 /* Stable touch targets: keep all five tabs in a predictable grid, without a nested scroll container on phones. */
 @media(max-width:767px){html:has(body.trade-page){overflow-x:hidden}body.trade-page{width:100%;max-width:100%;overflow-x:hidden}.trade-page #main,.trade-workspace,.trade-workspace>*{min-width:0;max-width:100%}.trade-workspace #tradeBar{overflow:hidden;overflow-anchor:none}.trade-workspace #tradeTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.trade-workspace #tradeTabs button{min-height:44px;touch-action:manipulation;white-space:normal;line-height:1.2}.trade-workspace #tradeTabs button[data-tt="details"]{grid-column:span 2}.trade-page #verdictDock{display:none!important}}
+/* Keep team selection with the roster it controls; never hide the partner selector. */
+.trade-page .trade-roster-header.trade-team-choice{position:relative;border:0;border-radius:14px 14px 0 0;background:transparent;padding:9px 12px 7px;min-width:0}
+.trade-roster-header .trade-roster-side{font-size:11px;color:#aab4c2;font-weight:600;margin-bottom:5px}
+.trade-roster-header .vs-wrap{flex:1;min-width:0}
+.trade-roster-header .vs-input{font-size:15px;font-weight:650}
+.trade-roster-header .trade-team-meta{margin-top:5px}
+.trade-roster-header .trade-team-plan{margin-top:0}
+.trade-roster-header .trade-team-plan>summary{min-height:22px}
+.trade-roster-header .trade-suggestions{margin-top:4px}
+.trade-roster-header .trade-suggestions>summary{min-height:30px}
+.trade-roster-header+div.hidden{display:none}
+.trade-page .trade-workspace #emptyState.hidden{display:none}
+.trade-page .trade-workspace #emptyState:not(.hidden){padding:5px 10px}
+.trade-page .trade-workspace .trade-roster-search{padding-top:7px}
+.trade-page .trade-workspace .trade-rosters{align-items:start}
+@media(min-width:1024px){.trade-page #main>div:first-child{margin-bottom:6px}.trade-page #tools>div[aria-label="How to use the calculator"]{margin-bottom:6px}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
@@ -245,7 +261,7 @@
 
   <div id="workspace" class="hidden">
   <div id="tools">
-  <div class="mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams below, then select the players or picks they would exchange. Your verdict updates automatically.</div>
+  <div class="mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams in the roster headers, then select players or picks. Grades update automatically.</div>
   <!-- Trade Coach is the single league-wide player discovery entry point. -->
   <button id="coachLauncher" onclick="openCoach('best')" class="w-full mb-3 card card-hover rounded-xl px-3 py-2.5 sm:px-4 text-left flex gap-3 items-center hover:bg-white/[0.02] transition-colors border border-amber-400/20">
     <span class="size-9 shrink-0 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
@@ -256,39 +272,8 @@
   <!-- Trade Builder: the trade bar, both rosters, and the verdict. -->
   <div id="builder" class="trade-polish trade-workspace">
   <div id="tradeBuildColumn" class="trade-build-column">
-  <!-- Keep both team choices above the original roster pickers. -->
-  <section class="trade-matchup" aria-label="Choose trading teams">
-    <div class="trade-section-title">1. Choose two teams</div>
-    <div class="trade-team-grid">      <div class="trade-team-choice">
-        <div class="trade-eyebrow">Your team</div>
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-[13px] font-semibold text-black">A</div>
-          <select id="teamA" data-search="Type your team…" aria-label="Your team" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
-        </div>
-        <div class="trade-team-meta">
-          <div class="text-[12px] text-zinc-400 mono" id="totalA"></div>
-          <span id="archA" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
-        </div>
-        <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsA" class="text-[12px] leading-relaxed"></div></details>
-      </div>
-
-      <div class="trade-team-choice">
-        <div class="trade-eyebrow">Trade partner</div>
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-[13px] font-semibold text-black">B</div>
-          <select id="teamB" data-search="Type a trade partner…" aria-label="Trade partner" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
-        </div>
-        <div class="trade-team-meta">
-          <div class="text-[12px] text-zinc-400 mono" id="totalB"></div>
-          <span id="archB" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
-        </div>
-        <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsB" class="text-[12px] leading-relaxed"></div></details>
-      </div>
-</div>
-    <details id="suggestedPartnersPanel" class="trade-suggestions"><summary>Suggested trade partners</summary><div id="suggestedPartners"></div></details>
-  </section>
   <div id="emptyState" class="trade-empty">
-    <div class="trade-empty-copy"><strong>Build your offer</strong><span>Choose teams, then tap players or picks.</span></div>
+    <div class="trade-empty-copy"><strong>Build your offer</strong><span>Choose teams in the roster headers, then tap players or picks.</span></div>
     <details id="recentOffers" class="trade-recent"><summary>Recent offers</summary><div id="recentTrades" class="empty:hidden"></div></details>
   </div>
 
@@ -391,12 +376,32 @@
     </div>
   </section>
 
-<div class="trade-picker">  <p class="vault-workflow-label mb-2">2. Select players and picks to exchange</p>
-  <div class="grid lg:grid-cols-2 gap-4 trade-rosters"><section id="rosterPanelA" class="trade-roster-card" aria-label="Your team roster"><div class="trade-roster-title"><span>You send</span><span id="rosterNameA" class="trade-roster-name">Your team</span></div>      <div class="rounded-2xl card overflow-hidden">
+<div class="trade-picker">
+  <div class="grid lg:grid-cols-2 gap-4 trade-rosters"><section id="rosterPanelA" class="trade-roster-card" aria-label="Your team roster"><div class="trade-roster-header trade-team-choice"><div class="trade-roster-side">You send</div>
+        
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-[13px] font-semibold text-black">A</div>
+          <select id="teamA" data-search="Type your team…" aria-label="Your team" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
+        </div>
+        <div class="trade-team-meta">
+          <div class="text-[12px] text-zinc-400 mono" id="totalA"></div>
+          <span id="archA" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
+        </div>
+        <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsA" class="text-[12px] leading-relaxed"></div></details></div><div id="rosterBodyA" class="rounded-2xl card overflow-hidden">
         <div class="trade-roster-search"><input id="rosterSearchA" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search your team roster" aria-controls="playersA" oninput="filterRoster('A')"><button type="button" id="clearRosterSearchA" hidden aria-label="Clear your team roster search" onclick="clearRosterSearch('A')">Clear</button></div>
         <div id="playersA" class="divide-y divide-white/5"></div>
       </div></section>
-<section id="rosterPanelB" class="trade-roster-card hidden" aria-label="Trade partner roster"><div class="trade-roster-title"><span>You receive</span><span id="rosterNameB" class="trade-roster-name">Trade partner</span></div>      <div class="rounded-2xl card overflow-hidden">
+<section id="rosterPanelB" class="trade-roster-card" aria-label="Trade partner roster"><div class="trade-roster-header trade-team-choice"><div class="trade-roster-side">You receive</div>
+        
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-[13px] font-semibold text-black">B</div>
+          <select id="teamB" data-search="Type a trade partner…" aria-label="Trade partner" class="flex-1 min-w-0 bg-transparent text-[16px] font-medium outline-none cursor-pointer hover:text-white transition-colors"></select>
+        </div>
+        <div class="trade-team-meta">
+          <div class="text-[12px] text-zinc-400 mono" id="totalB"></div>
+          <span id="archB" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
+        </div>
+        <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsB" class="text-[12px] leading-relaxed"></div></details><details id="suggestedPartnersPanel" class="trade-suggestions"><summary>Suggested trade partners</summary><div id="suggestedPartners"></div></details></div><div id="rosterBodyB" class="rounded-2xl card overflow-hidden hidden">
         <div class="trade-roster-search"><input id="rosterSearchB" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search trade partner roster" aria-controls="playersB" oninput="filterRoster('B')"><button type="button" id="clearRosterSearchB" hidden aria-label="Clear trade partner roster search" onclick="clearRosterSearch('B')">Clear</button></div>
         <div id="playersB" class="divide-y divide-white/5"></div>
       </div></section></div>
@@ -561,7 +566,7 @@ function renderNoPartner() {
   ['totalB', 'needsB'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   const arch = document.getElementById('archB'); arch.textContent = ''; arch.className = 'hidden';
   const partners = Vault.tradePartnerSuggestions(me, teams, 3);
-  document.getElementById('rosterPanelB').classList.add('hidden');
+  document.getElementById('rosterBodyB').classList.add('hidden');
   document.getElementById('playersB').innerHTML = '';
   document.getElementById('suggestedPartnersPanel').classList.remove('hidden');
   document.getElementById('suggestedPartners').innerHTML = `<div class="trade-suggest-body">
@@ -1064,8 +1069,7 @@ function render(side) {
   if (!team) { rosterSearchTeam[side]=null;document.getElementById('rosterSearch'+side).value='';document.getElementById('clearRosterSearch'+side).hidden=true;renderNoPartner(); updateTrade(); return; }
   if(rosterSearchTeam[side]!==String(team.rosterId)){rosterSearchTeam[side]=String(team.rosterId);document.getElementById('rosterSearch'+side).value='';document.getElementById('clearRosterSearch'+side).hidden=true;}
   document.getElementById(`arch${side}`).classList.remove('hidden');
-  document.getElementById(`rosterName${side}`).textContent=team.teamName;
-  if(side==='B'){document.getElementById('rosterPanelB').classList.remove('hidden');document.getElementById('suggestedPartnersPanel').classList.add('hidden');}
+  if(side==='B'){document.getElementById('rosterBodyB').classList.remove('hidden');document.getElementById('suggestedPartnersPanel').classList.add('hidden');}
   document.getElementById(`total${side}`).textContent = `${team.assets.length} assets • ${Math.round(team.overall).toLocaleString()}`;
   const archEl = document.getElementById(`arch${side}`);
   archEl.textContent = team.arch;
