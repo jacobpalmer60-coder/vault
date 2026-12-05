@@ -29,7 +29,10 @@
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
 <style>
 #tradeBar #advancedVerdict:not([open]) > .trade-advanced-content {display:none}
-#tradeBar #advancedVerdict > summary {scroll-margin-block:100px;position:relative;touch-action:manipulation;min-height:44px;display:list-item;padding-block:10px}
+#tradeBar #advancedVerdict > summary {scroll-margin-block:100px;position:relative;touch-action:manipulation;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:10px;cursor:pointer;list-style:none}
+#tradeBar #advancedVerdict > summary::-webkit-details-marker{display:none}
+#tradeBar #advancedVerdict > summary::after{content:"+";margin-left:8px}
+#tradeBar #advancedVerdict[open] > summary::after{content:"−"}
 @media(max-width:767px){html{scroll-padding-top:24px;scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:380px){#tradeBar #advancedVerdict,#tradeBar #advancedVerdict .trade-advanced-content,#tradeBar #advancedVerdict .trade-advanced-content>*{min-width:0;max-width:100%;overflow-wrap:anywhere}#tradeBar #advancedVerdict .trade-advanced-content .grid{grid-template-columns:minmax(0,1fr)}#tradeBar #advancedVerdict .trade-advanced-content :is(.flex,.inline-flex){flex-wrap:wrap;min-width:0}#tradeBar #advancedVerdict .trade-advanced-content :is(table,pre){display:block;max-width:100%;overflow:auto}#tradeBar #advancedVerdict summary{white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:767px){#tradeBar:not([data-tab="verdict"]) #tradeAnswer{display:none}}
@@ -279,7 +282,7 @@
       <div id="tradeVerdict" class="min-w-0">
         <div id="diffLabel" aria-live="polite"></div>
         <details id="advancedVerdict" class="trade-advanced hidden">
-          <summary>Pricing breakdown and team plans</summary>
+          <summary><span>Pricing breakdown and team plans</span></summary>
           <div class="trade-advanced-content"></div>
         </details>
       </div>
@@ -2430,6 +2433,7 @@ function openRecent(i) {
    if(disclosurePending){disclosurePending=false;updateTrade();}
  }
  const advancedSummary=document.querySelector('#advancedVerdict > summary');
+ advancedSummary.addEventListener('click',e=>{e.preventDefault();const details=advancedSummary.parentElement;details.open=!details.open;});
  advancedSummary.addEventListener('pointerdown',()=>{
    disclosurePointer=true;clearTimeout(disclosureTimer);
    disclosureTimer=setTimeout(releaseDisclosure,2000);
