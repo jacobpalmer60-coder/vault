@@ -212,6 +212,16 @@
 .trade-roster-search input:focus{border-color:#d3b571;box-shadow:0 0 0 1px #d3b571}
 .trade-roster-search button{min-height:34px;padding:4px 8px;border-radius:7px;background:#253041;color:#e0e7ef;font-size:12px}
 .trade-roster-search button[hidden]{display:none}
+.trade-roster-search .trade-roster-value{flex:0 0 auto;max-width:44%;min-width:0;min-height:36px;padding:6px 5px;background:#0d131b;border:1px solid #394657;border-radius:8px;font-size:12px;color:#e0e7ef;cursor:pointer;color-scheme:dark}
+.trade-roster-search .trade-roster-value:focus-visible{outline:2px solid #d3b571;outline-offset:1px}
+.trade-roster-search .trade-roster-value[data-active="true"]{border-color:#d3b571;color:#f2cf83}
+.trade-value-panel{padding:10px 12px;background:#101722;border-top:1px solid #303947;border-bottom:1px solid #303947;font-size:12px;color:#aab4c2}
+.trade-value-panel[hidden]{display:none}
+.trade-value-heading,.trade-value-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trade-value-heading output{color:#f2cf83;font-variant-numeric:tabular-nums;font-weight:650}
+.trade-value-panel input[type=range]{width:100%;display:block;accent-color:#d3b571;cursor:pointer;height:28px;margin:4px 0}
+.trade-value-footer button{color:#e7c477;text-decoration:underline;min-height:28px}
+.trade-roster-search .trade-roster-value{white-space:nowrap;max-width:48%;border:1px solid #394657}
 .trade-search-results{padding:8px 10px;color:#aab4c2;font-size:12px}
 @media(max-width:400px){.trade-workspace #tradeTabs button{font-size:11px;padding:7px 4px}.trade-workspace .trade-package{padding:9px}.trade-workspace #siteStatus{margin:0 10px 10px}}
 /* Stable touch targets: keep all five tabs in a predictable grid, without a nested scroll container on phones. */
@@ -388,7 +398,7 @@
           <span id="archA" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
         </div>
         <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsA" class="text-[12px] leading-relaxed"></div></details></div><div id="rosterBodyA" class="rounded-2xl card overflow-hidden">
-        <div class="trade-roster-search"><input id="rosterSearchA" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search your team roster" aria-controls="playersA" oninput="filterRoster('A')"><button type="button" id="clearRosterSearchA" hidden aria-label="Clear your team roster search" onclick="clearRosterSearch('A')">Clear</button></div>
+        <div class="trade-roster-search"><input id="rosterSearchA" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search your team roster" aria-controls="playersA" oninput="filterRoster('A')"><button type="button" id="clearRosterSearchA" hidden aria-label="Clear your team roster search" onclick="clearRosterSearch('A')">Clear</button><button type="button" id="rosterValueButtonA" class="trade-roster-value" aria-expanded="false" aria-controls="rosterValuePanelA" onclick="toggleRosterValue('A')">Value ▾</button></div><div id="rosterValuePanelA" class="trade-value-panel" hidden><div class="trade-value-heading"><label for="rosterValueA">Maximum asset value</label><output id="rosterValueLabelA" for="rosterValueA">Any value</output></div><input id="rosterValueA" type="range" min="0" max="10000" step="100" value="10000" aria-label="Maximum asset value for your team" oninput="filterRoster('A')"><div class="trade-value-footer"><span>0</span><button type="button" onclick="clearRosterValue('A')">Any value</button></div></div>
         <div id="playersA" class="divide-y divide-white/5"></div>
       </div></section>
 <section id="rosterPanelB" class="trade-roster-card" aria-label="Trade partner roster"><div class="trade-roster-header trade-team-choice"><div class="trade-roster-side">You receive</div>
@@ -402,7 +412,7 @@
           <span id="archB" class="text-[12px] px-2 py-0.5 rounded-full border"></span>
         </div>
         <details class="trade-team-plan"><summary>Team plan &amp; needs</summary><div id="needsB" class="text-[12px] leading-relaxed"></div></details><details id="suggestedPartnersPanel" class="trade-suggestions"><summary>Suggested trade partners</summary><div id="suggestedPartners"></div></details></div><div id="rosterBodyB" class="rounded-2xl card overflow-hidden hidden">
-        <div class="trade-roster-search"><input id="rosterSearchB" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search trade partner roster" aria-controls="playersB" oninput="filterRoster('B')"><button type="button" id="clearRosterSearchB" hidden aria-label="Clear trade partner roster search" onclick="clearRosterSearch('B')">Clear</button></div>
+        <div class="trade-roster-search"><input id="rosterSearchB" type="search" autocomplete="off" placeholder="Search players or picks…" aria-label="Search trade partner roster" aria-controls="playersB" oninput="filterRoster('B')"><button type="button" id="clearRosterSearchB" hidden aria-label="Clear trade partner roster search" onclick="clearRosterSearch('B')">Clear</button><button type="button" id="rosterValueButtonB" class="trade-roster-value" aria-expanded="false" aria-controls="rosterValuePanelB" onclick="toggleRosterValue('B')">Value ▾</button></div><div id="rosterValuePanelB" class="trade-value-panel" hidden><div class="trade-value-heading"><label for="rosterValueB">Maximum asset value</label><output id="rosterValueLabelB" for="rosterValueB">Any value</output></div><input id="rosterValueB" type="range" min="0" max="10000" step="100" value="10000" aria-label="Maximum asset value for trade partner" oninput="filterRoster('B')"><div class="trade-value-footer"><span>0</span><button type="button" onclick="clearRosterValue('B')">Any value</button></div></div>
         <div id="playersB" class="divide-y divide-white/5"></div>
       </div></section></div>
 </div>
@@ -1052,22 +1062,66 @@ function rosterSearchMatches(asset,query){
  const hay=normalize([asset.name,asset.pos,asset.team,asset.nflTeam,asset.type,asset.year,asset.round].filter(v=>v!=null).join(' '));
  return words.every(word=>hay.includes(word));
 }
+function rosterValueMatches(asset,filter){
+ if(!filter)return true;
+ const [op,raw]=filter.split(':');
+ const threshold=Number(raw);
+ // Use the same rounded individual asset value displayed in the roster.
+ const value=Number.isFinite(asset.value)?Math.round(asset.value):null;
+ if(value===null||value<=0||!Number.isFinite(threshold)||threshold<0)return false;
+ return op==='lt'?value<threshold:op==='lte'?value<=threshold:op==='gte'?value>=threshold:false;
+}
+function rosterValueFilter(side){
+ const slider=document.getElementById('rosterValue'+side);
+ return Number(slider.value)<Number(slider.max)?'lte:'+slider.value:'';
+}
+function syncRosterValue(side){
+ const slider=document.getElementById('rosterValue'+side),filter=rosterValueFilter(side);
+ const label=filter?'Up to '+Number(slider.value).toLocaleString():'Any value';
+ const button=document.getElementById('rosterValueButton'+side);
+ button.textContent=filter?Number(slider.value).toLocaleString()+' max ▾':'Value ▾';
+ button.dataset.active=String(!!filter);
+ document.getElementById('rosterValueLabel'+side).textContent=label;
+ slider.setAttribute('aria-valuetext',label);
+ return filter;
+}
+function toggleRosterValue(side){
+ const panel=document.getElementById('rosterValuePanel'+side);
+ panel.hidden=!panel.hidden;
+ document.getElementById('rosterValueButton'+side).setAttribute('aria-expanded',String(!panel.hidden));
+}
+function clearRosterValue(side){
+ const slider=document.getElementById('rosterValue'+side);
+ slider.value=slider.max;filterRoster(side);
+}
+function resetRosterFilters(side){
+ document.getElementById('rosterSearch'+side).value='';
+ const slider=document.getElementById('rosterValue'+side),team=teamOf(side);
+ const highest=Math.max(0,...(team?.assets||[]).map(a=>Number.isFinite(a.value)?a.value:0));
+ slider.max=String(Math.max(10000,Math.ceil(highest/100)*100+100));
+ slider.value=slider.max;
+ document.getElementById('rosterValuePanel'+side).hidden=true;
+ document.getElementById('rosterValueButton'+side).setAttribute('aria-expanded','false');
+ syncRosterValue(side);
+ document.getElementById('clearRosterSearch'+side).hidden=true;
+}
 function clearRosterSearch(side){
  const input=document.getElementById('rosterSearch'+side);
- input.value='';filterRoster(side);input.focus();
+ resetRosterFilters(side);filterRoster(side);input.focus();
 }
 function filterRoster(side){
  const team=teamOf(side);
  if(!team)return;
  const input=document.getElementById('rosterSearch'+side);
- document.getElementById('clearRosterSearch'+side).hidden=!input.value;
+ const valueFilter=syncRosterValue(side);
+ document.getElementById('clearRosterSearch'+side).hidden=!input.value&&!valueFilter;
  renderRosterAssets(side,team);
 }
 function render(side) {
   fillSideAdd(side);
   const team = teamOf(side);
-  if (!team) { rosterSearchTeam[side]=null;document.getElementById('rosterSearch'+side).value='';document.getElementById('clearRosterSearch'+side).hidden=true;renderNoPartner(); updateTrade(); return; }
-  if(rosterSearchTeam[side]!==String(team.rosterId)){rosterSearchTeam[side]=String(team.rosterId);document.getElementById('rosterSearch'+side).value='';document.getElementById('clearRosterSearch'+side).hidden=true;}
+  if (!team) { rosterSearchTeam[side]=null;resetRosterFilters(side);renderNoPartner(); updateTrade(); return; }
+  if(rosterSearchTeam[side]!==String(team.rosterId)){rosterSearchTeam[side]=String(team.rosterId);resetRosterFilters(side);}
   document.getElementById(`arch${side}`).classList.remove('hidden');
   if(side==='B'){document.getElementById('rosterBodyB').classList.remove('hidden');document.getElementById('suggestedPartnersPanel').classList.add('hidden');}
   document.getElementById(`total${side}`).textContent = `${team.assets.length} assets • ${Math.round(team.overall).toLocaleString()}`;
@@ -1084,8 +1138,9 @@ function renderRosterAssets(side,team){
   const container=document.getElementById('players'+side);
   const query=document.getElementById('rosterSearch'+side).value.trim();
   const scrollTop=container.scrollTop;
-  if(query){
-    const matches=team.assets.filter(a=>rosterSearchMatches(a,query));
+  const valueFilter=rosterValueFilter(side);
+  if(query||valueFilter){
+    const matches=team.assets.filter(a=>rosterSearchMatches(a,query)&&rosterValueMatches(a,valueFilter));
     container.innerHTML='<div class="trade-search-results" role="status">'+matches.length+' matching '+(matches.length===1?'asset':'assets')+'</div>'+ (matches.length?matches.map(a=>assetRow(side,a,selected.has(a.key))).join(''):'<p class="trade-search-results">No matching players or picks.</p>');
     container.scrollTop=scrollTop;
     return;
