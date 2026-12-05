@@ -29,7 +29,8 @@ const checkpoint = require('./sleeper-historical-checkpoint.js');
 const API = 'https://api.sleeper.app/v1';
 const CALLS_PER_MIN = +process.env.CALLS_PER_MIN || 450;
 const RUN_MINUTES = +process.env.RUN_MINUTES || 42;
-const DEADLINE = Date.now() + RUN_MINUTES * 60000;
+const STARTED = Date.now();
+let DEADLINE = STARTED + RUN_MINUTES * 60000;
 const FIRST_WEEK = +process.env.FIRST_WEEK || 6; // the last full pull ended around week 7
 const ROOT = path.join(__dirname, '..');
 const STATE = path.join(ROOT, '.league-pull', 'state.json');
@@ -111,8 +112,8 @@ function seal(plain, pubPem) {
   return Buffer.concat([len, wrapped, iv, cipher.getAuthTag(), body]);
 }
 
-// The existing unified job owns the only league API budget. One run in
-// three is reserved for live deltas; the other two prioritize historical evidence.
+// The unified job prioritizes historical recovery until no eligible work is ready.
+// Normal discovery resumes only when the historical queue cannot make progress.
 // Historical work uses the existing crawl's private raw IDs, matched against
 // actual annual market league hashes, and never logs individual IDs.
 function marketTargets(doc){const m=new Map();for(const t of Object.values(doc.trades||{}))if(Array.isArray(t)&&typeof t[1]==='string')m.set(t[1],(m.get(t[1])||0)+1);return m;}
@@ -161,7 +162,9 @@ async function historical(state,currentSeason,known){
   const old=history[y]||{done:[],retry:{},skip:[]},done=new Set(old.done||[]),skip=new Set(old.skip||[]),retry=old.retry||{};
   const target=plan.coverageTargets?.[year];
   if(target&&(!Number.isSafeInteger(target.additional)||target.additional<0||Object.values(tasks).some(t=>!validTask(t)||t[4]!==1)))throw Error('Invalid coverage-target plan');
-  const quota=target?target.additional:Infinity;
+  // Expand the original 90% plan to the entire frozen market cohort, without resetting its digest or checkpoints.
+  const quota=target?Math.max(0,target.marketLeagues-target.baseline):Object.keys(tasks).length;
+  if(!Number.isSafeInteger(quota)||quota<0)throw Error('Invalid full coverage target');
   const queue=[];let unknown=0,completed=0,deferred=0,unresolved=0,notInMarket=0;
   for(const [h,t] of Object.entries(tasks)){
    if(!/^[0-9a-f]{12}$/.test(h)||!validTask(t))throw Error('Invalid endpoint repair task');
@@ -178,7 +181,13 @@ async function historical(state,currentSeason,known){
   stats[y]={planned:Object.keys(tasks).length,completed,missingRawId:unknown,unresolved,deferred,notInMarket,ready:queue.length,...(target?{baseline:target.baseline,marketLeagues:target.marketLeagues,additionalTarget:quota,remainingTarget:Math.max(0,quota-completed)}:{})};
   if(queue.length&&completed<quota)choices.push({y,queue,done,skip,retry,remaining:quota-completed});
  }
- if(!choices.length)return {empty:true,stats};
+ if(!choices.length){
+  const rows=Object.values(stats);
+  const complete=rows.length>0&&rows.length===Object.keys(plan.seasons).filter(y=>Number(y)>=2024&&Number(y)<currentSeason).length&&rows.every(r=>r.completed>=(r.additionalTarget??r.planned));
+  const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle:'historical',generated:new Date().toISOString(),historical:stats,pulled:0,full:0,calls,reusedResponses:0,stopped:!!stopped,status:complete?'archive-target-met':'no-ready-work',scope:'Frozen planned cohort; collected endpoints require local verification'};
+  if(process.env.HISTORICAL_COVERAGE_FILE&&rows.length){fs.mkdirSync(path.dirname(process.env.HISTORICAL_COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.HISTORICAL_COVERAGE_FILE,JSON.stringify(receipt));}
+  return {empty:true,stats,complete};
+ }
  const prev=Number(state.repairPlan.year)||2020,choice=choices.find(c=>c.y>prev)||choices[0],{y,queue,done,skip,retry,remaining}=choice;
  const pulled=[];let attempted=0,fulls=0,reusedResponses=0;
  for(const x of queue){
@@ -203,7 +212,8 @@ async function historical(state,currentSeason,known){
  stats[y].collectedThisRun=pulled.length;stats[y].attemptedThisRun=attempted;stats[y].completed+=pulled.length;if(Number.isFinite(remaining))stats[y].remainingTarget=Math.max(0,remaining-pulled.length);
  if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'more=no\nfile='+(pulled.length?OUT:'')+'\ncycle='+cycle+'\n');
  const receipt={schemaVersion:3,mode:'targeted-historical-repair',cycle,season:y,week:18,generated:new Date().toISOString(),historical:stats,pulled:pulled.length,full:fulls,calls,reusedResponses,stopped:!!stopped,scope:'Offline missing endpoint plan, resolved against current market and private crawler IDs; success means requested responses collected, not verified reconstruction'};
- if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
+ receipt.status='collecting';
+ for(const file of [process.env.COVERAGE_FILE,process.env.HISTORICAL_COVERAGE_FILE].filter(Boolean)){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(receipt));}
  fs.mkdirSync(path.dirname(STATE),{recursive:true});fs.writeFileSync(STATE,JSON.stringify(state));
  console.log('Historical repair '+y+': '+pulled.length+' requests completed ('+fulls+' full leagues), '+calls+' API calls, '+reusedResponses+' reused endpoint responses');
  return {completed:true};
@@ -222,9 +232,15 @@ async function historical(state,currentSeason,known){
   const known = new Set(state.known);
   if (fs.existsSync(KNOWN)) zlib.gunzipSync(fs.readFileSync(KNOWN)).toString('utf8').split('\n').filter(Boolean).forEach(h => known.add(h));
 
-  if(!test){state.backfillTurn=(Number(state.backfillTurn)||0)+1;
-    if(offseason||state.backfillTurn%3!==0){const backfill=await historical(state,season,known);if(backfill?.completed)return;}
-    // If no historical repair tasks are ready, fall through to current collection.
+  if(!test){
+    const backfill=await historical(state,season,known);
+    if(backfill?.completed)return;
+    if(stopped||outOfTime())return;
+    // No ready historical work (possibly blocked, not necessarily complete).
+    // Revert to the normal 16-minute context phase and permit trade discovery.
+    DEADLINE=Math.min(DEADLINE,STARTED+16*60000);
+    if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'discovery=yes\n');
+    console.log(backfill?.complete?'Historical archive target met; normal collection':'No ready historical work; normal collection (coverage may remain incomplete)');
   }
   if(offseason)return console.log('Offseason: no available historical queue');
   let ids = test;
