@@ -73,6 +73,23 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     });
     if(prepared.error)errors.push(prepared.error);
     if(!errors.length){
+      const search=await page.evaluate(()=>{
+        const a=document.getElementById('rosterSearchA'),b=document.getElementById('rosterSearchB');
+        const before=JSON.stringify({A:[...selectedA],B:[...selectedB]});
+        const grade=document.getElementById('diffLabel').innerText;
+        const bBefore=document.getElementById('playersB').innerHTML;
+        const q=teamOf('A').assets.find(x=>x.type==='player').name;
+        a.value=q;a.dispatchEvent(new Event('input',{bubbles:true}));
+        const found=[...document.querySelectorAll('#playersA [aria-pressed]')].some(x=>x.getAttribute('aria-label').includes(q));
+        const independent=b.value===''&&document.getElementById('playersB').innerHTML===bBefore;
+        b.value='zzzz-no-such-player-987654';b.dispatchEvent(new Event('input',{bubbles:true}));
+        const empty=document.getElementById('playersB').innerText.includes('No matching players or picks');
+        const retainsA=a.value===q;
+        const unchanged=grade===document.getElementById('diffLabel').innerText&&before===JSON.stringify({A:[...selectedA],B:[...selectedB]});
+        document.getElementById('clearRosterSearchA').click();document.getElementById('clearRosterSearchB').click();
+        return {found,independent,empty,retainsA,unchanged,cleared:!a.value&&!b.value};
+      });
+      if(Object.values(search).some(v=>!v))errors.push('Independent roster search: '+JSON.stringify(search));
       await page.evaluate(()=>tradeTab('teams'));
       await delay(250);
       const report=await page.evaluate(()=>{
