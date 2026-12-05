@@ -278,6 +278,10 @@
     <div id="tradeAnswer" class="border-t border-white/5 px-4 sm:px-5 py-4 grid gap-4 items-start">
       <div id="tradeVerdict" class="min-w-0">
         <div id="diffLabel" aria-live="polite"></div>
+        <details id="advancedVerdict" class="trade-advanced hidden">
+          <summary>Pricing breakdown and team plans</summary>
+          <div class="trade-advanced-content"></div>
+        </details>
       </div>
     </div>
     <aside id="siteStatus" aria-label="How other sites read this trade" class="hidden min-w-0 rounded-xl bg-black/25 border border-white/5 p-3"></aside>
@@ -1695,9 +1699,10 @@ let dockFrame = 0;
 function renderForYou(teamA, aAssets, bAssets, analysis) {
   const el = document.getElementById('forYou');
   const explanation = document.getElementById('verdictExplanation');
+  const advanced = document.getElementById('advancedVerdict');
   lastImprovement = null;
   if (!el) return;
-  if (!analysis.heads || !aAssets.length || !bAssets.length) { el.innerHTML = ''; if(explanation) explanation.innerHTML = ''; renderVerdictDock(''); return; }
+  if (!analysis.heads || !aAssets.length || !bAssets.length) { el.innerHTML = ''; if(explanation) explanation.innerHTML = ''; advanced.classList.add('hidden'); advanced.open = false; renderVerdictDock(''); return; }
   const imp = improvementOf(analysis, 'A');
   const s = seasonFor.get(teamA.rosterId);
   lastImprovement = { ...imp, reason: improvementReason(imp, s) + (imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : '') };
@@ -1743,17 +1748,15 @@ function renderForYou(teamA, aAssets, bAssets, analysis) {
       ${them ? tile(`For ${Vault.escapeHtml(teamB.teamName)}`, them.label, Vault.VERDICT_TIER_TEXT[them.tier], theirSub, closeCallHtml(them)) : ''}
     </div>`;
   if(explanation) explanation.innerHTML = `<div class="text-[15px] text-zinc-200 mt-3 max-w-[740px] leading-relaxed"><span class="font-semibold">Why it matters: </span>${improvementReason(imp, null)}${imp.outOfRace ? ` Current-season production is excluded from your competitive-window adjustment because this team is out of contention.` : ''}${them && them.outOfRace ? ` <span class="text-zinc-400">${Vault.escapeHtml(teamB.teamName)} is out of the playoff race, so this season's points don't count in their verdict.</span>` : ''}</div>${overpayNoteHtml(imp)}
-    ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}
-    <details id="advancedVerdict" class="trade-advanced" ${document.getElementById('tradeBar').dataset.advanced === 'open' ? 'open' : ''}>
-      <summary onclick="event.preventDefault();const details=this.parentElement;details.open=!details.open;document.getElementById('tradeBar').dataset.advanced=details.open?'open':'closed'">Pricing breakdown and team plans</summary>
-      <div class="trade-advanced-content">
+    ${modelConflict ? '<div class="vault-warning mt-3">Price methods disagree materially. Open the pricing breakdown before deciding.</div>' : ''}`;
+  advanced.classList.remove('hidden');
+  advanced.querySelector('.trade-advanced-content').innerHTML = `
         ${timelineRow}
         ${decisionLens}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,bAssets,aAssets,{market:Vault._gradeMarket??null}),teamA.teamName,teamB.teamName,Vault.escapeHtml):''}
         ${VaultPriceAuditUI.html(prices, teamA, teamB, Vault.escapeHtml)}
         ${Vault.verdictRecordText(imp) ? `<div class="text-[12px] text-zinc-400 mt-2 max-w-[640px]">${Vault.verdictRecordText(imp)}${Vault.info('trackRecord')}</div>` : ''}
-      </div>
-    </details>`;
+    `;
   const dockSide = (who, label, cls) => `<div class="min-w-0"><div class="text-[10px] uppercase tracking-wider text-zinc-500 truncate">${who}</div><div class="num text-[17px] leading-tight ${cls}">${label}</div></div>`;
   renderVerdictDock(`<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3">
       ${dockSide(`For ${Vault.escapeHtml(teamA.teamName)}`, yourLabel, Vault.VERDICT_TIER_TEXT[imp.tier])}
@@ -2419,21 +2422,20 @@ function openRecent(i) {
 }
 
 // Phones: which part of the trade shows. The sections it opens have nothing else to do there.
-// External comparison feeds may finish while a user taps the disclosure.
- // Do not replace its DOM between pointerdown and the native click.
+// Keep the native details element mounted across asynchronous trade refreshes.
+ // Avoid layout changes during pointer activation; keyboard activation stays native.
  let disclosurePointer=false,disclosurePending=false,disclosureTimer=null;
  function releaseDisclosure(){
    clearTimeout(disclosureTimer);disclosurePointer=false;
    if(disclosurePending){disclosurePending=false;updateTrade();}
  }
- document.addEventListener('pointerdown',e=>{
-   if(e.target.closest?.('#advancedVerdict > summary')){
-     disclosurePointer=true;clearTimeout(disclosureTimer);
-     disclosureTimer=setTimeout(releaseDisclosure,2000);
-   }
- },true);
+ const advancedSummary=document.querySelector('#advancedVerdict > summary');
+ advancedSummary.addEventListener('pointerdown',()=>{
+   disclosurePointer=true;clearTimeout(disclosureTimer);
+   disclosureTimer=setTimeout(releaseDisclosure,2000);
+ });
  for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
-   if(disclosurePointer){clearTimeout(disclosureTimer);disclosureTimer=setTimeout(releaseDisclosure,200);}
+   if(disclosurePointer){clearTimeout(disclosureTimer);disclosureTimer=setTimeout(releaseDisclosure,250);}
  },true);
 
 function tradeTab(tab) {
