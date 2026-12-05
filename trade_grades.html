@@ -497,11 +497,15 @@ function renderTeamPicker() {
   const box = document.getElementById('teamFilterBar');
   if (!ctx) return;
   const mineId = String(Vault.getMyTeamId(Vault.getLeagueId()) || '');
-  const count = id => allGraded.filter(g => !g.tx._ownerAttributionUncertain && (String(g.teamA.rosterId) === id || String(g.teamB.rosterId) === id)).length;
+  const gradedIds=new Set(allGraded.map(g=>String(g.tx.transaction_id)));
+  const missing=rawLeagueTrades.filter(tx=>!gradedIds.has(String(tx.transaction_id)));
+  const showGraded=leagueTradeView!=='missing',showMissing=leagueTradeView!=='graded';
+  const total=(showGraded?allGraded.length:0)+(showMissing?missing.length:0);
+  const count = id => (showGraded?allGraded.filter(g => !g.tx._ownerAttributionUncertain && (String(g.teamA.rosterId) === id || String(g.teamB.rosterId) === id)).length:0)+(showMissing?missing.filter(tx=>!tx._ownerAttributionUncertain&&(tx.roster_ids||[]).some(r=>String(r)===id)).length:0);
   const opt = (v, label) => `<option value="${v}" ${String(teamFilter || '') === v ? 'selected' : ''}>${label}</option>`;
   box.innerHTML = `<label class="inline-flex items-center gap-2 text-[12px] text-zinc-400">Team
       <select onchange="setTeamFilter(this.value)" aria-label="Show one team's trades" class="bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-[13px] text-zinc-100 outline-none focus:border-white/30">
-        ${opt('', `All teams (${allGraded.length})`)}${mineId ? opt('mine', `Your trades (${count(mineId)})`) : ''}
+        ${opt('', `All teams (${total})`)}${mineId ? opt('mine', `Your trades (${count(mineId)})`) : ''}
         ${[...ctx.teams].sort((a, b) => a.teamName.localeCompare(b.teamName)).map(t => opt(String(t.rosterId), `${Vault.escapeHtml(t.teamName)} (${count(String(t.rosterId))})`)).join('')}
       </select></label>`;
   box.classList.remove('hidden');
