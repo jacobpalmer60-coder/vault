@@ -16,7 +16,7 @@ const css=read('vault.css'),trade=read('trade.html'),nav=read('vault-nav.js');
 for(const page of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){
  const html=read(page);
  if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v=088c36ba'),page+' shared visual version');
- if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=f1fe71c8'),page+' shared navigation version');
+ if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=781650f3'),page+' shared navigation version');
 }
 assert.ok(today.includes('dash-action-primary')&&today.includes('vault-dashboard'));
 assert.ok(trade.indexOf('id="siteStatus"')>trade.indexOf('id="tradeAnswer"'));
