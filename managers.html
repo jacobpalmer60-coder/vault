@@ -53,6 +53,8 @@
     <p id="tradeCoverage" class="text-[12px] text-zinc-400 mt-2" aria-live="polite"></p>
   </div>
 
+  <div class="vault-view-tabs" aria-label="Manager workspace shortcuts"><a data-vault-page="trade_grades.html">League Trades ↗</a><a data-vault-page="activity.html">Transactions ↗</a><a data-vault-page="trade.html">Build a trade ↗</a></div>
+  <div id="managerSearchTools" class="vault-page-tools hidden mb-3"><label class="flex items-center gap-2 text-[13px] text-zinc-400">Find manager <input type="search" id="managerSearch" class="vault-input" placeholder="Team or username" autocomplete="off"></label><span id="managerSearchCount" class="text-[12px] text-zinc-400" role="status"></span></div>
   <div id="summary" class="hidden mb-8"></div>
   <!-- Who pays up: what each manager has paid over (or under) KTC value, by the position of what they got. -->
   <div id="yourRecord" class="hidden mb-8"></div>
@@ -204,6 +206,10 @@ function renderSummaryTable(rows, teams) {
   });
   const th = (label, k, align, title = '', pad = 'px-3') => `<th scope="col" class="${align} ${pad} py-1.5" aria-sort="${key === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" id="manager-sort-${k}" class="vault-sort-button ${key===k ? 'active' : ''}" onclick="sortGlance(\'${k}\')" ${title ? `title="${title}"` : ''} aria-label="Sort managers by ${label}">${label}${key === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
   const nameOf = new Map((teams || []).map(t => [t.rosterId, t.username]));
+  const query=(document.getElementById("managerSearch")?.value||"").trim().toLowerCase();
+  const visibleRows=sorted.filter(s=>!query||[s.teamName,nameOf.get(s.rosterId)].join(" ").toLowerCase().includes(query));
+  document.getElementById("managerSearchTools").classList.remove("hidden");
+  document.getElementById("managerSearchCount").textContent=visibleRows.length+" of "+rows.length+" managers";
   const mine = Vault.myTeam(teams || []);
   box.classList.remove('hidden');
   box.dataset.columns=managerColumnsExpanded?'expanded':'basic';
@@ -229,7 +235,7 @@ function renderSummaryTable(rows, teams) {
             </tr>
           </thead>
           <tbody class="divide-y divide-white/5">
-            ${sorted.map(s => {
+            ${visibleRows.map(s => {
               const p = Vault.managerProfile(s, window._avgTrades || 0);
               const user = nameOf.get(s.rosterId);
               const open = desktop?selected?.rosterId===s.rosterId:openManagers.has(s.rosterId);
@@ -398,6 +404,8 @@ function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, manag
   renderManagerRecord(chosen.rosterId);
   if(requested&&String(chosen.rosterId)===requested){inspectorId=chosen.rosterId;openManagers.add(chosen.rosterId);document.getElementById('yourRecord').classList.add('hidden');}
 }
+
+document.getElementById("managerSearch").addEventListener("input",()=>{if(glanceData)renderSummaryTable(glanceData.rows,glanceData.teams);});
 
 async function init() {
   const status = document.getElementById('status');
