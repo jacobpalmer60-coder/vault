@@ -15,8 +15,8 @@ console.log('PASS simple-first dashboard structure, quick actions, optional anal
 const css=read('vault.css'),trade=read('trade.html'),nav=read('vault-nav.js');
 for(const page of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){
  const html=read(page);
- if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v=f49c5c21'),page+' shared visual version');
- if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=1a06beaf'),page+' shared navigation version');
+ if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v=088c36ba'),page+' shared visual version');
+ if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=781650f3'),page+' shared navigation version');
 }
 assert.ok(today.includes('dash-action-primary')&&today.includes('vault-dashboard'));
 assert.ok(trade.indexOf('id="siteStatus"')>trade.indexOf('id="tradeAnswer"'));
@@ -93,3 +93,7 @@ assert.ok(today.includes('id="dashboardLoading"')&&today.includes("finally { $('
 assert.ok(today.includes("tile('Roster value rank'")&&today.includes("overviewTile('Roster value'"));
 assert.ok(css.includes('.vault-dashboard .dash-kpis')&&css.includes('.vault-dashboard .dash-quick-grid')&&css.includes('.vault-dashboard .dash-rail'));
 console.log('PASS immediately visible team metrics, compact actions, league trade shortcut, responsive dashboard and loading cleanup');
+
+assert.ok(nav.includes('v2DirectorySearch')&&nav.includes('destinationSections')&&nav.includes('Manager center'));
+assert.ok(today.includes('mountStrengthBoard')&&today.includes('renderRosterMap')&&today.includes('ranks withheld'));
+console.log('PASS Vault 2 workspace directory, evidence-first league strength and roster composition');

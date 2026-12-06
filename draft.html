@@ -8,7 +8,7 @@
 <meta property="og:url" content="https://jacobpalmer60-coder.github.io/vault/draft.html">
 <link rel="icon" href="brand/vault-dial-32.png" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=f49c5c21">
+<link rel="stylesheet" href="vault.css?v=088c36ba">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -38,6 +38,7 @@
   <p id="draftReady" class="vault-meta mt-1"></p>
   <div id="warnings" class="mt-2 space-y-1" role="status" aria-live="polite"></div>
 </section>
+<nav class="vault-view-tabs" aria-label="Draft workspace shortcuts"><a data-vault-page="team-analyzer.html">Roster planning ↗</a><a id="draftPickMarketLink" href="market.html#picks">Pick market ↗</a><a data-vault-page="trade.html">Build a trade ↗</a></nav>
 <section class="vault-toolbar mt-5" aria-label="Draft controls">
  <label>Draft class <select id="season" class="vault-input" aria-label="Draft class"></select></label>
  <label>Manager <select id="teamFilter" class="vault-input" aria-label="Filter by manager"></select></label>
@@ -89,8 +90,8 @@
 </div>
 </main>
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
-<script src="vault-nav.js?v=1a06beaf"></script>
+<script src="vault-nav.js?v=781650f3"></script>
 <script src="draft-rules.js?v=119a576e"></script>
 <script src="draft-center.js?v=fa19de6c"></script>
-<script>document.getElementById("draftPlanLink").href=Vault.linkTo("team-analyzer.html");</script>
+<script>document.getElementById("draftPlanLink").href=Vault.linkTo("team-analyzer.html");document.getElementById("draftPickMarketLink").href=Vault.linkTo("market.html")+"#picks";</script>
 </body></html>

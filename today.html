@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=f49c5c21">
+<link rel="stylesheet" href="vault.css?v=088c36ba">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -43,6 +43,13 @@
       <div class="dash-main">
         <section id="teamOutlook" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
         <section id="actionBox" aria-label="Recommended next steps"></section>
+        <section id="v2RosterMap" class="v2-board card" aria-label="Roster position values"></section>
+        <section class="v2-board card" aria-labelledby="v2LeagueBoardTitle">
+          <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">League strength</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
+          <div class="v2-board-tools" role="group" aria-label="League strength ranking"><button id="v2BoardValue" type="button" aria-pressed="true">Roster value</button><button id="v2BoardLineup" type="button" aria-pressed="false">Projected lineup</button></div>
+          <div id="v2BoardRows" aria-live="polite"></div>
+          <p id="v2BoardNote" class="v2-panel-note"></p>
+        </section>
         <section class="dash-quick" aria-label="Quick actions">
       <h2 class="dash-section-title">Quick actions</h2>
       <div class="dash-quick-grid">
@@ -79,7 +86,7 @@
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=1a06beaf"></script>
+<script src="vault-nav.js?v=781650f3"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script>
@@ -161,6 +168,41 @@ function renderNeeds(me, teams, leagueId) {
   ]);
 }
 
+// Read existing team evidence only. No second valuation or projection model.
+function mountStrengthBoard(teams,me,evidence,leagueId){
+  const rowBox=$('v2BoardRows'),note=$('v2BoardNote'),v=$('v2BoardValue'),p=$('v2BoardLineup');
+  const live=new Map(evidence.map(e=>[String(e.rosterId),e]));
+  function draw(metric){
+    const lineup=metric==='lineup';
+    v.setAttribute('aria-pressed',String(!lineup));p.setAttribute('aria-pressed',String(lineup));
+    const rows=teams.map(t=>({t,value:lineup?live.get(String(t.rosterId))?.lineup:t.overall}));
+    const known=rows.filter(r=>Number.isFinite(r.value)&&r.value>=0).sort((a,b)=>b.value-a.value);
+    const missing=rows.filter(r=>!Number.isFinite(r.value)||r.value<0);
+    const max=Math.max(1,...known.map(r=>r.value));
+    const text=r=>lineup?r.value.toFixed(1):Math.round(r.value).toLocaleString();
+    rowBox.innerHTML='<div class="v2-board-labels"><span>Team</span><span>'+ (lineup?'Projected points':'Roster value')+'</span></div>'+
+      [...known,...missing].map(r=>{
+        const available=known.includes(r),mine=String(r.t.rosterId)===String(me.rosterId),rank=available&&missing.length===0?1+known.filter(x=>x.value>r.value).length:null;
+        const link=Vault.linkTo('team-analyzer.html',leagueId)+'&team='+encodeURIComponent(r.t.rosterId);
+        const name='<a href="'+esc(link)+'">'+esc(r.t.teamName)+'</a>';
+        return '<div class="v2-board-row'+(mine?' is-mine':'')+'"><div class="v2-board-team"><span class="v2-board-rank">'+(rank??'—')+'</span><div>'+name+(mine?'<small>Your team</small>':'')+'</div></div><div class="v2-board-metric">'+(available?'<span class="v2-board-track" aria-hidden="true"><span style="width:'+Math.max(0,Math.min(100,r.value/max*100)).toFixed(1)+'%"></span></span><strong>'+text(r)+'</strong>':'<strong>—</strong>')+'</div></div>';
+      }).join('');
+    note.textContent=(missing.length?missing.length+' team(s) lack comparable data; ranks withheld. ':'')+(lineup?'Projected optimal lineup, not actual fantasy points.':'Current model roster values, not trade package prices.');
+  }
+  v.onclick=()=>draw('value');p.onclick=()=>draw('lineup');draw('value');
+}
+function renderRosterMap(me,teams,profile){
+  const fields=[['QB','qb'],['RB','rb'],['WR','wr'],['TE','te'],['Picks','picksValue']];
+  const needs=new Set((profile.needs||[]).map(x=>String(x).toUpperCase()));
+  const rows=fields.map(([label,key])=>{
+    const valid=teams.every(t=>Number.isFinite(t[key])&&t[key]>=0);
+    const rank=valid?1+teams.filter(t=>t[key]>me[key]).length:null;
+    const value=Number.isFinite(me[key])&&me[key]>=0?Math.round(me[key]).toLocaleString():'—';
+    return '<div class="v2-position"><span>'+label+'</span><strong>'+value+'</strong><small>'+(rank===null?'Rank unavailable':ord(rank)+' of '+teams.length)+'</small>'+(needs.has(label)?'<span class="v2-need">Need</span>':'')+'</div>';
+  }).join('');
+  return '<header class="v2-panel-heading"><div><h2>Roster composition</h2><p>Current position values relative to your league.</p></div><a href="'+esc(Vault.linkTo('team-analyzer.html'))+'">Roster ↗</a></header><div class="v2-position-grid">'+rows+'</div>';
+}
+
 (async () => {
   try {
     const leagueId = Vault.getLeagueId();
@@ -170,12 +212,12 @@ function renderNeeds(me, teams, leagueId) {
     $('title').textContent = me.teamName;
     const played = me.record && me.record.wins + me.record.losses + me.record.ties > 0;
     $('status').textContent = `Your team today · ${league.name}`;
-    const by = key => [...teams].sort((a, b) => (b[key] || 0) - (a[key] || 0)).indexOf(me) + 1;
+    const by = key => teams.every(t=>Number.isFinite(t[key])&&t[key]>=0)?1+teams.filter(t=>t[key]>me[key]).length:null;
     $('tiles').innerHTML = [
       tile('Record', me.record ? `${me.record.wins}-${me.record.losses}${me.record.ties ? `-${me.record.ties}` : ''}` : '—'),
       tile('Playoff odds', pct(me.projected?.playoffPct)),
       tile('Title odds', pct(me.projected?.championshipPct)),
-      tile('Roster value rank', ord(by('overall')), `of ${teams.length}`)
+      tile('Roster value rank', by('overall')===null?'—':ord(by('overall')), `of ${teams.length}`)
     ].join('');
     const mode=Vault.teamMode(me),profile=Vault.positionalProfile(me,teams),evidence=VaultLeagueIntelligence.liveEvidence(teams);
     const own=evidence.find(r=>String(r.rosterId)===String(me.rosterId));
@@ -184,6 +226,8 @@ function renderNeeds(me, teams, leagueId) {
     const rank=(key)=>own&&own[key]!==null&&evidence.every(r=>Number.isFinite(r[key]))?1+evidence.filter(r=>r[key]>own[key]).length:null;
     const lineupRank=rank('lineup');
     const needs=(profile.needs||[]).map(p=>String(p).toUpperCase());
+    mountStrengthBoard(teams,me,evidence,leagueId);
+    $('v2RosterMap').innerHTML=renderRosterMap(me,teams,profile);
     const overviewTile=(label,value)=>'<div class="dash-stat"><div class="text-[12px] text-zinc-400">'+label+'</div><div class="dash-value mt-1">'+esc(value)+'</div></div>';
     $('teamOutlook').innerHTML='<div class="text-[12px] text-zinc-400">Suggested direction</div><h2 class="text-[20px] font-semibold text-amber-200 mt-1">'+esc(modeLabel)+'</h2><p class="text-[14px] text-zinc-300 mt-1">'+esc(modeDetail)+'</p><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">'+
       overviewTile('Projected lineup',lineupRank===null?'Not enough data':ord(lineupRank)+' of '+teams.length)+

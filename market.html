@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=f49c5c21">
+<link rel="stylesheet" href="vault.css?v=088c36ba">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -42,6 +42,7 @@
   <div id="marketNudge" class="hidden mb-6"></div>
 
   <!-- One section at a time, picked here (showTab), instead of one long scroll. -->
+  <nav class="vault-view-tabs" aria-label="Market workspace shortcuts"><a data-vault-page="player_rankings.html">Player rankings ↗</a><a data-vault-page="compare.html">Compare players ↗</a><a data-vault-page="trade_database.html">Completed trade search ↗</a></nav>
   <div id="marketTabs" role="tablist" aria-label="Player Market sections" class="flex flex-wrap gap-1.5 mb-4 scroll-mt-4"></div>
 
   <!-- Look up a player: his KTC line with what managers paid for him, day by day. -->
@@ -108,7 +109,7 @@
 <div id="chartTip" class="hidden fixed z-50 px-2.5 py-1.5 rounded-lg border border-white/10 bg-[#121418] text-[12px] text-zinc-200 pointer-events-none shadow-xl"></div>
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
-<script src="vault-nav.js?v=1a06beaf"></script>
+<script src="vault-nav.js?v=781650f3"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script>
@@ -760,7 +761,7 @@ function showTab(key) {
   if (location.hash.slice(1) !== hash) window.history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
 }
 showTab(new URLSearchParams(location.search).get('p') ? 'lookup'
-  : location.hash.slice(1) || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'lookup');
+  : location.hash.slice(1) || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'all');
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
 async function init() {

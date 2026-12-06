@@ -90,8 +90,22 @@
                 ${on ? 'text-white bg-white/[0.07]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${groupLabel(g)}</span></a>`;
     }).join('');
     const subHtml = activeGroup && activeGroup.tabs.length > 1 ? `<div class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-2 flex items-center flex-wrap gap-1" role="group" aria-label="${activeGroup.label}">${activeGroup.tabs.map(t => `<a href="${Vault.linkTo(t.href, leagueId)}" ${active === t.key ? 'aria-current="page"' : ''} class="px-3 py-1.5 rounded-full text-[13px] sm:text-[12px] whitespace-nowrap transition-colors ${active === t.key ? 'bg-amber-400/15 text-amber-100' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}">${t.short}</a>`).join('')}</div>` : '';
-    const sidebarHtml = isTool ? `<aside class="vn-sidebar" aria-label="Desktop workspaces"><div class="vn-side-title">WORKSPACE</div><nav aria-label="Workspaces">${GROUPS.map(g=>`<div class="vn-side-group"><a href="${Vault.linkTo(g.tabs[0].href,leagueId)}" class="vn-side-primary ${g===activeGroup?'vn-active':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg>${groupLabel(g)}</a>${g===activeGroup&&g.tabs.length>1?`<div class="vn-side-sub">${g.tabs.map(t=>`<a href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${t.short}</a>`).join('')}</div>`:''}</div>`).join('')}</nav><div class="vn-side-title vn-side-advanced">QUICK LINKS</div>${activeGroup?.label!=='League'?`<a class="vn-side-research" href="${Vault.linkTo('trade_grades.html',leagueId)}">League trades</a>`:'' }<div class="vn-side-title">RESEARCH &amp; SUPPORT</div>${[RESEARCH,...INFO].map(t=>`<a class="vn-side-research" href="${Vault.linkTo(t.href,leagueId)}" ${active===t.key?'aria-current="page"':''}>${t.label}</a>`).join('')}</aside>`:'';
+    // Stable destinations: every core workflow has a direct link, independent of the active page.
+    const destinations=[
+      {name:'Overview',keys:['today','analyzer']},
+      {name:'League center',keys:['overview','grades','activity','playoffs','recap','history']},
+      {name:'Front office',keys:['trade','managers','draft']},
+      {name:'Market center',keys:['market','rankings','compare','database']},
+      {name:'Research & support',keys:['lab','method','proof','status','patch']}
+    ];
+    const allPages=[...TABS,...INFO];
+    const pageName=t=>({today:'Dashboard',analyzer:'My team & rosters',overview:'League overview',grades:'League trades',activity:'Transactions',trade:'Trade center',managers:'Manager center',draft:'Draft center',market:'Player market',rankings:'Rankings',compare:'Compare players',database:'Trade search',playoffs:'Playoff race',recap:'Weekly results',history:'League history'}[t.key]||t.label);
+    const navLink=t=>`<a class="v2-destination" href="${Vault.escapeHtml(Vault.linkTo(t.href,leagueId))}" ${active===t.key?'aria-current="page"':''}>${Vault.escapeHtml(pageName(t))}</a>`;
+    const destinationSections=destinations.map(g=>`<section class="v2-nav-section" aria-label="${g.name}"><h2>${g.name}</h2>${g.keys.map(k=>allPages.find(t=>t.key===k)).filter(Boolean).map(navLink).join('')}</section>`).join('');
+    const sidebarHtml=isTool?`<aside class="vn-sidebar v2-sidebar" aria-label="Desktop workspaces"><a class="v2-brand" href="${Vault.linkTo('today.html',leagueId)}"><img src="brand/vault-dial-128.png" alt="" width="32" height="32"><span><strong>The Vault</strong><small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Workspaces">${destinationSections}</nav><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></aside>`:'';
+    const directoryHtml=isTool?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle">Go to a workspace</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find a tool or page…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><p id="v2DirectoryEmpty" hidden>No matching workspace.</p></dialog>`:'';
     document.body.classList.toggle('vn-app-shell',isTool);
+    document.body.classList.toggle('vault-v2',isTool);
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
       const on = g === activeGroup;
       return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" aria-label="${g.label}" ${on ? 'aria-current="page"' : ''} class="${on ? 'text-amber-300' : 'text-zinc-400'}"><svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${TAB_NAME[g.label] || g.label}</span></a>`;
@@ -160,12 +174,13 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     document.querySelectorAll('a[data-vault-page]').forEach(a => { a.href = Vault.linkTo(a.dataset.vaultPage, leagueId); });
     mount.innerHTML = `
       ${main ? `<a href="#${main.id}" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-amber-400 focus:text-black focus:font-semibold">Skip to content</a>` : ''}
-      <header class="z-40 border-b border-white/[0.07] bg-[#0c0d10]/95">
+      <header class="v2-header z-40 border-b border-white/[0.07] bg-[#0c0d10]/95">
         <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 sm:gap-3">
-          <a href="${leagueId && Vault.getMyTeamId(leagueId) ? Vault.linkTo('today.html',leagueId) : 'index.html'}" class="flex items-center gap-2 shrink-0 md:mr-2" aria-label="The Vault home">
+          <a href="${leagueId && Vault.getMyTeamId(leagueId) ? Vault.linkTo('today.html',leagueId) : 'index.html'}" class="v2-top-brand flex items-center gap-2 shrink-0 md:mr-2" aria-label="The Vault home">
             <img src="brand/vault-dial-128.png" alt="" width="32" height="32" class="size-7 shrink-0">
             <span class="hidden sm:block text-[15px] font-semibold tracking-[-0.01em] text-zinc-100 whitespace-nowrap">The Vault</span>
           </a>
+          ${isTool?`<div class="v2-current"><strong id="vnLeagueName">Your league</strong><span>${Vault.escapeHtml(pageName(allPages.find(t=>t.key===active)))}</span></div><button id="v2DirectoryOpen" type="button" class="v2-go" aria-haspopup="dialog">Go to… <kbd>Alt K</kbd></button>`:''}
           <nav aria-label="Pages" class="vn-tabs flex-1 min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none">${tabsHtml}</nav>
           <div class="flex flex-1 md:flex-none min-w-0 items-center justify-end gap-2">
             ${typeof PlayerCard !== 'undefined' ? '<button id="vnSearch" type="button" aria-label="Find a player or team" title="Find a player or team (Ctrl+K)" class="btn-ghost size-8 shrink-0 grid place-items-center"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>' : ''}
@@ -174,10 +189,22 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
           </div>
         </div>
         ${subHtml}
-        ${isTool ? `<div class="vn-context"><span><strong id="vnLeagueName">Your league</strong> <span aria-hidden="true">/</span> ${Vault.escapeHtml(TABS.find(t=>t.key===active)?.label||"Dashboard")}</span><a href="${Vault.linkTo('today.html',leagueId)}">My dashboard</a></div>` : ""}
+
       </header>
       <div id="vnNotices" class="max-w-[1400px] mx-auto px-4 sm:px-6 empty:hidden flex flex-col gap-2 pt-3"></div>
-      ${sidebarHtml}${barHtml}`;
+      ${sidebarHtml}${barHtml}${directoryHtml}`;
+    const directory=document.getElementById('v2Directory'),openDirectory=document.getElementById('v2DirectoryOpen');
+    if(directory&&openDirectory){
+      const search=document.getElementById('v2DirectorySearch'),empty=document.getElementById('v2DirectoryEmpty');
+      const filter=()=>{const q=search.value.trim().toLowerCase();let found=0;for(const section of directory.querySelectorAll('.v2-nav-section')){let n=0;for(const link of section.querySelectorAll('a')){link.hidden=!(section.getAttribute('aria-label')+' '+link.textContent).toLowerCase().includes(q);if(!link.hidden)n++;}section.hidden=n===0;found+=n;}empty.hidden=found!==0;};
+      const show=()=>{if(directory.open)return;search.value='';filter();directory.showModal();search.focus();};
+      openDirectory.onclick=show;document.getElementById('v2DirectoryClose').onclick=()=>directory.close();
+      search.oninput=filter;
+      directory.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();directory.close();}});
+      search.addEventListener('keydown',e=>{if(e.key==='Enter'){const hit=directory.querySelector('.v2-destination:not([hidden])');if(hit){e.preventDefault();hit.click();}}});
+      directory.addEventListener('close',()=>openDirectory.focus());
+      document.addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();show();}});
+    }
     // Between phone and full desktop the row can still overflow: start it at the current tab.
     const row = mount.querySelector('.vn-tabs'), cur = row.querySelector('[aria-current]');
     if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - row.offsetLeft - 24);

@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=f49c5c21">
+<link rel="stylesheet" href="vault.css?v=088c36ba">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
@@ -322,6 +322,20 @@
  body.vn-app-shell.trade-page #main{max-width:none}
 }
 @media print{.trade-layout-toolbar,.trade-layout-options,#tradeRosterDivider{display:none!important}}
+/* Vault 2: give the bilateral analysis the full available width. Secondary
+   explanations follow the grades, rather than creating an empty left column. */
+.trade-workspace #tradeBar #workBoth{margin:0}
+.trade-workspace #tradeBar #workBoth .trade-adjustment-panel{padding:8px 12px}
+@media(min-width:1024px){
+ .trade-workspace #diffLabel{grid-template-columns:minmax(0,1fr);gap:9px}
+ .trade-workspace #diffLabel>.trade-grade-bars{grid-column:1;grid-row:1}
+ .trade-workspace #diffLabel>#forYou{grid-column:1;grid-row:2}
+ .trade-workspace #diffLabel>#verdictExplanation{grid-column:1;grid-row:3}
+ .trade-workspace #forYou .trade-verdict-grid{gap:8px}
+ .trade-workspace #diffLabel>.trade-price-conflict{margin-top:0}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{background:var(--surface);border-color:var(--line-strong)}
+}
+
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
@@ -567,7 +581,7 @@
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=1a06beaf"></script>
+<script src="vault-nav.js?v=781650f3"></script>
 <script src="trade-policy.js?v=bounded-vba-20261204"></script>
 <script src="trade-price-audit-ui.js?v=a893439b"></script>
 <script src="team-impact.js?v=sitewide20261129"></script>
