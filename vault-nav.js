@@ -200,6 +200,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
       const show=()=>{if(directory.open)return;search.value='';filter();directory.showModal();search.focus();};
       openDirectory.onclick=show;document.getElementById('v2DirectoryClose').onclick=()=>directory.close();
       search.oninput=filter;
+      directory.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();directory.close();}});
       search.addEventListener('keydown',e=>{if(e.key==='Enter'){const hit=directory.querySelector('.v2-destination:not([hidden])');if(hit){e.preventDefault();hit.click();}}});
       directory.addEventListener('close',()=>openDirectory.focus());
       document.addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();show();}});
