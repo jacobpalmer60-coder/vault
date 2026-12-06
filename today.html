@@ -183,7 +183,7 @@ function mountStrengthBoard(teams,me,evidence,leagueId){
     rowBox.innerHTML='<div class="v2-board-labels"><span>Team</span><span>'+ (lineup?'Projected points':'Roster value')+'</span></div>'+
       [...known,...missing].map(r=>{
         const available=known.includes(r),mine=String(r.t.rosterId)===String(me.rosterId),rank=available&&missing.length===0?1+known.filter(x=>x.value>r.value).length:null;
-        const link=Vault.linkTo('team-analyzer.html?team='+encodeURIComponent(r.t.rosterId),leagueId);
+        const link=Vault.linkTo('team-analyzer.html',leagueId)+'&team='+encodeURIComponent(r.t.rosterId);
         const name='<a href="'+esc(link)+'">'+esc(r.t.teamName)+'</a>';
         return '<div class="v2-board-row'+(mine?' is-mine':'')+'"><div class="v2-board-team"><span class="v2-board-rank">'+(rank??'—')+'</span><div>'+name+(mine?'<small>Your team</small>':'')+'</div></div><div class="v2-board-metric">'+(available?'<span class="v2-board-track" aria-hidden="true"><span style="width:'+Math.max(0,Math.min(100,r.value/max*100)).toFixed(1)+'%"></span></span><strong>'+text(r)+'</strong>':'<strong>—</strong>')+'</div></div>';
       }).join('');
