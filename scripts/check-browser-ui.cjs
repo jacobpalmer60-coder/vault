@@ -121,8 +121,9 @@ async function main(){
       await page.unroute('**/vault-core.js*');
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
       // Dashboard: use actual rendering and shared league intelligence on a deterministic team.
+      await page.unroute('**/vault-nav.js*');
       await page.unroute('**/vault-core.js*');
-      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{buildLeagueTeams:async()=>({league:{name:'Fixture League'},teams:four.map((t,i)=>({...t,overall:12000+i*1000,plist:[],lineup:[{id:'p'+i,ppg:15}],opt:90+i*5,picks:[],projected:{playoffPct:60,championshipPct:15}})),remainingWeeks:[],isSF:true}),teamMode:()=> 'contend',positionalProfile:()=>({needs:['rb'],surpluses:[]}),tradePartnerSuggestions:()=>[],fatalFlaws:()=>[],fetchPlayerValueHistory:async()=>null,injuryText:()=>null});",contentType:'text/javascript'}));
+      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{buildLeagueTeams:async()=>({league:{name:'Fixture League'},teams:four.map((t,i)=>({...t,overall:12000+i*1000,plist:[],lineup:[{id:'p'+i,ppg:15}],opt:90+i*5,qb:3000+i*100,rb:2000+i*100,wr:5000,te:2000,picksValue:1000,picks:[],projected:{playoffPct:60,championshipPct:15}})),remainingWeeks:[],isSF:true}),teamLabel:(u,id)=>u.display_name||'Team '+id,teamMode:()=> 'contend',positionalProfile:()=>({needs:['rb'],surpluses:[]}),tradePartnerSuggestions:()=>[],fatalFlaws:()=>[],fetchPlayerValueHistory:async()=>null,injuryText:()=>null});",contentType:'text/javascript'}));
       await page.goto(origin+'/today.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#body:not(.hidden)').waitFor();
       assert.equal(await page.locator('#tiles > div').count(),4);
@@ -131,7 +132,40 @@ async function main(){
       assert.ok(await page.locator('.dash-league-links [data-vault-page="trade_grades.html"]').isVisible());
       assert.equal(await page.locator('#dashboardLoading').isVisible(),false);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Dashboard overflow '+width);
+      assert.equal(await page.locator('#v2BoardRows .v2-board-row').count(),4);
+      assert.equal(await page.locator('#v2BoardRows .is-mine').count(),1);
+      assert.equal(await page.locator('#v2RosterMap .v2-position').count(),5);
+      assert.equal(await page.locator('#v2RosterMap .v2-need').count(),1);
+      await page.locator('#v2BoardLineup').click();
+      assert.equal(await page.locator('#v2BoardLineup').getAttribute('aria-pressed'),'true');
+      assert.ok((await page.locator('#v2BoardNote').innerText()).includes('not actual fantasy points'));
+      await page.locator('#v2BoardValue').click();
+      await page.locator('#v2DirectoryOpen').click();
+      assert.ok(await page.locator('#v2Directory').isVisible(),'Workspace directory available '+width);
+      await page.locator('#v2DirectorySearch').fill('manager center');
+      assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
+      assert.ok((await page.locator('#v2DirectoryResults a:visible').getAttribute('href')).includes('managers.html?league_id=123'));
+      await page.locator('#v2DirectorySearch').fill('zzzzzz');
+      assert.ok(await page.locator('#v2DirectoryEmpty').isVisible());
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#v2Directory').isVisible(),false);
+      if(width>=1280){
+        assert.ok(await page.locator('.v2-sidebar a[href*="trade_grades.html"]').isVisible(),'League Trades always reachable');
+        assert.ok(await page.locator('.v2-sidebar a[href*="managers.html"]').isVisible(),'Manager center always reachable');
+        await page.locator('#vnMore').click();
+        await page.locator('#vnSidebarToggle').click();
+        assert.equal(await page.locator('.v2-sidebar').isVisible(),false);
+        await page.locator('#vnSidebarToggle').click();
+        assert.ok(await page.locator('.v2-sidebar').isVisible());
+        await page.keyboard.press('Escape');
+      }
+      await page.evaluate(()=>mountStrengthBoard([{rosterId:1,teamName:'Team 1',overall:12000},{rosterId:2,teamName:'Unknown'}],{rosterId:1},[{rosterId:1,lineup:90}],'123'));
+      assert.ok((await page.locator('#v2BoardNote').innerText()).includes('ranks withheld'));
+      assert.equal(await page.locator('#v2BoardRows .v2-board-rank').first().innerText(),'—');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('#body:not(.hidden)').waitFor();
       await page.screenshot({path:path.join(OUT,'dashboard-'+width+'.png'),fullPage:true});
+      await page.route('**/vault-nav.js*',r=>r.fulfill({body:"document.getElementById('vault-nav').textContent='The Vault';",contentType:'text/javascript'}));
       await page.unroute('**/vault-core.js*');
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
       await page.goto(origin+'/draft.html?league_id=123',{waitUntil:'domcontentloaded'});
