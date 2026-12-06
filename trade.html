@@ -322,6 +322,20 @@
  body.vn-app-shell.trade-page #main{max-width:none}
 }
 @media print{.trade-layout-toolbar,.trade-layout-options,#tradeRosterDivider{display:none!important}}
+/* Vault 2: give the bilateral analysis the full available width. Secondary
+   explanations follow the grades, rather than creating an empty left column. */
+.trade-workspace #tradeBar #workBoth{margin:0}
+.trade-workspace #tradeBar #workBoth .trade-adjustment-panel{padding:8px 12px}
+@media(min-width:1024px){
+ .trade-workspace #diffLabel{grid-template-columns:minmax(0,1fr);gap:9px}
+ .trade-workspace #diffLabel>.trade-grade-bars{grid-column:1;grid-row:1}
+ .trade-workspace #diffLabel>#forYou{grid-column:1;grid-row:2}
+ .trade-workspace #diffLabel>#verdictExplanation{grid-column:1;grid-row:3}
+ .trade-workspace #forYou .trade-verdict-grid{gap:8px}
+ .trade-workspace #diffLabel>.trade-price-conflict{margin-top:0}
+ .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus{background:var(--surface);border-color:var(--line-strong)}
+}
+
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
