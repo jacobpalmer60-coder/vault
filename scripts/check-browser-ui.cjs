@@ -148,7 +148,7 @@ async function main(){
       await page.locator('#v2DirectorySearch').fill('zzzzzz');
       assert.ok(await page.locator('#v2DirectoryEmpty').isVisible());
       await page.keyboard.press('Escape');
-      assert.equal(await page.locator('#v2Directory').isVisible(),false);
+      await page.locator('#v2Directory').waitFor({state:'hidden'});
       if(width>=1280){
         assert.ok(await page.locator('.v2-sidebar a[href*="trade_grades.html"]').isVisible(),'League Trades always reachable');
         assert.ok(await page.locator('.v2-sidebar a[href*="managers.html"]').isVisible(),'Manager center always reachable');
@@ -227,6 +227,11 @@ async function main(){
       await page.locator('#tradeEvidence:not(.hidden)').waitFor();
       assert.ok((await page.locator('#tradeEvidence').innerText()).includes('31'),'Evidence strip hides priced trades '+width);
       assert.equal(await page.locator('#manager-toggle-4').count(),1);
+      await page.locator('#managerSearch').fill('Team 4');
+      assert.equal(await page.locator('#managerSummaryTable button.vault-manager-toggle').count(),1);
+      assert.equal(await page.locator('#manager-toggle-4').count(),1);
+      await page.locator('#managerSearch').fill('');
+      assert.equal(await page.locator('#managerSummaryTable button.vault-manager-toggle').count(),4);
       const fourth=page.locator('#manager-toggle-4');
       const tableRow=await fourth.evaluate(el=>el.closest('tr').innerText);
       assert.ok(tableRow.includes('—'),'Unpriced manager incorrectly receives a zero net '+width+': '+tableRow);
