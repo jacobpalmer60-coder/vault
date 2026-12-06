@@ -42,6 +42,7 @@
   <div id="marketNudge" class="hidden mb-6"></div>
 
   <!-- One section at a time, picked here (showTab), instead of one long scroll. -->
+  <nav class="vault-view-tabs" aria-label="Market workspace shortcuts"><a data-vault-page="player_rankings.html">Player rankings ↗</a><a data-vault-page="compare.html">Compare players ↗</a><a data-vault-page="trade_database.html">Completed trade search ↗</a></nav>
   <div id="marketTabs" role="tablist" aria-label="Player Market sections" class="flex flex-wrap gap-1.5 mb-4 scroll-mt-4"></div>
 
   <!-- Look up a player: his KTC line with what managers paid for him, day by day. -->
@@ -760,7 +761,7 @@ function showTab(key) {
   if (location.hash.slice(1) !== hash) window.history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
 }
 showTab(new URLSearchParams(location.search).get('p') ? 'lookup'
-  : location.hash.slice(1) || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'lookup');
+  : location.hash.slice(1) || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'all');
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
 async function init() {
