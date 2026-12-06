@@ -58,8 +58,8 @@
 
   <nav aria-label="League shortcuts" class="flex flex-wrap gap-2 mb-5">
   <a data-vault-page="draft.html" class="vault-btn vault-btn-muted inline-flex items-center">Draft Center</a>
-  <a data-vault-page="activity.html" class="vault-btn vault-btn-muted inline-flex items-center">League Activity</a>
-  <a data-vault-page="trade_grades.html" class="vault-btn vault-btn-muted inline-flex items-center">Trade Grades</a>
+  <a data-vault-page="activity.html" class="vault-btn vault-btn-muted inline-flex items-center">Transactions</a>
+  <a data-vault-page="trade_grades.html" class="vault-btn vault-btn-muted inline-flex items-center">League Trades</a>
 </nav>
 <!-- Right now (title odds) or Dynasty (total value): which ranking the table shows. -->
   <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -804,8 +804,8 @@ function render() {
   updateScrollHint();
 }
 // Cards are the default workspace; keep the full sortable comparison table available.
-let leagueLayout='cards';
-try{if(localStorage.getItem('vault_league_layout')==='table')leagueLayout='table';}catch{}
+let leagueLayout='table';
+try{const saved=localStorage.getItem('vault_league_layout');if(saved==='cards'||saved==='table')leagueLayout=saved;}catch{}
 const leagueDesktop=matchMedia('(min-width:768px)');
 function setLeagueLayout(layout,persist=false){
   leagueLayout=layout==='table'?'table':'cards';
