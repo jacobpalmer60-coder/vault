@@ -38,6 +38,7 @@
   <p id="draftReady" class="vault-meta mt-1"></p>
   <div id="warnings" class="mt-2 space-y-1" role="status" aria-live="polite"></div>
 </section>
+<nav class="vault-view-tabs" aria-label="Draft workspace shortcuts"><a data-vault-page="team-analyzer.html">Roster planning ↗</a><a id="draftPickMarketLink" href="market.html#picks">Pick market ↗</a><a data-vault-page="trade.html">Build a trade ↗</a></nav>
 <section class="vault-toolbar mt-5" aria-label="Draft controls">
  <label>Draft class <select id="season" class="vault-input" aria-label="Draft class"></select></label>
  <label>Manager <select id="teamFilter" class="vault-input" aria-label="Filter by manager"></select></label>
@@ -92,5 +93,5 @@
 <script src="vault-nav.js?v=f1fe71c8"></script>
 <script src="draft-rules.js?v=119a576e"></script>
 <script src="draft-center.js?v=fa19de6c"></script>
-<script>document.getElementById("draftPlanLink").href=Vault.linkTo("team-analyzer.html");</script>
+<script>document.getElementById("draftPlanLink").href=Vault.linkTo("team-analyzer.html");document.getElementById("draftPickMarketLink").href=Vault.linkTo("market.html")+"#picks";</script>
 </body></html>
