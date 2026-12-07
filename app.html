@@ -38,6 +38,19 @@
 @media(min-width:768px){.league-team-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.league-team-card{padding:16px}.league-team-card .team-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:12px}.league-team-card .team-metrics>span{min-width:0}.league-team-card .team-metrics small{display:block;font-size:11px;color:var(--text-2)}.league-team-card .team-metrics strong{font-size:18px;font-variant-numeric:tabular-nums;color:var(--text)}}
 @media(min-width:1200px){.league-team-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:767px){#leagueTablePanel{display:none!important}.league-team-cards{display:grid!important}}
+/* League command center: separate operational standings from research charts. */
+.league-command-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.league-command-tile{display:grid;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:12px;min-width:0}
+.league-command-tile span{font-size:11px;color:var(--text-2)}
+.league-command-tile strong{font-size:19px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.25}
+.league-command-tile small{font-size:12px;color:var(--text-2);overflow-wrap:anywhere}
+.league-command-tile a{color:var(--gold-hi);font-size:12px;line-height:1.4}
+.league-command-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.league-command-tabs button{padding:10px 12px;font-size:13px;color:var(--text-2);border-bottom:2px solid transparent;min-height:44px}
+.league-command-tabs button[aria-pressed=true]{color:var(--gold-hi);border-color:var(--gold);font-weight:600}
+.league-command-tabs button:focus-visible,.league-command-tile a:focus-visible{outline:2px solid var(--focus-ring)}
+#leagueStandingsView[hidden],#leagueTrendView[hidden],#leagueCommandSummary[hidden]{display:none!important}
+@media(max-width:639px){.league-command-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.league-command-tile{padding:10px}.league-command-tile strong{font-size:16px}#leagueTrendView{padding:12px}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -56,11 +69,16 @@
     <button id="refresh" class="shrink-0 btn-gold px-3 py-1.5 text-[12px] text-zinc-300">Refresh</button>
   </div>
 
-  <nav aria-label="League shortcuts" class="flex flex-wrap gap-2 mb-5">
+  <section id="leagueCommandSummary" class="league-command-summary" aria-label="League key metrics" hidden></section>
+  <nav aria-label="League shortcuts" class="flex flex-wrap gap-2 mb-3">
   <a data-vault-page="draft.html" class="vault-btn vault-btn-muted inline-flex items-center">Draft Center</a>
+  <a data-vault-page="managers.html" class="vault-btn vault-btn-muted inline-flex items-center">Manager impact</a>
+  <a data-vault-page="playoffs.html" class="vault-btn vault-btn-muted inline-flex items-center">Playoff race</a>
   <a data-vault-page="activity.html" class="vault-btn vault-btn-muted inline-flex items-center">Transactions</a>
   <a data-vault-page="trade_grades.html" class="vault-btn vault-btn-muted inline-flex items-center">League Trades</a>
 </nav>
+<div class="league-command-tabs" role="group" aria-label="League workspace view"><button id="leagueStandingsTab" type="button" aria-pressed="true" aria-controls="leagueStandingsView">Standings &amp; rosters</button><button id="leagueTrendsTab" type="button" aria-pressed="false" aria-controls="leagueTrendView">Value history</button></div>
+<section id="leagueStandingsView" aria-label="Current league standings">
 <!-- Right now (title odds) or Dynasty (total value): which ranking the table shows. -->
   <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
     <div id="viewToggle" class="inline-flex rounded-lg border border-white/10 overflow-hidden" role="group" aria-label="Ranking"></div>
@@ -111,7 +129,9 @@
   </div>
 
 
-  <div class="mt-8 card rounded-vault p-6">
+  </section>
+  <section id="leagueTrendView" aria-label="League value history" hidden class="card rounded-vault p-6">
+    <p id="leagueTrendStatus" role="status" class="text-[12px] text-zinc-400 mb-2"></p>
     <div class="flex items-center justify-between mb-1 flex-wrap gap-2">
       <h2 class="display text-[20px] gold-text">Value Over Time</h2>
       <div class="flex items-center gap-3 flex-wrap">
@@ -122,7 +142,7 @@
     </div>
     <p id="valueHistoryDesc" class="text-[12px] text-zinc-400 mb-4">Each team's total dynasty value, snapshotted daily.</p>
     <div id="valueHistoryChart"></div>
-  </div>
+  </section>
 
   <details id="legend" class="group mt-8 card rounded-vault scroll-mt-24">
     <summary class="flex items-center justify-between gap-3 px-6 py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
@@ -532,11 +552,57 @@ async function loadLastThree(league, list) {
   });
   render();
 }
+// Value history requires additional history and transaction requests. Load
+// only on demand, once per current league snapshot; refresh invalidates it.
+let leagueView='standings',leagueLoadGeneration=0,trendGeneration=-1,trendPending=null;
+function renderCommandSummary(list,league){
+  const leader=(read)=>{const valid=list.filter(t=>Number.isFinite(read(t)));return valid.length===list.length&&valid.length?[...valid].sort((a,b)=>read(b)-read(a))[0]:null;};
+  const value=leader(t=>t.overall),scoring=leader(t=>t.actualPpg),title=leader(t=>t.projected?.championshipPct);
+  const esc=Vault.escapeHtml;
+  const link=t=>t?'<a href="'+esc(Vault.linkTo('team-analyzer.html')+'&team='+encodeURIComponent(t.rosterId))+'">'+esc(t.teamName)+'</a>':'<small>Complete comparable data unavailable</small>';
+  const tile=(label,num,detail)=>'<div class="league-command-tile"><span>'+label+'</span><strong>'+num+'</strong>'+detail+'</div>';
+  const box=document.getElementById('leagueCommandSummary');
+  box.innerHTML=tile('League teams',list.length,'<small>'+esc(String(league.season||'Season unavailable'))+' · '+list.filter(t=>t.playoffEliminated===true).length+' confirmed eliminated</small>')+
+    tile('Scoring leader',scoring?scoring.actualPpg.toFixed(1)+' PPG':'—',link(scoring))+
+    tile('Roster value leader',value?Math.round(value.overall).toLocaleString():'—',link(value))+
+    tile('Title favorite',title?title.projected.championshipPct.toFixed(1)+'%':'—',link(title));
+  box.hidden=false;
+}
+function loadLeagueTrend(){
+  if(!teams.length||trendGeneration===leagueLoadGeneration||trendPending===leagueLoadGeneration)return;
+  const generation=leagueLoadGeneration,rosters=teams,id=Vault.getLeagueId(),status=document.getElementById('leagueTrendStatus');
+  trendPending=generation;status.textContent='Loading historical values…';
+  Vault.buildTeamValueHistory(id,{teams:rosters}).then(h=>{
+    if(generation!==leagueLoadGeneration)return;
+    renderValueHistory(h,rosters);trendGeneration=generation;
+    status.textContent=h?.snapshots?.length?'':'No historical value snapshots available.';
+  }).catch(e=>{
+    if(generation!==leagueLoadGeneration)return;
+    console.error(e);renderValueHistory({snapshots:[]},rosters);status.textContent='Value history unavailable. Switch views to retry or refresh.';
+  }).finally(()=>{if(trendPending===generation)trendPending=null;});
+}
+function setLeagueWorkspace(view){
+  leagueView=view==='trends'?'trends':'standings';
+  const trends=leagueView==='trends';
+  document.getElementById('leagueStandingsView').hidden=trends;
+  document.getElementById('leagueTrendView').hidden=!trends;
+  document.getElementById('leagueStandingsTab').setAttribute('aria-pressed',String(!trends));
+  document.getElementById('leagueTrendsTab').setAttribute('aria-pressed',String(trends));
+  if(trends)loadLeagueTrend();else updateScrollHint();
+}
+document.getElementById('leagueStandingsTab').onclick=()=>setLeagueWorkspace('standings');
+document.getElementById('leagueTrendsTab').onclick=()=>setLeagueWorkspace('trends');
 async function load() {
+  const generation=++leagueLoadGeneration;
+  trendGeneration=-1;trendPending=null;
+  document.getElementById('leagueCommandSummary').hidden=true;
+  document.getElementById('valueHistoryChart').innerHTML='';
+  document.getElementById('leagueTrendStatus').textContent='Waiting for current league data…';
   const status = document.getElementById('status');
   status.innerHTML = `<div class="size-2 rounded-full bg-amber-400 animate-pulse"></div><span>Syncing league...</span>`;
   try {
     const { teams: built, league } = await Vault.buildLeagueTeams(Vault.getLeagueId());
+    if(generation!==leagueLoadGeneration)return;
     teams = built;
     // Flat alias so the generic column sort (a[sort.key]) can reach this — it only
     // ever does a plain property read, not a nested path into t.record.
@@ -548,6 +614,7 @@ async function load() {
     // read 132.0 for a team facing about 120 until its QB came back in week 14, playoff weeks
     // and all. Everything else (odds, archetype, ranks) still uses the full rest of the season.
     teams.forEach(t => { const wk = [...(t.optByWeek?.values() || [])].slice(0, 4); t.next4 = wk.length ? wk.reduce((a, b) => a + b, 0) / wk.length : t.opt; });
+    renderCommandSummary(teams,league);
     loadLastThree(league, teams);
     // Right now: title odds, then playoff odds, then lineup strength (lineup alone before there are odds).
     teams.forEach(t => { const p = t.projected; t.nowScore = p ? p.championshipPct * 1e4 + p.playoffPct * 10 + t.opt / 1e3 : t.opt; });
@@ -559,18 +626,20 @@ async function load() {
       const lo = Math.min(...allYears), hi = Math.max(...allYears);
       document.getElementById('picksLegend').textContent = ` — Total KTC value of every future draft pick this team owns, ${lo}-${String(hi).slice(-2)} R1-4, live from Sleeper. Each pick is priced at the slot it should land in: next year's by projected final record, later years' by lineup strength. Every page prices picks this way.`;
     }
-    Vault.buildTeamValueHistory(Vault.getLeagueId(), { teams }).then(h => renderValueHistory(h, teams)).catch(e => { console.error(e); renderValueHistory({ snapshots: [] }, teams); });
+    if(leagueView==='trends')loadLeagueTrend();
 
     // Career record walks the league's season-history chain — a handful of extra
     // fetches, so it runs after the initial paint and re-renders when it lands.
     // (Season odds — t.projected/playoffPct — already come from buildLeagueTeams,
     // which needs them for every page's contention window.)
     Vault.fetchLeagueHistory(league).then(past => {
+      if(generation!==leagueLoadGeneration)return;
       const overall = Vault.buildOverallRecords(teams, past);
       teams.forEach(t => { t.careerRecord = overall.get(t.ownerId) || null; });
       render();
     }).catch(() => {});
   } catch (e) {
+    if(generation!==leagueLoadGeneration)return;
     console.error(e);
     status.innerHTML = `<div class="size-2 rounded-full bg-rose-400"></div><span>${Vault.escapeHtml(Vault.loadError(e))}</span>`;
   }
