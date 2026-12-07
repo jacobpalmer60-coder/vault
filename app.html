@@ -554,7 +554,7 @@ async function loadLastThree(league, list) {
 }
 // Value history requires additional history and transaction requests. Load
 // only on demand, once per current league snapshot; refresh invalidates it.
-let leagueView='standings',leagueLoadGeneration=0,trendGeneration=-1,trendPending=null;
+let leagueView='standings',leagueLoadGeneration=0,leagueReadyGeneration=0,trendGeneration=-1,trendPending=null;
 function renderCommandSummary(list,league){
   const leader=(read)=>{const valid=list.filter(t=>Number.isFinite(read(t)));return valid.length===list.length&&valid.length?[...valid].sort((a,b)=>read(b)-read(a))[0]:null;};
   const value=leader(t=>t.overall),scoring=leader(t=>t.actualPpg),title=leader(t=>t.projected?.championshipPct);
@@ -569,7 +569,7 @@ function renderCommandSummary(list,league){
   box.hidden=false;
 }
 function loadLeagueTrend(){
-  if(!teams.length||trendGeneration===leagueLoadGeneration||trendPending===leagueLoadGeneration)return;
+  if(leagueReadyGeneration!==leagueLoadGeneration||!teams.length||trendGeneration===leagueLoadGeneration||trendPending===leagueLoadGeneration)return;
   const generation=leagueLoadGeneration,rosters=teams,id=Vault.getLeagueId(),status=document.getElementById('leagueTrendStatus');
   trendPending=generation;status.textContent='Loading historical values…';
   Vault.buildTeamValueHistory(id,{teams:rosters}).then(h=>{
@@ -604,6 +604,7 @@ async function load() {
     const { teams: built, league } = await Vault.buildLeagueTeams(Vault.getLeagueId());
     if(generation!==leagueLoadGeneration)return;
     teams = built;
+    leagueReadyGeneration=generation;
     // Flat alias so the generic column sort (a[sort.key]) can reach this — it only
     // ever does a plain property read, not a nested path into t.record.
     teams.forEach(t => { const g = t.record.wins + t.record.losses + t.record.ties; t.recordWinPct = g ? (t.record.wins + t.record.ties * 0.5) / g : -1; });
