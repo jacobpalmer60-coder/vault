@@ -70,7 +70,8 @@ Object.assign(Vault,{
  fairnessBarHtml:()=>'<div>Price gap</div>',ktcSideValues:(a,b)=>{const sum=xs=>xs.reduce((n,x)=>n+x.value,0);return {valueA:sum(a),valueB:sum(b),bonusA:0,bonusB:0};},
  popupOpen:()=>false,seasonReport:async()=>null,markOutOfRace:()=>false,
  fetchAndGradeAllTrades:async()=>({league:{name:'Fixture League'},isSF:true,teams:four,allGraded:graded,
-   tradeActivity:tradeRecords,pendingTrades:[],weekErrors:[{season:'2025',weeks:[8]}],slots:[],remainingWeeks:[]}),
+   tradeActivity:tradeRecords,pendingTrades:[],weekErrors:[{season:'2025',weeks:[8]}],slots:[],remainingWeeks:[],
+   managerPortfolio:new Map([['1',{weeks:4,head:1,median:.5,points:32,exactWeeks:4,approxWeeks:0,skipped:0,byTrade:{}}],['2',{weeks:3,head:-1,median:0,points:-9,exactWeeks:2,approxWeeks:1,skipped:0,byTrade:{}}]])}),
  buildManagerStats:()=>reportStats
 });`;
 async function main(){
@@ -232,6 +233,18 @@ async function main(){
       assert.equal(await page.locator('#manager-toggle-4').count(),1);
       await page.locator('#managerSearch').fill('');
       assert.equal(await page.locator('#managerSummaryTable button.vault-manager-toggle').count(),4);
+      assert.equal(await page.locator('#managerView-outcomes').getAttribute('aria-pressed'),'true');
+      const gain=await page.locator('#manager-toggle-1').evaluate(el=>el.closest('tr').innerText);
+      assert.ok(gain.includes('+1.5')&&gain.includes('+8.0'),'Covered wins and PPG must be distinct '+width+': '+gain);
+      const loss=await page.locator('#manager-toggle-2').evaluate(el=>el.closest('tr').innerText);
+      assert.ok(loss.includes('-1.0')&&loss.includes('-3.0'),'Negative results must retain direction '+width+': '+loss);
+      await page.locator('#manager-sort-impactPpg').click();
+      assert.equal(await page.locator('#managerSummaryTable .vault-manager-toggle').first().getAttribute('id'),'manager-toggle-1');
+      await page.locator('#manager-sort-impactPpg').click();
+      assert.equal(await page.locator('#managerSummaryTable .vault-manager-toggle').first().getAttribute('id'),'manager-toggle-2');
+      assert.equal(await page.locator('#managerSummaryTable .vault-manager-toggle').last().getAttribute('id'),'manager-toggle-4','Unknown evidence sorts last even when ascending');
+      await page.locator('#managerView-market').click();
+      assert.ok(await page.locator('#manager-sort-netValueToday').isVisible());
       const fourth=page.locator('#manager-toggle-4');
       const tableRow=await fourth.evaluate(el=>el.closest('tr').innerText);
       assert.ok(tableRow.includes('—'),'Unpriced manager incorrectly receives a zero net '+width+': '+tableRow);
@@ -251,6 +264,9 @@ async function main(){
       assert.equal(await page.locator('#manager-sort-netValueToday').evaluate(el=>el.closest('th').getAttribute('aria-sort')),'descending');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Managers overflow '+width);
       await page.screenshot({path:path.join(OUT,'managers-'+width+'.png'),fullPage:true});
+      await page.locator('#managerView-outcomes').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Manager outcomes overflow '+width);
+      await page.screenshot({path:path.join(OUT,'manager-outcomes-'+width+'.png'),fullPage:true});
       // Grades list only priceable deals, progressively revealing old trades;
       // each manager filter receives the same complete-price rule.
       await page.goto(origin+'/trade_grades.html?league_id=123',{waitUntil:'domcontentloaded'});
