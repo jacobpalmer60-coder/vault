@@ -97,3 +97,30 @@ console.log('PASS immediately visible team metrics, compact actions, league trad
 assert.ok(nav.includes('v2DirectorySearch')&&nav.includes('destinationSections')&&nav.includes('Manager center'));
 assert.ok(today.includes('mountStrengthBoard')&&today.includes('renderRosterMap')&&today.includes('ranks withheld'));
 console.log('PASS Vault 2 workspace directory, evidence-first league strength and roster composition');
+
+;(async()=>{
+const vm=require('node:vm');
+const html=read('app.html');
+const start=html.indexOf("let leagueView='standings'"),end=html.indexOf("async function load()",start);
+assert.ok(start>=0&&end>start,'League command-center functions exist');
+const elements=new Map();
+const element=id=>{if(!elements.has(id))elements.set(id,{hidden:false,textContent:'',innerHTML:'',setAttribute(k,v){this[k]=v;}});return elements.get(id)};
+let calls=0,draws=0,release;
+const ctx={document:{getElementById:element},Vault:{escapeHtml:s=>String(s),getLeagueId:()=> '123',linkTo:p=>p+'?league_id=123',buildTeamValueHistory:()=>{calls++;return new Promise(r=>release=r);}},teams:[{rosterId:1,teamName:'A',overall:100,actualPpg:110,projected:{championshipPct:30}},{rosterId:2,teamName:'B',overall:200,actualPpg:120,projected:{championshipPct:20}}],renderValueHistory:()=>draws++,updateScrollHint:()=>{},console};
+vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);
+vm.runInContext("renderCommandSummary(teams,{season:2026})",ctx);
+assert.ok(element('leagueCommandSummary').innerHTML.includes('120.0 PPG'));
+assert.ok(element('leagueCommandSummary').innerHTML.includes('30.0%'));
+vm.runInContext("teams[1].actualPpg=null;renderCommandSummary(teams,{season:2026})",ctx);
+assert.ok(element('leagueCommandSummary').innerHTML.includes('Complete comparable data unavailable'));
+assert.equal(calls,0,'No historical requests for standings');
+vm.runInContext("setLeagueWorkspace('trends');setLeagueWorkspace('standings');setLeagueWorkspace('trends')",ctx);
+assert.equal(calls,1,'Concurrent view changes reuse pending request');
+release({snapshots:[1]});await new Promise(r=>setImmediate(r));
+assert.equal(draws,1);vm.runInContext("setLeagueWorkspace('standings');setLeagueWorkspace('trends')",ctx);
+assert.equal(calls,1,'Same snapshot does not reload history');
+vm.runInContext("leagueLoadGeneration++;setLeagueWorkspace('trends')",ctx);assert.equal(calls,2);
+vm.runInContext("leagueLoadGeneration++",ctx);release({snapshots:[2]});await new Promise(r=>setImmediate(r));
+assert.equal(draws,1,'Stale history never overwrites refreshed snapshot');
+console.log('PASS league command summary, lazy value history, request coalescing and refresh isolation');
+})().catch(e=>{console.error(e);process.exitCode=1;});
