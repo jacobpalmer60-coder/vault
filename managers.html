@@ -26,14 +26,24 @@
 <link rel="stylesheet" href="vault.css?v=088c36ba">
 <link rel="stylesheet" href="tailwind.css?v=e1a31561">
 <style>
-#summary[data-columns="basic"] #managerSummaryTable > :is(thead,tbody) > tr:not([id^="manager-detail-"]) > :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8)){display:none}
-#summary[data-columns="expanded"] #managerSummaryTable{min-width:760px}
-#summary[data-columns="expanded"] #managerSummaryTable > :is(thead,tbody) > tr:not([id^="manager-detail-"]) > :is(th,td){display:table-cell}
+#summary[data-view="market"][data-columns="basic"] #managerSummaryTable > :is(thead,tbody) > tr:not([id^="manager-detail-"]) > :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8)){display:none}
+#summary[data-view="market"][data-columns="expanded"] #managerSummaryTable{min-width:760px}
+#summary[data-view="market"][data-columns="expanded"] #managerSummaryTable > :is(thead,tbody) > tr:not([id^="manager-detail-"]) > :is(th,td){display:table-cell}
 #managerMarketDetails:has(#paysUp.hidden){display:none}
-@media(max-width:639px){#summary[data-columns="expanded"] #managerSummaryTable > tbody > tr > td:first-child > .sm\:hidden{display:none}}
+@media(max-width:639px){#summary[data-view="market"][data-columns="expanded"] #managerSummaryTable > tbody > tr > td:first-child > .sm\:hidden{display:none}}
 </style>
 <style>
-.manager-workspace{min-width:0}.manager-inspector{min-width:0;border:1px solid #303947;border-radius:14px;padding:14px;background:#131922;overflow-wrap:anywhere}.manager-inspector .grid{min-width:0}.manager-inspector .mono{overflow-wrap:anywhere}
+.manager-workspace{min-width:0}
+.manager-workspace-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.manager-view-control{display:flex;gap:3px;border:1px solid var(--line);padding:3px;border-radius:8px;background:var(--surface)}
+.manager-view-control button{font-size:13px;padding:7px 10px;border-radius:5px;min-height:36px;color:var(--text-2)}
+.manager-view-control button[aria-pressed=true]{background:var(--surface-2);color:var(--gold-hi);font-weight:600}
+.manager-outcome-cell{font-variant-numeric:tabular-nums;font-size:13px;text-align:right;white-space:nowrap;padding:10px 6px}
+.manager-impact-caption{font-size:11px;color:var(--text-2);display:block;margin-top:3px;white-space:normal}
+.manager-impact-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.manager-impact-kpis>div{border:1px solid var(--line);border-radius:7px;padding:9px}
+@media(max-width:639px){.manager-view-control button{min-height:44px}.manager-outcome-cell{padding:8px 4px;font-size:12px}.manager-impact-caption{font-size:10px}.manager-outcome-table th{font-size:10px}.manager-outcome-table td:first-child{min-width:88px;padding:8px 6px}.manager-outcome-table .manager-trade-count{display:none}}
+.manager-inspector{min-width:0;border:1px solid #303947;border-radius:14px;padding:14px;background:#131922;overflow-wrap:anywhere}.manager-inspector .grid{min-width:0}.manager-inspector .mono{overflow-wrap:anywhere}
 @media(min-width:1280px){.manager-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.manager-inspector{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}.manager-workspace #managerSummaryTable td:first-child{min-width:115px;padding-inline:8px}.manager-workspace #managerSummaryTable :is(td,th){padding-inline:7px}.manager-workspace #managerSummaryTable td{overflow-wrap:anywhere}.manager-inspector .flex{flex-wrap:wrap}}
 </style></head>
 <body class="text-zinc-100 antialiased">
@@ -48,7 +58,7 @@
       <p id="status" class="text-[13px] text-zinc-400">Loading league…</p>
       <button type="button" onclick="location.reload()" class="text-[12px] text-amber-300 underline underline-offset-2 hover:text-amber-100">Refresh Sleeper trades</button>
     </div>
-    <p class="vault-page-intro">See how often each manager trades, what they tend to do, and how their past deals have aged. Open any manager for more detail. All teams are included.</p>
+    <p class="vault-page-intro">Compare the estimated lineup and win impact of completed trades, then inspect pricing, trading behavior and evidence for any manager.</p>
     <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
     <p id="tradeCoverage" class="text-[12px] text-zinc-400 mt-2" aria-live="polite"></p>
   </div>
@@ -164,7 +174,19 @@ const signedCell = n => `<span class="mono ${n > 0 ? 'text-emerald-400' : n < 0 
 // then anyone who hasn't traded).
 // Click a header to sort (highest first; click again to flip). Managers with
 // no trades stay at the bottom of the Net columns either way.
-let glanceSort = { key: null, dir: -1 }, glanceData = null, managerColumnsExpanded = false;
+let glanceSort = { key: null, dir: -1 }, glanceData = null, managerColumnsExpanded = false, managerView='outcomes';
+function managerImpact(rosterId){
+  const p=managerRecordState?.managerPortfolio?.get(String(rosterId));
+  if(!p||!Number.isFinite(p.weeks)||p.weeks<=0)return null;
+  return {weeks:p.weeks,wins:Number.isFinite(p.head)&&Number.isFinite(p.median)?p.head+p.median:null,ppg:Number.isFinite(p.points)?p.points/p.weeks:null,exact:p.exactWeeks,approx:p.approxWeeks,skipped:p.skipped};
+}
+function impactCell(v){return Number.isFinite(v)?'<span class="'+(v>0.05?'text-emerald-400':v<-.05?'text-rose-400':'text-zinc-300')+'">'+(v>0?'+':'')+v.toFixed(1)+'</span>':'<span class="text-zinc-400">—</span>';}
+function setManagerView(view){
+  managerView=view==='market'?'market':'outcomes';
+  glanceSort={key:managerView==='market'?'netValueToday':'impactWins',dir:-1};
+  if(glanceData)renderSummaryTable(glanceData.rows,glanceData.teams);
+  document.getElementById('managerView-'+managerView)?.focus({preventScroll:true});
+}
 function toggleManagerColumns(){
   managerColumnsExpanded=!managerColumnsExpanded;
   if(!managerColumnsExpanded&&['wlThen','wlNow','netValue','avgFit'].includes(glanceSort.key))glanceSort={key:'netValueToday',dir:-1};
@@ -195,6 +217,12 @@ function renderSummaryTable(rows, teams) {
   const { key, dir } = glanceSort;
   const sorted = !key ? rows : [...rows].sort((a, b) => {
     if (key === 'teamName') return dir * a.teamName.localeCompare(b.teamName);
+    if(['impactWins','impactPpg','impactWeeks'].includes(key)){
+      const field={impactWins:'wins',impactPpg:'ppg',impactWeeks:'weeks'}[key];
+      const av=managerImpact(a.rosterId)?.[field],bv=managerImpact(b.rosterId)?.[field];
+      if(Number.isFinite(av)!==Number.isFinite(bv))return Number.isFinite(av)?-1:1;
+      return Number.isFinite(av)&&Number.isFinite(bv)?dir*(av-bv):a.teamName.localeCompare(b.teamName);
+    }
     // Missing grade coverage means unknown performance, not a zero-value history.
     const unavailable = s => key !== 'trades' && key !== 'teamName' &&
       (key === 'avgFit' ? !s.fitTrades : !s.pricedTrades);
@@ -213,30 +241,37 @@ function renderSummaryTable(rows, teams) {
   const mine = Vault.myTeam(teams || []);
   box.classList.remove('hidden');
   box.dataset.columns=managerColumnsExpanded?'expanded':'basic';
+  box.dataset.view=managerView;
+  const outcomes=managerView==='outcomes';
   const desktop=inspectorDesktop.matches;
   if(desktop&&inspectorId===null&&openManagers.size)inspectorId=[...openManagers].at(-1);
   const selected=desktop?rows.find(s=>s.rosterId===inspectorId):null;
   box.innerHTML = `
-    <div class="flex items-center flex-wrap justify-between gap-2 mb-3"><h2 class="text-[17px] font-semibold">Managers at a glance</h2><button type="button" id="managerColumnsToggle" aria-expanded="${managerColumnsExpanded}" aria-controls="managerSummaryTable" onclick="toggleManagerColumns()" class="vault-btn vault-btn-muted">${managerColumnsExpanded?'Fewer columns':'More trade stats'}</button></div>
-    <div class="text-[12px] text-zinc-400 mb-2">Every manager${Vault.info('everyManager')} · Net values include <strong>priced trades only</strong>; check each manager’s priced count before comparing. ${managerColumnsExpanded?'<span class="sm:hidden block mt-1 text-amber-200/80">Swipe sideways to see all trade statistics.</span>':''}</div>
+    <div class="manager-workspace-tools"><h2 class="text-[17px] font-semibold">Manager comparison</h2><div class="manager-view-control" role="group" aria-label="Manager comparison view"><button type="button" id="managerView-outcomes" aria-pressed="${outcomes}" onclick="setManagerView('outcomes')">Team impact</button><button type="button" id="managerView-market" aria-pressed="${!outcomes}" onclick="setManagerView('market')">Market value</button></div>${outcomes?'':`<button type="button" id="managerColumnsToggle" aria-expanded="${managerColumnsExpanded}" aria-controls="managerSummaryTable" onclick="toggleManagerColumns()" class="vault-btn vault-btn-muted">${managerColumnsExpanded?'Fewer columns':'More trade stats'}</button>`}</div>
+    <div class="text-[12px] text-zinc-400 mb-2">${outcomes?'Combined estimated effect of covered direct-player trades, not the team’s actual win-loss record. Points per game = allocated lineup-point change divided by covered manager-weeks. — means insufficient evidence.':`Every manager${Vault.info('everyManager')} · Net values include <strong>priced trades only</strong>; check each manager’s priced count before comparing. ${managerColumnsExpanded?'<span class="sm:hidden block mt-1 text-amber-200/80">Swipe sideways to see all trade statistics.</span>':''}`}</div>
     <div class="manager-workspace"><div class="card rounded-vault-sm overflow-hidden min-w-0">
       <div class="overflow-x-auto">
-        <table id="managerSummaryTable" class="w-full text-[13px]">
+        <table id="managerSummaryTable" class="w-full text-[13px] ${outcomes?'manager-outcome-table':''}">
           <thead class="bg-black/40 border-b border-white/5">
             <tr class="text-[11px] uppercase tracking-wider text-zinc-400">
               ${th('Manager', 'teamName', 'text-left', '', 'px-4')}
-              <th class="hidden sm:table-cell text-left px-3 py-2.5">${Vault.term('tradeStyle', 'Trading style')}</th>
+              ${outcomes?`
+                ${th('Trades','trades','manager-trade-count text-right')}
+                ${th('Wins','impactWins','text-right','Estimated head-to-head plus median win equivalents from covered trades')}
+                ${th('PPG','impactPpg','text-right','Allocated lineup-point difference per covered manager-week')}
+                ${th('Weeks','impactWeeks','text-right','Covered manager-weeks')}
+              `:`<th class="hidden sm:table-cell text-left px-3 py-2.5">${Vault.term('tradeStyle', 'Trading style')}</th>
               ${th('Trades', 'trades', 'text-right')}
               ${th('Won then', 'wlThen', 'hidden sm:table-cell text-right', "Trades they came out ahead in, at the prices on each trade's date")}
               ${th('Won now', 'wlNow', 'hidden sm:table-cell text-right', "The same, at today's prices")}
               ${th('Priced net then', 'netValue', 'text-right', "Net trade value across every trade at the KTC values on each trade's date")}
               ${th('Priced net now', 'netValueToday', 'text-right', "The same trades at today's KTC values")}
-              ${th('Fit', 'avgFit', 'hidden sm:table-cell text-right', 'Timeline and positional-need fit, averaged per trade: how well the pieces they got suited their roster. 1.5 or more reads as usually fitting.', 'px-4')}
+              ${th('Fit', 'avgFit', 'hidden sm:table-cell text-right', 'Timeline and positional-need fit, averaged per trade: how well the pieces they got suited their roster. 1.5 or more reads as usually fitting.', 'px-4')}`}
             </tr>
           </thead>
           <tbody class="divide-y divide-white/5">
             ${visibleRows.map(s => {
-              const p = Vault.managerProfile(s, window._avgTrades || 0);
+              const p = Vault.managerProfile(s, window._avgTrades || 0),impact=managerImpact(s.rosterId);
               const user = nameOf.get(s.rosterId);
               const open = desktop?selected?.rosterId===s.rosterId:openManagers.has(s.rosterId);
               return `<tr class="align-top hover:bg-white/[0.02]">
@@ -245,14 +280,14 @@ function renderSummaryTable(rows, teams) {
                   <div class="text-[12px] text-zinc-400">${[user ? '@' + Vault.escapeHtml(user) : '', s.record ? `${s.record.wins}-${s.record.losses}${s.record.ties ? '-' + s.record.ties : ''}` : ''].filter(Boolean).join(' • ')}</div>
                   <div class="sm:hidden mt-1.5"><span class="text-[11px] px-2 py-0.5 rounded-md border ${STYLE_PILL[p.tone]}">${p.style}</span></div>
                 </td>
-                <td class="hidden sm:table-cell px-3 py-3 whitespace-nowrap"><span class="text-[12px] px-2 py-0.5 rounded-md border ${STYLE_PILL[p.tone]}">${p.style}</span></td>
+                ${outcomes?`<td class="manager-trade-count manager-outcome-cell">${s.trades}</td><td class="manager-outcome-cell">${impactCell(impact?.wins)}</td><td class="manager-outcome-cell">${impactCell(impact?.ppg)}</td><td class="manager-outcome-cell">${impact?.weeks??'—'}</td>`:`<td class="hidden sm:table-cell px-3 py-3 whitespace-nowrap"><span class="text-[12px] px-2 py-0.5 rounded-md border ${STYLE_PILL[p.tone]}">${p.style}</span></td>
                 <td class="px-3 py-3 text-right mono text-zinc-400">${s.trades}</td>
                 <td class="hidden sm:table-cell px-3 py-3 text-right mono whitespace-nowrap text-zinc-300">${s.pricedTrades ? `${s.won} of ${s.pricedTrades}` : '—'}</td>
                 <td class="hidden sm:table-cell px-3 py-3 text-right mono whitespace-nowrap text-zinc-300">${s.pricedTrades ? `${s.wonNow} of ${s.pricedTrades}` : '—'}</td>
                 <td class="px-3 py-3 text-right" title="Net value from ${s.pricedTrades} of ${s.trades} recorded trades with reliable prices">${s.pricedTrades ? signedCell(s.netValue) : '—'}</td>
                 <td class="px-3 py-3 text-right" title="Current net value from ${s.pricedTrades} of ${s.trades} recorded trades with reliable prices">${s.pricedTrades ? signedCell(s.netValueToday) : '—'}</td>
-                <td class="hidden sm:table-cell px-4 py-3 text-right mono ${s.avgFit > 0.5 ? 'text-emerald-400' : s.avgFit < -0.5 ? 'text-rose-400' : 'text-zinc-400'}">${s.fitTrades ? (s.avgFit >= 0 ? '+' : '−') + Math.abs(s.avgFit).toFixed(1) : '—'}</td>
-              </tr>${open&&!desktop ? `<tr id="manager-detail-${s.rosterId}"><td colspan="${managerColumnsExpanded?8:(matchMedia('(min-width:640px)').matches?4:3)}" class="px-3 pb-3"><div style="width:680px;max-width:calc(100vw - 80px)">${managerRecordHtml(s.rosterId,true)}${renderCard(s)}${renderRecentManagerTrades(s.rosterId)}</div></td></tr>` : ''}`;
+                <td class="hidden sm:table-cell px-4 py-3 text-right mono ${s.avgFit > 0.5 ? 'text-emerald-400' : s.avgFit < -0.5 ? 'text-rose-400' : 'text-zinc-400'}">${s.fitTrades ? (s.avgFit >= 0 ? '+' : '−') + Math.abs(s.avgFit).toFixed(1) : '—'}</td>`}
+              </tr>${open&&!desktop ? `<tr id="manager-detail-${s.rosterId}"><td colspan="${outcomes?(matchMedia('(min-width:640px)').matches?5:4):managerColumnsExpanded?8:(matchMedia('(min-width:640px)').matches?4:3)}" class="px-3 pb-3"><div style="width:680px;max-width:calc(100vw - 80px)">${managerRecordHtml(s.rosterId,true)}${renderCard(s)}${renderRecentManagerTrades(s.rosterId)}</div></td></tr>` : ''}`;
             }).join('')}
           </tbody>
         </table>
@@ -377,13 +412,14 @@ function managerRecordHtml(rosterId, embedded=false) {
     `<option value="${t.rosterId}" ${String(t.rosterId) === String(rosterId) ? 'selected' : ''}>${Vault.escapeHtml(t.teamName)}</option>`).join('');
   return `<div class="card rounded-vault-sm px-4 py-3" aria-label="Manager trading performance">
     <div class="flex items-center justify-between gap-3 flex-wrap">
-      <div class="text-[15px] font-semibold text-zinc-100">Manager trade records</div>${embedded?'':`
+      <div class="text-[15px] font-semibold text-zinc-100">Trade impact & performance</div>${embedded?'':`
       <label class="text-[12px] text-zinc-400 flex items-center gap-2">Team <select id="managerRecordTeam" onchange="renderManagerRecord(this.value)" aria-label="Manager trade record team" class="max-w-[220px] bg-black/40 border border-white/10 text-zinc-100 text-[13px] px-2.5 py-1.5 rounded-lg">${options}</select></label>`}
     </div>
+    <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Combined trading impact</div>${portfolio?.weeks?'<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">'+[['Head-to-head wins',portfolio.head],['Median wins',portfolio.median],['Lineup points',portfolio.points],['Lineup PPG',Number.isFinite(portfolio.points)?portfolio.points/portfolio.weeks:null]].map(([label,value])=>'<div class="rounded-lg border border-white/10 p-2 min-w-0"><p class="text-[11px] text-zinc-400">'+label+'</p><p class="num text-[22px]">'+signed(value)+'</p></div>').join('')+'</div><p class="text-[12px] text-zinc-400 mt-2">'+portfolio.weeks+' scored manager-weeks · '+portfolio.exactWeeks+' exact allocations'+(portfolio.approxWeeks?' · '+portfolio.approxWeeks+' approximate':'')+(portfolio.skipped?' · '+portfolio.skipped+' skipped':'')+'.</p><details class="mt-2"><summary class="cursor-pointer text-[12px]">Contribution by trade</summary>'+Object.entries(portfolio.byTrade).sort((a,b)=>Math.abs(b[1].head+b[1].median)-Math.abs(a[1].head+a[1].median)).map(([id,v])=>'<p class="text-[12px] text-zinc-300 py-1 border-t border-white/5"><a class="vault-link" href="'+Vault.escapeHtml(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(id))+'">Trade '+Vault.escapeHtml(id)+'</a> · '+signed(v.head+v.median)+' win equivalents · '+v.weeks+' weeks</p>').join('')+'</details>':'<p class="text-[12px] text-zinc-400">No jointly scoreable trade windows yet.</p>'}<p class="text-[11px] text-zinc-400 mt-2">Scenario for this manager’s covered direct-player trades together. Allocated wins sum to the combined estimate, not independent trade totals. Other trades are held fixed; overlapping asset chains, uncertain evidence and unmodeled picks may limit coverage. Ties count as half a win.</p></div>
+    <details class="mt-3 pt-3 border-t border-white/10"><summary class="cursor-pointer text-[13px] font-semibold">Market record & estimated grades</summary>
     <p class="text-[12px] text-zinc-400 mt-1 mb-2">${Vault.escapeHtml(team.teamName)}: how their completed trades were priced at the time and whether the received assets are ahead on value today. This is a price comparison, separate from the estimated strategic grades below.</p>
     ${total ? groups.map(row).join('') : '<p class="py-2 text-[12px] text-zinc-500">No completed trades with fully available prices for this manager.</p>'}
-    <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Estimated strategic grades</div><p class="text-[12px] text-zinc-400">${estimated.length?estimated.length+' trades with reconstructed context · '+estimated.filter(x=>x.level==='good').length+' favorable · '+estimated.filter(x=>x.level==='tossup').length+' fair · '+estimated.filter(x=>x.level==='bad').length+' unfavorable.':'No reconstructed strategic grades yet.'} Temporary estimates, not historical proof.</p></div>
-    <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Combined trading impact</div>${portfolio?.weeks?'<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">'+[['Head-to-head wins',portfolio.head],['Median wins',portfolio.median],['Lineup points',portfolio.points]].map(([label,value])=>'<div class="rounded-lg border border-white/10 p-2 min-w-0"><p class="text-[11px] text-zinc-400">'+label+'</p><p class="num text-[22px]">'+signed(value)+'</p></div>').join('')+'</div><p class="text-[12px] text-zinc-400 mt-2">'+portfolio.weeks+' scored manager-weeks · '+portfolio.exactWeeks+' exact allocations'+(portfolio.approxWeeks?' · '+portfolio.approxWeeks+' approximate':'')+(portfolio.skipped?' · '+portfolio.skipped+' skipped':'')+'.</p><details class="mt-2"><summary class="cursor-pointer text-[12px]">Contribution by trade</summary>'+Object.entries(portfolio.byTrade).sort((a,b)=>Math.abs(b[1].head+b[1].median)-Math.abs(a[1].head+a[1].median)).map(([id,v])=>'<p class="text-[12px] text-zinc-300 py-1 border-t border-white/5"><a class="vault-link" href="'+Vault.escapeHtml(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(id))+'">Trade '+Vault.escapeHtml(id)+'</a> · '+signed(v.head+v.median)+' win equivalents · '+v.weeks+' weeks</p>').join('')+'</details>':'<p class="text-[12px] text-zinc-400">No jointly scoreable trade windows yet.</p>'}<p class="text-[11px] text-zinc-400 mt-2">Scenario for this manager’s covered direct-player trades together. Allocated wins sum to the combined estimate, not independent trade totals. Other trades are held fixed; overlapping asset chains, uncertain evidence and unmodeled picks may limit coverage. Ties count as half a win.</p></div>
+    <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Estimated strategic grades</div><p class="text-[12px] text-zinc-400">${estimated.length?estimated.length+' trades with reconstructed context · '+estimated.filter(x=>x.level==='good').length+' favorable · '+estimated.filter(x=>x.level==='tossup').length+' fair · '+estimated.filter(x=>x.level==='bad').length+' unfavorable.':'No reconstructed strategic grades yet.'} Temporary estimates, not historical proof.</p></div></details>
     <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Acquisition efficiency</div><div class="grid grid-cols-2 gap-2 mt-2"><div class="rounded-lg border border-white/10 p-2"><p class="text-[11px] text-zinc-400">Lineup points / 1,000 price / week</p><p class="num text-[22px]">${signed(efficiency.pointsPer1000PerWeek)}</p><p class="text-[11px] text-zinc-400">${efficiency.rows.length} eligible player-only trades</p></div><div class="rounded-lg border border-white/10 p-2"><p class="text-[11px] text-zinc-400">Forecast mean absolute error</p><p class="num text-[22px]">${Number.isFinite(efficiency.forecastMae)?efficiency.forecastMae.toFixed(1)+' PPG':'—'}</p><p class="text-[11px] text-zinc-400">${efficiency.forecastCount} comparisons · bias ${signed(efficiency.forecastBias)} PPG</p></div></div><p class="text-[11px] text-zinc-400 mt-2">Efficiency uses joint allocated lineup gain, reliable historical outgoing player price and covered weeks. Pick packages and samples under three weeks are excluded from efficiency. Forecast error compares reconstructed estimates with hindsight optimal lineups; it is not an archived-forecast accuracy test.</p></div>
     <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Playoff and championship impact</div>${playoffs?.weeks?'<div class="grid grid-cols-2 gap-2 mt-2"><div class="rounded-lg border border-white/10 p-2"><p class="text-[11px] text-zinc-400">Playoff win equivalents</p><p class="num text-[22px]">'+signed(playoffs.head)+'</p></div><div class="rounded-lg border border-white/10 p-2"><p class="text-[11px] text-zinc-400">Championship-game win equivalents</p><p class="num text-[22px]">'+(playoffs.championshipWeeks?signed(playoffs.championshipImpact):'—')+'</p></div></div><p class="text-[12px] text-zinc-400 mt-2">'+playoffs.weeks+' verified bracket matchup weeks · '+playoffs.championshipWeeks+' championship games covered.</p>':'<p class="text-[12px] text-zinc-400">No eligible completed championship-bracket matchups with paired trade evidence.</p>'}<p class="text-[11px] text-zinc-400 mt-2">Only confirmed single-week title-bracket games, excluding consolation and placement games. This holds the actual playoff opponents fixed; it does not replay qualification, seeding or later rounds.</p></div>
     <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[13px] font-semibold">Projected vs. realized trade outcomes</div><p class="text-[12px] text-zinc-400">${outcomeRows.length?outcomeRows.length+' trades with paired lineup evidence · '+gainRows+' improved · '+lossRows+' declined · '+(outcomeRows.length-gainRows-lossRows)+' approximately unchanged.':'No scoreable paired ownership weeks yet.'} Trade impacts can overlap; they are not added into a manager win total.</p>${outcomeDetail?'<details class="mt-2"><summary class="cursor-pointer text-[12px]">Recent evaluated trades</summary><ul>'+outcomeDetail+'</ul></details>':''}</div>
