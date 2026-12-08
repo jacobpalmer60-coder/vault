@@ -2,7 +2,7 @@
 // Only scheduled invocations can write. All outbound targets are fixed.
 const ORIGIN='https://jacobpalmer60-coder.github.io',BASE=ORIGIN+'/vault/';
 const MAX=65536,PERIOD=900000,DAY=86400000;
-const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website','model-checks','price-shadow','research-coverage','deploy-core','deploy-trade','deploy-coach','deploy-price-data'];
+const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website','model-checks','price-shadow','research-coverage','deploy-core','deploy-trade','deploy-coach','deploy-price-data','model-priorities'];
 const count=x=>Number.isSafeInteger(x)&&x>=0;
 const sum=o=>Object.values(o||{}).reduce((n,v)=>n+(count(v)?v:NaN),0);
 function freshness(at,hours,now){
@@ -71,6 +71,14 @@ async function audit(key,now){
   const ready=[a,b].filter(x=>x.eligible).length,packages=[a,b].filter(x=>x.package.eligible).length;
   return r(state==='ok'&&(ready<2||packages<2)?'review':state,'Price gates '+ready+'/2; package gates '+packages+'/2; SF n='+a.n+', 1QB n='+b.n+'. Completed-price parity only; no automatic promotion.',String(d.generated||'').slice(0,40),a.n+b.n);
  }
+ if(key==='model-priorities'){
+  const d=await optionalSmall('data/market-history/control-model-priorities.json');
+  if(!d)return r('pending','Model research backlog not published');
+  if(d.schema!==1||d.kind!=='control-model-priorities'||!Array.isArray(d.priorities)||!Array.isArray(d.cohorts)||!Array.isArray(d.gradeFormats)||d.priorities.some(x=>!['review','invalid','pending'].includes(x.state))||d.cohorts.some(x=>!count(x.crawled)||!count(x.priced)||x.priced>x.crawled||x.excluded!==x.crawled-x.priced))return r('invalid','Malformed model priority report');
+  const states=[freshness(d.builtAt,24,now),freshness(d.sourceAt?.market,24,now),freshness(d.sourceAt?.grade,30,now),freshness(d.sourceAt?.recovery,6,now)];
+  const n=d.priorities.filter(x=>x.state==='review').length,p=d.priorities.filter(x=>x.state==='pending').length,i=d.priorities.filter(x=>x.state==='invalid').length;
+  return r(i||states.includes('invalid')?'invalid':states.includes('stale')?'stale':n||p?'review':'ok',n+' review leads; '+p+' missing evidence items; '+i+' integrity issues. See the model research backlog for details. No automatic formula changes.',String(d.builtAt||'').slice(0,40),n);
+ }
  if(key==='research-coverage'){
   const d=await optionalSmall('data/market-history/control-research-summary.json');
   if(!d)return r('pending','Compact historical research audit not yet published');
@@ -135,8 +143,8 @@ export default {
   try{const hit=await cache.match(cacheKey);if(hit)return hit}catch{}
   try{
    const now=Date.now(),cutoff=new Date(now-7*DAY).toISOString().slice(0,10);
-   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 15'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 120').bind(cutoff)]);
-   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:225,retentionDays:30,budget:{scheduledInvocationsPerDay:96,logicalWritesPerDay:192,maxOriginRequestsPerInvocation:2,maxRetainedDailyRows:450,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
+   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 16'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 128').bind(cutoff)]);
+   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:240,retentionDays:30,budget:{scheduledInvocationsPerDay:96,logicalWritesPerDay:192,maxOriginRequestsPerInvocation:2,maxRetainedDailyRows:480,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
    ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
   }catch{return answer(503,{error:'audit data unavailable'})}
  }
