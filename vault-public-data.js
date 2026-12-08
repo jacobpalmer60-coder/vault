@@ -21,11 +21,43 @@
     if(key==='team-outcomes'&&(data.schema!==1||data.kind!=='observed-team-outcomes'||!Array.isArray(data.rows)||data.rows.some(r=>!Number.isInteger(r.season)||!['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'].includes(r.format)||![2,4,6,8].includes(r.horizon)||!(r.shape==='all'||/^[1-4][PMD]\|[1-4][PMD]$/.test(r.shape))||!Number.isInteger(r.sides)||r.sides<100||!Number.isInteger(r.leagues)||r.leagues<30||![r.beforePPG,r.afterPPG,r.deltaPPG,r.beforeWinRate,r.afterWinRate,r.deltaWinRate,r.meanWinsBefore,r.meanWinsAfter].every(Number.isFinite))))throw Error('Invalid aggregate outcome evidence');
     return data;
   };
-  async function load(key){
+  // Across-page public research cache. Manifest identities are checked against
+  // downloaded bytes; the manifest is revalidated online. No live league or
+  // pricing sheets enter this cache.
+  const CONTENT_CACHE='vault-research-content-v1';
+  let manifestPromise=null;
+  function manifest(){
+    if(!manifestPromise)manifestPromise=fetch('data/market-history/public-manifest.json',{cache:'no-cache',signal:AbortSignal.timeout(5000)}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).then(d=>d.schema===1&&d.algorithm==='git-blob-sha1'&&d.files?d.files:null).catch(()=>null);
+    return manifestPromise;
+  }
+  async function contentRead(key,direct,refresh){
+    if(refresh||!globalThis.caches||!globalThis.crypto?.subtle||!(/^(archive|comparable)-20[0-9]{2}$/.test(key)||key==='team-outcomes'))return null;
+    const files=await manifest(),hash=files?.[key]?.hash;
+    if(!/^[a-f0-9]{40}$/.test(hash||''))return null;
+    const url=new URL(direct,location.href);url.searchParams.set('vault-content',hash);
+    try{
+      const cache=await caches.open(CONTENT_CACHE),hit=await cache.match(url.href);
+      if(hit){try{return {data:await parse(hit,key),source:'verified content cache',fetchedAt:Date.now(),stale:false}}catch{await cache.delete(url.href)}}
+      const response=await fetch(direct,{cache:'no-cache',signal:AbortSignal.timeout(12000)});
+      if(!response.ok)return null;
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      if(bytes.length>8*1024*1024)return null;
+      const prefix=new TextEncoder().encode('blob '+bytes.length+'\0'),payload=new Uint8Array(prefix.length+bytes.length);
+      payload.set(prefix);payload.set(bytes,prefix.length);
+      const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',payload)),b=>b.toString(16).padStart(2,'0')).join('');
+      if(actual!==hash)return null;
+      const verified=new Response(bytes,{headers:{'Content-Type':'application/json'}});
+      const data=await parse(verified.clone(),key);
+      try{await cache.put(url.href,verified);const keys=await cache.keys();for(const old of keys){const u=new URL(old.url);if(u.pathname===url.pathname&&u.href!==url.href)await cache.delete(old)}const remaining=await cache.keys();for(const old of remaining.slice(0,Math.max(0,remaining.length-8)))await cache.delete(old)}catch{}
+      return {data,source:'verified GitHub content',fetchedAt:Date.now(),stale:false};
+    }catch{return null}
+  }
+  async function load(key,refresh=false){
     const match=key.match(/^(archive|comparable)-(20[0-9]{2})$/),y=match?.[2];
     const file=Object.hasOwn(FILES,key)?FILES[key]:y&&Number(y)>=2024&&Number(y)<=new Date().getUTCFullYear()+1?(match[1]==='archive'?'archive-lookup/':'comparables/')+y+'.json':null;
     if(!file)throw Error('Unknown public data key');
     const direct='data/market-history/'+file;
+    const content=await contentRead(key,direct,refresh);if(content)return content;
     let stale=null;
     if(Date.now()>=pausedUntil)try{
       let res;
@@ -44,7 +76,7 @@
   async function read(key,{refresh=false}={}){
     const m=memory.get(key);
     if(!refresh&&m&&Date.now()-m.loaded<(m.result.stale?30000:FRESH))return m.result;
-    if(!pending.has(key))pending.set(key,load(key).then(result=>{memory.set(key,{loaded:Date.now(),result});save(key,result);return result}).finally(()=>pending.delete(key)));
+    if(!pending.has(key))pending.set(key,load(key,refresh).then(result=>{memory.set(key,{loaded:Date.now(),result});save(key,result);return result}).finally(()=>pending.delete(key)));
     return pending.get(key);
   }
   async function status(){
