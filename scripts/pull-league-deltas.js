@@ -212,7 +212,11 @@ async function historical(state,currentSeason,known){
   }
   // Prioritize partial repairs before full pulls, then high trade coverage.
   const pending=checkpoint.pending(checkpointArgs(y));
-  queue.sort((a,b)=>Number(b.id===pending)-Number(a.id===pending)||a.t[4]-b.t[4]||b.n-a.n||a.h.localeCompare(b.h));
+  const estimatedCalls=t=>{if(t[4])return 44;const fields=t[0];return Math.max(1,weekList(t[1]).length+weekList(t[2]).length+[F.league,F.rosters,F.traded_picks,F.winners_bracket,F.losers_bracket].filter(f=>fields&f).length+Number(!!(fields&(F.drafts|F.draft_picks)))+Number(!!(fields&F.draft_picks)));};
+  // Pending checkpoint first; repair before full collection; within that class
+  // prioritize evidence recovered per estimated API call. No completed task is
+  // made eligible based on an advisory or stale Cloudflare record.
+  queue.sort((a,b)=>Number(b.id===pending)-Number(a.id===pending)||a.t[4]-b.t[4]||(b.n/estimatedCalls(b.t)-a.n/estimatedCalls(a.t))||b.n-a.n||a.h.localeCompare(b.h));
   stats[y]={planned:Object.keys(tasks).length,completed,missingRawId:unknown,unresolved,deferred,notInMarket,ready:queue.length,...(target?{baseline:target.baseline,marketLeagues:target.marketLeagues,additionalTarget:quota,remainingTarget:Math.max(0,quota-completed)}:{})};
   if(queue.length&&completed<quota)choices.push({y,queue,done,skip,retry,remaining:quota-completed});
  }
