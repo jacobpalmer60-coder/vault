@@ -1,7 +1,7 @@
 // Public read-only evidence cache. Never accepts league IDs, roster data or arbitrary URLs.
 const ORIGIN='https://jacobpalmer60-coder.github.io';
 const BASE=ORIGIN+'/vault/data/market-history/';
-const FILES={'crawl':'crawl-stats.json','recovery':'historical-recovery-coverage.json','collection':'league-pull-coverage.json','market':'trade-lab-current.json','players':'player-history.json','recent-sf':'recent-sf.json','recent-oneQB':'recent-oneQB.json'};
+const FILES={'team-outcomes':'team-outcomes.json','crawl':'crawl-stats.json','recovery':'historical-recovery-coverage.json','collection':'league-pull-coverage.json','market':'trade-lab-current.json','players':'player-history.json','recent-sf':'recent-sf.json','recent-oneQB':'recent-oneQB.json'};
 const FRESH=600000, STALE=86400000;
 export default {async fetch(req,env,ctx){
   const u=new URL(req.url), origin=req.headers.get('origin');
