@@ -40,9 +40,9 @@
       if(save({...s,queue,lastSig:sig,lastAt:at})){set('Research queued · '+queue.length+' pending');schedule(10000)}
     },3500);
   }
-  async function config(){
+  async function config(forErase=false){
     const res=await fetch(API+'/config',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)});
-    const c=await res.json();if(!res.ok||!c.enabled||!c.siteKey)throw Error('Research backend not active');return c;
+    const c=await res.json();if(!res.ok||!(forErase?c.eraseAvailable:c.enabled)||!c.siteKey)throw Error('Research backend not active');return c;
   }
   async function loadScript(){
     if(window.turnstile?.render)return;
@@ -88,7 +88,7 @@
   }
   async function toggle(){
     const s=load();
-    if(s.enabled){if(!confirm('Stop research sharing and clear unsent research? Previously submitted records remain until you use Delete research submissions.'))return;clearTimeout(timer);clearTimeout(flushTimer);if(save({...s,enabled:false,queue:[]}))set('Research sharing off');return}
+    if(s.enabled){if(!confirm('Stop research sharing and clear unsent research? Previously submitted records remain until you use Delete research submissions.'))return;clearTimeout(timer);clearTimeout(flushTimer);if(save({...s,enabled:false,queue:[],lastSig:null,lastAt:0}))set('Research sharing off');return}
     if(!confirm('Optional Vault research: share the current and future completed calculator evaluations from this browser, including Sleeper league/roster IDs, assets, roster player IDs, selected plans, prices and grade inputs. These may identify a league; no account, manager names or email are collected. Data is sent to Vault’s private Cloudflare database for research and audits, not published. Cloudflare Turnstile verifies submissions. You can stop sharing or request deletion here; keep this browser’s deletion key. Continue?'))return;
     try{await config()}catch{set('Research is not active yet · nothing uploaded');return}
     const latest=load();if(!save({...latest,enabled:true,eraseKey:latest.eraseKey||random(),queue:[],lastSig:null,lastAt:0}))return;
@@ -100,7 +100,7 @@
     clearTimeout(timer);clearTimeout(flushTimer);if(!save({...s,enabled:false,queue:[]}))return;
     busy=true;
     try{
-      const c=await config(),v=await challenge(c.siteKey),reply=await post('/erase',{eraseKey:s.eraseKey,challenge:v});
+      const c=await config(true),v=await challenge(c.siteKey),reply=await post('/erase',{eraseKey:s.eraseKey,challenge:v});
       if(!reply.erased)throw Error('Deletion not confirmed');
       save({enabled:false,queue:[]});set('Research deletion confirmed');
     }catch{set('Deletion not confirmed · keep this browser data and retry later')}
