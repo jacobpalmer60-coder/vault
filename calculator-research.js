@@ -6,7 +6,13 @@
   const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')||{enabled:false,queue:[]}}catch{return {enabled:false,queue:[]}}};
   const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch{set('Research storage unavailable on this device');return false}};
   const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-  const signature=r=>JSON.stringify({...r,at:0});
+  const signature=r=>JSON.stringify({...r,at:0,submissionId:undefined});
+  const locked=(name,fn)=>navigator.locks?.request?navigator.locks.request(KEY+':'+name,fn):Promise.resolve().then(fn);
+  const mutate=fn=>locked('state',()=>{const s=load(),n=fn(s);return n?save(n):false});
+  const retryDelay=n=>Math.min(3600000,60000*2**Math.min(6,n))+Math.floor(Math.random()*15000);
+  let configCache=null,configAt=0;
+  function nextSubmissionId(){return random().slice(0,32)}
+  function backoff(s){const failures=(s.failures||0)+1;return {...s,failures,nextAt:Date.now()+retryDelay(failures-1)}}
   const label=()=>{
     const s=load(),t=document.getElementById('vaultResearchToggle'),d=document.getElementById('vaultResearchErase'),m=document.getElementById('vaultResearchStatus');
     if(t)t.textContent=s.enabled?'Stop research sharing':'Help improve Vault (optional)';
@@ -28,21 +34,22 @@
   }
   function capture(record){
     current=record;clearTimeout(timer);if(!record||!load().enabled)return;
-    timer=setTimeout(()=>{
+    timer=setTimeout(()=>locked('state',()=>{
       const s=load();if(!s.enabled||!s.eraseKey)return;
       const at=Date.now(),sig=signature(record);
       if(s.lastSig===sig&&at-(s.lastAt||0)<15*60000)return;
       const queue=(s.queue||[]).filter(r=>r.at>at-30*86400000);
       if(queue.length>=MAX){set('Research queue full · calculator is unaffected');return}
-      const next={...record,at};
+      const next={...record,at,submissionId:nextSubmissionId(),archiveConsent:s.archiveConsent===true};
       if(new TextEncoder().encode(JSON.stringify(next)).length>23000){set('Evaluation too large for research queue · calculator is unaffected');return}
       queue.push(next);
       if(save({...s,queue,lastSig:sig,lastAt:at})){set('Research queued · '+queue.length+' pending');schedule(10000)}
-    },3500);
+    }).catch(()=>set('Research queue unavailable')),3500);
   }
   async function config(forErase=false){
+    if(!forErase&&configCache&&Date.now()-configAt<300000)return configCache;
     const res=await fetch(API+'/config',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)});
-    const c=await res.json();if(!res.ok||!(forErase?c.eraseAvailable:c.enabled)||!c.siteKey)throw Error('Research backend not active');return c;
+    const c=await res.json();if(!res.ok||!(forErase?c.eraseAvailable:c.enabled)||!c.siteKey)throw Error('Research backend not active');if(!forErase){configCache=c;configAt=Date.now()}return c;
   }
   async function loadScript(){
     if(window.turnstile?.render)return;
@@ -66,47 +73,58 @@
   }
   async function post(path,data){
     const res=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify(data),signal:AbortSignal.timeout(15000)});
-    if(!res.ok)throw Error('Research submission unavailable');return res.json();
+    if(!res.ok){const e=Error('Research submission unavailable');e.status=res.status;throw e}return res.json();
   }
   function schedule(ms=60000){
-    clearTimeout(flushTimer);if(load().enabled)flushTimer=setTimeout(flush,ms);
+    clearTimeout(flushTimer);const s=load();
+    if(s.enabled&&s.queue?.length)flushTimer=setTimeout(flush,Math.max(ms,(s.nextAt||0)-Date.now()));
   }
   async function flush(){
-    const s=load();if(busy||!s.enabled||!s.eraseKey||!s.queue?.length)return;
-    const batch=s.queue.filter(r=>r.at>Date.now()-30*86400000).slice(0,2);
-    if(!batch.length){save({...s,queue:[]});set('Expired unsent research cleared');return}
+    if(busy||!navigator.onLine)return;
     busy=true;
-    try{
-      const c=await config(),v=await challenge(c.siteKey),latest=load();
-      if(!latest.enabled||latest.eraseKey!==s.eraseKey)return;
-      const reply=await post('/evaluations',{eraseKey:s.eraseKey,challenge:v,records:batch});
-      if(reply.accepted!==batch.length)throw Error('Incomplete receipt');
-      const keys=new Set(batch.map(r=>JSON.stringify(r))),after=load();
-      if(after.eraseKey===s.eraseKey){const queue=(after.queue||[]).filter(r=>!keys.has(JSON.stringify(r)));save({...after,queue});set('Research received · '+queue.length+' pending')}
-    }catch{set('Research unavailable · unsent evaluations remain on this device')}
+    try{await locked('send',async()=>{
+      const s=load();if(!s.enabled||!s.eraseKey||!s.queue?.length||(s.nextAt||0)>Date.now())return;
+      const batch=s.queue.filter(r=>r.at>Date.now()-30*86400000).slice(0,2);
+      if(!batch.length){await mutate(x=>x.eraseKey===s.eraseKey?{...x,queue:(x.queue||[]).filter(r=>r.at>Date.now()-30*86400000)}:null);set('Expired unsent research cleared');return}
+      try{
+        const c=await config(),v=await challenge(c.siteKey),latest=load();
+        if(!latest.enabled||latest.eraseKey!==s.eraseKey)return;
+        const reply=await post('/evaluations',{eraseKey:s.eraseKey,challenge:v,records:batch});
+        const receipts=reply.receipts|| (reply.accepted===batch.length?batch.map((_,index)=>({index,status:'accepted'})):[]);
+        if(receipts.length!==batch.length||new Set(receipts.map(x=>x.index)).size!==batch.length||receipts.some(x=>!Number.isInteger(x.index)||x.index<0||x.index>=batch.length||!['accepted','invalid'].includes(x.status)))throw Error('Incomplete receipt');
+        const keys=new Set(receipts.map(x=>JSON.stringify(batch[x.index]))),invalid=receipts.filter(x=>x.status==='invalid').length;
+        await mutate(after=>after.eraseKey!==s.eraseKey?null:{...after,queue:(after.queue||[]).filter(r=>!keys.has(JSON.stringify(r))),failures:0,nextAt:0,rejected:(after.rejected||0)+invalid});
+        set(invalid?'Research processed · '+invalid+' invalid evaluation(s) excluded; '+(load().queue?.length||0)+' pending':'Research received · '+(load().queue?.length||0)+' pending');
+      }catch(e){
+        configCache=null;
+        await mutate(after=>after.eraseKey!==s.eraseKey||!after.enabled?null:e.status===410?{...after,enabled:false,queue:[],lastSig:null,lastAt:0,nextAt:0}:backoff(after));
+        set(e.status===410?'Research key revoked · sharing stopped':'Research unavailable · retry delayed; unsent evaluations remain here');
+      }
+    })}catch{set('Research coordination unavailable')}
     finally{busy=false;schedule()}
   }
   async function toggle(){
     const s=load();
-    if(s.enabled){if(!confirm('Stop research sharing and clear unsent research? Previously submitted records remain until you use Delete research submissions.'))return;clearTimeout(timer);clearTimeout(flushTimer);if(save({...s,enabled:false,queue:[],lastSig:null,lastAt:0}))set('Research sharing off');return}
-    if(!confirm('Optional Vault research: share the current and future completed calculator evaluations from this browser, including Sleeper league/roster IDs, assets, roster player IDs, selected plans, prices and grade inputs. These may identify a league; no account, manager names or email are collected. Data is sent to Vault’s private Cloudflare database for research and audits, not published. Cloudflare Turnstile verifies submissions. You can stop sharing or request deletion here; keep this browser’s deletion key. Continue?'))return;
+    if(s.enabled){if(!confirm('Stop research sharing and clear unsent research? Previously submitted records remain until you use Delete research submissions.'))return;clearTimeout(timer);clearTimeout(flushTimer);if(await mutate(x=>({...x,enabled:false,queue:[],lastSig:null,lastAt:0,failures:0,nextAt:0})))set('Research sharing off');return}
+    if(!confirm('Optional Vault research: share the current and future completed calculator evaluations from this browser, including Sleeper league/roster IDs, assets, roster player IDs, selected plans, prices and grade inputs. These may identify a league; no account, manager names or email are collected. Data is sent to Vault’s private Cloudflare database for research and audits. Encrypted backups may be stored in the owner’s private GitHub research repository, never published. Deletion from backup copies follows the next successful archive refresh; older provider recovery copies may persist temporarily. Cloudflare Turnstile verifies submissions. You can stop sharing or request deletion here; keep this browser’s deletion key. Continue?'))return;
     try{await config()}catch{set('Research is not active yet · nothing uploaded');return}
-    const latest=load();if(!save({...latest,enabled:true,eraseKey:latest.eraseKey||random(),queue:[],lastSig:null,lastAt:0}))return;
+    if(!await mutate(latest=>({...latest,enabled:true,archiveConsent:true,eraseKey:latest.eraseKey||random(),queue:[],lastSig:null,lastAt:0,failures:0,nextAt:0})))return;
     set('Research sharing on');if(current)capture(current);
   }
   async function erase(){
     const s=load();if(!s.eraseKey||busy)return;
     if(!confirm('Stop research sharing, clear pending research and delete the records associated with this browser’s research key? Local calculator history will remain.'))return;
-    clearTimeout(timer);clearTimeout(flushTimer);if(!save({...s,enabled:false,queue:[]}))return;
+    clearTimeout(timer);clearTimeout(flushTimer);if(!await mutate(x=>x.eraseKey===s.eraseKey?{...x,enabled:false,queue:[]}:null))return;
     busy=true;
     try{
-      const c=await config(true),v=await challenge(c.siteKey),reply=await post('/erase',{eraseKey:s.eraseKey,challenge:v});
+      await locked('send',async()=>{const c=await config(true),v=await challenge(c.siteKey),reply=await post('/erase',{eraseKey:s.eraseKey,challenge:v});
       if(!reply.erased)throw Error('Deletion not confirmed');
-      save({enabled:false,queue:[]});set('Research deletion confirmed');
+      await mutate(x=>x.eraseKey===s.eraseKey?{enabled:false,queue:[]}:null);set('Live research deletion confirmed · encrypted backup refresh may be pending')});
     }catch{set('Deletion not confirmed · keep this browser data and retry later')}
     finally{busy=false}
   }
   window.VaultResearch={capture,mount};
+  window.addEventListener('storage',e=>{if(e.key===KEY){label();schedule(10000)}});
   window.addEventListener('online',()=>schedule(1000));
   window.addEventListener('focus',()=>schedule(1000));
   if(load().enabled)schedule(10000);
