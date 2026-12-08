@@ -50,6 +50,7 @@
     <div class="flex flex-wrap gap-2 mt-3"><select id="comparableAuditYear" aria-label="Audit season" class="vault-input"></select><select id="comparableAuditFormat" aria-label="Audit scoring format" class="vault-input"><option value="sf">Superflex</option><option value="sf_tep">Superflex TEP</option><option value="sf_tepp">Superflex high TEP</option><option value="oneQB">1QB</option><option value="oneQB_tep">1QB TEP</option><option value="oneQB_tepp">1QB high TEP</option></select></div>
     <div id="comparableAuditBody" aria-live="polite" class="mt-3"></div>
   </details>
+  <section id="teamOutcomeAudit" class="card rounded-vault-sm p-4 mb-5"></section>
   <div id="tiles" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6"></div>
 
   <!-- One section at a time, picked here (showTab), instead of one long scroll (user, 2026-11-04). -->
@@ -114,7 +115,8 @@
 
 <script src="vault-core.js?v=perf-20261208-3"></script>
 <script src="vault-nav.js?v=perf-20261208-2"></script>
-<script src="vault-public-data.js?v=comparable-20261208"></script>
+<script src="vault-public-data.js?v=team-outcomes-20261208"></script>
+<script src="vault-comparable-evidence.js?v=team-outcomes-20261208"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script>
@@ -672,6 +674,7 @@ async function loadCurrentCollection() {
   }
 }
 loadCurrentCollection();
+window.VaultComparableEvidence?.mountTeamOutcomes(document.getElementById('teamOutcomeAudit'));
 (()=>{
  const panel=document.getElementById('comparableAudit'),year=document.getElementById('comparableAuditYear'),format=document.getElementById('comparableAuditFormat'),body=document.getElementById('comparableAuditBody');
  for(let y=new Date().getUTCFullYear();y>=2024;y--)year.add(new Option(String(y),String(y)));
