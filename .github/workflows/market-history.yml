@@ -89,3 +89,13 @@ jobs:
           git commit -m "Refresh compact Control Center research coverage"
           git pull --rebase --autostash
           git push
+
+      - name: Publish public research content manifest
+        continue-on-error: true
+        run: |
+          node scripts/market-history/build-public-manifest.js
+          git add data/market-history/public-manifest.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh public research manifest"
+          git pull --rebase --autostash
+          git push
