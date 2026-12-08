@@ -9,7 +9,7 @@ export default {async fetch(req,env,ctx){
   const json=(code,value)=>new Response(JSON.stringify(value),{status:code,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
   if(origin&&origin!==ORIGIN)return json(403,{error:'origin'});
   if(req.method!=='GET'||u.search)return json(400,{error:'read-only fixed routes'});
-  if(u.pathname==='/v1/status')return json(200,{service:'vault-public-data',version:1,policy:'free-tier',cacheFreshSeconds:600,cacheMaximumAgeSeconds:86400});
+  if(u.pathname==='/v1/status')return json(200,{service:'vault-public-data',version:2,policy:'free-tier',cacheFreshSeconds:600,cacheMaximumAgeSeconds:86400,browserFreshSeconds:60,conditionalRevalidation:true});
   const key=u.pathname.slice('/v1/data/'.length);
   const year=key.match(/^archive-(20[0-9]{2})$/)?.[1];
   const file=Object.hasOwn(FILES,key)?FILES[key]:year&&Number(year)>=2024&&Number(year)<=new Date().getUTCFullYear()+1?'archive-lookup/'+year+'.json':null;
@@ -21,15 +21,31 @@ export default {async fetch(req,env,ctx){
   function answer(res,source){
     const h=new Headers(res.headers);
     for(const [k,v] of Object.entries(cors))h.set(k,v);
-    h.set('X-Vault-Cache',source);h.set('Cache-Control','no-store');
+    h.set('X-Vault-Cache',source);h.set('Cache-Control',source==='stale'?'no-store':'public, max-age=60');
     return new Response(res.body,{status:200,headers:h});
   }
   if(hit&&Number.isFinite(age)&&age>=0&&age<FRESH)return answer(hit,'hit');
   try{
-    const upstream=await fetch(BASE+file,{redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
+    const headersForOrigin=new Headers({Accept:'application/json'});
+    // Revalidate instead of downloading the same large archive repeatedly.
+    if(hit&&age>=0&&age<=STALE){
+      const tag=hit.headers.get('ETag'),modified=hit.headers.get('Last-Modified');
+      if(tag)headersForOrigin.set('If-None-Match',tag);
+      if(modified)headersForOrigin.set('If-Modified-Since',modified);
+    }
+    const upstream=await fetch(BASE+file,{redirect:'error',headers:headersForOrigin,signal:AbortSignal.timeout(12000)});
+    if(upstream.status===304&&hit&&age>=0&&age<=STALE&&(headersForOrigin.has('If-None-Match')||headersForOrigin.has('If-Modified-Since'))){
+      const headers=new Headers(hit.headers);
+      headers.set('X-Vault-Fetched-At',String(now));
+      headers.set('Cache-Control','public, max-age=86400');
+      const renewed=new Response(hit.body,{headers});
+      ctx.waitUntil(cache.put(cacheKey,renewed.clone()).catch(()=>{}));
+      return answer(renewed,'hit');
+    }
     if(!upstream.ok||!upstream.headers.get('content-type')?.includes('json'))throw Error('source unavailable');
     // Stream public JSON unchanged. Avoid parsing large trade datasets in 10 ms CPU budget.
     const headers={'Content-Type':'application/json','X-Vault-Fetched-At':String(now),'Cache-Control':'public, max-age=86400'};
+    for(const name of ['ETag','Last-Modified']){const value=upstream.headers.get(name);if(value)headers[name]=value;}
     const res=new Response(upstream.body,{headers});
     ctx.waitUntil(cache.put(cacheKey,res.clone()).catch(()=>{}));
     return answer(res,'origin');
