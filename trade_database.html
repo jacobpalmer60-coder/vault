@@ -76,6 +76,7 @@
       </div>
       <input id="deepArchiveOther" placeholder="Compare with another player or pick (optional)" aria-label="Opposite-side asset" class="mt-2 w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[13px]">
       <button id="deepArchiveGo" type="button" class="mt-3 px-3 py-2 rounded-lg bg-amber-400/15 text-amber-200 text-[13px]">Analyze historical trades</button>
+      <button id="deepArchiveAll" type="button" class="mt-3 ml-1 px-3 py-2 rounded-lg border border-white/10 text-zinc-200 text-[13px]">Compare archive seasons</button>
       <p id="deepArchiveStatus" role="status" class="text-[12px] text-zinc-400 mt-3"></p><div id="deepArchiveResults" class="space-y-2 mt-2"></div>
     </details>
     <details class="mt-3 pt-3 border-t border-white/10"><summary class="cursor-pointer text-[13px] font-semibold">Historical player research · 2024 onward</summary>
@@ -899,6 +900,39 @@ async function searchDeepArchive(){
     }
   }catch{if(generation===deepArchiveGeneration)status.textContent='This season’s historical lookup is not published or temporarily unavailable. Recent trade search and player history are still available separately.'}
 }
+async function compareArchiveSeasons(){
+ const generation=++deepArchiveGeneration,status=document.getElementById('deepArchiveStatus'),results=document.getElementById('deepArchiveResults');
+ const q=document.getElementById('deepArchiveAsset').value.trim(),other=document.getElementById('deepArchiveOther').value.trim(),qb=Number(document.getElementById('deepArchiveQB').value);
+ results.replaceChildren();if(!q){status.textContent='Enter a player or pick first.';return}
+ status.textContent='Resolving player names and archive seasons…';
+ const players=await Vault.fetchSleeperPlayers().catch(()=>({}));
+ if(generation!==deepArchiveGeneration)return;
+ const normalize=x=>Vault.normalizeName(String(x||''));
+ const name=(id)=>/^p20[0-9]{2}-[0-9]+$/.test(id)?id.slice(1).replace('-',' round '):players[id]?.full_name||[players[id]?.first_name,players[id]?.last_name].filter(Boolean).join(' ')||'Player '+id;
+ function resolve(input){const p=input.match(/^(?:p)?(20[0-9]{2})[ -]+(?:round *)?([0-9]{1,2})(?:st|nd|rd|th)?$/i);if(p)return ['p'+p[1]+'-'+Number(p[2])];if(/^[0-9]+$/.test(input))return [input];const n=normalize(input),ids=Object.keys(players).filter(id=>normalize(name(id))===n);return ids.length?ids:Object.keys(players).filter(id=>normalize(name(id)).includes(n));}
+ const a=resolve(q),b=other?resolve(other):[];
+ if(a.length!==1||(other&&b.length!==1)){status.textContent='Use an unambiguous full name, pick year/round or Sleeper ID. '+[...a,...b].slice(0,8).map(id=>name(id)+' ('+id+')').join(', ');return}
+ if(other&&a[0]===b[0]){status.textContent='Choose distinct assets.';return}
+ const years=Array.from(deepYear.options).map(o=>o.value).filter(y=>/^20[0-9]{2}$/.test(y));
+ const line=(parent,tag,t,cls)=>{const el=document.createElement(tag);el.className=cls;el.textContent=t;parent.append(el);return el};
+ for(let i=0;i<years.length;i++){
+  if(generation!==deepArchiveGeneration)return;const y=years[i];status.textContent='Reading archive '+(i+1)+' of '+years.length+' ('+y+')…';
+  const section=document.createElement('article');section.className='rounded-lg border border-white/10 p-3';
+  line(section,'h3',y+' · '+name(a[0])+(other?' ↔ '+name(b[0]):''),'text-[14px] font-semibold');
+  try{const receipt=await VaultPublicData.read('archive-'+y),d=receipt.data;if(generation!==deepArchiveGeneration)return;
+   const count=d.assets?.[a[0]]?.[qb-1]?.[0]||0;
+   line(section,'p',count.toLocaleString()+' valid indexed trades with the first asset in this format.','text-[13px] text-zinc-200 mt-1');
+   if(other){const p=d.counterparties,x=p?.assets?.indexOf(a[0]),z=p?.assets?.indexOf(b[0]),offset=qb===1?2:4;
+    if(!Number.isInteger(x)||!Number.isInteger(z)||x<0||z<0)line(section,'p','Exact pair frequency unavailable outside the tracked asset universe.','text-[12px] text-zinc-400');
+    else{const r=p.rows.find(r=>r[0]===Math.min(x,z)&&r[1]===Math.max(x,z));line(section,'p',(r?.[offset]||0).toLocaleString()+' opposite-side trades · '+(r?.[offset+1]||0).toLocaleString()+' straight swaps','text-[13px] text-amber-200')}
+   }
+   line(section,'p','Source through '+String(d.lastDate||'unknown')+' · '+VaultPublicData.describe(receipt),'text-[11px] text-zinc-400');
+  }catch{if(generation!==deepArchiveGeneration)return;line(section,'p','Archive unavailable; no zero count inferred.','text-[12px] text-zinc-400')}
+  results.append(section);
+ }
+ if(generation===deepArchiveGeneration)status.textContent='Compared '+years.length+' archive seasons. Counts are separate by archive; no cross-season deduplication or complete transaction search is implied.';
+}
+document.getElementById('deepArchiveAll').onclick=compareArchiveSeasons;
 document.getElementById('deepArchiveGo').onclick=searchDeepArchive;
 for(const id of ['deepArchiveAsset','deepArchiveOther'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchDeepArchive()});
 document.getElementById('archiveGo').onclick=searchArchive;
