@@ -3849,8 +3849,12 @@ const Vault = {
   saveTradeScenario(record) {
     try {
       const data=Vault.tradeScenarioStore().filter(x=>x.at>Date.now()-90*86400000);
+      // Ignore duplicate re-renders while retaining the original timestamp.
+      const signature=x=>JSON.stringify([x.key,x.priceSigned,x.band,x.sides]);
+      const recent=data.slice().reverse().find(x=>x.key===record.key);
+      if(recent&&record.at>=recent.at&&record.at-recent.at<15*60000&&signature(recent)===signature(record))return true;
       data.push(record);
-      localStorage.setItem('vault_trade_scenarios_v1_'+Vault.getLeagueId(),JSON.stringify(data.slice(-100)));
+      localStorage.setItem('vault_trade_scenarios_v1_'+Vault.getLeagueId(),JSON.stringify(data.slice(-200)));
       return true;
     }catch{return false;}
   },

@@ -578,7 +578,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=scenario-20261208"></script>
+<script src="vault-core.js?v=scenario-autosave-20261208"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
 <script src="vault-nav.js?v=781650f3"></script>
@@ -2864,7 +2864,8 @@ function updateTrade() {
     const sides=[scenarioSide(teamA,bAssets,scenarioGradeA,analysis.before.A),scenarioSide(teamB,aAssets,scenarioGradeB,analysis.before.B)];
     activeTradeScenario={key:Vault.tradeScenarioKey(sides.map(s=>[s.id,s.received])),sides,priceSigned:analysis.signedPctDiff,band:diffBandPct};
   }
-  const scenarioNote=activeTradeScenario?'<div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"><span>Live projections · current rosters and selected plans</span><button type="button" onclick="saveCurrentTradeScenario(this)" class="rounded border border-white/15 px-2 py-1 text-zinc-200">Save evaluation</button><span>Saved locally; sharing also saves a copy for later comparison.</span></div>':'';
+  const scenarioSaved=activeTradeScenario?Vault.saveTradeScenario({...activeTradeScenario,at:Date.now()}):false;
+  const scenarioNote=activeTradeScenario?'<div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"><span>Live projections · current rosters and selected plans</span><span role="status">'+(scenarioSaved?'Automatically saved on this browser':'Automatic save unavailable · browser storage blocked or full')+'</span></div>':'';
   const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:scenarioGradeA,gradeB:scenarioGradeB})}${scenarioNote}</div>` : '';
   // Keep the verdict and all four bars together, before secondary detail.
   const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
