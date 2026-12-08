@@ -56,6 +56,8 @@ jobs:
           done
   evaluate:
     needs: capture
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -81,6 +83,16 @@ jobs:
           done
           node --max-old-space-size=5632 scripts/benchmark-confidence-shadow.js "$RUNNER_TEMP/shadow" > reports/confidence-shadow.json
           cat reports/confidence-shadow.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish compact prospective evidence for Control Center
+        run: |
+          node scripts/publish-control-research.js reports/confidence-shadow.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/market-history/control-price-shadow.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh aggregate prospective price research"
+          git pull --rebase --autostash
+          git push
       - uses: actions/upload-artifact@v4
         with:
           name: confidence-shadow
