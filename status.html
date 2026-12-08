@@ -423,6 +423,22 @@ updateAnalyticsPref();
    add(body,'h3','Research priorities','text-[14px] font-semibold');
    for(const p of d.priorities){const row=document.createElement('article');row.className='rounded-lg border border-white/10 p-3';body.append(row);add(row,'p',String(p.pillar)+' · '+(labels[p.state]||'Review')+' · '+String(p.title),'text-[13px] font-medium '+(p.state==='invalid'?'text-rose-300':p.state==='pending'?'text-zinc-400':'text-amber-200'));add(row,'p',String(p.detail),'text-[12px] text-zinc-400 mt-1')}
    add(body,'p','The list is descriptive. A price-coverage gap, unusually large premium or missing strategic evidence is not a measured prediction error.','text-[11px] text-zinc-500');
+   const strategic=document.createElement('details');strategic.className='mt-3 border-t border-white/10 pt-3';body.append(strategic);
+   add(strategic,'summary','Held-out roster scoring audit','text-[13px] font-semibold cursor-pointer');const results=document.createElement('div');results.className='mt-2 space-y-2';strategic.append(results);
+   let busy=false;strategic.addEventListener('toggle',async()=>{
+    if(!strategic.open||busy)return;busy=true;results.replaceChildren();add(results,'p','Reading published strict model audit…','text-[12px] text-zinc-400');
+    try{
+     const response=await fetch('data/market-history/control-strategy-validation.json',{cache:'no-cache',signal:AbortSignal.timeout(7000)});
+     if(!response.ok)throw Error('Not published');
+     const v=await response.json();
+     if(v.schema!==1||v.kind!=='control-strategy-validation'||!Array.isArray(v.rows)||v.rows.some(r=>!Number.isSafeInteger(r.n)||r.n<100||!Number.isSafeInteger(r.leagues)||r.leagues<50||![r.actual,r.predicted,r.mae,r.baselineMAE,r.bias,r.deltaMAE].every(Number.isFinite)))throw Error('Invalid aggregate');
+     results.replaceChildren();add(results,'p','Source '+String(v.builtAt)+' · '+fmt(v.coverage?.complete)+' strict held-out trade pairs; '+fmt(v.suppressed)+' cohorts suppressed.','text-[12px] text-zinc-400');
+     for(const r of v.rows){const card=document.createElement('article');card.className='rounded-lg border border-white/10 p-3';results.append(card);add(card,'p',String(r.mode)+' · '+String(r.band)+' · '+fmt(r.n)+' trade sides / '+fmt(r.leagues)+' league keys','text-[13px] font-medium');add(card,'p','Predicted '+fmt(r.predicted)+' / observed '+fmt(r.actual)+' PPG change · mean absolute error '+fmt(r.mae)+' vs no-change baseline '+fmt(r.baselineMAE)+' · bias '+fmt(r.bias),'text-[12px] text-zinc-300');add(card,'p',r.deltaMAE>0?'Review lead: larger observed error than no-change baseline.':'Descriptive: not worse than no-change baseline in this cohort.','text-[12px] text-zinc-400')}
+     if(!v.rows.length)add(results,'p','No cohort meets the minimum sample and league requirements.','text-[12px] text-zinc-400');
+     add(results,'p','Four-week observed team scoring, not causal trade utility or future competitive-window accuracy. No model promotion from this diagnostic.','text-[11px] text-zinc-500');
+    }catch{results.replaceChildren();add(results,'p','Strict historical roster audit not published or unavailable. No prediction accuracy claim.','text-[12px] text-zinc-400')}
+    finally{busy=false}
+   });
   }catch{body.replaceChildren();add(body,'p','Research backlog unavailable. Close and reopen to retry.','text-[12px] text-zinc-400')}
   finally{active=false}
  }
