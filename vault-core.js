@@ -877,8 +877,13 @@ const Vault = {
 
   // KTC values (data/ktc-values.json). The site used to offer our own values behind a
   // hidden ?values=vault switch; removed 2026-10-27 (user: "forget about our values").
+  // Let the browser reuse validated HTTP responses across pages. Mutable price
+  // sheets must be revalidated, not silently replaced by stale cached data.
+  async publicDataResponse(url) {
+    return fetch(url,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(20000)});
+  },
   async fetchKtcValues() {
-    const res = await fetch(VAULT_CONFIG.KTC_URL);
+    const res = await Vault.publicDataResponse(VAULT_CONFIG.KTC_URL);
     if (!res.ok) throw new Error('KTC values fetch failed: ' + res.status);
     return res.json();
   },
@@ -998,8 +1003,8 @@ const Vault = {
       try {
         const field = (isSF ? 'sf' : 'oneQB') + Vault.ktcTepSuffix(bonusRecTe);
         const [res, statsRes] = await Promise.all([
-          fetch(`data/history/players-${field}.json`),
-          withStats ? fetch('data/history/player-stats.json') : Promise.resolve(null)
+          Vault.publicDataResponse(`data/history/players-${field}.json`),
+          withStats ? Vault.publicDataResponse('data/history/player-stats.json') : Promise.resolve(null)
         ]);
         if (res.ok && (!statsRes || statsRes.ok)) {
           const slim = await res.json();
@@ -1037,18 +1042,18 @@ const Vault = {
   async fetchSleeperPlayers() {
     const list = async () => {
       try {
-        const res = await fetch('data/sleeper-players.json');
+        const res = await Vault.publicDataResponse('data/sleeper-players.json');
         if (res.ok) return res.json();
       } catch {}
       return Vault.sleeperJson('https://api.sleeper.app/v1/players/nfl',1440);
     };
-    const [players, injuries] = await Promise.all([list(), fetch('data/injury-details.json').then(r => (r.ok ? r.json() : null)).catch(() => null)]);
+    const [players, injuries] = await Promise.all([list(), Vault.publicDataResponse('data/injury-details.json').then(r => (r.ok ? r.json() : null)).catch(() => null)]);
     Object.entries(injuries?.players || {}).forEach(([id, d]) => { if (players[id]) players[id].injury_detail = d; });
     return players;
   },
   async fetchPickValueHistory() {
     try {
-      const res = await fetch('data/pick-value-history.json');
+      const res = await Vault.publicDataResponse('data/pick-value-history.json');
       if (!res.ok) return { snapshots: [] };
       return res.json();
     } catch { return { snapshots: [] }; }
@@ -1075,7 +1080,7 @@ const Vault = {
      via Vault.scoreStats — see Vault.playerSeasonPpg below. */
   async fetchPlayerHistory() {
     try {
-      const res = await fetch('data/player-history.json');
+      const res = await Vault.publicDataResponse('data/player-history.json');
       if (!res.ok) return { seasons: [], players: {} };
       return res.json();
     } catch { return { seasons: [], players: {} }; }
@@ -1408,7 +1413,7 @@ const Vault = {
      scoreStats dot-products them against THIS league's actual scoring_settings from
      Sleeper, so projected PPG always matches how points are really scored here. */
   async fetchProjections() {
-    const res = await fetch(VAULT_CONFIG.PROJECTIONS_URL);
+    const res = await Vault.publicDataResponse(VAULT_CONFIG.PROJECTIONS_URL);
     if (!res.ok) throw new Error('Projections fetch failed: ' + res.status);
     return res.json();
   },
@@ -1453,7 +1458,7 @@ const Vault = {
     return { ktcData, projData, gradeData };
   },
   async fetchGradeValues() {
-    try { const r = await fetch(VAULT_CONFIG.GRADE_VALUES_URL); return r.ok ? r.json() : null; } catch { return null; }
+    try { const r = await Vault.publicDataResponse(VAULT_CONFIG.GRADE_VALUES_URL); return r.ok ? r.json() : null; } catch { return null; }
   },
 
   /* ---------- The grade's values: what each piece actually trades for ----------
@@ -2113,7 +2118,7 @@ const Vault = {
             }
           } catch { /* cache unavailable or corrupt; fetch normally */ }
         }
-        const r = await fetch(url, { ...(keepMinutes === 0 ? { cache: 'no-store' } : {}), signal: AbortSignal.timeout(20000) });
+        const r = await fetch(url, { ...(keepMinutes === 0 ? { cache: 'no-store' } : {}), signal: globalThis.AbortSignal?.timeout?.(20000) });
         if (!r.ok) throw new Error(`Sleeper ${r.status}`);
         const body = await r.text();
         JSON.parse(body);
