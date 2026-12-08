@@ -17,11 +17,12 @@
     if(key.startsWith('recent-')&&(!Array.isArray(data.trades)||!data.names))throw Error('Invalid trade data');
     if(key==='players'&&!data.players)throw Error('Invalid player data');
     if(key.startsWith('archive-')&&(data.schema!==1||String(data.season)!==key.slice(8)||!data.assets))throw Error('Invalid historical index');
+    if(key.startsWith('comparable-')&&(data.schema!==1||String(data.season)!==key.slice(11)||!Array.isArray(data.rows)||!Array.isArray(data.audit)||!Array.isArray(data.formats)))throw Error('Invalid comparable evidence');
     return data;
   };
   async function load(key){
-    const y=key.match(/^archive-(20[0-9]{2})$/)?.[1];
-    const file=Object.hasOwn(FILES,key)?FILES[key]:y&&Number(y)>=2024&&Number(y)<=new Date().getUTCFullYear()+1?'archive-lookup/'+y+'.json':null;
+    const match=key.match(/^(archive|comparable)-(20[0-9]{2})$/),y=match?.[2];
+    const file=Object.hasOwn(FILES,key)?FILES[key]:y&&Number(y)>=2024&&Number(y)<=new Date().getUTCFullYear()+1?(match[1]==='archive'?'archive-lookup/':'comparables/')+y+'.json':null;
     if(!file)throw Error('Unknown public data key');
     const direct='data/market-history/'+file;
     let stale=null;
