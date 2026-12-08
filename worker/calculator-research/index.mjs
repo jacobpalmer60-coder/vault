@@ -50,7 +50,7 @@ function clean(x){
     return {id:s.id,plan:short(s.plan),received:list(s.received,50,asset),roster:list(s.roster,120,player),grade:grade(s.grade)};
   });
   if(sides.length!==2||sides[0].id===sides[1].id||sides.some(s=>!s.received.length))throw Error('invalid trade');
-  return {schema:1,auditVersion:x.auditVersion===3?3:x.auditVersion===2?2:1,submissionId:token(x.submissionId,/^[a-f0-9]{32}$/),archiveConsent:x.archiveConsent===true,engineDigest:digest(x.engineDigest),inputDigest:digest(x.inputDigest),league:x.league,at:x.at,engine:x.engine,priceModel:short(x.priceModel),marketUpdated:timestamp(x.marketUpdated),season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
+  return {schema:1,auditVersion:x.auditVersion===3?3:x.auditVersion===2?2:1,submissionId:token(x.submissionId,/^[a-f0-9]{32}$/),archiveConsent:x.archiveConsent===true,engineDigest:digest(x.engineDigest),inputDigest:digest(x.inputDigest),feedDigests:obj(x.feedDigests)?{ktc:digest(x.feedDigests.ktc),projections:digest(x.feedDigests.projections),grade:digest(x.feedDigests.grade)}:null,league:x.league,at:x.at,engine:x.engine,priceModel:short(x.priceModel),marketUpdated:timestamp(x.marketUpdated),season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
 }
 async function body(req){
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>MAX_BODY||!req.body)throw Error('invalid body');
