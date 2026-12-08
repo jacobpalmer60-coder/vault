@@ -580,10 +580,10 @@
 </script>
 <script src="vault-core.js?v=scenario-autosave-20261208"></script>
 <script src="trade-archive-client.js?v=20261208"></script>
-<script src="calculator-research.js?v=20261208-1"></script>
+<script src="calculator-research.js?v=20261208-2"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=781650f3"></script>
+<script src="vault-nav.js?v=cloud-20261208"></script>
 <script src="trade-policy.js?v=bounded-vba-20261204"></script>
 <script src="trade-price-audit-ui.js?v=a893439b"></script>
 <script src="team-impact.js?v=sitewide20261129"></script>
@@ -2884,11 +2884,21 @@ function updateTrade() {
     if(activeTradeScenario&&window.VaultResearch){
       const finite=v=>Number.isFinite(v)?v:null;
       const fields=(o,ks)=>Object.fromEntries(ks.map(k=>[k,finite(o?.[k])]));
+      const safeProfile=p=>p?{
+        arch:p.arch,mode:p.mode,out:p.out===true,...fields(p,['current','veteran','young','picks','windowStart','windowEnd']),
+        future:Array.isArray(p.future)?p.future.map(finite):null,
+        competitiveYears:Array.isArray(p.competitiveYears)?p.competitiveYears.map(finite):null
+      }:null;
+      const safeFit=p=>p?{...fields(p,['credit','incoming','outgoing']),partial:p.partial===true}:null;
+      const safeContext=p=>p?{...fields(p,['baseline','rosterBaseline','current','rosterNow','remaining','pickShare','season']),
+        mode:p.mode,outOfRace:p.outOfRace===true,hasPicks:p.hasPicks===true,reservePartial:p.reservePartial===true,
+        future:Array.isArray(p.future)?p.future.map(finite):null,profile:safeProfile(p.profile),assetFit:safeFit(p.assetFit),resourceFit:safeFit(p.resourceFit)
+      }:null;
       const safeGrade=g=>({
         ...fields(g,['score','pricePct','valuePct','rosterCredit','timelineCredit','currentWeight','ptsPerWeek','credit','rosterFit','timelineFit']),
-        model:g.model,mode:g.mode,strategicRevision:g.strategicRevision,decisionModel:g.decisionModel,
+        model:g.model,mode:g.mode,strategicRevision:g.strategicRevision,decisionModel:g.decisionModel,decision:g.decision,objective:g.objective,priceBand:g.priceBand,focus:g.focus,
         ordinal:g.ordinal===true,outOfRace:g.outOfRace===true,futureAvailable:g.futureAvailable===true,assetPartial:g.assetPartial===true,
-        provisional:{...fields(g.provisional,['baseline','rosterBaseline','current','rosterNow','remaining','pickShare']),future:Array.isArray(g.provisional?.future)?g.provisional.future.map(finite):null},
+        provisional:safeContext(g.provisional),
         futureWeights:Array.isArray(g.futureWeights)?g.futureWeights.map(finite):null
       });
       const asset=a=>({key:Vault.tradeScenarioAssetKey(a),...fields(a,['value','ktcPrice','age','ppg']),availability:finite(a.availability)});
@@ -2898,7 +2908,7 @@ function updateTrade() {
         roster:(before?.plist||[]).filter(p=>p.id!=null).map(p=>({id:String(p.id),pos:p.pos,...fields(p,['age','ppg','value']),availability:finite(Vault.availShare(p))})).sort((a,b)=>a.id.localeCompare(b.id)),
         grade:safeGrade(grade)
       });
-      window.VaultResearch.capture({schema:1,engine:'pnd-171f7717-38183709',league:String(Vault.getLeagueId()),season:finite(Number(league.season)),week:finite(Number(Vault._lineupWeeks?.[0])),slots:(league.roster_positions||[]).map(String),priceSigned:finite(analysis.signedPctDiff),band:finite(diffBandPct),sides:[side(teamA,bAssets,scenarioGradeA,analysis.before.A),side(teamB,aAssets,scenarioGradeB,analysis.before.B)]});
+      window.VaultResearch.capture({schema:1,auditVersion:2,engine:'pnd-171f7717-38183709',priceModel:VAULT_CONFIG.TRADE_PRICE_MODEL,marketUpdated:Vault._gradeMarketUpdated||null,league:String(Vault.getLeagueId()),season:finite(Number(league.season)),week:finite(Number(Vault._lineupWeeks?.[0])),slots:(league.roster_positions||[]).map(String),priceSigned:finite(analysis.signedPctDiff),band:finite(diffBandPct),sides:[side(teamA,bAssets,scenarioGradeA,analysis.before.A),side(teamB,aAssets,scenarioGradeB,analysis.before.B)]});
     }
   } catch {} // Optional research must never interrupt the calculator.
   renderSiteStatus({ teamA, teamB, aAssets, bAssets });
