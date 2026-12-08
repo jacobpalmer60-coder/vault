@@ -103,7 +103,7 @@
     const navLink=t=>`<a class="v2-destination" href="${Vault.escapeHtml(Vault.linkTo(t.href,leagueId))}" ${active===t.key?'aria-current="page"':''}>${Vault.escapeHtml(pageName(t))}</a>`;
     const destinationSections=destinations.map(g=>`<section class="v2-nav-section" aria-label="${g.name}"><h2>${g.name}</h2>${g.keys.map(k=>allPages.find(t=>t.key===k)).filter(Boolean).map(navLink).join('')}</section>`).join('');
     const sidebarHtml=isTool?`<aside class="vn-sidebar v2-sidebar" aria-label="Desktop workspaces"><a class="v2-brand" href="${Vault.linkTo('today.html',leagueId)}"><img src="brand/vault-dial-128.png" alt="" width="32" height="32"><span><strong>The Vault</strong><small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Workspaces">${destinationSections}</nav><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></aside>`:'';
-    const directoryHtml=isTool?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle">Go to a workspace</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find a tool or page…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><p id="v2DirectoryEmpty" hidden>No matching workspace.</p></dialog>`:'';
+    const directoryHtml=isTool?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle">Go to a workspace</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, or league teams…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><div id="v3EntityResults" aria-live="polite"></div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p></dialog>`:'';
     document.body.classList.toggle('vn-app-shell',isTool);
     document.body.classList.toggle('vault-v2',isTool);
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
@@ -199,7 +199,26 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
       const filter=()=>{const q=search.value.trim().toLowerCase();let found=0;for(const section of directory.querySelectorAll('.v2-nav-section')){let n=0;for(const link of section.querySelectorAll('a')){link.hidden=!(section.getAttribute('aria-label')+' '+link.textContent).toLowerCase().includes(q);if(!link.hidden)n++;}section.hidden=n===0;found+=n;}empty.hidden=found!==0;};
       const show=()=>{if(directory.open)return;search.value='';filter();directory.showModal();search.focus();};
       openDirectory.onclick=show;document.getElementById('v2DirectoryClose').onclick=()=>directory.close();
-      search.oninput=filter;
+      const entityBox=document.getElementById('v3EntityResults');let entitySearch=0,entityTimer=0;
+      async function entities(){
+        const q=search.value.trim(),generation=++entitySearch;entityBox.replaceChildren();
+        if(q.length<2)return;
+        const normalize=x=>Vault.normalizeName(String(x||''));
+        const key=normalize(q);if(!key)return;
+        const items=[];
+        const teamSelect=document.getElementById('myTeamPick');
+        for(const o of teamSelect?.options||[]){if(o.value&&normalize(o.textContent).includes(key))items.push({name:o.textContent,kind:'League team',href:Vault.linkTo('team-analyzer.html',leagueId)+'&team='+encodeURIComponent(o.value)})}
+        const pick=q.match(/^(20[0-9]{2})\s+(?:round\s*)?([1-9])(?:st|nd|rd|th)?$/i);
+        if(pick)items.push({name:pick[1]+' round '+pick[2],kind:'Draft capital · Draft Center',href:Vault.linkTo('draft.html',leagueId)});
+        try{const ktc=await Vault.fetchKtcValues();if(generation!==entitySearch||!directory.open)return;for(const p of (ktc.players||[]).filter(p=>normalize(p.name).includes(key)).slice(0,8))items.push({name:p.name,kind:'Player market · '+(p.pos||''),href:Vault.linkTo('market.html',leagueId)+'&p='+encodeURIComponent(normalize(p.name))})}catch{}
+        if(generation!==entitySearch||!directory.open)return;
+        if(items.length){
+          empty.hidden=true;const section=document.createElement('section');section.className='v2-nav-section';const h=document.createElement('h2');h.textContent='Players & league teams';section.append(h);
+          for(const item of items.slice(0,12)){const a=document.createElement('a');a.className='v2-destination';a.href=item.href;a.textContent=item.name+' · '+item.kind;section.append(a)}entityBox.append(section);
+        }
+      }
+      search.oninput=()=>{filter();++entitySearch;clearTimeout(entityTimer);entityBox.replaceChildren();entityTimer=setTimeout(entities,180)};
+      directory.addEventListener('close',()=>{++entitySearch;clearTimeout(entityTimer);entityBox.replaceChildren()});
       directory.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();directory.close();}});
       search.addEventListener('keydown',e=>{if(e.key==='Enter'){const hit=directory.querySelector('.v2-destination:not([hidden])');if(hit){e.preventDefault();hit.click();}}});
       directory.addEventListener('close',()=>openDirectory.focus());
