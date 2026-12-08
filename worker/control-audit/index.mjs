@@ -2,7 +2,7 @@
 // Only scheduled invocations can write. All outbound targets are fixed.
 const ORIGIN='https://jacobpalmer60-coder.github.io',BASE=ORIGIN+'/vault/';
 const MAX=65536,PERIOD=900000,DAY=86400000;
-const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website','model-checks','price-shadow','research-coverage','deploy-core','deploy-trade','deploy-coach'];
+const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website','model-checks','price-shadow','research-coverage','deploy-core','deploy-trade','deploy-coach','deploy-price-data'];
 const count=x=>Number.isSafeInteger(x)&&x>=0;
 const sum=o=>Object.values(o||{}).reduce((n,v)=>n+(count(v)?v:NaN),0);
 function freshness(at,hours,now){
@@ -30,7 +30,7 @@ async function exists(file,optional=false,html=false){
  return r('available','HTTP publication reachable; contents and source age not validated',null,null);
 }
 const FORMATS=['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'];
-const codeFiles={'deploy-core':'vault-core.js','deploy-trade':'trade.html','deploy-coach':'coach.js'};
+const codeFiles={'deploy-core':'vault-core.js','deploy-trade':'trade.html','deploy-coach':'coach.js','deploy-price-data':'data/grade-values.json'};
 async function digest(url){
  const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache'}});
  if(!response.ok)throw Error('http '+response.status);
@@ -132,8 +132,8 @@ export default {
   try{const hit=await cache.match(cacheKey);if(hit)return hit}catch{}
   try{
    const now=Date.now(),cutoff=new Date(now-7*DAY).toISOString().slice(0,10);
-   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 14'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 112').bind(cutoff)]);
-   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:210,retentionDays:30,budget:{scheduledInvocationsPerDay:96,logicalWritesPerDay:192,maxOriginRequestsPerInvocation:2,maxRetainedDailyRows:420,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
+   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 15'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 120').bind(cutoff)]);
+   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:225,retentionDays:30,budget:{scheduledInvocationsPerDay:96,logicalWritesPerDay:192,maxOriginRequestsPerInvocation:2,maxRetainedDailyRows:450,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
    ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
   }catch{return answer(503,{error:'audit data unavailable'})}
  }
