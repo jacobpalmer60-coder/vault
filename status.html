@@ -43,6 +43,11 @@
     <p id="controlSummary" class="text-[13px] text-zinc-300 mt-3" role="status">Loading scheduled audit results…</p>
     <div id="controlChecks" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"></div>
     <div id="controlPriorities" class="mt-4 border-t border-white/10 pt-3 space-y-2"></div>
+    <details id="modelResearch" class="mt-4 border-t border-white/10 pt-3">
+      <summary class="cursor-pointer text-[14px] font-semibold text-zinc-100">Model research backlog · Price, Roster &amp; Timeline</summary>
+      <p class="text-[12px] text-zinc-400 mt-1">Diagnostic evidence and coverage gaps, not confirmed model errors. Research findings never change official grades automatically.</p>
+      <div id="modelResearchBody" class="mt-3 space-y-3" aria-live="polite">Open to load the latest published backlog.</div>
+    </details>
     <div id="controlBudget" class="mt-4 border-t border-white/10 pt-3 text-[12px] text-zinc-400"></div>
     <details class="mt-4 border-t border-white/10 pt-3"><summary class="cursor-pointer text-[13px] font-medium">Recent daily observations</summary><div id="controlHistory" class="mt-2 space-y-2"></div><p class="text-[11px] text-zinc-500 mt-2">Most recent observation per UTC day, not a full incident log. Thirty days retained; seven recent days displayed.</p></details>
     <p class="text-[11px] text-zinc-500 mt-3">Reachability checks confirm HTTP availability only. Byte comparisons cover selected files, not the entire deployment. Research gates are not predictive accuracy or a production promotion. Account-wide quota use is shown in Cloudflare.</p>
@@ -386,6 +391,42 @@ updateAnalyticsPref();
   finally{if(gen===seq)button.disabled=false}
  }
  button.onclick=load;load();
+})();
+(()=>{
+ const panel=document.getElementById('modelResearch'),body=document.getElementById('modelResearchBody');
+ const formats={all:'All formats',sf:'Superflex',sf_tep:'SF TE+',sf_tepp:'SF TE++',oneQB:'1QB',oneQB_tep:'1QB TE+',oneQB_tepp:'1QB TE++'};
+ const labels={review:'Review lead',pending:'Evidence missing',invalid:'Integrity issue'};
+ const add=(root,tag,value,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=value;root.append(e);return e};
+ const fmt=n=>Number.isFinite(n)?n.toLocaleString():'—';
+ let active=false;
+ async function load(){
+  if(active||!panel.open)return;active=true;body.replaceChildren();add(body,'p','Loading research backlog…','text-[12px] text-zinc-400');
+  try{
+   const response=await fetch('data/market-history/control-model-priorities.json',{cache:'no-cache',signal:AbortSignal.timeout(7000)});
+   if(!response.ok)throw Error('Publication unavailable');
+   const d=await response.json();
+   if(d.schema!==1||d.kind!=='control-model-priorities'||!Array.isArray(d.cohorts)||!Array.isArray(d.gradeFormats)||!Array.isArray(d.priorities))throw Error('Invalid backlog');
+   body.replaceChildren();
+   add(body,'p','Report built '+String(d.builtAt)+' · price source '+String(d.sourceAt?.market||'unknown')+' · premium source '+String(d.sourceAt?.grade||'unknown')+' · recovery source '+String(d.sourceAt?.recovery||'unknown'),'text-[11px] text-zinc-400');
+   add(body,'h3','Price coverage by archive season','text-[14px] font-semibold');
+   const selector=document.createElement('select');selector.className='vault-input text-[12px]';selector.setAttribute('aria-label','Pricing format');for(const [k,v] of Object.entries(formats))selector.add(new Option(v,k));body.append(selector);
+   const coverage=document.createElement('div');coverage.className='space-y-2';body.append(coverage);
+   const renderCoverage=()=>{coverage.replaceChildren();for(const c of d.cohorts.filter(x=>x.format===selector.value).sort((a,b)=>a.year-b.year)){
+    const row=document.createElement('div');row.className='rounded-lg border border-white/10 p-3';coverage.append(row);
+    add(row,'p',c.year+' · '+fmt(c.coverage)+'% priced ('+fmt(c.priced)+' / '+fmt(c.crawled)+')','text-[13px] font-medium');
+    add(row,'p',fmt(c.reasons?.missing_player_price)+' missing player-price affected · '+fmt(c.reasons?.missing_pick_price)+' missing pick-price affected · '+fmt(c.reasons?.empty_non_negligible_side)+' negligible-value side affected','text-[12px] text-zinc-400 mt-1');
+   }if(!coverage.children.length)add(coverage,'p','No reconciled coverage for this selection.','text-[12px] text-zinc-400')};
+   selector.onchange=renderCoverage;renderCoverage();
+   add(body,'p','Exclusion reason counts overlap. Negligible-value exclusions may be intentional.','text-[11px] text-zinc-500');
+   add(body,'h3','Largest market premium adjustments','text-[14px] font-semibold');
+   for(const f of d.gradeFormats){const item=document.createElement('details');item.className='border border-white/10 rounded-lg p-2';body.append(item);add(item,'summary',(formats[f.format]||f.format)+' · '+fmt(f.large)+' large adjustments / '+fmt(f.entries)+' entries','text-[12px] cursor-pointer');for(const a of f.largest||[])add(item,'p',String(a.asset)+' · '+(a.premium>0?'+':'')+fmt(a.premium)+'%','text-[12px] text-zinc-300 mt-1')}
+   add(body,'h3','Research priorities','text-[14px] font-semibold');
+   for(const p of d.priorities){const row=document.createElement('article');row.className='rounded-lg border border-white/10 p-3';body.append(row);add(row,'p',String(p.pillar)+' · '+(labels[p.state]||'Review')+' · '+String(p.title),'text-[13px] font-medium '+(p.state==='invalid'?'text-rose-300':p.state==='pending'?'text-zinc-400':'text-amber-200'));add(row,'p',String(p.detail),'text-[12px] text-zinc-400 mt-1')}
+   add(body,'p','The list is descriptive. A price-coverage gap, unusually large premium or missing strategic evidence is not a measured prediction error.','text-[11px] text-zinc-500');
+  }catch{body.replaceChildren();add(body,'p','Research backlog unavailable. Close and reopen to retry.','text-[12px] text-zinc-400')}
+  finally{active=false}
+ }
+ panel.addEventListener('toggle',load);
 })();
 document.getElementById('healthRefresh').onclick=()=>cloudHealth(true);
 cloudHealth().catch(()=>{document.getElementById('healthTiles').textContent='Health service unavailable; existing data status below remains independent.'});
