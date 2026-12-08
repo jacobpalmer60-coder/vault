@@ -181,6 +181,54 @@ separate in the existing league tools. No automatic model promotion or
 additional Sleeper collection is initiated. No paid resource or manual
 live-test cycle was added.
 
+## Observed team performance and Coach evidence ordering
+
+The private VaultValues repository now contains
+`scripts/vault-trade-team-outcomes.cjs`, a read-only exporter from a
+completed frozen league-history SQLite database and its matching integrated
+roster index. It checks database completion and source fingerprints,
+requires nonconflicting standings and two corroborating postdraft roster
+anchors, and uses canonical unordered package structures. For each eligible
+trade both teams must have complete equal pre/post windows of 2, 4, 6 or
+8 regular-season weeks, skipping the potentially overlapping trade week.
+Actual points, wins and ties are differenced from cumulative standings;
+median games count when configured and ties receive half credit for win rate.
+Longer windows may have little or no eligible regular-season coverage.
+
+The exporter emits aggregate season/format/window/package rows only,
+with a minimum of 100 trade sides and 30 distinct league-seasons per row.
+No raw IDs, trade records or roster details appear in the report. Both
+participant sides are pooled; overlapping trades and team histories can
+be correlated. This is observed change, not causal trade benefit or a
+directional estimate for a specific offer.
+
+Run locally against the existing matching frozen databases using Node with
+node:sqlite support; review the resulting aggregate JSON before publishing
+only that file to `data/market-history/team-outcomes.json` in this repository.
+The public-data Worker serves the fixed route and the browser validates
+the minimum-size cohort schema. Calculator, Coach and Trade Lab display
+the results on demand and report unpublished or unavailable evidence.
+The private databases are not uploaded or exposed. No local job or
+publication has been run remotely.
+
+Discover offers also have an optional historical evidence order within the
+already eligible shortlist. It preserves the existing review tier, uses
+exact sampled bucket matches and counts of shared assets, requires at least
+100 format sample trades plus 30 structural and five shared-asset matches
+for a supported offer, and preserves original order for ties and sparse
+evidence. It is not an acceptance or success ranking. Default Coach order,
+prices and eligibility remain unchanged. Stale or unavailable evidence does
+not alter the list.
+
+The separate private `scripts/vault-coach-ranking-validation.cjs` evaluates
+a fixed set of scoring-ranking challengers using strict-v1 judged completed
+trades, early training outcomes and disjoint late held-out league keys.
+A candidate needs at least 100 pairs and 50 league keys in each partition,
+a positive held-out clustered interval and at least three percentage points
+of improvement to qualify for prospective shadow evaluation only. It does
+not evaluate unaccepted alternative offers or authorize automatic ranking
+promotion. The actual gate result remains unknown until private input is run.
+
 ## Owner queries
 
 Use the authenticated Cloudflare D1 console, not a browser-public endpoint:
