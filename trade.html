@@ -646,7 +646,7 @@ function setTeamTimeline(rosterId, mode) {
   if (!mode || mode === 'auto') delete Vault.planOverride[rosterId]; else Vault.planOverride[rosterId] = mode;
   try { localStorage.setItem(TIMELINE_KEY(), JSON.stringify(Vault.planOverride)); } catch {}
   if (typeof coachReset === 'function') coachReset(); // Trade Coach results were graded on the old timeline
-  render('A'); render('B'); // re-draws both columns and the Trade Analysis
+  render('A',true); render('B'); // re-draws both columns and the Trade Analysis
 }
 const ROSTER_SECTIONS = [
   { key: 'QB', label: 'QB', has: a => a.pos === 'QB' },
@@ -818,7 +818,7 @@ async function init() {
       if (typeof negReset === 'function') negReset();
       if (resolveDup(selB.value, selA, prevB)) { prevA = selA.value; selectedA.clear(); openSections.A.clear(); render('A'); }
       prevB = selB.value;
-      selectedB.clear(); openSections.B.clear(); render('B'); render('A');
+      selectedB.clear(); openSections.B.clear(); render('B',true); render('A');
     };
 
 
@@ -845,7 +845,7 @@ async function init() {
       document.getElementById('setup').classList.add('hidden');
       document.getElementById('workspace').classList.remove('hidden');
       document.getElementById('pasteLauncher').classList.remove('hidden');
-      render('A'); render('B');
+      render('A',true); render('B');
       setView('builder');
       if (typeof coachStart === 'function') coachStart(); // fresh Trade Coach results for your team
     };
@@ -937,7 +937,7 @@ function applyTradeFromUrl() {
     if (team.assets.some(x => x.key === k)) set.add(k); else missing++;
   }));
   if (by === 'A' || by === 'B') offeredBy = by;
-  render('A'); render('B');
+  render('A',true); render('B');
   if (b || selectedA.size) setView('builder');
   // A link can outlive the rosters it was made from (a player got traded or
   // dropped since) — say so instead of silently showing a different trade.
@@ -1269,10 +1269,10 @@ function filterRoster(side){
  document.getElementById('clearRosterSearch'+side).hidden=!input.value&&!valueFilter;
  renderRosterAssets(side,team);
 }
-function render(side) {
+function render(side, deferTrade=false) {
   fillSideAdd(side);
   const team = teamOf(side);
-  if (!team) { rosterSearchTeam[side]=null;resetRosterFilters(side);renderNoPartner(); updateTrade(); return; }
+  if (!team) { rosterSearchTeam[side]=null;resetRosterFilters(side);renderNoPartner(); if(!deferTrade)updateTrade(); return; }
   if(rosterSearchTeam[side]!==String(team.rosterId)){rosterSearchTeam[side]=String(team.rosterId);resetRosterFilters(side);}
   document.getElementById(`arch${side}`).classList.remove('hidden');
   if(side==='B'){document.getElementById('rosterBodyB').classList.remove('hidden');document.getElementById('suggestedPartnersPanel').classList.add('hidden');}
@@ -1283,7 +1283,7 @@ function render(side) {
   archEl.className = `text-[12px] px-2 py-0.5 rounded-full border inline-block mt-1 ${team.archCls.replace(/from-\S+|to-\S+/g, '').trim()}`;
   renderNeeds(side, team);
   renderRosterAssets(side,team);
-  updateTrade();
+  if(!deferTrade)updateTrade();
 }
 function renderRosterAssets(side,team){
   const selected=side==='A'?selectedA:selectedB;
@@ -1352,7 +1352,7 @@ function resetTrade() {
   evenFix=null;evenLine=null;
   Object.assign(stressSettings,{player:'',pick:'',decline:0,missed:0,tier:'current'});
   stressContext=null;
-  render('A'); render('B');
+  render('A',true); render('B');
 }
 
 
@@ -1603,7 +1603,7 @@ function matchTarget(side, key) {
     picked.forEach(a => otherSel.add(a.key));
   }
 
-  render('A'); render('B');
+  render('A',true); render('B');
 }
 
 function fmtSigned(n) { return Vault.signed(n); }
@@ -1903,7 +1903,13 @@ function outOfRace(team) {
   return !!team && (team.playoffEliminated===true||team.outOfRace===true||(remainingWeeks.length > 0 && played > 0 && team.playoffPct != null && team.playoffPct < VAULT_CONFIG.OUT_OF_RACE_PCT));
 }
 // The score for one side of a computeTradeAnalysis result.
+const improvementMemo=new WeakMap();
 function improvementOf(an, side = 'A') {
+  let cached=improvementMemo.get(an);if(!cached){cached={};improvementMemo.set(an,cached)}
+  if(!Object.hasOwn(cached,side))cached[side]=computeImprovementOf(an,side);
+  return cached[side];
+}
+function computeImprovementOf(an, side = 'A') {
   const bef = an.before[side], aft = an.after[side];
   const out = outOfRace(teams.find(t => t.rosterId === bef.rosterId));
   const remaining=Vault._lineupWeeks.length;
@@ -2131,7 +2137,7 @@ function evenApply() {
   o.add.forEach(a => giverSel.add(a.key));
   o.drop.forEach(d => otherSel.delete(d.key));
   f.nowA = [...selectedA]; f.nowB = [...selectedB];
-  render('A'); render('B');
+  render('A',true); render('B');
 }
 function evenItOutNext() {
   if (!evenFixLive() || !evenFix.options.length) return;
@@ -2840,7 +2846,12 @@ function updateTrade() {
   const started=performance.now();
   try{updateTradeNow();workspaceRecord()}finally{VaultPerformance.record('trade-update',performance.now()-started)}
 }
+let scenarioSaveTimer=0,pendingScenario=null;
+function flushScenarioSave(){clearTimeout(scenarioSaveTimer);const p=pendingScenario;pendingScenario=null;if(!p)return;const ok=Vault.saveTradeScenario(p);const el=document.getElementById('scenarioSaveStatus');if(el)el.textContent=ok?'Automatically saved on this browser':'Automatic save unavailable · storage blocked or full';}
+function queueScenarioSave(p){clearTimeout(scenarioSaveTimer);pendingScenario={...p,at:Date.now()};scenarioSaveTimer=setTimeout(flushScenarioSave,400);return true}
+addEventListener('pagehide',flushScenarioSave);
 function updateTradeNow() {
+  clearTimeout(scenarioSaveTimer);pendingScenario=null;
   activeTradeScenario=null;
   ++stressJob;clearTimeout(stressDebounce);if(stressWorker){stressWorker.terminate();stressWorker=null}
   clearTimeout(stressTimer);clearTimeout(evenLineTimer);
@@ -2962,8 +2973,8 @@ function updateTradeNow() {
     const sides=[scenarioSide(teamA,bAssets,scenarioGradeA,analysis.before.A),scenarioSide(teamB,aAssets,scenarioGradeB,analysis.before.B)];
     activeTradeScenario={key:Vault.tradeScenarioKey(sides.map(s=>[s.id,s.received])),sides,priceSigned:analysis.signedPctDiff,band:diffBandPct};
   }
-  const scenarioSaved=activeTradeScenario?Vault.saveTradeScenario({...activeTradeScenario,at:Date.now()}):false;
-  const scenarioNote=activeTradeScenario?'<div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"><span>Live projections · current rosters and selected plans</span><span role="status">'+(scenarioSaved?'Automatically saved on this browser':'Automatic save unavailable · browser storage blocked or full')+'</span><button type="button" onclick="VaultScenarioArchive.toggle()" class="rounded border border-white/15 px-2 py-1 text-zinc-200">Connect / disconnect GitHub backup</button><span id="tradeArchiveStatus" role="status"></span></div>':'';
+  const scenarioSaved=activeTradeScenario?queueScenarioSave(activeTradeScenario):false;
+  const scenarioNote=activeTradeScenario?'<div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"><span>Live projections · current rosters and selected plans</span><span id="scenarioSaveStatus" role="status">'+(scenarioSaved?'Saving evaluation on this browser…':'No saved evaluation')+'</span><button type="button" onclick="VaultScenarioArchive.toggle()" class="rounded border border-white/15 px-2 py-1 text-zinc-200">Connect / disconnect GitHub backup</button><span id="tradeArchiveStatus" role="status"></span></div>':'';
   const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:scenarioGradeA,gradeB:scenarioGradeB})}${scenarioNote}</div>` : '';
   // Keep the verdict and all four bars together, before secondary detail.
   const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
@@ -3336,7 +3347,7 @@ function computeTradeAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj) 
 function toggleOfferedBy(side) {
   offeredBy = offeredBy === side ? null : side;
   if (typeof negReset === 'function') negReset(); // a negotiation is from one side's point of view
-  render('A'); render('B');
+  render('A',true); render('B');
 }
 
 function renderOfferedByToggle(teamA, teamB) {
