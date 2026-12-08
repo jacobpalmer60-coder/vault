@@ -1,5 +1,5 @@
 /* Browser calculation worker; not a Cloudflare Worker. Same lineup algorithm as live UI. */
-importScripts('vault-core.js?v=perf-20261208-2','trade-stress.js?v=sitewide20261129');
+importScripts('vault-core.js?v=perf-20261208-3','trade-stress.js?v=sitewide20261129');
 self.onmessage=({data:m})=>{
   try{
     if(m.kind!=='stress')throw Error('unknown job');

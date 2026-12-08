@@ -585,13 +585,13 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=perf-20261208-2"></script>
+<script src="vault-core.js?v=perf-20261208-3"></script>
 <script src="trade-archive-client.js?v=20261208"></script>
 <script src="calculator-research.js?v=research-v3-20261208"></script>
 <script src="vault-performance.js?v=20261208"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=perf-20261208"></script>
+<script src="vault-nav.js?v=perf-20261208-2"></script>
 <script src="trade-policy.js?v=bounded-vba-20261204"></script>
 <script src="trade-price-audit-ui.js?v=a893439b"></script>
 <script src="team-impact.js?v=sitewide20261129"></script>
@@ -3503,7 +3503,7 @@ function renderStressResults(job=++stressJob){
   const fallback=()=>{if(!stillCurrent())return;try{paint(VaultTradeStress.evaluate(config),VaultTradeStress.evaluate({...config,decline:0,missed:0,tier:'current'}))}catch{document.getElementById('stressResults').textContent='Scenario unavailable';}};
   try{
     if(typeof Worker==='undefined')throw Error('worker unavailable');
-    const worker=new Worker('vault-calculation-worker.js?v=20261208');stressWorker=worker;
+    const worker=new Worker('vault-calculation-worker.js?v=20261208-2');stressWorker=worker;
     const stop=()=>{worker.terminate();if(stressWorker===worker)stressWorker=null;clearTimeout(timeout)};
     const timeout=setTimeout(()=>{stop();if(stillCurrent())fallback()},10000);
     worker.onmessage=({data})=>{stop();if(!stillCurrent()||data.id!==job)return;if(data.error)fallback();else{VaultPerformance.record('stress-worker',data.ms);paint(data.stress,data.base)}};
