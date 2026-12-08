@@ -38,3 +38,22 @@ research aggregation, full transaction search, measured performance baselines.
 Existing automatic repository checks may run on pushes. No additional manual
 live test or performance benchmark was initiated. No new cloud resources,
 paid plan, or crawler interruption.
+## December 8 application and research completion pass
+
+A public research manifest records Git blob content identities for historical
+lookup files, future comparable samples and aggregate team outcomes. The
+browser revalidates the manifest and reuses up to eight verified public research
+responses across pages. Cache misses retain edge-first delivery, and mismatches
+fall back to normal delivery. Current grade prices, league ownership, submissions
+and private identifiers are not cached by this path. Cache identity is not a
+cryptographic authenticity claim. The offline shell presents only clearly stale
+selected public summaries, never live grading. Clearing device research does not
+delete saved trades. App updates require user action.
+
+Historical search compares archive seasons separately, and a full raw transaction
+search is available as an owner-local script, not a public unbounded download.
+Existing ownership attribution remains in place. Long historical builders show
+phase, throughput and ETA. Existing unchanged-season/sample guards remain; this
+is not full per-transaction incremental recomputation. Main grade/Coach worker
+parity, true SPA routing and measured speedups remain unverified. Active league
+inputs retain their fresh-read policy.

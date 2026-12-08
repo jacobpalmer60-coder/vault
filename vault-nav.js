@@ -45,7 +45,7 @@
     {key:'method',label:'How We Grade',href:'how_we_grade.html'},
     {key:'proof',label:'Does It Work?',href:'proof.html'},
     {key:'patch',label:'Patch Notes',href:'patch_notes.html'},
-    {key:'status',label:'Data status',href:'status.html'}
+    {key:'status',label:'Control Center',href:'status.html'}
   ];
 
   function currentPage() {
@@ -103,7 +103,7 @@
     const navLink=t=>`<a class="v2-destination" href="${Vault.escapeHtml(Vault.linkTo(t.href,leagueId))}" ${active===t.key?'aria-current="page"':''}>${Vault.escapeHtml(pageName(t))}</a>`;
     const destinationSections=destinations.map(g=>`<section class="v2-nav-section" aria-label="${g.name}"><h2>${g.name}</h2>${g.keys.map(k=>allPages.find(t=>t.key===k)).filter(Boolean).map(navLink).join('')}</section>`).join('');
     const sidebarHtml=isTool?`<aside class="vn-sidebar v2-sidebar" aria-label="Desktop workspaces"><a class="v2-brand" href="${Vault.linkTo('today.html',leagueId)}"><img src="brand/vault-dial-128.png" alt="" width="32" height="32"><span><strong>The Vault</strong><small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Workspaces">${destinationSections}</nav><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></aside>`:'';
-    const directoryHtml=isTool?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle">Go to a workspace</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, or league teams…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><div id="v3EntityResults" aria-live="polite"></div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p></dialog>`:'';
+    const directoryHtml=isTool?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle">Go to a workspace</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, teams, or ‘trades player’…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><div id="v3EntityResults" aria-live="polite"></div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p></dialog>`:'';
     document.body.classList.toggle('vn-app-shell',isTool);
     document.body.classList.toggle('vault-v2',isTool);
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
@@ -206,6 +206,8 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
         const normalize=x=>Vault.normalizeName(String(x||''));
         const key=normalize(q);if(!key)return;
         const items=[];
+        const archiveMatch=q.match(/^trades?\s+(.+)/i);
+        if(archiveMatch){const target=new URL(Vault.linkTo('trade_database.html',leagueId),location.href);target.searchParams.set('archiveAsset',archiveMatch[1].slice(0,120));items.push({name:archiveMatch[1],kind:'Historical trade search',href:target.href});}
         const teamSelect=document.getElementById('myTeamPick');
         for(const o of teamSelect?.options||[]){if(o.value&&normalize(o.textContent).includes(key))items.push({name:o.textContent,kind:'League team',href:Vault.linkTo('team-analyzer.html',leagueId)+'&team='+encodeURIComponent(o.value)})}
         const pick=q.match(/^(20[0-9]{2})\s+(?:round\s*)?([1-9])(?:st|nd|rd|th)?$/i);

@@ -23,8 +23,8 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=088c36ba">
-<link rel="stylesheet" href="tailwind.css?v=e1a31561">
+<link rel="stylesheet" href="vault.css?v=25246207">
+<link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -108,12 +108,12 @@
   <div class="text-[12px] text-zinc-400 mt-6">More: <a id="marketLink" href="market.html" class="text-zinc-300 hover:text-white underline underline-offset-2 decoration-white/20">who sells above or below KTC (Player Market)</a> · <a id="labLink" href="trade_lab.html" class="text-zinc-300 hover:text-white underline underline-offset-2 decoration-white/20">what 2.15 million trades show (Trade Lab)</a></div>
 </div>
 
-<script src="vault-core.js?v=perf-20261208-3"></script>
-<script src="package-pricing.js?v=sitewide20261129"></script>
-<script src="vault-nav.js?v=perf-20261208-2"></script>
-<script src="vault-public-data.js?v=cloud-resilience-20261208"></script>
-<script src="market-data.js?v=bdfadff2"></script>
-<script src="player-card.js?v=0bbd5e7c"></script>
+<script src="vault-core.js?v=9991d1d1"></script>
+<script src="package-pricing.js?v=c3ec9c2d"></script>
+<script src="vault-nav.js?v=86fb7032"></script>
+<script src="vault-public-data.js?v=93bc8082"></script>
+<script src="market-data.js?v=421f2a77"></script>
+<script src="player-card.js?v=3ba29f23"></script>
 <script>
 /* Tabs, in the address (#market, #history) so a link opens on one; the page always opens on
    the trades otherwise. Over time shows up once its file loads, and the market needs 200
@@ -937,7 +937,11 @@ document.getElementById('deepArchiveGo').onclick=searchDeepArchive;
 for(const id of ['deepArchiveAsset','deepArchiveOther'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchDeepArchive()});
 document.getElementById('archiveGo').onclick=searchArchive;
 for(const id of ['archiveA','archiveB'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchArchive()});
-init();
+init().then(()=>{
+ const asset=new URLSearchParams(location.search).get('archiveAsset');
+ if(!asset)return;const input=document.getElementById('deepArchiveAsset');
+ if(input){input.value=asset.slice(0,120);const panel=input.closest('details');if(panel)panel.open=true;input.scrollIntoView({block:'center'});input.focus();}
+}).catch(()=>{});
 </script>
 </body>
 </html>

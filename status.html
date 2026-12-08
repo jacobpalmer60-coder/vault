@@ -23,8 +23,8 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=088c36ba">
-<link rel="stylesheet" href="tailwind.css?v=e1a31561">
+<link rel="stylesheet" href="vault.css?v=25246207">
+<link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -60,6 +60,7 @@
       <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer" class="vault-link">Cloudflare account &amp; quota usage</a>
       <a href="https://github.com/jacobpalmer60-coder/vault/actions" target="_blank" rel="noopener noreferrer" class="vault-link">GitHub jobs</a>
       <button type="button" id="analyticsPreference" class="rounded border border-white/15 px-2 py-1"></button>
+      <button type="button" id="clearResearchCache" class="rounded border border-white/15 px-2 py-1">Clear device research cache</button>
     </div>
     <p class="text-[11px] text-zinc-500 mt-2">Optional privacy-oriented site analytics run on clean URLs only, respecting browser privacy signals. Research sharing is a separate opt-in in the calculator. Free-plan quotas are shared; dashboard usage is authoritative.</p>
   </section>
@@ -111,10 +112,10 @@
   </section>
 </div>
 
-<script src="vault-core.js?v=perf-20261208-3"></script>
-<script src="vault-nav.js?v=perf-20261208-2"></script>
-<script src="vault-performance.js?v=20261208"></script>
-<script src="vault-public-data.js?v=cloud-resilience-20261208"></script>
+<script src="vault-core.js?v=9991d1d1"></script>
+<script src="vault-nav.js?v=86fb7032"></script>
+<script src="vault-performance.js?v=a67368d1"></script>
+<script src="vault-public-data.js?v=93bc8082"></script>
 <script>
 /* ============================================================
    DATA STATUS
@@ -450,6 +451,11 @@ updateAnalyticsPref();
  }
  panel.addEventListener('toggle',load);
 })();
+document.getElementById('clearResearchCache').onclick=async()=>{
+ const button=document.getElementById('clearResearchCache');button.disabled=true;
+ try{await VaultPublicData.clearDeviceResearch();button.textContent='Research cache cleared';}catch{button.textContent='Cache clear unavailable';}
+ finally{button.disabled=false;}
+};
 document.getElementById('healthRefresh').onclick=()=>cloudHealth(true);
 cloudHealth().catch(()=>{document.getElementById('healthTiles').textContent='Health service unavailable; existing data status below remains independent.'});
 (async () => {

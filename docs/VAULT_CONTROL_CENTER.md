@@ -90,3 +90,11 @@ No automatic formula change or repair is authorized by the audit.
 The compact `control-model-priorities.json` is generated from published pricing exclusions, six premium tables, and historical collection counts. It identifies review leads by format and year, includes up to five large premium examples per format, and flags missing research inputs. Counts of exclusion reasons overlap; a negligible-value-side exclusion is not automatically erroneous. The report preserves source timestamps and is rebuilt by existing market repricing and history jobs. One rotating audit checks report integrity and freshness; the 96 invocations/day schedule is unchanged. The market audit now distinguishes fetch, content type, and parse problems, with a bounded GitHub main fallback explicitly reported as a publication issue. No successful re-audit is claimed yet.
 
 Private `VaultValues/scripts/vault-control-strategy-audit.cjs` produces an aggregate scoring diagnostic for held-out strict-v1 judgments (late trade weeks, hashed league holdout, complete four-week outcome observations), with progress reporting. It compares predicted change to observed team PPG change and a no-change baseline by competitive mode and predicted change band, requiring at least 100 sides and 50 league keys. Review and publish only the aggregate JSON as `data/market-history/control-strategy-validation.json` after running against private local data. No causal attribution or timeline forecast validation; no automatic model promotion. The frontend shows pending until the report is available.
+
+The owner-local research bundle can run team outcome, roster calibration and Coach
+ranking processors in sequence and records each job outcome. It never uploads
+data. Roster calibration additionally reports held-out pretrade playoff/title
+probabilities against explicit season outcomes when sample thresholds are met.
+This is not validation of the trade-induced multi-year timeline model. Publication
+of private aggregate reports and scheduled comparable and shadow research remains
+necessary.

@@ -25,7 +25,7 @@ const staged = f => { try { return execSync(`git show ":${f}"`, { cwd: ROOT, enc
 const read = f => (check ? staged(f) : null) ?? fs.readFileSync(path.join(ROOT, f), 'utf8');
 const exists = f => fs.existsSync(path.join(ROOT, f));
 // Line endings normalized, so a checkout's CRLF/LF conversion never changes a stamp.
-const hash = f => crypto.createHash('sha1').update(read(f).replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
+const hash = f => { const bytes=Buffer.from(read(f).replace(/\r\n/g, '\n'),'utf8'); return crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex').slice(0,8); };
 
 // Only committed pages (never a scratch page sitting untracked in the folder).
 const pages = execSync('git ls-files "*.html"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -35,7 +35,7 @@ const stale = [];
 for (const page of pages) {
   const file = path.join(ROOT, page);
   const before = read(page);
-  const after = before.replace(/(href|src)="([\w.-]+\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g, (whole, attr, asset) => {
+  const after = before.replace(/(href|src)="([\w.-]+\.(?:css|js))(?:\?v=[A-Za-z0-9._-]+)?"/g, (whole, attr, asset) => {
     if (!exists(asset)) return whole;
     stamps[asset] = stamps[asset] || hash(asset);
     return `${attr}="${asset}?v=${stamps[asset]}"`;
