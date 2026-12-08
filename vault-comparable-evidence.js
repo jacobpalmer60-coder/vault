@@ -68,5 +68,33 @@
   details.addEventListener('toggle',()=>{if(details.open)load()});
   year.addEventListener('change',()=>{if(details.open)load()});
  }
- window.VaultComparableEvidence={mount};
+ // Alternative evidence ordering only, never a prediction of trade success.
+ // Rank candidates already passing Coach eligibility. Preserve the negative-grade
+ // review tier and original order for ties and insufficient evidence.
+ async function orderOffers(offers,league,year=new Date().getUTCFullYear()){
+  const receipt=await VaultPublicData.read('comparable-'+year),d=receipt.data,fi=d.formats.indexOf(format(league));
+  if(fi<0||receipt.stale)throw Error('Current-format evidence unavailable or stale');
+  const rows=d.rows.filter(r=>r[1]===fi),cohort=d.audit.find(x=>x.format===d.formats[fi]);
+  if(rows.length<100||!cohort)throw Error('Insufficient historical format coverage');
+  const scored=offers.map((o,index)=>{
+   const a=o.give.map(asset),b=o.get.map(asset),sa=shape(a),sb=shape(b);
+   let structural=0,shared=0,exact=0;
+   for(const r of rows){
+    const x=r[4],y=r[5],sides=[[x,y],[y,x]];
+    let best=0,matched=false,identical=false;
+    for(const [l,z] of sides){
+     if(shape(l)!==sa||shape(z)!==sb)continue;matched=true;
+     const n=overlap(a,l)+overlap(b,z);
+     if(n>best)best=n;
+     if(signature(l)===signature(a)&&signature(z)===signature(b))identical=true;
+    }
+    if(matched){structural++;if(best>0)shared++;if(identical)exact++}
+   }
+   const supported=structural>=30&&shared>=5;
+   return {index,review:o.mutual<0,structural,shared,exact,supported};
+  });
+  const order=scored.slice().sort((a,b)=>Number(a.review)-Number(b.review)||Number(b.supported)-Number(a.supported)||(a.supported&&b.supported?(b.exact-a.exact||b.shared-a.shared):0)||a.index-b.index).map(x=>x.index);
+  return {order,scored,year,format:d.formats[fi],sample:rows.length};
+ }
+ window.VaultComparableEvidence={mount,orderOffers};
 })();
