@@ -1,7 +1,7 @@
 /* Read-only public research data, not used for live roster or valuation decisions. */
 (() => {
   const BASE='https://vault-public-data.jacob-palmer60.workers.dev/v1';
-  const FILES={crawl:'crawl-stats.json',recovery:'historical-recovery-coverage.json',collection:'league-pull-coverage.json',market:'trade-lab-current.json',players:'player-history.json','recent-sf':'recent-sf.json','recent-oneQB':'recent-oneQB.json'};
+  const FILES={'team-outcomes':'team-outcomes.json',crawl:'crawl-stats.json',recovery:'historical-recovery-coverage.json',collection:'league-pull-coverage.json',market:'trade-lab-current.json',players:'player-history.json','recent-sf':'recent-sf.json','recent-oneQB':'recent-oneQB.json'};
   const pending=new Map(),memory=new Map(),FRESH=600000,MAX_AGE=86400000;
   // Only small, explicitly public aggregate feeds are saved on this device.
   const offlineKeys=new Set(['crawl','recovery','collection','market']),PREFIX='vault_public_last_good_v2:',PAUSE='vault_public_edge_pause_v2';
@@ -18,6 +18,7 @@
     if(key==='players'&&!data.players)throw Error('Invalid player data');
     if(key.startsWith('archive-')&&(data.schema!==1||String(data.season)!==key.slice(8)||!data.assets))throw Error('Invalid historical index');
     if(key.startsWith('comparable-')&&(data.schema!==1||String(data.season)!==key.slice(11)||!Array.isArray(data.rows)||!Array.isArray(data.audit)||!Array.isArray(data.formats)))throw Error('Invalid comparable evidence');
+    if(key==='team-outcomes'&&(data.schema!==1||data.kind!=='observed-team-outcomes'||!Array.isArray(data.rows)||data.rows.some(r=>!Number.isInteger(r.season)||!['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'].includes(r.format)||![2,4,6,8].includes(r.horizon)||!(r.shape==='all'||/^[1-4][PMD]\|[1-4][PMD]$/.test(r.shape))||!Number.isInteger(r.sides)||r.sides<100||!Number.isInteger(r.leagues)||r.leagues<30||![r.beforePPG,r.afterPPG,r.deltaPPG,r.beforeWinRate,r.afterWinRate,r.deltaWinRate,r.meanWinsBefore,r.meanWinsAfter].every(Number.isFinite))))throw Error('Invalid aggregate outcome evidence');
     return data;
   };
   async function load(key){
