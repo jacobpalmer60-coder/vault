@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {DATA,RAW_DIR,seasonFiles,readSeason,formatOf,readSleeperPlayers,normalizeName}=require('./ktc-book');
 const {datePlus,makeSeries}=require('./relative-growth');
 const {pickAt}=require('./premium-validation');
-const formats=['oneQB','oneQB_tep','oneQB_tepp','sf','sf_tep','sf_tepp'],CAP=2000,MAX_BYTES=4*1024*1024,HORIZONS=[90,365];
+const formats=['oneQB','oneQB_tep','oneQB_tepp','sf','sf_tep','sf_tepp'],CAP=2000,MAX_BYTES=4*1024*1024,HORIZONS=[90,365],SELECTOR='bottom-k-v1-2000-per-format-max12';
 const dest=path.join(DATA,'market-history','comparables');fs.mkdirSync(dest,{recursive:true});
 const hash=()=>crypto.createHash('sha256');
 const hashFile=(h,f)=>h.update(fs.readFileSync(f));
@@ -38,22 +38,32 @@ function retain(heap,item){
 }
 for(const file of seasonFiles(2024)){
  const season=Number(file.slice(0,4)),out=path.join(dest,season+'.json'),sourceSha=hashFile(hash(),path.join(RAW_DIR,file)).digest('hex');
- try{const prior=JSON.parse(fs.readFileSync(out));if(prior.schema===1&&prior.sourceSha===sourceSha&&prior.fingerprint===fingerprint){console.log(season+': comparable evidence current');continue}}catch{}
+ let prior=null;try{prior=JSON.parse(fs.readFileSync(out));if(prior.schema===1&&prior.sourceSha===sourceSha&&prior.fingerprint===fingerprint){console.log(season+': comparable evidence current');continue}}catch{}
+ const heaps=formats.map(()=>[]),population=formats.map(()=>0),oversize=formats.map(()=>0);let omitted=0;
+ // Reprice the frozen sample without decompressing an unchanged raw archive.
+ // The selector version must change whenever eligibility or sampling changes.
+ const reusable=prior?.schema===1&&prior.sourceSha===sourceSha&&prior.selector===SELECTOR&&prior.audit?.length===formats.length&&Array.isArray(prior.rows);
+ if(reusable){
+  for(let i=0;i<formats.length;i++){const c=prior.audit[i];if(c.format!==formats[i]||!Number.isSafeInteger(c.population)||!Number.isSafeInteger(c.oversize))throw Error('Invalid cached sample coverage');population[i]=c.population;oversize[i]=c.oversize}
+  omitted=prior.omitted;
+  for(const [date,fi,ppr,size,a,b] of prior.rows){if(!heaps[fi]||!Array.isArray(a)||!Array.isArray(b)||!a.every(asset)||!b.every(asset))throw Error('Invalid cached sample row');heaps[fi].push([String(heaps[fi].length).padStart(8,'0'),date,a,b,ppr,size])}
+  for(let i=0;i<formats.length;i++)if(heaps[i].length!==prior.audit[i].sample||heaps[i].length>CAP)throw Error('Cached sample size mismatch');
+ }else{
  const doc=readSeason(file);if(Number(doc.season)!==season||!doc.trades||!doc.leagues)throw Error('Invalid archive '+file);
- const heaps=formats.map(()=>[]),population=formats.map(()=>0);let omitted=0;
  for(const id in doc.trades){
   const t=doc.trades[id];if(!Array.isArray(t)||t.length<4){omitted++;continue}
   const [date,league,a,b]=t,f=doc.leagues[league],fi=Array.isArray(f)&&[1,2].includes(f[0])&&f.slice(1,4).length===3&&f.slice(1,4).every(Number.isFinite)?formats.indexOf(formatOf(f)):-1;
   if(fi<0||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||!Array.isArray(a)||!Array.isArray(b)||!a.length||!b.length||!a.every(asset)||!b.every(asset)){omitted++;continue}
   population[fi]++;
   // Unusually large deals are counted as excluded, not silently truncated.
-  if(a.length>12||b.length>12)continue;
+  if(a.length>12||b.length>12){oversize[fi]++;continue}
   const rank=hash().update('vault-comparable-v1:'+id).digest('hex');
   retain(heaps[fi],[rank,date,a,b,f[2],f[3]]);
  }
+ }
  const audit=[],rows=[];
  for(let fi=0;fi<formats.length;fi++){
-  const fmt=formats[fi],groups=new Map(),coverage={format:fmt,population:population[fi],sample:heaps[fi].length,priced:0,mature:[0,0],observed:[0,0]};
+  const fmt=formats[fi],groups=new Map(),coverage={format:fmt,population:population[fi],oversize:oversize[fi],sample:heaps[fi].length,priced:0,mature:[0,0],observed:[0,0]};
   for(const [,date,a,b,ppr,size] of heaps[fi].sort((x,y)=>x[0].localeCompare(y[0]))){
    const prior=datePlus(date,-1),pa=prices(a,prior,fmt),pb=prices(b,prior,fmt),priced=pa>0&&pb>0,initial=priced?gap(pa,pb):null;
    if(priced)coverage.priced++;
@@ -78,7 +88,7 @@ for(const file of seasonFiles(2024)){
   }
   audit.push({...coverage,groups:[...groups.values()].map(g=>({...g,horizons:g.horizons.map(h=>({...h,gapAbsError:h.n?Math.round(h.gapAbsError/h.n*10)/10:null}))}))});
  }
- const data={schema:1,season,sourceSha,fingerprint,builtAt:new Date().toISOString(),formats,horizons:HORIZONS,omitted,method:'deterministic-bottom-k-per-format; prior-day additive KTC; player-only outcomes',audit,rows};
+ const data={schema:1,season,sourceSha,fingerprint,selector:SELECTOR,builtAt:new Date().toISOString(),formats,horizons:HORIZONS,omitted,method:'deterministic-bottom-k-per-format; prior-day additive KTC; player-only outcomes',audit,rows};
  const json=JSON.stringify(data);if(Buffer.byteLength(json)>MAX_BYTES)throw Error('Comparable evidence size cap exceeded '+season);
  fs.writeFileSync(out+'.tmp',json);fs.renameSync(out+'.tmp',out);console.log(season+': '+rows.length+' sampled completed trades');
 }
