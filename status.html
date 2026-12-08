@@ -39,7 +39,7 @@
 
   <section id="controlAudit" class="mb-6 card rounded-vault-sm p-4">
     <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Continuous cloud audit</h2><button type="button" id="controlRefresh" class="rounded border border-white/15 px-2 py-1 text-[12px]">Reload audit report</button></div>
-    <p class="text-[12px] text-zinc-400 mt-1">One fixed source checked every 15 minutes; each of fourteen checks runs approximately every 3 hours 30 minutes. No live grading tests, no extra Sleeper collection. Reload reads the last stored audit only.</p>
+    <p class="text-[12px] text-zinc-400 mt-1">One fixed source checked every 15 minutes; each of fifteen checks runs approximately every 3 hours 45 minutes. No live grading tests, no extra Sleeper collection. Reload reads the last stored audit only.</p>
     <p id="controlSummary" class="text-[13px] text-zinc-300 mt-3" role="status">Loading scheduled audit results…</p>
     <div id="controlChecks" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"></div>
     <div id="controlPriorities" class="mt-4 border-t border-white/10 pt-3 space-y-2"></div>
@@ -336,7 +336,7 @@ function updateAnalyticsPref(){try{pref.textContent=localStorage.getItem('vault_
 pref.onclick=()=>{try{localStorage.setItem('vault_analytics_off',localStorage.getItem('vault_analytics_off')==='1'?'0':'1');location.reload()}catch{}};
 updateAnalyticsPref();
 (()=>{
- const labels={crawl:'Trade crawl accounting',recovery:'Historical recovery',market:'Market pricing integrity',valuation:'Grade-price publication',archive:'Historical lookup',comparable:'Comparable research', 'team-outcomes':'Observed wins & PPG',website:'Website publication','model-checks':'Existing model regression checks','price-shadow':'Prospective price research','research-coverage':'Roster, timeline & outcome evidence','deploy-core':'Core deployment parity','deploy-trade':'Calculator deployment parity','deploy-coach':'Coach deployment parity'};
+ const labels={crawl:'Trade crawl accounting',recovery:'Historical recovery',market:'Market pricing integrity',valuation:'Grade-price publication',archive:'Historical lookup',comparable:'Comparable research', 'team-outcomes':'Observed wins & PPG',website:'Website publication','model-checks':'Existing model regression checks','price-shadow':'Prospective price research','research-coverage':'Roster, timeline & outcome evidence','deploy-core':'Core deployment parity','deploy-trade':'Calculator deployment parity','deploy-coach':'Coach deployment parity','deploy-price-data':'Grade-price data deployment parity'};
  const keys=Object.keys(labels),states={ok:'Reconciled',available:'Reachable',stale:'Source stale',invalid:'Integrity issue',pending:'Not published',unavailable:'Unavailable',overdue:'Audit overdue',waiting:'Awaiting first check',review:'Review required'};
  const colors={ok:'text-emerald-300',available:'text-emerald-300',stale:'text-amber-300',invalid:'text-rose-300',pending:'text-zinc-400',unavailable:'text-rose-300',overdue:'text-amber-300',waiting:'text-zinc-400',review:'text-amber-300'};
  const metrics={crawl:'published trades',recovery:'remaining planned collections',market:'fully priced trades',valuation:'large premium adjustments','price-shadow':'prospective priced sample trades','research-coverage':'observed 365-day outcomes'};
