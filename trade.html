@@ -578,7 +578,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=bounded-vba-20261204"></script>
+<script src="vault-core.js?v=scenario-20261208"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
 <script src="vault-nav.js?v=781650f3"></script>
@@ -1019,8 +1019,15 @@ async function copyTradeText(btn) {
   try { await navigator.clipboard.writeText(text); flashButtonMessage(btn, 'Copied'); } catch { window.prompt('Copy this:', text); }
 }
 
+var activeTradeScenario=null;
+function saveCurrentTradeScenario(button) {
+  if(!activeTradeScenario)return;
+  const ok=Vault.saveTradeScenario({...activeTradeScenario,at:Date.now()});
+  if(button)flashButtonMessage(button,ok?'Evaluation saved':'Browser storage unavailable');
+}
 async function shareTrade(btn) {
   syncTradeUrl();
+  saveCurrentTradeScenario();
   // Sent as your offer: it opens on their side, as offered to them (applyTradeFromUrl).
   const u = new URL(location.href);
   if (!u.searchParams.get('by')) u.searchParams.set('by', 'A');
@@ -2738,6 +2745,7 @@ function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
 }
 
 function updateTrade() {
+  activeTradeScenario=null;
   syncTradeUrl();
   rememberTrade();
   renderRecent();
@@ -2846,7 +2854,18 @@ function updateTrade() {
   };
   const conflictHtml = pricingConflict ? '<div class="trade-price-conflict mt-3 rounded-lg border border-amber-400/30 px-3 py-2 text-[12px] text-zinc-300" role="note"><strong class="text-amber-200">Price disputed — review before accepting.</strong><div class="mt-1">'+(Number.isFinite(modelGap)?'Vault and KTC disagree by '+modelGap.toFixed(1)+' percentage points. ':'')+'The team judgments below use Vault VBA, not a confirmed market price.</div><div class="mt-1">'+premiumLine('Vault package adjustment',priceAudit.package)+'</div>'+(priceAudit.ktc?'<div>'+premiumLine('KTC adjustment',priceAudit.ktc)+'</div>':'')+'<div class="text-zinc-400 mt-1">A package premium is not an increase in individual player value.</div></div>' : '';
 
-  const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:improvementOf(analysis,'A'),gradeB:improvementOf(analysis,'B')})}</div>` : '';
+  const scenarioGradeA=aAssets.length&&bAssets.length?improvementOf(analysis,'A'):null,scenarioGradeB=aAssets.length&&bAssets.length?improvementOf(analysis,'B'):null;
+  const scenarioSide=(team,received,grade,before)=>({
+    id:String(team.rosterId),grade,plan:Vault.planOverride[team.rosterId]||'auto',
+    rosterPlayers:(before?.plist||[]).map(p=>String(p.id)).sort(),
+    received:received.map(Vault.tradeScenarioAssetKey)
+  });
+  if(scenarioGradeA&&scenarioGradeB&&analysis.pndPriced){
+    const sides=[scenarioSide(teamA,bAssets,scenarioGradeA,analysis.before.A),scenarioSide(teamB,aAssets,scenarioGradeB,analysis.before.B)];
+    activeTradeScenario={key:Vault.tradeScenarioKey(sides.map(s=>[s.id,s.received])),sides,priceSigned:analysis.signedPctDiff,band:diffBandPct};
+  }
+  const scenarioNote=activeTradeScenario?'<div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"><span>Live projections · current rosters and selected plans</span><button type="button" onclick="saveCurrentTradeScenario(this)" class="rounded border border-white/15 px-2 py-1 text-zinc-200">Save evaluation</button><span>Saved locally; sharing also saves a copy for later comparison.</span></div>':'';
+  const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:scenarioGradeA,gradeB:scenarioGradeB})}${scenarioNote}</div>` : '';
   // Keep the verdict and all four bars together, before secondary detail.
   const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
   diffLabelEl.innerHTML = `<div id="forYou"></div>${strategicSummary}<div id="verdictExplanation"></div>${conflictHtml}<details id="tradeOverviewExtras" class="trade-overview-extras" ${extrasOpen?'open':''}><summary class="cursor-pointer text-[12px] text-zinc-300 py-1">More analysis · projections and price details</summary>${cardNumbers}${projectedImprovement}

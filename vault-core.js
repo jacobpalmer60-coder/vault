@@ -3828,12 +3828,45 @@ const Vault = {
     return {lineup:after.opt-before.opt,depth:Number.isFinite(depth)?depth:null};
   },
   projectedTradeProductionHtml(analysis,teamA,teamB,slots) {
-    const fmt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+' pts/wk':'Unavailable';
+    const fmt=v=>Number.isFinite(v)?(Math.abs(v)<.05?'0.0 pts/wk · no measurable change':(v>0?'+':'')+v.toFixed(1)+' pts/wk'):'Unavailable · projection evidence missing';
     const esc=Vault.escapeHtml;
     return '<section aria-label="Projected improvement" class="mt-3 max-w-[640px] rounded-xl border border-white/10 p-3"><h3 class="text-[14px] font-semibold">Projected improvement</h3><div class="grid grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{
       const p=Vault.projectedTradeProduction(analysis,s,slots),team=s==='A'?teamA:teamB;
       return '<div class="min-w-0 break-words"><p class="text-[13px] font-medium">'+esc(team?.teamName||'Team '+s)+'</p><p class="text-[12px] text-zinc-400">Starting lineup</p><p class="mono">'+fmt(p.lineup)+'</p><p class="text-[12px] text-zinc-400 mt-1">Depth / injury coverage</p><p class="mono">'+fmt(p.depth)+'</p></div>';
     }).join('')+'</div><p class="text-[11px] text-zinc-400 mt-2">Estimated from current league projections; not an actual result. Future picks have no immediate scoring production.</p></section>';
+  },
+
+  // A calculator snapshot is a local offer scenario, never a verified accepted grade.
+  tradeScenarioKey(sides) {
+    return JSON.stringify(sides.map(([id,keys])=>[String(id),keys.slice().sort()]).sort((a,b)=>a[0].localeCompare(b[0])));
+  },
+  tradeScenarioAssetKey(a) {
+    return a.type==='pick'?'k_'+a.season+'-'+a.round+'-'+a.original:'p_'+String(a.id);
+  },
+  tradeScenarioStore() {
+    try { const data=JSON.parse(localStorage.getItem('vault_trade_scenarios_v1_'+Vault.getLeagueId())||'[]');return Array.isArray(data)?data:[]; }catch{return [];}
+  },
+  saveTradeScenario(record) {
+    try {
+      const data=Vault.tradeScenarioStore().filter(x=>x.at>Date.now()-90*86400000);
+      data.push(record);
+      localStorage.setItem('vault_trade_scenarios_v1_'+Vault.getLeagueId(),JSON.stringify(data.slice(-100)));
+      return true;
+    }catch{return false;}
+  },
+  findTradeScenario(g) {
+    const tx=g.tx;
+    if(!tx||!Number.isFinite(g.created))return null;
+    const sides=[g.teamA,g.teamB].map((t,i)=>{
+      const id=String(t.rosterId),received=i===0?g.toA:g.toB;
+      const assets=received.filter(a=>a.type!=='pick').map(a=>'p_'+String(a.id));
+      for(const p of tx.draft_picks||[])if(String(p.owner_id)===id)assets.push('k_'+p.season+'-'+p.round+'-'+p.roster_id);
+      if(assets.length!==received.length)return null;
+      return [id,assets];
+    });
+    if(sides.some(x=>!x))return null;
+    const key=Vault.tradeScenarioKey(sides);
+    return Vault.tradeScenarioStore().filter(x=>x.key===key&&x.at<=g.created&&x.at>=g.created-7*86400000&&x.sides?.every(s=>s.grade)).sort((a,b)=>b.at-a.at)[0]||null;
   },
   strategicBarsHtml({nameA,nameB,priceSigned=null,band=null,accept=null,gradeA=null,gradeB=null,historical=false}={}) {
     const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
@@ -3897,8 +3930,8 @@ const Vault = {
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
       row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Roster strength: starters, depth, player retention and draft resources. Provisional index, not fantasy points.':detail,a.need,b.need)+
       ([gradeA,gradeB].some(g=>g?.strategicRevision==='roster-window-v2')?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">Player strength: '+esc(fmt(g?.playerRosterCredit))+'<br>Draft resources: '+esc(fmt(g?.draftRosterCredit))+(g?.rosterPartial?'<br>Incomplete evidence':'')+'</div>').join('')+'</div>':'')+
-      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Competitive-window fit: availability, player forecasts and draft timing. Not guaranteed rookie production.':historical?detail:'Competitive-window evidence unavailable.',a.duration,b.duration)+
-      ([gradeA,gradeB].some(g=>g?.strategicRevision==='roster-window-v2')?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+esc(g?.timelineBasis||'Unavailable')+(g?.timelineYears?.length?' · '+esc(g.timelineYears.join(', ')):'')+(g?.profile?.windowBasis==='historical production-only proxy'?'<br>Estimated from prior player production; draft inventory excluded':g?.windowKnown===false?'<br>No explicit competitive window; strategy estimate only':'')+(g?.windowPartial?'<br>Window not fully covered':'')+'</div>').join('')+'</div>':'')+
+      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Competitive-window fit: availability, player forecasts and draft timing. Negative = weaker fit for that team; both can lose fit even when the gap is small. Not fantasy points.':historical?detail:'Competitive-window evidence unavailable.',a.duration,b.duration)+
+      ([gradeA,gradeB].some(g=>g?.strategicRevision==='roster-window-v2')?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+esc(g?.timelineBasis||'Unavailable')+(finite(g?.timelineCredit)?'<br>'+esc(g.timelineCredit<-.05?(g.pickTrade?'Received assets fit the strategy less well than outgoing assets; rookie production is not estimated.':'Estimated production or asset fit declines in the competitive window.'):g.timelineCredit>.05?'Estimated fit improves.':'No material change in this index.'):'<br>Evidence unavailable')+(g?.timelineYears?.length?' · '+esc(g.timelineYears.join(', ')):'')+(g?.profile?.windowBasis==='historical production-only proxy'?'<br>Estimated from prior player production; draft inventory excluded':g?.windowKnown===false?'<br>No explicit competitive window; strategy estimate only':'')+(g?.windowPartial?'<br>Window not fully covered':'')+'</div>').join('')+'</div>':'')+
       '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
   },
 
