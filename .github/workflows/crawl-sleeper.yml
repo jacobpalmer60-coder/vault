@@ -2,7 +2,7 @@ name: Unified Sleeper ingestion
 
 # One coordinated ingestion job collects both historical trades and encrypted
 # whole-league context. Its two sequential phases SHARE the same runner and API
-# quota (800 requests/minute trial ceiling total; never concurrent). This replaces the separate
+# quota (795 bulk requests/minute; five reserved for the cloud matcher; never concurrent). This replaces the separate
 # league-pull.yml schedule. No change to the existing public trade assets or the
 # private, RSA-sealed league pull format.
 # A successful run starts the next; schedule is a backup, not a second worker.
@@ -27,6 +27,7 @@ on:
 permissions:
   contents: write
   actions: write   # to start the next run
+  id-token: write  # short-lived OIDC credential for the private registry only
 
 concurrency:
   # Preserve the old crawler concurrency lock through cutover; do not overlap
@@ -46,7 +47,7 @@ jobs:
       # Normal collection still uses the original 45-minute combined budget.
       # Otherwise current context (16) plus trade discovery (29).
       RUN_MINUTES: '29'
-      CALLS_PER_MIN: '800'   # trial ceiling, one sequential worker
+      CALLS_PER_MIN: '795'   # reserve five calls/minute for the existing bounded cloud matcher
       SLEEPER_COOLDOWN_FILE: .sleeper-cooldown/sleeper-cooldown.json
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +80,7 @@ jobs:
           mkdir -p .sleeper-cooldown
           if [ ! -f "$SLEEPER_COOLDOWN_FILE" ] && [ -f .crawl/sleeper-cooldown.json ]; then cp .crawl/sleeper-cooldown.json "$SLEEPER_COOLDOWN_FILE"; fi
           if [ ! -f "$SLEEPER_COOLDOWN_FILE" ]; then echo '{"until":0,"reduceUntil":0}' > "$SLEEPER_COOLDOWN_FILE"; fi
-          node -e 'const fs=require("fs");const p=process.env.SLEEPER_COOLDOWN_FILE;let c={};if(fs.existsSync(p))c=JSON.parse(fs.readFileSync(p));const now=Date.now(),blocked=now<(c.until||0),rate=now<(c.reduceUntil||0)?400:800;fs.appendFileSync(process.env.GITHUB_OUTPUT,"blocked="+blocked+"\n");fs.appendFileSync(process.env.GITHUB_ENV,"CALLS_PER_MIN="+rate+"\n");console.log("Sleeper collection "+(blocked?"paused for cooldown":"ceiling "+rate+"/min"));'
+          node -e 'const fs=require("fs");const p=process.env.SLEEPER_COOLDOWN_FILE;let c={};if(fs.existsSync(p))c=JSON.parse(fs.readFileSync(p));const now=Date.now(),blocked=now<(c.until||0),rate=now<(c.reduceUntil||0)?395:795;fs.appendFileSync(process.env.GITHUB_OUTPUT,"blocked="+blocked+"\n");fs.appendFileSync(process.env.GITHUB_ENV,"CALLS_PER_MIN="+rate+"\n");console.log("Sleeper collection "+(blocked?"paused for cooldown":"ceiling "+rate+"/min"));'
 
       - name: Get the trades collected so far
         run: |
@@ -158,6 +159,14 @@ jobs:
           node -e 'const fs=require("fs"),c=require("crypto");const k=Buffer.from(process.env.REPAIR_PLAN_KEY,"hex"),b=fs.readFileSync(process.argv[1]);if(k.length!==32||b.length<33||b.subarray(0,4).toString()!=="VLP1")throw Error("Invalid encrypted plan envelope");const d=c.createDecipheriv("aes-256-gcm",k,b.subarray(4,16));d.setAuthTag(b.subarray(16,32));fs.writeFileSync(process.argv[2],Buffer.concat([d.update(b.subarray(32)),d.final()]),{mode:0o600});' "$RUNNER_TEMP/league-repair/repair-plan.bin" "$RUNNER_TEMP/league-repair/plan.json.gz"
           echo "LEAGUE_REPAIR_PLAN=$RUNNER_TEMP/league-repair/plan.json.gz" >> "$GITHUB_ENV"
 
+      - name: Snapshot prior repair checkpoint for archive provenance
+        continue-on-error: true
+        run: |
+          if [ -f .league-pull/state.json ]; then
+            cp .league-pull/state.json "$RUNNER_TEMP/registry-before.json"
+            chmod 600 "$RUNNER_TEMP/registry-before.json"
+          fi
+
       - name: Collect whole-league context
         id: league
         if: steps.rate.outputs.blocked != 'true'
@@ -174,6 +183,7 @@ jobs:
           node scripts/pull-league-deltas.js
 
       - name: Publish encrypted league context
+        id: league_archive
         if: steps.league.outputs.file != ''
         run: |
           # Bound asset count per release. Preserve the legacy league-pull
@@ -183,6 +193,7 @@ jobs:
           name="pull-${{ steps.league.outputs.cycle }}-${{ github.run_id }}.bin"
           mv "${{ steps.league.outputs.file }}" "$RUNNER_TEMP/$name"
           gh release upload "$tag" "$RUNNER_TEMP/$name" --clobber
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       # Save only after uploading, so failed uploads cannot mark leagues complete.
       - uses: actions/cache/save@v4
@@ -272,6 +283,37 @@ jobs:
           git commit -m "Crawl stats"
           git pull --rebase --autostash
           git push
+
+      # Optional registry mirror; never the source of truth for completion or
+      # a second crawler. Restore/save only opaque metadata pending receipts.
+      - uses: actions/cache/restore@v4
+        id: registry_cache
+        continue-on-error: true
+        with:
+          path: .registry-sync
+          key: historical-registry-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: historical-registry-
+
+      - name: Synchronize historical coverage registry
+        id: registry_sync
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          REGISTRY_PLAN_KEY: ${{ secrets.LEAGUE_REPAIR_PLAN_KEY }}
+          REGISTRY_BEFORE_FILE: ${{ runner.temp }}/registry-before.json
+          REGISTRY_ARCHIVE_NAME: ${{ steps.league_archive.outputs.name }}
+        run: node scripts/historical-registry-sync.cjs
+
+      - uses: actions/cache/save@v4
+        if: always() && steps.registry_sync.outcome != 'skipped'
+        continue-on-error: true
+        with:
+          path: .registry-sync
+          key: historical-registry-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Remove transient registry checkpoint
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/registry-before.json"
 
       - name: Request market repricing if overdue
         if: success()
