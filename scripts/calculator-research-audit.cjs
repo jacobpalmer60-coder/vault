@@ -46,7 +46,7 @@ for(const p of records)for(const side of p.sides){
   if(finite(g.score))x.scored++;
   const pd=direction(g.pricePct,14),sd=direction(g.score,6);
   if(pd!==null&&sd!==null){x.priceComparison++;if(pd!==sd)x.priceDisagreements++}
-  if(p.auditVersion!==2||g.ordinal!==true||!g.provisional?.profile||!finite(g.pricePct)||!finite(g.score)){excluded++;continue}
+  if(![2,3].includes(p.auditVersion)||g.ordinal!==true||!g.provisional?.profile||!finite(g.pricePct)||!finite(g.score)){excluded++;continue}
   let candidate=null;
   try{candidate=score(g.pricePct,g.provisional)}catch{}
   if(!candidate||!finite(candidate.score)||candidate.ordinal!==true){x.candidateUnavailable++;excluded++;continue}
