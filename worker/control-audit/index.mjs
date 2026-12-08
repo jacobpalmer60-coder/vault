@@ -2,7 +2,7 @@
 // Only scheduled invocations can write. All outbound targets are fixed.
 const ORIGIN='https://jacobpalmer60-coder.github.io',BASE=ORIGIN+'/vault/';
 const MAX=65536,PERIOD=900000,DAY=86400000;
-const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website'];
+const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website','model-checks'];
 const count=x=>Number.isSafeInteger(x)&&x>=0;
 const sum=o=>Object.values(o||{}).reduce((n,v)=>n+(count(v)?v:NaN),0);
 function freshness(at,hours,now){
@@ -11,8 +11,8 @@ function freshness(at,hours,now){
  return now-t>hours*3600000?'stale':'ok';
 }
 const r=(state,detail,sourceAt=null,metric=null)=>({state,detail,sourceAt,metric});
-async function small(file){
- const response=await fetch(BASE+file,{redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(7000)});
+async function small(file,base=BASE){
+ const response=await fetch(base+file,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Vault-Control-Audit'},signal:AbortSignal.timeout(7000)});
  if(!response.ok)throw Error('http '+response.status);
  if(!response.headers.get('content-type')?.includes('json'))throw Error('not json');
  if(Number(response.headers.get('content-length'))>MAX)throw Error('oversize');
@@ -36,6 +36,14 @@ async function audit(key,now){
  if(key==='comparable')return exists('data/market-history/comparables/'+year+'.json',true);
  if(key==='team-outcomes')return exists('data/market-history/team-outcomes.json',true);
  if(key==='website')return exists('status.html',false,true);
+ if(key==='model-checks'){
+  const d=await small('repos/jacobpalmer60-coder/vault/actions/workflows/check-site.yml/runs?per_page=1&status=completed','https://api.github.com/'),v=d.workflow_runs?.[0];
+  if(!v)return r('pending','No completed code-check workflow returned');
+  const sha=/^[a-f0-9]{40}$/.test(v.head_sha||'')?v.head_sha.slice(0,8):'unknown';
+  const state=v.conclusion==='success'?'ok':v.conclusion==='cancelled'||v.conclusion==='skipped'?'pending':'invalid';
+  const conclusion=['success','failure','cancelled','skipped','timed_out','action_required','neutral','stale'].includes(v.conclusion)?v.conclusion:'unknown';
+  return r(state,'Latest completed code-check workflow: '+conclusion+' · commit '+sha+'; not proof of live deployment or predictive accuracy',String(v.updated_at||'').slice(0,40));
+ }
  if(key==='crawl'){
   const d=await small('data/market-history/crawl-stats.json'),total=d.totals?.trades;
   if(!count(total)||!d.seasons||!Object.values(d.seasons).every(s=>count(s.trades))||sum(Object.fromEntries(Object.entries(d.seasons).map(([k,v])=>[k,v.trades])))!==total)return r('invalid','Published season counts do not reconcile to trade total');
@@ -62,7 +70,7 @@ async function run(env,scheduledTime){
  let v;try{v=await audit(key,now)}catch(e){const message=String(e.message||'');v=r('unavailable',/^http \d+$/.test(message)?message:message==='oversize'?'Summary exceeds safe parsing limit':'Source unavailable or invalid JSON')}
  const checked=Date.now(),duration=checked-now;
  // Latest and one daily observation per check, rolling 30-day slots.
- // Older retries cannot overwrite newer observations.
+ // Older stored observation timestamps cannot overwrite newer ones.
  await env.DB.batch([
   env.DB.prepare('INSERT INTO audit_latest VALUES (?,?,?,?,?,?,?) ON CONFLICT(check_id) DO UPDATE SET checked_at=excluded.checked_at,state=excluded.state,detail=excluded.detail,source_at=excluded.source_at,metric=excluded.metric,duration_ms=excluded.duration_ms WHERE excluded.checked_at>=audit_latest.checked_at').bind(key,checked,v.state,v.detail,v.sourceAt,v.metric,duration),
   env.DB.prepare('INSERT INTO audit_daily VALUES (?,?,?,?,?,?) ON CONFLICT(check_id,day_slot) DO UPDATE SET utc_day=excluded.utc_day,checked_at=excluded.checked_at,state=excluded.state,metric=excluded.metric WHERE excluded.checked_at>=audit_daily.checked_at').bind(key,day%30,utc,checked,v.state,v.metric)
@@ -79,8 +87,8 @@ export default {
   try{const hit=await cache.match(cacheKey);if(hit)return hit}catch{}
   try{
    const now=Date.now(),cutoff=new Date(now-7*DAY).toISOString().slice(0,10);
-   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 8'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 64').bind(cutoff)]);
-   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:120,retentionDays:30}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
+   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 9'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 72').bind(cutoff)]);
+   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:135,retentionDays:30}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
    ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
   }catch{return answer(503,{error:'audit data unavailable'})}
  }
