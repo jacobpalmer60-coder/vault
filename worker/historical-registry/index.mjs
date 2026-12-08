@@ -62,7 +62,7 @@ export default {async fetch(req,env){
   if(!str(x.batch,/^[A-Za-z0-9_-]{1,64}$/))return send(400,{error:'invalid batch'});
   const statements=[];
   if(u.pathname==='/v1/records'){
-   if(!str(x.plan,HEX)||!Array.isArray(x.rows)||x.rows.length<1||x.rows.length>100||!x.rows.every(validRow)||!(x.cursor===null||str(x.cursor,/^(?:|[0-9]{4}:[a-f0-9]{12})$/)))return send(400,{error:'invalid records'});
+   if(!str(x.plan,HEX)||!Array.isArray(x.rows)||x.rows.length<1||x.rows.length>100||!x.rows.every(validRow)||!(x.cursor===null||str(x.cursor,/^(?:|[0-9]{4}:[a-f0-9]{64})$/)))return send(400,{error:'invalid records'});
    statements.push(reserve(db,a,x.batch,x.rows.length,day),db.prepare(registrySQL).bind(x.plan,a.order,a.run,at,JSON.stringify(x.rows)));
    if(x.cursor!==null)statements.push(db.prepare('INSERT INTO registry_cursor(plan_tag,cursor,source_order) VALUES(?,?,?) ON CONFLICT(plan_tag) DO UPDATE SET cursor=excluded.cursor,source_order=excluded.source_order WHERE excluded.source_order>=registry_cursor.source_order').bind(x.plan,x.cursor,a.order));
   }else if(u.pathname==='/v1/archives'){
