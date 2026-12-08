@@ -10,6 +10,8 @@ const builderSha256=crypto.createHash('sha256').update(fs.readFileSync(__filenam
 fs.mkdirSync(dest,{recursive:true});
 const asset=x=>typeof x==='string'&&/^(?:[0-9]{1,24}|[A-Za-z0-9_-]{1,24}|p20[0-9]{2}-[0-9]{1,2})$/.test(x);
 const format=x=>Array.isArray(x)&&x.length>=4&&[1,2].includes(x[0])&&x.slice(1,4).every(Number.isFinite);
+// Side shape: 1/2/3/4+ assets, then P=players, M=mixed, D=draft picks only.
+const shape=side=>{const picks=side.filter(x=>/^p20[0-9]{2}-[0-9]+$/.test(x)).length;return Math.min(4,side.length)+(picks===0?'P':picks===side.length?'D':'M')};
 const better=(a,b)=>a[0]>b[0]||(a[0]===b[0]&&a[1]>b[1]);
 for(const name of fs.readdirSync(source).filter(x=>/^20[0-9]{2}\.json\.gz$/.test(x)).sort()){
  const y=Number(name.slice(0,4));if(y<2024)continue;
@@ -33,11 +35,19 @@ for(const name of fs.readdirSync(source).filter(x=>/^20[0-9]{2}\.json\.gz$/.test
  // universe so the static index remains small and does not need a D1 write per trade.
  const pairAssets=[...index].sort(([a,x],[b,y])=>(y[0].n+y[1].n)-(x[0].n+x[1].n)||a.localeCompare(b)).slice(0,PAIR_ASSET_CAP).map(([a])=>a);
  const pairIds=new Map(pairAssets.map((a,i)=>[a,i])),width=pairAssets.length,pairs=new Map();
+ const shapeCounts=new Map(),soloCounts=new Map(),formatTotals=[0,0];
+ const bump=(map,key,format)=>{let counts=map.get(key);if(!counts)map.set(key,counts=[0,0]);counts[format]++};
  for(const id in doc.trades){
   if(!Object.hasOwn(doc.trades,id))continue;
   const t=doc.trades[id];if(!eligible(t))continue;
   const a=[...new Set(t[2].map(x=>pairIds.get(x)).filter(Number.isInteger))],b=[...new Set(t[3].map(x=>pairIds.get(x)).filter(Number.isInteger))],seen=new Set();
-  const offset=(doc.leagues[t[1]][0]-1)*2,straight=t[2].length===1&&t[3].length===1;
+  const fmt=doc.leagues[t[1]][0]-1,offset=fmt*2,straight=t[2].length===1&&t[3].length===1;
+  const sx=shape(t[2]),sy=shape(t[3]);formatTotals[fmt]++;
+  bump(shapeCounts,[sx,sy].sort().join('|'),fmt);
+  // Each tracked solo asset sale is counted once per trade side. Pick buckets
+  // may be repeated across opposite sides; they are not unique draft slots.
+  if(t[2].length===1&&pairIds.has(t[2][0]))bump(soloCounts,pairIds.get(t[2][0])+'|'+sy,fmt);
+  if(t[3].length===1&&pairIds.has(t[3][0]))bump(soloCounts,pairIds.get(t[3][0])+'|'+sx,fmt);
   for(const x of a)for(const y of b){
    if(x===y)continue;
    const k=Math.min(x,y)*width+Math.max(x,y);if(seen.has(k))continue;seen.add(k);
@@ -46,7 +56,8 @@ for(const name of fs.readdirSync(source).filter(x=>/^20[0-9]{2}\.json\.gz$/.test
  }
  // Each row: [assetIndexA, assetIndexB, 1QB all, 1QB straight, SF all, SF straight].
  const counterparties={schema:1,scope:'top-assets-by-observed-trades',assetLimit:PAIR_ASSET_CAP,assets:pairAssets,rows:[...pairs].sort((a,b)=>a[0]-b[0]).map(([k,v])=>[Math.floor(k/width),k%width,...v])};
- const payload=limit=>({schema:1,season:y,sourceSha256:digest,builderSha256,builtAt:new Date().toISOString(),sourceTrades:valid+omitted,indexedTrades:valid,omittedTrades:omitted,firstDate:first,lastDate:last,sampleLimit:limit,counterparties,assets:Object.fromEntries([...index].sort(([a],[b])=>a.localeCompare(b)).map(([a,v])=>[a,v.map(b=>[b.n,b.s.sort((a,b)=>better(a,b)?-1:better(b,a)?1:0).slice(0,limit).map(r=>[r[0],r[2],r[3],r[4]])])]))});
+ const packages={schema:1,formatTotals,shapeRows:[...shapeCounts].sort().map(([key,counts])=>[...key.split('|'),...counts]),soloRows:[...soloCounts].sort().map(([key,counts])=>{const [i,code]=key.split('|');return [Number(i),code,...counts]})};
+ const payload=limit=>({schema:1,season:y,sourceSha256:digest,builderSha256,builtAt:new Date().toISOString(),sourceTrades:valid+omitted,indexedTrades:valid,omittedTrades:omitted,firstDate:first,lastDate:last,sampleLimit:limit,counterparties,packages,assets:Object.fromEntries([...index].sort(([a],[b])=>a.localeCompare(b)).map(([a,v])=>[a,v.map(b=>[b.n,b.s.sort((a,b)=>better(a,b)?-1:better(b,a)?1:0).slice(0,limit).map(r=>[r[0],r[2],r[3],r[4]])])]))});
  let limit=CAP,result=JSON.stringify(payload(limit));
  while(Buffer.byteLength(result)>MAX_BYTES&&limit>2){limit=Math.floor(limit/2);result=JSON.stringify(payload(limit))}
  if(Buffer.byteLength(result)>MAX_BYTES)throw Error('Lookup size cap exceeded for '+y+'; preserving previous index');
