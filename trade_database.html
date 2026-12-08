@@ -55,6 +55,19 @@
     <div id="matchBar" class="mt-3 pt-3 border-t border-white/[0.06]"></div>
   </div>
 
+  <section class="card rounded-vault-sm p-4 mb-3">
+    <details id="archiveSearchDetails"><summary class="cursor-pointer text-[14px] font-semibold">Search archived Sleeper trades</summary>
+      <p class="text-[12px] text-zinc-400 mt-2">Search the published recent Sleeper trade archive by player or pick and league format. Historical monthly player summaries are available separately; this is not a search of every raw historical transaction.</p>
+      <div class="grid sm:grid-cols-2 gap-2 mt-3">
+        <input id="archiveA" placeholder="Player or pick (e.g. 2027 1)" aria-label="First asset" class="bg-black/40 border border-white/10 rounded-lg p-2 text-[13px]">
+        <input id="archiveB" placeholder="Other side (optional)" aria-label="Other asset" class="bg-black/40 border border-white/10 rounded-lg p-2 text-[13px]">
+        <select id="archiveFormat" aria-label="QB format" class="bg-black/40 border border-white/10 rounded-lg p-2 text-[13px]"><option value="sf">Superflex</option><option value="oneQB">1QB</option></select>
+        <select id="archiveTeams" aria-label="League size" class="bg-black/40 border border-white/10 rounded-lg p-2 text-[13px]"><option value="">Any league size</option><option>8</option><option>10</option><option>12</option><option>14</option><option>16</option></select>
+      </div>
+      <button id="archiveGo" type="button" class="mt-3 px-3 py-2 rounded-lg bg-amber-400/15 text-amber-200 text-[13px]">Search completed trades</button>
+      <p id="archiveStatus" role="status" class="text-[12px] text-zinc-400 mt-3"></p><div id="archiveResults" class="space-y-2 mt-2"></div>
+    </details>
+  </section>
   <div id="resultCount" class="text-[12px] text-zinc-400 mb-3"></div>
   <div id="list" class="space-y-2"></div>
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
@@ -76,7 +89,8 @@
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
-<script src="vault-nav.js?v=781650f3"></script>
+<script src="vault-nav.js?v=cloud-20261208"></script>
+<script src="vault-public-data.js?v=20261208"></script>
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script>
@@ -549,6 +563,7 @@ async function init() {
     ]);
     if (!league || league.error) throw new Error('League not found.');
     const isSF = Vault.isSuperflex(league);
+    document.getElementById('archiveFormat').value=isSF?'sf':'oneQB';
     // Only this league's QB format (the slim per-format file, ~150 KB instead of ~380 KB).
     const tradesData = await Vault.fetchKtcTrades(isSF ? 2 : 1);
     const sig = Vault.tradeFormatSig(league); // this league's own settings (Vault.ktcPprCode / ktcTepCode)
@@ -718,6 +733,43 @@ async function init() {
     status.className = 'text-[13px] text-rose-400 mt-1';
   }
 }
+let archiveGeneration=0;
+async function searchArchive(){
+  const generation=++archiveGeneration, status=document.getElementById('archiveStatus'), results=document.getElementById('archiveResults');
+  const normalize=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const a=normalize(document.getElementById('archiveA').value),b=normalize(document.getElementById('archiveB').value);
+  const format=document.getElementById('archiveFormat').value,teams=document.getElementById('archiveTeams').value;
+  if(!a&&!b){status.textContent='Enter at least one asset to search.';results.replaceChildren();return}
+  status.textContent='Loading archived completed trades…';results.replaceChildren();
+  try{
+    const receipt=await VaultPublicData.read('recent-'+format),d=receipt.data;
+    if(generation!==archiveGeneration)return;
+    const label=id=>String(id).startsWith('p')?String(id).slice(1).replace('-',' round '):(d.names[id]?.[0]||'Player '+id);
+    const searchable=id=>String(id).startsWith('p')?normalize(String(id).slice(1))+' '+normalize(label(id)):normalize(label(id));
+    const keys=new Map();
+    for(const id of Object.keys(d.names))keys.set(id,searchable(id));
+    const has=(side,q)=>!q||side.some(([id])=>(keys.get(id)||searchable(id)).includes(q));
+    const found=[];
+    for(const row of d.trades){
+      const [date,x,y,f]=row;
+      if(!Array.isArray(x)||!Array.isArray(y)||(teams&&String(f?.[2])!==teams))continue;
+      if((has(x,a)&&has(y,b))||(has(y,a)&&has(x,b)))found.push(row);
+    }
+    found.sort((x,y)=>String(y[0]).localeCompare(String(x[0])));
+    status.textContent=found.length.toLocaleString()+' matching completed trades · showing '+Math.min(40,found.length)+' · '+VaultPublicData.describe(receipt);
+    const amount=v=>Number.isFinite(v)?Math.round(v).toLocaleString():'—';
+    for(const [date,x,y,f] of found.slice(0,40)){
+      const el=document.createElement('article');el.className='rounded-lg border border-white/10 p-3';
+      const meta=document.createElement('p');meta.className='text-[11px] text-zinc-400';meta.textContent=date+' · '+(f?.[2]?f[2]+' teams':'team count unavailable')+' · archived asset prices';el.append(meta);
+      const sides=document.createElement('div');sides.className='grid grid-cols-2 gap-3 mt-2';
+      for(const side of [x,y]){const col=document.createElement('div');for(const [id,v] of side){const row=document.createElement('p');row.className='text-[12px] text-zinc-200 py-1';row.textContent=label(id)+' · '+amount(v);col.append(row)}sides.append(col)}
+      el.append(sides);results.append(el);
+    }
+    if(!found.length)results.textContent='No matches in the published archive window.';
+  }catch{if(generation===archiveGeneration)status.textContent='Archive unavailable. The existing recent trade search remains separate.'}
+}
+document.getElementById('archiveGo').onclick=searchArchive;
+for(const id of ['archiveA','archiveB'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchArchive()});
 init();
 </script>
 </body>
