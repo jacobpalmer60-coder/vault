@@ -21,6 +21,7 @@ const { DATA, normalizeName, formatOf, readSleeperPlayers, seasonFiles, readSeas
 const { loadVault } = require('../lib-market');
 const { laterOutcome } = require('./outcome-values');
 const Vault = loadVault();
+function reportProgress(phase,total){const start=Date.now();let last=0;console.log(phase+' · 0/'+total.toLocaleString());return (done,extra='')=>{const now=Date.now();if(done!==total&&now-last<10000)return;last=now;const elapsed=Math.max(.001,(now-start)/1000),rate=done/elapsed;console.log(phase+' · '+done.toLocaleString()+'/'+total.toLocaleString()+' ('+(100*done/Math.max(1,total)).toFixed(1)+'%) · '+rate.toFixed(0)+'/s · '+elapsed.toFixed(0)+'s elapsed · ETA '+(rate?((total-done)/rate).toFixed(0)+'s':'unknown')+(extra?' · '+extra:''));};}
 const MIN_TRADES = 10, YEAR = 365 * 864e5, FROM_SEASON = 2024;
 const players = readSleeperPlayers();
 const SKILL = new Set(['QB', 'RB', 'WR', 'TE']), SKIP_POS = new Set(['K', 'DEF']);
@@ -34,8 +35,9 @@ const seen = new Set();
 const files = seasonFiles(FROM_SEASON);
 if (!files.length) { console.error('No season files in data/sleeper-trades/ (gh release download sleeper-trades)'); process.exit(1); }
 for (const f of files) {
-  const doc = readSeason(f);
-  for (const [id, t] of Object.entries(doc.trades)) {
+  console.log(f+': decoding archive');
+  const doc = readSeason(f),progress=reportProgress(f+' player research',Object.keys(doc.trades).length);let scanned=0;
+  for (const id in doc.trades) {const t=doc.trades[id];progress(++scanned,'cumulative priced '+priced);
     if (seen.has(id)) continue; seen.add(id); total++;
     const [date, lh, s1, s2] = t, fmt = doc.leagues[lh]; if (!fmt) continue;
     const b = book(formatOf(fmt));
