@@ -133,6 +133,54 @@ continuous model audits are not implemented by this change. They require
 separate versioned evidence and appropriate comparable-cohort validation.
 No inference of success or probability of acceptance is made from frequency.
 
+## Comparable packages, historical prices and outcome audit
+
+The weekly Market history job now also publishes
+`data/market-history/comparables/YYYY.json` under a separate 4 MiB
+per-season cap. The existing public-data Worker serves fixed
+`comparable-YYYY` routes and the browser retains direct GitHub fallback.
+
+For each of the six QB/TE-premium formats the builder keeps at most 2,000
+eligible completed trades by deterministic SHA-256 bottom-k sampling,
+independent of subsequent price availability. Deals larger than 12 assets
+on either side and invalid archive rows are counted as exclusions. Raw
+transaction IDs, league identifiers, manager identities and rosters are
+not published. Repricing an unchanged archive reuses the sampled assets
+and dates instead of decompressing the raw trade archive again. A full
+input fingerprint skips unchanged outputs; changing eligibility or sample
+selection requires changing the explicit selector version.
+
+Trade-day market evidence uses raw additive KTC prices known by the prior
+calendar day, with a maximum seven-calendar-day lookback, unique normalized
+offensive player names, and same-format, same-year mid-round pick prices
+where available. Missing assets leave the package unpriced. These are not
+historical official Vault grades, and the prior-day snapshot is not an
+intraday quote. Pick slots and ownership are not identifiable from public
+round/year buckets. Later market-value outcomes are measured at 90 and 365
+days for fully priced player-only packages with mature and observed data.
+A missing later observation is not a zero. The change in the price gap
+and direction persistence are descriptive, not causal or predictive.
+
+The calculator and Coach request the year feed on opening an optional
+disclosure. They compare exact asset multisets (pick buckets), structural
+matches and overlapping assets within the same QB/TE-premium format, with
+individual examples and their prior prices. Exact matches are only within
+the sample, not exhaustive archive results. League size and PPR appear on
+examples but are not exact cohort filters. The Trade Lab audit shows sample
+coverage, pricing completeness, horizon maturation and large descriptive
+price-gap changes. Rates are withheld below 30 observed cases. Existing
+held-out and prospective package research remains independent.
+
+The first normal successful publication is required for numeric results.
+Current production grading and Coach rankings are unchanged. This release
+does not reconstruct wins, lineup PPG, actual roster state, actual drafted
+rookie outcomes, or causal team impact from public transaction records.
+Those require the existing private league evidence and verified historical
+roster reconstruction; manager-specific completed-trade outcomes remain
+separate in the existing league tools. No automatic model promotion or
+additional Sleeper collection is initiated. No paid resource or manual
+live-test cycle was added.
+
 ## Owner queries
 
 Use the authenticated Cloudflare D1 console, not a browser-public endpoint:
