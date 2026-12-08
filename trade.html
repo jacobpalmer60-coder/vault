@@ -580,6 +580,7 @@
 </script>
 <script src="vault-core.js?v=scenario-autosave-20261208"></script>
 <script src="trade-archive-client.js?v=20261208"></script>
+<script src="calculator-research.js?v=20261208-1"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
 <script src="vault-nav.js?v=781650f3"></script>
@@ -2747,6 +2748,7 @@ function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
 
 function updateTrade() {
   activeTradeScenario=null;
+  window.VaultResearch?.capture(null);
   syncTradeUrl();
   rememberTrade();
   renderRecent();
@@ -2876,6 +2878,29 @@ function updateTrade() {
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>
       ${cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets)}` : marketAcceptHtml(accept, teamA.teamName, teamB.teamName)}</details>`;
   VaultScenarioArchive.schedule();
+  // Research is independent of local scenario history and never changes the grade.
+  try {
+    window.VaultResearch?.mount();
+    if(activeTradeScenario&&window.VaultResearch){
+      const finite=v=>Number.isFinite(v)?v:null;
+      const fields=(o,ks)=>Object.fromEntries(ks.map(k=>[k,finite(o?.[k])]));
+      const safeGrade=g=>({
+        ...fields(g,['score','pricePct','valuePct','rosterCredit','timelineCredit','currentWeight','ptsPerWeek','credit','rosterFit','timelineFit']),
+        model:g.model,mode:g.mode,strategicRevision:g.strategicRevision,decisionModel:g.decisionModel,
+        ordinal:g.ordinal===true,outOfRace:g.outOfRace===true,futureAvailable:g.futureAvailable===true,assetPartial:g.assetPartial===true,
+        provisional:{...fields(g.provisional,['baseline','rosterBaseline','current','rosterNow','remaining','pickShare']),future:Array.isArray(g.provisional?.future)?g.provisional.future.map(finite):null},
+        futureWeights:Array.isArray(g.futureWeights)?g.futureWeights.map(finite):null
+      });
+      const asset=a=>({key:Vault.tradeScenarioAssetKey(a),...fields(a,['value','ktcPrice','age','ppg']),availability:finite(a.availability)});
+      const side=(team,assets,grade,before)=>({
+        id:String(team.rosterId),plan:Vault.planOverride[team.rosterId]||'auto',
+        received:assets.map(asset).sort((a,b)=>a.key.localeCompare(b.key)),
+        roster:(before?.plist||[]).filter(p=>p.id!=null).map(p=>({id:String(p.id),pos:p.pos,...fields(p,['age','ppg','value']),availability:finite(Vault.availShare(p))})).sort((a,b)=>a.id.localeCompare(b.id)),
+        grade:safeGrade(grade)
+      });
+      window.VaultResearch.capture({schema:1,engine:'pnd-171f7717-38183709',league:String(Vault.getLeagueId()),season:finite(Number(league.season)),week:finite(Number(Vault._lineupWeeks?.[0])),slots:(league.roster_positions||[]).map(String),priceSigned:finite(analysis.signedPctDiff),band:finite(diffBandPct),sides:[side(teamA,bAssets,scenarioGradeA,analysis.before.A),side(teamB,aAssets,scenarioGradeB,analysis.before.B)]});
+    }
+  } catch {} // Optional research must never interrupt the calculator.
   renderSiteStatus({ teamA, teamB, aAssets, bAssets });
   document.getElementById('priceBucket').innerHTML = !analysis.pndPriced ? '<span>Market price: unavailable until both sides are priced.</span>' : (aAssets.length || bAssets.length) ? `<span title="Market price only; strategic grades are separate.">Market price: <span class="font-medium ${bucketColor(Vault.fairnessBucket(pctDiff,0,0))}">${Vault.fairnessBucket(pctDiff,0,0)}</span> · ${offPct.toFixed(0)}% off, ${leans}</span>` : '';
   document.getElementById('consolidation').innerHTML = aAssets.length && bAssets.length ? consolidationAdviceHtml(aAssets, bAssets, teamA, teamB) : '';
