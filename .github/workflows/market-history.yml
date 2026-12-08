@@ -68,3 +68,13 @@ jobs:
           git commit -m "Update bounded historical archive lookup"
           git pull --rebase --autostash
           git push
+
+      - name: Publish bounded comparable trade evidence
+        continue-on-error: true
+        run: |
+          node --max-old-space-size=5632 scripts/market-history/build-comparable-evidence.js
+          git add data/market-history/comparables/
+          git diff --cached --quiet && exit 0
+          git commit -m "Update historical comparable trade evidence"
+          git pull --rebase --autostash
+          git push
