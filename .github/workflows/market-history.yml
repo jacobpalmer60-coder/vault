@@ -78,3 +78,13 @@ jobs:
           git commit -m "Update historical comparable trade evidence"
           git pull --rebase --autostash
           git push
+
+      - name: Publish compact research audit summary
+        continue-on-error: true
+        run: |
+          node scripts/build-control-research-summary.js
+          git add data/market-history/control-research-summary.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh compact Control Center research coverage"
+          git pull --rebase --autostash
+          git push
