@@ -1,0 +1,41 @@
+name: Build historical archive lookup
+# Build only the rebuildable lookup; no Sleeper calls or validation runs.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - scripts/market-history/build-archive-lookup.js
+      - .github/workflows/historical-archive-lookup.yml
+permissions:
+  contents: write
+concurrency:
+  group: market-history
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Read existing archives
+        run: |
+          mkdir -p data/sleeper-trades
+          gh release download sleeper-trades --pattern '*.json.gz' --dir data/sleeper-trades --clobber
+          node scripts/crawl-guard.js check
+      - name: Build bounded lookup
+        run: node --max-old-space-size=5632 scripts/market-history/build-archive-lookup.js
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/market-history/archive-lookup/
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish historical archive lookup"
+          git pull --rebase --autostash
+          git push
