@@ -578,9 +578,9 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=scenario-autosave-20261208"></script>
+<script src="vault-core.js?v=research-v3-20261208"></script>
 <script src="trade-archive-client.js?v=20261208"></script>
-<script src="calculator-research.js?v=20261208-2"></script>
+<script src="calculator-research.js?v=research-v3-20261208"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
 <script src="vault-nav.js?v=cloud-20261208"></script>
@@ -2908,7 +2908,7 @@ function updateTrade() {
         roster:(before?.plist||[]).filter(p=>p.id!=null).map(p=>({id:String(p.id),pos:p.pos,...fields(p,['age','ppg','value']),availability:finite(Vault.availShare(p))})).sort((a,b)=>a.id.localeCompare(b.id)),
         grade:safeGrade(grade)
       });
-      window.VaultResearch.capture({schema:1,auditVersion:2,engine:'pnd-171f7717-38183709',priceModel:VAULT_CONFIG.TRADE_PRICE_MODEL,marketUpdated:Vault._gradeMarketUpdated||null,league:String(Vault.getLeagueId()),season:finite(Number(league.season)),week:finite(Number(Vault._lineupWeeks?.[0])),slots:(league.roster_positions||[]).map(String),priceSigned:finite(analysis.signedPctDiff),band:finite(diffBandPct),sides:[side(teamA,bAssets,scenarioGradeA,analysis.before.A),side(teamB,aAssets,scenarioGradeB,analysis.before.B)]});
+      window.VaultResearch.capture({schema:1,auditVersion:2,engine:'runtime-pending',priceModel:VAULT_CONFIG.TRADE_PRICE_MODEL,marketUpdated:Vault._gradeMarketUpdated||null,league:String(Vault.getLeagueId()),season:finite(Number(league.season)),week:finite(Number(Vault._lineupWeeks?.[0])),slots:(league.roster_positions||[]).map(String),priceSigned:finite(analysis.signedPctDiff),band:finite(diffBandPct),sides:[side(teamA,bAssets,scenarioGradeA,analysis.before.A),side(teamB,aAssets,scenarioGradeB,analysis.before.B)]});
     }
   } catch {} // Optional research must never interrupt the calculator.
   renderSiteStatus({ teamA, teamB, aAssets, bAssets });
