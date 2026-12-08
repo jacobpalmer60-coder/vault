@@ -8,8 +8,8 @@ registry nor calculator research is bound to this Worker.
 ## Schedule and boundaries
 
 The single Cron Trigger is `7,22,37,52 * * * *` (UTC). It rotates through
-fifteen fixed checks, one per invocation, so each check is scheduled every
-225 minutes. There are 96 scheduled invocations and at most 192 origin
+sixteen fixed checks, one per invocation, so each check is scheduled every
+240 minutes. There are 96 scheduled invocations and at most 192 origin
 requests per day (two per invocation for byte comparisons). Normal successful invocations write two logical audit
 records; primary-key index maintenance and platform operations may count
 as additional writes. No Sleeper requests, full-history downloads, new
@@ -18,9 +18,9 @@ a seven-second timeout; JSON parsing is capped at 64 KiB. Larger assets
 are checked by HEAD only. The Free CPU budget can still cause a failure;
 the UI explicitly marks missing or overdue observations.
 
-Latest results occupy at most fifteen rows. Daily history is keyed by
-check and rolling 30-day slot (at most 450 rows). The public fixed
-GET /v1/status endpoint reads latest results and up to 120 recent daily
+Latest results occupy at most sixteen rows. Daily history is keyed by
+check and rolling 30-day slot (at most 480 rows). The public fixed
+GET /v1/status endpoint reads latest results and up to 128 recent daily
 observations, using a five-minute per-edge cache. Daily rows retain
 only the latest observation, not every incident. Writes occur only
 from scheduled invocations. No league, roster, manager, IP, trade
@@ -84,3 +84,9 @@ caches, all assets, or an atomic deployed release. The published research
 gates address their stated targets only. Existing workflows may run on
 push; no extra manual live testing or heavy research run was initiated.
 No automatic formula change or repair is authorized by the audit.
+
+## Model research backlog (December 8 expansion)
+
+The compact `control-model-priorities.json` is generated from published pricing exclusions, six premium tables, and historical collection counts. It identifies review leads by format and year, includes up to five large premium examples per format, and flags missing research inputs. Counts of exclusion reasons overlap; a negligible-value-side exclusion is not automatically erroneous. The report preserves source timestamps and is rebuilt by existing market repricing and history jobs. One rotating audit checks report integrity and freshness; the 96 invocations/day schedule is unchanged. The market audit now distinguishes fetch, content type, and parse problems, with a bounded GitHub main fallback explicitly reported as a publication issue. No successful re-audit is claimed yet.
+
+Private `VaultValues/scripts/vault-control-strategy-audit.cjs` produces an aggregate scoring diagnostic for held-out strict-v1 judgments (late trade weeks, hashed league holdout, complete four-week outcome observations), with progress reporting. It compares predicted change to observed team PPG change and a no-change baseline by competitive mode and predicted change band, requiring at least 100 sides and 50 league keys. Review and publish only the aggregate JSON as `data/market-history/control-strategy-validation.json` after running against private local data. No causal attribution or timeline forecast validation; no automatic model promotion. The frontend shows pending until the report is available.
