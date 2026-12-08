@@ -578,12 +578,13 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=research-v3-20261208"></script>
+<script src="vault-core.js?v=perf-20261208-2"></script>
 <script src="trade-archive-client.js?v=20261208"></script>
 <script src="calculator-research.js?v=research-v3-20261208"></script>
+<script src="vault-performance.js?v=20261208"></script>
 <script src="package-pricing.js?v=sitewide20261129"></script>
 <script src="league-intelligence.js?v=5ecf3a27"></script>
-<script src="vault-nav.js?v=cloud-20261208"></script>
+<script src="vault-nav.js?v=perf-20261208"></script>
 <script src="trade-policy.js?v=bounded-vba-20261204"></script>
 <script src="trade-price-audit-ui.js?v=a893439b"></script>
 <script src="team-impact.js?v=sitewide20261129"></script>
@@ -756,7 +757,9 @@ function loadPriceMarks(isSF, bonusRecTe) {
 
 async function init() {
   try {
+    const start=performance.now();
     const built = await Vault.buildLeagueTeams(Vault.getLeagueId());
+    VaultPerformance.record('league-load',performance.now()-start);
     league = built.league; slots = built.slots;
     remainingWeeks = built.remainingWeeks || [];
     // The ACTIVE roster cap — taxi and IR are separate pools Sleeper tracks (see
@@ -781,6 +784,8 @@ async function init() {
 
     teams = built.teams.map(t => ({ ...t, assets: [] }));
     teams.forEach(t => t.assets = assetsFor(t));
+    rosterPlayerIndex.clear();lineupGainMemo.clear();
+    for(const t of teams)for(const p of t.plist||[])rosterPlayerIndex.set('p_'+p.id,p);
     teams.sort((a, b) => b.overall - a.overall);
 
     const opts = teams.map(t => `<option value="${t.rosterId}">${Vault.escapeHtml(t.teamName)}</option>`).join('');
@@ -1057,12 +1062,12 @@ function injuryBadge(a) {
   return t ? `<span class="text-[11px] px-1 py-px rounded border ${t.cls} whitespace-nowrap cursor-help" data-tip="${Vault.escapeHtml(Vault.injuryCard(a))}">${t.text}</span>` : '';
 }
 // Points a week a player would add to a team's best lineup, on his own, for the rest of the season.
-const lineupGainMemo = new Map();
+const lineupGainMemo = new Map(),rosterPlayerIndex=new Map();
 function lineupGain(to, a) {
   if (a.type !== 'player' || !remainingWeeks.length || !to) return 0;
   const key = `${to.rosterId}|${a.key}`;
   if (lineupGainMemo.has(key)) return lineupGainMemo.get(key);
-  const x = teams.flatMap(t => t.plist || []).find(p => `p_${p.id}` === a.key);
+  const x = rosterPlayerIndex.get(a.key);
   const base = lineupGainMemo.get(`${to.rosterId}|base`) ?? Vault.seasonLineupDetail(to.plist, slots).total;
   lineupGainMemo.set(`${to.rosterId}|base`, base);
   const gain = x ? Vault.seasonLineupDetail([...to.plist, x], slots).total - base : 0;
@@ -1317,16 +1322,20 @@ function renderRosterAssets(side,team){
 }
 
 function toggleSection(side, key) {
-  if (key === 'FIT') { fitOpen[side] = !fitOpen[side]; render(side); return; }
+  const team=teamOf(side);if(!team)return;
+  if (key === 'FIT') { fitOpen[side] = !fitOpen[side]; renderRosterAssets(side,team); return; }
   const open = openSections[side];
   open.has(key) ? open.delete(key) : open.add(key);
-  render(side);
+  renderRosterAssets(side,team);
 }
 
 function toggle(side, key) {
   const set = side === 'A' ? selectedA : selectedB;
+  const start=performance.now();
   set.has(key) ? set.delete(key) : set.add(key);
-  render(side);
+  const team=teamOf(side);if(team)renderRosterAssets(side,team);
+  updateTrade();
+  VaultPerformance.record('asset-selection',performance.now()-start);
 }
 
 function resetTrade() {
@@ -2747,7 +2756,13 @@ function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
 }
 
 function updateTrade() {
+  const started=performance.now();
+  try{updateTradeNow()}finally{VaultPerformance.record('trade-update',performance.now()-started)}
+}
+function updateTradeNow() {
   activeTradeScenario=null;
+  ++stressJob;clearTimeout(stressDebounce);if(stressWorker){stressWorker.terminate();stressWorker=null}
+  clearTimeout(stressTimer);clearTimeout(evenLineTimer);
   window.VaultResearch?.capture(null);
   syncTradeUrl();
   rememberTrade();
@@ -2775,7 +2790,7 @@ function updateTrade() {
   // Fairness is judged on trade value (Vault.tradeSideValues: pieces combined the
   // way real trades combine them); KTC's own read (Vault.ktcSideValues) is shown
   // next to it. Raw sums above are for the line-item display only.
-  const { valueA: aValAdj, valueB: bValAdj } = Vault.marketSideValues(aAssets, bAssets);
+  const { valueA: aValAdj, valueB: bValAdj,bonusA,bonusB } = Vault.marketSideValues(aAssets, bAssets);
   const ktcView = Vault.ktcSideValues(aAssets, bAssets);
 
   const bar = document.getElementById('tradeBar');
@@ -2817,7 +2832,6 @@ function updateTrade() {
   // badge access to fit (resA.fit/resB.fit), needed for the Great/Good tiers below.
   const analysis = computeTradeAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj);
   const { pctDiff, pctDiffNeed, bandPct: diffBandPct, bucket, fairness, overallPct } = analysis;
-  const { bonusA, bonusB } = Vault.marketSideValues(aAssets, bAssets);
   document.getElementById('valueTable').innerHTML = valueTableHtml(aValAdj, bValAdj, fairness, teamA, teamB, bonusA, bonusB, ktcView, [...aAssets, ...bAssets], aVal, bVal);
   // Fairness label spells out the same Fair/Lopsided/Unfair thresholds the color
   // already encodes, since a raw dollar diff alone doesn't tell you what counts as
@@ -3327,7 +3341,7 @@ function stressChange(field,value){
   if(!['player','pick','decline','missed','tier'].includes(field))return;
   stressSettings[field]=value;
   if(field==='player'||field==='pick')renderStressControls();
-  renderStressResults();
+  queueStressResults();
 }
 function renderTradeStress(teamA,teamB,aAssets,bAssets,analysis){
   const section=document.getElementById('stressTest');
@@ -3341,7 +3355,7 @@ function renderTradeStress(teamA,teamB,aAssets,bAssets,analysis){
   if(!hasPlayer)stressSettings.player=options.players[0]?String(options.players[0].id):'';
   if(!hasPick)stressSettings.pick=options.picks[0]?VaultTradeStress.pickId(options.picks[0]):'';
   renderStressControls();
-  renderStressResults();
+  queueStressResults();
 }
 function renderStressControls(){
   const ctx=stressContext;
@@ -3375,7 +3389,14 @@ function renderStressControls(){
       </div>
     </div>`;
 }
-function renderStressResults(){
+let stressWorker=null,stressJob=0,stressDebounce=0;
+function queueStressResults(){
+  clearTimeout(stressDebounce);const job=++stressJob;
+  if(stressWorker){stressWorker.terminate();stressWorker=null}
+  const box=document.getElementById('stressResults');if(box)box.textContent='Calculating scenario…';
+  stressDebounce=setTimeout(()=>{if(job===stressJob)renderStressResults(job)},100);
+}
+function renderStressResults(job=++stressJob){
   const ctx=stressContext;
   if(!ctx)return;
   const {teamA,teamB,aAssets,bAssets,analysis}=ctx;
@@ -3383,8 +3404,21 @@ function renderStressResults(){
     slots,player:stressSettings.player,pick:stressSettings.pick,decline:stressSettings.decline,
     missed:stressSettings.missed,tier:stressSettings.tier,spreadFor:()=>null,
     lineupOf:(players,positions)=>Vault.seasonLineupDetail(players,positions).total};
-  const stress=VaultTradeStress.evaluate(config);
-  const base=VaultTradeStress.evaluate({...config,decline:0,missed:0,tier:'current'});
+  const stillCurrent=()=>job===stressJob&&stressContext===ctx;
+  const fallback=()=>{if(!stillCurrent())return;try{paint(VaultTradeStress.evaluate(config),VaultTradeStress.evaluate({...config,decline:0,missed:0,tier:'current'}))}catch{document.getElementById('stressResults').textContent='Scenario unavailable';}};
+  try{
+    if(typeof Worker==='undefined')throw Error('worker unavailable');
+    const worker=new Worker('vault-calculation-worker.js?v=20261208');stressWorker=worker;
+    const stop=()=>{worker.terminate();if(stressWorker===worker)stressWorker=null;clearTimeout(timeout)};
+    const timeout=setTimeout(()=>{stop();if(stillCurrent())fallback()},10000);
+    worker.onmessage=({data})=>{stop();if(!stillCurrent()||data.id!==job)return;if(data.error)fallback();else{VaultPerformance.record('stress-worker',data.ms);paint(data.stress,data.base)}};
+    worker.onerror=()=>{stop();fallback()};
+    const sideData=o=>Object.fromEntries(['A','B'].map(k=>[k,{plist:o[k].plist,picks:o[k].picks,opt:o[k].opt}]));
+    const {spreadFor,lineupOf,...serial}=config;
+    worker.postMessage({id:job,kind:'stress',weeks:Vault._lineupWeeks,options:{...serial,before:sideData(config.before),after:sideData(config.after)}});
+  }catch{if(stressWorker){stressWorker.terminate();stressWorker=null}fallback()}
+  function paint(stress,base){
+  if(!stillCurrent())return;
   const signed=(n,decimals=0)=>`${n>0?'+':n<0?'−':''}${Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:decimals,maximumFractionDigits:decimals})}`;
   const move=(n,d=0)=>`<span class="mono ${n>0.05?'text-emerald-300':n< -0.05?'text-rose-300':'text-zinc-300'}">${signed(n,d)}</span>`;
   const metric=(label,unit,s,normal)=>`<div class="min-w-0 border-t border-white/5 pt-2"><div class="text-[11px] text-zinc-400">${label}</div>
@@ -3414,6 +3448,7 @@ function renderStressResults(){
   const updateLabel=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};
   updateLabel('stressDeclineLabel',stress.drop+'%');
   updateLabel('stressMissedLabel',stress.missedWeeks);
+  }
 }
 
 function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analysis) {
