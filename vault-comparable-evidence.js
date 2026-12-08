@@ -10,6 +10,37 @@
  const median=a=>{if(!a.length)return null;const x=a.slice().sort((a,b)=>a-b),i=Math.floor(x.length/2);return x.length%2?x[i]:(x[i-1]+x[i])/2};
  const format=l=>{const t=Number(l?.scoring_settings?.bonus_rec_te)||0;return (Vault.isSuperflex(l)?'sf':'oneQB')+(t<0.25?'':t<0.75?'_tep':'_tepp')};
  function line(root,value,cls='text-[12px] text-zinc-400 mt-2'){const p=document.createElement('p');p.className=cls;p.textContent=value;root.append(p);return p}
+ function mountTeamOutcomes(root,{give=null,get=null,league=null}={}){
+  if(!root)return;
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  details.className='mt-3 border-t border-white/10 pt-2';summary.className='cursor-pointer text-[13px] font-medium text-zinc-200';summary.textContent='Observed team wins & PPG';
+  const controls=document.createElement('div');controls.className='flex flex-wrap gap-2 mt-2';
+  const select=(label,options)=>{const el=document.createElement('select');el.setAttribute('aria-label',label);el.className='vault-input text-[12px]';for(const [v,t] of options)el.add(new Option(t,v));controls.append(el);return el};
+  const years=[];for(let y=new Date().getUTCFullYear();y>=2024;y--)years.push([String(y),String(y)]);
+  const year=select('Outcome season',years),h=select('Outcome horizon',[2,4,6,8].map(n=>[String(n),n+' weeks']));h.value='4';
+  const formats=['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'];
+  const f=select('Outcome scoring format',formats.map(x=>[x,x]));if(league){f.value=format(league);f.hidden=true}
+  const body=document.createElement('div');body.setAttribute('aria-live','polite');details.append(summary,controls,body);root.append(details);
+  let seq=0;
+  async function load(){
+   if(!details.open)return;const n=++seq;body.replaceChildren();line(body,'Loading aggregate archived team outcomes…');
+   try{
+    const receipt=await VaultPublicData.read('team-outcomes'),d=receipt.data;if(n!==seq||!root.isConnected)return;
+    body.replaceChildren();
+    const key=give&&get?[shape(give),shape(get)].sort().join('|'):'all';
+    const r=d.rows.find(x=>x.season===Number(year.value)&&x.format===f.value&&x.horizon===Number(h.value)&&x.shape===key);
+    if(!r){line(body,'No publishable cohort for this season, format, horizon and package structure. At least 100 trade sides and 30 league-seasons are required.');return}
+    line(body,fmt(r.sides)+' trade sides · '+fmt(r.leagues)+' league-seasons · '+r.horizon+' full weeks before and after','text-[13px] font-semibold text-zinc-200');
+    line(body,'Actual scoring: '+r.beforePPG.toFixed(2)+' → '+r.afterPPG.toFixed(2)+' PPG ('+(r.deltaPPG>0?'+':'')+r.deltaPPG.toFixed(2)+')','text-[14px] font-medium');
+    line(body,'Actual win rate: '+r.beforeWinRate.toFixed(1)+'% → '+r.afterWinRate.toFixed(1)+'% ('+(r.deltaWinRate>0?'+':'')+r.deltaWinRate.toFixed(1)+' pp)','text-[14px] font-medium');
+    line(body,'Average recorded wins: '+r.meanWinsBefore.toFixed(2)+' → '+r.meanWinsAfter.toFixed(2)+'; includes median games where configured.');
+    line(body,VaultPublicData.describe(receipt));
+    line(body,'Observed cohort changes across both trading teams. Not causal, not a directional package prediction and not used to change grades. Other trades, injuries and lineups can affect results.');
+   }catch{if(n===seq&&root.isConnected){body.replaceChildren();line(body,'The verified aggregate has not been published yet or is temporarily unavailable. No outcomes are estimated.');}}
+  }
+  details.addEventListener('toggle',()=>{if(details.open)load();else ++seq});
+  for(const el of [year,h,f])el.addEventListener('change',load);
+ }
  function mount(root,a,b,league){
   if(!root)return;
   const give=a.map(asset),get=b.map(asset),f=format(league);
@@ -67,6 +98,7 @@
   }
   details.addEventListener('toggle',()=>{if(details.open)load()});
   year.addEventListener('change',()=>{if(details.open)load()});
+  mountTeamOutcomes(root,{give,get,league});
  }
  // Alternative evidence ordering only, never a prediction of trade success.
  // Rank candidates already passing Coach eligibility. Preserve the negative-grade
@@ -96,5 +128,5 @@
   const order=scored.slice().sort((a,b)=>Number(a.review)-Number(b.review)||Number(b.supported)-Number(a.supported)||(a.supported&&b.supported?(b.exact-a.exact||b.shared-a.shared):0)||a.index-b.index).map(x=>x.index);
   return {order,scored,year,format:d.formats[fi],sample:rows.length};
  }
- window.VaultComparableEvidence={mount,orderOffers};
+ window.VaultComparableEvidence={mount,orderOffers,mountTeamOutcomes};
 })();
