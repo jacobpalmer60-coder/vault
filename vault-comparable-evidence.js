@@ -1,0 +1,72 @@
+/* Historical comparable evidence: local matching, no grade or ranking mutation. */
+(() => {
+ const fmt=n=>Number(n).toLocaleString();
+ const pct=n=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(1)+'%':'—';
+ const asset=a=>a.type==='pick'?'p'+a.season+'-'+Number(a.round):String(a.id);
+ const pick=id=>/^p20\d{2}-\d+$/.test(id);
+ const shape=a=>Math.min(4,a.length)+(a.every(pick)?'D':a.some(pick)?'M':'P');
+ const signature=a=>JSON.stringify(a.slice().sort());
+ const overlap=(a,b)=>{const counts=new Map();for(const id of b)counts.set(id,(counts.get(id)||0)+1);let n=0;for(const id of a)if(counts.get(id)>0){n++;counts.set(id,counts.get(id)-1)}return n};
+ const median=a=>{if(!a.length)return null;const x=a.slice().sort((a,b)=>a-b),i=Math.floor(x.length/2);return x.length%2?x[i]:(x[i-1]+x[i])/2};
+ const format=l=>{const t=Number(l?.scoring_settings?.bonus_rec_te)||0;return (Vault.isSuperflex(l)?'sf':'oneQB')+(t<0.25?'':t<0.75?'_tep':'_tepp')};
+ function line(root,value,cls='text-[12px] text-zinc-400 mt-2'){const p=document.createElement('p');p.className=cls;p.textContent=value;root.append(p);return p}
+ function mount(root,a,b,league){
+  if(!root)return;
+  const give=a.map(asset),get=b.map(asset),f=format(league);
+  const sig=JSON.stringify([signature(give),signature(get),f]);
+  if(root.dataset.signature===sig)return;root.dataset.signature=sig;root.replaceChildren();
+  const year=document.createElement('select');year.className='vault-input text-[12px]';year.setAttribute('aria-label','Comparable archive season');
+  for(let y=new Date().getUTCFullYear();y>=2024;y--)year.add(new Option(String(y),String(y)));
+  const details=document.createElement('details'),summary=document.createElement('summary');summary.className='cursor-pointer text-[13px] font-medium text-zinc-200';summary.textContent='Historical comparables, prices & outcomes';details.append(summary,year);
+  const body=document.createElement('div');body.setAttribute('aria-live','polite');details.append(body);root.append(details);
+  let seq=0,loaded='';
+  async function load(){
+   const y=year.value;if(loaded===y)return;loaded=y;const n=++seq;body.replaceChildren();line(body,'Loading historical sample…');
+   try{
+    const receipt=await VaultPublicData.read('comparable-'+y),d=receipt.data;if(n!==seq||!root.isConnected)return;
+    body.replaceChildren();const fi=d.formats.indexOf(f),cohort=d.audit.find(x=>x.format===f),rows=d.rows.filter(r=>r[1]===fi);
+    if(fi<0||!cohort){line(body,'No evidence for this scoring format.');return}
+    const sx=shape(give),sy=shape(get),key=[sx,sy].sort().join('|'),g=cohort.groups.find(x=>x.shape===key);
+    const ranked=[];
+    for(const r of rows){
+     const [date, ,ppr,size,x,z,prices,outcomes]=r;
+     const orientations=[[x,z,false],[z,x,true]];
+     let best=null;
+     for(const [left,right,flip] of orientations){
+      if(shape(left)!==sx||shape(right)!==sy)continue;
+      const exact=signature(left)===signature(give)&&signature(right)===signature(get),shared=overlap(give,left)+overlap(get,right);
+      const score=2*shared/(give.length+get.length+left.length+right.length);
+      const candidate={date,ppr,size,left,right,prices:prices?(flip?prices.slice().reverse():prices):null,exact,score,shared};
+      if(!best||Number(exact)>Number(best.exact)||exact===best.exact&&score>best.score)best=candidate;
+     }
+     if(best)ranked.push(best);
+    }
+    ranked.sort((a,b)=>Number(b.exact)-Number(a.exact)||b.score-a.score||b.date.localeCompare(a.date));
+    const exact=ranked.filter(r=>r.exact).length,shared=ranked.filter(r=>r.shared>0),priced=ranked.filter(r=>r.prices),gaps=priced.map(r=>Math.abs(200*(r.prices[0]-r.prices[1])/(r.prices[0]+r.prices[1])));
+    line(body,fmt(ranked.length)+' structure matches · '+fmt(shared.length)+' with shared assets · '+fmt(exact)+' exact bucket matches in sample','text-[14px] font-semibold text-zinc-100');
+    line(body,fmt(rows.length)+' sampled trades / '+fmt(cohort.population)+' archived in '+f+'; exact matches count only within the sample. Pick keys identify year/round, not ownership or draft slot.');
+    line(body,priced.length?'Median absolute prior-day raw KTC price gap: '+pct(median(gaps))+' ('+fmt(priced.length)+' fully priced structural matches)':'No fully priced structural matches.','text-[13px] text-zinc-200');
+    for(const h of g?.horizons||[]){
+     line(body,h.days+'-day market-value audit · '+fmt(h.n)+' observed player-only package outcomes','text-[13px] font-medium text-zinc-200');
+     if(h.n>=30)line(body,'Price-gap persistence error: '+h.gapAbsError.toFixed(1)+' percentage points; '+(h.decisive>=30?(100*h.agreement/h.decisive).toFixed(1)+'% of '+fmt(h.decisive)+' decisive cases retained the same price-leading side.':'Too few decisive cases for a direction rate.'));
+     else line(body,'Fewer than 30 observed outcomes; no rate reported.');
+    }
+    if(shared.length){
+     const db=await Vault.fetchSleeperPlayers().catch(()=>({}));if(n!==seq||!root.isConnected)return;
+     const name=id=>pick(id)?id.slice(1).replace('-',' round '):db?.[id]?.full_name||([db?.[id]?.first_name,db?.[id]?.last_name].filter(Boolean).join(' '))||'Player '+id;
+     for(const r of shared.slice(0,5)){
+      const block=document.createElement('section');block.className='border-t border-white/10 mt-2 pt-2';body.append(block);
+      line(block,r.date+' · '+r.size+' teams · '+r.ppr+' PPR · '+(r.exact?'Exact asset buckets':Math.round(r.score*100)+'% asset overlap'));
+      line(block,r.left.map(name).join(' + ')+' ↔ '+r.right.map(name).join(' + '),'text-[12px] text-zinc-200');
+      if(r.prices)line(block,fmt(r.prices[0])+' ↔ '+fmt(r.prices[1])+' · raw prior-day KTC totals');
+     }
+    }
+    line(body,VaultPublicData.describe(receipt));
+    line(body,'Descriptive sample, not an acceptance probability, roster result, win prediction or validation of Vault grades. Later values exclude picks and missing observations; no grade or Coach ranking changes.');
+   }catch{if(n!==seq||!root.isConnected)return;loaded='';body.replaceChildren();line(body,'Comparable evidence not yet published or unavailable. Existing analysis is unaffected.')}
+  }
+  details.addEventListener('toggle',()=>{if(details.open)load()});
+  year.addEventListener('change',()=>{if(details.open)load()});
+ }
+ window.VaultComparableEvidence={mount};
+})();
