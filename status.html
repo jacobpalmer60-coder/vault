@@ -99,7 +99,7 @@
 <script src="vault-core.js?v=perf-20261208-3"></script>
 <script src="vault-nav.js?v=perf-20261208-2"></script>
 <script src="vault-performance.js?v=20261208"></script>
-<script src="vault-public-data.js?v=20261208"></script>
+<script src="vault-public-data.js?v=cloud-resilience-20261208"></script>
 <script>
 /* ============================================================
    DATA STATUS
@@ -309,14 +309,14 @@ function paintPerformance(){
 }
 document.getElementById('perfClear').onclick=()=>{VaultPerformance.clear();paintPerformance()};
 paintPerformance();addEventListener('load',paintPerformance,{once:true});
-async function cloudHealth(){
+async function cloudHealth(refresh=false){
   const box=document.getElementById('healthTiles');
   box.textContent='Reading public service status…';
   const config=fetch('https://vault-calculator-research.jacob-palmer60.workers.dev/v1/config',{cache:'no-store',signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);
-  const [edge,research,...feeds]=await Promise.all([VaultPublicData.status().catch(()=>null),config,...['crawl','recovery','market','players'].map(k=>VaultPublicData.read(k).catch(()=>null))]);
+  const [edge,research,...feeds]=await Promise.all([VaultPublicData.status().catch(()=>null),config,...['crawl','recovery','market','players'].map(k=>VaultPublicData.read(k,{refresh}).catch(()=>null))]);
   const names=['Crawler census','Historical recovery','Market research','Player history'];
   box.innerHTML=[
-    tile('Public data service',edge?'Available':'Unavailable',edge?'Fixed public feeds · GitHub fallback enabled':'Direct GitHub remains available',!!edge),
+    tile('Public data service',edge?'Available':'Unavailable',edge?'Fixed public feeds · GitHub + bounded device fallback':'Trying direct GitHub or recent device data',!!edge),
     tile('Research ingestion',research?.enabled?'Enabled':research?'Disabled':'Unavailable','Opt-in only · no public reads',!!research?.enabled),
     ...feeds.map((x,i)=>{const stamp=x?.data?.updated||x?.data?.generated||x?.data?.sourceUpdated;return tile(names[i],stamp?esc(ago(stamp)):'Unavailable',x?esc(VaultPublicData.describe(x)):'No response',x?(!x.stale&&fresh(stamp,48)):false)})
   ].join('');
@@ -325,7 +325,7 @@ const pref=document.getElementById('analyticsPreference');
 function updateAnalyticsPref(){try{pref.textContent=localStorage.getItem('vault_analytics_off')==='1'?'Enable site analytics':'Disable site analytics'}catch{pref.hidden=true}}
 pref.onclick=()=>{try{localStorage.setItem('vault_analytics_off',localStorage.getItem('vault_analytics_off')==='1'?'0':'1');location.reload()}catch{}};
 updateAnalyticsPref();
-document.getElementById('healthRefresh').onclick=cloudHealth;
+document.getElementById('healthRefresh').onclick=()=>cloudHealth(true);
 cloudHealth().catch(()=>{document.getElementById('healthTiles').textContent='Health service unavailable; existing data status below remains independent.'});
 (async () => {
   const status = document.getElementById('status');
