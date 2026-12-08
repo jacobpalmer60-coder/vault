@@ -1,0 +1,108 @@
+# Historical registry and archive lookup
+
+## Free-only architecture
+
+GitHub's unified Sleeper ingestion remains the only bulk collector. It already
+owns the encrypted reconciliation plan, raw-ID resolution, endpoint checkpoint,
+retry/cooldown, and release publication. Cloudflare is a **private, incremental
+mirror and archive catalog**, not a second source of truth for completeness.
+
+The new D1 database `vault-historical-registry` and Worker
+`vault-historical-registry` are separate from calculator research. The Worker
+accepts only GitHub OIDC tokens signed by GitHub's issuer, with the fixed
+audience, repository ID, main branch, and unified ingestion workflow claims.
+No permanent Cloudflare API token or user accounts are required. All endpoints
+require that authentication. No raw league IDs, original league hashes, roster
+data, manager identities, or encryption keys are sent to the registry. League
+and plan keys use domain-separated HMACs of the existing private identifiers.
+Archive filenames are already public release metadata.
+
+## Collection and synchronization
+
+- The existing crawler continues to execute its own validated missing-endpoint
+  plan. Its checkpoint, partial endpoint responses and successful encrypted
+  release upload are authoritative. Registry failure never marks work complete
+  or causes new Sleeper requests.
+- After publication and checkpoint save, the workflow mirrors coverage counts,
+  new exact archive links and a rotating portion of plan records. The mirror
+  stores requested field masks, transaction and matchup week masks, state,
+  retries and provenance. "Collected" means requested responses collected,
+  not verified reconstruction or manager reliability. "Planned" does not
+  establish that a raw ID is available or a task is otherwise eligible.
+- Exact archive links are attached only when a before/after checkpoint
+  comparison and successful release upload establish that association.
+  Earlier records may have only season-level archive pointers. Unsent links
+  are retained in an independent opaque metadata cache; a lost Actions cache
+  can lose those pending associations, not the underlying encrypted evidence.
+- Primary keys deduplicate plan/season/league and archive asset records.
+  A cursor rotates through the existing repair plan, at most 400 backfill rows
+  per run. At most 1,000 newly linked rows are sent per run; excess waits.
+  Publication sync is optional, bounded to five minutes, and continues on
+  error. It does not replace the existing crawler or repair checkpoints.
+- D1 reserves at most 15,000 input rows per UTC day and 2,500 per workflow run.
+  Indexes, budget bookkeeping and statements consume additional actual D1
+  operations; this is a conservative input cap, not an exact billing meter.
+  Provider Free limits remain authoritative, and a quota or CPU failure
+  pauses the optional mirror instead of upgrading a service.
+- The existing crawler reserves five calls/minute for the separate bounded
+  calculator matcher: bulk ceiling 795/minute, or 395/minute during cooldown.
+  This covers these scheduled services, not arbitrary public/browser requests.
+  No new Sleeper collector or independent bulk schedule is added.
+- Pending endpoint checkpoint first, then partial repair before full pulls;
+  within that class prioritize evidence recovered per estimated request.
+  Full-pull cost estimate is provisional, especially where draft counts vary.
+  The D1 repair candidates view is an owner planning aid, not a remote queue
+  overriding the live collector. Cloud-only lease scheduling is not enabled.
+
+## Archive inventory and search
+
+The catalog was initially seeded on 2026-12-08 from 768 listed GitHub release
+assets (16,770,035,151 bytes), plus the published 2024/2025 recovery counts.
+It indexes metadata only, not the contents. Subsequent successful workflow
+sync refreshes the release catalog once per UTC day when capacity is available.
+Older removed/replaced assets are marked inactive only after a complete
+manifest was acknowledged; the raw archives are not removed. If inventory
+exceeds the manifest cap or too many assets have disappeared, owner
+reconciliation is required.
+
+The market-history workflow and initial lookup build generate public
+`data/market-history/archive-lookup/YYYY.json` from existing trade archives
+for 2024 onward. These are rebuildable derivatives, with exact per-asset,
+per-QB-format counts of valid archived trades and at most eight recent
+examples for each asset/format (fewer if needed to stay under 8 MiB/season).
+No league hashes, transaction IDs, or manager details appear in them. Invalid
+rows and missing formats are counted as omissions. Samples are not exhaustive
+package/pair searches, and no historical prices are fabricated. Source digest
+and date coverage are published; unchanged input is not rebuilt. The existing
+public-data Worker caches these fixed year routes with direct GitHub fallback.
+Trade Search exposes the new historical examples section. The initial
+production build must complete before its data is available.
+
+## Owner queries
+
+Use the authenticated Cloudflare D1 console, not a browser-public endpoint:
+
+```sql
+SELECT season, generated, payload FROM coverage_seasons ORDER BY season;
+SELECT * FROM archive_inventory ORDER BY kind, season;
+SELECT * FROM registry_coverage ORDER BY season, state;
+SELECT season, state, COUNT(*) AS tasks
+FROM registry_repair_candidates
+WHERE plan_tag = 'CURRENT_OPAQUE_PLAN_TAG'
+GROUP BY season, state;
+SELECT day, rows_reserved FROM write_budget ORDER BY day DESC LIMIT 7;
+SELECT * FROM registry_cursor;
+```
+
+A coverage mirror can lag several runs or days, particularly during initial
+backfill. Do not treat the number of mirrored rows as the full collection
+census. Published cohort counts remain a separate source. Archive inventory
+includes backups and derivatives and is not a measure of unique evidence.
+
+## Release limitations
+
+No new paid products, local database deletion, new accounts, full trade table
+in D1, or direct Cloudflare bulk crawling. Existing running jobs are not
+cancelled. Changes are committed to main and dedicated Workers deployed; the
+first GitHub OIDC sync and historical lookup build must complete on their
+normal production paths. No repeated live testing was initiated.
