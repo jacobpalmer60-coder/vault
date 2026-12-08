@@ -8,9 +8,9 @@ registry nor calculator research is bound to this Worker.
 ## Schedule and boundaries
 
 The single Cron Trigger is `7,22,37,52 * * * *` (UTC). It rotates through
-nine fixed checks, one per invocation, so each check is scheduled every
-135 minutes. There are 96 scheduled invocations and at most 96 origin
-requests per day. Normal successful invocations write two logical audit
+fifteen fixed checks, one per invocation, so each check is scheduled every
+225 minutes. There are 96 scheduled invocations and at most 192 origin
+requests per day (two per invocation for byte comparisons). Normal successful invocations write two logical audit
 records; primary-key index maintenance and platform operations may count
 as additional writes. No Sleeper requests, full-history downloads, new
 crawler jobs, or automatic release tests are initiated. Requests have
@@ -18,9 +18,9 @@ a seven-second timeout; JSON parsing is capped at 64 KiB. Larger assets
 are checked by HEAD only. The Free CPU budget can still cause a failure;
 the UI explicitly marks missing or overdue observations.
 
-Latest results occupy at most nine rows. Daily history is keyed by
-check and rolling 30-day slot (at most 270 rows). The public fixed
-GET /v1/status endpoint reads latest results and up to 72 recent daily
+Latest results occupy at most fifteen rows. Daily history is keyed by
+check and rolling 30-day slot (at most 450 rows). The public fixed
+GET /v1/status endpoint reads latest results and up to 120 recent daily
 observations, using a five-minute per-edge cache. Daily rows retain
 only the latest observation, not every incident. Writes occur only
 from scheduled invocations. No league, roster, manager, IP, trade
@@ -33,12 +33,15 @@ evaluation or other private records are collected here.
 | Trade crawl | Published season trade totals reconcile, source within 6h |
 | Historical recovery | Planned = collected + remaining, source within 6h; collected is not verified reconstruction |
 | Market pricing | Six-format counts reconcile, published exclusion reasons reconcile when complete, source within 24h |
-| Grade-price publication | HTTP reachability only |
+| Grade-price integrity | Six format tables, finite premiums, positive multipliers, freshness; absolute adjustments >=100% are review leads, not invalidity |
 | Historical lookup | Current-season HTTP publication only |
 | Comparable research | Current-season HTTP publication only |
 | Team outcomes | Aggregate JSON HTTP publication only |
 | Website publication | Status page HTTP reachability only |
 | Model checks | Latest completed existing GitHub code-check workflow and commit; not proof of live deployment or model accuracy |
+| Prospective price shadow | Sealed price-parity and package gates in existing SF/1QB shadow research; no automatic promotion |
+| Research coverage | Compact six-format historical sample and mature outcome coverage; missing or weak evidence flagged |
+| Deployment parity (four checks) | SHA-256 of published core, calculator HTML, Coach and grade-price file against GitHub main; bounded 1 MiB per file; temporary propagation differences are review leads |
 
 The page distinguishes reconciled/passed checks, reachable publications,
 stale sources, missing publications, unavailable sources, integrity
@@ -53,17 +56,31 @@ job history, and data status panels remain available.
 The dedicated D1 tables are initialized and the Worker and Cron Trigger
 are deployed. First observations depend on normal scheduled invocations.
 There is no synthetic initial success record and no manual live run.
-The new resources use products with Free allowances; no plan upgrade,
+The expanded checks reuse the existing audit Worker and D1 tables. The new resources use products with Free allowances; no plan upgrade,
 paid product or read replication was enabled. Actual account plan,
 aggregate quotas and billing cannot be verified by these reports;
 the Cloudflare dashboard remains authoritative. Account-wide limits
 are shared with existing services. CPU or quota failures must not
 cause a plan upgrade.
 
-Future audit inputs can include compact, explicitly published provenance
-manifests, private aggregate outcome reports, independently validated
-model research and coverage summaries. Full raw record integrity,
-predictive accuracy, actual account-wide usage, and exact deployment
-parity are not established by this first control layer. Keep all private
-data on its existing authenticated path. No automatic formula change
-or repair is authorized by the audit.
+The existing confidence-shadow workflow publishes an allowlisted compact
+price research summary. The existing weekly Market history workflow publishes
+historical pricing/outcome coverage and the largest descriptive gap-change
+cohorts. Missing publications remain pending rather than passing. Private
+team-outcome aggregates must be exported locally and reviewed before
+publication; raw databases are never public. The local outcome exporter uses
+indexed roster routes and history primary-key lookups and reports progress.
+
+A read-only account analytics query can retrieve estimated Workers requests
+and D1 row activity for an explicit period via the authorized connector.
+The public Worker does not hold an account analytics or billing credential.
+Billing read permission is unavailable, so no account-wide quota or spend
+claim is made; the dashboard shows configured audit budgets separately.
+
+Full raw-record integrity, held-out production roster/timeline accuracy,
+full deployment parity, and live account-wide quota monitoring are not
+established. Byte comparisons cover four selected resources, not browser
+caches, all assets, or an atomic deployed release. The published research
+gates address their stated targets only. Existing workflows may run on
+push; no extra manual live testing or heavy research run was initiated.
+No automatic formula change or repair is authorized by the audit.
