@@ -1,6 +1,6 @@
 /* Offline shell only. Never cache private league/offer URLs, live prices,
    Sleeper responses, research submissions, or calculator judgments. */
-const CACHE='vault-app-shell-v1',BASE=new URL('./',self.location.href);
+const CACHE='vault-app-shell-v2',BASE=new URL('./',self.location.href);
 const offline=new URL('offline.html',BASE).href;
 const shell=['offline.html','brand/icon-192.png','brand/icon-512.png'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell))));
