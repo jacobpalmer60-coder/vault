@@ -786,8 +786,8 @@ async function init() {
 
     // Other sites' values fill in the bars when they land; the page never waits on them.
     fetch('data/market-history/age-curve.json').then(r => (r.ok ? r.json() : null)).then(d => { ageCurve = d?.[built.isSF ? 'sf' : 'oneQB'] || null; if (selectedA.size + selectedB.size) updateTrade(); }).catch(() => {});
-    Vault.fetchDynastyDaddy().then(d => { ddValues = d; if (selectedA.size + selectedB.size) updateTrade(); });
-    Vault.fetchRosterAudit(league).then(d => { raValues = d; if (selectedA.size + selectedB.size) updateTrade(); });
+    Vault.fetchDynastyDaddy().then(d => { ddValues = d; if (selectedA.size + selectedB.size) renderSiteStatus(); }).catch(()=>{});
+    Vault.fetchRosterAudit(league).then(d => { raValues = d; if (selectedA.size + selectedB.size) renderSiteStatus(); }).catch(()=>{});
 
     teams = built.teams.map(t => ({ ...t, assets: [] }));
     teams.forEach(t => t.assets = assetsFor(t));
@@ -2846,12 +2846,14 @@ function updateTrade() {
   const started=performance.now();
   try{updateTradeNow();workspaceRecord()}finally{VaultPerformance.record('trade-update',performance.now()-started)}
 }
+let pendingLineupView=null;
+document.getElementById('seasonWrap').addEventListener('toggle',e=>{if(e.target.open&&pendingLineupView){const {teamA,teamB,analysis}=pendingLineupView;renderLineups(teamA,teamB,analysis)}});
 let scenarioSaveTimer=0,pendingScenario=null;
 function flushScenarioSave(){clearTimeout(scenarioSaveTimer);const p=pendingScenario;pendingScenario=null;if(!p)return;const ok=Vault.saveTradeScenario(p);const el=document.getElementById('scenarioSaveStatus');if(el)el.textContent=ok?'Automatically saved on this browser':'Automatic save unavailable · storage blocked or full';}
 function queueScenarioSave(p){clearTimeout(scenarioSaveTimer);pendingScenario={...p,at:Date.now()};scenarioSaveTimer=setTimeout(flushScenarioSave,400);return true}
 addEventListener('pagehide',flushScenarioSave);
 function updateTradeNow() {
-  clearTimeout(scenarioSaveTimer);pendingScenario=null;
+  clearTimeout(scenarioSaveTimer);pendingScenario=null;pendingLineupView=null;
   activeTradeScenario=null;
   ++stressJob;clearTimeout(stressDebounce);if(stressWorker){stressWorker.terminate();stressWorker=null}
   clearTimeout(stressTimer);clearTimeout(evenLineTimer);
@@ -3025,7 +3027,8 @@ function updateTradeNow() {
   document.getElementById('diffConfidence').innerHTML = ''; // shown once, in the summary below (renderAnalysis)
   renderSeasonImpact(teamA, teamB, aAssets, bAssets);
   renderForYou(teamA, aAssets, bAssets, analysis);
-  renderLineups(teamA, teamB, analysis);
+  pendingLineupView={teamA,teamB,analysis};
+  if(document.getElementById('seasonWrap').open)renderLineups(teamA,teamB,analysis);
   if (typeof renderMarketRead === 'function') renderMarketRead(aAssets, bAssets);
 
   document.getElementById('gapClose').classList.add('hidden'); // only a shared link's note uses it now
@@ -3446,9 +3449,9 @@ function renderTradeStress(teamA,teamB,aAssets,bAssets,analysis){
   const hasPick=options.picks.some(p=>VaultTradeStress.pickId(p)===stressSettings.pick);
   if(!hasPlayer)stressSettings.player=options.players[0]?String(options.players[0].id):'';
   if(!hasPick)stressSettings.pick=options.picks[0]?VaultTradeStress.pickId(options.picks[0]):'';
-  renderStressControls();
-  queueStressResults();
+  if(document.getElementById('stressWrap').open){renderStressControls();queueStressResults()}
 }
+document.getElementById('stressWrap').addEventListener('toggle',e=>{if(e.target.open&&stressContext){renderStressControls();queueStressResults()}else{++stressJob;clearTimeout(stressDebounce);if(stressWorker){stressWorker.terminate();stressWorker=null}}});
 function renderStressControls(){
   const ctx=stressContext;
   if(!ctx)return;
