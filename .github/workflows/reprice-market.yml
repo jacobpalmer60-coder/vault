@@ -52,6 +52,8 @@ jobs:
           node --check trade-policy.js
           node --check trade-price-audit-ui.js
           node scripts/check-trade-price-separation.js
+      - name: Refresh model research priorities
+        run: node scripts/build-control-model-priorities.js
       - name: Publish checked public market facts
         run: |
           git config user.name "github-actions[bot]"
