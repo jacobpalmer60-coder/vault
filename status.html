@@ -435,6 +435,12 @@ updateAnalyticsPref();
      results.replaceChildren();add(results,'p','Source '+String(v.builtAt)+' · '+fmt(v.coverage?.complete)+' strict held-out trade pairs; '+fmt(v.suppressed)+' cohorts suppressed.','text-[12px] text-zinc-400');
      for(const r of v.rows){const card=document.createElement('article');card.className='rounded-lg border border-white/10 p-3';results.append(card);add(card,'p',String(r.mode)+' · '+String(r.band)+' · '+fmt(r.n)+' trade sides / '+fmt(r.leagues)+' league keys','text-[13px] font-medium');add(card,'p','Predicted '+fmt(r.predicted)+' / observed '+fmt(r.actual)+' PPG change · mean absolute error '+fmt(r.mae)+' vs no-change baseline '+fmt(r.baselineMAE)+' · bias '+fmt(r.bias),'text-[12px] text-zinc-300');add(card,'p',r.deltaMAE>0?'Review lead: larger observed error than no-change baseline.':'Descriptive: not worse than no-change baseline in this cohort.','text-[12px] text-zinc-400')}
      if(!v.rows.length)add(results,'p','No cohort meets the minimum sample and league requirements.','text-[12px] text-zinc-400');
+     add(results,'h4','Pretrade season probability calibration','text-[13px] font-semibold mt-3');
+     const seasons=(Array.isArray(v.seasonForecasts)?v.seasonForecasts:[]).filter(r=>['playoffs','champion'].includes(r.target)&&Number.isInteger(r.n)&&r.n>=100&&Number.isInteger(r.leagues)&&r.leagues>=50&&[r.predictedPct,r.observedPct,r.brier].every(Number.isFinite));
+     for(const r of seasons){const card=document.createElement('article');card.className='rounded-lg border border-white/10 p-3';results.append(card);add(card,'p',r.target+' · '+String(r.mode)+(r.band==='all'?'':' · probability band '+String(r.band))+' · '+fmt(r.n)+' sides','text-[13px] font-medium');add(card,'p','Mean forecast '+fmt(r.predictedPct)+'% · actual '+fmt(r.observedPct)+'% · Brier error '+fmt(r.brier),'text-[12px] text-zinc-300')}
+     if(!seasons.length)add(results,'p','No season probability cohort meets publication requirements.','text-[12px] text-zinc-400');
+     add(results,'p','These are pretrade playoff/title forecasts, not a measure of a trade’s causal impact or multi-year competitive window.','text-[11px] text-zinc-500');
+
      add(results,'p','Four-week observed team scoring, not causal trade utility or future competitive-window accuracy. No model promotion from this diagnostic.','text-[11px] text-zinc-500');
     }catch{results.replaceChildren();add(results,'p','Strict historical roster audit not published or unavailable. No prediction accuracy claim.','text-[12px] text-zinc-400')}
     finally{busy=false}
