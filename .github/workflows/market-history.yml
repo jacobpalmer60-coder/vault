@@ -83,7 +83,8 @@ jobs:
         continue-on-error: true
         run: |
           node scripts/build-control-research-summary.js
-          git add data/market-history/control-research-summary.json
+          node scripts/build-control-model-priorities.js
+          git add data/market-history/control-research-summary.json data/market-history/control-model-priorities.json
           git diff --cached --quiet && exit 0
           git commit -m "Refresh compact Control Center research coverage"
           git pull --rebase --autostash
