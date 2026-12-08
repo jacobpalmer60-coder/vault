@@ -2,7 +2,7 @@
 // Only scheduled invocations can write. All outbound targets are fixed.
 const ORIGIN='https://jacobpalmer60-coder.github.io',BASE=ORIGIN+'/vault/';
 const MAX=65536,PERIOD=900000,DAY=86400000;
-const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website','model-checks'];
+const CHECKS=['crawl','recovery','market','valuation','archive','comparable','team-outcomes','website','model-checks','price-shadow','research-coverage','deploy-core','deploy-trade','deploy-coach'];
 const count=x=>Number.isSafeInteger(x)&&x>=0;
 const sum=o=>Object.values(o||{}).reduce((n,v)=>n+(count(v)?v:NaN),0);
 function freshness(at,hours,now){
@@ -29,9 +29,54 @@ async function exists(file,optional=false,html=false){
  if(!(html?type.includes('html'):type.includes('json')))return r('invalid','Unexpected content type');
  return r('available','HTTP publication reachable; contents and source age not validated',null,null);
 }
+const FORMATS=['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'];
+const codeFiles={'deploy-core':'vault-core.js','deploy-trade':'trade.html','deploy-coach':'coach.js'};
+async function digest(url){
+ const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache'}});
+ if(!response.ok)throw Error('http '+response.status);
+ const cap=1048576,reader=response.body?.getReader();
+ if(!reader||Number(response.headers.get('content-length'))>cap)throw Error('oversize');
+ const chunks=[];let size=0;
+ for(;;){const v=await reader.read();if(v.done)break;size+=v.value.byteLength;if(size>cap){await reader.cancel();throw Error('oversize')}chunks.push(v.value)}
+ const bytes=new Uint8Array(size);let p=0;for(const c of chunks){bytes.set(c,p);p+=c.length}
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function optionalSmall(file){
+ try{return await small(file)}catch(e){if(e.message==='http 404')return null;throw e}
+}
 async function audit(key,now){
  const year=new Date(now).getUTCFullYear();
- if(key==='valuation')return exists('data/grade-values.json');
+ if(key==='valuation'){
+  const d=await small('data/grade-values.json');
+  if(!d.formats||Object.keys(d.formats).length!==6||!FORMATS.every(f=>d.formats[f]&&typeof d.formats[f]==='object'&&!Array.isArray(d.formats[f])&&Object.keys(d.formats[f]).length>0))return r('invalid','Missing or malformed grade-price format');
+  let total=0,extreme=0;
+  for(const f of FORMATS)for(const [k,v] of Object.entries(d.formats[f])){
+   if(!/^(n:.+|k:20\\d{2}-\\d+)$/.test(k)||!Number.isFinite(v)||v<=-100)return r('invalid','Invalid grade premium key or nonpositive multiplier');
+   total++;if(Math.abs(v)>=100)extreme++;
+  }
+  const state=freshness(d.updated,30,now);
+  return r(state==='ok'&&extreme?'review':state,'Six format tables structurally valid; '+extreme+' of '+total+' premiums have absolute adjustment ≥100% (review, not automatic error)',String(d.updated||'').slice(0,40),extreme);
+ }
+ if(Object.hasOwn(codeFiles,key)){
+  const file=codeFiles[key],raw='https://raw.githubusercontent.com/jacobpalmer60-coder/vault/main/'+file;
+  const [published,source]=await Promise.all([digest(BASE+file),digest(raw)]);
+  return r(published===source?'ok':'review',published===source?'Published bytes match GitHub main · SHA-256 '+source.slice(0,16):'Published bytes differ from GitHub main; deployment may be propagating · live '+published.slice(0,12)+' / main '+source.slice(0,12));
+ }
+ if(key==='price-shadow'){
+  const d=await optionalSmall('data/market-history/control-price-shadow.json');
+  if(!d)return r('pending','Prospective aggregate not yet published');
+  if(d.schema!==1||d.kind!=='control-price-shadow'||!['sf','oneQB'].every(f=>count(d.formats?.[f]?.n)&&count(d.formats[f].days)&&typeof d.formats[f].eligible==='boolean'&&typeof d.formats[f].package?.eligible==='boolean'))return r('invalid','Malformed prospective research summary');
+  const state=freshness(d.generated,48,now),a=d.formats.sf,b=d.formats.oneQB;
+  const ready=[a,b].filter(x=>x.eligible).length,packages=[a,b].filter(x=>x.package.eligible).length;
+  return r(state==='ok'&&(ready<2||packages<2)?'review':state,'Price gates '+ready+'/2; package gates '+packages+'/2; SF n='+a.n+', 1QB n='+b.n+'. Completed-price parity only; no automatic promotion.',String(d.generated||'').slice(0,40),a.n+b.n);
+ }
+ if(key==='research-coverage'){
+  const d=await optionalSmall('data/market-history/control-research-summary.json');
+  if(!d)return r('pending','Compact historical research audit not yet published');
+  if(d.schema!==1||d.kind!=='control-research-summary'||!Array.isArray(d.comparables)||!Array.isArray(d.issues)||d.comparables.some(x=>!count(x.sample)||!count(x.priced)||x.priced>x.sample||!Array.isArray(x.observed)||!x.observed.every(count)))return r('invalid','Malformed historical coverage summary');
+  const state=freshness(d.builtAt,8*24,now),observed=d.comparables.reduce((n,x)=>n+(x.observed[1]||0),0),missing=d.comparables.length<(year-2023)*6||!d.team?.cohorts;
+  return r(state==='ok'&&(missing||d.issues.length)?'review':state,d.comparables.length+' format-season samples; '+observed+' observed 365-day player-package outcomes; '+(d.team?.cohorts||0)+' team outcome cohorts; '+d.issues.length+' coverage issues. Timeline and roster prediction remain unverified.',String(d.builtAt||'').slice(0,40),observed);
+ }
  if(key==='archive')return exists('data/market-history/archive-lookup/'+year+'.json',true);
  if(key==='comparable')return exists('data/market-history/comparables/'+year+'.json',true);
  if(key==='team-outcomes')return exists('data/market-history/team-outcomes.json',true);
@@ -87,8 +132,8 @@ export default {
   try{const hit=await cache.match(cacheKey);if(hit)return hit}catch{}
   try{
    const now=Date.now(),cutoff=new Date(now-7*DAY).toISOString().slice(0,10);
-   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 9'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 72').bind(cutoff)]);
-   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:135,retentionDays:30}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
+   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 14'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 112').bind(cutoff)]);
+   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:210,retentionDays:30,budget:{scheduledInvocationsPerDay:96,logicalWritesPerDay:192,maxOriginRequestsPerInvocation:2,maxRetainedDailyRows:420,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
    ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
   }catch{return answer(503,{error:'audit data unavailable'})}
  }
