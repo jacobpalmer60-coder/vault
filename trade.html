@@ -366,6 +366,13 @@
   <div id="workspace" class="hidden">
   <div id="tools">
   <div class="mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams in the roster headers, then select players or picks. Grades update automatically.</div>
+  <div class="flex flex-wrap items-center gap-2 mb-3 text-[12px]" aria-label="Trade workspace controls">
+    <button id="workspaceUndo" type="button" onclick="workspaceStep(-1)" disabled class="rounded border border-white/15 px-3 py-2 disabled:opacity-40" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="workspaceRedo" type="button" onclick="workspaceStep(1)" disabled class="rounded border border-white/15 px-3 py-2 disabled:opacity-40" title="Redo (Ctrl+Shift+Z)">Redo</button>
+    <button id="workspaceResume" type="button" onclick="workspaceResume()" hidden class="rounded border border-amber-400/30 px-3 py-2 text-amber-200">Resume saved offer</button>
+    <button type="button" onclick="workspaceRefresh()" class="rounded border border-white/15 px-3 py-2">Refresh live data</button>
+    <span id="workspaceStatus" class="text-zinc-400" role="status"></span>
+  </div>
   <!-- Trade Coach is the single league-wide player discovery entry point. -->
   <button id="coachLauncher" onclick="openCoach('best')" class="w-full mb-3 card card-hover rounded-xl px-3 py-2.5 sm:px-4 text-left flex gap-3 items-center hover:bg-white/[0.02] transition-colors border border-amber-400/20">
     <span class="size-9 shrink-0 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
@@ -879,6 +886,7 @@ async function init() {
         if (coachParam) { const open = btn.onclick; btn.onclick = () => { open(); btn.onclick = open; coachFromLink(); }; }
       }
     }
+    workspaceStart();
   } catch (e) {
     document.getElementById('status').textContent = Vault.loadError(e);
     document.getElementById('status').className = 'text-[13px] text-rose-400 mt-1';
@@ -2755,9 +2763,82 @@ function cornerstoneWarningsHtml(teamA, aAssets, teamB, bAssets) {
   return one(teamA, aAssets) + one(teamB, bAssets);
 }
 
+const workspaceKey=()=> 'vault_workspace_v1_'+Vault.getLeagueId();
+let workspaceHistory=[],workspaceIndex=-1,workspaceApplying=false,workspaceTimer=0,workspaceReady=false,workspacePrevious=null;
+function workspaceRead(){try{const p=JSON.parse(localStorage.getItem(workspaceKey())||'null');return p?.version===1&&p.league===String(Vault.getLeagueId())&&Date.now()-p.savedAt<30*86400000?p:null}catch{return null}}
+function workspaceSnapshot(){
+  const a=teamOf('A'),b=teamOf('B');
+  if(!a)return null;
+  return {version:1,league:String(Vault.getLeagueId()),a:String(a.rosterId),b:b?String(b.rosterId):'',giveA:[...selectedA].sort(),giveB:[...selectedB].sort(),offeredBy:offeredBy||null,plans:{...Vault.planOverride}};
+}
+const workspaceSignature=p=>JSON.stringify({...p,savedAt:undefined});
+function workspaceControls(){
+  document.getElementById('workspaceUndo').disabled=workspaceIndex<=0;
+  document.getElementById('workspaceRedo').disabled=workspaceIndex>=workspaceHistory.length-1;
+  document.getElementById('workspaceResume').hidden=!workspacePrevious;
+}
+function workspacePersist(p){try{localStorage.setItem(workspaceKey(),JSON.stringify({...p,savedAt:Date.now()}));document.getElementById('workspaceStatus').textContent='Workspace saved on this device'}catch{document.getElementById('workspaceStatus').textContent='Local workspace storage unavailable'}}
+function workspaceRecord(){
+  if(!workspaceReady||workspaceApplying||document.getElementById('workspace').classList.contains('hidden'))return;
+  const p=workspaceSnapshot();if(!p)return;
+  if(workspaceHistory[workspaceIndex]&&workspaceSignature(workspaceHistory[workspaceIndex])===workspaceSignature(p))return;
+  workspaceHistory=workspaceHistory.slice(0,workspaceIndex+1);workspaceHistory.push(p);
+  if(workspaceHistory.length>50)workspaceHistory.shift();
+  workspaceIndex=workspaceHistory.length-1;workspaceControls();
+  clearTimeout(workspaceTimer);
+  if(p.giveA.length||p.giveB.length){workspacePrevious=null;workspaceControls();workspaceTimer=setTimeout(()=>workspacePersist(p),400)}
+}
+function workspaceApply(p){
+  if(!p||p.league!==String(Vault.getLeagueId()))return false;
+  const a=teams.find(t=>String(t.rosterId)===p.a),b=teams.find(t=>String(t.rosterId)===p.b);
+  if(!a||(p.b&&!b)||a===b){document.getElementById('workspaceStatus').textContent='Saved team no longer available';return false}
+  const keys=(t,v)=>Array.isArray(v)?v.filter(k=>t?.assets.some(x=>x.key===k)):[];
+  const aa=keys(a,p.giveA),bb=keys(b,p.giveB),missing=(p.giveA?.length||0)+(p.giveB?.length||0)-aa.length-bb.length;
+  workspaceApplying=true;
+  try{
+    if(typeof negReset==='function')negReset();
+    document.getElementById('teamA').value=p.a;document.getElementById('teamASetup').value=p.a;document.getElementById('teamB').value=p.b;
+    prevA=p.a;prevB=p.b;selectedA.clear();selectedB.clear();aa.forEach(k=>selectedA.add(k));bb.forEach(k=>selectedB.add(k));
+    offeredBy=['A','B'].includes(p.offeredBy)?p.offeredBy:null;
+    Object.keys(Vault.planOverride).forEach(k=>delete Vault.planOverride[k]);
+    for(const [k,v] of Object.entries(p.plans||{}))if(teams.some(t=>String(t.rosterId)===k)&&['contend','rebuild','flexible'].includes(v))Vault.planOverride[k]=v;
+    try{localStorage.setItem(TIMELINE_KEY(),JSON.stringify(Vault.planOverride))}catch{}
+    if(typeof coachReset==='function')coachReset();
+    render('A');render('B');
+  }finally{workspaceApplying=false}
+  updateTradeNow();
+  if(missing)document.getElementById('workspaceStatus').textContent=missing+' saved asset(s) no longer owned; excluded from live offer';
+  return true;
+}
+function workspaceStep(delta){
+  const index=workspaceIndex+delta;if(index<0||index>=workspaceHistory.length)return;
+  clearTimeout(workspaceTimer);
+  if(workspaceApply(workspaceHistory[index])){workspaceIndex=index;workspaceControls();const p=workspaceSnapshot();if(p)workspacePersist(p)}
+}
+function workspaceResume(){
+  const p=workspacePrevious;if(!p)return;
+  if(workspaceApply(p)){workspacePrevious=null;workspaceRecord();workspaceControls()}
+}
+function workspaceRefresh(){
+  const p=workspaceSnapshot();if(p)workspacePersist(p);
+  Promise.resolve(Vault.freshData()).finally(()=>location.reload());
+}
+function workspaceStart(){
+  workspacePrevious=workspaceRead();workspaceReady=true;
+  const p=workspaceSnapshot();if(p){workspaceHistory=[p];workspaceIndex=0}
+  if(workspacePrevious&&p&&workspaceSignature(p)===workspaceSignature(workspacePrevious))workspacePrevious=null;
+  workspaceControls();
+}
+addEventListener('pagehide',()=>{clearTimeout(workspaceTimer);if(workspaceReady&&!workspacePrevious){const p=workspaceSnapshot();if(p&&(p.giveA.length||p.giveB.length))workspacePersist(p)}});
+document.addEventListener('keydown',e=>{
+  if(!workspaceReady||document.getElementById('workspace').classList.contains('hidden')||e.defaultPrevented||e.target.closest?.('input,textarea,select,[contenteditable],dialog')||Vault.popupOpen?.())return;
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='z'){e.preventDefault();workspaceStep(e.shiftKey?1:-1)}
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='y'){e.preventDefault();workspaceStep(1)}
+});
 function updateTrade() {
+  if(workspaceApplying)return;
   const started=performance.now();
-  try{updateTradeNow()}finally{VaultPerformance.record('trade-update',performance.now()-started)}
+  try{updateTradeNow();workspaceRecord()}finally{VaultPerformance.record('trade-update',performance.now()-started)}
 }
 function updateTradeNow() {
   activeTradeScenario=null;
