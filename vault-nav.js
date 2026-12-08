@@ -385,6 +385,25 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     }catch{}
   }
   startPublicAnalytics();
+  // Optional app installation and controlled updates. Never reload a live trade
+  // or discard an unsaved form automatically.
+  if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname==='jacobpalmer60-coder.github.io'){
+    navigator.serviceWorker.register('vault-sw.js',{scope:'./'}).then(reg=>{
+      const show=()=>{
+        if(!reg.waiting||document.getElementById('vaultAppUpdate'))return;
+        const button=document.createElement('button');button.id='vaultAppUpdate';button.type='button';button.className='fixed z-[80] right-3 top-16 rounded-lg bg-amber-300 text-black px-3 py-2 text-[12px] font-semibold';button.textContent='App update available';
+        button.onclick=()=>{if(confirm('Reload Vault? Save any unfinished work first.')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting?.postMessage('vault-activate-update')}};
+        document.body.append(button);
+      };
+      show();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',show));
+    }).catch(()=>{});
+  }
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();let prompt=event;
+    const mount=()=>{const menu=document.getElementById('vnMoreMenu');if(!menu||document.getElementById('vaultInstall'))return;const b=document.createElement('button');b.type='button';b.id='vaultInstall';b.className='block px-3 py-2 text-[13px] text-zinc-200';b.textContent='Install Vault';b.onclick=async()=>{if(!prompt)return;const p=prompt;prompt=null;try{await p.prompt()}catch{}b.remove()};menu.append(b)};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>queueMicrotask(mount),{once:true});else mount();
+  });
+
 
   // The age check waits its turn: it reads files the page is already fetching, and those win.
   document.addEventListener('DOMContentLoaded', () => { render(); mountMyTeamPicker(); enhance(); setTimeout(dataAgeNotice, 6000); firstVisitTips(); });
