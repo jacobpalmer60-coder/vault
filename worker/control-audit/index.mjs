@@ -14,12 +14,13 @@ const r=(state,detail,sourceAt=null,metric=null)=>({state,detail,sourceAt,metric
 async function small(file,base=BASE){
  const response=await fetch(base+file,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Vault-Control-Audit'},signal:AbortSignal.timeout(7000)});
  if(!response.ok)throw Error('http '+response.status);
- if(!response.headers.get('content-type')?.includes('json'))throw Error('not json');
+ const mime=response.headers.get('content-type')||'';
+ if(!mime.includes('json')&&!(base==='https://raw.githubusercontent.com/jacobpalmer60-coder/vault/main/'&&mime.includes('text/plain')))throw Error('not json');
  if(Number(response.headers.get('content-length'))>MAX)throw Error('oversize');
  const reader=response.body?.getReader();if(!reader)throw Error('empty body');
  let n=0,s='',decoder=new TextDecoder();
  for(;;){const v=await reader.read();if(v.done)break;n+=v.value.byteLength;if(n>MAX){await reader.cancel();throw Error('oversize')}s+=decoder.decode(v.value,{stream:true})}
- const doc=JSON.parse(s+decoder.decode());if(!doc||typeof doc!=='object'||Array.isArray(doc))throw Error('invalid document');return doc;
+ let doc;try{doc=JSON.parse(s+decoder.decode())}catch{throw Error('malformed JSON')}if(!doc||typeof doc!=='object'||Array.isArray(doc))throw Error('invalid document');return doc;
 }
 async function exists(file,optional=false,html=false){
  const response=await fetch(BASE+file,{method:'HEAD',redirect:'error',signal:AbortSignal.timeout(7000)});
@@ -51,7 +52,7 @@ async function audit(key,now){
   if(!d.formats||Object.keys(d.formats).length!==6||!FORMATS.every(f=>d.formats[f]&&typeof d.formats[f]==='object'&&!Array.isArray(d.formats[f])&&Object.keys(d.formats[f]).length>0))return r('invalid','Missing or malformed grade-price format');
   let total=0,extreme=0;
   for(const f of FORMATS)for(const [k,v] of Object.entries(d.formats[f])){
-   if(!/^(n:.+|k:20\\d{2}-\\d+)$/.test(k)||!Number.isFinite(v)||v<=-100)return r('invalid','Invalid grade premium key or nonpositive multiplier');
+   if(!/^(n:.+|k:20[0-9]{2}-[0-9]+)$/.test(k)||!Number.isFinite(v)||v<=-100)return r('invalid','Invalid grade premium key or nonpositive multiplier');
    total++;if(Math.abs(v)>=100)extreme++;
   }
   const state=freshness(d.updated,30,now);
@@ -102,17 +103,19 @@ async function audit(key,now){
   return r(state,state==='ok'?'Recovery accounting reconciles; collected is not verified':'Recovery counts reconcile; source timestamp stale or invalid',String(d.generated||'').slice(0,40),left);
  }
  if(key==='market'){
-  const d=await small('data/market-history/trade-lab-current.json'),formats=Object.values(d.formats||{});
+  const file='data/market-history/trade-lab-current.json';let d,usedFallback=false;
+  try{d=await small(file)}catch{d=await small(file,'https://raw.githubusercontent.com/jacobpalmer60-coder/vault/main/');usedFallback=true}
+  const formats=Object.values(d.formats||{});
   if(d.schemaVersion!==1||!count(d.crawled)||!count(d.priced)||d.priced>d.crawled||formats.length!==6||!formats.every(f=>count(f.crawled)&&count(f.priced)&&f.priced<=f.crawled)||formats.reduce((n,x)=>n+x.crawled,0)!==d.crawled||formats.reduce((n,x)=>n+x.priced,0)!==d.priced)return r('invalid','Market totals or format counts do not reconcile');
   if(d.pricingCoverage?.status==='complete'&&sum(d.pricingCoverage.byReason)!==d.crawled-d.priced)return r('invalid','Unpriced reason counts do not reconcile');
   const state=freshness(d.sourceUpdated,24,now);
-  return r(state,state==='ok'?'Six-format pricing counts reconcile':'Pricing counts reconcile; source timestamp stale or invalid',String(d.sourceUpdated||'').slice(0,40),d.priced);
+  return r(state==='ok'&&usedFallback?'review':state,(usedFallback?'GitHub main fallback; published Pages source unavailable or invalid. ':'')+(state==='ok'?'Six-format pricing counts reconcile':'Pricing counts reconcile; source timestamp stale or invalid'),String(d.sourceUpdated||'').slice(0,40),d.priced);
  }
  return r('invalid','Unknown audit');
 }
 async function run(env,scheduledTime){
  const now=Date.now(),slot=Math.floor(scheduledTime/PERIOD),key=CHECKS[slot%CHECKS.length],day=Math.floor(scheduledTime/DAY),utc=new Date(day*DAY).toISOString().slice(0,10);
- let v;try{v=await audit(key,now)}catch(e){const message=String(e.message||'');v=r('unavailable',/^http \d+$/.test(message)?message:message==='oversize'?'Summary exceeds safe parsing limit':'Source unavailable or invalid JSON')}
+ let v;try{v=await audit(key,now)}catch(e){const message=String(e.message||'');v=r('unavailable',/^http \d+$/.test(message)?message:message==='oversize'?'Summary exceeds safe parsing limit':message==='not json'?'Unexpected response content type':message==='malformed JSON'||message==='invalid document'?'Malformed JSON document':e.name==='TimeoutError'||e.name==='AbortError'?'Source request timed out':'Source fetch or response read failed')}
  const checked=Date.now(),duration=checked-now;
  // Latest and one daily observation per check, rolling 30-day slots.
  // Older stored observation timestamps cannot overwrite newer ones.
