@@ -78,6 +78,32 @@ public-data Worker caches these fixed year routes with direct GitHub fallback.
 Trade Search exposes the new historical examples section. The initial
 production build must complete before its data is available.
 
+## Historical counterparty intelligence
+
+The existing weekly lookup builder now also ranks assets by observed trade
+count per season and indexes the top 160. Within that fixed universe, it
+counts each distinct valid archived transaction once per unordered pair of
+distinct assets on opposite sides, separately for 1QB and Superflex.
+Straight swaps are a separate subset requiring exactly one asset on each side.
+Picks are year-and-round buckets, not unique draft slots. Multi-asset packages
+can contribute to multiple pair totals. Counts are not price or outcome
+estimates. Zero means no observed pair only when both distinct assets are
+in the tracked universe; an untracked asset is explicitly unavailable.
+
+The compact pair table is embedded in the existing year-specific public
+lookup. Its maximum universe is 12,720 distinct pairs per season; the existing
+8 MiB publication cap and atomic last-good behavior remain. No additional
+Cloudflare routes, database writes, schedules or Sleeper requests are needed.
+The builder's content fingerprint invalidates earlier outputs. The next
+successful existing Market history job publishes the expanded data; older
+files continue to support single-asset counts and samples. Trade Search
+shows exact pair counts, straight swaps and up to ten common counterparties.
+Pair examples are filtered from the original bounded asset sample and are
+explicitly incomplete, including when there are zero sampled examples.
+
+No manual live test or bulk historical job was initiated. Published
+coverage and actual runtime remain to be established on the normal build.
+
 ## Owner queries
 
 Use the authenticated Cloudflare D1 console, not a browser-public endpoint:
