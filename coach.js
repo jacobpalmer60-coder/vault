@@ -1235,6 +1235,19 @@ function coachAimBuild(i) {
   if (f.aim === 'discover' && f.aimRun?.epoch !== coachCacheFor(coachMe()).judged) { f.aimRun=null; renderCoach(); return; }
   if (x) coachBuildFrom(x.t, x.give, x.get, f.aim === 'future' || f.aim === 'sellhigh' ? 'sell' : null);
 }
+async function coachHistoryOrder(){
+  const run=coachFlow().aimRun;
+  if(!run?.list?.length||!window.VaultComparableEvidence||run.historyBusy)return;
+  if(run.historyOrder){run.historyOrder=null;run.historyStatus='Original Coach order restored.';renderCoach();return}
+  run.historyBusy=true;run.historyStatus='Checking published historical samples…';renderCoach();
+  try{
+    const result=await VaultComparableEvidence.orderOffers(run.list,league);
+    if(coachFlow().aimRun!==run)return;
+    if(!result.scored.some(x=>x.supported)){run.historyStatus='Insufficient matching historical evidence; original order retained.';return}
+    run.historyOrder=result.order;run.historyStatus=result.year+' '+result.format+' · '+result.sample.toLocaleString()+' sampled trades. Evidence coverage only, not outcome or acceptance probability.';
+  }catch{run.historyStatus='Historical evidence unavailable, stale or too sparse; original order retained.'}
+  finally{run.historyBusy=false;if(coachOpen()&&coachFlow().aimRun===run)renderCoach()}
+}
 function coachAimHtml(me) {
   const f = coachFlow(), aim = COACH_AIMS[f.aim], run = f.aimRun;
   const blurb = f.aim === 'timing' ? `${coachTimingText()} usually gain on other positions over the next three months, so these are worth buying now.`
@@ -1263,7 +1276,8 @@ function coachAimHtml(me) {
     const priceText=p=>p===null?'unavailable':Math.abs(p)<0.05?'even':Math.abs(p).toFixed(1)+'% favors '+(p>0?'you':'partner');
     const youText=t=>t.replace(/^Their /,'Your ').replace(/^They /,'You ');
     const sideText=lines=>lines.map(coachEsc).join(' ');
-    return head + `<div class="text-[13px] text-zinc-400 mb-3">${run.list.length} potential offers · ${run.partners} teams screened. Manager response is simulated, not confirmed.</div><div class="grid gap-3">${run.list.map((x,i)=>{
+    const order=run.historyOrder||run.list.map((_,i)=>i);
+    return head + `<div class="text-[13px] text-zinc-400 mb-3">${run.list.length} potential offers · ${run.partners} teams screened. Manager response is simulated, not confirmed.</div><div class="mb-3"><button type="button" onclick="coachHistoryOrder()" ${run.historyBusy?'disabled':''} class="vault-btn vault-btn-muted">${run.historyBusy?'Checking historical evidence…':run.historyOrder?'Restore Coach order':'Sort by historical evidence'}</button><p class="text-[12px] text-zinc-400 mt-1" role="status">${coachEsc(run.historyStatus||'Optional: compare evidence coverage without changing grades or offer eligibility.')}</p></div><div class="grid gap-3">${order.map(i=>{const x=run.list[i];
       const p=x.prices,review=x.mutual<0;
       const alternatives=typeof VaultTradeImpact!=='undefined'?VaultTradeImpact.opportunityAlternatives(alternativeRows,i):[];
       const concern=[...(x.evidence.concernsA||[]).map(t=>'You: '+youText(t)),...(x.evidence.concernsB||[]).map(t=>'Partner: '+t)];
@@ -1284,7 +1298,7 @@ function coachAimHtml(me) {
             <div>You: ${sideText(x.evidence.a.map(youText))}</div><div>Partner: ${sideText(x.evidence.b)}</div>
             ${concern.length?'<div>'+sideText(concern)+'</div>':''}
             ${lines.length?'<div>'+sideText(lines)+'</div>':''}
-            ${alternatives.length?`<div class="text-amber-200">Opportunity cost: offer #${alternatives[0].index+1} on this shortlist has at least as much immediate lineup gain and no greater outgoing market value, with one strictly better. Incoming asset value, future utility and willingness can differ. Compare before deciding.</div>`:''}
+            ${alternatives.length?`<div class="text-amber-200">Opportunity cost: offer #${order.indexOf(alternatives[0].index)+1} on this shortlist has at least as much immediate lineup gain and no greater outgoing market value, with one strictly better. Incoming asset value, future utility and willingness can differ. Compare before deciding.</div>`:''}
             <div>${run.of} target candidates checked across the league. These are model-based ideas, not known offers.</div>
           </div>
         </details>
