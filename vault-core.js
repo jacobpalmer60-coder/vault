@@ -1040,7 +1040,7 @@ const Vault = {
         const res = await fetch('data/sleeper-players.json');
         if (res.ok) return res.json();
       } catch {}
-      return fetch('https://api.sleeper.app/v1/players/nfl').then(r => r.json());
+      return Vault.sleeperJson('https://api.sleeper.app/v1/players/nfl',1440);
     };
     const [players, injuries] = await Promise.all([list(), fetch('data/injury-details.json').then(r => (r.ok ? r.json() : null)).catch(() => null)]);
     Object.entries(injuries?.players || {}).forEach(([id, d]) => { if (players[id]) players[id].injury_detail = d; });
@@ -2113,7 +2113,7 @@ const Vault = {
             }
           } catch { /* cache unavailable or corrupt; fetch normally */ }
         }
-        const r = await fetch(url, keepMinutes === 0 ? { cache: 'no-store' } : undefined);
+        const r = await fetch(url, { ...(keepMinutes === 0 ? { cache: 'no-store' } : {}), signal: AbortSignal.timeout(20000) });
         if (!r.ok) throw new Error(`Sleeper ${r.status}`);
         const body = await r.text();
         JSON.parse(body);
@@ -2379,9 +2379,10 @@ const Vault = {
      "mid" tier instead of ranking tiers by standings like app.html did.
      Fixing that drift was the main reason to centralize this. */
   async buildLeagueTeams(leagueId) {
-    const { league, users, rosters, players, traded, drafts } = await Vault.fetchSleeperCore(leagueId);
+    const coreLoad=Vault.fetchSleeperCore(leagueId);
+    const valueLoad=Vault.fetchValueSheets();
     const directionLoad=Vault.fetchDirectionWeeks(leagueId).catch(()=>Array(19).fill(null));
-    const { ktcData, projData, gradeData } = await Vault.fetchValueSheets();
+    const [{league,users,rosters,players,traded,drafts},{ktcData,projData,gradeData}]=await Promise.all([coreLoad,valueLoad]);
     globalThis.VaultResearch?.setFeeds?.({ktc:ktcData,projections:projData,grade:gradeData});
     const isSF = Vault.isSuperflex(league);
     const pickYears = Vault.futurePickYears(league, drafts);
@@ -6854,12 +6855,12 @@ const Vault = {
       if (!seen.has(key)) {
         const p = run.apply(Vault, args);
         seen.set(key, p);
-        p.catch(() => seen.delete(key));
+        p.then(value=>{if(value==null&&seen.get(key)===p)seen.delete(key)},()=>{if(seen.get(key)===p)seen.delete(key)});
       }
       return seen.get(key);
     };
   });
-  Vault.freshData = () => { seen.clear(); globalThis.caches?.delete('vault-sleeper-v1'); };
+  Vault.freshData = () => { seen.clear(); Vault._directionLoads?.clear(); Vault._sleeperInflight?.clear(); return globalThis.caches?.delete('vault-sleeper-v1'); };
 })();
 
 /* Hover card: give any element data-tip="<escaped HTML>" (Vault.injuryCard for injury tags), or
