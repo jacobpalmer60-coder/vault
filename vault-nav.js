@@ -352,6 +352,22 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
   });
   new MutationObserver(enhance).observe(document.documentElement, { childList: true, subtree: true });
 
+  // Free Web Analytics, separate from opt-in calculator research. No tracking
+  // on offer links, query-string pages, sensitive referrers or GPC/DNT browsers.
+  function startPublicAnalytics(){
+    try{
+      if(location.hostname!=='jacobpalmer60-coder.github.io'||location.search||location.hash||/[?#]/.test(document.referrer)||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||window.doNotTrack==='1'||localStorage.getItem('vault_analytics_off')==='1')return;
+      if(document.querySelector('script[data-vault-analytics]'))return;
+      const script=document.createElement('script');
+      script.defer=true;script.src='https://static.cloudflareinsights.com/beacon.min.js';
+      script.referrerPolicy='no-referrer';script.crossOrigin='anonymous';
+      script.dataset.vaultAnalytics='1';
+      script.setAttribute('data-cf-beacon',JSON.stringify({token:'8b2f35164cc546a7b0f105122758ea62',spa:false}));
+      document.head.appendChild(script);
+    }catch{}
+  }
+  startPublicAnalytics();
+
   // The age check waits its turn: it reads files the page is already fetching, and those win.
   document.addEventListener('DOMContentLoaded', () => { render(); mountMyTeamPicker(); enhance(); setTimeout(dataAgeNotice, 6000); firstVisitTips(); });
 })();
