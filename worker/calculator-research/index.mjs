@@ -18,12 +18,28 @@ const asset=a=>{
   if(!obj(a)||!key(a.key))throw Error('invalid asset');
   return {key:a.key,...numericFields(a,['value','ktcPrice','age','ppg','availability'])};
 };
+const flag=(x,k)=>x?.[k]===true;
+const timestamp=x=>token(x,/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/);
+const profile=p=>obj(p)?{
+  arch:token(p.arch,/^[a-zA-Z -]{1,32}$/),mode:short(p.mode),out:flag(p,'out'),
+  ...numericFields(p,['current','veteran','young','picks','windowStart','windowEnd']),
+  future:Array.isArray(p.future)?list(p.future,8,num):null,
+  competitiveYears:Array.isArray(p.competitiveYears)?list(p.competitiveYears,20,num):null
+}:null;
+const context=p=>obj(p)?{
+  ...numericFields(p,['baseline','rosterBaseline','current','rosterNow','remaining','pickShare','season']),
+  mode:short(p.mode),outOfRace:flag(p,'outOfRace'),hasPicks:flag(p,'hasPicks'),reservePartial:flag(p,'reservePartial'),
+  future:Array.isArray(p.future)?list(p.future,8,num):null,
+  profile:profile(p.profile),
+  assetFit:obj(p.assetFit)?{...numericFields(p.assetFit,['credit','incoming','outgoing']),partial:flag(p.assetFit,'partial')}:null,
+  resourceFit:obj(p.resourceFit)?{...numericFields(p.resourceFit,['credit','incoming','outgoing']),partial:flag(p.resourceFit,'partial')}:null
+}:null;
 const grade=g=>{
   if(!obj(g))throw Error('invalid grade');
   return {...numericFields(g,['score','pricePct','valuePct','rosterCredit','timelineCredit','currentWeight','ptsPerWeek','credit','rosterFit','timelineFit']),
-    model:short(g.model),mode:short(g.mode),strategicRevision:short(g.strategicRevision),decisionModel:short(g.decisionModel),
+    model:short(g.model),mode:short(g.mode),strategicRevision:short(g.strategicRevision),decisionModel:short(g.decisionModel),decision:short(g.decision),objective:short(g.objective),priceBand:short(g.priceBand),focus:short(g.focus),
     ordinal:g.ordinal===true,outOfRace:g.outOfRace===true,futureAvailable:g.futureAvailable===true,assetPartial:g.assetPartial===true,
-    provisional:{...numericFields(g.provisional,['baseline','rosterBaseline','current','rosterNow','remaining','pickShare']),future:Array.isArray(g.provisional?.future)?list(g.provisional.future,8,num):null},
+    provisional:context(g.provisional),
     futureWeights:Array.isArray(g.futureWeights)?list(g.futureWeights,8,num):null};
 };
 function clean(x){
@@ -33,7 +49,7 @@ function clean(x){
     return {id:s.id,plan:short(s.plan),received:list(s.received,50,asset),roster:list(s.roster,120,player),grade:grade(s.grade)};
   });
   if(sides.length!==2||sides[0].id===sides[1].id||sides.some(s=>!s.received.length))throw Error('invalid trade');
-  return {schema:1,league:x.league,at:x.at,engine:x.engine,season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
+  return {schema:1,auditVersion:x.auditVersion===2?2:1,league:x.league,at:x.at,engine:x.engine,priceModel:short(x.priceModel),marketUpdated:timestamp(x.marketUpdated),season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
 }
 async function body(req){
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>MAX_BODY||!req.body)throw Error('invalid body');
