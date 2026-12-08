@@ -427,6 +427,7 @@
           <div class="flex flex-wrap items-center gap-2 mt-2"><label for="packageEvidenceYear" class="text-[12px] text-zinc-400">Archive season</label><select id="packageEvidenceYear" class="vault-input text-[12px]"></select><button type="button" id="packageEvidenceRefresh" class="vault-btn vault-btn-muted">Refresh evidence</button></div>
           <div id="packageEvidenceBody" aria-live="polite"></div>
         </details>
+        <div id="comparableEvidence" hidden class="mt-3 border-t border-white/10 pt-2"></div>
       </div>
     </div>
     <aside id="siteStatus" tabindex="0" aria-label="How other sites read this trade" class="hidden min-w-0 rounded-xl bg-black/25 border border-white/5 p-3"></aside>
@@ -591,7 +592,8 @@
 })();
 </script>
 <script src="vault-core.js?v=perf-20261208-3"></script>
-<script src="vault-public-data.js?v=cloud-resilience-20261208"></script>
+<script src="vault-public-data.js?v=comparable-20261208"></script>
+<script src="vault-comparable-evidence.js?v=20261208-1"></script>
 <script src="vault-package-evidence.js?v=20261208-1"></script>
 <script src="trade-archive-client.js?v=20261208"></script>
 <script src="calculator-research.js?v=research-v3-20261208"></script>
@@ -2872,6 +2874,7 @@ function updateTradeNow() {
   document.getElementById('offeredByWrap').classList.toggle('hidden', !teamB);
   if (!teamB) {
     window.VaultPackageEvidence?.set(null,null,false);
+    document.getElementById('comparableEvidence').hidden=true;
     document.getElementById('tradePackage').classList.add('hidden');
     document.getElementById('tradePlaceholder').classList.remove('hidden');
     ['tradeBar', 'analysisA', 'analysisB'].forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -2888,6 +2891,9 @@ function updateTradeNow() {
   const aAssets = [...selectedA].map(k => teamA.assets.find(x => x.key === k)).filter(Boolean);
   const bAssets = [...selectedB].map(k => teamB.assets.find(x => x.key === k)).filter(Boolean);
   window.VaultPackageEvidence?.set(aAssets,bAssets,Vault.isSuperflex(league));
+  const comparableRoot=document.getElementById('comparableEvidence');
+  comparableRoot.hidden=!(aAssets.length&&bAssets.length);
+  if(!comparableRoot.hidden)window.VaultComparableEvidence?.mount(comparableRoot,aAssets,bAssets,league);
   const aVal = aAssets.reduce((s, a) => s + a.value, 0);
   const bVal = bAssets.reduce((s, a) => s + a.value, 0);
   // Fairness is judged on trade value (Vault.tradeSideValues: pieces combined the
@@ -3619,6 +3625,6 @@ init();
 <script src="market-data.js?v=bdfadff2"></script>
 <script src="player-card.js?v=0bbd5e7c"></script>
 <script src="market.js?v=22c28c17"></script>
-<script src="coach.js?v=audit2-20261130"></script>
+<script src="coach.js?v=comparable-20261208"></script>
 </body>
 </html>
