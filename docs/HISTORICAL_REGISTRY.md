@@ -104,6 +104,35 @@ explicitly incomplete, including when there are zero sampled examples.
 No manual live test or bulk historical job was initiated. Published
 coverage and actual runtime remain to be established on the normal build.
 
+## Historical package evidence
+
+The same season lookup now also contains a bounded `packages` object.
+Every valid archived transaction increments exactly one unordered package
+structure count for its QB format. Each side is classified as 1, 2, 3, or
+4+ assets, and player-only, pick-only, or mixed. This is a structural cohort,
+not an exact asset, price, league-size, roster-state or timeline match.
+`formatTotals` supplies the denominator for that format.
+
+For each top-160 tracked asset, solo-asset sends are separately grouped by
+the return-side structure. These counts refer to trade sides (not unique
+managers or acceptance attempts), and picks are year/round buckets.
+The calculator's optional Historical package evidence disclosure loads only
+when opened, uses the selected trade's package composition and QB format,
+and permits a season selection. It requests only a fixed public archive year,
+not the current trade, league, roster or manager identifiers. It cancels
+stale displays when the selected offer changes and handles old or unavailable
+data without changing the grade. The panel shows source coverage and labels
+stale data. The new aggregates are rebuilt only for changed source archives
+or a changed builder, on the existing schedule; no new collection or
+Cloudflare resources are required.
+
+The first successful scheduled build must publish the data before the panel
+can populate. Exact complete package matches, historically matched trade-day
+prices, observed wins/PPG and value outcomes, Coach ranking changes and
+continuous model audits are not implemented by this change. They require
+separate versioned evidence and appropriate comparable-cohort validation.
+No inference of success or probability of acceptance is made from frequency.
+
 ## Owner queries
 
 Use the authenticated Cloudflare D1 console, not a browser-public endpoint:
