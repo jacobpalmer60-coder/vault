@@ -58,3 +58,13 @@ jobs:
           # The hourly crawl and the nightly update also push: catch up first.
           git pull --rebase --autostash
           git push
+
+      - name: Publish compact historical trade lookup
+        continue-on-error: true
+        run: |
+          node --max-old-space-size=5632 scripts/market-history/build-archive-lookup.js
+          git add data/market-history/archive-lookup/
+          git diff --cached --quiet && exit 0
+          git commit -m "Update bounded historical archive lookup"
+          git pull --rebase --autostash
+          git push
