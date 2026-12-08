@@ -1483,6 +1483,10 @@ function renderCoach() {
   const from = Coach.shownStep, moved = from !== step;
   Coach.shownStep = step;
   box.innerHTML = `<div class="${!moved || from == null ? '' : COACH_STEP_ORDER[step] < COACH_STEP_ORDER[from] ? 'coach-prev' : 'coach-next'}">${html}</div>`;
+  if(!neg&&step==='build'&&Coach.work?.give?.length&&Coach.work?.get?.length&&window.VaultComparableEvidence){
+    const evidence=document.createElement('div');evidence.className='mt-4 pt-3 border-t border-white/10';box.append(evidence);
+    VaultComparableEvidence.mount(evidence,Coach.work.give,Coach.work.get,league);
+  }
   document.getElementById('coachFoot').innerHTML = coachFootHtml(neg);
   if (moved) {
     document.getElementById('coachScroll').scrollTop = 0;
