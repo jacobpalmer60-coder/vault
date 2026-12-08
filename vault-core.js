@@ -6714,6 +6714,8 @@ const Vault = {
   };
 })();
 
+// Browser UI setup is not needed by pure calculation Workers.
+if (typeof WorkerGlobalScope === 'undefined' || !(globalThis instanceof WorkerGlobalScope)) {
 /* ============================================================
    TYPE-TO-SEARCH PICKERS
    Any <select data-search="Placeholder…"> that picks a team or player
@@ -7032,3 +7034,5 @@ globalThis.addEventListener?.('popstate', e => { if (Vault._cardPop?.()) e.stopI
     panel().focus({ preventScroll: true });
   };
 })();
+
+}
