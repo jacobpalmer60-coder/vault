@@ -6,6 +6,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {DATA,RAW_DIR,seasonFiles,readSeason,formatOf,readSleeperPlayers,normalizeName}=require('./ktc-book');
 const {datePlus,makeSeries}=require('./relative-growth');
 const {pickAt}=require('./premium-validation');
+function reportProgress(phase,total){const start=Date.now();let last=0;console.log(phase+' · 0/'+total.toLocaleString());return (done,extra='')=>{const now=Date.now();if(done!==total&&now-last<10000)return;last=now;const elapsed=Math.max(.001,(now-start)/1000),rate=done/elapsed;console.log(phase+' · '+done.toLocaleString()+'/'+total.toLocaleString()+' ('+(100*done/Math.max(1,total)).toFixed(1)+'%) · '+rate.toFixed(0)+'/s · '+elapsed.toFixed(0)+'s elapsed · ETA '+(rate?((total-done)/rate).toFixed(0)+'s':'unknown')+(extra?' · '+extra:''));};}
 const formats=['oneQB','oneQB_tep','oneQB_tepp','sf','sf_tep','sf_tepp'],CAP=2000,MAX_BYTES=4*1024*1024,HORIZONS=[90,365],SELECTOR='bottom-k-v1-2000-per-format-max12';
 const dest=path.join(DATA,'market-history','comparables');fs.mkdirSync(dest,{recursive:true});
 const hash=()=>crypto.createHash('sha256');
@@ -49,8 +50,11 @@ for(const file of seasonFiles(2024)){
   for(const [date,fi,ppr,size,a,b] of prior.rows){if(!heaps[fi]||!Array.isArray(a)||!Array.isArray(b)||!a.every(asset)||!b.every(asset))throw Error('Invalid cached sample row');heaps[fi].push([String(heaps[fi].length).padStart(8,'0'),date,a,b,ppr,size])}
   for(let i=0;i<formats.length;i++)if(heaps[i].length!==prior.audit[i].sample||heaps[i].length>CAP)throw Error('Cached sample size mismatch');
  }else{
+ console.log(season+': loading compressed archive');
  const doc=readSeason(file);if(Number(doc.season)!==season||!doc.trades||!doc.leagues)throw Error('Invalid archive '+file);
+ const total=Object.keys(doc.trades).length,progress=reportProgress(season+' comparable sampling',total);let scanned=0;
  for(const id in doc.trades){
+  scanned++;progress(scanned,'excluded '+omitted);
   const t=doc.trades[id];if(!Array.isArray(t)||t.length<4){omitted++;continue}
   const [date,league,a,b]=t,f=doc.leagues[league],fi=Array.isArray(f)&&[1,2].includes(f[0])&&f.slice(1,4).length===3&&f.slice(1,4).every(Number.isFinite)?formats.indexOf(formatOf(f)):-1;
   if(fi<0||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||!Array.isArray(a)||!Array.isArray(b)||!a.length||!b.length||!a.every(asset)||!b.every(asset)){omitted++;continue}
@@ -61,9 +65,11 @@ for(const file of seasonFiles(2024)){
   retain(heaps[fi],[rank,date,a,b,f[2],f[3]]);
  }
  }
+ console.log(season+': repricing bounded sample and later outcomes');
  const audit=[],rows=[];
  for(let fi=0;fi<formats.length;fi++){
   const fmt=formats[fi],groups=new Map(),coverage={format:fmt,population:population[fi],oversize:oversize[fi],sample:heaps[fi].length,priced:0,mature:[0,0],observed:[0,0]};
+  const progress=reportProgress(season+' '+fmt+' pricing',heaps[fi].length);let done=0;
   for(const [,date,a,b,ppr,size] of heaps[fi].sort((x,y)=>x[0].localeCompare(y[0]))){
    const prior=datePlus(date,-1),pa=prices(a,prior,fmt),pb=prices(b,prior,fmt),priced=pa>0&&pb>0,initial=priced?gap(pa,pb):null;
    if(priced)coverage.priced++;
@@ -84,7 +90,7 @@ for(const file of seasonFiles(2024)){
    outcomes.forEach((o,i)=>{if(!o)return;const h=g.horizons[i];h.n++;h.gapAbsError+=Math.abs(o[2]-initial);if(Math.abs(initial)>0.05&&Math.abs(o[2])>0.05){h.decisive++;if(Math.sign(initial)===Math.sign(o[2]))h.agreement++}});
    groups.set(key,g);
    // No transaction IDs, league keys, managers or roster data are published.
-   rows.push([date,fi,ppr,size,a,b,priced?[pa,pb]:null,outcomes]);
+   rows.push([date,fi,ppr,size,a,b,priced?[pa,pb]:null,outcomes]);progress(++done,'priced '+coverage.priced);
   }
   audit.push({...coverage,groups:[...groups.values()].map(g=>({...g,horizons:g.horizons.map(h=>({...h,gapAbsError:h.n?Math.round(h.gapAbsError/h.n*10)/10:null}))}))});
  }
