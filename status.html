@@ -48,6 +48,11 @@
     </div>
     <p class="text-[11px] text-zinc-500 mt-2">Optional privacy-oriented site analytics run on clean URLs only, respecting browser privacy signals. Research sharing is a separate opt-in in the calculator. Free-plan quotas are shared; dashboard usage is authoritative.</p>
   </section>
+  <section class="mb-6 card rounded-vault-sm p-4">
+    <div class="flex items-center justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Device performance</h2><button id="perfClear" type="button" class="rounded border border-white/15 px-2 py-1 text-[12px]">Clear observations</button></div>
+    <p class="text-[12px] text-zinc-400 mt-1">Recent local observations from the calculator and this page. No uploads, league identifiers or account-level telemetry. Targets are aspirational, not guarantees.</p>
+    <div id="perfRows" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"></div>
+  </section>
   <section class="mb-6">
     <h2 class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Background jobs</h2>
     <div id="jobs" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
@@ -92,7 +97,8 @@
 </div>
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
-<script src="vault-nav.js?v=cloud-20261208"></script>
+<script src="vault-nav.js?v=perf-20261208"></script>
+<script src="vault-performance.js?v=20261208"></script>
 <script src="vault-public-data.js?v=20261208"></script>
 <script>
 /* ============================================================
@@ -291,6 +297,18 @@ async function recovery() {
   else el.textContent='Sealed league collection coverage not yet published.';
 }
 
+function paintPerformance(){
+  const box=document.getElementById('perfRows'),names={'dom-ready':'DOM ready','league-load':'League data ready','asset-selection':'Selection handler','trade-update':'Trade calculation + rendering','stress-worker':'Background stress calculation','long-task':'Long main-thread task'};
+  const values=VaultPerformance.summary();box.replaceChildren();
+  if(!values.length){box.textContent='No local observations yet. Open the calculator and evaluate an offer.';return}
+  for(const x of values){const el=document.createElement('div');el.className='rounded-lg border border-white/10 p-3';
+    const label=document.createElement('p');label.className='text-[12px] text-zinc-400';label.textContent=names[x.name]||x.name;
+    const median=document.createElement('p');median.className='text-[20px] font-semibold mono';median.textContent=x.median.toFixed(1)+' ms';
+    const sub=document.createElement('p');sub.className='text-[11px] text-zinc-500';sub.textContent='95th percentile '+x.p95.toFixed(1)+' ms · '+x.n+' observations';el.append(label,median,sub);box.append(el);
+  }
+}
+document.getElementById('perfClear').onclick=()=>{VaultPerformance.clear();paintPerformance()};
+paintPerformance();addEventListener('load',paintPerformance,{once:true});
 async function cloudHealth(){
   const box=document.getElementById('healthTiles');
   box.textContent='Reading public service status…';
