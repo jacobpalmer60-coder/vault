@@ -11,8 +11,8 @@ export default {async fetch(req,env,ctx){
   if(req.method!=='GET'||u.search)return json(400,{error:'read-only fixed routes'});
   if(u.pathname==='/v1/status')return json(200,{service:'vault-public-data',version:2,policy:'free-tier',cacheFreshSeconds:600,cacheMaximumAgeSeconds:86400,browserFreshSeconds:60,conditionalRevalidation:true});
   const key=u.pathname.slice('/v1/data/'.length);
-  const year=key.match(/^archive-(20[0-9]{2})$/)?.[1];
-  const file=Object.hasOwn(FILES,key)?FILES[key]:year&&Number(year)>=2024&&Number(year)<=new Date().getUTCFullYear()+1?'archive-lookup/'+year+'.json':null;
+  const match=key.match(/^(archive|comparable)-(20[0-9]{2})$/),year=match?.[2];
+  const file=Object.hasOwn(FILES,key)?FILES[key]:year&&Number(year)>=2024&&Number(year)<=new Date().getUTCFullYear()+1?(match[1]==='archive'?'archive-lookup/':'comparables/')+year+'.json':null;
   if(!u.pathname.startsWith('/v1/data/')||!file)return json(404,{error:'not found'});
   const cache=caches.default, cacheKey=new Request(u.origin+u.pathname), now=Date.now();
   let hit=null;
