@@ -55,7 +55,7 @@ export default {async fetch(req,env){
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   const path=new URL(req.url).pathname;
   const ready=env.COLLECTION_ENABLED==='true'&&!!env.TURNSTILE_SECRET&&!!env.TURNSTILE_SITE_KEY&&!!env.DB;
-  if(path==='/v1/config'&&req.method==='GET')return send(200,{enabled:ready,siteKey:ready?env.TURNSTILE_SITE_KEY:null});
+  if(path==='/v1/config'&&req.method==='GET')return send(200,{enabled:ready,eraseAvailable:!!env.DB&&!!env.TURNSTILE_SECRET&&!!env.TURNSTILE_SITE_KEY,siteKey:env.TURNSTILE_SECRET?env.TURNSTILE_SITE_KEY:null});
   if(req.method!=='POST'||!['/v1/evaluations','/v1/erase'].includes(path))return send(404,{error:'not found'});
   if(!env.DB||!env.TURNSTILE_SECRET||(!ready&&path!=='/v1/erase'))return send(503,{error:'unavailable'});
   let input,records;
