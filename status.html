@@ -37,6 +37,17 @@
     <p id="status" class="text-[13px] text-zinc-400 mt-1">Checking every data source…</p>
   </div>
 
+  <section class="mb-6 card rounded-vault-sm p-4">
+    <div class="flex flex-wrap justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Vault Health Center</h2><button type="button" id="healthRefresh" class="rounded border border-white/15 px-2 py-1 text-[12px]">Refresh service status</button></div>
+    <p class="text-[12px] text-zinc-400 mt-1">Public service availability and published evidence freshness. Account administration stays in Cloudflare; private calculator submissions are never exposed here.</p>
+    <div id="healthTiles" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3" aria-live="polite">Loading service status…</div>
+    <div class="mt-3 text-[12px] text-zinc-400 flex flex-wrap gap-3 items-center">
+      <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer" class="vault-link">Cloudflare account &amp; quota usage</a>
+      <a href="https://github.com/jacobpalmer60-coder/vault/actions" target="_blank" rel="noopener noreferrer" class="vault-link">GitHub jobs</a>
+      <button type="button" id="analyticsPreference" class="rounded border border-white/15 px-2 py-1"></button>
+    </div>
+    <p class="text-[11px] text-zinc-500 mt-2">Optional privacy-oriented site analytics run on clean URLs only, respecting browser privacy signals. Research sharing is a separate opt-in in the calculator. Free-plan quotas are shared; dashboard usage is authoritative.</p>
+  </section>
   <section class="mb-6">
     <h2 class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Background jobs</h2>
     <div id="jobs" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
@@ -81,7 +92,8 @@
 </div>
 
 <script src="vault-core.js?v=bounded-vba-20261204"></script>
-<script src="vault-nav.js?v=781650f3"></script>
+<script src="vault-nav.js?v=cloud-20261208"></script>
+<script src="vault-public-data.js?v=20261208"></script>
 <script>
 /* ============================================================
    DATA STATUS
@@ -279,6 +291,24 @@ async function recovery() {
   else el.textContent='Sealed league collection coverage not yet published.';
 }
 
+async function cloudHealth(){
+  const box=document.getElementById('healthTiles');
+  box.textContent='Reading public service status…';
+  const config=fetch('https://vault-calculator-research.jacob-palmer60.workers.dev/v1/config',{cache:'no-store',signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const [edge,research,...feeds]=await Promise.all([VaultPublicData.status().catch(()=>null),config,...['crawl','recovery','market','players'].map(k=>VaultPublicData.read(k).catch(()=>null))]);
+  const names=['Crawler census','Historical recovery','Market research','Player history'];
+  box.innerHTML=[
+    tile('Public data service',edge?'Available':'Unavailable',edge?'Fixed public feeds · GitHub fallback enabled':'Direct GitHub remains available',!!edge),
+    tile('Research ingestion',research?.enabled?'Enabled':research?'Disabled':'Unavailable','Opt-in only · no public reads',!!research?.enabled),
+    ...feeds.map((x,i)=>{const stamp=x?.data?.updated||x?.data?.generated||x?.data?.sourceUpdated;return tile(names[i],stamp?esc(ago(stamp)):'Unavailable',x?esc(VaultPublicData.describe(x)):'No response',x?(!x.stale&&fresh(stamp,48)):false)})
+  ].join('');
+}
+const pref=document.getElementById('analyticsPreference');
+function updateAnalyticsPref(){try{pref.textContent=localStorage.getItem('vault_analytics_off')==='1'?'Enable site analytics':'Disable site analytics'}catch{pref.hidden=true}}
+pref.onclick=()=>{try{localStorage.setItem('vault_analytics_off',localStorage.getItem('vault_analytics_off')==='1'?'0':'1');location.reload()}catch{}};
+updateAnalyticsPref();
+document.getElementById('healthRefresh').onclick=cloudHealth;
+cloudHealth().catch(()=>{document.getElementById('healthTiles').textContent='Health service unavailable; existing data status below remains independent.'});
 (async () => {
   const status = document.getElementById('status');
   await Promise.allSettled([jobs(), values(), trades(), research(), crawl(), formats(), recovery()]);
