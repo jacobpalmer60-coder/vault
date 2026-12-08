@@ -6,6 +6,7 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),source=path.join(root,'data','sleeper-trades'),dest=path.join(root,'data','market-history','archive-lookup');
 const CAP=8,MAX_BYTES=8*1024*1024;
+const builderSha256=crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex');
 fs.mkdirSync(dest,{recursive:true});
 const asset=x=>typeof x==='string'&&/^(?:[0-9]{1,24}|[A-Za-z0-9_-]{1,24}|p20[0-9]{2}-[0-9]{1,2})$/.test(x);
 const format=x=>Array.isArray(x)&&x.length>=4&&[1,2].includes(x[0])&&x.slice(1,4).every(Number.isFinite);
@@ -13,7 +14,7 @@ const better=(a,b)=>a[0]>b[0]||(a[0]===b[0]&&a[1]>b[1]);
 for(const name of fs.readdirSync(source).filter(x=>/^20[0-9]{2}\.json\.gz$/.test(x)).sort()){
  const y=Number(name.slice(0,4));if(y<2024)continue;
  const bytes=fs.readFileSync(path.join(source,name)),digest=crypto.createHash('sha256').update(bytes).digest('hex'),out=path.join(dest,y+'.json');
- try{const prev=JSON.parse(fs.readFileSync(out));if(prev.schema===1&&prev.sourceSha256===digest){console.log(y+': index already current');continue}}catch{}
+ try{const prev=JSON.parse(fs.readFileSync(out));if(prev.schema===1&&prev.sourceSha256===digest&&prev.builderSha256===builderSha256){console.log(y+': index already current');continue}}catch{}
  const doc=JSON.parse(zlib.gunzipSync(bytes));if(Number(doc.season)!==y||!doc.trades||!doc.leagues)throw Error('Archive schema mismatch for '+y);
  const index=new Map();let valid=0,omitted=0,first=null,last=null;
  for(const [id,t] of Object.entries(doc.trades)){
@@ -27,7 +28,7 @@ for(const name of fs.readdirSync(source).filter(x=>/^20[0-9]{2}\.json\.gz$/.test
    else{let min=0;for(let i=1;i<b.s.length;i++)if(better(b.s[min],b.s[i]))min=i;if(better(row,b.s[min]))b.s[min]=row}
   }
  }
- const payload=limit=>({schema:1,season:y,sourceSha256:digest,builtAt:new Date().toISOString(),sourceTrades:valid+omitted,indexedTrades:valid,omittedTrades:omitted,firstDate:first,lastDate:last,sampleLimit:limit,assets:Object.fromEntries([...index].sort(([a],[b])=>a.localeCompare(b)).map(([a,v])=>[a,v.map(b=>[b.n,b.s.sort((a,b)=>better(a,b)?-1:better(b,a)?1:0).slice(0,limit).map(r=>[r[0],r[2],r[3],r[4]])])]))});
+ const payload=limit=>({schema:1,season:y,sourceSha256:digest,builderSha256,builtAt:new Date().toISOString(),sourceTrades:valid+omitted,indexedTrades:valid,omittedTrades:omitted,firstDate:first,lastDate:last,sampleLimit:limit,assets:Object.fromEntries([...index].sort(([a],[b])=>a.localeCompare(b)).map(([a,v])=>[a,v.map(b=>[b.n,b.s.sort((a,b)=>better(a,b)?-1:better(b,a)?1:0).slice(0,limit).map(r=>[r[0],r[2],r[3],r[4]])])]))});
  let limit=CAP,result=JSON.stringify(payload(limit));
  while(Buffer.byteLength(result)>MAX_BYTES&&limit>2){limit=Math.floor(limit/2);result=JSON.stringify(payload(limit))}
  if(Buffer.byteLength(result)>MAX_BYTES)throw Error('Lookup size cap exceeded for '+y+'; preserving previous index');
