@@ -1,5 +1,6 @@
 // Accountless, opt-in research ingestion. No public read endpoint.
 const MAX_BODY=65536, MAX_RECORD=24000;
+const digest=x=>token(x,/^[a-f0-9]{64}$/);
 const enc=new TextEncoder();
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -49,7 +50,7 @@ function clean(x){
     return {id:s.id,plan:short(s.plan),received:list(s.received,50,asset),roster:list(s.roster,120,player),grade:grade(s.grade)};
   });
   if(sides.length!==2||sides[0].id===sides[1].id||sides.some(s=>!s.received.length))throw Error('invalid trade');
-  return {schema:1,auditVersion:x.auditVersion===2?2:1,league:x.league,at:x.at,engine:x.engine,priceModel:short(x.priceModel),marketUpdated:timestamp(x.marketUpdated),season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
+  return {schema:1,auditVersion:x.auditVersion===3?3:x.auditVersion===2?2:1,submissionId:token(x.submissionId,/^[a-f0-9]{32}$/),archiveConsent:x.archiveConsent===true,engineDigest:digest(x.engineDigest),inputDigest:digest(x.inputDigest),league:x.league,at:x.at,engine:x.engine,priceModel:short(x.priceModel),marketUpdated:timestamp(x.marketUpdated),season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
 }
 async function body(req){
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>MAX_BODY||!req.body)throw Error('invalid body');
@@ -59,7 +60,7 @@ async function body(req){
 }
 async function verify(env,value){
   if(typeof value!=='string'||value.length>2048||!env.TURNSTILE_SECRET)return false;
-  const res=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:value})});
+  const res=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:value}),signal:AbortSignal.timeout(6000)});
   if(!res.ok)return false;const v=await res.json();
   return v.success===true&&v.hostname===new URL(env.ALLOWED_ORIGIN).hostname&&v.action==='vault-research';
 }
@@ -74,13 +75,18 @@ export default {async fetch(req,env){
   if(path==='/v1/config'&&req.method==='GET')return send(200,{enabled:ready,eraseAvailable:!!env.DB&&!!env.TURNSTILE_SECRET&&!!env.TURNSTILE_SITE_KEY,siteKey:env.TURNSTILE_SECRET?env.TURNSTILE_SITE_KEY:null});
   if(req.method!=='POST'||!['/v1/evaluations','/v1/erase'].includes(path))return send(404,{error:'not found'});
   if(!env.DB||!env.TURNSTILE_SECRET||(!ready&&path!=='/v1/erase'))return send(503,{error:'unavailable'});
-  let input,records;
+  let input,records=[],receipts=[];
   try{
     input=await body(req);
     if(!token(input.eraseKey,/^[a-f0-9]{64}$/))throw Error('invalid receipt key');
     if(path==='/v1/evaluations'){
-      records=list(input.records,4,clean);
-      if(!records.length||records.some(x=>enc.encode(JSON.stringify(x)).length>MAX_RECORD))throw Error('invalid batch');
+      if(!Array.isArray(input.records)||!input.records.length||input.records.length>4)throw Error('invalid batch');
+      for(const [index,raw] of input.records.entries()){
+        try{
+          const record=clean(raw);if(enc.encode(JSON.stringify(record)).length>MAX_RECORD)throw Error('too large');
+          records.push({index,record});
+        }catch{receipts.push({index,status:'invalid'})}
+      }
     }
   }catch{return send(400,{error:'invalid submission'})}
   try{
@@ -97,12 +103,13 @@ export default {async fetch(req,env){
     const erased=await env.DB.prepare('SELECT 1 AS erased FROM erasures WHERE owner_hash=?').bind(owner).first();
     if(erased)return send(410,{error:'receipt revoked'});
     const stmts=[];
-    for(const record of records){
-      const payload=JSON.stringify(record),id=await hash(owner+'\n'+payload);
+    for(const {index,record} of records){
+      const payload=JSON.stringify(record),id=await hash(owner+'\n'+(record.submissionId?'submission:'+record.submissionId:payload));
       stmts.push(env.DB.prepare('INSERT OR IGNORE INTO evaluations(id,owner_hash,received_at,payload) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM erasures WHERE owner_hash=?)').bind(id,owner,Date.now(),payload,owner));
+      receipts.push({index,status:'accepted',id});
     }
-    await env.DB.batch(stmts);
+    if(stmts.length)await env.DB.batch(stmts);
     if(await env.DB.prepare('SELECT 1 AS erased FROM erasures WHERE owner_hash=?').bind(owner).first())return send(410,{error:'receipt revoked'});
-    return send(200,{accepted:records.length});
+    return send(200,{accepted:records.length,receipts:receipts.sort((a,b)=>a.index-b.index)});
   }catch{return send(503,{error:'research storage temporarily unavailable'})}
 }};
