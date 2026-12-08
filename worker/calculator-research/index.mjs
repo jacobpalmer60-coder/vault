@@ -105,7 +105,7 @@ export default {async fetch(req,env){
     const stmts=[];
     for(const {index,record} of records){
       const payload=JSON.stringify(record),id=await hash(owner+'\n'+(record.submissionId?'submission:'+record.submissionId:payload));
-      stmts.push(env.DB.prepare('INSERT OR IGNORE INTO evaluations(id,owner_hash,received_at,payload) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM erasures WHERE owner_hash=?)').bind(id,owner,Date.now(),payload,owner));
+      stmts.push(env.DB.prepare('INSERT OR IGNORE INTO evaluations(id,owner_hash,received_at,payload,archive_consent) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM erasures WHERE owner_hash=?)').bind(id,owner,Date.now(),payload,record.archiveConsent?1:0,owner));
       receipts.push({index,status:'accepted',id});
     }
     if(stmts.length)await env.DB.batch(stmts);
