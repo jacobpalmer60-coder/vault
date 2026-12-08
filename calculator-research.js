@@ -10,7 +10,21 @@
   const locked=(name,fn)=>navigator.locks?.request?navigator.locks.request(KEY+':'+name,fn):Promise.resolve().then(fn);
   const mutate=fn=>locked('state',()=>{const s=load(),n=fn(s);return n?save(n):false});
   const retryDelay=n=>Math.min(3600000,60000*2**Math.min(6,n))+Math.floor(Math.random()*15000);
-  let configCache=null,configAt=0;
+  let configCache=null,configAt=0,enginePromise=null,feedPromise=null,feedInputs=null;
+  const sha256=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(typeof v==='string'?v:JSON.stringify(v)))),b=>b.toString(16).padStart(2,'0')).join('');
+  const fnMap=obj=>Object.keys(obj||{}).sort().filter(k=>typeof obj[k]==='function').map(k=>[k,Function.prototype.toString.call(obj[k])]);
+  function setFeeds(inputs){feedInputs=inputs;feedPromise=null}
+  function version(){
+    if(!enginePromise)enginePromise=sha256({
+      scheme:'runtime-v1',config:VAULT_CONFIG,
+      core:fnMap(Vault),policy:typeof VaultTradePolicy==='undefined'?null:fnMap(VaultTradePolicy),
+      package:typeof VaultPackagePricing==='undefined'?null:fnMap(VaultPackagePricing),
+      scripts:[...document.scripts].filter(x=>!x.src).map(x=>x.textContent),
+      localScripts:[...document.scripts].filter(x=>x.src&&new URL(x.src).origin===location.origin).map(x=>new URL(x.src).pathname+new URL(x.src).search)
+    }).catch(()=>null);
+    if(!feedPromise&&feedInputs){const inputs=feedInputs;feedPromise=Promise.all(Object.entries(inputs).map(async ([k,v])=>[k,v==null?null:await sha256(v)])).then(x=>Object.fromEntries(x)).catch(()=>null)}
+    return Promise.all([enginePromise,feedPromise||Promise.resolve(null)]);
+  }
   function nextSubmissionId(){return random().slice(0,32)}
   function backoff(s){const failures=(s.failures||0)+1;return {...s,failures,nextAt:Date.now()+retryDelay(failures-1)}}
   const label=()=>{
@@ -34,7 +48,15 @@
   }
   function capture(record){
     current=record;clearTimeout(timer);if(!record||!load().enabled)return;
-    timer=setTimeout(()=>locked('state',()=>{
+    timer=setTimeout(async()=>{
+      const [engineDigest,feedDigests]=await version();
+      if(current!==record)return;
+      if(!engineDigest){set('Research version unavailable · evaluation not queued');return}
+      const inputDigest=await sha256({...record,engine:undefined,engineDigest:undefined,inputDigest:undefined,at:undefined,sides:record.sides.map(({grade,...rest})=>({...rest,gradeInputs:grade.provisional}))}).catch(()=>null);
+      if(current!==record)return;
+      if(!inputDigest){set('Research input fingerprint unavailable');return}
+      record={...record,auditVersion:3,engine:engineDigest,engineDigest,inputDigest,feedDigests};
+      await locked('state',()=>{
       const s=load();if(!s.enabled||!s.eraseKey)return;
       const at=Date.now(),sig=signature(record);
       if(s.lastSig===sig&&at-(s.lastAt||0)<15*60000)return;
@@ -44,7 +66,8 @@
       if(new TextEncoder().encode(JSON.stringify(next)).length>23000){set('Evaluation too large for research queue · calculator is unaffected');return}
       queue.push(next);
       if(save({...s,queue,lastSig:sig,lastAt:at})){set('Research queued · '+queue.length+' pending');schedule(10000)}
-    }).catch(()=>set('Research queue unavailable')),3500);
+    }).catch(()=>set('Research queue unavailable'));
+    },3500);
   }
   async function config(forErase=false){
     if(!forErase&&configCache&&Date.now()-configAt<300000)return configCache;
@@ -123,7 +146,7 @@
     }catch{set('Deletion not confirmed · keep this browser data and retry later')}
     finally{busy=false}
   }
-  window.VaultResearch={capture,mount};
+  window.VaultResearch={capture,mount,setFeeds};
   window.addEventListener('storage',e=>{if(e.key===KEY){label();schedule(10000)}});
   window.addEventListener('online',()=>schedule(1000));
   window.addEventListener('focus',()=>schedule(1000));
