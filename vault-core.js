@@ -2382,6 +2382,7 @@ const Vault = {
     const { league, users, rosters, players, traded, drafts } = await Vault.fetchSleeperCore(leagueId);
     const directionLoad=Vault.fetchDirectionWeeks(leagueId).catch(()=>Array(19).fill(null));
     const { ktcData, projData, gradeData } = await Vault.fetchValueSheets();
+    globalThis.VaultResearch?.setFeeds?.({ktc:ktcData,projections:projData,grade:gradeData});
     const isSF = Vault.isSuperflex(league);
     const pickYears = Vault.futurePickYears(league, drafts);
     const { valMap, ppgMap, pickMap } = Vault.buildValueMaps({ ktcData, projData, gradeData, isSF, scoringSettings: league.scoring_settings, pickYears });
