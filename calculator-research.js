@@ -62,7 +62,7 @@
       if(s.lastSig===sig&&at-(s.lastAt||0)<15*60000)return;
       const queue=(s.queue||[]).filter(r=>r.at>at-30*86400000);
       if(queue.length>=MAX){set('Research queue full · calculator is unaffected');return}
-      const next={...record,at,submissionId:nextSubmissionId(),archiveConsent:s.archiveConsent===true};
+      const next={...record,at,submissionId:nextSubmissionId(),archiveConsent:s.archiveConsent===true,outcomeConsent:s.outcomeConsent===true};
       if(new TextEncoder().encode(JSON.stringify(next)).length>23000){set('Evaluation too large for research queue · calculator is unaffected');return}
       queue.push(next);
       if(save({...s,queue,lastSig:sig,lastAt:at})){set('Research queued · '+queue.length+' pending');schedule(10000)}
@@ -96,7 +96,7 @@
   }
   async function post(path,data){
     const res=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify(data),signal:AbortSignal.timeout(15000)});
-    if(!res.ok){const e=Error('Research submission unavailable');e.status=res.status;throw e}return res.json();
+    if(!res.ok){const e=Error('Research submission unavailable');e.status=res.status;e.retryAfter=Number(res.headers.get('Retry-After'));throw e}return res.json();
   }
   function schedule(ms=60000){
     clearTimeout(flushTimer);const s=load();
@@ -120,8 +120,8 @@
         set(invalid?'Research processed · '+invalid+' invalid evaluation(s) excluded; '+(load().queue?.length||0)+' pending':'Research received · '+(load().queue?.length||0)+' pending');
       }catch(e){
         configCache=null;
-        await mutate(after=>after.eraseKey!==s.eraseKey||!after.enabled?null:e.status===410?{...after,enabled:false,queue:[],lastSig:null,lastAt:0,nextAt:0}:backoff(after));
-        set(e.status===410?'Research key revoked · sharing stopped':'Research unavailable · retry delayed; unsent evaluations remain here');
+        await mutate(after=>after.eraseKey!==s.eraseKey||!after.enabled?null:e.status===410?{...after,enabled:false,queue:[],lastSig:null,lastAt:0,nextAt:0}:e.status===429?{...backoff(after),nextAt:Math.max(Date.now()+60000,Date.now()+1000*Math.min(86400,Math.max(60,e.retryAfter||3600)))}:backoff(after));
+        set(e.status===410?'Research key revoked · sharing stopped':e.status===429?'Daily research allowance reached · unsent evaluations remain here':'Research unavailable · retry delayed; unsent evaluations remain here');
       }
     })}catch{set('Research coordination unavailable')}
     finally{busy=false;schedule()}
@@ -129,9 +129,9 @@
   async function toggle(){
     const s=load();
     if(s.enabled){if(!confirm('Stop research sharing and clear unsent research? Previously submitted records remain until you use Delete research submissions.'))return;clearTimeout(timer);clearTimeout(flushTimer);if(await mutate(x=>({...x,enabled:false,queue:[],lastSig:null,lastAt:0,failures:0,nextAt:0})))set('Research sharing off');return}
-    if(!confirm('Optional Vault research: share the current and future completed calculator evaluations from this browser, including Sleeper league/roster IDs, assets, roster player IDs, selected plans, prices and grade inputs. These may identify a league; no account, manager names or email are collected. Data is sent to Vault’s private Cloudflare database for research and audits. Encrypted backups may be stored in the owner’s private GitHub research repository, never published. Deletion from backup copies follows the next successful archive refresh; older provider recovery copies may persist temporarily. Cloudflare Turnstile verifies submissions. You can stop sharing or request deletion here; keep this browser’s deletion key. Continue?'))return;
+    if(!confirm('Optional Vault research: share the current and future completed calculator evaluations from this browser, including Sleeper league/roster IDs, assets, roster player IDs, selected plans, prices and grade inputs. These may identify a league; no account, manager names or email are collected. Data is sent to Vault’s private Cloudflare database for research and audits. For a confirmed matching completed trade, Vault may collect the two teams’ public Sleeper season record and points totals at follow-up dates. These observations are not proof of trade impact. Encrypted backups may be stored in the owner’s private GitHub research repository, never published. Deletion from backup copies follows the next successful archive refresh; older provider recovery copies may persist temporarily. Cloudflare Turnstile verifies submissions. You can stop sharing or request deletion here; keep this browser’s deletion key. Continue?'))return;
     try{await config()}catch{set('Research is not active yet · nothing uploaded');return}
-    if(!await mutate(latest=>({...latest,enabled:true,archiveConsent:true,eraseKey:latest.eraseKey||random(),queue:[],lastSig:null,lastAt:0,failures:0,nextAt:0})))return;
+    if(!await mutate(latest=>({...latest,enabled:true,archiveConsent:true,outcomeConsent:true,eraseKey:latest.eraseKey||random(),queue:[],lastSig:null,lastAt:0,failures:0,nextAt:0})))return;
     set('Research sharing on');if(current)capture(current);
   }
   async function erase(){

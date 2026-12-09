@@ -54,9 +54,9 @@ export default {async fetch(req,env){
   if(route.pathname==='/v1/confirm')return send(200,{confirmed:true});
   if(!['evaluations','erasures'].includes(x.kind)||!(x.cursor===''||str(x.cursor,HEX)))return send(400,{error:'invalid page'});
   const query=x.kind==='evaluations'?
-   'SELECT e.id,e.owner_hash,e.received_at,e.payload,q.state AS match_state,q.completed_tx_id,q.completed_at,q.checked_rounds,q.checked_at FROM evaluations e LEFT JOIN research_match_queue q ON q.evaluation_id=e.id WHERE e.archive_consent=1 AND e.id>? AND e.received_at<=? ORDER BY e.id LIMIT 20':
+   'SELECT e.id,e.owner_hash,e.received_at,e.payload,q.state AS match_state,q.completed_tx_id,q.completed_at,q.checked_rounds,q.checked_at,(SELECT json_group_array(json(o.payload)) FROM research_outcome_observations o WHERE o.evaluation_id=e.id AND o.observed_at<=?) AS outcome_observations FROM evaluations e LEFT JOIN research_match_queue q ON q.evaluation_id=e.id WHERE e.archive_consent=1 AND e.id>? AND e.received_at<=? ORDER BY e.id LIMIT 20':
    'SELECT owner_hash,erased_at FROM erasures WHERE owner_hash>? AND erased_at<=? ORDER BY owner_hash LIMIT 100';
-  const page=await db.prepare(query).bind(x.cursor,x.cutoff).all();
+  const page=await (x.kind==='evaluations'?db.prepare(query).bind(x.cutoff,x.cursor,x.cutoff):db.prepare(query).bind(x.cursor,x.cutoff)).all();
   const rows=page.results||[],last=rows[rows.length-1];
   return send(200,{rows,next:last?(x.kind==='evaluations'?last.id:last.owner_hash):null,done:rows.length<(x.kind==='evaluations'?20:100)});
  }catch{return send(503,{error:'snapshot temporarily unavailable'})}

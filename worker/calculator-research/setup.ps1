@@ -28,6 +28,7 @@ if (-not (Test-Path $config)) {
 $configuration = Get-Content $config -Raw
 $configuration.Replace('COLLECTION_ENABLED = "true"','COLLECTION_ENABLED = "false"') | Set-Content $config -Encoding ASCII
 Invoke-Wrangler d1 execute vault-calculator-research --remote --file schema.sql --config $config
+Invoke-Wrangler d1 execute vault-calculator-research --remote --file daily-budget.sql --config $config
 Invoke-Wrangler deploy --config $config
 Write-Host 'Enter the PRIVATE Turnstile secret in the Wrangler prompt. Never paste it into chat or commit it.'
 Invoke-Wrangler secret put TURNSTILE_SECRET --config $config

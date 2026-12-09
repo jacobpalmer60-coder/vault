@@ -50,7 +50,7 @@ function clean(x){
     return {id:s.id,plan:short(s.plan),received:list(s.received,50,asset),roster:list(s.roster,120,player),grade:grade(s.grade)};
   });
   if(sides.length!==2||sides[0].id===sides[1].id||sides.some(s=>!s.received.length))throw Error('invalid trade');
-  return {schema:1,auditVersion:x.auditVersion===3?3:x.auditVersion===2?2:1,submissionId:token(x.submissionId,/^[a-f0-9]{32}$/),archiveConsent:x.archiveConsent===true,engineDigest:digest(x.engineDigest),inputDigest:digest(x.inputDigest),feedDigests:obj(x.feedDigests)?{ktc:digest(x.feedDigests.ktc),projections:digest(x.feedDigests.projections),grade:digest(x.feedDigests.grade)}:null,league:x.league,at:x.at,engine:x.engine,priceModel:short(x.priceModel),marketUpdated:timestamp(x.marketUpdated),season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
+  return {schema:1,auditVersion:x.auditVersion===3?3:x.auditVersion===2?2:1,submissionId:token(x.submissionId,/^[a-f0-9]{32}$/),archiveConsent:x.archiveConsent===true,outcomeConsent:x.outcomeConsent===true,engineDigest:digest(x.engineDigest),inputDigest:digest(x.inputDigest),feedDigests:obj(x.feedDigests)?{ktc:digest(x.feedDigests.ktc),projections:digest(x.feedDigests.projections),grade:digest(x.feedDigests.grade)}:null,league:x.league,at:x.at,engine:x.engine,priceModel:short(x.priceModel),marketUpdated:timestamp(x.marketUpdated),season:num(x.season),week:num(x.week),priceSigned:num(x.priceSigned),band:num(x.band),slots:list(x.slots,50,s=>{if(!short(s))throw Error('invalid slot');return s}),sides};
 }
 async function body(req){
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>MAX_BODY||!req.body)throw Error('invalid body');
@@ -66,8 +66,8 @@ async function verify(env,value){
 }
 export default {async fetch(req,env){
   const origin=req.headers.get('origin'),allowed=origin===env.ALLOWED_ORIGIN;
-  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}:{})};
-  const send=(status,data)=>new Response(JSON.stringify(data),{status,headers});
+  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Expose-Headers':'Retry-After'}:{})};
+  const send=(status,data,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
   if(!allowed)return send(403,{error:'origin'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   const path=new URL(req.url).pathname;
@@ -111,5 +111,11 @@ export default {async fetch(req,env){
     if(stmts.length)await env.DB.batch(stmts);
     if(await env.DB.prepare('SELECT 1 AS erased FROM erasures WHERE owner_hash=?').bind(owner).first())return send(410,{error:'receipt revoked'});
     return send(200,{accepted:records.length,receipts:receipts.sort((a,b)=>a.index-b.index)});
-  }catch{return send(503,{error:'research storage temporarily unavailable'})}
+  }catch(e){
+    if(path==='/v1/evaluations'&&String(e?.message||e).includes('research daily allowance reached')){
+      const now=Date.now(),seconds=Math.ceil((86400000-now%86400000)/1000);
+      return send(429,{error:'daily research allowance reached'},{'Retry-After':String(seconds)});
+    }
+    return send(503,{error:'research storage temporarily unavailable'});
+  }
 }};
