@@ -126,7 +126,8 @@ async function audit(key,now,manifest=null){
  if(key==='team-outcomes')return reachable('data/market-history/team-outcomes.json');
  if(key==='website')return reachable('status.html',true);
  if(key==='model-checks'){
-  const receipt=manifest?.modelCheck;const v=receipt?{head_sha:receipt.sha,conclusion:receipt.conclusion,updated_at:receipt.updatedAt}:(await small('repos/jacobpalmer60-coder/vault/actions/workflows/check-site.yml/runs?per_page=1&status=completed','https://api.github.com/')).workflow_runs?.[0];
+  if(!manifest)return r('pending','Waiting for the publication monitor’s first valid code-check receipt; direct GitHub API polling disabled');
+  const receipt=manifest.modelCheck;const v=receipt?{head_sha:receipt.sha,conclusion:receipt.conclusion,updated_at:receipt.updatedAt}:null;
   if(!v)return r('pending','No completed code-check workflow returned');
   const sha=/^[a-f0-9]{40}$/.test(v.head_sha||'')?v.head_sha.slice(0,8):'unknown';
   const state=v.conclusion==='success'?'ok':v.conclusion==='cancelled'||v.conclusion==='skipped'?'pending':'invalid';
@@ -216,7 +217,8 @@ async function sourceSnapshot(env,now,poll){
  let row=await env.DB.prepare('SELECT document,fetched_at,attempted_at,error FROM audit_source_manifest WHERE id=1').first();
  if(poll&&(!row||now-row.attempted_at>=14*60000)){
   try{
-   const d=validateManifest(await small(manifestPath,RAW),now),json=JSON.stringify(d);
+   let d;try{d=validateManifest(await small(manifestPath,RAW),now)}catch{d=validateManifest(await small(manifestPath,BASE),now)}
+   const json=JSON.stringify(d);
    await env.DB.prepare('INSERT INTO audit_source_manifest VALUES(1,?,?,?,NULL) ON CONFLICT(id) DO UPDATE SET document=excluded.document,fetched_at=excluded.fetched_at,attempted_at=excluded.attempted_at,error=NULL').bind(json,now,now).run();
    row={document:json,fetched_at:now,attempted_at:now,error:null};
   }catch{
@@ -230,7 +232,7 @@ async function sourceSnapshot(env,now,poll){
 }
 async function versions(env){const q=await env.DB.prepare('SELECT check_id,fingerprint,verified,observed_at FROM audit_source_version').all();return new Map((q.results||[]).map(x=>[x.check_id,x]))}
 function planFor(key,x,version,manifest,now){
- const fp=fingerprint(key,manifest),changed=!!(fp&&version&&fp!==version.fingerprint),validUntil=healthyUntil(key,x);
+ const fp=fingerprint(key,manifest),changed=!!(fp&&(version?fp!==version.fingerprint:!parked(key,x,now))),validUntil=healthyUntil(key,x);
  const healthy=parked(key,x,now),knownMissing=absent(key,manifest)&&x?.state==='pending'&&version?.fingerprint===fp;
  // A recorded research review is not a transient failure. Unchanged optional
  // absences and review/integrity findings wait for a publication event or expiry.
@@ -244,7 +246,7 @@ function planFor(key,x,version,manifest,now){
 }
 async function run(env,scheduledTime){
  const now=Date.now(),slot=Math.floor(scheduledTime/PERIOD),regular=new Date(scheduledTime).getUTCMinutes()%15===7?CHECKS[slot%CHECKS.length]:null;
- const [rows,vs,ss]=await Promise.all([observations(env),versions(env),sourceSnapshot(env,now,!!regular)]);
+ const [rows,vs,ss]=await Promise.all([observations(env),versions(env),sourceSnapshot(env,now,true)]);
  const m=ss.doc,jobs=[],used=new Set();
  const add=(key,mode)=>{if(used.has(key)||jobs.length>=BOOT_BATCH)return;used.add(key);jobs.push({key,mode})};
  // Establish a watch baseline for pre-existing healthy results without
@@ -288,7 +290,7 @@ export default {
     const x=rows.get(key),version=vs.get(key),p=planFor(key,x,version,m,now);
     return [key,{regularAt:p.next,healthyUntil:p.validUntil,paused:p.healthy,bootstrap:p.initial,changed:p.changed,waitingPublication:p.knownMissing,unchangedFinding:p.unchangedFinding,versionVerified:version?.verified===1&&version.fingerprint===p.fp,retryAt:Number.isFinite(x?.retry_at)?x.retry_at:null,retriesUsed:x?.retry_attempts||0,nextEligibleAt:p.next}];
    }));
-   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks,history:daily.results||[],expected:CHECKS,intervalMinutes:240,tickMinutes:5,bootstrapRemaining:CHECKS.filter(key=>bootstrap(rows.get(key))).length,healthyPaused:Object.values(schedule).filter(x=>x.paused).length,sourceMonitor:{available:!!m,lastReceiptAt:ss.fetchedAt,error:ss.error,changed:Object.values(schedule).filter(x=>x.changed).length},schedule,retentionDays:30,budget:{scheduledInvocationsPerDay:288,sourceReceiptPollsPerDay:96,maxChecksPerTick:4,maxRetriesPerCycle:2,maxOriginRequestsPerInvocation:9,maxRetainedDailyRows:480,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=60'}});
+   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks,history:daily.results||[],expected:CHECKS,intervalMinutes:240,tickMinutes:5,bootstrapRemaining:CHECKS.filter(key=>bootstrap(rows.get(key))).length,healthyPaused:Object.values(schedule).filter(x=>x.paused).length,sourceMonitor:{available:!!m,lastReceiptAt:ss.fetchedAt,error:ss.error,initializing:!ss.fetchedAt&&!ss.error,changed:Object.values(schedule).filter(x=>x.changed).length},schedule,retentionDays:30,budget:{scheduledInvocationsPerDay:288,sourceReceiptPollsPerDay:96,maxChecksPerTick:4,maxRetriesPerCycle:2,maxOriginRequestsPerInvocation:10,maxRetainedDailyRows:480,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=60'}});
    ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
   }catch{return answer(503,{error:'audit data unavailable'})}
  }
