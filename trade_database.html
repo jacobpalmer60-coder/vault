@@ -78,7 +78,14 @@
       <button id="deepArchiveGo" type="button" class="mt-3 px-3 py-2 rounded-lg bg-amber-400/15 text-amber-200 text-[13px]">Analyze historical trades</button>
       <button id="deepArchiveAll" type="button" class="mt-3 ml-1 px-3 py-2 rounded-lg border border-white/10 text-zinc-200 text-[13px]">Compare archive seasons</button>
       <p id="deepArchiveStatus" role="status" class="text-[12px] text-zinc-400 mt-3"></p><div id="deepArchiveResults" class="space-y-2 mt-2"></div>
-      <details class="mt-3 border-t border-white/10 pt-3"><summary class="cursor-pointer text-[13px] font-semibold">Open an exact local archive search report</summary><p class="text-[12px] text-zinc-400 mt-2">Use the owner-local archive index to search all supplied historical transactions, then open its aggregate JSON result here. This file stays in your browser; nothing is uploaded.</p><label class="block text-[12px] mt-2" for="localArchiveFile">Search result JSON (up to 1 MiB)</label><input type="file" id="localArchiveFile" accept=".json,application/json" class="mt-1 w-full text-[12px]"><div id="localArchiveResult" class="space-y-2 mt-2" aria-live="polite"></div></details>
+      <details class="mt-3 border-t border-white/10 pt-3"><summary class="cursor-pointer text-[13px] font-semibold">Search every transaction in selected raw archive files</summary>
+      <p class="text-[12px] text-zinc-400 mt-2">Download the public compressed season archives and select them below. Search runs on this device, not in the cloud. Recommended on desktop; each file may be large. Enter the player or pick and optional opposite-side asset in the historical search boxes above.</p>
+      <div class="flex flex-wrap gap-3 text-[12px] mt-2"><a class="vault-link" href="https://github.com/jacobpalmer60-coder/vault/releases/download/sleeper-trades/2024.json.gz">2024 archive (46 MB)</a><a class="vault-link" href="https://github.com/jacobpalmer60-coder/vault/releases/download/sleeper-trades/2025.json.gz">2025 archive (60 MB)</a><a class="vault-link" href="https://github.com/jacobpalmer60-coder/vault/releases/download/sleeper-trades/2026.json.gz">2026 archive (54 MB)</a></div>
+      <label class="block mt-2 text-[12px]" for="rawArchiveFiles">Select distinct season .json.gz files</label><input type="file" id="rawArchiveFiles" multiple accept=".gz,application/gzip" class="block w-full mt-1 text-[12px]">
+      <label class="block mt-2 text-[12px]" for="rawArchiveFormat">QB format</label><select id="rawArchiveFormat" class="bg-black/40 border border-white/10 rounded-lg p-2 text-[13px]"><option value="any">Any</option><option value="2">Superflex</option><option value="1">1QB</option></select>
+      <div class="flex flex-wrap gap-2 mt-3"><button id="rawArchiveGo" type="button" class="px-3 py-2 rounded-lg bg-amber-400/15 text-amber-200 text-[13px]">Search local files</button><button id="rawArchiveCancel" type="button" disabled class="px-3 py-2 rounded-lg border border-white/10 text-[13px]">Cancel</button><button id="rawArchiveSave" type="button" hidden class="px-3 py-2 rounded-lg border border-white/10 text-[13px]">Save result JSON</button></div>
+      <p id="rawArchiveProgress" role="status" class="mt-2 text-[12px] text-zinc-400">No files are uploaded.</p></details>
+      <details id="localArchiveReportPanel" class="mt-3 border-t border-white/10 pt-3"><summary class="cursor-pointer text-[13px] font-semibold">Open or view an exact local archive search report</summary><p class="text-[12px] text-zinc-400 mt-2">Use the owner-local archive index to search all supplied historical transactions, then open its aggregate JSON result here. This file stays in your browser; nothing is uploaded.</p><label class="block text-[12px] mt-2" for="localArchiveFile">Search result JSON (up to 1 MiB)</label><input type="file" id="localArchiveFile" accept=".json,application/json" class="mt-1 w-full text-[12px]"><div id="localArchiveResult" class="space-y-2 mt-2" aria-live="polite"></div></details>
     </details>
     <details class="mt-3 pt-3 border-t border-white/10"><summary class="cursor-pointer text-[13px] font-semibold">Historical player research · 2024 onward</summary>
       <p class="text-[12px] text-zinc-400 mt-2">Search published monthly player aggregates across the crawled leagues. These are not individual trades or format-specific results.</p>
@@ -935,14 +942,12 @@ async function compareArchiveSeasons(){
 }
 document.getElementById('deepArchiveAll').onclick=compareArchiveSeasons;
 let localArchiveGeneration=0;
-document.getElementById('localArchiveFile').onchange=async e=>{
- const generation=++localArchiveGeneration,file=e.target.files?.[0],root=document.getElementById('localArchiveResult');
- root.replaceChildren();if(!file)return;
+async function renderLocalArchiveReport(d){
+ const generation=++localArchiveGeneration,root=document.getElementById('localArchiveResult');
+ root.replaceChildren();
  const add=(parent,tag,t,cls)=>{const el=document.createElement(tag);el.className=cls;el.textContent=t;parent.append(el);return el};
  const cnt=x=>Number.isSafeInteger(x)&&x>=0,asset=x=>typeof x==='string'&&/^(?:[0-9]{1,24}|p20[0-9]{2}-[0-9]{1,2})$/.test(x);
  try{
-  if(file.size>1048576)throw Error('Report exceeds 1 MiB');
-  const d=JSON.parse(await file.text());
   if(generation!==localArchiveGeneration)return;
   if(d.schema!==1||d.kind!=='local-exact-archive-search'||!asset(d.query?.asset)||(d.query.opposite!==null&&!asset(d.query.opposite))||!['any','1','2'].includes(d.query.qb)||!cnt(d.matchingUniqueTransactions)||!cnt(d.oneForOne)||d.oneForOne>d.matchingUniqueTransactions||!Array.isArray(d.examples)||d.examples.length>200||d.examples.length>d.matchingUniqueTransactions||!d.examples.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(r[0])&&Array.isArray(r[1])&&r[1].length===4&&[1,2].includes(r[1][0])&&r[1].every(Number.isFinite)&&r.slice(2).every(a=>Array.isArray(a)&&a.length&&a.length<=100&&a.every(asset))))throw Error('Not a valid local archive report');
   add(root,'p',d.matchingUniqueTransactions.toLocaleString()+' unique matching transactions · '+d.oneForOne.toLocaleString()+' one-for-one swaps','text-[16px] font-semibold text-amber-200');
@@ -953,7 +958,55 @@ document.getElementById('localArchiveFile').onchange=async e=>{
   for(const [date,f,x,y] of d.examples){const row=document.createElement('article');row.className='rounded-lg border border-white/10 p-3';root.append(row);add(row,'p',date+' · '+f[3]+' teams · '+f[2]+' PPR · '+f[1]+' TE premium','text-[11px] text-zinc-400');const sides=document.createElement('div');sides.className='grid grid-cols-2 gap-2';row.append(sides);for(const a of [x,y])add(sides,'p',a.map(name).join(' + '),'text-[13px] text-zinc-200')}
   add(root,'p','Counts are exact only within supplied committed archive snapshots. No historical price, causal benefit or acceptance forecast is inferred.','text-[11px] text-zinc-500');
  }catch(err){if(generation===localArchiveGeneration){root.replaceChildren();add(root,'p',String(err.message||'Report unavailable'),'text-[12px] text-rose-300')}}
+}
+document.getElementById('localArchiveFile').onchange=async e=>{
+ const file=e.target.files?.[0],root=document.getElementById('localArchiveResult');
+ if(!file)return;
+ const generation=++localArchiveGeneration;root.textContent='Reading report…';
+ try{if(file.size>1048576)throw Error('Report exceeds 1 MiB');const d=JSON.parse(await file.text());if(generation===localArchiveGeneration)await renderLocalArchiveReport(d)}
+ catch(err){if(generation===localArchiveGeneration)root.textContent=String(err.message||'Invalid report')}
 };
+(()=>{
+ const start=document.getElementById('rawArchiveGo'),cancel=document.getElementById('rawArchiveCancel'),save=document.getElementById('rawArchiveSave'),status=document.getElementById('rawArchiveProgress');
+ let worker=null,job=0,lastReport=null;
+ const stop=()=>{worker?.terminate();worker=null;start.disabled=false;cancel.disabled=true};
+ cancel.onclick=()=>{++job;stop();status.textContent='Local search cancelled.'};
+ addEventListener('pagehide',()=>{++job;stop()});
+ start.onclick=async()=>{
+  const id=++job;stop();start.disabled=true;cancel.disabled=false;save.hidden=true;lastReport=null;
+  try{
+   const files=Array.from(document.getElementById('rawArchiveFiles').files||[]);
+   if(!files.length)throw Error('Select the downloaded archive files first.');
+   if(!globalThis.Worker||!globalThis.DecompressionStream)throw Error('This browser cannot process gzip archives. Use the owner-local Node index instead.');
+   const q=document.getElementById('deepArchiveAsset').value.trim(),other=document.getElementById('deepArchiveOther').value.trim();
+   if(!q)throw Error('Enter the first asset in historical search above.');
+   status.textContent='Resolving selected assets…';
+   const db=await Vault.fetchSleeperPlayers().catch(()=>({}));if(id!==job)return;
+   const name=k=>db[k]?.full_name||[db[k]?.first_name,db[k]?.last_name].filter(Boolean).join(' ')||'';
+   function resolve(input){
+    const p=input.match(/^(?:p)?(20[0-9]{2})[ -]+(?:round *)?([0-9]{1,2})(?:st|nd|rd|th)?$/i);
+    if(p)return ['p'+p[1]+'-'+Number(p[2])];
+    if(/^[0-9]{1,24}$/.test(input))return [input];
+    const normalized=Vault.normalizeName(input);return Object.keys(db).filter(k=>Vault.normalizeName(name(k))===normalized);
+   }
+   const a=resolve(q),b=other?resolve(other):[];
+   if(a.length!==1||(other&&b.length!==1))throw Error('Use an exact player name, unique Sleeper ID or pick year/round. '+[...a,...b].slice(0,8).map(k=>name(k)+' ('+k+')').join(', '));
+   if(other&&a[0]===b[0])throw Error('Choose distinct assets.');
+   worker=new Worker('vault-archive-search-worker.js?v=4c806600');
+   worker.onmessage=e=>{
+    if(id!==job||e.data?.id!==id)return;
+    const m=e.data;
+    if(m.kind==='progress'){status.textContent=m.phase+(Number.isFinite(m.total)?' · '+m.done.toLocaleString()+'/'+m.total.toLocaleString()+' ('+(100*m.done/Math.max(1,m.total)).toFixed(1)+'%) · '+m.rate.toLocaleString()+'/s · '+m.elapsed+'s elapsed · ETA '+(m.eta==null?'unknown':m.eta+'s'):'')+(Number.isFinite(m.decodedMiB)?' · '+m.decodedMiB+' MiB decoded':'');return}
+    stop();
+    if(m.kind==='error'){status.textContent=m.message;return}
+    if(m.kind==='result'){lastReport=m.report;save.hidden=false;status.textContent='Completed local search in '+m.report.elapsedSeconds+' seconds. Results below.';document.getElementById('localArchiveReportPanel').open=true;renderLocalArchiveReport(m.report)}
+   };
+   worker.onerror=()=>{if(id===job){stop();status.textContent='Local Worker unavailable or memory limit exceeded; try one season or the SQLite index.'}};
+   worker.postMessage({id,kind:'search',files,asset:a[0],opposite:b[0]||'',qb:document.getElementById('rawArchiveFormat').value});
+  }catch(err){if(id===job){stop();status.textContent=String(err.message||'Local archive search unavailable')}}
+ };
+ save.onclick=()=>{if(!lastReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(lastReport)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vault-local-archive-search.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+})();
 
 document.getElementById('deepArchiveGo').onclick=searchDeepArchive;
 for(const id of ['deepArchiveAsset','deepArchiveOther'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchDeepArchive()});
