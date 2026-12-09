@@ -12,7 +12,7 @@ function freshness(at,hours,now){
 }
 const r=(state,detail,sourceAt=null,metric=null)=>({state,detail,sourceAt,metric});
 async function small(file,base=BASE){
- const response=await fetch(base+file,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Vault-Control-Audit'},signal:AbortSignal.timeout(7000)});
+ const response=await fetch(base+file,{redirect:'manual',headers:{Accept:'application/json','User-Agent':'Vault-Control-Audit'},signal:AbortSignal.timeout(7000)});
  if(!response.ok)throw Error('http '+response.status);
  const mime=response.headers.get('content-type')||'';
  if(!mime.includes('json')&&!(base==='https://raw.githubusercontent.com/jacobpalmer60-coder/vault/main/'&&mime.includes('text/plain')))throw Error('not json');
@@ -23,7 +23,7 @@ async function small(file,base=BASE){
  let doc;try{doc=JSON.parse(s+decoder.decode())}catch{throw Error('malformed JSON')}if(!doc||typeof doc!=='object'||Array.isArray(doc))throw Error('invalid document');return doc;
 }
 async function exists(file,optional=false,html=false){
- const response=await fetch(BASE+file,{method:'HEAD',redirect:'error',signal:AbortSignal.timeout(7000)});
+ const response=await fetch(BASE+file,{method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(7000)});
  if(response.status===404&&optional)return r('pending','Publication not available at this URL');
  if(!response.ok)return r('unavailable','HTTP '+response.status);
  const type=response.headers.get('content-type')||'';
@@ -33,7 +33,7 @@ async function exists(file,optional=false,html=false){
 const FORMATS=['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'];
 const codeFiles={'deploy-core':'vault-core.js','deploy-trade':'trade.html','deploy-coach':'coach.js','deploy-price-data':'data/grade-values.json'};
 async function digest(url){
- const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache'}});
+ const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache'}});
  if(!response.ok)throw Error('http '+response.status);
  const cap=1048576,reader=response.body?.getReader();
  if(!reader||Number(response.headers.get('content-length'))>cap)throw Error('oversize');
