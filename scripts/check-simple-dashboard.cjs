@@ -13,10 +13,11 @@ assert.ok(home.includes("return Vault.linkTo('today.html', id)"));
 console.log('PASS simple-first dashboard structure, quick actions, optional analysis, team-isolated visit history and onboarding request guards');
 
 const css=read('vault.css'),trade=read('trade.html'),nav=read('vault-nav.js');
+const stamp=f=>{const b=Buffer.from(read(f).replace(/\r\n/g,'\n'));return require('node:crypto').createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex').slice(0,8)};
 for(const page of fs.readdirSync(path.join(__dirname,'..')).filter(x=>x.endsWith('.html'))){
  const html=read(page);
- if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v=088c36ba'),page+' shared visual version');
- if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v=781650f3'),page+' shared navigation version');
+ if(html.includes('vault.css?'))assert.ok(html.includes('vault.css?v='+stamp('vault.css')),page+' shared visual version');
+ if(html.includes('vault-nav.js?'))assert.ok(html.includes('vault-nav.js?v='+stamp('vault-nav.js')),page+' shared navigation version');
 }
 assert.ok(today.includes('dash-action-primary')&&today.includes('vault-dashboard'));
 assert.ok(trade.indexOf('id="siteStatus"')>trade.indexOf('id="tradeAnswer"'));
@@ -56,7 +57,7 @@ assert.ok(matches({name:'2027 Early 1st',type:'pick',year:2027,round:1},'2027 1s
 assert.ok(matches({name:'José Example'},'jose'));
 assert.ok(!matches({name:'Bijan Robinson',pos:'RB'},'chase'));
 for(const side of ['A','B'])assert.ok(trade.includes('id="rosterSearch'+side+'"')&&trade.includes('id="clearRosterSearch'+side+'"'));
-const filter=trade.slice(trade.indexOf('function filterRoster('),trade.indexOf('function render(side)'));
+const filter=trade.slice(trade.indexOf('function filterRoster('),trade.indexOf('function render(side,'));
 assert.ok(filter.includes('renderRosterAssets(side,team)')&&!filter.includes('updateTrade('));
 assert.ok(trade.includes('.trade-page #main{max-width:none;width:100%}'));
 console.log('PASS independent roster search matching, read-only filter path and fluid desktop width');
