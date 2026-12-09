@@ -358,7 +358,8 @@
 .trade-workspace .trade-grade-evidence h4{font-size:12px;font-weight:650;color:var(--text);margin-top:3px}
 .trade-workspace .trade-grade-evidence p,.trade-workspace .trade-grade-evidence .grid{font-size:12px;line-height:1.45}
 .trade-workspace .trade-secondary-analysis[open]{padding-bottom:10px}
-.trade-workspace .trade-secondary-analysis #verdictExplanation>div:first-child{font-size:13px;line-height:1.45}
+.trade-workspace #diffLabel>#verdictExplanation>div:first-child{font-size:13px;line-height:1.45;margin-top:0}
+@media(max-width:1023px){.trade-workspace #diffLabel{display:flex;flex-direction:column;gap:8px}.trade-workspace #diffLabel>.trade-secondary-analysis{order:1}.trade-workspace #diffLabel>#verdictExplanation{order:2}.trade-workspace #diffLabel>.trade-price-conflict{order:3}.trade-workspace #diffLabel>.trade-overview-extras{order:4}}
 .trade-workspace #tradeBar .trade-analysis-actions button{min-height:32px}
 @media(min-width:1024px){
  .trade-page #tools>div[aria-label="Trade workspace controls"]{margin:0;justify-content:flex-end}
@@ -368,6 +369,9 @@
  .trade-workspace #tradeBar[data-tab="verdict"] #siteStatus li{font-size:12px;line-height:1.45;padding:5px 0}
  .trade-workspace #diffLabel{grid-template-columns:minmax(0,1fr);gap:8px}
  .trade-workspace #diffLabel>.trade-secondary-analysis{grid-column:1/-1}
+ .trade-workspace #diffLabel>.trade-secondary-analysis{grid-row:2}
+ .trade-workspace #diffLabel>#verdictExplanation{grid-row:3;min-width:0}
+ .trade-workspace #diffLabel>#verdictExplanation>div:first-child{font-size:12px;line-height:1.4;margin:0}
  .trade-workspace .trade-grade-bars [data-strategic-bar]>div:nth-child(2){grid-template-columns:minmax(100px,1fr) minmax(0,4fr) minmax(100px,1fr)!important;column-gap:14px!important}
  .trade-workspace #tradeBar #workBoth .trade-adjustment-panel{padding:6px 12px}
  .trade-workspace #tradeTabs button{font-size:12px;min-height:36px}
@@ -3044,7 +3048,7 @@ function updateTradeNow() {
   const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
   const gradeEvidenceOpen=document.getElementById("tradeGradeEvidence")?.open??false;
   const verdictDetailsOpen=document.getElementById("tradeVerdictDetails")?.open??(offeredBy==='B');
-  diffLabelEl.innerHTML = `${strategicSummary}${conflictHtml}<details id="tradeVerdictDetails" class="trade-secondary-analysis" ${verdictDetailsOpen?'open':''}><summary>Team verdict details · advice and reasoning</summary><div id="forYou"></div><div id="verdictExplanation"></div></details><details id="tradeOverviewExtras" class="trade-overview-extras" ${extrasOpen?'open':''}><summary class="cursor-pointer text-[12px] text-zinc-300 py-1">More analysis · projections and price details</summary>${cardNumbers}${projectedImprovement}
+  diffLabelEl.innerHTML = `<details id="tradeVerdictDetails" class="trade-secondary-analysis" ${verdictDetailsOpen?'open':''}><summary>Team verdict details · acceptance advice</summary><div id="forYou"></div></details>${strategicSummary}<div id="verdictExplanation"></div>${conflictHtml}<details id="tradeOverviewExtras" class="trade-overview-extras" ${extrasOpen?'open':''}><summary class="cursor-pointer text-[12px] text-zinc-300 py-1">More analysis · projections and price details</summary>${cardNumbers}${projectedImprovement}
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}
       ${marketAcceptHtml(accept, teamA.teamName, teamB.teamName, 'mt-2.5')}</div></details>
