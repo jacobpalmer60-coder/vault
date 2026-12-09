@@ -98,3 +98,24 @@ probabilities against explicit season outcomes when sample thresholds are met.
 This is not validation of the trade-induced multi-year timeline model. Publication
 of private aggregate reports and scheduled comparable and shadow research remains
 necessary.
+
+## Priority startup and bounded retries
+
+The scheduler now ticks every five minutes at UTC minutes 2, 7, 12, and so on.
+The regular rotation remains at :07/:22/:37/:52 (96 checks/day; four hours per
+category). Missing observations and legacy immediate execution failures are
+processed in batches of up to four per tick; each result is committed separately.
+A full startup normally takes four ticks, subject to runtime and trigger delays.
+Once initialized, spare ticks only read the queue unless a transient failure is
+eligible for a retry. Two retries per audit cycle, with five- and fifteen-minute
+backoff eligibility, are permitted; actual execution may occur later. Missing
+optional publications and validated source inconsistencies are not retried in a
+loop. The public report distinguishes audit execution errors, source failures,
+missing publications and integrity issues, and provides regular schedule and
+retry eligibility timestamps. Public GET remains read-only and cached for 60s.
+The audit_retry table holds at most 16 entries. Configured upper workload bounds
+are 288 scheduler ticks/day, 96 regular checks/day, up to 192 spare retry checks,
+plus up to 16 initial bootstrap observations, three logical writes per check.
+These are design bounds under nonoverlapping normal scheduling, not measured
+account usage or a billing guarantee. No additional Sleeper calls or live grading
+tests are introduced.
