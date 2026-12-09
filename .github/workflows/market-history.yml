@@ -65,8 +65,17 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Update market history"
           # The hourly crawl and the nightly update also push: catch up first.
-          git pull --rebase --autostash
-          git push
+          for attempt in 1 2 3 4 5; do
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort || true
+              echo '::error::Research publication conflict; refusing to overwrite concurrent data.'
+              exit 1
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          echo '::error::Publication push failed after five attempts.'
+          exit 1
 
       - name: Publish compact historical trade lookup
         if: github.event_name != 'push'
@@ -76,8 +85,17 @@ jobs:
           git add data/market-history/archive-lookup/
           git diff --cached --quiet && exit 0
           git commit -m "Update bounded historical archive lookup"
-          git pull --rebase --autostash
-          git push
+          for attempt in 1 2 3 4 5; do
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort || true
+              echo '::error::Research publication conflict; refusing to overwrite concurrent data.'
+              exit 1
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          echo '::error::Publication push failed after five attempts.'
+          exit 1
 
       - name: Publish bounded comparable trade evidence
         run: |
@@ -87,8 +105,17 @@ jobs:
           git add data/market-history/comparables/
           git diff --cached --quiet && exit 0
           git commit -m "Update historical comparable trade evidence"
-          git pull --rebase --autostash
-          git push
+          for attempt in 1 2 3 4 5; do
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort || true
+              echo '::error::Research publication conflict; refusing to overwrite concurrent data.'
+              exit 1
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          echo '::error::Publication push failed after five attempts.'
+          exit 1
 
       - name: Publish compact research audit summary
         continue-on-error: true
@@ -98,8 +125,17 @@ jobs:
           git add data/market-history/control-research-summary.json data/market-history/control-model-priorities.json
           git diff --cached --quiet && exit 0
           git commit -m "Refresh compact Control Center research coverage"
-          git pull --rebase --autostash
-          git push
+          for attempt in 1 2 3 4 5; do
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort || true
+              echo '::error::Research publication conflict; refusing to overwrite concurrent data.'
+              exit 1
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          echo '::error::Publication push failed after five attempts.'
+          exit 1
 
       - name: Publish public research content manifest
         continue-on-error: true
@@ -108,5 +144,14 @@ jobs:
           git add data/market-history/public-manifest.json
           git diff --cached --quiet && exit 0
           git commit -m "Refresh public research manifest"
-          git pull --rebase --autostash
-          git push
+          for attempt in 1 2 3 4 5; do
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort || true
+              echo '::error::Research publication conflict; refusing to overwrite concurrent data.'
+              exit 1
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          echo '::error::Publication push failed after five attempts.'
+          exit 1
