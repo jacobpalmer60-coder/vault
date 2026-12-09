@@ -121,16 +121,59 @@ async function audit(key,now){
  }
  return r('invalid','Unknown audit');
 }
-async function run(env,scheduledTime){
- const now=Date.now(),slot=Math.floor(scheduledTime/PERIOD),key=CHECKS[slot%CHECKS.length],day=Math.floor(scheduledTime/DAY),utc=new Date(day*DAY).toISOString().slice(0,10);
- let v;try{v=await audit(key,now)}catch(e){const message=String(e.message||'');v=r('unavailable',/^http \d+$/.test(message)?message:message==='oversize'?'Summary exceeds safe parsing limit':message==='not json'?'Unexpected response content type':message==='malformed JSON'||message==='invalid document'?'Malformed JSON document':e.name==='TimeoutError'||e.name==='AbortError'?'Source request timed out':'Source fetch or response read failed')}
- const checked=Date.now(),duration=checked-now;
- // Latest and one daily observation per check, rolling 30-day slots.
- // Older stored observation timestamps cannot overwrite newer ones.
+// Regular slots remain :07/:22/:37/:52. Extra five-minute ticks bootstrap
+// missing observations and retry transient failures, never run live grading.
+const TICK=300000,BOOT_BATCH=4,MAX_RETRIES=2;
+const nextTick=now=>Math.floor((now-120000)/TICK+1)*TICK+120000;
+function nextRegular(key,now){
+ let slot=Math.floor(now/PERIOD);
+ for(let i=0;i<=CHECKS.length;i++,slot++){
+  const at=slot*PERIOD+420000;
+  if(at>now&&CHECKS[slot%CHECKS.length]===key)return at;
+ }
+ return null;
+}
+const legacy=x=>x?.state==='unavailable'&&x.duration_ms===0&&x.retry_updated==null;
+const bootstrap=x=>!x||legacy(x);
+const retryable=v=>v.state==='audit-error'||(v.state==='unavailable'&&(/HTTP (408|425|429|5[0-9]{2})/.test(v.detail)||/timed out|network/i.test(v.detail)));
+function failure(e){
+ const message=String(e?.message||'');
+ if(/^http [0-9]+$/.test(message))return r('unavailable',message.toUpperCase());
+ if(message==='not json'||message==='malformed JSON'||message==='invalid document')return r('invalid','Source returned unexpected or malformed JSON');
+ if(message==='oversize')return r('audit-error','Source exceeds this audit’s bounded parsing limit; not a source outage');
+ if(e?.name==='TimeoutError'||e?.name==='AbortError')return r('unavailable','Source request timed out');
+ return r('audit-error','Audit execution or response-read error; source availability not established');
+}
+async function observations(env){
+ const q=await env.DB.prepare('SELECT l.check_id,l.checked_at,l.state,l.detail,l.source_at,l.metric,l.duration_ms,r.attempts AS retry_attempts,r.retry_at,r.updated_at AS retry_updated FROM audit_latest l LEFT JOIN audit_retry r ON l.check_id=r.check_id').all();
+ return new Map((q.results||[]).map(x=>[x.check_id,x]));
+}
+async function runOne(env,key,scheduledTime,mode,previous){
+ const began=Date.now(),day=Math.floor(scheduledTime/DAY),utc=new Date(day*DAY).toISOString().slice(0,10);
+ let v;try{v=await audit(key,began)}catch(e){v=failure(e)}
+ const checked=Date.now(),duration=checked-began;
+ const attempts=mode==='retry'?Math.min(MAX_RETRIES,(previous?.retry_attempts||0)+1):0;
+ const retryAt=retryable(v)&&attempts<MAX_RETRIES?checked+(attempts===0?5:15)*60000:null;
+ // Preserve actual observations. Retries are bounded per normal audit cycle.
  await env.DB.batch([
-  env.DB.prepare('INSERT INTO audit_latest VALUES (?,?,?,?,?,?,?) ON CONFLICT(check_id) DO UPDATE SET checked_at=excluded.checked_at,state=excluded.state,detail=excluded.detail,source_at=excluded.source_at,metric=excluded.metric,duration_ms=excluded.duration_ms WHERE excluded.checked_at>=audit_latest.checked_at').bind(key,checked,v.state,v.detail,v.sourceAt,v.metric,duration),
-  env.DB.prepare('INSERT INTO audit_daily VALUES (?,?,?,?,?,?) ON CONFLICT(check_id,day_slot) DO UPDATE SET utc_day=excluded.utc_day,checked_at=excluded.checked_at,state=excluded.state,metric=excluded.metric WHERE excluded.checked_at>=audit_daily.checked_at').bind(key,day%30,utc,checked,v.state,v.metric)
+  env.DB.prepare('INSERT INTO audit_latest (check_id,checked_at,state,detail,source_at,metric,duration_ms) VALUES (?,?,?,?,?,?,?) ON CONFLICT(check_id) DO UPDATE SET checked_at=excluded.checked_at,state=excluded.state,detail=excluded.detail,source_at=excluded.source_at,metric=excluded.metric,duration_ms=excluded.duration_ms WHERE excluded.checked_at>=audit_latest.checked_at').bind(key,checked,v.state,v.detail,v.sourceAt,v.metric,duration),
+  env.DB.prepare('INSERT INTO audit_daily VALUES (?,?,?,?,?,?) ON CONFLICT(check_id,day_slot) DO UPDATE SET utc_day=excluded.utc_day,checked_at=excluded.checked_at,state=excluded.state,metric=excluded.metric WHERE excluded.checked_at>=audit_daily.checked_at').bind(key,day%30,utc,checked,v.state,v.metric),
+  env.DB.prepare('INSERT INTO audit_retry VALUES (?,?,?,?) ON CONFLICT(check_id) DO UPDATE SET attempts=excluded.attempts,retry_at=excluded.retry_at,updated_at=excluded.updated_at WHERE excluded.updated_at>=audit_retry.updated_at').bind(key,attempts,retryAt,checked)
  ]);
+}
+async function run(env,scheduledTime){
+ const now=Date.now(),rows=await observations(env),slot=Math.floor(scheduledTime/PERIOD),regular=new Date(scheduledTime).getUTCMinutes()%15===7?CHECKS[slot%CHECKS.length]:null;
+ const jobs=[];
+ if(regular)jobs.push({key:regular,mode:'regular'});
+ for(const key of CHECKS)if(key!==regular&&bootstrap(rows.get(key))&&jobs.length<BOOT_BATCH)jobs.push({key,mode:'bootstrap'});
+ // One retry on a spare tick; bootstrap work gets priority. No retry loops.
+ if(!jobs.length){
+  const due=CHECKS.filter(key=>{const x=rows.get(key);return Number.isFinite(x?.retry_at)&&x.retry_at<=now&&(x.retry_attempts||0)<MAX_RETRIES}).sort((a,b)=>rows.get(a).retry_at-rows.get(b).retry_at);
+  if(due.length)jobs.push({key:due[0],mode:'retry'});
+ }
+ // Commit every observation separately so a later interrupted check cannot
+ // erase successful earlier work. At most four fixed-source checks per tick.
+ for(const job of jobs)await runOne(env,job.key,scheduledTime,job.mode,rows.get(job.key));
 }
 export default {
  async scheduled(event,env,ctx){ctx.waitUntil(run(env,event.scheduledTime))},
@@ -143,8 +186,11 @@ export default {
   try{const hit=await cache.match(cacheKey);if(hit)return hit}catch{}
   try{
    const now=Date.now(),cutoff=new Date(now-7*DAY).toISOString().slice(0,10);
-   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT check_id,checked_at,state,detail,source_at,metric,duration_ms FROM audit_latest ORDER BY check_id LIMIT 16'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 128').bind(cutoff)]);
-   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks:latest.results||[],history:daily.results||[],expected:CHECKS,intervalMinutes:240,retentionDays:30,budget:{scheduledInvocationsPerDay:96,logicalWritesPerDay:192,maxOriginRequestsPerInvocation:2,maxRetainedDailyRows:480,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=300'}});
+   const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT l.check_id,l.checked_at,l.state,l.detail,l.source_at,l.metric,l.duration_ms,r.attempts AS retry_attempts,r.retry_at,r.updated_at AS retry_updated FROM audit_latest l LEFT JOIN audit_retry r ON l.check_id=r.check_id ORDER BY l.check_id LIMIT 16'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 128').bind(cutoff)]);
+   const rows=new Map((latest.results||[]).map(x=>[x.check_id,x]));
+   const checks=[...rows.values()].map(x=>legacy(x)?{...x,state:'audit-error',detail:'Earlier audit execution failed; source availability not established. Bootstrap recheck queued.'}:x);
+   const schedule=Object.fromEntries(CHECKS.map(key=>{const x=rows.get(key),regularAt=nextRegular(key,now);return [key,{regularAt,bootstrap:bootstrap(x),retryAt:Number.isFinite(x?.retry_at)?x.retry_at:null,retriesUsed:x?.retry_attempts||0,nextEligibleAt:bootstrap(x)?nextTick(now):Number.isFinite(x?.retry_at)?Math.min(regularAt,Math.max(nextTick(now),x.retry_at)):regularAt}]}));
+   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks,history:daily.results||[],expected:CHECKS,intervalMinutes:240,tickMinutes:5,bootstrapRemaining:CHECKS.filter(key=>bootstrap(rows.get(key))).length,schedule,retentionDays:30,budget:{scheduledInvocationsPerDay:288,regularChecksPerDay:96,maxRetriesPerDay:192,maxBootstrapChecks:16,maxLogicalWritesPerDay:912,maxOriginRequestsPerInvocation:8,maxRetainedDailyRows:480,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=60'}});
    ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
   }catch{return answer(503,{error:'audit data unavailable'})}
  }
