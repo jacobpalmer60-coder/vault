@@ -406,10 +406,19 @@ updateAnalyticsPref();
    for(const x of issues.sort((a,b)=>order[a.state]-order[b.state])){
     const [title,why]=groupOf(x);if(!groups.has(title))groups.set(title,{why,items:[]});groups.get(title).items.push(x);
    }
+   const recoveryLinks={
+    'Audit execution':['Inspect existing audit','https://dash.cloudflare.com/'],
+    'Grade-price publication':['Inspect publishing jobs','https://github.com/jacobpalmer60-coder/vault/actions'],
+    'Website deployment':['Inspect deployments','https://github.com/jacobpalmer60-coder/vault/actions'],
+    'Trade ingestion and derived research':['Inspect the unified crawler','https://github.com/jacobpalmer60-coder/vault/actions/workflows/crawl-sleeper.yml'],
+    'Research evidence':['Open research backlog','#modelResearch']
+   };
    for(const [title,g] of groups){
     const row=document.createElement('article');row.className='rounded-lg border border-white/10 p-3';priorities.append(row);
     add(row,'h4',title,'text-[14px] font-semibold');add(row,'p',g.why,'text-[12px] text-zinc-400');
     for(const x of g.items)add(row,'p',labels[x.k]+' · '+states[x.state]+(x.detail?' — '+x.detail:''),'text-[12px] mt-1 '+colors[x.state]);
+    const action=recoveryLinks[title]||(g.items.some(x=>x.k==='crawl'||x.k==='recovery')?['Inspect the existing crawler','https://github.com/jacobpalmer60-coder/vault/actions/workflows/crawl-sleeper.yml']:g.items.some(x=>x.k==='model-checks')?['Review existing code-check results','https://github.com/jacobpalmer60-coder/vault/actions/workflows/check-site.yml']:null);
+    if(action){const a=add(row,'a',action[0],'vault-link text-[12px] inline-block mt-2');a.href=action[1];if(action[1].startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer'}else a.onclick=()=>{document.getElementById('modelResearch').open=true}}
     if(title==='Research evidence'&&waitingKeys.has('team-outcomes'))add(row,'p','Observed team outcomes are still waiting for publication; this can limit roster evidence coverage.','text-[12px] text-zinc-400 mt-1');
    }
    if(!groups.size)add(priorities,'p',waiting?'No active issue reported; some checks or research publications are still pending.':'No issue reported by the currently verified checks.','text-[13px] text-zinc-300');
@@ -420,7 +429,8 @@ updateAnalyticsPref();
    if(b&&Number.isFinite(b.sourceReceiptPollsPerDay))add(budget,'p',b.sourceReceiptPollsPerDay+' lightweight source receipt polls/day · '+b.scheduledInvocationsPerDay+' scheduler ticks/day · at most '+b.maxChecksPerTick+' audits per tick · '+b.maxRetriesPerCycle+' retries per audit cycle. Actual audit volume depends on changed sources and failures; healthy unchanged sources are skipped.');
    else if(b&&Number.isFinite(b.regularChecksPerDay))add(budget,'p','Up to '+b.regularChecksPerDay+' regular checks/day (healthy sources skipped) · '+b.scheduledInvocationsPerDay+' scheduler ticks/day (spare ticks read queue only unless work is eligible) · up to '+b.maxRetriesPerDay+' additional retry checks/day · '+b.maxLogicalWritesPerDay+' worst-case logical writes including initialization · '+b.maxRetainedDailyRows+' retained daily rows. Public reads, index writes and other services are additional.');
    else if(b&&Number.isFinite(b.logicalWritesPerDay))add(budget,'p',b.scheduledInvocationsPerDay+' scheduled invocations/day · '+b.logicalWritesPerDay+' logical audit writes/day · '+b.maxRetainedDailyRows+' retained daily rows.');
-   add(budget,'p','Account-wide usage and billing are not verified by this service. Review actual metrics in the owner dashboard.');
+   add(budget,'p','Calculator research: 2,000 newly accepted evaluations per UTC day and 250 MB / 100,000 records of application storage. The existing 15-minute matcher shares its schedule with outcome observations; at most one queue item per invocation.');
+   add(budget,'p','These are configured policy limits, not measured quota consumption. Account-wide usage and billing are not verified by this service. Review actual metrics in the owner dashboard.');
    const link=document.createElement('a');link.href='https://dash.cloudflare.com/';link.target='_blank';link.rel='noopener noreferrer';link.className='vault-link';link.textContent='Open Cloudflare account metrics';budget.append(link);
    for(const k of keys){
     const recent=d.history.filter(r=>r.check_id===k).slice(-7),row=document.createElement('div');row.className='flex flex-wrap items-center gap-2 text-[12px]';history.append(row);

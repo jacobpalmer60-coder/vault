@@ -43,6 +43,8 @@
       <div class="dash-main">
         <section id="teamOutlook" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
         <section id="actionBox" aria-label="Recommended next steps"></section>
+        <section id="opportunityRadar" class="card rounded-vault-sm p-4" aria-label="Trade opportunity radar"></section>
+        <section id="leagueShift" class="card rounded-vault-sm p-4" aria-label="League power shifts"></section>
         <section id="v2RosterMap" class="v2-board card" aria-label="Roster position values"></section>
         <section class="v2-board card" aria-labelledby="v2LeagueBoardTitle">
           <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">League strength</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
@@ -168,6 +170,51 @@ function renderNeeds(me, teams, leagueId) {
   ]);
 }
 
+// Opportunity screening uses existing roster fit, not a new grade or acceptance prediction.
+function renderRadar(me,teams,leagueId){
+  const box=$('opportunityRadar'),partners=Vault.tradePartnerSuggestions(me,teams,teams.length).filter(p=>p.fit>0).slice(0,4);
+  const modeLabel={contend:'Contending',rebuild:'Rebuilding',flexible:'Flexible'};
+  box.innerHTML='<header class="v2-panel-heading"><div><h2>Opportunity radar</h2><p>Roster complementarity and competitive direction · not an evaluated offer.</p></div><a href="'+esc(Vault.linkTo('trade.html',leagueId)+'&coach=discover')+'">Trade Coach ↗</a></header>'+
+    (partners.length?partners.map(p=>{
+      const url=new URL(Vault.linkTo('trade.html',leagueId),location.href);url.searchParams.set('a',me.rosterId);url.searchParams.set('b',p.rosterId);
+      return '<article class="border-t border-white/10 py-3 flex flex-wrap items-center justify-between gap-2"><div class="min-w-0 flex-1"><div class="text-[14px] font-semibold">'+esc(p.teamName)+' <span class="font-normal text-[12px] text-zinc-400">· '+esc(modeLabel[Vault.teamMode(p)]||'Unknown direction')+'</span></div><div class="text-[12px] text-zinc-300 mt-1">'+p.reasons.slice(0,2).map(esc).join(' · ')+'</div></div><a class="vault-btn vault-btn-muted" href="'+esc(url.href)+'">Build offer</a></article>';
+    }).join(''):'<p class="text-[13px] text-zinc-400">No positive roster-fit lead from current evidence. Use Trade Coach to explore a specific player or pick.</p>')+
+    '<p class="text-[11px] text-zinc-400 mt-2">A roster fit signal does not establish that a manager wants to trade. Evaluate the actual package before acting.</p>';
+}
+// A bounded history of this browser's observed roster metrics. It never uploads
+// league data, guesses missing values, or labels price changes as trade causality.
+function renderLeagueShift(league,teams,evidence){
+  const box=$('leagueShift'),id=String(league.league_id||Vault.getLeagueId()),season=String(league.season||''),prefix='vault_league_shift_v1:',key=prefix+id;
+  const validId=/^\d{10,24}$/.test(id),now=Date.now(),day=new Date(now).toISOString().slice(0,10),dayMs=86400000;
+  const header='<header class="v2-panel-heading"><div><h2>League power shifts</h2><p>Observed roster changes across dashboard visits on this device.</p></div><button type="button" id="clearShift" class="vault-btn vault-btn-muted">Clear history</button></header>';
+  box.innerHTML=header+'<div id="shiftBody" class="space-y-2"></div>';
+  const body=$('shiftBody'),show=t=>{body.textContent=t};
+  $('clearShift').onclick=()=>{try{localStorage.removeItem(key)}catch{}show('Device history cleared. A new baseline is recorded on your next dashboard visit.')};
+  if(!validId||teams.length<4||teams.length>40){show('Comparable league history unavailable.');return}
+  const rows=teams.map(t=>{const e=evidence.find(x=>String(x.rosterId)===String(t.rosterId));return {id:String(t.rosterId),value:Number.isFinite(t.overall)&&t.overall>0&&e?.players>0&&e.pricedPlayers===e.players&&e.picks!==null&&e.picks===e.pricedPicks?Math.round(t.overall):null,lineup:Number.isFinite(e?.lineup)?Math.round(e.lineup*10)/10:null,mode:Vault.teamMode(t)}});
+  if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!/^\d{1,24}$/.test(r.id)||r.value===null||r.lineup===null)){show('Complete comparable roster and lineup evidence is required; no snapshot saved.');return}
+  const identity=rows.map(r=>r.id).sort().join(','),engine=(document.querySelector('script[src^="vault-core.js"]')?.getAttribute('src')||'').split('?v=')[1]||'unknown';
+  if(engine==='unknown'){show('Model version unavailable; no snapshot saved.');return}
+  let history=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'null');if(stored?.season===season&&stored.identity===identity&&stored.engine===engine&&Array.isArray(stored.history))history=stored.history.filter(h=>Number.isFinite(h.at)&&h.at<=now&&now-h.at<=90*dayMs&&Array.isArray(h.rows)&&h.rows.length===rows.length&&h.rows.every(r=>/^\d{1,24}$/.test(r.id)&&Number.isFinite(r.value)&&Number.isFinite(r.lineup))).slice(-30)}catch{}
+  const old=history.filter(h=>h.day!==day).at(-1);
+  const current={day,at:now,rows};
+  try{
+    const next=[...history.filter(h=>h.day!==day),current].slice(-30);
+    localStorage.setItem(key,JSON.stringify({season,identity,engine,history:next}));
+    const keys=Object.keys(localStorage).filter(k=>k.startsWith(prefix)&&k!==key).map(k=>{let at=0;try{at=JSON.parse(localStorage.getItem(k))?.history?.at(-1)?.at||0}catch{}return {k,at}}).sort((a,b)=>b.at-a.at);
+    keys.slice(4).forEach(x=>localStorage.removeItem(x.k));
+  }catch{show('Device storage unavailable; history was not saved.');return}
+  if(!old){show('Baseline saved. Revisit on another UTC day to see changes; no extra API calls are needed.');return}
+  const rank=(list,r)=>1+list.filter(x=>x.value>r.value).length,prev=new Map(old.rows.map(r=>[r.id,r]));
+  if(rows.some(r=>!prev.has(r.id))){show('Roster identities changed; a new baseline was saved.');return}
+  const changes=rows.map(r=>{const before=prev.get(r.id);return {...r,delta:r.value-before.value,ppg:r.lineup-before.lineup,from:rank(old.rows,before),to:rank(rows,r),previousMode:before.mode}}).sort((a,b)=>Math.abs(b.from-b.to)-Math.abs(a.from-a.to)||Math.abs(b.delta)-Math.abs(a.delta));
+  const signed=(n,d=0)=>(n>0?'+':'')+n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  const modes={contend:'Contending',rebuild:'Rebuilding',flexible:'Flexible'};
+  const table='<div class="overflow-x-auto"><table class="w-full text-[12px]"><thead><tr class="text-zinc-400 text-left"><th class="py-2">Team</th><th class="text-right">Rank</th><th class="text-right">Value Δ</th><th class="text-right">Proj. PPG Δ</th></tr></thead><tbody>'+changes.map(r=>{const team=teams.find(t=>String(t.rosterId)===r.id);const tone=n=>n>0?'text-emerald-300':n<0?'text-rose-300':'text-zinc-400';return '<tr class="border-t border-white/10"><td class="py-2 pr-2">'+esc(team?.teamName||'Team '+r.id)+(r.mode!==r.previousMode?'<small class="block text-zinc-400">'+esc(modes[r.previousMode]||'Unknown')+' → '+esc(modes[r.mode]||'Unknown')+'</small>':'')+'</td><td class="text-right whitespace-nowrap">'+r.from+' → '+r.to+'</td><td class="text-right whitespace-nowrap '+tone(r.delta)+'">'+signed(r.delta)+'</td><td class="text-right whitespace-nowrap '+tone(r.ppg)+'">'+signed(r.ppg,1)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  body.innerHTML='<p class="text-[12px] text-zinc-400">Since '+esc(new Date(old.at).toLocaleString())+' · same season, roster IDs and model version.</p>'+table+'<p class="text-[11px] text-zinc-400">Projected lineup and roster value changes reflect prices, projections and roster moves together; not causal effects or actual fantasy points. Up to 30 visit-days / 90 days are retained locally across five leagues.</p>';
+}
+
 // Read existing team evidence only. No second valuation or projection model.
 function mountStrengthBoard(teams,me,evidence,leagueId){
   const rowBox=$('v2BoardRows'),note=$('v2BoardNote'),v=$('v2BoardValue'),p=$('v2BoardLineup');
@@ -227,6 +274,8 @@ function renderRosterMap(me,teams,profile){
     const lineupRank=rank('lineup');
     const needs=(profile.needs||[]).map(p=>String(p).toUpperCase());
     mountStrengthBoard(teams,me,evidence,leagueId);
+    try{renderRadar(me,teams,leagueId)}catch{$('opportunityRadar').textContent='Opportunity radar unavailable.'}
+    try{renderLeagueShift(league,teams,evidence)}catch{$('leagueShift').textContent='League change history unavailable.'}
     $('v2RosterMap').innerHTML=renderRosterMap(me,teams,profile);
     const overviewTile=(label,value)=>'<div class="dash-stat"><div class="text-[12px] text-zinc-400">'+label+'</div><div class="dash-value mt-1">'+esc(value)+'</div></div>';
     $('teamOutlook').innerHTML='<div class="text-[12px] text-zinc-400">Suggested direction</div><h2 class="text-[20px] font-semibold text-amber-200 mt-1">'+esc(modeLabel)+'</h2><p class="text-[14px] text-zinc-300 mt-1">'+esc(modeDetail)+'</p><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">'+

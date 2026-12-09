@@ -767,11 +767,31 @@ async function renderPicks() {
     <div class="mt-4 grid sm:grid-cols-2 gap-x-6 gap-y-3">${timing}</div>
     <p class="text-[12px] text-zinc-400 mt-3">What picks turned into, picks against players later, and where each rookie went: <a href="${Vault.linkTo('trade_lab.html')}#picks" class="text-zinc-200 underline underline-offset-2 decoration-white/20 hover:text-white">Trade Lab's picks and rookie drafts</a>.</p>`;
 }
+let activeMarketTab='all',marketReady=false,marketPlayers=null;
+const marketPanels=new Map();
+function ensureMarketPanel(key){
+  if(!marketReady||key==='lookup'||marketPanels.has(key))return;
+  const work=Promise.resolve().then(async()=>{
+    if(key==='positions')renderPositions();
+    else if(key==='picks')await renderPicks();
+    else if(key==='highs')await renderMovers(league,marketPlayers);
+    else if(key==='all'){await marketLoad(league);buildAll()}
+    else if(key==='movers'){historyLoading ||= Vault.fetchPlayerValueHistory(isSF,bonusTe);try{history=await historyLoading}catch(e){historyLoading=null;throw e}renderMoves()}
+  }).catch(()=>{
+    marketPanels.delete(key);
+    const panel=document.querySelector('[data-tab="'+key+'"]');if(!panel)return;
+    const target=panel.querySelector('#posBody,#picksBody,#moversBody,#allMore,#moveBody');if(!target)return;
+    target.replaceChildren();const button=document.createElement('button');button.type='button';button.className='vault-btn vault-btn-muted';button.textContent='Data unavailable · retry';button.onclick=()=>{button.remove();ensureMarketPanel(key)};target.append(button);
+  });
+  marketPanels.set(key,work);
+}
 function showTab(key) {
   if (key === 'moves') key = 'movers';
   if (key === 'rookies') { location.replace(Vault.linkTo('trade_lab.html') + '#picks'); return; } // rookie drafts live on Trade Lab; picks are a tab here again (2026-10-27)
   if (!MARKET_TABS.some(([k]) => k === key)) key = 'lookup';
+  activeMarketTab=key;
   document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', s.dataset.tab !== key));
+  ensureMarketPanel(key);
   document.getElementById('marketTabs').innerHTML = MARKET_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${label}</button>`).join('');
   try { localStorage.setItem('vault_market_tab', key); } catch {}
   const hash = key === 'lookup' ? '' : key; // the page's own 'history' (KTC values) shadows the global, hence window.history
@@ -821,15 +841,11 @@ async function init() {
     // ?p=<normalized name or k:season-round> (a shared link, or a Your market chip) charts it.
     const want = new URLSearchParams(location.search).get('p');
     if (want && byNorm.has(want)) lookUp(want);
-    renderMarketNudge().catch(e => console.error(e)); // needs your roster; loads alongside the rest
-    renderPositions();
-    renderPicks().catch(e => console.error(e));
-    // KTC's value history first: Rising & cooling leaves out players whose KTC value moved a lot.
-    historyLoading ||= Vault.fetchPlayerValueHistory(isSF, bonusTe);
-    history = await historyLoading.catch(() => null);
-    renderMoves();
-    await renderMovers(league, playerMap);
-    buildAll();
+    // Only construct the selected view. Heavy histories and tables are deferred
+    // until requested; the roster-specific nudge remains independent.
+    marketPlayers=playerMap;marketReady=true;ensureMarketPanel(activeMarketTab);
+    const loadNudge=()=>renderMarketNudge().catch(()=>{});
+    if('requestIdleCallback' in window)requestIdleCallback(loadNudge,{timeout:3000});else setTimeout(loadNudge,100);
   } catch (e) {
     console.error(e);
     status.textContent = Vault.loadError(e);
