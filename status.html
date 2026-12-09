@@ -39,7 +39,7 @@
 
   <section id="controlAudit" class="mb-6 card rounded-vault-sm p-4">
     <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Continuous cloud audit</h2><button type="button" id="controlRefresh" class="rounded border border-white/15 px-2 py-1 text-[12px]">Reload audit report</button></div>
-    <p class="text-[12px] text-zinc-400 mt-1">One fixed source checked every 15 minutes; each of sixteen checks runs approximately every four hours. No live grading tests, no extra Sleeper collection. Reload reads the last stored audit only.</p>
+    <p class="text-[12px] text-zinc-400 mt-1">Initial and previously failed audit results are prioritized in batches of up to four every five minutes. After initialization, one regular check runs every 15 minutes; spare slots retry transient failures. No live grading tests or extra Sleeper collection. Reload reads the stored report only.</p>
     <p id="controlSummary" class="text-[13px] text-zinc-300 mt-3" role="status">Loading scheduled audit results…</p>
     <div id="controlChecks" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"></div>
     <div id="controlPriorities" class="mt-4 border-t border-white/10 pt-3 space-y-2"></div>
@@ -343,8 +343,8 @@ pref.onclick=()=>{try{localStorage.setItem('vault_analytics_off',localStorage.ge
 updateAnalyticsPref();
 (()=>{
  const labels={crawl:'Trade crawl accounting',recovery:'Historical recovery',market:'Market pricing integrity',valuation:'Grade-price publication',archive:'Historical lookup',comparable:'Comparable research', 'team-outcomes':'Observed wins & PPG',website:'Website publication','model-checks':'Existing model regression checks','price-shadow':'Prospective price research','research-coverage':'Roster, timeline & outcome evidence','deploy-core':'Core deployment parity','deploy-trade':'Calculator deployment parity','deploy-coach':'Coach deployment parity','deploy-price-data':'Grade-price data deployment parity','model-priorities':'Model research backlog'};
- const keys=Object.keys(labels),states={ok:'Reconciled',available:'Reachable',stale:'Source stale',invalid:'Integrity issue',pending:'Not published',unavailable:'Unavailable',overdue:'Audit overdue',waiting:'Awaiting first check',review:'Review required'};
- const colors={ok:'text-emerald-300',available:'text-emerald-300',stale:'text-amber-300',invalid:'text-rose-300',pending:'text-zinc-400',unavailable:'text-rose-300',overdue:'text-amber-300',waiting:'text-zinc-400',review:'text-amber-300'};
+ const keys=Object.keys(labels),states={ok:'Reconciled',available:'Reachable',stale:'Source stale',invalid:'Integrity issue',pending:'Not published',unavailable:'Source unavailable','audit-error':'Audit execution error',overdue:'Audit overdue',waiting:'First check queued',review:'Review required'};
+ const colors={ok:'text-emerald-300',available:'text-emerald-300',stale:'text-amber-300',invalid:'text-rose-300',pending:'text-zinc-400',unavailable:'text-rose-300','audit-error':'text-amber-300',overdue:'text-amber-300',waiting:'text-zinc-400',review:'text-amber-300'};
  const metrics={crawl:'published trades',recovery:'remaining planned collections',market:'fully priced trades',valuation:'large premium adjustments','price-shadow':'prospective priced sample trades','research-coverage':'observed 365-day outcomes','model-priorities':'diagnostic review leads'};
  const box=document.getElementById('controlChecks'),summary=document.getElementById('controlSummary'),history=document.getElementById('controlHistory'),priorities=document.getElementById('controlPriorities'),budget=document.getElementById('controlBudget'),button=document.getElementById('controlRefresh');
  let seq=0;
@@ -358,7 +358,7 @@ updateAnalyticsPref();
    if(d.schema!==1||!Array.isArray(d.checks)||!Array.isArray(d.history))throw Error('Invalid audit response');
    box.replaceChildren();history.replaceChildren();priorities.replaceChildren();const now=Date.now(),issues=[];let good=0,review=0,waiting=0;
    for(const k of keys){
-    const r=d.checks.find(x=>x.check_id===k),raw=r?.state;
+    const r=d.checks.find(x=>x.check_id===k),plan=d.schedule?.[k],raw=r?.state;
     const state=!r?'waiting':!Number.isFinite(r.checked_at)||now-r.checked_at>5*3600000?'overdue':Object.hasOwn(states,raw)?raw:'unavailable';
     if(state==='ok'||state==='available')good++;else if(state==='waiting'||state==='pending')waiting++;else review++;
     if(!['ok','available','waiting'].includes(state))issues.push({k,state});
@@ -366,21 +366,25 @@ updateAnalyticsPref();
     add(tile,'h3',labels[k],'text-[13px] font-medium text-zinc-100');
     add(tile,'p',k==='model-checks'&&state==='ok'?'Passed':states[state],'text-[15px] font-semibold mt-1 '+colors[state]);
     add(tile,'p',r?.detail||'No scheduled observation recorded yet.','text-[12px] text-zinc-400 mt-1');
-    if(state==='unavailable'&&r?.duration_ms===0)add(tile,'p','Immediate audit execution failure; this observation alone does not establish that the source is down. Await the next scheduled observation.','text-[11px] text-zinc-400 mt-1');
+    if((state==='unavailable'&&r?.duration_ms===0)||state==='audit-error')add(tile,'p','This result does not establish that the underlying source is down.','text-[11px] text-zinc-400 mt-1');
     if(Number.isFinite(r?.metric)&&metrics[k])add(tile,'p',r.metric.toLocaleString()+' '+metrics[k],'text-[13px] text-zinc-200 mt-1');
     if(r?.source_at)add(tile,'p','Source timestamp: '+r.source_at,'text-[11px] text-zinc-500');
     if(Number.isFinite(r?.checked_at))add(tile,'p','Checked '+new Date(r.checked_at).toLocaleString()+' · '+r.duration_ms+' ms elapsed','text-[11px] text-zinc-500 mt-1');
+    if(plan?.bootstrap)add(tile,'p','Priority startup queue · eligible '+new Date(plan.nextEligibleAt).toLocaleTimeString()+' (not guaranteed in that batch)','text-[11px] text-zinc-400');
+    else if(Number.isFinite(plan?.retryAt))add(tile,'p','Retry eligible '+new Date(plan.retryAt).toLocaleTimeString()+' · '+(plan.retriesUsed||0)+'/2 retries used','text-[11px] text-amber-300');
+    if(Number.isFinite(plan?.regularAt))add(tile,'p','Next regular check '+new Date(plan.regularAt).toLocaleString(),'text-[11px] text-zinc-400');
    }
-   summary.textContent=good+' reconciled or reachable · '+review+' need attention · '+waiting+' pending. Stored report generated '+new Date(d.generatedAt).toLocaleString()+'.';
+   summary.textContent=good+' reconciled or reachable · '+review+' need attention · '+waiting+' pending. '+(Number.isInteger(d.bootstrapRemaining)&&d.bootstrapRemaining>0?d.bootstrapRemaining+' priority startup/recovery checks queued. ':'')+'Stored report generated '+new Date(d.generatedAt).toLocaleString()+'.';
    add(priorities,'h3','Prioritized actions','text-[13px] font-medium text-zinc-100');
-   const order={invalid:0,unavailable:1,overdue:2,stale:3,review:4,pending:5};
-   const guidance={invalid:'Inspect the reported inconsistency or failed job before relying on this evidence.',unavailable:'Check source availability and the existing job logs.',overdue:'Inspect the Cloudflare audit schedule and Worker errors.',stale:'Review the source publication job; do not assume its underlying dataset is current.',review:'Inspect the evidence, coverage or deployment difference; do not automatically change formulas.',pending:'Await or review the existing publication process; do not invent missing results.'};
+   const order={invalid:0,unavailable:1,'audit-error':2,overdue:3,stale:4,review:5,pending:6};
+   const guidance={invalid:'Inspect the reported inconsistency or failed job before relying on this evidence.',unavailable:'Check the source response and existing job logs; transient failures can retry.','audit-error':'Audit could not establish source health; review the execution diagnostic and retry schedule.',overdue:'Inspect the Cloudflare audit schedule and Worker errors.',stale:'Review the source publication job; do not assume its underlying dataset is current.',review:'Inspect the evidence, coverage or deployment difference; do not automatically change formulas.',pending:'Await or review the existing publication process; do not invent missing results.'};
    for(const issue of issues.sort((a,b)=>order[a.state]-order[b.state]))add(priorities,'p',labels[issue.k]+' — '+guidance[issue.state],'text-[12px] '+colors[issue.state]);
    if(!issues.length)add(priorities,'p',waiting?'No recorded issue yet; some checks have not run.':'No issue reported by the current checks. This is not a full model audit.','text-[12px] text-zinc-400');
    budget.replaceChildren();
    add(budget,'h3','Cloud resource budget','text-[13px] font-medium text-zinc-100 mb-1');
    const b=d.budget;
-   if(b&&Number.isFinite(b.scheduledInvocationsPerDay)&&Number.isFinite(b.logicalWritesPerDay))add(budget,'p',b.scheduledInvocationsPerDay+' scheduled invocations/day · '+b.logicalWritesPerDay+' logical audit writes/day · '+b.maxRetainedDailyRows+' retained daily rows. Public reads, index writes and other services are additional.');
+   if(b&&Number.isFinite(b.regularChecksPerDay))add(budget,'p',b.regularChecksPerDay+' regular checks/day · '+b.scheduledInvocationsPerDay+' scheduler ticks/day (spare ticks read queue only unless work is eligible) · up to '+b.maxRetriesPerDay+' additional retry checks/day · '+b.maxLogicalWritesPerDay+' worst-case logical writes including initialization · '+b.maxRetainedDailyRows+' retained daily rows. Public reads, index writes and other services are additional.');
+   else if(b&&Number.isFinite(b.logicalWritesPerDay))add(budget,'p',b.scheduledInvocationsPerDay+' scheduled invocations/day · '+b.logicalWritesPerDay+' logical audit writes/day · '+b.maxRetainedDailyRows+' retained daily rows.');
    add(budget,'p','Account-wide usage and billing are not verified by this service. Review actual metrics in the owner dashboard.');
    const link=document.createElement('a');link.href='https://dash.cloudflare.com/';link.target='_blank';link.rel='noopener noreferrer';link.className='vault-link';link.textContent='Open Cloudflare account metrics';budget.append(link);
    for(const k of keys){
