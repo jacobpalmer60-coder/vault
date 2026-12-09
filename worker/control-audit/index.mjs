@@ -135,6 +135,18 @@ function nextRegular(key,now){
 }
 const legacy=x=>x?.state==='unavailable'&&x.duration_ms===0&&x.retry_updated==null;
 const bootstrap=x=>!x||legacy(x);
+const HEALTHY=new Set(['ok','available']);
+// A healthy result is not eligible for another audit until its evidence expires.
+// Timestamped sources retain their own freshness contract; reachability and
+// deployment observations without source timestamps are last verified for 24h.
+const sourceHours={crawl:6,recovery:6,market:24,valuation:30,'price-shadow':48,'research-coverage':192,'model-priorities':6};
+function healthyUntil(key,x){
+ if(!HEALTHY.has(x?.state)||!Number.isFinite(x.checked_at))return null;
+ const hours=sourceHours[key],source=Date.parse(x.source_at);
+ return hours&&Number.isFinite(source)?source+hours*3600000:x.checked_at+DAY;
+}
+function parked(key,x,now){const until=healthyUntil(key,x);return until!==null&&until>now}
+function eligibleRegular(key,x,now){return !parked(key,x,now)}
 const retryable=v=>v.state==='audit-error'||(v.state==='unavailable'&&(/HTTP (408|425|429|5[0-9]{2})/.test(v.detail)||/timed out|network/i.test(v.detail)));
 function failure(e){
  const message=String(e?.message||'');
@@ -164,11 +176,11 @@ async function runOne(env,key,scheduledTime,mode,previous){
 async function run(env,scheduledTime){
  const now=Date.now(),rows=await observations(env),slot=Math.floor(scheduledTime/PERIOD),regular=new Date(scheduledTime).getUTCMinutes()%15===7?CHECKS[slot%CHECKS.length]:null;
  const jobs=[];
- if(regular)jobs.push({key:regular,mode:'regular'});
+ if(regular&&eligibleRegular(regular,rows.get(regular),now))jobs.push({key:regular,mode:'regular'});
  for(const key of CHECKS)if(key!==regular&&bootstrap(rows.get(key))&&jobs.length<BOOT_BATCH)jobs.push({key,mode:'bootstrap'});
  // One retry on a spare tick; bootstrap work gets priority. No retry loops.
  if(!jobs.length){
-  const due=CHECKS.filter(key=>{const x=rows.get(key);return Number.isFinite(x?.retry_at)&&x.retry_at<=now&&(x.retry_attempts||0)<MAX_RETRIES}).sort((a,b)=>rows.get(a).retry_at-rows.get(b).retry_at);
+  const due=CHECKS.filter(key=>{const x=rows.get(key);return !parked(key,x,now)&&Number.isFinite(x?.retry_at)&&x.retry_at<=now&&(x.retry_attempts||0)<MAX_RETRIES}).sort((a,b)=>rows.get(a).retry_at-rows.get(b).retry_at);
   if(due.length)jobs.push({key:due[0],mode:'retry'});
  }
  // Commit every observation separately so a later interrupted check cannot
@@ -189,8 +201,13 @@ export default {
    const [latest,daily]=await env.DB.batch([env.DB.prepare('SELECT l.check_id,l.checked_at,l.state,l.detail,l.source_at,l.metric,l.duration_ms,r.attempts AS retry_attempts,r.retry_at,r.updated_at AS retry_updated FROM audit_latest l LEFT JOIN audit_retry r ON l.check_id=r.check_id ORDER BY l.check_id LIMIT 16'),env.DB.prepare('SELECT check_id,utc_day,checked_at,state,metric FROM audit_daily WHERE utc_day>=? ORDER BY utc_day,check_id LIMIT 128').bind(cutoff)]);
    const rows=new Map((latest.results||[]).map(x=>[x.check_id,x]));
    const checks=[...rows.values()].map(x=>legacy(x)?{...x,state:'audit-error',detail:'Earlier audit execution failed; source availability not established. Bootstrap recheck queued.'}:x);
-   const schedule=Object.fromEntries(CHECKS.map(key=>{const x=rows.get(key),regularAt=nextRegular(key,now);return [key,{regularAt,bootstrap:bootstrap(x),retryAt:Number.isFinite(x?.retry_at)?x.retry_at:null,retriesUsed:x?.retry_attempts||0,nextEligibleAt:bootstrap(x)?nextTick(now):Number.isFinite(x?.retry_at)?Math.min(regularAt,Math.max(nextTick(now),x.retry_at)):regularAt}]}));
-   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks,history:daily.results||[],expected:CHECKS,intervalMinutes:240,tickMinutes:5,bootstrapRemaining:CHECKS.filter(key=>bootstrap(rows.get(key))).length,schedule,retentionDays:30,budget:{scheduledInvocationsPerDay:288,regularChecksPerDay:96,maxRetriesPerDay:192,maxBootstrapChecks:16,maxLogicalWritesPerDay:912,maxOriginRequestsPerInvocation:8,maxRetainedDailyRows:480,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=60'}});
+   const schedule=Object.fromEntries(CHECKS.map(key=>{
+    const x=rows.get(key),validUntil=healthyUntil(key,x),paused=parked(key,x,now);
+    const regularAt=nextRegular(key,Math.max(now,(validUntil??now)-1));
+    const retryAt=!paused&&Number.isFinite(x?.retry_at)?x.retry_at:null;
+    return [key,{regularAt,healthyUntil:validUntil,paused,bootstrap:bootstrap(x),retryAt,retriesUsed:x?.retry_attempts||0,nextEligibleAt:bootstrap(x)?nextTick(now):retryAt!==null?Math.min(regularAt,Math.max(nextTick(now),retryAt)):regularAt}];
+   }));
+   const response=new Response(JSON.stringify({schema:1,generatedAt:new Date(now).toISOString(),checks,history:daily.results||[],expected:CHECKS,intervalMinutes:240,tickMinutes:5,bootstrapRemaining:CHECKS.filter(key=>bootstrap(rows.get(key))).length,healthyPaused:CHECKS.filter(key=>parked(key,rows.get(key),now)).length,schedule,retentionDays:30,budget:{scheduledInvocationsPerDay:288,maxRegularChecksPerDay:96,regularChecksPerDay:96,maxRetriesPerDay:192,maxBootstrapChecks:16,maxLogicalWritesPerDay:912,maxOriginRequestsPerInvocation:8,maxRetainedDailyRows:480,accountUsage:'not measured'}}),{headers:{...headers,'Cache-Control':'public, max-age=60'}});
    ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
   }catch{return answer(503,{error:'audit data unavailable'})}
  }
