@@ -387,6 +387,35 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     }catch{}
   }
   startPublicAnalytics();
+  // Native navigation stays authoritative: no global-script collisions, no
+  // speculative Sleeper requests, no reuse of stale live grading state.
+  (() => {
+    let timer=0,used=0;const prefetched=new Set();
+    const allowed=new Set([...TABS,...INFO].map(t=>t.href));
+    function target(e){
+      const a=e.target.closest?.('a[href]');if(!a||a.target==='_blank'||a.hasAttribute('download'))return null;
+      try{const u=new URL(a.href,location.href),file=u.pathname.split('/').pop();
+        if(u.origin!==location.origin||u.pathname.slice(0,u.pathname.lastIndexOf('/')+1)!==location.pathname.slice(0,location.pathname.lastIndexOf('/')+1)||!allowed.has(file)||u.href===location.href||u.hash)return null;
+        // Never prefetch offer URLs or arbitrary parameters.
+        for(const k of u.searchParams.keys())if(!['league','leagueId','league_id'].includes(k))return null;
+        return u;
+      }catch{return null}
+    }
+    function queue(e){
+      clearTimeout(timer);if(navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||'')||used>=2)return;
+      const u=target(e);if(!u||prefetched.has(u.href))return;
+      timer=setTimeout(()=>{if(document.hidden||prefetched.has(u.href)||used>=2)return;
+        const hint=document.createElement('link');hint.rel='prefetch';hint.href=u.href;hint.as='document';document.head.append(hint);prefetched.add(u.href);used++;
+      },300);
+    }
+    document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')queue(e)});
+    document.addEventListener('pointerout',()=>clearTimeout(timer));
+    document.addEventListener('focusin',queue);
+    document.addEventListener('focusout',()=>clearTimeout(timer));
+    document.addEventListener('click',e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0||!target(e))return;document.documentElement.classList.add('vault-navigating')});
+    addEventListener('pageshow',()=>document.documentElement.classList.remove('vault-navigating'));
+  })();
+
   // Optional app installation and controlled updates. Never reload a live trade
   // or discard an unsaved form automatically.
   if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname==='jacobpalmer60-coder.github.io'){

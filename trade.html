@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=25246207">
+<link rel="stylesheet" href="vault.css?v=15b76250">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
@@ -600,7 +600,7 @@
 <script src="vault-performance.js?v=a67368d1"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="league-intelligence.js?v=bfc6ba96"></script>
-<script src="vault-nav.js?v=86fb7032"></script>
+<script src="vault-nav.js?v=ac33d446"></script>
 <script src="trade-policy.js?v=5d311484"></script>
 <script src="trade-price-audit-ui.js?v=3ed634e4"></script>
 <script src="team-impact.js?v=0460c6dd"></script>
@@ -3518,7 +3518,7 @@ function renderStressResults(job=++stressJob){
   const fallback=()=>{if(!stillCurrent())return;try{paint(VaultTradeStress.evaluate(config),VaultTradeStress.evaluate({...config,decline:0,missed:0,tier:'current'}))}catch{document.getElementById('stressResults').textContent='Scenario unavailable';}};
   try{
     if(typeof Worker==='undefined')throw Error('worker unavailable');
-    const worker=new Worker('vault-calculation-worker.js?v=20261208-2');stressWorker=worker;
+    const worker=new Worker('vault-calculation-worker.js?v=18e232c2');stressWorker=worker;
     const stop=()=>{worker.terminate();if(stressWorker===worker)stressWorker=null;clearTimeout(timeout)};
     const timeout=setTimeout(()=>{stop();if(stillCurrent())fallback()},10000);
     worker.onmessage=({data})=>{stop();if(!stillCurrent()||data.id!==job)return;if(data.error)fallback();else{VaultPerformance.record('stress-worker',data.ms);paint(data.stress,data.base)}};

@@ -659,3 +659,10 @@ body.vault-v2{--bg:#10141b;--surface:#181f29;--surface-2:#232d39;--surface-raise
 .vault-dashboard .dash-main{gap:12px}
 @media(min-width:981px){.vault-dashboard .dash-workspace{grid-template-columns:minmax(0,2fr) minmax(260px,1fr)}}
 @media(max-width:600px){.v2-position-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.v2-board-row,.v2-board-labels{gap:6px}.v2-board-track{display:none}.v2-board-tools button{min-height:44px}.v2-panel-heading{flex-wrap:wrap}.v2-board-metric strong{min-width:0}}
+
+/* Native cross-document workspace transition; unsupported browsers navigate normally. */
+@view-transition{navigation:auto}
+@keyframes vault-nav-pulse{from{opacity:.45}to{opacity:1}}
+html.vault-navigating #vault-nav{animation:vault-nav-pulse .7s ease-in-out alternate infinite}
+::view-transition-old(root),::view-transition-new(root){animation-duration:120ms}
+@media(prefers-reduced-motion:reduce){html.vault-navigating #vault-nav{animation:none}::view-transition-old(root),::view-transition-new(root){animation-duration:0s}}
