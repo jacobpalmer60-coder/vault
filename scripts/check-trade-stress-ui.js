@@ -17,33 +17,38 @@ const analysis={before:{A:snap([a],[]),B:snap([b],[pick])},
  after:{A:snap([b],[pick]),B:snap([a],[])}};
 const elements=new Map();
 const el=id=>{
- if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',classList:{state:new Set(),toggle(k,b){
+ if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',open:true,addEventListener(){},classList:{state:new Set(),toggle(k,b){
   if(b)this.state.add(k);else this.state.delete(k);
  },contains(k){return this.state.has(k)}}});
  return elements.get(id);
 };
 const doc={getElementById:el};
+// Deterministic debounce queue; exercises the real main-thread fallback without live services.
+let timerId=0;const timers=new Map();
+const setTimer=fn=>{const id=++timerId;timers.set(id,fn);return id};
+const clearTimer=id=>timers.delete(id);
+function flush(){for(const [id,fn] of [...timers]){if(timers.delete(id))fn()}}
 const vault={escapeHtml:x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
  pickName:p=>String(p.name),pickTierSpread:r=>r===1?{early:1.1,late:.97}:null,
  seasonLineupDetail:(p)=>({total:Math.max(0,...p.map(x=>x.ppg))})};
 const controller=vm.runInNewContext(src+'\n({renderTradeStress,stressChange,renderStressResults,renderStressControls,stressSettings})',{
- document:doc,Vault:vault,VaultTradeStress:Stress,slots:['RB'],Math,Set,String,Number,Object,Array,Map
+ document:doc,Vault:vault,VaultTradeStress:Stress,slots:['RB'],Math,Set,String,Number,Object,Array,Map,setTimeout:setTimer,clearTimeout:clearTimer
 });
 const teamA={teamName:'Alpha'},teamB={teamName:'Beta'};
 el('diffLabel').innerHTML='Official unchanged verdict';
-controller.renderTradeStress(teamA,teamB,[a],[b,pick],analysis);
+controller.renderTradeStress(teamA,teamB,[a],[b,pick],analysis);flush();
 assert.equal(el('stressTest').classList.contains('hidden'),false);
 assert.match(el('stressControls').innerHTML,/stressDecline/);
 assert.match(el('stressControls').innerHTML,/stressPick/);
 assert.match(el('stressResults').innerHTML,/Alpha/);
 assert.match(el('stressResults').innerHTML,/Beta/);
 const initial=el('stressResults').innerHTML;
-controller.stressChange('decline','30');
+controller.stressChange('decline','30');flush();
 assert.notEqual(el('stressResults').innerHTML,initial,'value slider must update scenario');
 assert.match(el('stressResults').innerHTML,/What-if only/);
-controller.stressChange('missed','5');
+controller.stressChange('missed','5');flush();
 assert.equal(controller.stressSettings.missed,'5');
-controller.stressChange('tier','early');
+controller.stressChange('tier','early');flush();
 assert.match(el('stressResults').innerHTML,/mid → early/);
 assert.equal(el('diffLabel').innerHTML,'Official unchanged verdict','stress controls never rewrite official grade');
 controller.renderTradeStress(teamA,teamB,[],[],analysis);
