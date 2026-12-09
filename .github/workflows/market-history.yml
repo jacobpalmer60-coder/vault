@@ -10,6 +10,11 @@ on:
   schedule:
     - cron: '0 10 * * 1'   # Mondays, after Update data (06:00/07:00 UTC)
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/market-history/build-comparable-evidence.js'
+      - '.github/workflows/market-history.yml'
 
 permissions:
   contents: write
@@ -38,9 +43,12 @@ jobs:
           node scripts/crawl-guard.js check
 
       - run: node scripts/market-history/build-seasonal.js
+        if: github.event_name != 'push'
       - run: node scripts/market-history/build-player-history-if-changed.cjs
+        if: github.event_name != 'push'
 
       - name: Audit current research coverage and pricing integrity
+        if: github.event_name != 'push'
         run: |
           node scripts/build-trade-lab-current.js
           node --check vault-core.js
@@ -49,6 +57,7 @@ jobs:
           node scripts/check-trade-price-separation.js
           node scripts/check-trade-outcome-independence.js
       - name: Publish
+        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -60,6 +69,7 @@ jobs:
           git push
 
       - name: Publish compact historical trade lookup
+        if: github.event_name != 'push'
         continue-on-error: true
         run: |
           node --max-old-space-size=5632 scripts/market-history/build-archive-lookup.js
@@ -70,8 +80,9 @@ jobs:
           git push
 
       - name: Publish bounded comparable trade evidence
-        continue-on-error: true
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           node --max-old-space-size=5632 scripts/market-history/build-comparable-evidence.js
           git add data/market-history/comparables/
           git diff --cached --quiet && exit 0
