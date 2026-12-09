@@ -387,6 +387,27 @@
  .trade-workspace #tradeBar .trade-analysis-actions button{min-height:40px}
 }
 
+/* Unambiguous final grid: no implicit second column or overlapping grade rows. */
+@media(min-width:1024px){
+ .trade-workspace #diffLabel{display:flex;flex-direction:column;gap:8px}
+ .trade-workspace #diffLabel>*{width:100%;min-width:0}
+ .trade-workspace #diffLabel>.trade-grade-bars{order:0}
+ .trade-workspace #diffLabel>.trade-secondary-analysis{order:2}
+ .trade-workspace #diffLabel>#verdictExplanation{order:1}
+ .trade-workspace #diffLabel>.trade-price-conflict{order:1}
+ .trade-workspace #diffLabel>.trade-overview-extras{order:3}
+ .trade-workspace[data-show-sites="false"] #tradeBar[data-tab="verdict"]:not(.hidden){grid-template-columns:minmax(0,1fr)}
+ .trade-workspace #tradeBar[data-tab="verdict"] #tradeAnswer{min-width:0}
+ .trade-page #coachLauncher{background:rgba(221,182,106,.07);border-color:rgba(221,182,106,.38)}
+ .trade-workspace .trade-roster-header{border-bottom:1px solid var(--line)}
+ .trade-workspace .trade-roster-search{background:var(--surface);position:sticky;top:0;z-index:2}
+}
+.trade-section-jumps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;color:var(--text-2);font-size:12px}
+.trade-section-jumps button{padding:6px 10px;min-height:34px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--text)}
+.trade-section-jumps button:hover{border-color:var(--gold);color:var(--gold-hi)}
+.trade-section-jumps button:focus-visible{outline:2px solid var(--focus-ring)}
+@media(min-width:1024px){.trade-page #tools>.trade-section-jumps{grid-column:1/-1;margin:0}}
+@media(pointer:coarse){.trade-section-jumps button{min-height:44px}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
@@ -431,6 +452,7 @@
     <span class="trade-coach-arrow" aria-hidden="true">→</span>
   </button>
 
+  <nav class="trade-section-jumps" aria-label="Jump within trade workspace"><span>Jump to</span><button type="button" onclick="tradeJump('analysis')">Live analysis</button><button type="button" onclick="tradeJump('A')">Your roster</button><button type="button" onclick="tradeJump('B')">Partner roster</button></nav>
   <!-- Trade Builder: the trade bar, both rosters, and the verdict. -->
   <div id="builder" class="trade-polish trade-workspace">
   <div id="tradeBuildColumn" class="trade-build-column">
@@ -2884,6 +2906,13 @@ function workspaceStep(delta){
 function workspaceResume(){
   const p=workspacePrevious;if(!p)return;
   if(workspaceApply(p)){workspacePrevious=null;workspaceRecord();workspaceControls()}
+}
+function tradeJump(target){
+  const bar=document.getElementById('tradeBar');
+  const id=target==='analysis'?(bar.classList.contains('hidden')?'tradePlaceholder':'tradeBar'):target==='A'?'rosterPanelA':'rosterPanelB';
+  const el=document.getElementById(id);if(!el)return;
+  if(target==='analysis'&&!bar.classList.contains('hidden'))tradeTab('verdict');
+  el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function workspaceRefresh(){
   const p=workspaceSnapshot();if(p)workspacePersist(p);

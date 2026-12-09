@@ -25,16 +25,43 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="vault.css?v=15b76250">
   <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<style>
+.vault-welcome{width:100%;max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+.welcome-story{min-width:0}.welcome-story h1{font-size:clamp(36px,5vw,64px);line-height:1.04;letter-spacing:-.035em;font-weight:700;color:var(--text);margin:18px 0 14px}.welcome-story h1 span{color:var(--gold-hi)}
+.welcome-brand{display:flex;gap:12px;align-items:center;color:var(--gold-hi);font-weight:700;letter-spacing:.12em;font-size:13px}
+.welcome-tag{font-size:12px;font-weight:600;letter-spacing:.11em;color:var(--text-2);margin-top:26px}
+.welcome-lead{font-size:16px;line-height:1.7;color:var(--text-2);max-width:540px}
+.welcome-features{display:grid;gap:10px;margin-top:26px}
+.welcome-feature{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.welcome-feature svg{width:22px;height:22px;align-self:start;margin:4px;color:var(--gold-hi)}
+.welcome-feature strong{display:block;font-size:14px;color:var(--text)}.welcome-feature p{font-size:13px;line-height:1.5;color:var(--text-2);margin-top:3px}
+.welcome-entry{min-width:0}.welcome-entry>.card{border-color:var(--line-strong)}
+.welcome-trust{display:flex;flex-wrap:wrap;gap:6px 14px;margin:18px 0;color:var(--text-2);font-size:12px}.welcome-trust span:before{content:"✓";color:var(--positive);margin-right:6px}
+.welcome-method{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--gold-hi);margin-top:18px}.welcome-method a{text-decoration:underline;text-underline-offset:3px}
+.welcome-entry #resume{background:var(--surface-2)}
+@media(min-width:900px){.vault-welcome{grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr);gap:clamp(30px,6vw,76px);align-items:center}.welcome-story{padding:12px 0}.welcome-entry{padding:10px 0}}
+@media(max-width:899px){.welcome-story h1{max-width:660px}.welcome-features{display:none}.vault-welcome{max-width:600px}.welcome-tag{margin-top:18px}.welcome-method{margin-top:12px}}
+</style>
 </head>
 <body class="min-h-screen text-zinc-100 antialiased">
   <div class="vault-bg"></div>
 
-  <main class="min-h-screen flex items-center justify-center px-4 py-12">
-    <div class="w-full max-w-xl fade-in">
-      <div class="text-center mb-8">
-        <h1><img src="brand/vault-logo.webp" alt="The Vault" width="900" height="480" class="mx-auto w-[280px] sm:w-[340px] h-auto"></h1>
-        <p class="mt-2 text-[15px] text-zinc-400 max-w-md mx-auto text-balance">Know your team's strengths, find trades, and build for your next championship. Connect your Sleeper league to get started.</p>
-      </div>
+  <main class="min-h-screen flex items-center justify-center px-4 sm:px-8 py-10">
+    <div class="vault-welcome">
+      <section class="welcome-story" aria-label="About Vault">
+        <div class="welcome-brand"><img src="brand/vault-dial-128.png" alt="" width="38" height="38"> THE VAULT</div>
+        <p class="welcome-tag">DYNASTY FRONT OFFICE</p>
+        <h1>Make every roster move <span>count.</span></h1>
+        <p class="welcome-lead">Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window.</p>
+        <div class="welcome-features">
+          <article class="welcome-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 8h16M16 4l4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg><div><strong>Trade with purpose</strong><p>Evaluate both sides through Price, Roster and Timeline, then explore alternative packages.</p></div></article>
+          <article class="welcome-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 6-8"/></svg><div><strong>Know your league</strong><p>Compare roster strength, projected lineups, manager behavior and the playoff picture.</p></div></article>
+          <article class="welcome-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v18M4 8h16M5 16h14"/><circle cx="12" cy="12" r="9"/></svg><div><strong>Plan beyond this season</strong><p>Track draft capital, player markets and completed trade outcomes.</p></div></article>
+        </div>
+        <div class="welcome-trust"><span>Free to use</span><span>No Vault account</span><span>Read-only Sleeper access</span></div>
+        <nav class="welcome-method" aria-label="Learn about Vault"><a href="how_we_grade.html">How we grade</a><a href="proof.html">Research &amp; limitations</a><a href="grade.html">Quick trade check</a></nav>
+      </section>
+      <section class="welcome-entry" aria-label="Connect your league">
 
       <!-- Welcome back: the league saved in this browser, one click away. -->
       <div id="resume" class="hidden card rounded-vault-sm p-5 mb-4 flex items-center justify-between gap-3">
@@ -92,22 +119,8 @@
         </div>
       </div>
 
-      <!-- What's inside, so a first visit knows what it's signing up for. -->
-      <dl class="mt-8 border-t border-white/[0.07] divide-y divide-white/[0.07] text-[13px]">
-        <div class="grid grid-cols-[76px_1fr] gap-4 py-3.5">
-          <dt class="text-zinc-500">League</dt>
-          <dd class="text-zinc-300 leading-relaxed">Compare every roster, see the playoff picture and understand which teams are building for the future.</dd>
-        </div>
-        <div class="grid grid-cols-[76px_1fr] gap-4 py-3.5">
-          <dt class="text-zinc-500">Players</dt>
-          <dd class="text-zinc-300 leading-relaxed">Rankings scored to your league's settings, side-by-side comparisons, and what players actually go for in completed trades.</dd>
-        </div>
-        <div class="grid grid-cols-[76px_1fr] gap-4 py-3.5">
-          <dt class="text-zinc-500">Trades</dt>
-          <dd class="text-zinc-300 leading-relaxed">Check a trade, find potential offers that help both sides, and review every completed trade in your league.</dd>
-        </div>
-      </dl>
-      <p class="mt-8 text-center text-[11px] text-zinc-500 leading-relaxed">Player values from KeepTradeCut. League data from Sleeper. Injury details from ESPN. The Vault is a free, independent fan project, not affiliated with any of them.</p>
+      <p class="mt-4 text-[12px] text-zinc-400 leading-relaxed">Independent fan project. Player values from KeepTradeCut, league data from Sleeper, injury details from ESPN. Research sharing is optional.</p>
+      </section>
     </div>
   </main>
 

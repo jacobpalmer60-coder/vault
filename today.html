@@ -25,6 +25,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=15b76250">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<style>
+.dashboard-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 12px}
+.dashboard-toolbar nav{display:flex;gap:5px;flex-wrap:wrap}.dashboard-toolbar button{font-size:13px;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:7px 12px;color:var(--text-2)}
+.dashboard-toolbar button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-hi);background:rgba(221,182,106,.09);font-weight:600}
+.dashboard-cta{display:inline-flex;align-items:center;min-height:38px;padding:8px 14px;border-radius:8px;background:var(--gold);color:var(--gold-ink);font-size:13px;font-weight:650}
+.vault-dashboard [data-dashboard-section][hidden]{display:none!important}
+.dashboard-toolbar .dashboard-cta:focus-visible,.dashboard-toolbar button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+@media(min-width:981px){.vault-dashboard{max-width:1440px}.vault-dashboard .dash-workspace{grid-template-columns:minmax(0,1fr) minmax(270px,31%)}}
+@media(max-width:640px){.dashboard-toolbar nav{width:100%}.dashboard-toolbar nav button{flex:1;min-height:44px;padding:7px 6px}.dashboard-toolbar .dashboard-cta{width:100%;justify-content:center;min-height:44px}}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -39,20 +49,21 @@
   <div id="body" class="hidden">
     <div class="dash-kpis" id="tiles" aria-label="Team key metrics"></div>
     <div id="sinceVisit" class="empty:hidden dash-changes"></div>
+    <div class="dashboard-toolbar"><nav aria-label="Dashboard views"><button type="button" data-dashboard-view="overview" aria-pressed="true">Overview</button><button type="button" data-dashboard-view="opportunities" aria-pressed="false">Opportunities</button><button type="button" data-dashboard-view="league" aria-pressed="false">League intelligence</button></nav><a id="dashboardTradeCTA" class="dashboard-cta" data-vault-page="trade.html">Build a trade →</a></div>
     <div class="dash-workspace">
       <div class="dash-main">
-        <section id="teamOutlook" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
-        <section id="actionBox" aria-label="Recommended next steps"></section>
-        <section id="opportunityRadar" class="card rounded-vault-sm p-4" aria-label="Trade opportunity radar"></section>
-        <section id="leagueShift" class="card rounded-vault-sm p-4" aria-label="League power shifts"></section>
-        <section id="v2RosterMap" class="v2-board card" aria-label="Roster position values"></section>
-        <section class="v2-board card" aria-labelledby="v2LeagueBoardTitle">
+        <section id="teamOutlook" data-dashboard-section="overview" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
+        <section id="actionBox" data-dashboard-section="overview opportunities" aria-label="Recommended next steps"></section>
+        <section id="opportunityRadar" data-dashboard-section="opportunities" hidden class="card rounded-vault-sm p-4" aria-label="Trade opportunity radar"></section>
+        <section id="leagueShift" data-dashboard-section="league" hidden class="card rounded-vault-sm p-4" aria-label="League power shifts"></section>
+        <section id="v2RosterMap" data-dashboard-section="overview league" class="v2-board card" aria-label="Roster position values"></section>
+        <section class="v2-board card" data-dashboard-section="league" hidden aria-labelledby="v2LeagueBoardTitle">
           <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">League strength</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
           <div class="v2-board-tools" role="group" aria-label="League strength ranking"><button id="v2BoardValue" type="button" aria-pressed="true">Roster value</button><button id="v2BoardLineup" type="button" aria-pressed="false">Projected lineup</button></div>
           <div id="v2BoardRows" aria-live="polite"></div>
           <p id="v2BoardNote" class="v2-panel-note"></p>
         </section>
-        <section class="dash-quick" aria-label="Quick actions">
+        <section class="dash-quick" data-dashboard-section="overview" aria-label="Quick actions">
       <h2 class="dash-section-title">Quick actions</h2>
       <div class="dash-quick-grid">
         <a id="discoverLink" href="trade.html?coach=discover" class="card dash-action dash-action-primary"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg><svg class="dash-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><strong>Find a trade</strong><p>Get suggested offers based on roster needs.</p></a>
@@ -61,7 +72,7 @@
         <a id="myTradeResultsLink" href="team-analyzer.html#trades" class="card dash-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 5-7"/></svg><strong>Review my trades</strong><p>See projected improvement, realized lineup gains and wins.</p></a>
       </div>
     </section>
-        <details class="card rounded-vault-sm p-4" id="teamDetails">
+        <details class="card rounded-vault-sm p-4" id="teamDetails" data-dashboard-section="opportunities" hidden>
       <summary class="cursor-pointer text-[15px] font-semibold">More team analysis <span class="text-[12px] text-zinc-400 font-normal">· roster needs and market movement</span></summary>
       <section id="moveBox" class="mt-5 empty:hidden"></section>
       <section id="needBox" class="mt-5 empty:hidden"></section>
@@ -100,6 +111,17 @@ document.getElementById('myTradeResultsLink').href=Vault.linkTo('team-analyzer.h
    ============================================================ */
 const $ = id => document.getElementById(id);
 const esc = s => Vault.escapeHtml(String(s ?? ''));
+let dashboardView='overview';
+function setDashboardView(view){
+  if(!['overview','opportunities','league'].includes(view))view='overview';
+  dashboardView=view;
+  document.querySelectorAll('[data-dashboard-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dashboardView===view)));
+  document.querySelectorAll('[data-dashboard-section]').forEach(s=>s.hidden=!s.dataset.dashboardSection.split(' ').includes(view));
+  try{sessionStorage.setItem('vault-dashboard-view',view)}catch{}
+}
+document.querySelectorAll('[data-dashboard-view]').forEach(b=>b.onclick=()=>setDashboardView(b.dataset.dashboardView));
+try{setDashboardView(sessionStorage.getItem('vault-dashboard-view')||'overview')}catch{setDashboardView('overview')}
+
 const pct = v => (v == null ? '—' : v > 0 && v < 1 ? '<1%' : v > 99 && v < 100 ? '>99%' : `${Math.round(v)}%`);
 const ord = n => `${n}${['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10] || 'th'}`;
 const head = (t, help = '') => `<div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">${t}${help}</div>`;
