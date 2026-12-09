@@ -1,0 +1,59 @@
+name: Control source receipts
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/grade-values.json'
+      - 'data/market-history/crawl-stats.json'
+      - 'data/market-history/historical-recovery-coverage.json'
+      - 'data/market-history/trade-lab-current.json'
+      - 'data/market-history/archive-lookup/**'
+      - 'data/market-history/comparables/**'
+      - 'data/market-history/team-outcomes.json'
+      - 'data/market-history/control-*.json'
+      - 'status.html'
+      - 'vault-core.js'
+      - 'trade.html'
+      - 'coach.js'
+      - 'scripts/build-control-source-manifest.js'
+      - '.github/workflows/control-source-receipts.yml'
+  workflow_run:
+    workflows: ['Update data', 'Unified Sleeper ingestion', 'Price Sleeper market history — Vault', 'Market history', 'Confidence price model shadow — Vault', 'Check site code', 'Refresh projections']
+    types: [completed]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: control-source-receipts
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Publish only changed public source identities
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --depth=1 origin main
+            git reset --hard origin/main
+            node scripts/build-control-source-manifest.js
+            git add data/market-history/control-source-manifest.json
+            git diff --cached --quiet && exit 0
+            git commit -m "Publish Control Center source identities"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          exit 1
