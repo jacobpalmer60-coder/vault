@@ -147,8 +147,8 @@ function seal(plain, pubPem) {
   return Buffer.concat([len, wrapped, iv, cipher.getAuthTag(), body]);
 }
 
-// The unified job prioritizes historical recovery until no eligible work is ready.
-// Normal discovery resumes only when the historical queue cannot make progress.
+// Historical recovery keeps the majority of the unified collection window.
+// A successful repair phase can hand off the remaining window to trade discovery.
 // Historical work uses the existing crawl's private raw IDs, matched against
 // actual annual market league hashes, and never logs individual IDs.
 function marketTargets(doc){const m=new Map();for(const t of Object.values(doc.trades||{}))if(Array.isArray(t)&&typeof t[1]==='string')m.set(t[1],(m.get(t[1])||0)+1);return m;}
@@ -273,12 +273,20 @@ async function historical(state,currentSeason,known){
 
   if(!test){
     const backfill=await historical(state,season,known);
-    if(backfill?.completed)return;
+    if(backfill?.completed){
+      // A separate sequential process gets the reserved discovery window.
+      // A rate-limit/network stop never hands off additional API work.
+      if(!stopped&&process.env.HISTORICAL_DISCOVERY_MINUTES==='12'&&process.env.GITHUB_OUTPUT){
+        fs.appendFileSync(process.env.GITHUB_OUTPUT,'discovery=yes\ndiscovery_minutes=12\ndiscovery_mode=current-priority\n');
+        console.log('Historical phase complete; reserving 12 minutes for current-priority market collection.');
+      }
+      return;
+    }
     if(stopped||outOfTime())return;
     // No ready historical work (possibly blocked, not necessarily complete).
     // Revert to the normal 16-minute context phase and permit trade discovery.
     DEADLINE=Math.min(DEADLINE,STARTED+16*60000);
-    if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'discovery=yes\n');
+    if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'discovery=yes\ndiscovery_minutes=29\ndiscovery_mode=normal\n');
     console.log(backfill?.complete?'Historical archive target met; normal collection':'No ready historical work; normal collection (coverage may remain incomplete)');
   }
   if(offseason)return console.log('Offseason: no available historical queue');

@@ -6,6 +6,8 @@ name: Unified Sleeper ingestion
 # league-pull.yml schedule. No change to the existing public trade assets or the
 # private, RSA-sealed league pull format.
 # A successful run starts the next; schedule is a backup, not a second worker.
+# When historical work is ready: 48 minutes repair + 12 minutes market collection.
+# Otherwise: the existing 16-minute current context + 29-minute discovery policy.
 # The raw trades (gzipped) live as assets on the "sleeper-trades"
 # GitHub Release, not in git, so the repo doesn't grow with them. The
 # crawl's to-do list (Sleeper ids) is kept in the Actions cache, never
@@ -43,9 +45,7 @@ jobs:
     timeout-minutes: 105
     env:
       GH_TOKEN: ${{ github.token }}
-      # Give historical recovery a 60-minute window when ready, amortizing setup.
-      # Normal collection still uses the original 45-minute combined budget.
-      # Otherwise current context (16) plus trade discovery (29).
+      # 60-minute historical/market window, split 48/12; normal 16/29 fallback.
       RUN_MINUTES: '29'
       CALLS_PER_MIN: '795'   # reserve five calls/minute for the existing bounded cloud matcher
       SLEEPER_COOLDOWN_FILE: .sleeper-cooldown/sleeper-cooldown.json
@@ -171,7 +171,8 @@ jobs:
         id: league
         if: steps.rate.outputs.blocked != 'true'
         env:
-          RUN_MINUTES: '60'
+          RUN_MINUTES: '48'
+          HISTORICAL_DISCOVERY_MINUTES: '12'
           HISTORICAL_COVERAGE_FILE: ${{ runner.temp }}/historical-recovery-coverage.json
           SLEEPER_CHECKPOINT_KEY: ${{ secrets.LEAGUE_REPAIR_PLAN_KEY }}
           COVERAGE_FILE: ${{ runner.temp }}/league-pull-coverage.json
@@ -210,11 +211,16 @@ jobs:
       - name: Crawl Sleeper trades
         if: steps.rate.outputs.blocked != 'true' && steps.league.outputs.discovery == 'yes'
         id: trades
+        env:
+          RUN_MINUTES: ${{ steps.league.outputs.discovery_minutes || '29' }}
+          DISCOVERY_MODE: ${{ steps.league.outputs.discovery_mode || 'normal' }}
         run: |
           if node -e 'const fs=require("fs"),p=process.env.SLEEPER_COOLDOWN_FILE;process.exit(fs.existsSync(p)&&Date.now()<JSON.parse(fs.readFileSync(p)).until?0:1)'; then
             echo 'Skipping discovery during shared cooldown'
             exit 0
           fi
+          case "$RUN_MINUTES:$DISCOVERY_MODE" in 12:current-priority|29:normal) ;; *) echo 'Invalid collection allocation'; exit 1;; esac
+          echo "Trade collection: $RUN_MINUTES minutes, $DISCOVERY_MODE"
           node --max-old-space-size=5632 scripts/crawl-sleeper-trades.js
           echo 'collected=yes' >> "$GITHUB_OUTPUT"
 

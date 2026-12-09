@@ -54,6 +54,7 @@ const API = 'https://api.sleeper.app/v1';
 const CALLS_PER_MIN = +process.env.CALLS_PER_MIN || 500;
 const RUN_MINUTES = +process.env.RUN_MINUTES || 50;
 const CALL_BUDGET = Math.floor(RUN_MINUTES * CALLS_PER_MIN);
+const CURRENT_PRIORITY=process.env.DISCOVERY_MODE==='current-priority';
 // Stop on the clock too: one call at a time, Sleeper's answers hold the real rate
 // near 430 a minute, so the call budget alone ran ~58 minutes and hit the job's
 // time limit before anything was saved (every run 2026-10-02 to 10-03).
@@ -158,7 +159,9 @@ async function crawlLeague(state, id, nfl) {
   if (league.settings?.type !== 2 || season < MIN_SEASON) return;
   if (season === nfl.season) (state.currentLeagues ||= {})[id] = 1; // dynasty leagues only
   // Previous seasons of the same league go next, so each league's history fills in.
-  if (league.previous_league_id && league.previous_league_id !== '0' && !state.seenLeagues[league.previous_league_id]) state.leagues.unshift(league.previous_league_id);
+  if (league.previous_league_id && league.previous_league_id !== '0' && !state.seenLeagues[league.previous_league_id]) {
+    if(CURRENT_PRIORITY)state.leagues.push(league.previous_league_id);else state.leagues.unshift(league.previous_league_id);
+  }
   // This season's managers lead to their other dynasty leagues.
   if (season === nfl.season) {
     const users = await get(`/league/${id}/users`);
@@ -215,9 +218,13 @@ const REVISIT_DAYS = 7;
 const today = () => new Date().toISOString().slice(0, 10);
 async function revisitDue(state, nfl) {
   const cutoff = new Date(Date.now() - REVISIT_DAYS * 864e5).toISOString().slice(0, 10);
-  const stopAt = calls + Math.floor(CALL_BUDGET / 5);
-  for (const [id, r] of Object.entries(state.revisit)) {
-    if (calls >= stopAt || stopped || budgetSpent()) break;
+  // The short market window emphasizes overdue current-season updates;
+  // leave the remaining call/time budget for discovery of new leagues.
+  const share=CURRENT_PRIORITY?0.6:0.2,stopAt=calls+Math.floor(CALL_BUDGET*share),stopTime=Date.now()+Math.max(0,DEADLINE-Date.now())*share;
+  const entries=Object.entries(state.revisit);
+  if(CURRENT_PRIORITY)entries.sort((a,b)=>String(a[1].at).localeCompare(String(b[1].at)));
+  for (const [id, r] of entries) {
+    if (calls >= stopAt || stopped || budgetSpent() || (CURRENT_PRIORITY&&Date.now()>=stopTime)) break;
     if (r.at > cutoff) continue;
     const dl = r.dl || 99, to = Math.min(dl, Math.max(1, Math.min(18, nfl.week)));
     if (!(await fetchWeeks(id, nfl.season, r.week, to))) continue;
@@ -313,7 +320,7 @@ function writeStats(state, run) {
     totals: { trades, leagueSeasons: leagues, leaguesSeen: Object.keys(state.seenLeagues).length, managersSeen: Object.keys(state.seenUsers).length },
     queue: { leagues: state.leagues.length, managers: state.users.length, revisits: Object.keys(state.revisit || {}).length },
     seasons,
-    settings: { callsPerMinute: CALLS_PER_MIN, runMinutes: RUN_MINUTES, minSeason: MIN_SEASON },
+    settings: { callsPerMinute: CALLS_PER_MIN, runMinutes: RUN_MINUTES, minSeason: MIN_SEASON, discoveryMode: CURRENT_PRIORITY?'current-priority':'normal' },
     ktcSeeded: state.ktcSeeded || null,
     runs: [{ at: run.startedAt, calls: run.calls, seconds: run.seconds, newTrades: Math.max(0, newTrades), stopped: run.stopped || '', retries: run.retries || 0 }, ...(prev.runs || [])].slice(0, 72)
   };
