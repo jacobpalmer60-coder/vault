@@ -78,6 +78,7 @@
       <button id="deepArchiveGo" type="button" class="mt-3 px-3 py-2 rounded-lg bg-amber-400/15 text-amber-200 text-[13px]">Analyze historical trades</button>
       <button id="deepArchiveAll" type="button" class="mt-3 ml-1 px-3 py-2 rounded-lg border border-white/10 text-zinc-200 text-[13px]">Compare archive seasons</button>
       <p id="deepArchiveStatus" role="status" class="text-[12px] text-zinc-400 mt-3"></p><div id="deepArchiveResults" class="space-y-2 mt-2"></div>
+      <details class="mt-3 border-t border-white/10 pt-3"><summary class="cursor-pointer text-[13px] font-semibold">Open an exact local archive search report</summary><p class="text-[12px] text-zinc-400 mt-2">Use the owner-local archive index to search all supplied historical transactions, then open its aggregate JSON result here. This file stays in your browser; nothing is uploaded.</p><label class="block text-[12px] mt-2" for="localArchiveFile">Search result JSON (up to 1 MiB)</label><input type="file" id="localArchiveFile" accept=".json,application/json" class="mt-1 w-full text-[12px]"><div id="localArchiveResult" class="space-y-2 mt-2" aria-live="polite"></div></details>
     </details>
     <details class="mt-3 pt-3 border-t border-white/10"><summary class="cursor-pointer text-[13px] font-semibold">Historical player research · 2024 onward</summary>
       <p class="text-[12px] text-zinc-400 mt-2">Search published monthly player aggregates across the crawled leagues. These are not individual trades or format-specific results.</p>
@@ -933,6 +934,27 @@ async function compareArchiveSeasons(){
  if(generation===deepArchiveGeneration)status.textContent='Compared '+years.length+' archive seasons. Counts are separate by archive; no cross-season deduplication or complete transaction search is implied.';
 }
 document.getElementById('deepArchiveAll').onclick=compareArchiveSeasons;
+let localArchiveGeneration=0;
+document.getElementById('localArchiveFile').onchange=async e=>{
+ const generation=++localArchiveGeneration,file=e.target.files?.[0],root=document.getElementById('localArchiveResult');
+ root.replaceChildren();if(!file)return;
+ const add=(parent,tag,t,cls)=>{const el=document.createElement(tag);el.className=cls;el.textContent=t;parent.append(el);return el};
+ const cnt=x=>Number.isSafeInteger(x)&&x>=0,asset=x=>typeof x==='string'&&/^(?:[0-9]{1,24}|p20[0-9]{2}-[0-9]{1,2})$/.test(x);
+ try{
+  if(file.size>1048576)throw Error('Report exceeds 1 MiB');
+  const d=JSON.parse(await file.text());
+  if(generation!==localArchiveGeneration)return;
+  if(d.schema!==1||d.kind!=='local-exact-archive-search'||!asset(d.query?.asset)||(d.query.opposite!==null&&!asset(d.query.opposite))||!['any','1','2'].includes(d.query.qb)||!cnt(d.matchingUniqueTransactions)||!cnt(d.oneForOne)||d.oneForOne>d.matchingUniqueTransactions||!Array.isArray(d.examples)||d.examples.length>200||d.examples.length>d.matchingUniqueTransactions||!d.examples.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(r[0])&&Array.isArray(r[1])&&r[1].length===4&&[1,2].includes(r[1][0])&&r[1].every(Number.isFinite)&&r.slice(2).every(a=>Array.isArray(a)&&a.length&&a.length<=100&&a.every(asset))))throw Error('Not a valid local archive report');
+  add(root,'p',d.matchingUniqueTransactions.toLocaleString()+' unique matching transactions · '+d.oneForOne.toLocaleString()+' one-for-one swaps','text-[16px] font-semibold text-amber-200');
+  add(root,'p','Owner-local report · '+String(d.builtAt).slice(0,40)+' · '+String(d.coverage?.conflicts??0)+' conflicting observations withheld · source snapshots may be old.','text-[12px] text-zinc-400');
+  const players=await Vault.fetchSleeperPlayers().catch(()=>({}));if(generation!==localArchiveGeneration)return;
+  const name=id=>/^p20/.test(id)?id.slice(1).replace('-',' round '):players[id]?.full_name||[players[id]?.first_name,players[id]?.last_name].filter(Boolean).join(' ')||'Player '+id;
+  add(root,'p',name(d.query.asset)+(d.query.opposite?' ↔ '+name(d.query.opposite):'')+' · '+d.query.qb+' QB filter · showing '+d.examples.length+' recent examples','text-[13px] text-zinc-200');
+  for(const [date,f,x,y] of d.examples){const row=document.createElement('article');row.className='rounded-lg border border-white/10 p-3';root.append(row);add(row,'p',date+' · '+f[3]+' teams · '+f[2]+' PPR · '+f[1]+' TE premium','text-[11px] text-zinc-400');const sides=document.createElement('div');sides.className='grid grid-cols-2 gap-2';row.append(sides);for(const a of [x,y])add(sides,'p',a.map(name).join(' + '),'text-[13px] text-zinc-200')}
+  add(root,'p','Counts are exact only within supplied committed archive snapshots. No historical price, causal benefit or acceptance forecast is inferred.','text-[11px] text-zinc-500');
+ }catch(err){if(generation===localArchiveGeneration){root.replaceChildren();add(root,'p',String(err.message||'Report unavailable'),'text-[12px] text-rose-300')}}
+};
+
 document.getElementById('deepArchiveGo').onclick=searchDeepArchive;
 for(const id of ['deepArchiveAsset','deepArchiveOther'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchDeepArchive()});
 document.getElementById('archiveGo').onclick=searchArchive;
