@@ -119,3 +119,33 @@ plus up to 16 initial bootstrap observations, three logical writes per check.
 These are design bounds under nonoverlapping normal scheduling, not measured
 account usage or a billing guarantee. No additional Sleeper calls or live grading
 tests are introduced.
+
+## Event-driven source monitoring (supersedes fixed rotation policy)
+
+`control-source-receipts.yml` publishes an allowlisted manifest of public Git blob
+identities and the latest completed main-branch code-check receipt. It runs after
+relevant existing publication jobs or direct source changes, not as another
+Sleeper collector or live testing job. No source data beyond identities and the
+existing CI receipt is included. Changes are committed only when the manifest
+changes; concurrent publication conflicts are retried against current main.
+
+The Worker polls the compact receipt at most every fifteen minutes, with the
+existing five-minute scheduler handling startup, changed sources and bounded
+retries. It retains the last usable receipt for one hour if retrieval fails,
+then falls back to time-based auditing. Old healthy observations are not falsely
+bound to a new version: an unverified watch baseline is recorded until their
+next actual observation. Changed identities reset the per-version retry cycle;
+failed attempts are recorded so an unchanged failed version cannot bypass retry
+limits. Small JSON files and source-side parity bytes are matched to expected
+Git blob identities when available; HEAD checks establish reachability only.
+Healthy unchanged checks are parked until source evidence expires, and unchanged
+research/structural findings receive a daily fallback check. Known missing optional
+publications wait for a changed manifest while source monitoring is available.
+
+The public dashboard separates active findings, waiting evidence, and healthy
+systems. Related observations are grouped with dependency context; grouping is
+not a definitive root-cause diagnosis. Healthy details are collapsed by default.
+The system does not rewrite models, delete data, or change billing. Source
+receipts are an eventually consistent publication signal, not an instantaneous
+webhook or proof of live deployment. No public write or administrative endpoint
+is exposed.
