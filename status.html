@@ -6,7 +6,7 @@
 <link rel="icon" href="brand/vault-dial-64.png" type="image/png" sizes="64x64">
   <link rel="icon" href="brand/vault-dial-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="brand/vault-dial-180.png">
-<title>Data Status — The Vault</title>
+<title>Vault Control Center — The Vault</title>
 <meta name="description" content="When each of The Vault's data sources last updated.">
 <meta property="og:title" content="Data Status — The Vault">
 <meta property="og:description" content="When each of The Vault's data sources last updated.">
@@ -167,7 +167,7 @@ async function jobs() {
         <div class="flex gap-1 mt-2" aria-label="Last runs, oldest first">${strip}</div>
       </div>`;
   };
-  box.innerHTML = (await Promise.all([job('update-data.yml', 'Update data', 'daily', 30), job('crawl-sleeper.yml', 'Unified Sleeper ingestion', 'trade + sealed league', 4), job('reprice-market.yml', 'Sleeper market pricing', 'every 6 hours', 10), job('refresh-projections.yml', 'Refresh projections', 'about hourly', 7), job('research-validation.yml', 'Retrospective price research', 'weekly', 190)])).join('');
+  box.innerHTML = (await Promise.all([job('update-data.yml', 'Update data', 'daily', 30), job('crawl-sleeper.yml', 'Unified Sleeper ingestion', 'trade + sealed league', 4), job('reprice-market.yml', 'Sleeper market pricing', 'every 6 hours', 10), job('refresh-projections.yml', 'Refresh projections', 'about hourly', 7), job('research-validation.yml', 'Retrospective price research', 'weekly', 190), job('market-history.yml', 'Historical comparable publication', 'weekly + builder changes', 190), job('confidence-shadow.yml', 'Prospective price research', 'scheduled', 48), job('check-site.yml', 'Existing code checks', 'on push', 48)])).join('');
 }
 
 async function values() {
@@ -252,7 +252,7 @@ async function crawl() {
   const bars = runs.slice(0, 48).reverse().map(r => `<div class="flex-1 h-full flex items-end" title="${esc(new Date(r.at).toLocaleString())}: ${n(r.newTrades)} new trades, ${n(r.calls)} calls${r.retries ? `, ${r.retries} retr${r.retries === 1 ? "y" : "ies"} after a Sleeper error` : ""}${r.stopped ? ' (stopped: ' + esc(r.stopped) + ')' : ''}"><div class="w-full rounded-t-[2px] ${r.stopped ? 'bg-rose-400/70' : 'bg-sky-400/70'}" style="height:${Math.max(2, r.newTrades / maxNew * 100).toFixed(1)}%"></div></div>`).join('');
   const seasons = Object.entries(stats.seasons || {}).sort(([a], [b]) => b.localeCompare(a));
   const staleWarning = !fresh(stats.updated, 6)
-    ? '<div role="status" class="text-[12px] text-amber-300 mb-3">Trade-crawl summaries have not refreshed within 6 hours. Market research, recent transaction prices and coverage may be stale even when KTC values are fresh. See the unified ingestion job above.</div>'
+    ? '<div role="status" class="text-[12px] text-amber-300 mb-3">Trade-crawl summaries have not refreshed within 6 hours. Historical recovery is currently prioritized by the unified crawler, so ready historical work can defer new trade discovery even while ingestion is running. A current recovery receipt does not refresh trade prices or the trade census. Review both timestamps separately.</div>'
     : '';
   box.innerHTML = staleWarning + `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       ${tile('Trades collected', n(t.trades), `completed two-team trades in ${n(t.leagueSeasons)} league-seasons`, fresh(stats.updated, 3))}
@@ -366,6 +366,7 @@ updateAnalyticsPref();
     add(tile,'h3',labels[k],'text-[13px] font-medium text-zinc-100');
     add(tile,'p',k==='model-checks'&&state==='ok'?'Passed':states[state],'text-[15px] font-semibold mt-1 '+colors[state]);
     add(tile,'p',r?.detail||'No scheduled observation recorded yet.','text-[12px] text-zinc-400 mt-1');
+    if(state==='unavailable'&&r?.duration_ms===0)add(tile,'p','Immediate audit execution failure; this observation alone does not establish that the source is down. Await the next scheduled observation.','text-[11px] text-zinc-400 mt-1');
     if(Number.isFinite(r?.metric)&&metrics[k])add(tile,'p',r.metric.toLocaleString()+' '+metrics[k],'text-[13px] text-zinc-200 mt-1');
     if(r?.source_at)add(tile,'p','Source timestamp: '+r.source_at,'text-[11px] text-zinc-500');
     if(Number.isFinite(r?.checked_at))add(tile,'p','Checked '+new Date(r.checked_at).toLocaleString()+' · '+r.duration_ms+' ms elapsed','text-[11px] text-zinc-500 mt-1');
