@@ -365,7 +365,7 @@ updateAnalyticsPref();
     const r=d.checks.find(x=>x.check_id===k),plan=d.schedule?.[k],raw=r?.state;
     const wasHealthy=['ok','available'].includes(raw),validUntil=plan?.healthyUntil;
     const state=!r?'waiting':plan?.changed?'changed':!Number.isFinite(r.checked_at)?'overdue':wasHealthy&&Number.isFinite(validUntil)?(now<validUntil?raw:now-validUntil>5*3600000?'overdue':'due'):!plan?.waitingPublication&&!plan?.unchangedFinding&&now-r.checked_at>5*3600000?'overdue':Object.hasOwn(states,raw)?raw:'unavailable';
-    const healthy=['ok','available'].includes(state),queued=['waiting','pending','changed'].includes(state);
+    const healthy=['ok','available'].includes(state),queued=['waiting','pending','changed'].includes(state)||(state==='review'&&['price-shadow','research-coverage'].includes(k));
     if(healthy)good++;else if(queued){waiting++;pending.push({k,state,detail:r?.detail})}else{review++;issues.push({k,state,detail:r?.detail})}
     const tile=document.createElement('article');tile.className='rounded-xl border border-white/10 bg-black/25 p-3 min-w-0';(healthy?healthyBox:queued?waitingBox:box).append(tile);
     add(tile,'h3',labels[k],'text-[13px] font-medium text-zinc-100');
@@ -388,7 +388,7 @@ updateAnalyticsPref();
    document.getElementById('controlWaitingTitle').textContent='Waiting for evidence or publication · '+waiting;
    document.getElementById('controlHealthyTitle').textContent='Healthy systems · '+good+' / '+keys.length;
    const sm=d.sourceMonitor;
-   receipt.textContent=sm?.available?'Publication monitor connected · last receipt read '+new Date(sm.lastReceiptAt).toLocaleString()+' · '+sm.changed+' changed source checks queued.':sm?'Publication monitor unavailable; time-based fallback remains active.':'Publication monitor receipt not yet available.';
+   receipt.textContent=sm?.available?'Publication monitor connected · last receipt read '+new Date(sm.lastReceiptAt).toLocaleString()+' · '+sm.changed+' changed source checks queued.':sm?.initializing?'Publication monitor initializing — first receipt queued.':sm?'Publication monitor unavailable; time-based fallback remains active.':'Publication monitor receipt not yet available.';
    add(priorities,'h3','Needs your attention','text-[15px] font-semibold text-zinc-100');
    const order={invalid:0,unavailable:1,'audit-error':2,overdue:3,stale:4,due:5,review:6};
    const guidance={invalid:'Inspect the inconsistent source or existing job logs; do not trust this evidence until corrected.',unavailable:'Source response failed. Transient failures retry automatically.', 'audit-error':'The audit could not establish health. Bounded recovery attempts are scheduled.',overdue:'Check the scheduler or publication monitor.',due:'Previously verified evidence expired; refresh is queued.',stale:'Source freshness needs attention.',review:'Inspect the research finding; do not automatically change grades.'};
