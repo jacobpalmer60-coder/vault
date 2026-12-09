@@ -122,7 +122,7 @@ assert.deepEqual(testMatch(true),['p30','p40','q30']);
 console.log('PASS matched packages use real price and work in either trade direction');
 
 
-const corner=vm.runInNewContext(extract('function cornerstoneWarningsHtml(','function updateTrade()')+'\ncornerstoneWarningsHtml;',{
+const corner=vm.runInNewContext(extract('function cornerstoneWarningsHtml(','const workspaceKey=')+'\ncornerstoneWarningsHtml;',{
  Vault:{cornerstone:(_t,a)=>a.key.endsWith('1')?{rank:1,mode:'contend',share:0.02}:null,escapeHtml:x=>x}
 });
 const warnings=corner(A,[A.assets[0]],B,[B.assets[0]]);
