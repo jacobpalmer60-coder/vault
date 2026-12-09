@@ -28,7 +28,10 @@ function build(market,grade,recovery,available,now){
  const recoveryRows=Object.entries(recovery?.historical||{}).filter(([y,r])=>/^20[0-9]{2}$/.test(y)&&count(r.planned)&&count(r.completed)&&count(r.remainingTarget)&&r.completed+r.remainingTarget===r.planned).map(([year,r])=>({year:Number(year),planned:r.planned,completed:r.completed,remaining:r.remainingTarget}));
  for(const r of recoveryRows)if(r.remaining)priorities.push({pillar:'Roster / Timeline',state:'review',title:'Historical context collection '+r.year,detail:r.remaining.toLocaleString('en-US')+' additional targets outstanding; collection does not prove verified reconstruction.',count:r.remaining});
  for(const [key,pillar,title] of [['comparables','Price','Comparable pricing and market outcomes'],['team','Roster','Observed wins and scoring'],['shadow','Price','Prospective pricing challenger'],['strategy','Roster / Timeline','Strict held-out strategic model audit']]){
-  priorities.push({pillar,state:available[key]?'review':'pending',title,detail:available[key]?'Evidence file present; inspect its separate validation and coverage results.':'Required research publication is missing. No accuracy claim is possible.'});
+  const strategy=key==='strategy'?available.strategyReport:null;
+  const emptyStrategy=strategy?.kind==='control-strategy-validation'&&strategy.coverage?.complete===0;
+  const team=key==='team'?available.teamReport:null;
+  priorities.push({pillar,state:emptyStrategy?'pending':available[key]?'review':'pending',title,detail:emptyStrategy?'Strict scoring evidence not yet eligible: '+strategy.coverage.total+' judgments examined; '+strategy.coverage.unverified+' failed strict provenance or complete-price eligibility. No accuracy claim.':team?.kind==='observed-team-outcomes'&&Array.isArray(team.rows)?team.rows.length+' aggregate outcome cohorts from '+team.years.join(', ')+'; descriptive, not causal or predictive validation.':available[key]?'Evidence file present; inspect its separate validation and coverage results.':'Required research publication is missing. No accuracy claim is possible.'});
  }
  priorities.push({pillar:'Timeline',state:'pending',title:'Future asset utility and competitive window',detail:'Observed scoring or market-price retention does not validate a timeline forecast; separate chronological held-out target required.'});
  return {schema:1,kind:'control-model-priorities',builtAt:now,sourceAt:{market:market?.sourceUpdated||null,grade:grade?.updated||null,recovery:recovery?.generated||null},cohorts,gradeFormats,recovery:recoveryRows,priorities,scope:'Descriptive coverage and diagnostic review leads, not causal effects or proof of model underperformance. Missing inputs are explicit; no formula changes.'};
@@ -38,7 +41,7 @@ if(require.main===module){
  const read=f=>fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):null;
  const exists=f=>fs.existsSync(path.join(dir,f));
  const now=new Date().toISOString();
- const report=build(read(path.join(dir,'trade-lab-current.json')),read(path.join(root,'grade-values.json')),read(path.join(dir,'historical-recovery-coverage.json')),{comparables:exists('comparables/'+new Date().getUTCFullYear()+'.json'),team:exists('team-outcomes.json'),shadow:exists('control-price-shadow.json'),strategy:exists('control-strategy-validation.json')},now);
+ const report=build(read(path.join(dir,'trade-lab-current.json')),read(path.join(root,'grade-values.json')),read(path.join(dir,'historical-recovery-coverage.json')),{comparables:exists('comparables/'+new Date().getUTCFullYear()+'.json'),team:exists('team-outcomes.json'),shadow:exists('control-price-shadow.json'),strategy:exists('control-strategy-validation.json'),strategyReport:read(path.join(dir,'control-strategy-validation.json')),teamReport:read(path.join(dir,'team-outcomes.json'))},now);
  const json=JSON.stringify(report);if(Buffer.byteLength(json)>65536)throw Error('Priority report size cap');
  const out=path.join(dir,'control-model-priorities.json');fs.writeFileSync(out+'.tmp',json);fs.renameSync(out+'.tmp',out);console.log('Published '+report.priorities.length+' review and coverage priorities');
 }
