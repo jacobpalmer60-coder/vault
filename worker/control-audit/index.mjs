@@ -204,7 +204,7 @@ async function runOne(env,key,scheduledTime,mode,previous,manifest){
  const retryAt=retryable(v)&&attempts<MAX_RETRIES?checked+(attempts===0?5:15)*60000:null;
  // Preserve actual observations. Retries are bounded per normal audit cycle.
  const fp=fingerprint(key,manifest);
- const versionWrites=fp&&v.state!=='audit-error'&&v.state!=='unavailable'?[env.DB.prepare('INSERT INTO audit_source_version VALUES (?,?,?,?) ON CONFLICT(check_id) DO UPDATE SET fingerprint=excluded.fingerprint,verified=excluded.verified,observed_at=excluded.observed_at WHERE excluded.observed_at>=audit_source_version.observed_at').bind(key,fp,1,checked)]:[];
+ const versionWrites=fp?[env.DB.prepare('INSERT INTO audit_source_version VALUES (?,?,?,?) ON CONFLICT(check_id) DO UPDATE SET fingerprint=excluded.fingerprint,verified=excluded.verified,observed_at=excluded.observed_at WHERE excluded.observed_at>=audit_source_version.observed_at').bind(key,fp,['audit-error','unavailable','available'].includes(v.state)?0:1,checked)]:[];
  await env.DB.batch([
   ...versionWrites,
   env.DB.prepare('INSERT INTO audit_latest (check_id,checked_at,state,detail,source_at,metric,duration_ms) VALUES (?,?,?,?,?,?,?) ON CONFLICT(check_id) DO UPDATE SET checked_at=excluded.checked_at,state=excluded.state,detail=excluded.detail,source_at=excluded.source_at,metric=excluded.metric,duration_ms=excluded.duration_ms WHERE excluded.checked_at>=audit_latest.checked_at').bind(key,checked,v.state,v.detail,v.sourceAt,v.metric,duration),
@@ -239,7 +239,7 @@ function planFor(key,x,version,manifest,now){
  const backoff=Number.isFinite(x?.retry_at)&&x.retry_at>now;
  const needsRetry=Number.isFinite(x?.retry_at)&&x.retry_at<=now&&(x.retry_attempts||0)<MAX_RETRIES;
  const initial=bootstrap(x);
- const next=initial?nextTick(now):changed&&!backoff&&(!retryable(x)||needsRetry||!x?.retry_updated||now-x.checked_at>=4*3600000)?nextTick(now):needsRetry?nextTick(now):backoff?x.retry_at:knownMissing?null:nextRegular(key,Math.max(now,(healthy&&!changed?validUntil: fallbackAt)||now)-1);
+ const next=initial||changed||needsRetry?nextTick(now):backoff?x.retry_at:knownMissing?null:nextRegular(key,Math.max(now,(healthy&&!changed?validUntil: fallbackAt)||now)-1);
  return {changed,initial,healthy:healthy&&!changed,knownMissing,unchangedFinding,validUntil,backoff,needsRetry,fallbackAt,next,fp};
 }
 async function run(env,scheduledTime){
@@ -256,11 +256,12 @@ async function run(env,scheduledTime){
   }
  }
  for(const key of CHECKS)if(bootstrap(rows.get(key)))add(key,'bootstrap');
- for(const key of CHECKS){const x=rows.get(key),p=planFor(key,x,vs.get(key),m,now);if(p.needsRetry)add(key,'retry')}
+ for(const key of CHECKS){const x=rows.get(key),p=planFor(key,x,vs.get(key),m,now);if(p.needsRetry&&!p.changed)add(key,'retry')}
  for(const key of CHECKS){
   const x=rows.get(key),p=planFor(key,x,vs.get(key),m,now);
-  // Do not let the same dirty version defeat retry backoff or exhaustion.
-  if(p.changed&&!p.backoff&&!retryable(x||{})||p.changed&&!p.backoff&&x?.retry_updated==null)add(key,'changed');
+  // Each attempted fingerprint is recorded, including failed attempts; only a
+  // genuinely different publication starts a new retry cycle.
+  if(p.changed)add(key,'changed');
  }
  if(regular){
   const x=rows.get(regular),p=planFor(regular,x,vs.get(regular),m,now);
