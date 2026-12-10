@@ -13,6 +13,16 @@ const out=process.argv[2]||path.join(DATA,'market-history','full-trade-study.jso
 const read=f=>JSON.parse(fs.readFileSync(path.join(DATA,f),'utf8'));
 const books=Object.fromEntries(formats.map(f=>[f,makeSeries(read('history/players-'+f+'.json'))]));
 const snaps=read('pick-value-history.json').snapshots||[],players=readSleeperPlayers(),names=new Map(),freq=new Map();
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const approved=process.argv[4]?fs.readFileSync(process.argv[4]):null;
+const approvedSha='e19716bf9d41f2a17f57bd69a6eb3f20f7bdcfe2e77bee01fd005fb1418fbb8c';
+if(approved&&sha(approved)!==approvedSha)throw Error('Approved private pick source SHA mismatch');
+const communityDoc=approved?JSON.parse(approved):null;
+if(communityDoc&&communityDoc.status!=='approved-for-historical-research')throw Error('Unapproved source');
+const community=communityDoc?.snapshots||[];
+const inputFiles=['sleeper-players.json','pick-value-history.json',...formats.map(f=>'history/players-'+f+'.json')];
+const inputFingerprints=Object.fromEntries(inputFiles.map(f=>[f,sha(fs.readFileSync(path.join(DATA,f)))]));
+const inputSpans={picks:[snaps[0]?.date,snaps.at(-1)?.date],community:[community[0]?.date,community.at(-1)?.date],players:Object.fromEntries(formats.map(f=>{const d=read('history/players-'+f+'.json').dates;return [f,[d[0],d.at(-1)]]}))};
 for(const [id,p] of Object.entries(players)){
  if(!['QB','RB','WR','TE'].includes(p.position))continue;
  const n=normalizeName((p.first_name||'')+' '+(p.last_name||''));
@@ -27,8 +37,9 @@ const sizeBand=x=>x<=1000?'≤1000':x<=2500?'1000–2500':x<=5000?'2500–5000':
 const pieceShape=a=>Math.min(4,a.length)+(a.every(pick)?'D':a.some(pick)?'M':'P');
 const stats=new Map(),census=[],pickMemo=new Map(),days=new Map();
 function dateSet(d){if(!days.has(d))days.set(d,[datePlus(d,-1),datePlus(d,90),datePlus(d,365)]);return days.get(d)}
+function pickEvidence(id,d,f){const key=f+'|'+id+'|'+d;if(!pickMemo.has(key)){const primary=pickAt(snaps,id,d,f)?.now??null;const backup=primary===null&&['sf','oneQB'].includes(f)?pickAt(community,id,d,f)?.now??null:null;pickMemo.set(key,{value:primary??backup,source:primary!==null?'site':backup!==null?'community':'missing'})}return pickMemo.get(key)}
 function price(id,d,f){
- if(pick(id)){const key=f+'|'+id+'|'+d;if(!pickMemo.has(key))pickMemo.set(key,pickAt(snaps,id,d,f)?.now??null);return pickMemo.get(key)}
+ if(pick(id))return pickEvidence(id,d,f).value;
  return books[f].at(names.get(id),d);
 }
 function total(ids,d,f,zero=false){
@@ -64,6 +75,11 @@ for(const file of files){
   if(y<2024){c.legacyInventoryOnly++;continue}
   const dates=dateSet(d),va=total(a,dates[0],f),vb=total(b,dates[0],f);
   const p=va>0&&vb>0?{gap:gap(va,vb),size:(va+vb)/2}:null;
+  let missingPick=false,missingPlayer=false,zeroPlayer=false,communityUsed=false,missingMetadata=false;
+  for(const asset of [...a,...b]){if(pick(asset)){const x=pickEvidence(asset,dates[0],f);missingPick||=x.value===null;communityUsed||=x.source==='community'}else{const x=price(asset,dates[0],f);missingMetadata||=!names.has(asset);missingPlayer||=x===null;zeroPlayer||=x===0}}
+  const diag=c.priceDiagnostics??={pricedUsingCommunity:0,missingPick:0,missingPlayer:0,zeroPlayer:0,missingOrAmbiguousMetadata:0,exclusiveReasons:{}};
+  if(p&&communityUsed)diag.pricedUsingCommunity++;
+  if(!p){diag.missingPick+=Number(missingPick);diag.missingPlayer+=Number(missingPlayer);diag.zeroPlayer+=Number(zeroPlayer);diag.missingOrAmbiguousMetadata+=Number(missingMetadata);const reason=[missingPick?'missingPick':'',missingPlayer?'missingPlayer':'',zeroPlayer?'zeroPlayer':''].filter(Boolean).join('+')||'other';diag.exclusiveReasons[reason]=(diag.exclusiveReasons[reason]||0)+1}
   if(p){c.priced++;fc.priced++}else{c.missingPrice++;fc.missingPrice++}
   const split=hash(league)%5===0?'league-holdout':'development';
   const futures=[null,null];
@@ -97,6 +113,6 @@ for(const g of stats.values()){
  rows.push({...rest,meanAbsoluteInitialGap:g.priced?rnd(meanGapSum/g.priced):null,meanAbsoluteInitialValueDifference:g.priced?rnd(netAbsSum/g.priced):null,horizons:g.horizons.map(h=>({days:h.days,mature:h.mature,observed:h.observed,decisive:h.decisive,flips:h.flip,flipPct:h.decisive?rnd(100*h.flip/h.decisive):null,meanAbsoluteGapChange:h.observed?rnd(h.gapChange/h.observed):null,meanAbsoluteFutureGap:h.observed?rnd(h.absoluteFutureGap/h.observed):null,meanAbsoluteFutureValueDifference:h.observed?rnd(h.absoluteFutureNet/h.observed):null,meanAbsoluteRelativeReturnDifference:h.observed?rnd(h.relativeReturnGap/h.observed):null}))});
 }
 rows.sort((a,b)=>JSON.stringify([a.year,a.format,a.split,a.dimension,a.cohort]).localeCompare(JSON.stringify([b.year,b.format,b.split,b.dimension,b.cohort])));
-const result={schema:1,kind:'full-completed-trade-study',builtAt:new Date().toISOString(),census,rows,suppressed,scope:'Full per-season archive scan, not a sample. 2021–2023 inventory only; 2024+ prior-day additive KTC price and player-only 90/365-day package retention. Pick prices exact year and format, mid-slot proxy; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes.'};
+const result={schema:1,kind:'full-completed-trade-study',builtAt:new Date().toISOString(),inputFingerprints,inputSpans,communitySourceSha:approved?sha(approved):null,census,rows,suppressed,scope:'Full per-season archive scan, not a sample. 2021–2023 inventory only; 2024+ prior-day additive KTC price and player-only 90/365-day package retention. Pick prices exact year and format, mid-slot proxy, optional approved private community base-format backfill only; no TEP substitution; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes.'};
 fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out+'.tmp',JSON.stringify(result,null,2));fs.renameSync(out+'.tmp',out);
 console.log('Full archive study: '+census.reduce((s,x)=>s+x.entries,0).toLocaleString()+' entries, '+census.reduce((s,x)=>s+x.priced,0).toLocaleString()+' priced, '+rows.length+' aggregate cohorts.');
