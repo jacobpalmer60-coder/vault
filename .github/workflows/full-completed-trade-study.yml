@@ -1,11 +1,6 @@
 name: Full completed trade study
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - scripts/market-history/full-completed-trade-study.js
-      - .github/workflows/full-completed-trade-study.yml
 permissions:
   contents: read
 concurrency:

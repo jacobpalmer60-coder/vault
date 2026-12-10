@@ -3,7 +3,9 @@
 // One-pass full archive census and descriptive outcome research. No network,
 // no model mutation, no individual trades or league IDs in the output.
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
-const {DATA,RAW_DIR,seasonFiles,readSeason,formatOf,readSleeperPlayers,normalizeName}=require('./ktc-book');
+const {DATA,RAW_DIR,formatOf,readSleeperPlayers,normalizeName}=require('./ktc-book');
+const zlib=require('node:zlib');
+const archive=path.resolve(process.argv[3]||RAW_DIR);
 const {datePlus,makeSeries,hash}=require('./relative-growth');
 const {pickAt}=require('./premium-validation');
 const formats=['oneQB','oneQB_tep','oneQB_tepp','sf','sf_tep','sf_tepp'];
@@ -42,10 +44,11 @@ function add(g,p,fa,fb,futures){
  g.priced++;g.fair+=Number(Math.abs(p.gap)<14);g.meanGapSum+=Math.abs(p.gap);g.netAbsSum+=Math.abs(fa-fb);
  for(let i=0;i<2;i++){const x=futures[i],h=g.horizons[i];if(!x?.mature)continue;h.mature++;if(!x.observed)continue;h.observed++;h.gapChange+=Math.abs(x.gap-p.gap);h.absoluteFutureGap+=Math.abs(x.gap);h.absoluteFutureNet+=Math.abs(x.a-x.b);h.relativeReturnGap+=Math.abs(100*(x.a/fa-x.b/fb));if(Math.abs(p.gap)>.05&&Math.abs(x.gap)>.05){h.decisive++;h.flip+=Number(Math.sign(p.gap)!==Math.sign(x.gap))}}
 }
-const files=seasonFiles(0);
+const files=fs.readdirSync(archive).filter(f=>/^\d{4}\.json\.gz$/.test(f)).sort();
+console.log('Reading existing archive: '+archive);
 if(!files.length)throw Error('No release archive files');
 for(const file of files){
- const y=+file.slice(0,4),sourceSha=crypto.createHash('sha256').update(fs.readFileSync(path.join(RAW_DIR,file))).digest('hex'),doc=readSeason(file);
+ const y=+file.slice(0,4),raw=fs.readFileSync(path.join(archive,file)),sourceSha=crypto.createHash('sha256').update(raw).digest('hex'),doc=JSON.parse(zlib.gunzipSync(raw));
  if(Number(doc.season)!==y||!doc.trades||!doc.leagues)throw Error('Invalid archive '+file);
  const c={year:y,sourceSha,entries:0,valid:0,invalid:0,priced:0,missingPrice:0,legacyInventoryOnly:0,playerOnly:0,containsPicks:0,formats:{}},start=Date.now();let last=start;
  for(const id in doc.trades){
