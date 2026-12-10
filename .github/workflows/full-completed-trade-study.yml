@@ -1,0 +1,40 @@
+name: Full completed trade study
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/market-history/full-completed-trade-study.js
+      - .github/workflows/full-completed-trade-study.yml
+permissions:
+  contents: read
+concurrency:
+  group: full-completed-trade-study
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download existing archive (read only)
+        run: |
+          mkdir -p data/sleeper-trades
+          gh release download sleeper-trades --pattern '*.json.gz' --dir data/sleeper-trades
+          node scripts/crawl-guard.js check
+      - name: Analyze every archived trade without sampling
+        run: |
+          node scripts/market-history/full-completed-trade-study.js "$RUNNER_TEMP/full-trade-study.json"
+          node -e 'const d=require(process.env.RUNNER_TEMP+"/full-trade-study.json"); console.log("## Archive census"); for(const c of d.census) console.log("- "+c.year+": "+c.entries.toLocaleString()+" entries; "+c.priced.toLocaleString()+" priced"); console.log(d.rows.length+" aggregate cohorts")' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-completed-trade-study
+          path: ${{ runner.temp }}/full-trade-study.json
+          retention-days: 14
+          if-no-files-found: error

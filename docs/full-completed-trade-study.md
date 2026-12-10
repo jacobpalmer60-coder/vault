@@ -1,0 +1,5 @@
+# Full completed trade study
+
+Run the public GitHub Actions workflow once (no schedule). It scans every existing season release archive entry, prices 2024+ using prior-day KTC with exact-year midpoint picks, and measures player-only package retention at 90 and 365 days. No Sleeper calls, no calculator tracking, no private keys, no raw rows in reports. Outputs by season, format, package shape, magnitude, price gap, and player-for-pick position/round/year delay. Coverage/exclusions and a separate league-hash holdout are recorded. No automatic promotion.
+
+For roster and actual PPG/win outcomes, reuse the matching frozen private league-history.sqlite + integrated index via vaultvalues/scripts/vault-trade-team-outcomes.cjs. Do not treat compact archive pick tokens as exact traded picks or team scoring changes as causal. Exact rookie lineage, temporal injury/bye evidence, roster size-normalized opportunity cost and current contextual-v3 replay require verified local source joins. The cloud market scan is the first full-population phase, not a claim that all 8 million trades have complete historical strategic inputs.

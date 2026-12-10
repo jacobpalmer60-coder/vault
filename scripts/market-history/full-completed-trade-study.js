@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+'use strict';
+// One-pass full archive census and descriptive outcome research. No network,
+// no model mutation, no individual trades or league IDs in the output.
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const {DATA,RAW_DIR,seasonFiles,readSeason,formatOf,readSleeperPlayers,normalizeName}=require('./ktc-book');
+const {datePlus,makeSeries,hash}=require('./relative-growth');
+const {pickAt}=require('./premium-validation');
+const formats=['oneQB','oneQB_tep','oneQB_tepp','sf','sf_tep','sf_tepp'];
+const out=process.argv[2]||path.join(DATA,'market-history','full-trade-study.json');
+const read=f=>JSON.parse(fs.readFileSync(path.join(DATA,f),'utf8'));
+const books=Object.fromEntries(formats.map(f=>[f,makeSeries(read('history/players-'+f+'.json'))]));
+const snaps=read('pick-value-history.json').snapshots||[],players=readSleeperPlayers(),names=new Map(),freq=new Map();
+for(const [id,p] of Object.entries(players)){
+ if(!['QB','RB','WR','TE'].includes(p.position))continue;
+ const n=normalizeName((p.first_name||'')+' '+(p.last_name||''));
+ if(n){names.set(id,n);freq.set(n,(freq.get(n)||0)+1)}
+}
+for(const [id,n] of names)if(freq.get(n)!==1)names.delete(id);
+const pick=x=>/^p(20\d{2})-(\d{1,2})$/.exec(x),valid=x=>typeof x==='string'&&(/^[0-9]{1,24}$/.test(x)||!!pick(x));
+const finite=Number.isFinite,rnd=x=>finite(x)?Math.round(x*100)/100:null;
+const gap=(a,b)=>200*(a-b)/(a+b);
+const priceBand=x=>x<6?'0–6%':x<14?'6–14%':x<25?'14–25%':x<41?'25–41%':'41%+';
+const sizeBand=x=>x<=1000?'≤1000':x<=2500?'1000–2500':x<=5000?'2500–5000':x<=10000?'5000–10000':'10000+';
+const pieceShape=a=>Math.min(4,a.length)+(a.every(pick)?'D':a.some(pick)?'M':'P');
+const stats=new Map(),census=[],pickMemo=new Map(),days=new Map();
+function dateSet(d){if(!days.has(d))days.set(d,[datePlus(d,-1),datePlus(d,90),datePlus(d,365)]);return days.get(d)}
+function price(id,d,f){
+ if(pick(id)){const key=f+'|'+id+'|'+d;if(!pickMemo.has(key))pickMemo.set(key,pickAt(snaps,id,d,f)?.now??null);return pickMemo.get(key)}
+ return books[f].at(names.get(id),d);
+}
+function total(ids,d,f,zero=false){
+ let n=0;for(const id of ids){const x=price(id,d,f);if(!finite(x)||x<0||(!zero&&x===0))return null;n+=x}return n;
+}
+function bucket(y,f,split,dimension,cohort){
+ const key=JSON.stringify([y,f,split,dimension,cohort]);
+ if(!stats.has(key))stats.set(key,{year:y,format:f,split,dimension,cohort,n:0,priced:0,fair:0,meanGapSum:0,netAbsSum:0,horizons:[90,365].map(days=>({days,mature:0,observed:0,decisive:0,flip:0,gapChange:0,absoluteFutureGap:0,absoluteFutureNet:0,relativeReturnGap:0}))});
+ return stats.get(key)
+}
+function add(g,p,fa,fb,futures){
+ g.n++;if(!p)return;
+ g.priced++;g.fair+=Number(Math.abs(p.gap)<14);g.meanGapSum+=Math.abs(p.gap);g.netAbsSum+=Math.abs(fa-fb);
+ for(let i=0;i<2;i++){const x=futures[i],h=g.horizons[i];if(!x?.mature)continue;h.mature++;if(!x.observed)continue;h.observed++;h.gapChange+=Math.abs(x.gap-p.gap);h.absoluteFutureGap+=Math.abs(x.gap);h.absoluteFutureNet+=Math.abs(x.a-x.b);h.relativeReturnGap+=Math.abs(100*(x.a/fa-x.b/fb));if(Math.abs(p.gap)>.05&&Math.abs(x.gap)>.05){h.decisive++;h.flip+=Number(Math.sign(p.gap)!==Math.sign(x.gap))}}
+}
+const files=seasonFiles(0);
+if(!files.length)throw Error('No release archive files');
+for(const file of files){
+ const y=+file.slice(0,4),sourceSha=crypto.createHash('sha256').update(fs.readFileSync(path.join(RAW_DIR,file))).digest('hex'),doc=readSeason(file);
+ if(Number(doc.season)!==y||!doc.trades||!doc.leagues)throw Error('Invalid archive '+file);
+ const c={year:y,sourceSha,entries:0,valid:0,invalid:0,priced:0,missingPrice:0,legacyInventoryOnly:0,playerOnly:0,containsPicks:0,formats:{}},start=Date.now();let last=start;
+ for(const id in doc.trades){
+  c.entries++;const t=doc.trades[id];
+  const [d,league,a,b]=Array.isArray(t)?t:[];
+  const lf=doc.leagues[league];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!finite(Date.parse(d))||!Array.isArray(lf)||![1,2].includes(lf[0])||lf.length<4||!lf.slice(0,4).every(finite)||lf[3]<=0||!Array.isArray(a)||!Array.isArray(b)||!a.length||!b.length||!a.every(valid)||!b.every(valid)){c.invalid++;continue}
+  const f=formatOf(lf);if(!formats.includes(f)){c.invalid++;continue}
+  c.valid++;const fc=c.formats[f]??={valid:0,priced:0,missingPrice:0};fc.valid++;
+  const hasPicks=[...a,...b].some(pick);if(hasPicks)c.containsPicks++;else c.playerOnly++;
+  // Keep all archived seasons in the census; historical calibration scope is
+  // 2024 onward, as agreed. Old seasons are not silently treated as priced.
+  if(y<2024){c.legacyInventoryOnly++;continue}
+  const dates=dateSet(d),va=total(a,dates[0],f),vb=total(b,dates[0],f);
+  const p=va>0&&vb>0?{gap:gap(va,vb),size:(va+vb)/2}:null;
+  if(p){c.priced++;fc.priced++}else{c.missingPrice++;fc.missingPrice++}
+  const split=hash(league)%5===0?'league-holdout':'development';
+  const futures=[null,null];
+  // Round-only pick tokens cannot establish actual rookie ownership/outcome.
+  // Player retention is measured on the original package, not manager profits.
+  if(p&&!hasPicks)for(let i=0;i<2;i++){
+   const target=dates[i+1];if(target>books[f].latest)continue;
+   const fa=total(a,target,f,true),fb=total(b,target,f,true);
+   futures[i]={mature:true,observed:fa!==null&&fb!==null&&fa+fb>0,a:fa,b:fb,gap:fa!==null&&fb!==null&&fa+fb>0?gap(fa,fb):null};
+  }
+  const dims=[['all','all'],['shape',[pieceShape(a),pieceShape(b)].sort().join('|')]];
+  if(p){dims.push(['size',sizeBand(p.size)],['size-price',sizeBand(p.size)+' | '+priceBand(Math.abs(p.gap))]);}
+  if(a.length===1&&b.length===1){
+   const pa=pick(a[0]),pb=pick(b[0]);if(!!pa!==!!pb){
+    const pk=pa||pb,pl=players[pa?b[0]:a[0]],pos=['QB','RB','WR','TE'].includes(pl?.position)?pl.position:'unknown';
+    const round=+pk[2],wait=+pk[1]-Number(d.slice(0,4));
+    // Position is current metadata; age and injury at trade time are unknown.
+    dims.push(['player-for-pick',pos+' | R'+Math.min(5,round)+' | wait '+(wait<0?'past':Math.min(3,wait))]);
+    if(p)dims.push(['player-for-pick-size',pos+' | R'+Math.min(5,round)+' | '+sizeBand(p.size)]);
+   }
+  }
+  for(const [dim,k] of dims)add(bucket(y,f,split,dim,k),p,va,vb,futures);
+  if(Date.now()-last>=15000){last=Date.now();console.log(y+': '+c.entries.toLocaleString()+' scanned · '+c.priced.toLocaleString()+' priced · '+Math.round((last-start)/1000)+'s')}
+ }
+ census.push(c);console.log(JSON.stringify(c));pickMemo.clear();days.clear();
+}
+const rows=[];let suppressed=0;
+for(const g of stats.values()){
+ if(g.n<30){suppressed++;continue}
+ const {meanGapSum,netAbsSum,...rest}=g;
+ rows.push({...rest,meanAbsoluteInitialGap:g.priced?rnd(meanGapSum/g.priced):null,meanAbsoluteInitialValueDifference:g.priced?rnd(netAbsSum/g.priced):null,horizons:g.horizons.map(h=>({days:h.days,mature:h.mature,observed:h.observed,decisive:h.decisive,flips:h.flip,flipPct:h.decisive?rnd(100*h.flip/h.decisive):null,meanAbsoluteGapChange:h.observed?rnd(h.gapChange/h.observed):null,meanAbsoluteFutureGap:h.observed?rnd(h.absoluteFutureGap/h.observed):null,meanAbsoluteFutureValueDifference:h.observed?rnd(h.absoluteFutureNet/h.observed):null,meanAbsoluteRelativeReturnDifference:h.observed?rnd(h.relativeReturnGap/h.observed):null}))});
+}
+rows.sort((a,b)=>JSON.stringify([a.year,a.format,a.split,a.dimension,a.cohort]).localeCompare(JSON.stringify([b.year,b.format,b.split,b.dimension,b.cohort])));
+const result={schema:1,kind:'full-completed-trade-study',builtAt:new Date().toISOString(),census,rows,suppressed,scope:'Full per-season archive scan, not a sample. 2021–2023 inventory only; 2024+ prior-day additive KTC price and player-only 90/365-day package retention. Pick prices exact year and format, mid-slot proxy; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes.'};
+fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out+'.tmp',JSON.stringify(result,null,2));fs.renameSync(out+'.tmp',out);
+console.log('Full archive study: '+census.reduce((s,x)=>s+x.entries,0).toLocaleString()+' entries, '+census.reduce((s,x)=>s+x.priced,0).toLocaleString()+' priced, '+rows.length+' aggregate cohorts.');
