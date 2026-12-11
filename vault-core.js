@@ -3910,6 +3910,64 @@ const Vault = {
     const key=Vault.tradeScenarioKey(sides);
     return Vault.tradeScenarioStore().filter(x=>x.key===key&&x.at<=g.created&&x.at>=g.created-7*86400000&&x.sides?.every(s=>s.grade)).sort((a,b)=>b.at-a.at)[0]||null;
   },
+  // Presentation only: preserve the internal indices and overall decision.
+  // A descriptive label is a judgment on the index, not a measured probability.
+  strategicDisplay(g,kind,value) {
+    const finite=x=>typeof x==='number'&&Number.isFinite(x);
+    const p=g?.profile,c=g?.provisional;
+    const known=finite(value),sign=known?(value>4?1:value< -4?-1:0):null;
+    const strength=known?Math.abs(value)>=20?'major':Math.abs(value)>=10?'meaningful':'slight':null;
+    const delta=(x,unit)=>finite(x)?(Math.abs(x)<.05?'0.0':(x>0?'+':'−')+Math.abs(x).toFixed(1))+' '+unit:null;
+    if(kind==='roster'){
+      const label=!known?'Unavailable':sign===0?'Unchanged':(strength==='major'?'Major ':strength==='meaningful'?'':'Slight ')+(sign>0?'upgrade':'downgrade');
+      const starter=finite(c?.lineupNow)?delta(c.lineupNow,'projected PPG'):finite(g?.healthyDelta)?delta(g.healthyDelta,'estimated PPG'):null;
+      const starterPct=finite(g?.currentNeedPct)?delta(g.currentNeedPct,'%'):null;
+      const notes=[];
+      if(starter)notes.push('Healthy starters: '+starter+(starterPct?' ('+starterPct.replace(' %','%')+')':''));
+      else if(starterPct)notes.push('Healthy starter change: '+starterPct.replace(' %','%'));
+      if(finite(g?.draftRosterCredit)&&g.pickTrade)notes.push(g.draftRosterCredit>.05?'Draft resources improve.':g.draftRosterCredit<-.05?'Draft resources decline.':'Draft resources roughly unchanged.');
+      if(finite(g?.playerRosterCredit)&&g.pickTrade)notes.push(g.playerRosterCredit>.05?'Player strength improves.':g.playerRosterCredit<-.05?'Player strength declines.':'Player strength roughly unchanged.');
+      if(g?.rosterPartial)notes.push('Some roster evidence incomplete.');
+      return {label,sign,strength,notes};
+    }
+    // The active strategy takes precedence over the roster's original archetype.
+    const arch=p?.arch,mode=p?.mode||g?.mode,contenders=['Powerhouse','Contender','Win-Now','Going For It'],builders=['Rebuilder','Teardown','Lightweight'];
+    let goal=p?.out?(mode==='rebuild'?'Rebuilder':'Retool'):mode==='rebuild'?(builders.includes(arch)?arch:'Rebuilder'):mode==='contend'?(contenders.includes(arch)?arch:'Contender'):['Balanced','Limbo'].includes(arch)?arch:'Balanced';
+    const wording={
+      Powerhouse:['Sustains contention','Weakens sustained contention','Maintain a strong core over multiple seasons.'],
+      Contender:['Supports title pursuit','Weakens title pursuit','Improve the roster for the title pursuit without sacrificing future strength.'],
+      'Win-Now':['Supports win-now strategy','Weakens win-now strategy','Prioritize available production this season.'],
+      'Going For It':['Supports championship push','Weakens championship push','Prioritize immediate championship-season impact.'],
+      Balanced:['Improves flexibility','Limits flexibility','Balance current production and future options.'],
+      Rebuilder:['Supports rebuild','Sets back rebuild','Build a younger core and future resources.'],
+      Teardown:['Supports future capital','Weakens future capital','Accumulate future talent and draft resources.'],
+      Limbo:['Supports sustainable core','Weakens sustainable core','Build a durable core while preserving options.'],
+      Lightweight:['Strengthens foundation','Weakens foundation','Build foundational players and future resources.'],
+      Retool:['Supports retool','Weakens retool','Prioritize next season and beyond after elimination.']
+    };
+    const [positive,negative,description]=wording[goal];
+    const partial=!known||g?.windowPartial||g?.forecastConflict||!!(g?.pickTrade&&c?.assetFit?.partial);
+    const label=!known?'Unavailable':partial?'Fit uncertain':sign===0?'Neutral':sign>0?positive:negative;
+    const notes=[];
+    if(p)notes.push(description);
+    if(known&&!partial&&sign!==0)notes.push((strength==='major'?'Strong':strength==='meaningful'?'Meaningful':'Slight')+' estimated fit '+(sign>0?'improvement.':'decline.'));
+    const years=Array.isArray(g?.timelineYears)?g.timelineYears.filter(Number.isInteger):[];
+    if(!g?.pickTrade&&years.length&&Array.isArray(c?.future)&&Number.isInteger(c.season)){
+      const changes=years.map(y=>({y,d:y===c.season?c.current:c.future[y-c.season-1]})).filter(x=>finite(x.d));
+      const improved=changes.filter(x=>x.d>.05).map(x=>x.y),declined=changes.filter(x=>x.d<-.05).map(x=>x.y);
+      if(improved.length)notes.push('Projected production improves: '+improved.join(', ')+'.');
+      if(declined.length)notes.push('Projected production declines: '+declined.join(', ')+'.');
+    }
+    if(g?.pickTrade){
+      const received=Array.isArray(c?.displayPicks?.received)?c.displayPicks.received:[];
+      const given=Array.isArray(c?.displayPicks?.given)?c.displayPicks.given:[];
+      if(received.length)notes.push('Acquires '+received.join(', ')+'.');
+      if(given.length)notes.push('Gives up '+given.join(', ')+'.');
+      notes.push('Draft timing and player suitability estimate; rookie production is uncertain.');
+    }else if(!years.length&&known)notes.push('Estimated from asset suitability or available player forecasts.');
+    if(partial&&known)notes.push('Incomplete or conflicting forecast evidence.');
+    return {label,sign:partial?null:sign,strength,notes,goal};
+  },
   strategicBarsHtml({nameA,nameB,priceSigned=null,band=null,accept=null,gradeA=null,gradeB=null,historical=false}={}) {
     const esc=Vault.escapeHtml,finite=x=>typeof x==='number'&&Number.isFinite(x);
     const signed=x=>Math.abs(x)<1e-9?'0.0':(x>0?'+':'−')+(Math.abs(x)<.01?'<0.01':Math.abs(x).toFixed(Math.abs(x)<.05?2:1));
@@ -3944,6 +4002,16 @@ const Vault = {
     const gap=(x,y)=>finite(x)&&finite(y)?y-x:null;
     const gapLabel=x=>!finite(x)?'Unavailable':Math.abs(x)<.05?'Balanced':Math.abs(x).toFixed(1)+' pts '+(x<0?'←':'→');
     const detail=historical?'':'Not enough data.';
+    const strategicRow=(label,kind,left,right)=>{
+      const da=Vault.strategicDisplay(gradeA,kind,left),db=Vault.strategicDisplay(gradeB,kind,right);
+      const color=x=>x.sign===null?'text-zinc-400':x.sign>0?'text-emerald-300':x.sign<0?'text-rose-300':'text-zinc-300';
+      const sideLabel=(x,k)=>'<div data-team-side="'+k+'" class="min-w-0 '+(k==='B'?'text-right ':'')+color(x)+'"><strong class="text-sm leading-tight break-words">'+esc(x.label)+'</strong></div>';
+      const rank=x=>x.sign===null?null:x.sign*(x.strength==='major'?3:x.strength==='meaningful'?2:1);
+      const ra=rank(da),rb=rank(db),d=finite(ra)&&finite(rb)?rb-ra:null;
+      const marker=finite(d)?'<div class="relative h-4" role="img" aria-label="'+esc(d===0?'Same descriptive tier':'Higher descriptive tier: '+(d<0?nameA:nameB))+'"><div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full" style="background:linear-gradient(to right,#fb7185 0%,#fb923c 22%,#fbbf24 39%,#34d399 47%,#34d399 53%,#fbbf24 61%,#fb923c 78%,#fb7185 100%)"></div><span class="absolute top-1/2 ring-1 ring-black/60" style="left:'+(50+d*100/12)+'%;width:3px;height:16px;background:#fff;border-radius:2px;transform:translate(-50%,-50%)"></span></div>':blank();
+      const notes=(x,k)=>'<div class="min-w-0 '+(k==='B'?'text-right':'')+'">'+x.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'</div>';
+      return '<div class="space-y-1.5" data-strategic-bar="'+label+'"><div class="flex justify-between gap-2 text-[12px]"><span class="text-zinc-100 font-medium">'+label+'</span><span class="text-zinc-400">'+esc(d===null?'Evidence incomplete':d===0?'Same tier':'Leans '+(d<0?nameA:nameB))+'</span></div><div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.5fr) minmax(0,1.25fr);align-items:center;column-gap:8px">'+sideLabel(da,'A')+marker+sideLabel(db,'B')+'</div><div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+notes(da,'A')+notes(db,'B')+'</div></div>';
+    };
     const price=finite(priceSigned)?Vault.fairnessBarHtml(priceSigned,finite(band)?band:0,false,accept):blank();
     const ptext=finite(priceSigned)?Math.abs(priceSigned).toFixed(1)+'% · '+Vault.fairnessBucket(Math.abs(priceSigned),0,0):'Unavailable';
     const needGap=gap(a.need,b.need),durationGap=gap(a.duration,b.duration),overallGap=gap(a.score,b.score);
@@ -3970,12 +4038,10 @@ const Vault = {
     return '<section class="space-y-3" aria-label="Bilateral price, roster, timeline and strategic balance"><div class="flex justify-between gap-3 text-[12px] text-zinc-400"><span class="min-w-0 break-words">← '+esc(nameA)+'</span><span class="min-w-0 text-right break-words">'+esc(nameB)+' →</span></div>'+
       (contextual?ordinalOverall:row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+rationale+(finite(overallGap)&&capped?' Strategic credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):'')+([gradeA,gradeB].some(g=>g?.futurePartial||g?.assetPartial)?' Future or asset evidence incomplete.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label}))+
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
-      row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Present roster strength relative to the team's healthy lineup, including starters, depth and draft resources. Provisional index, not fantasy points.':detail,a.need,b.need)+
-      ([gradeA,gradeB].some(g=>['roster-window-v2','roster-window-v3','roster-window-v4'].includes(g?.strategicRevision))?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">Player strength: '+esc(fmt(g?.playerRosterCredit))+'<br>Draft resources: '+esc(fmt(g?.draftRosterCredit))+(g?.rosterPartial?'<br>Incomplete evidence':'')+'</div>').join('')+'</div>':'')+
-      ([gradeA,gradeB].some(g=>g?.strategicRevision==='roster-window-v4')?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+(finite(g?.currentNeedPct)?'Healthy starter change: '+esc(signed(g.currentNeedPct))+'%<br>':'')+'Transaction size: '+(finite(g?.packageSharePct)?(g.materialityUpperBound?'≤ ':'')+esc(g.packageSharePct.toFixed(1))+'% of roster + picks':'unavailable')+'</div>').join('')+'</div>':'')+
-      row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Competitive-window fit: availability, player forecasts and draft timing. Negative = weaker fit for that team; both can lose fit even when the gap is small. Not fantasy points.':historical?detail:'Competitive-window evidence unavailable.',a.duration,b.duration)+
-      ([gradeA,gradeB].some(g=>['roster-window-v2','roster-window-v3','roster-window-v4'].includes(g?.strategicRevision))?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+esc(g?.timelineBasis||'Unavailable')+(finite(g?.timelineCredit)?'<br>'+esc(g.timelineCredit<-.05?(g.pickTrade?'Received assets fit the strategy less well than outgoing assets; rookie production is not estimated.':'Estimated production or asset fit declines in the competitive window.'):g.timelineCredit>.05?'Estimated fit improves.':'No material change in this index.'):'<br>Evidence unavailable')+(g?.timelineYears?.length?' · '+esc(g.timelineYears.join(', ')):'')+(g?.profile?.windowBasis==='historical production-only proxy'?'<br>Estimated from prior player production; draft inventory excluded':g?.windowKnown===false?'<br>No explicit competitive window; strategy estimate only':'')+(g?.windowPartial?'<br>Window not fully covered':'')+'</div>').join('')+'</div>':'')+
-      '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
+      strategicRow('Roster','roster',a.need,b.need)+
+      ([gradeA,gradeB].some(g=>finite(g?.packageSharePct))?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+(finite(g?.packageSharePct)?'Transaction size: '+(g.materialityUpperBound?'≤ ':'')+esc(g.packageSharePct.toFixed(1))+'% of roster + picks':'Transaction size unavailable')+'</div>').join('')+'</div>':'')+
+      strategicRow('Timeline','timeline',a.duration,b.duration)+
+      '<p class="text-[11px] text-zinc-400">Center = same tier or balanced price. Roster and Timeline labels describe estimated effects for each team; gray indicates unavailable or uncertain evidence.</p></section>';
   },
 
   fairnessPanelHtml(fair, bandPct, teamAName, teamBName, overallText, accept = null) {
