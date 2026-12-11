@@ -664,7 +664,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=2032506e"></script>
+<script src="vault-core.js?v=d1554adb"></script>
 <script src="vault-public-data.js?v=93bc8082"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -2010,8 +2010,7 @@ function computeImprovementOf(an, side = 'A') {
         if (!(p.ppg>0)) return 0;
         const age=p.age,cliff=cliffs[p.pos];
         // Illustrative annual decline accelerates smoothly past a position-specific age.
-        let keep=1;for(let i=1;i<=y;i++)keep*=Math.max(.45,.9-.06*Math.max(0,age+i-cliff));
-        return p.ppg*keep;
+        return p.ppg*Vault.researchProductionFactor(p.pos,age,y,Number(league.season));
       };
       const forecast=(roster,y)=>Vault.bestSlotAssignment(roster,slots,p=>playerScore(p,y));
       cache[side]=valid?[1,2,3,4].map(y=>{const fa=forecast(aft.plist,y),fb=forecast(bef.plist,y);return fa.total-fb.total+.25*(Vault.forecastDepthLoss(bef.plist,fb,r=>forecast(r,y))-Vault.forecastDepthLoss(aft.plist,fa,r=>forecast(r,y)))+Vault.reserveProduction(aft.plist,fa,p=>playerScore(p,y)).total-Vault.reserveProduction(bef.plist,fb,p=>playerScore(p,y)).total;}):null;
@@ -2029,7 +2028,7 @@ function computeImprovementOf(an, side = 'A') {
     const nb=Vault.reserveProduction(bef.plist,hb),na=Vault.reserveProduction(aft.plist,ha);
     const neutralDepth=Vault.forecastDepthLoss(bef.plist,hb,healthy)-Vault.forecastDepthLoss(aft.plist,ha,healthy);
     const rosterNow=ha.total-hb.total+.25*neutralDepth+na.total-nb.total;
-    const provisional={profile,season,assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial||na.partial||nb.partial,baseline:bef.opt,rosterBaseline:hb.total,current,rosterNow,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
+    const provisional={profile,season,assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial||na.partial||nb.partial,baseline:bef.opt,rosterBaseline:hb.total,current,lineupNow:ha.total-hb.total,materiality:Vault.tradeMateriality(bef,assets?.received,assets?.given),rosterNow,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
     const price=an.heads[side].pct;
     const imp=Vault.liveTradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
