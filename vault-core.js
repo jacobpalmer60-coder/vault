@@ -3919,7 +3919,7 @@ const Vault = {
     const strength=known?Math.abs(value)>=20?'major':Math.abs(value)>=10?'meaningful':'slight':null;
     const delta=(x,unit)=>finite(x)?(Math.abs(x)<.05?'0.0':(x>0?'+':'−')+Math.abs(x).toFixed(1))+' '+unit:null;
     if(kind==='roster'){
-      const label=!known?'Unavailable':sign===0?'Unchanged':(strength==='major'?'Major ':strength==='meaningful'?'':'Slight ')+(sign>0?'upgrade':'downgrade');
+      const label=!known?'Unavailable':sign===0?'Unchanged':(strength==='major'?'Major ':strength==='meaningful'?'Meaningful ':'Slight ')+(sign>0?'upgrade':'downgrade');
       const starter=finite(c?.lineupNow)?delta(c.lineupNow,'projected PPG'):finite(g?.healthyDelta)?delta(g.healthyDelta,'estimated PPG'):null;
       const starterPct=finite(g?.currentNeedPct)?delta(g.currentNeedPct,'%'):null;
       const notes=[];
@@ -3927,13 +3927,15 @@ const Vault = {
       else if(starterPct)notes.push('Healthy starter change: '+starterPct.replace(' %','%'));
       if(finite(g?.draftRosterCredit)&&g.pickTrade)notes.push(g.draftRosterCredit>.05?'Draft resources improve.':g.draftRosterCredit<-.05?'Draft resources decline.':'Draft resources roughly unchanged.');
       if(finite(g?.playerRosterCredit)&&g.pickTrade)notes.push(g.playerRosterCredit>.05?'Player strength improves.':g.playerRosterCredit<-.05?'Player strength declines.':'Player strength roughly unchanged.');
+      if(finite(c?.rosterNow)&&finite(c?.lineupNow)){const depth=c.rosterNow-c.lineupNow;if(Math.abs(depth)>.05)notes.push(depth>0?'Depth and reserve protection improve.':'Depth and reserve protection decline.');}
       if(g?.rosterPartial)notes.push('Some roster evidence incomplete.');
       return {label,sign,strength,notes};
     }
     // The active strategy takes precedence over the roster's original archetype.
     const arch=p?.arch,mode=p?.mode||g?.mode,contenders=['Powerhouse','Contender','Win-Now','Going For It'],builders=['Rebuilder','Teardown','Lightweight'];
-    let goal=p?.out?(mode==='rebuild'?'Rebuilder':'Retool'):mode==='rebuild'?(builders.includes(arch)?arch:'Rebuilder'):mode==='contend'?(contenders.includes(arch)?arch:'Contender'):['Balanced','Limbo'].includes(arch)?arch:'Balanced';
+    let goal=!p?'Unknown':p?.out?(mode==='rebuild'?'Rebuilder':'Retool'):mode==='rebuild'?(builders.includes(arch)?arch:'Rebuilder'):mode==='contend'?(contenders.includes(arch)?arch:'Contender'):['Balanced','Limbo'].includes(arch)?arch:'Balanced';
     const wording={
+      Unknown:['Improves strategy fit','Weakens strategy fit','Team strategy unavailable.'],
       Powerhouse:['Sustains contention','Weakens sustained contention','Maintain a strong core over multiple seasons.'],
       Contender:['Supports title pursuit','Weakens title pursuit','Improve the roster for the title pursuit without sacrificing future strength.'],
       'Win-Now':['Supports win-now strategy','Weakens win-now strategy','Prioritize available production this season.'],
@@ -3946,7 +3948,7 @@ const Vault = {
       Retool:['Supports retool','Weakens retool','Prioritize next season and beyond after elimination.']
     };
     const [positive,negative,description]=wording[goal];
-    const partial=!known||g?.windowPartial||g?.forecastConflict||!!(g?.pickTrade&&c?.assetFit?.partial);
+    const partial=!known||g?.windowPartial||g?.forecastConflict||!!(g?.pickTrade&&(c?.assetFit?.partial||(!c&&g?.assetPartial)));
     const label=!known?'Unavailable':partial?'Fit uncertain':sign===0?'Neutral':sign>0?positive:negative;
     const notes=[];
     if(p)notes.push(description);
@@ -5783,7 +5785,8 @@ const Vault = {
        const ra=Vault.reserveProduction(a,aft,availableScore),rb=Vault.reserveProduction(b,opt,availableScore),reserveDelta=ra.total-rb.total;
        const current=currentDelta+.25*depth+reserveDelta;
        const neutralA=Vault.reserveProduction(a,aft),neutralB=Vault.reserveProduction(b,opt);
-       const context={profile,season,assetFit,resourceFit,reservePartial:ra.partial||rb.partial||neutralA.partial||neutralB.partial,baseline:opt.total,rosterBaseline:opt.total,current,lineupNow:healthyDelta,rosterNow:healthyDelta+.25*depth+neutralA.total-neutralB.total,remaining:Math.max(0,Math.min(1,remainingWeeks/seasonWeeks)),mode:profile.mode,outOfRace:profile.out,hasPicks,future,pickShare:Vault.pickCapitalShare(i===0?g.toA:g.toB,i===0?g.toB:g.toA)};
+       const pickLabels=list=>(list||[]).filter(a=>a.type==='pick').map(a=>String(a.season)+' round '+String(a.round));
+       const context={profile,season,displayPicks:{received:pickLabels(i===0?g.toA:g.toB),given:pickLabels(i===0?g.toB:g.toA)},assetFit,resourceFit,reservePartial:ra.partial||rb.partial||neutralA.partial||neutralB.partial,baseline:opt.total,rosterBaseline:opt.total,current,lineupNow:healthyDelta,rosterNow:healthyDelta+.25*depth+neutralA.total-neutralB.total,remaining:Math.max(0,Math.min(1,remainingWeeks/seasonWeeks)),mode:profile.mode,outOfRace:profile.out,hasPicks,future,pickShare:Vault.pickCapitalShare(i===0?g.toA:g.toB,i===0?g.toB:g.toA)};
 
       const p=Vault.provisionalTradeScore(i===0?-g.signedPctDiff:g.signedPctDiff,context);if(!p)return null;
       const t=Vault.verdictTier(p.score);
