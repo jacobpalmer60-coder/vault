@@ -664,7 +664,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=632400d3"></script>
+<script src="vault-core.js?v=5a2e4aa7"></script>
 <script src="vault-public-data.js?v=93bc8082"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -2029,7 +2029,7 @@ function computeImprovementOf(an, side = 'A') {
     const neutralDepth=Vault.forecastDepthLoss(bef.plist,hb,healthy)-Vault.forecastDepthLoss(aft.plist,ha,healthy);
     const rosterNow=ha.total-hb.total+.25*neutralDepth+na.total-nb.total;
     const pickLabels=list=>(list||[]).filter(a=>a.type==='pick').map(a=>String(a.season)+' round '+String(a.round));
-    const provisional={profile,season,displayPicks:{received:pickLabels(assets?.received),given:pickLabels(assets?.given)},assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial||na.partial||nb.partial,baseline:bef.opt,rosterBaseline:hb.total,current,lineupNow:ha.total-hb.total,materiality:Vault.tradeMateriality(bef,assets?.received,assets?.given),rosterNow,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
+    const provisional={profile,season,rosterUtility:Vault.rosterUsefulness(profile,bef.plist,aft.plist,slots,assets?.received,assets?.given,season,bef.picks,aft.picks),displayPicks:{received:pickLabels(assets?.received),given:pickLabels(assets?.given)},assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial||na.partial||nb.partial,baseline:bef.opt,rosterBaseline:hb.total,current,lineupNow:ha.total-hb.total,materiality:Vault.tradeMateriality(bef,assets?.received,assets?.given),rosterNow,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
     const price=an.heads[side].pct;
     const imp=Vault.liveTradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
@@ -3122,7 +3122,7 @@ function updateTradeNow() {
       }:null;
       const safeFit=p=>p?{...fields(p,['credit','incoming','outgoing']),partial:p.partial===true}:null;
       const safeContext=p=>p?{...fields(p,['baseline','rosterBaseline','current','rosterNow','remaining','pickShare','season']),
-        mode:p.mode,outOfRace:p.outOfRace===true,hasPicks:p.hasPicks===true,reservePartial:p.reservePartial===true,
+        mode:p.mode,outOfRace:p.outOfRace===true,hasPicks:p.hasPicks===true,reservePartial:p.reservePartial===true,rosterUtility:p.rosterUtility??null,
         future:Array.isArray(p.future)?p.future.map(finite):null,profile:safeProfile(p.profile),assetFit:safeFit(p.assetFit),resourceFit:safeFit(p.resourceFit)
       }:null;
       const safeGrade=g=>({
