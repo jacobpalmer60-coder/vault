@@ -2885,7 +2885,7 @@ const Vault = {
       // extra PPG onto a lineup that only has so many slots to fill. Without that
       // cap, a team holding many picks could project a higher PPG than any real
       // team in the league has ever scored, just from raw pick-value accumulation.
-      const starterPpgs = t.lineup.filter(s => s.id).map(s => s.ppg * decayFactor(s.pos, ageById.get(s.id) || 0, y));
+      const starterPpgs = t.lineup.filter(s => s.id).map(s => {const age=ageById.get(s.id)||0;return s.ppg*(startYear>=2026&&age>=18&&age<=50?Vault.researchProductionFactor(s.pos,age,y,startYear,i=>decayFactor(s.pos,age,i)/decayFactor(s.pos,age,i-1)):decayFactor(s.pos,age,y))});
       const arrivedPickPpgs = (t.picks || [])
         .filter(p => projYear >= p.season)
         .map(p => rookiePpg(p, projYear))
@@ -3559,7 +3559,7 @@ const Vault = {
    const bounded=(x,s)=>40*Math.tanh(x/s);
    // Neutral multi-season player strength (equal season weights) plus a
    // separately disclosed draft-resource proxy. No strategy multiplier here.
-   const rosterYears=[context.rosterNow,...(futureAvailable?context.future:[])];
+   // Present healthy legal-lineup change plus diminishing reserve/depth insurance.
    // Roster measures present neutral strength, not a blend with the duration factor.
    const rosterProduction=context.rosterNow;
    const rosterBaseline=ok(context.rosterBaseline)&&context.rosterBaseline>0?context.rosterBaseline:context.baseline;
@@ -3603,6 +3603,11 @@ const Vault = {
    const materialTimeline=!pickTrade&&!windowPartial&&futureSignal!==null&&Math.abs(playerFuture)>=10;
    const strongStrategicGain=(rosterDirection>0&&materialRoster)||(r>0&&materialCurrent)||(t>0&&materialTimeline);
    const modestStrategicChange=!materialRoster&&!materialCurrent&&!materialTimeline;
+   const packageSharePct=ok(context.materiality?.packageSharePct)?context.materiality.packageSharePct:null;
+   const netRawValueSharePct=ok(context.materiality?.netRawValueSharePct)?context.materiality.netRawValueSharePct:null;
+   const smallTransaction=packageSharePct!==null&&packageSharePct<2&&netRawValueSharePct!==null&&Math.abs(netRawValueSharePct)<1;
+   const currentNeed=ok(context.lineupNow)?context.lineupNow:null;
+   const currentNeedPct=currentNeed===null?null:100*currentNeed/rosterBaseline;
    const priceBand=price<=-severe?'severe-overpay':price>=severe?'severe-underpay':price<=-fair?'overpay':price>=fair?'underpay':'fair';
    const eliminated=!!(profile.out||context.outOfRace);
    const futureWindow=Number.isInteger(profile.windowStart)&&Number.isInteger(season)&&profile.windowStart>season;
@@ -3647,7 +3652,14 @@ const Vault = {
    // upgraded merely because multiple weak signals have the same sign.
    if(priceBand==='fair'&&modestStrategicChange&&score>6){score=6;reason+=' Modest change relative to the roster.';}
    if(priceBand==='fair'&&pickTrade&&objective==='harms'&&r>=0&&modestStrategicChange){score=0;decision='review';reason='Fair market price; uncertain draft timing alone does not establish a material strategic loss.';}
-   return {score,credit:null,rosterCredit,playerRosterCredit,draftRosterCredit,rosterProduction,rosterImpactPct,currentImpactPct,materialRoster,materialCurrent,materialTimeline,rawTimelineDirection,rosterYears:1,rosterPartial:!futureAvailable||draftRosterCredit===null||!!context.resourceFit?.partial||!!context.reservePartial,timelineCredit,timelineBasis,windowKnown:hasWindow,timelineYears:pickTrade?[]:relevant.map(x=>x.year).filter(Number.isInteger),windowPartial,capitalCredit:0,assetCredit:assetCredit??0,resourceCredit,profile,mode,focus,objective,priceBand,decision,reason,forecastConflict,rosterNow:context.rosterNow,playerFuture,pickTrade,strategicRevision:'roster-window-v3',decisionModel:'contextual-v3',ordinal:true,futurePartial:!futureAvailable||pickTrade||windowPartial,assetPartial:!context.assetFit||context.assetFit.partial||context.resourceFit?.partial||context.reservePartial||draftRosterCredit===null,allowance:0,requiredDiscount:0,currentWeight,futureWeights:futureAvailable?futureWeights:futureWeights.map(()=>0),futureAvailable,model:'provisional-pnd-v1',calibrated:false};
+   // Keep the market verdict intact. A severe percentage on a tiny package
+   // can still matter to the manager, but is not necessarily a major team loss.
+   // Require complete inventory and no material strategic effect before capping.
+   if(smallTransaction&&modestStrategicChange&&objective!=='unknown'&&objective!=='mixed'){
+     if(score>6){score=6;decision='value-gain';reason+=' Small transaction relative to total resources; overall capped at Slight edge.';}
+     else if(score< -7){score=-7;decision='counter';reason+=' Small transaction relative to total resources; overall capped at Slight loss. Market overpay remains unchanged.';}
+   }
+   return {score,credit:null,rosterCredit,playerRosterCredit,draftRosterCredit,rosterProduction,rosterImpactPct,currentImpactPct,currentNeedPct,packageSharePct,netRawValueSharePct,smallTransaction,materialRoster,materialCurrent,materialTimeline,rawTimelineDirection,rosterYears:1,rosterPartial:!futureAvailable||draftRosterCredit===null||!!context.resourceFit?.partial||!!context.reservePartial,timelineCredit,timelineBasis,windowKnown:hasWindow,timelineYears:pickTrade?[]:relevant.map(x=>x.year).filter(Number.isInteger),windowPartial,capitalCredit:0,assetCredit:assetCredit??0,resourceCredit,profile,mode,focus,objective,priceBand,decision,reason,forecastConflict,rosterNow:context.rosterNow,playerFuture,pickTrade,strategicRevision:'roster-window-v4',decisionModel:'contextual-v3',ordinal:true,futurePartial:!futureAvailable||pickTrade||windowPartial,assetPartial:!context.assetFit||context.assetFit.partial||context.resourceFit?.partial||context.reservePartial||draftRosterCredit===null,allowance:0,requiredDiscount:0,currentWeight,futureWeights:futureAvailable?futureWeights:futureWeights.map(()=>0),futureAvailable,model:'provisional-pnd-v1',calibrated:false};
  }
  // Legacy input adapter for old research fixtures without complete context.
  // Roster strength exists even after elimination or late in the season.
@@ -3924,7 +3936,7 @@ const Vault = {
     };
     const measure=g=>{
       const p=g?.model==='provisional-pnd-v1'?g:null,c=p?.provisional;
-      const need=['roster-window-v2','roster-window-v3'].includes(p?.strategicRevision)?p.rosterCredit:finite(p?.rosterCredit)?p.rosterCredit:c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
+      const need=['roster-window-v2','roster-window-v3','roster-window-v4'].includes(p?.strategicRevision)?p.rosterCredit:finite(p?.rosterCredit)?p.rosterCredit:c&&finite(c.baseline)&&c.baseline>0&&finite(c.current)&&finite(p.currentWeight)?200*c.current*p.currentWeight/c.baseline:null;
       const duration=p?.ordinal||p?.decisionModel==='objective-v2'?p.timelineCredit:finite(p?.timelineCredit)?p.timelineCredit:c&&c.baseline>0&&p.futureAvailable&&Array.isArray(c.future)&&Array.isArray(p.futureWeights)?200*c.future.reduce((s,x,i)=>s+x*p.futureWeights[i],0)/c.baseline:null;
       return {need,duration,score:p&&finite(p.score)?p.score:null,label:p?.label,credit:p?.credit};
     };
@@ -3959,9 +3971,10 @@ const Vault = {
       (contextual?ordinalOverall:row('Overall',gapLabel(overallGap),gapBar(overallGap,bad,true),overallDetail+rationale+(finite(overallGap)&&capped?' Strategic credit capped.':'')+(finite(overallGap)?(historical?' Estimated.':' Temporary grade.'):'')+([gradeA,gradeB].some(g=>g?.futurePartial||g?.assetPartial)?' Future or asset evidence incomplete.':''),a.score,b.score,{large:true,labelA:a.label,labelB:b.label}))+
       row('Price',ptext,price,'Who pays more?',finite(priceSigned)?-priceSigned:null,finite(priceSigned)?priceSigned:null,{price:true})+
       row('Roster',gapLabel(needGap),gapBar(needGap),finite(needGap)?'Present roster strength relative to the team's healthy lineup, including starters, depth and draft resources. Provisional index, not fantasy points.':detail,a.need,b.need)+
-      ([gradeA,gradeB].some(g=>['roster-window-v2','roster-window-v3'].includes(g?.strategicRevision))?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">Player strength: '+esc(fmt(g?.playerRosterCredit))+'<br>Draft resources: '+esc(fmt(g?.draftRosterCredit))+(g?.rosterPartial?'<br>Incomplete evidence':'')+'</div>').join('')+'</div>':'')+
+      ([gradeA,gradeB].some(g=>['roster-window-v2','roster-window-v3','roster-window-v4'].includes(g?.strategicRevision))?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">Player strength: '+esc(fmt(g?.playerRosterCredit))+'<br>Draft resources: '+esc(fmt(g?.draftRosterCredit))+(g?.rosterPartial?'<br>Incomplete evidence':'')+'</div>').join('')+'</div>':'')+
+      ([gradeA,gradeB].some(g=>g?.strategicRevision==='roster-window-v4')?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+(finite(g?.currentNeedPct)?'Healthy starter change: '+esc(signed(g.currentNeedPct))+'%<br>':'')+'Transaction size: '+(finite(g?.packageSharePct)?esc(g.packageSharePct.toFixed(1))+'% of known roster + picks':'unavailable')+'</div>').join('')+'</div>':'')+
       row('Timeline',gapLabel(durationGap),gapBar(durationGap),finite(durationGap)?'Competitive-window fit: availability, player forecasts and draft timing. Negative = weaker fit for that team; both can lose fit even when the gap is small. Not fantasy points.':historical?detail:'Competitive-window evidence unavailable.',a.duration,b.duration)+
-      ([gradeA,gradeB].some(g=>['roster-window-v2','roster-window-v3'].includes(g?.strategicRevision))?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+esc(g?.timelineBasis||'Unavailable')+(finite(g?.timelineCredit)?'<br>'+esc(g.timelineCredit<-.05?(g.pickTrade?'Received assets fit the strategy less well than outgoing assets; rookie production is not estimated.':'Estimated production or asset fit declines in the competitive window.'):g.timelineCredit>.05?'Estimated fit improves.':'No material change in this index.'):'<br>Evidence unavailable')+(g?.timelineYears?.length?' · '+esc(g.timelineYears.join(', ')):'')+(g?.profile?.windowBasis==='historical production-only proxy'?'<br>Estimated from prior player production; draft inventory excluded':g?.windowKnown===false?'<br>No explicit competitive window; strategy estimate only':'')+(g?.windowPartial?'<br>Window not fully covered':'')+'</div>').join('')+'</div>':'')+
+      ([gradeA,gradeB].some(g=>['roster-window-v2','roster-window-v3','roster-window-v4'].includes(g?.strategicRevision))?'<div class="grid grid-cols-2 gap-3 text-[11px] text-zinc-400">'+[gradeA,gradeB].map((g,i)=>'<div class="'+(i?'text-right':'')+'">'+esc(g?.timelineBasis||'Unavailable')+(finite(g?.timelineCredit)?'<br>'+esc(g.timelineCredit<-.05?(g.pickTrade?'Received assets fit the strategy less well than outgoing assets; rookie production is not estimated.':'Estimated production or asset fit declines in the competitive window.'):g.timelineCredit>.05?'Estimated fit improves.':'No material change in this index.'):'<br>Evidence unavailable')+(g?.timelineYears?.length?' · '+esc(g.timelineYears.join(', ')):'')+(g?.profile?.windowBasis==='historical production-only proxy'?'<br>Estimated from prior player production; draft inventory excluded':g?.windowKnown===false?'<br>No explicit competitive window; strategy estimate only':'')+(g?.windowPartial?'<br>Window not fully covered':'')+'</div>').join('')+'</div>':'')+
       '<p class="text-[11px] text-zinc-400">Center = balanced. Numbers = each team’s benefit. Gray = no data.</p></section>';
   },
 
@@ -4386,6 +4399,49 @@ const Vault = {
   },
   // Round/tier/year measure the actual draft opportunity, independently of VBA.
   // No rookie fantasy points are imputed. Unknown tier is explicitly midpoint.
+  // 2024–2026 observed PPR retention, weeks 1–13, conditional on active
+  // matched players. Only published age cohorts present in both transitions
+  // with >=20 matched observations are eligible. Future years extrapolate
+  // the prior curve; do not apply December 2026 evidence to earlier seasons.
+  researchProductionFactor(pos,age,years,season,legacy=null) {
+    const cliffs={QB:34,RB:27,WR:29,TE:30};
+    if(!Number.isFinite(age)||age<18||age>50||!Number.isInteger(years)||years<=0)return 1;
+    const fallback=typeof legacy==='function'?legacy:y=>Math.max(.45,.9-.06*Math.max(0,age+y-cliffs[pos]));
+    const prior=Number(fallback(1));
+    if(!Number.isFinite(prior)||prior<=0)return 1;
+    const band=age<23?'18-22':age<25?'23-24':age<27?'25-26':age<29?'27-28':age<31?'29-30':age<34?'31-33':'34+';
+    const evidence={
+      RB:{'18-22':[1.159,23],'23-24':[.966,53],'25-26':[.932,58],'27-28':[.863,20]},
+      WR:{'18-22':[1.145,38],'23-24':[1.009,86],'25-26':[.939,68],'27-28':[.669,44],'29-30':[.734,24]},
+      TE:{'23-24':[1.062,40],'25-26':[.916,51],'27-28':[.807,29],'29-30':[.767,29]}
+    };
+    const obs=Number(season)>=2026?evidence[pos]?.[band]:null;
+    // Cautious heuristic, not fitted individual forecasts. 100 prior-equivalent
+    // observations, bounded first-year adjustment, no growth compounding.
+    let keep=obs?Math.max(.45,Math.min(1.10,prior+(Math.max(.60,Math.min(1.20,obs[0]))-prior)*obs[1]/(obs[1]+100))):prior;
+    for(let y=2;y<=years;y++){const q=Number(fallback(y));if(!Number.isFinite(q)||q<=0)return keep;keep*=q}
+    return keep;
+  },
+  // Ratio of mean observed 2025 rookie points per recorded week to round one,
+  // pooled over published postdraft transfer cohorts. Transfer-weighted, not
+  // independent rookies; mixed scoring and coverage. Modest sensitivity only.
+  researchDraftRoundQuality(round,season) {
+    const prior=Math.pow(.57,round-1);
+    const observed=[null,1,.605,.425,.387][round];
+    return Number(season)>=2026&&Number.isFinite(observed)? .75*prior+.25*observed:prior;
+  },
+  // Size of transaction versus each manager's own known market resources.
+  // Do not use partial inventory as the denominator or substitute a zero price.
+  tradeMateriality(before,received,given) {
+    const assets=Array.isArray(before?.plist)&&Array.isArray(before?.picks)?[...before.plist,...before.picks]:null;
+    if(!assets?.length||!Array.isArray(received)||!received.length||!Array.isArray(given)||!given.length)return null;
+    const valid=a=>Number.isFinite(a?.value)&&a.value>0;
+    if(!assets.every(valid)||![...received,...given].every(valid))return null;
+    const sum=list=>list.reduce((n,a)=>n+a.value,0);
+    const total=sum(assets),incoming=sum(received),outgoing=sum(given);
+    if(!(total>0))return null;
+    return {rosterValue:total,packageSharePct:100*(incoming+outgoing)/(2*total),netRawValueSharePct:100*(incoming-outgoing)/total,basis:'raw player and pick inventory; not VBA'};
+  },
   draftOpportunity(a,season) {
     const round=Number(a.round),wait=Number(a.season)-Number(season);
     const tier=a.historicalPickSlot?.tier||a.ktcTier||a.tier;
@@ -4394,7 +4450,7 @@ const Vault = {
     const partial=!valid||!['early','mid','late'].includes(tier)||a.historicalPickSlot?.basis==='midpoint estimate';
     // Inventory strength is independent of the manager's window or time discount.
     // The round/tier factors are provisional opportunity units, not player PPG.
-    const resourceQuality=valid?Math.pow(.57,round-1)*tierFactor:null;
+    const resourceQuality=valid?Vault.researchDraftRoundQuality(round,a.historicalPickSlot?null:season)*tierFactor:null;
     const quality=resourceQuality===null?0:resourceQuality*Math.pow(.85,wait);
     return {quality,resourceQuality,partial};
   },
@@ -5657,7 +5713,7 @@ const Vault = {
        const ra=Vault.reserveProduction(a,aft,availableScore),rb=Vault.reserveProduction(b,opt,availableScore),reserveDelta=ra.total-rb.total;
        const current=currentDelta+.25*depth+reserveDelta;
        const neutralA=Vault.reserveProduction(a,aft),neutralB=Vault.reserveProduction(b,opt);
-       const context={profile,season,assetFit,resourceFit,reservePartial:ra.partial||rb.partial||neutralA.partial||neutralB.partial,baseline:opt.total,rosterBaseline:opt.total,current,rosterNow:healthyDelta+.25*depth+neutralA.total-neutralB.total,remaining:Math.max(0,Math.min(1,remainingWeeks/seasonWeeks)),mode:profile.mode,outOfRace:profile.out,hasPicks,future,pickShare:Vault.pickCapitalShare(i===0?g.toA:g.toB,i===0?g.toB:g.toA)};
+       const context={profile,season,assetFit,resourceFit,reservePartial:ra.partial||rb.partial||neutralA.partial||neutralB.partial,baseline:opt.total,rosterBaseline:opt.total,current,lineupNow:healthyDelta,rosterNow:healthyDelta+.25*depth+neutralA.total-neutralB.total,remaining:Math.max(0,Math.min(1,remainingWeeks/seasonWeeks)),mode:profile.mode,outOfRace:profile.out,hasPicks,future,pickShare:Vault.pickCapitalShare(i===0?g.toA:g.toB,i===0?g.toB:g.toA)};
 
       const p=Vault.provisionalTradeScore(i===0?-g.signedPctDiff:g.signedPctDiff,context);if(!p)return null;
       const t=Vault.verdictTier(p.score);
