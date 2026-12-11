@@ -3626,7 +3626,7 @@ const Vault = {
    const focus=futureFocus?'future':nowFocus?'current':'balanced';
    const forecastConflict=!pickTrade&&t!==null&&assetDirection!==null&&t*assetDirection<0;
    let objective,why;
-   if(t===null||rosterCredit===null||(!pickTrade&&windowPartial)||(utility?.partial&&pickTrade&&mode==='rebuild'&&context.resourceFit?.partial)){
+   if(t===null||rosterCredit===null||(!pickTrade&&windowPartial)){
      objective='unknown';why=rosterCredit===null?'Roster usefulness evidence is missing; review before deciding.':windowPartial?'The competitive window is not fully covered by the forecast.':'Future asset evidence is missing; the strategic trade-off is not established.';
    }else if(forecastConflict){
      objective='mixed';why='Player forecasts and asset suitability disagree; review the competitive window.';
@@ -4595,7 +4595,7 @@ const Vault = {
     if(!profile||!Array.isArray(before)||!Array.isArray(after)||!slots?.length||!Array.isArray(received)||!Array.isArray(given))return null;
     const finite=Number.isFinite,allowed=new Set(slots.flatMap(s=>Vault.slotAllows(s)));
     const refs={QB:24,RB:18,WR:18,TE:14};
-    let partial=false,marketProxy=false;
+    let partial=false,marketProxy=false,invalidPick=false;
     const quality=p=>{
       const ref=refs[p.pos]||15;
       const known=finite(p.ppg)&&p.known!==false;
@@ -4622,6 +4622,7 @@ const Vault = {
     const sumPicks=list=>list.filter(p=>p.type==='pick'||finite(Number(p.round))).reduce((n,p)=>{
       const q=Vault.draftOpportunity(p,season);
       if(q.partial)partial=true;
+      if(q.resourceQuality===null)invalidPick=true;
       return q.resourceQuality===null?n:n+q.resourceQuality;
     },0);
     const pickTrade=[...received,...given].some(p=>p.type==='pick');
@@ -4635,7 +4636,7 @@ const Vault = {
       else{pickDelta=net*.65;partial=true;}
     }
     if(!marketProxy)partial=true;
-    return {coreDelta:aCore-bCore,pickDelta,weights,slots:slots.length,partial,fullInventory,marketProxy,basis:marketProxy?'legal-slot talent and reserve proxy':'production-only talent proxy'};
+    return {coreDelta:aCore-bCore,pickDelta:invalidPick?null:pickDelta,weights,slots:slots.length,partial,fullInventory,marketProxy,basis:marketProxy?'legal-slot talent and reserve proxy':'production-only talent proxy'};
   },
   // Whole-roster production: every nonstarter with known production contributes.
   // Diminishing positional reserve weights prevent bench hoarding from becoming
