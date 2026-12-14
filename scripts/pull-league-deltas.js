@@ -303,12 +303,12 @@ async function historical(state,currentSeason,known){
     const traded=new Set(tradeCounts.keys());
     // A league the crawl knows but this pull has never read in full goes last, once: the 2026-11-04 loss
     // took the earlier trades of about 30,000 leagues, and the crawl only revisits their new weeks.
-    // Revisit excludes leagues after their trade deadline. Include known current
-    // season leagues and never-snapshotted queued leagues, but not every seen ID
-    // across historical seasons (that would cause enormous redundant requests).
+    // Revisit excludes leagues after their trade deadline. Include trade-bearing
+    // current-season leagues even after that deadline so standings and playoffs
+    // can be tracked. Never request every seen historical ID for current updates.
     const all = [...new Set([
       ...Object.keys(crawl.revisit || {}),
-      ...Object.keys(crawl.currentLeagues || {}).filter(id => !known.has(hash(id))),
+      ...Object.keys(crawl.currentLeagues || {}).filter(id => traded.has(hash(id)) || !known.has(hash(id))),
       ...Object.keys(crawl.seenLeagues || {}).filter(id => traded.has(hash(id)) && !known.has(hash(id))),
       ...(crawl.leagues || []).filter(id => !known.has(hash(id)) && traded.has(hash(id)))
     ])];
