@@ -147,7 +147,7 @@ function seal(plain, pubPem) {
   return Buffer.concat([len, wrapped, iv, cipher.getAuthTag(), body]);
 }
 
-// Historical recovery keeps the majority of the unified collection window.
+// Historical recovery alternates with current league maintenance while work is ready.
 // A successful repair phase can hand off the remaining window to trade discovery.
 // Historical work uses the existing crawl's private raw IDs, matched against
 // actual annual market league hashes, and never logs individual IDs.
@@ -210,13 +210,13 @@ async function historical(state,currentSeason,known){
    if(retry[h]?.after>Date.now()){deferred++;continue;}
    queue.push({h,id:ids.get(h),t,n:targets.get(h)});
   }
-  // Prioritize partial repairs before full pulls, then high trade coverage.
+  // Rank eligible work by estimated trade coverage per call.
   const pending=checkpoint.pending(checkpointArgs(y));
   const estimatedCalls=t=>{if(t[4])return 44;const fields=t[0];return Math.max(1,weekList(t[1]).length+weekList(t[2]).length+[F.league,F.rosters,F.traded_picks,F.winners_bracket,F.losers_bracket].filter(f=>fields&f).length+Number(!!(fields&(F.drafts|F.draft_picks)))+Number(!!(fields&F.draft_picks)));};
-  // Pending checkpoint first; repair before full collection; within that class
+  // Pending checkpoint first; across repair classes
   // prioritize evidence recovered per estimated API call. No completed task is
   // made eligible based on an advisory or stale Cloudflare record.
-  queue.sort((a,b)=>Number(b.id===pending)-Number(a.id===pending)||a.t[4]-b.t[4]||(b.n/estimatedCalls(b.t)-a.n/estimatedCalls(a.t))||b.n-a.n||a.h.localeCompare(b.h));
+  queue.sort((a,b)=>Number(b.id===pending)-Number(a.id===pending)||(b.n/estimatedCalls(b.t)-a.n/estimatedCalls(a.t))||a.t[4]-b.t[4]||b.n-a.n||a.h.localeCompare(b.h));
   stats[y]={planned:Object.keys(tasks).length,completed,missingRawId:unknown,unresolved,deferred,notInMarket,ready:queue.length,...(target?{baseline:target.baseline,marketLeagues:target.marketLeagues,additionalTarget:quota,remainingTarget:Math.max(0,quota-completed)}:{})};
   if(queue.length&&completed<quota)choices.push({y,queue,done,skip,retry,remaining:quota-completed});
  }
@@ -241,7 +241,7 @@ async function historical(state,currentSeason,known){
   if(cp)r.endpoint_captured_at=cp.at;
   pulled.push(r);if(r.full)fulls++;done.add(x.h);delete retry[x.h];
  }
- history[y]={done:[...done],skip:[...skip],retry};state.repairPlan.year=y;
+ history[y]={done:[...done],skip:[...skip],retry};state.repairPlan.year=y;state.lastCollectionPhase='historical';
  const cycle=y+'-w18';
  if(pulled.length){
   fs.mkdirSync(path.dirname(OUT),{recursive:true});
@@ -266,13 +266,15 @@ async function historical(state,currentSeason,known){
   const state = test ? { done: [], known: [] } : loadJson(STATE, { done: [], known: [] });
   const cycle = `${season}-w${week}`;
   // A new NFL week starts a new pass, from the week before the last one ended (it may have been partial).
-  if (state.cycle !== cycle) Object.assign(state, { from: Math.max(1, state.week ? state.week - 1 : FIRST_WEEK), cycle, week, done: [] });
+  if (state.cycle !== cycle) Object.assign(state, { from: Math.max(1, state.week ? state.week - 1 : FIRST_WEEK), cycle, week, done: [], currentRetry: {} });
   const done = new Set(state.done);
   const known = new Set(state.known);
   if (fs.existsSync(KNOWN)) zlib.gunzipSync(fs.readFileSync(KNOWN)).toString('utf8').split('\n').filter(Boolean).forEach(h => known.add(h));
 
   if(!test){
-    const backfill=await historical(state,season,known);
+    // Preserve the historical checkpoint while giving current league histories a turn.
+    const currentTurn=!offseason&&state.lastCollectionPhase==='historical';
+    const backfill=currentTurn?null:await historical(state,season,known);
     if(backfill?.completed){
       // A separate sequential process gets the reserved discovery window.
       // A rate-limit/network stop never hands off additional API work.
@@ -283,19 +285,22 @@ async function historical(state,currentSeason,known){
       return;
     }
     if(stopped||outOfTime())return;
-    // No ready historical work (possibly blocked, not necessarily complete).
-    // Revert to the normal 16-minute context phase and permit trade discovery.
-    DEADLINE=Math.min(DEADLINE,STARTED+16*60000);
-    if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'discovery=yes\ndiscovery_minutes=29\ndiscovery_mode=normal\n');
-    console.log(backfill?.complete?'Historical archive target met; normal collection':'No ready historical work; normal collection (coverage may remain incomplete)');
+    // Current context receives up to 30 minutes. Discovery gets unused capacity
+    // when the ready context queue is exhausted.
+    DEADLINE=Math.min(DEADLINE,STARTED+30*60000);
+    console.log(currentTurn?'Reserved current-season context turn':backfill?.complete?'Historical archive target met; current maintenance':'No ready historical work; current maintenance (coverage may remain incomplete)');
   }
-  if(offseason)return console.log('Offseason: no available historical queue');
+  if(offseason){
+    if(!test&&!stopped&&process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'discovery=yes\ndiscovery_minutes=29\ndiscovery_mode=normal\n');
+    return console.log('Offseason: no available historical queue');
+  }
   let ids = test;
   if (!ids) {
     const crawl = loadJson(path.join(ROOT, '.crawl', 'sleeper-state.json'), null);
     if (!crawl) throw new Error('no crawl list in the cache');
     const trades = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'data', 'sleeper-trades', `${season}.json.gz`))).toString('utf8')).trades;
-    const traded = new Set(Object.values(trades).map(t => t[1]));
+    const tradeCounts=marketTargets({trades});
+    const traded=new Set(tradeCounts.keys());
     // A league the crawl knows but this pull has never read in full goes last, once: the 2026-11-04 loss
     // took the earlier trades of about 30,000 leagues, and the crawl only revisits their new weeks.
     // Revisit excludes leagues after their trade deadline. Include known current
@@ -309,39 +314,49 @@ async function historical(state,currentSeason,known){
     ])];
     // Missing full snapshots first, then live updates. Already-known
     // nontrading current leagues are not repeatedly requested.
-    ids = [
-      ...all.filter(id => traded.has(hash(id)) && !known.has(hash(id))),
-      ...all.filter(id => traded.has(hash(id)) && known.has(hash(id))),
-      ...all.filter(id => !traded.has(hash(id)) && !known.has(hash(id)))
-    ];
+    // Prioritize trade-rich leagues within each evidence class.
+    ids=all.map(id=>{const h=hash(id),n=tradeCounts.get(h)||0,k=known.has(h);return {id,h,n,group:n?(k?1:0):(k?3:2)};})
+      .filter(x=>x.group!==3)
+      .sort((a,b)=>a.group-b.group||b.n-a.n||a.h.localeCompare(b.h)).map(x=>x.id);
   }
   ids=[...new Set(ids)];
-  const todo = ids.filter(id => !done.has(hash(id)));
+  const currentRetry=state.currentRetry||{};
+  const todo=ids.filter(id=>{const h=hash(id);return !done.has(h)&&!(currentRetry[h]?.after>Date.now());});
   const knownBefore=ids.filter(id=>known.has(hash(id))).length;
   const pulled = [];
   let fulls = 0;
   for (const id of todo) {
     if (outOfTime()) break;
     const h = hash(id), r = await pullLeague(id, state.from, week, !known.has(h), season);
-    if (!r) continue;
+    if (!r) {
+      if(outOfTime())break;
+      const attempts=(currentRetry[h]?.attempts||0)+1;
+      currentRetry[h]={attempts,after:Date.now()+Math.min(360,30*2**Math.min(attempts-1,4))*60000};
+      continue;
+    }
+    delete currentRetry[h];
     done.add(h);
     if (r.skip) continue;
     known.add(h);
     if (r.full) fulls++;
     pulled.push(r);
   }
-  const left = ids.filter(id => !done.has(hash(id))).length;
+  const remainingIds=ids.filter(id=>!done.has(hash(id)));
+  const left=remainingIds.length;
+  const deferred=remainingIds.filter(id=>currentRetry[hash(id)]?.after>Date.now()).length;
+  const readyRemaining=left-deferred;
   if (pulled.length) {
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     const pub = fs.readFileSync(path.join(ROOT, 'scripts', 'keys', 'league-pull.pub.pem'), 'utf8');
     fs.writeFileSync(OUT, seal(zlib.gzipSync(JSON.stringify({ cycle, season, week, leagues: pulled }), { level: 3 }), pub));
   }
-  const receipt={schemaVersion:1,cycle,season,week,generated:new Date().toISOString(),queue:ids.length,knownBefore,knownAfter:ids.filter(id=>known.has(hash(id))).length,remaining:left,pulled:pulled.length,full:fulls,calls,throughput:throughput(),stopped:!!stopped,scope:'Selected current collector queue only; not all Sleeper leagues or verified historical roster coverage'};
+  const receipt={schemaVersion:1,cycle,season,week,generated:new Date().toISOString(),queue:ids.length,knownBefore,knownAfter:ids.filter(id=>known.has(hash(id))).length,remaining:left,deferred,readyRemaining,priorityPolicy:'trade-weighted-context-v1',pulled:pulled.length,full:fulls,calls,throughput:throughput(),stopped:!!stopped,scope:'Selected current collector queue only; not all Sleeper leagues or verified historical roster coverage'};
   if(process.env.COVERAGE_FILE){fs.mkdirSync(path.dirname(process.env.COVERAGE_FILE),{recursive:true});fs.writeFileSync(process.env.COVERAGE_FILE,JSON.stringify(receipt));}
   if (!test) {
     fs.mkdirSync(path.dirname(STATE), { recursive: true });
-    fs.writeFileSync(STATE, JSON.stringify({ ...state, done: [...done], known: [...known] }));
-    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `more=${left && !stopped ? 'yes' : 'no'}\nfile=${pulled.length ? OUT : ''}\ncycle=${cycle}\n`);
+    fs.writeFileSync(STATE, JSON.stringify({ ...state, done: [...done], known: [...known], currentRetry, lastCollectionPhase:'current' }));
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `more=${readyRemaining && !stopped ? 'yes' : 'no'}\nfile=${pulled.length ? OUT : ''}\ncycle=${cycle}\n`);
+    if(!stopped&&process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,readyRemaining?'discovery=yes\ndiscovery_minutes=12\ndiscovery_mode=current-priority\n':'discovery=yes\ndiscovery_minutes=29\ndiscovery_mode=normal\n');
   }
   console.log(`${cycle}: from week ${state.from}, ${pulled.length} leagues (${fulls} in full), ${calls} calls, ${left} left${stopped ? `, ${stopped}` : ''}`);
 })().catch(e => { console.error(e.message); process.exit(1); });
