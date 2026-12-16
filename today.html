@@ -52,17 +52,6 @@
     <div class="dashboard-toolbar"><nav aria-label="Dashboard views"><button type="button" data-dashboard-view="overview" aria-pressed="true">Overview</button><button type="button" data-dashboard-view="opportunities" aria-pressed="false">Opportunities</button><button type="button" data-dashboard-view="league" aria-pressed="false">League intelligence</button></nav><a id="dashboardTradeCTA" class="dashboard-cta" data-vault-page="trade.html">Build a trade →</a></div>
     <div class="dash-workspace">
       <div class="dash-main">
-        <section id="teamOutlook" data-dashboard-section="overview" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
-        <section id="actionBox" data-dashboard-section="overview opportunities" aria-label="Recommended next steps"></section>
-        <section id="opportunityRadar" data-dashboard-section="opportunities" hidden class="card rounded-vault-sm p-4" aria-label="Trade opportunity radar"></section>
-        <section id="leagueShift" data-dashboard-section="league" hidden class="card rounded-vault-sm p-4" aria-label="League power shifts"></section>
-        <section id="v2RosterMap" data-dashboard-section="overview league" class="v2-board card" aria-label="Roster position values"></section>
-        <section class="v2-board card" data-dashboard-section="overview league" aria-labelledby="v2LeagueBoardTitle">
-          <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">Team rankings</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
-          <div class="v2-board-tools" role="group" aria-label="League strength ranking"><button id="v2BoardValue" type="button" aria-pressed="true">Roster value</button><button id="v2BoardLineup" type="button" aria-pressed="false">Projected lineup</button></div>
-          <div id="v2BoardRows" aria-live="polite"></div>
-          <p id="v2BoardNote" class="v2-panel-note"></p>
-        </section>
         <section class="dash-quick" data-dashboard-section="overview" aria-label="Quick actions">
       <h2 class="dash-section-title">Quick actions</h2>
       <div class="dash-quick-grid">
@@ -72,20 +61,32 @@
         <a id="myTradeResultsLink" href="team-analyzer.html#trades" class="card dash-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 5-7"/></svg><strong>Review my trades</strong><p>See projected improvement, realized lineup gains and wins.</p></a>
       </div>
     </section>
-        <details class="card rounded-vault-sm p-4" id="teamDetails" data-dashboard-section="opportunities" hidden>
-      <summary class="cursor-pointer text-[15px] font-semibold">More team analysis <span class="text-[12px] text-zinc-400 font-normal">· roster needs and market movement</span></summary>
+
+        <section id="teamOutlook" data-dashboard-section="overview" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
+        <section id="actionBox" data-dashboard-section="overview opportunities" aria-label="Recommended next steps"></section>
+        <section id="opportunityRadar" data-dashboard-section="overview opportunities" class="card rounded-vault-sm p-4" aria-label="Trade opportunity radar"></section>
+        <section id="leagueShift" data-dashboard-section="overview league" class="card rounded-vault-sm p-4" aria-label="League power shifts"></section>
+        <section id="v2RosterMap" data-dashboard-section="overview league" class="v2-board card" aria-label="Roster position values"></section>
+        <section class="v2-board card" data-dashboard-section="overview league" aria-labelledby="v2LeagueBoardTitle">
+          <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">Team rankings</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
+          <div class="v2-board-tools" role="group" aria-label="League strength ranking"><button id="v2BoardValue" type="button" aria-pressed="true">Roster value</button><button id="v2BoardLineup" type="button" aria-pressed="false">Projected lineup</button></div>
+          <div id="v2BoardRows" aria-live="polite"></div>
+          <p id="v2BoardNote" class="v2-panel-note"></p>
+        </section>
+        <section class="card rounded-vault-sm p-4" id="teamDetails" data-dashboard-section="overview opportunities">
+      <h2 class="text-[15px] font-semibold">Roster needs and market movement</h2>
       <section id="moveBox" class="mt-5 empty:hidden"></section>
       <section id="needBox" class="mt-5 empty:hidden"></section>
       <p class="mt-3 text-[12px] text-zinc-400">Values and projected outcomes are estimates, not guarantees.</p>
-    </details>
+    </section>
       </div>
       <aside class="dash-rail" aria-label="Team updates">
         <section id="gameBox"></section>
         <section id="hurtBox"></section>
         <section class="card dash-league-links" aria-label="League shortcuts">
-          <h2 class="dash-section-title">League workspace</h2>
+          <h2 class="dash-section-title">Related tools</h2>
           <a data-vault-page="app.html">Team rankings <span aria-hidden="true">›</span></a>
-          <a data-vault-page="trade_grades.html">League Trades <span aria-hidden="true">›</span></a>
+          <a data-vault-page="trade_grades.html">Trade Grades <span aria-hidden="true">›</span></a>
           <a data-vault-page="managers.html">Manager performance <span aria-hidden="true">›</span></a>
           <a data-vault-page="activity.html">Transactions <span aria-hidden="true">›</span></a>
           <a data-vault-page="player_rankings.html">Player rankings <span aria-hidden="true">›</span></a>
@@ -101,7 +102,7 @@
 <script src="league-intelligence.js?v=bfc6ba96"></script>
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="market-data.js?v=421f2a77"></script>
-<script src="player-card.js?v=3ba29f23"></script>
+<script src="player-card.js?v=f4607e82"></script>
 <script>
 document.getElementById('myTradeResultsLink').href=Vault.linkTo('team-analyzer.html')+'#trades';
 /* ============================================================
@@ -120,7 +121,7 @@ function setDashboardView(view){
   try{sessionStorage.setItem('vault-dashboard-view',view)}catch{}
 }
 document.querySelectorAll('[data-dashboard-view]').forEach(b=>b.onclick=()=>setDashboardView(b.dataset.dashboardView));
-try{setDashboardView(sessionStorage.getItem('vault-dashboard-view')||'overview')}catch{setDashboardView('overview')}
+setDashboardView('overview');
 
 const pct = v => (v == null ? '—' : v > 0 && v < 1 ? '<1%' : v > 99 && v < 100 ? '>99%' : `${Math.round(v)}%`);
 const ord = n => `${n}${['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10] || 'th'}`;

@@ -281,9 +281,12 @@
   function cardActions(r) {
     const link = (href, text) => `<a href="${href}" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${text}</a>`;
     const name = encodeURIComponent(r.norm);
+    const linkTo=(page,params)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));return Vault.escapeHtml(u.href);};
     return [r.pid ? link(`${Vault.linkTo('trade.html')}&coach=player&player=p_${r.pid}`, 'Build a trade') : '',
       link(`${Vault.linkTo('market.html')}&p=${name}`, 'Market page'),
       link(`${Vault.linkTo('compare.html')}&p=${name}`, 'Compare'),
+      link(linkTo('trade_database.html',{q:r.name||r.norm}), 'Search trade database'),
+      r.pid?link(linkTo('trade_grades.html',{q:r.name||r.norm}), 'League trade grades'):'',
       `<button type="button" data-card-watch="${Vault.escapeHtml(r.norm)}" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${Vault.isWatched(r.norm) ? '★ Watching' : '☆ Watch'}</button>`].join('');
   }
   // His projection in each playoff week: byes and injuries show, which the season average hides.
@@ -308,7 +311,8 @@
       if (!held) { box.textContent = 'Free agent in your league'; return; }
       if (String(held.roster_id) === String(Vault.getMyTeamId(id))) { box.textContent = 'On your team'; return; }
       const u = users.find(x => x.user_id === held.owner_id);
-      box.innerHTML = `On ${Vault.teamLink({ rosterId: held.roster_id, teamName: Vault.teamLabel(u, held.roster_id) })}`;
+      const url=(page,params)=>{const link=new URL(Vault.linkTo(page,id),location.href);for(const [k,v] of Object.entries(params))link.searchParams.set(k,String(v));return Vault.escapeHtml(link.href);};
+      box.innerHTML = `<div class="mb-1">On ${Vault.teamLink({ rosterId: held.roster_id, teamName: Vault.teamLabel(u, held.roster_id) })}</div><div class="flex flex-wrap gap-2"><a class="vault-btn vault-btn-muted" href="${url('team-analyzer.html',{team:held.roster_id})}">Owner's roster</a><a class="vault-btn vault-btn-muted" href="${url('managers.html',{team:held.roster_id})}">Manager record</a><a class="vault-btn vault-btn-muted" href="${url('trade.html',{coach:'player',player:'p_'+r.pid,with:held.roster_id})}">Build offer</a></div>`;
     }).catch(() => {});
   }
   const loadWeekly = () => (weeklyLoad ||= fetch(`data/weekly/${leagueObj?.season}.json`).then(res => (res.ok ? res.json() : null)).catch(() => null));
@@ -727,7 +731,7 @@
     const rec = t.record ? `${t.record.wins}-${t.record.losses}${t.record.ties ? `-${t.record.ties}` : ''}` : '';
     return `<div class="pr-8 mb-4"><div class="text-[20px] font-bold text-zinc-100 truncate">${Vault.escapeHtml(t.teamName)}</div>
         <div class="text-[12px] text-zinc-400 mt-1">${[rec, Vault.MODE_LABEL[Vault.teamMode(t)], needs.length ? `Thin at ${needs.join(', ')}` : ''].filter(Boolean).join(' • ')}</div></div>
-      <div class="flex flex-wrap gap-2 mb-4">${link(`${Vault.linkTo('team-analyzer.html')}&team=${t.rosterId}`, 'Open team')}${link(`${Vault.linkTo('trade.html')}&coach=team&with=${t.rosterId}`, 'Start a trade')}</div>
+      <div class="flex flex-wrap gap-2 mb-4">${link(`${Vault.linkTo('team-analyzer.html')}&team=${t.rosterId}`, 'Open team')}${link(`${Vault.linkTo('managers.html')}&team=${t.rosterId}`, 'Manager record')}${link(`${Vault.linkTo('trade_grades.html')}&team=${t.rosterId}`, 'Trade grades')}${link(`${Vault.linkTo('trade.html')}&coach=team&with=${t.rosterId}`, 'Start a trade')}</div>
       <div class="grid grid-cols-4 gap-2 text-center py-3 border-y border-white/10 mb-4">${stat(`#${rank}`, Vault.term('overall', 'Value'))}${stat(t.opt ? t.opt.toFixed(1) : '—', Vault.term('lineupPpg', `Lineup #${ppg}`))}${stat(pct(p?.playoffPct ?? t.playoffPct), Vault.term('playoffs', 'Playoffs'))}${stat(pct(p?.championshipPct), Vault.term('title', 'Title'))}</div>
       <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-2">Most valuable players</div>
       <div class="space-y-1.5 text-[13px]">${best.map(a => `<div class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-zinc-200">${Vault.playerLink(a.name)} <span class="text-[12px] text-zinc-500">${Vault.posMeta(a)}</span></span><span class="mono text-zinc-400">${fmtInt(a.value)}</span></div>`).join('')}</div>`;

@@ -61,7 +61,7 @@
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="market-data.js?v=421f2a77"></script>
-<script src="player-card.js?v=3ba29f23"></script>
+<script src="player-card.js?v=f4607e82"></script>
 <script src="season-report.js?v=0eb3649e"></script>
 <script src="trade-evidence.js?v=b893af89"></script>
 <script>
@@ -527,7 +527,8 @@ function setFairFilter(f) { fairFilter = f; visibleLimit = gradePageSize(); rend
 // rosterId. A ?team=<rosterId> link (the Managers page) opens on that team;
 // otherwise the last choice in this browser.
 const gradeTeamStorageKey = () => 'vault_grades_team_' + (Vault.getLeagueId() || 'none');
-let teamFilter = new URLSearchParams(location.search).get('team') || (() => { try { return localStorage.getItem(gradeTeamStorageKey()) || ''; } catch { return ''; } })();
+const gradeParams=new URLSearchParams(location.search);
+let teamFilter = gradeParams.has('team')?gradeParams.get('team')||'':gradeParams.has('q')?'': (() => { try { return localStorage.getItem(gradeTeamStorageKey()) || ''; } catch { return ''; } })();
 const teamFilterId = () => (teamFilter === 'mine' ? String(Vault.getMyTeamId(Vault.getLeagueId()) || '') : String(teamFilter || ''));
 function setTeamFilter(v) {
   teamFilter = v; visibleLimit = gradePageSize();
@@ -623,11 +624,12 @@ async function init() {
       (evidence.ungraded ? ` · ${evidence.ungraded} need evidence` : '')+
       (evidence.missingWeeks ? ` · ${evidence.missingWeeks} missing transaction weeks` : '');
     status.className = 'text-[13px] text-zinc-400 mt-1';
+    document.getElementById('leagueTradesSearch').value=(gradeParams.get('q')||'').slice(0,120);
     renderFilters();
     // A link to one trade: the whole list, with that trade open.
     const linked = location.hash.match(/^#trade-(.+)$/);
     const target = linked && allGraded.find(g => String(g.tx.transaction_id) === linked[1]);
-    if (target) { teamFilter = '';leagueTradeView='graded'; history.replaceState(null, '', location.pathname + location.search); }
+    if (target) { teamFilter = '';document.getElementById('leagueTradesSearch').value='';leagueTradeView='graded'; history.replaceState(null, '', location.pathname + location.search); }
     renderList();
     document.getElementById('tradeEvidence').classList.remove('hidden');
     if (target) showGrade(shown.indexOf(target));

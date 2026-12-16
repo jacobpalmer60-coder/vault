@@ -43,7 +43,7 @@
   </div>
 
   <!-- The team's header stays above the tabs; one section at a time below (2026-10-23). -->
-  <section id="singleCard" class="mb-4"></section>
+  <section id="singleCard" class="mb-4"></section><nav id="teamWorkflow" aria-label="Actions for selected team" class="flex flex-wrap gap-2 mb-4"></nav>
   <div id="teamTabs" role="tablist" aria-label="Team sections" class="flex flex-wrap gap-1.5 mb-4 scroll-mt-4"></div>
   <section data-tab="overview" role="tabpanel" id="overviewCard" class="mb-10"></section>
   <section data-tab="roster" role="tabpanel" id="rosterCard" class="hidden card rounded-vault p-6 mb-10"></section>
@@ -59,7 +59,7 @@
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="season-report.js?v=0eb3649e"></script>
 <script src="market-data.js?v=421f2a77"></script>
-<script src="player-card.js?v=3ba29f23"></script>
+<script src="player-card.js?v=f4607e82"></script>
 <script src="timeline.js?v=a99cdb73"></script>
 <script>
 const $ = s => document.querySelector(s);
@@ -197,6 +197,8 @@ function statTile(label, val, display, all, key, rosterId, higherIsBetter, title
 function renderSingle(t) {
   if (!t) return;
   shownTeam = t; suggestion = null;
+  const teamAction=(page,params,label)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));return '<a class="vault-btn vault-btn-muted" href="'+Vault.escapeHtml(u.href)+'">'+label+'</a>';};
+  $('#teamWorkflow').innerHTML=teamAction('trade_grades.html',{team:t.rosterId},'Trade grades')+teamAction('managers.html',{team:t.rosterId},'Manager record')+teamAction('activity.html',{team:t.rosterId},'Transactions')+(String(t.rosterId)!==String(Vault.getMyTeamId(Vault.getLeagueId()))?teamAction('trade.html',{coach:'team',with:t.rosterId},'Build a trade'):'');
   if(location.hash==='#trades')renderTeamTradePerformance(t);
   if (season) renderSeason(t.rosterId);
   const all = window._allTeams || [];
