@@ -405,6 +405,7 @@ async function lookUp(norm) {
   if (sel.value !== norm) sel.value = norm;
   const box = document.getElementById('lookupBody'), who = byNorm.get(norm);
   if (!who) { box.textContent = 'No KTC value for that player.'; return; }
+  const address=new URL(location.href);address.searchParams.set('p',norm);window.history.replaceState(window.history.state,'',address);
   box.innerHTML = '<div class="text-zinc-500">Loading his history…</div>';
   const isPick = who.pos === 'Pick';
   await marketLoad(league); // today's market value in the header (a ?p= link can arrive before the rest of the page loads it)
@@ -799,8 +800,7 @@ function showTab(key) {
   const hash = key === 'lookup' ? '' : key; // the page's own 'history' (KTC values) shadows the global, hence window.history
   if (location.hash.slice(1) !== hash) window.history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
 }
-showTab(new URLSearchParams(location.search).get('p') ? 'lookup'
-  : location.hash.slice(1) || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'all');
+showTab(location.hash.slice(1) || (new URLSearchParams(location.search).get('p') ? 'lookup' : '') || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'all');
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
 async function init() {

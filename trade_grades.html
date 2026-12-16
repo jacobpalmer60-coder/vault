@@ -41,7 +41,7 @@
   </div>
 
   <div class="vault-view-tabs" aria-label="League trade views"><button id="leagueTradesAll" type="button" aria-pressed="true" onclick="setLeagueTradeView('all')">All trades</button><button id="leagueTradesGraded" type="button" aria-pressed="false" onclick="setLeagueTradeView('graded')">Reliable grades</button><button id="leagueTradesMissing" type="button" aria-pressed="false" onclick="setLeagueTradeView('missing')">Needs evidence</button><a data-vault-page="activity.html">All transactions ↗</a></div>
-  <div class="vault-page-tools mb-3"><label class="flex items-center gap-2 text-[12px] text-zinc-400">Search <input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Team, graded player or trade ID" oninput="visibleLimit=gradePageSize();renderList()"></label></div>
+  <div class="vault-page-tools mb-3"><label class="flex items-center gap-2 text-[12px] text-zinc-400">Search <input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Team, graded player or trade ID" oninput="setTradeSearch(this.value)"></label></div>
   <div id="leagueGradeFilters" class="flex items-center justify-between gap-3 flex-wrap mb-5">
     <div id="posFilter" class="flex gap-1.5 flex-wrap"></div>
     <div class="flex items-center gap-1.5">
@@ -530,10 +530,11 @@ const gradeTeamStorageKey = () => 'vault_grades_team_' + (Vault.getLeagueId() ||
 const gradeParams=new URLSearchParams(location.search);
 let teamFilter = gradeParams.has('team')?gradeParams.get('team')||'':gradeParams.has('q')?'': (() => { try { return localStorage.getItem(gradeTeamStorageKey()) || ''; } catch { return ''; } })();
 const teamFilterId = () => (teamFilter === 'mine' ? String(Vault.getMyTeamId(Vault.getLeagueId()) || '') : String(teamFilter || ''));
+function setTradeSearch(q){const u=new URL(location.href);if(q.trim())u.searchParams.set('q',q.slice(0,120));else u.searchParams.delete('q');history.replaceState(history.state,'',u);visibleLimit=gradePageSize();renderList();}
 function setTeamFilter(v) {
   teamFilter = v; visibleLimit = gradePageSize();
   try { localStorage.setItem(gradeTeamStorageKey(), v); } catch {}
-  const u = new URL(location.href); u.searchParams.delete('team'); history.replaceState(null, '', u.toString());
+  const u = new URL(location.href); u.searchParams.set('team',v||''); history.replaceState(history.state, '', u);
   renderList();
 }
 function renderTeamPicker() {

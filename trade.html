@@ -408,6 +408,27 @@
 .trade-section-jumps button:focus-visible{outline:2px solid var(--focus-ring)}
 @media(min-width:1024px){.trade-page #tools>.trade-section-jumps{grid-column:1/-1;margin:0}}
 @media(pointer:coarse){.trade-section-jumps button{min-height:44px}}
+/* Keep the live grade accessible while inspecting the same offer on mobile.
+   The single original grade renderer is reused, not duplicated. */
+@media(max-width:767px){
+ .trade-page .trade-section-jumps{position:sticky;top:0;z-index:10;background:var(--surface);padding:6px;border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .trade-page .trade-section-jumps>span{display:none}
+ .trade-page .trade-section-jumps button{min-height:40px;font-size:11px;padding:5px 3px}
+ .trade-page #tradeBar,.trade-page #tradePlaceholder,.trade-page #rosterPanelA,.trade-page #rosterPanelB{scroll-margin-top:58px}
+ .trade-page .trade-workspace #tradeBar:not([data-tab=verdict]) #tradeAnswer{display:block!important;padding:8px 10px}
+ .trade-page .trade-workspace #tradeBar:not([data-tab=verdict]) #tradeVerdict>:not(#diffLabel),
+ .trade-page .trade-workspace #tradeBar:not([data-tab=verdict]) #diffLabel>:not(.trade-grade-bars),
+ .trade-page .trade-workspace #tradeBar:not([data-tab=verdict]) .trade-grade-bars #tradeGradeEvidence,
+ .trade-page .trade-workspace #tradeBar:not([data-tab=verdict]) .trade-grade-bars>div:not([data-strategic-bar]){display:none!important}
+ .trade-page .trade-workspace #tradeBar:not([data-tab=verdict]) .trade-grade-bars{margin-top:0;padding-top:0;border-top:0}
+ .trade-page .trade-workspace #tradeBar:not([data-tab=verdict]) #tradeAnswer:has(.trade-grade-bars){border-bottom:1px solid var(--line)}
+ .trade-page .trade-workspace #tradeTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .trade-page .trade-workspace #tradeTabs button{min-height:44px}
+ .trade-page #tools>.trade-intro{display:none}
+ .trade-page #tradePlaceholder nav{display:none}
+ .trade-page .trade-workspace #tradePlaceholder{padding:10px 12px;min-height:0;max-height:none}
+ .trade-page .trade-workspace #tradePlaceholder p{margin:4px 0}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
@@ -437,7 +458,7 @@
 
   <div id="workspace" class="hidden">
   <div id="tools">
-  <div class="mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams in the roster headers, then select players or picks. Grades update automatically.</div>
+  <div class="trade-intro mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams in the roster headers, then select players or picks. Grades update automatically.</div>
   <div class="flex flex-wrap items-center gap-2 mb-3 text-[12px]" aria-label="Trade workspace controls">
     <button id="workspaceUndo" type="button" onclick="workspaceStep(-1)" disabled class="rounded border border-white/15 px-3 py-2 disabled:opacity-40" title="Undo (Ctrl+Z)">Undo</button>
     <button id="workspaceRedo" type="button" onclick="workspaceStep(1)" disabled class="rounded border border-white/15 px-3 py-2 disabled:opacity-40" title="Redo (Ctrl+Shift+Z)">Redo</button>
@@ -3076,7 +3097,7 @@ function updateTradeNow() {
   // Keep the verdict and all four bars together, before secondary detail.
   const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
   const gradeEvidenceOpen=document.getElementById("tradeGradeEvidence")?.open??false;
-  const verdictDetailsOpen=document.getElementById("tradeVerdictDetails")?.open??(offeredBy==='B');
+  const verdictDetailsOpen=document.getElementById("tradeVerdictDetails")?.open??true;
   diffLabelEl.innerHTML = `<details id="tradeVerdictDetails" class="trade-secondary-analysis" ${verdictDetailsOpen?'open':''}><summary>Team verdict details · acceptance advice</summary><div id="forYou"></div></details>${strategicSummary}<div id="verdictExplanation"></div>${conflictHtml}<details id="tradeOverviewExtras" class="trade-overview-extras" ${extrasOpen?'open':''}><summary class="cursor-pointer text-[12px] text-zinc-300 py-1">More analysis · projections and price details</summary>${cardNumbers}${projectedImprovement}
     ${aAssets.length && bAssets.length ? `<details class="group mt-3 max-w-[640px]" id="whyBox"><summary class="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[12px] text-zinc-400 hover:text-zinc-200"><span>More reasons and trade comparisons</span><span class="group-open:hidden">▾</span><span class="hidden group-open:inline">▴</span></summary><div class="mt-2 space-y-1.5"><div id="whyVerdict"></div>
       ${ktcGapHtml(tradeEdge, ktcEdge, aAssets, bAssets, ktcView)}

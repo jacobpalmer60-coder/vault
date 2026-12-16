@@ -37,6 +37,41 @@
 #rankingTable[data-columns="expanded"] > :is(thead,tbody) > tr > :is(th,td){display:table-cell}
 #rankDetailsToggle{min-height:44px}
 @media(max-width:639px){#rankingTable[data-columns="expanded"]{min-width:860px}}
+/* Phone comparison board: preserve the desktop data columns as labeled
+   cells, rather than hiding them or forcing a horizontal/nested scroll. */
+.ranking-mobile-sort,.ranking-mobile-more,.rank-mobile-number{display:none}
+@media(max-width:639px){
+ #rankDetailsToggle{display:none}
+ #search{width:100%;max-width:260px}
+ .ranking-scroll{max-height:none;overflow:visible}
+ #rankingTable[data-columns]{min-width:0;display:block;width:100%}
+ #rankingTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #rankingTable tbody{display:block;width:100%}
+ #rankingTable tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:6px 7px;border-bottom:1px solid var(--line)}
+ #rankingTable[data-columns] tbody tr.rank-player-row>td{display:block!important;min-width:0;padding:5px 3px!important;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:12px}
+ #rankingTable[data-columns] tbody tr.rank-player-row>td:first-child{display:none!important}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(2){grid-column:1/-1;border-bottom:1px solid var(--line)}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(4){order:1}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(5){order:2}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(7){order:3}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(6){order:4}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(3){order:5}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(8){order:6}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(n+3)::before{display:block;color:var(--text-2);font-size:10px;font-weight:500;margin-bottom:3px}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(3)::before{content:"Age"}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(4)::before{content:"Value"}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(5)::before{content:"Market price"}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(6)::before{content:"Trend"}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(7)::before{content:"Proj. PPG"}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(8)::before{content:"VORP"}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(6)>div{justify-content:flex-start;flex-wrap:wrap;gap:3px}
+ #rankingTable tbody td[colspan]{grid-column:1/-1}
+ .rank-mobile-number{display:inline;color:var(--text-2)}
+ .ranking-mobile-sort{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+ .ranking-mobile-sort button{min-height:40px;padding:6px 9px;font-size:12px;border:1px solid var(--line);border-radius:6px}
+ .ranking-mobile-sort button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-hi);background:var(--surface-2)}
+ .ranking-mobile-more:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px;color:var(--text-2);font-size:12px}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -90,9 +125,10 @@
     <div id="rangePanel" class="hidden mt-4 pt-4 border-t border-white/[0.06] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
   </div>
 
+  <div id="rankingMobileSort" class="ranking-mobile-sort" aria-label="Sort player rankings"></div>
   <!-- Table -->
   <div class="glass overflow-hidden">
-    <div class="overflow-x-auto scrollbar max-h-[70vh]">
+    <div class="ranking-scroll overflow-x-auto scrollbar max-h-[70vh]">
       <table id="rankingTable" data-columns="basic" class="w-full text-sm">
         <thead class="sticky top-0 z-10 bg-[#0b0c0f]/95 border-b border-white/5">
           <tr class="text-left text-zinc-400">
@@ -111,6 +147,7 @@
         </tbody>
       </table>
     </div>
+    <div id="rankingMobileMore" class="ranking-mobile-more" hidden><span id="rankingMobileCount" role="status"></span><button type="button" id="rankingMoreButton" class="vault-btn vault-btn-muted">Show next 60 players</button></div>
   </div>
 
   <footer class="mt-10 text-center text-xs text-zinc-400">
@@ -133,6 +170,7 @@
 
   let allRows = [];
   let filteredRows = [];
+  const rankPhone=matchMedia("(max-width:639px)");let mobileLimit=60;
   // One column, or several (user, 2026-11-04: cheapest market price with the best
   // projected points). Market prices are nearly all different, so a plain second
   // sort would only break ties and change almost nothing: several columns rank
@@ -273,6 +311,7 @@
       });
     });
     sortRows();
+    mobileLimit=60;
     renderTable();
     updateSortIndicators();
   }
@@ -313,6 +352,8 @@
 
   function updateSortIndicators() {
     document.querySelectorAll('th.sortable .sort-ind').forEach(el => el.textContent = '');
+    const labels=[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['trendDelta','Trend'],['vorp','VORP'],['age','Age'],['player','Name']];
+    $('#rankingMobileSort').innerHTML=labels.map(([key,label])=>{const s=sortKeys.find(v=>v.key===key);return '<button type="button" data-rank-sort="'+key+'" aria-pressed="'+!!s+'">'+label+(s?(s.dir==='asc'?' ↑':' ↓'):'')+'</button>';}).join('');
     sortKeys.forEach((s, i) => {
       const th = document.querySelector(`th.sortable[data-key="${s.key}"] .sort-ind`);
       if (th) th.textContent = (s.dir === 'asc' ? '↑' : '↓') + (sortKeys.length > 1 ? i + 1 : '');
@@ -320,6 +361,10 @@
   }
 
   function renderTable() {
+    const shown=rankPhone.matches?filteredRows.slice(0,mobileLimit):filteredRows;
+    $("#rankingMobileMore").hidden=!rankPhone.matches||!filteredRows.length;
+    $("#rankingMobileCount").textContent=shown.length+" of "+filteredRows.length+" matching assets";
+    $("#rankingMoreButton").hidden=shown.length===filteredRows.length;
     if (filteredRows.length === 0) {
       tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-16 text-center text-zinc-400">No players match filters</td></tr>`;
       return;
@@ -330,7 +375,7 @@
     const byValue = sortKeys.length === 1 && sortKeys[0].key === 'value' && sortKeys[0].dir === 'desc' && !searchQuery;
     const dropAt = ['QB', 'RB', 'WR', 'TE'].includes(posFilter) ? 0.07 : posFilter === 'ALL' ? 0.03 : null;
     let tier = 1;
-    filteredRows.forEach((r, i) => {
+    shown.forEach((r, i) => {
       const above = filteredRows[i - 1];
       if (byValue && dropAt && above && r.value >= 1000 && above.value - r.value >= 150 && (above.value - r.value) / above.value >= dropAt) {
         tier++;
@@ -339,13 +384,13 @@
         frag.appendChild(row);
       }
       const tr = document.createElement('tr');
-      tr.className = 'hover:bg-white/[0.03] transition cursor-pointer';
+      tr.className = 'rank-player-row hover:bg-white/[0.03] transition cursor-pointer';
       tr.dataset.kbd = ''; // Tab + Enter opens it too (vault-nav.js)
       tr.setAttribute('aria-label', `${r.player}: open ${r.isPick ? 'pick' : 'player'} card`);
       tr.addEventListener('click', () => PlayerCard.open(r.norm));
       tr.innerHTML = `
         <td class="hidden sm:table-cell px-4 py-3 text-zinc-400 mono text-xs">${i + 1}</td>
-        <td class="px-4 py-2.5"><div class="font-medium text-zinc-100">${r.isPick ? '' : `<button type="button" data-watch="${Vault.escapeHtml(r.norm)}" aria-label="${Vault.isWatched(r.norm) ? 'Remove from' : 'Add to'} watchlist" aria-pressed="${Vault.isWatched(r.norm)}" class="-ml-1 mr-1 px-1 ${Vault.isWatched(r.norm) ? 'text-amber-300' : 'text-zinc-600 hover:text-zinc-300'}">★</button>`}${Vault.escapeHtml(r.player)}</div>
+        <td class="px-4 py-2.5"><div class="font-medium text-zinc-100"><span class="rank-mobile-number">${i+1}. </span>${r.isPick ? '' : `<button type="button" data-watch="${Vault.escapeHtml(r.norm)}" aria-label="${Vault.isWatched(r.norm) ? 'Remove from' : 'Add to'} watchlist" aria-pressed="${Vault.isWatched(r.norm)}" class="-ml-1 mr-1 px-1 ${Vault.isWatched(r.norm) ? 'text-amber-300' : 'text-zinc-600 hover:text-zinc-300'}">★</button>`}${Vault.escapeHtml(r.player)}</div>
           <div class="mt-0.5 flex items-center gap-1.5"><span class="inline-flex items-center px-1.5 py-px rounded text-[10px] font-semibold border ${posColor(r.pos)}">${r.pos || '—'}</span>${r.isPick ? '' : `<span class="text-zinc-500 mono text-[11px]">${Vault.escapeHtml(r.team) || 'FA'}</span>`}</div></td>
         <td class="hidden sm:table-cell px-4 py-3 text-right mono text-xs text-zinc-400">${r.age != null ? fmtFloat(r.age, 1) : '—'}</td>
         <td class="px-4 py-3 text-right mono font-medium text-zinc-100">${fmtInt(r.value)}</td>
@@ -365,6 +410,9 @@
     tbody.appendChild(frag);
   }
 
+  $('#rankingMoreButton').onclick=()=>{mobileLimit+=60;renderTable();};
+  $('#rankingMobileSort').onclick=e=>{const b=e.target.closest('[data-rank-sort]');if(!b)return;document.querySelector('th.sortable[data-key="'+b.dataset.rankSort+'"]').click();};
+  rankPhone.addEventListener('change',()=>{mobileLimit=60;renderTable();updateSortIndicators();});
   // The star on a row: it marks the player, so it mustn't open his card too.
   tbody.addEventListener('click', e => {
     const star = e.target.closest('[data-watch]');
@@ -434,7 +482,7 @@
     btn.setAttribute('aria-pressed', multiSort);
     btn.classList.toggle('bg-white/[0.08]', multiSort);
     btn.classList.toggle('text-white', multiSort);
-    $('#sortHint').textContent = multiSort ? 'Click columns to add them, again to flip or remove. Best combined rank first.' : 'Sort by clicking headers';
+    $('#sortHint').textContent = multiSort ? 'Select metrics to add them, again to flip or remove. Best combined rank first.' : 'Choose a sort metric';
   }
   $('#multiSort').addEventListener('click', () => {
     multiSort = !multiSort;
