@@ -144,7 +144,10 @@ async function main(){
       await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
       assert.ok(await page.locator('#v2Directory').isVisible(),'Workspace directory available '+width);
       assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),12,'Unified workspace directory '+width);
-      for(const key of ['app','trade_grades','managers','draft','market','trade_lab'])assert.ok(await page.locator('#v2DirectoryResults a[href*="'+key+'.html"]').isVisible(),'Direct destination '+key+' '+width);
+      for(const key of ['app','trade','managers','draft','market','trade_lab'])assert.ok(await page.locator('#v2DirectoryResults a[href*="'+key+'.html"]').isVisible(),'Direct destination '+key+' '+width);
+      await page.locator('#v2DirectorySearch').fill('trade grades');
+      assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
+      assert.ok((await page.locator('#v2DirectoryResults a:visible').getAttribute('href')).includes('trade_grades.html?league_id=123'));
       await page.locator('#v2DirectorySearch').fill('compare players');
       assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
       assert.ok((await page.locator('#v2DirectoryResults a:visible').getAttribute('href')).includes('compare.html?league_id=123'));
@@ -159,7 +162,7 @@ async function main(){
       await page.keyboard.press('Escape');
       await page.locator('#v2Directory').waitFor({state:'hidden'});
       if(width>=1280){
-        assert.ok(await page.locator('.v2-sidebar a[href*="trade_grades.html"]').isVisible(),'League Trades always reachable');
+        assert.ok(await page.locator('.v2-sidebar a[href*="trade.html"]').isVisible(),'Trade Center always reachable');
         assert.ok(await page.locator('.v2-sidebar a[href*="managers.html"]').isVisible(),'Manager center always reachable');
         await page.locator('#vnMore').click();
         await page.locator('#vnSidebarToggle').click();
