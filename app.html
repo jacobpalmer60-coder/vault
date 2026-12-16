@@ -54,6 +54,39 @@
 #viewToggle button{min-height:44px}
 @media(max-width:767px){#viewToggle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#viewToggle button{padding:8px 5px;white-space:normal}#leagueTrendView{min-width:0}#valueHistoryChart svg{display:block;max-width:100%;height:auto}#valueHistoryToggle{flex-wrap:wrap}#leagueTrendView .legend-row{min-width:0;min-height:38px}}
 @media(max-width:639px){.league-command-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.league-command-tile{padding:10px}.league-command-tile strong{font-size:16px}#leagueTrendView{padding:12px}}
+/* Phone layout: one continuous comparison board, with the same key columns
+   as desktop. Ranking controls and every team's metrics are visible. */
+.league-mobile-comparison,.league-mobile-chart-heading,.league-mobile-rank-controls{display:none}
+@media(max-width:767px){
+ #leagueRankingPage{display:flex;flex-direction:column}
+ #leagueRankingPage>#leagueStandingsView{order:1}
+ #leagueRankingPage>#leagueTrendView{order:2}
+ #leagueRankingPage>#leagueCommandSummary{order:3;margin-top:16px}
+ #leagueRankingPage>#leagueRankingShortcuts{order:4}
+ #leagueRankingPage>#legend{order:5}
+ #leagueRankingPage>.league-command-tabs,#leagueRankingPage .league-desktop-controls{display:none}
+ .league-mobile-chart-heading{display:flex;justify-content:space-between;padding:7px 10px;font-size:11px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px 10px 0 0}
+ #mobileCards.league-team-cards{gap:0;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
+ #mobileCards .league-team-card{padding:8px 9px;gap:5px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface)}
+ #mobileCards .league-team-card:last-child{border-bottom:0}
+ #mobileCards .league-team-card.is-mine{box-shadow:inset 3px 0 var(--gold);background:var(--surface-2)}
+ #mobileCards .league-team-card>span:first-child{gap:6px}
+ #mobileCards .league-team-card>span:first-child>span:first-child{width:18px}
+ .league-mobile-comparison{display:grid;gap:5px;margin-left:24px}
+ .league-comparison-track{display:block;height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden}
+ .league-comparison-track>span{display:block;height:100%;background:var(--gold,#e3b04b);border-radius:3px}
+ .league-comparison-data{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:10px;color:var(--text-2)}
+ .league-comparison-data strong{font-size:12px;color:var(--text);font-variant-numeric:tabular-nums}
+ .league-position-grid{display:block;min-width:0}
+ .league-position-grid>div{gap:4px}
+ .league-position-grid>div>div{padding:4px 0}
+ .league-mobile-rank-controls{display:block;margin-top:10px}
+ .league-mobile-rank-controls p{font-size:11px;color:var(--text-2);margin-bottom:5px}
+ #mobileMetricButtons{display:flex;flex-wrap:wrap;gap:4px}
+ #mobileMetricButtons button{min-height:36px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:11px;color:var(--text-2)}
+ #mobileMetricButtons button[aria-pressed=true]{color:var(--gold-hi);background:var(--surface-2);border-color:var(--gold)}
+ #leagueTrendView{margin-top:14px}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -61,7 +94,7 @@
 
 <div id="vault-nav"></div>
 
-<main class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 lg:py-6 fade-in" data-league-required>
+<main id="leagueRankingPage" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 lg:py-6 fade-in" data-league-required>
   <div class="flex items-center justify-between gap-3 mb-4">
     <div>
       <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Team Rankings<span class="term-i" data-term="page_overview" tabindex="0" role="note">?</span></h1><a href="#legend" onclick="document.getElementById('legend').open = true" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">What do these numbers mean?</a></div>
@@ -73,7 +106,7 @@
   </div>
 
   <section id="leagueCommandSummary" class="league-command-summary" aria-label="League key metrics" hidden></section>
-  <nav aria-label="League shortcuts" class="flex flex-wrap gap-2 mb-3">
+  <nav id="leagueRankingShortcuts" aria-label="League shortcuts" class="flex flex-wrap gap-2 mb-3">
   <a data-vault-page="draft.html" class="vault-btn vault-btn-muted inline-flex items-center">Draft Center</a>
   <a data-vault-page="managers.html" class="vault-btn vault-btn-muted inline-flex items-center">Manager impact</a>
   <a data-vault-page="playoffs.html" class="vault-btn vault-btn-muted inline-flex items-center">Playoff race</a>
@@ -88,7 +121,7 @@
     <span id="viewHint" class="text-[12px] text-zinc-400"></span>
   </div>
 
-  <div class="flex items-center justify-between gap-2 flex-wrap mb-3 text-[12px] text-zinc-400">
+  <div class="league-desktop-controls flex items-center justify-between gap-2 flex-wrap mb-3 text-[12px] text-zinc-400">
     <div class="hidden md:inline-flex rounded-lg border border-white/10 p-1" role="group" aria-label="League layout">
       <button id="leagueCardView" type="button" aria-pressed="true" class="league-layout-button">Cards</button>
       <button id="leagueTableView" type="button" aria-pressed="false" class="league-layout-button">Table</button>
@@ -99,7 +132,9 @@
     <button id="mobileFlip" type="button" aria-label="Flip the order" class="btn-ghost size-8 grid place-items-center text-[14px]"></button>
     </div>
   </div>
+  <div class="league-mobile-chart-heading" aria-label="Team comparison columns"><span>Team / record</span><span>Value / PPG</span></div>
   <div id="mobileCards" class="league-team-cards"></div>
+  <section class="league-mobile-rank-controls" aria-label="Additional ranking metrics"><p>Other rankings</p><div id="mobileMetricButtons"></div></section>
 
   <div id="leagueTablePanel" hidden class="card rounded-vault overflow-hidden relative">
     <div id="tableScroll" class="overflow-x-auto scrollbar">
@@ -697,8 +732,13 @@ let mobileRange = [0, 0];
 function renderMobileCards(data, minOverall, maxOverall) {
   renderMobileSort();
   mobileRange = [minOverall, maxOverall];
+  const metrics=document.getElementById('mobileMetricButtons');
+  metrics.innerHTML=MOBILE_SORTS.filter(([k])=>!['nowScore','overall','actualSort'].includes(k)).map(([k,label])=>'<button type="button" aria-pressed="'+(sort.key===k)+'" onclick="sortBy(\''+k+'\')">'+Vault.escapeHtml(label)+(sort.key===k?(sort.dir<0?' ↓':' ↑'):'')+'</button>').join('');
+  const measure=t=>sort.key==='nowScore'?t.projected?.championshipPct:sort.key==='actualSort'?t.actualPpg:sort.key==='last3Sort'?t.last3:sort.key==='recordWinPct'?t.recordWinPct:sort.key==='teamName'?t.overall:sort.key==='longevity'?t.windowYears:t[sort.key];
+  const values=data.map(measure).filter(Number.isFinite),max=Math.max(0,...values);
   document.getElementById('mobileCards').innerHTML = data.map(t => {
     const [label, value] = mobileStat(t);
+    const score=measure(t),width=Number.isFinite(score)&&max>0?Math.max(0,Math.min(100,100*score/max)):null;
     return `<button onclick="showTeam(${t.rosterId})" class="league-team-card ${youTag(t)?'is-mine':''}">
       <span class="flex items-center gap-3 min-w-0">
       <span class="w-5 text-right num text-[16px] text-zinc-500 shrink-0">${t.viewRank}</span>
@@ -708,6 +748,11 @@ function renderMobileCards(data, minOverall, maxOverall) {
       </span>
       <span class="shrink-0 text-right"><span class="block num text-[18px] text-zinc-100">${value}</span><span class="block text-[11px] text-zinc-400">${label}</span></span>
       <span class="shrink-0 text-zinc-500" aria-hidden="true">›</span>
+      </span>
+      <span class="league-mobile-comparison">
+        <span class="league-comparison-track" aria-hidden="true">${width!==null?'<span style="width:'+width.toFixed(2)+'%"></span>':''}</span>
+        <span class="league-comparison-data"><span>Value <strong>${Number.isFinite(t.overall)?kFmt(t.overall):'—'}</strong></span><span>PPG <strong>${Number.isFinite(t.actualPpg)?t.actualPpg.toFixed(1):'—'}</strong></span><span>Title <strong>${Number.isFinite(t.projected?.championshipPct)?t.projected.championshipPct.toFixed(1)+'%':'—'}</strong></span></span>
+        <span class="league-position-grid">${posChips(t)}</span>
       </span>
       <span class="team-metrics">
         <span><small>Points / game</small><strong>${Number.isFinite(t.actualPpg)?t.actualPpg.toFixed(1):'—'}</strong></span>
