@@ -141,8 +141,12 @@ async function main(){
       assert.equal(await page.locator('#v2BoardLineup').getAttribute('aria-pressed'),'true');
       assert.ok((await page.locator('#v2BoardNote').innerText()).includes('not actual fantasy points'));
       await page.locator('#v2BoardValue').click();
-      await page.locator('#v2DirectoryOpen').click();
+      await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
       assert.ok(await page.locator('#v2Directory').isVisible(),'Workspace directory available '+width);
+      for(const key of ['app','trade_grades','managers','draft','player_rankings','trade_lab'])assert.ok(await page.locator('#v2DirectoryResults a[href*="'+key+'.html"]').isVisible(),'Direct destination '+key+' '+width);
+      await page.locator('#v2DirectorySearch').fill('dynasty value');
+      assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
+      assert.ok((await page.locator('#v2DirectoryResults a:visible').getAttribute('href')).includes('app.html?league_id=123'));
       await page.locator('#v2DirectorySearch').fill('manager center');
       assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
       assert.ok((await page.locator('#v2DirectoryResults a:visible').getAttribute('href')).includes('managers.html?league_id=123'));

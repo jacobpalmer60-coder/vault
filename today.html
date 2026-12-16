@@ -57,8 +57,8 @@
         <section id="opportunityRadar" data-dashboard-section="opportunities" hidden class="card rounded-vault-sm p-4" aria-label="Trade opportunity radar"></section>
         <section id="leagueShift" data-dashboard-section="league" hidden class="card rounded-vault-sm p-4" aria-label="League power shifts"></section>
         <section id="v2RosterMap" data-dashboard-section="overview league" class="v2-board card" aria-label="Roster position values"></section>
-        <section class="v2-board card" data-dashboard-section="league" hidden aria-labelledby="v2LeagueBoardTitle">
-          <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">League strength</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
+        <section class="v2-board card" data-dashboard-section="overview league" aria-labelledby="v2LeagueBoardTitle">
+          <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">Team rankings</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
           <div class="v2-board-tools" role="group" aria-label="League strength ranking"><button id="v2BoardValue" type="button" aria-pressed="true">Roster value</button><button id="v2BoardLineup" type="button" aria-pressed="false">Projected lineup</button></div>
           <div id="v2BoardRows" aria-live="polite"></div>
           <p id="v2BoardNote" class="v2-panel-note"></p>
@@ -84,7 +84,7 @@
         <section id="hurtBox"></section>
         <section class="card dash-league-links" aria-label="League shortcuts">
           <h2 class="dash-section-title">League workspace</h2>
-          <a data-vault-page="app.html">Teams &amp; standings <span aria-hidden="true">›</span></a>
+          <a data-vault-page="app.html">Team rankings <span aria-hidden="true">›</span></a>
           <a data-vault-page="trade_grades.html">League Trades <span aria-hidden="true">›</span></a>
           <a data-vault-page="managers.html">Manager performance <span aria-hidden="true">›</span></a>
           <a data-vault-page="activity.html">Transactions <span aria-hidden="true">›</span></a>
@@ -99,7 +99,7 @@
 
 <script src="vault-core.js?v=9991d1d1"></script>
 <script src="league-intelligence.js?v=bfc6ba96"></script>
-<script src="vault-nav.js?v=ac33d446"></script>
+<script src="vault-nav.js?v=b59f6368"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=3ba29f23"></script>
 <script>

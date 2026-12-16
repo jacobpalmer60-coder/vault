@@ -99,17 +99,18 @@
       {name:'Research & support',keys:['lab','method','proof','status','patch']}
     ];
     const allPages=[...TABS,...INFO];
-    const pageName=t=>({today:'Dashboard',analyzer:'My team & rosters',overview:'League overview',grades:'League trades',activity:'Transactions',trade:'Trade center',managers:'Manager center',draft:'Draft center',market:'Player market',rankings:'Rankings',compare:'Compare players',database:'Trade search',playoffs:'Playoff race',recap:'Weekly results',history:'League history'}[t.key]||t.label);
-    const navLink=t=>`<a class="v2-destination" href="${Vault.escapeHtml(Vault.linkTo(t.href,leagueId))}" ${active===t.key?'aria-current="page"':''}>${Vault.escapeHtml(pageName(t))}</a>`;
+    const pageName=t=>({today:'Dashboard',analyzer:'My team & rosters',overview:'Team rankings',grades:'League trades',activity:'Transactions',trade:'Trade center',managers:'Manager center',draft:'Draft center',market:'Player market',rankings:'Rankings',compare:'Compare players',database:'Trade search',playoffs:'Playoff race',recap:'Weekly results',history:'League history'}[t.key]||t.label);
+    const aliases={overview:"league overview standings dynasty value roster rankings teams",trade:"trade calculator coach build offer",grades:"trade grades completed trade history",managers:"manager performance trade impact scouting",analyzer:"team profile roster analysis",draft:"rookie draft picks capital order",lab:"trade lab research",database:"trade database historical trades",market:"player values",rankings:"player rankings"};
+    const navLink=t=>`<a data-nav-search="${Vault.escapeHtml(aliases[t.key]||"")}" class="v2-destination" href="${Vault.escapeHtml(Vault.linkTo(t.href,leagueId))}" ${active===t.key?'aria-current="page"':''}>${Vault.escapeHtml(pageName(t))}</a>`;
     const destinationSections=destinations.map(g=>`<section class="v2-nav-section" aria-label="${g.name}"><h2>${g.name}</h2>${g.keys.map(k=>allPages.find(t=>t.key===k)).filter(Boolean).map(navLink).join('')}</section>`).join('');
     const sidebarHtml=isTool?`<aside class="vn-sidebar v2-sidebar" aria-label="Desktop workspaces"><a class="v2-brand" href="${Vault.linkTo('today.html',leagueId)}"><img src="brand/vault-dial-128.png" alt="" width="32" height="32"><span><strong>The Vault</strong><small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Workspaces">${destinationSections}</nav><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></aside>`:'';
-    const directoryHtml=isTool?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle">Go to a workspace</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, teams, or ‘trades player’…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><div id="v3EntityResults" aria-live="polite"></div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p></dialog>`:'';
+    const directoryHtml=isTool?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle" tabindex="-1">All tools</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, teams, or ‘trades player’…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a><div id="v3EntityResults" aria-live="polite"></div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p></dialog>`:'';
     document.body.classList.toggle('vn-app-shell',isTool);
     document.body.classList.toggle('vault-v2',isTool);
-    const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.map(g => {
+    const barHtml = `<nav class="vn-bar" aria-label="Pages">${GROUPS.filter(g=>!isTool||g.label!=="Draft").map(g => {
       const on = g === activeGroup;
-      return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" aria-label="${g.label}" ${on ? 'aria-current="page"' : ''} class="${on ? 'text-amber-300' : 'text-zinc-400'}"><svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${TAB_NAME[g.label] || g.label}</span></a>`;
-    }).join('')}</nav>`;
+      return `<a href="${Vault.linkTo(g.tabs[0].href, leagueId)}" aria-label="${g.label}" ${on ? 'aria-current="page"' : ''} class="${on ? 'text-amber-300' : 'text-zinc-400'}"><svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.label]}</svg><span>${isTool?(g.label==='My Team'?'Home':g.label==='Trades'?'Trade':g.label):(TAB_NAME[g.label]||g.label)}</span></a>`;
+    }).join('')}${isTool?`<button id="vnAllTools" type="button" aria-haspopup="dialog" aria-controls="v2Directory" aria-expanded="false" class="${active==='draft'||active==='lab'?'text-amber-300':'text-zinc-400'}"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>All tools</span></button>`:''}</nav>`;
     // How We Grade, Patch Notes, Data status and Switch League sit behind one button.
     const switchLink = `<a href="${leagueId ? 'index.html' : Vault.escapeHtml(Vault.pickLeagueLink())}" class="block px-3 py-2.5 sm:py-2 rounded-lg text-[14px] sm:text-[13px] text-zinc-200 hover:bg-white/[0.05]">${leagueId ? 'Switch League' : 'Pick your league'}</a>`;
     const moreHtml = `
@@ -166,6 +167,23 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
  .vn-app-shell .vn-side-primary.vn-active,.vn-app-shell .vn-side-sub a[aria-current]{background:var(--surface-2);color:var(--gold-hi)}
 }
 
+@media(max-width:767px){
+ .vault-v2 #vault-nav .v2-header>div:first-child{padding:8px 12px;gap:8px}
+ .vault-v2 #vault-nav .v2-top-brand,.vault-v2 #vault-nav #v2DirectoryOpen,.vault-v2 #vault-nav header [role=group]{display:none}
+ .vault-v2 #vault-nav .v2-current span{display:block;font-size:12px}
+ .vault-v2 #vault-nav .v2-current{flex:1;min-width:0}
+ .vault-v2 #vault-nav .v2-header>div:first-child>div:last-child{flex:none;gap:5px}
+ .vault-v2 #vault-nav #myTeamPick{max-width:100px}
+ .vault-v2 #vault-nav .vn-bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:8px 0 7px;font-size:11px;font-weight:600;line-height:1}
+ .vault-v2 #vault-nav .vn-bar button:focus-visible{outline:2px solid #e3b04b;outline-offset:-2px}
+ .vault-v2 #vault-nav #v2Directory{inset:auto 0 0;margin:0;width:100%;max-width:100%;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)));padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;overscroll-behavior:contain}
+ #v2Directory .v2-directory-head{margin-bottom:8px}#v2DirectoryClose{min-width:44px;min-height:44px}
+ #v2DirectorySearch{font-size:16px}#v2DirectoryResults{gap:10px}
+ #v2Directory .v2-nav-section{padding:8px 0;border-bottom:1px solid var(--line)}
+ #v2Directory .v2-nav-section h2{font-size:11px;color:var(--gold-hi);padding:6px 10px}
+ #v2Directory .v2-destination{min-height:44px;font-size:15px;justify-content:space-between;gap:8px}
+ #v2Directory .v2-destination::after{content:'›';color:var(--text-2)}
+}
 `;
       document.head.appendChild(st);
     }
@@ -180,7 +198,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
             <img src="brand/vault-dial-128.png" alt="" width="32" height="32" class="size-7 shrink-0">
             <span class="hidden sm:block text-[15px] font-semibold tracking-[-0.01em] text-zinc-100 whitespace-nowrap">The Vault</span>
           </a>
-          ${isTool?`<div class="v2-current"><strong id="vnLeagueName">Your league</strong><span>${Vault.escapeHtml(pageName(allPages.find(t=>t.key===active)))}</span></div><button id="v2DirectoryOpen" type="button" class="v2-go" aria-haspopup="dialog">Go to… <kbd>Alt K</kbd></button>`:''}
+          ${isTool?`<div class="v2-current"><strong id="vnLeagueName">Your league</strong><span>${Vault.escapeHtml(pageName(allPages.find(t=>t.key===active)))}</span></div><button id="v2DirectoryOpen" type="button" class="v2-go" aria-haspopup="dialog">All tools <kbd>Alt K</kbd></button>`:''}
           <nav aria-label="Pages" class="vn-tabs flex-1 min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none">${tabsHtml}</nav>
           <div class="flex flex-1 md:flex-none min-w-0 items-center justify-end gap-2">
             ${typeof PlayerCard !== 'undefined' ? '<button id="vnSearch" type="button" aria-label="Find a player or team" title="Find a player or team (Ctrl+K)" class="btn-ghost size-8 shrink-0 grid place-items-center"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>' : ''}
@@ -196,9 +214,10 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     const directory=document.getElementById('v2Directory'),openDirectory=document.getElementById('v2DirectoryOpen');
     if(directory&&openDirectory){
       const search=document.getElementById('v2DirectorySearch'),empty=document.getElementById('v2DirectoryEmpty');
-      const filter=()=>{const q=search.value.trim().toLowerCase();let found=0;for(const section of directory.querySelectorAll('.v2-nav-section')){let n=0;for(const link of section.querySelectorAll('a')){link.hidden=!(section.getAttribute('aria-label')+' '+link.textContent).toLowerCase().includes(q);if(!link.hidden)n++;}section.hidden=n===0;found+=n;}empty.hidden=found!==0;};
-      const show=()=>{if(directory.open)return;search.value='';filter();directory.showModal();search.focus();};
-      openDirectory.onclick=show;document.getElementById('v2DirectoryClose').onclick=()=>directory.close();
+      const filter=()=>{const q=search.value.trim().toLowerCase();let found=0;for(const section of directory.querySelectorAll('.v2-nav-section')){let n=0;for(const link of section.querySelectorAll('a')){link.hidden=!q.split(/\s+/).every(word=>(section.getAttribute('aria-label')+' '+link.textContent+' '+(link.dataset.navSearch||'')).toLowerCase().includes(word));if(!link.hidden)n++;}section.hidden=n===0;found+=n;}empty.hidden=found!==0;};
+      const mobileMenu=document.getElementById('vnAllTools');let opener=openDirectory;
+      const show=(trigger=openDirectory)=>{if(directory.open)return;opener=trigger;search.value='';filter();directory.showModal();directory.scrollTop=0;mobileMenu?.setAttribute('aria-expanded','true');if(matchMedia('(max-width:767px)').matches)document.getElementById('v2DirectoryTitle').focus({preventScroll:true});else search.focus();};
+      openDirectory.onclick=()=>show(openDirectory);if(mobileMenu)mobileMenu.onclick=()=>show(mobileMenu);document.getElementById('v2DirectoryClose').onclick=()=>directory.close();
       const entityBox=document.getElementById('v3EntityResults');let entitySearch=0,entityTimer=0;
       async function entities(){
         const q=search.value.trim(),generation=++entitySearch;entityBox.replaceChildren();
@@ -222,9 +241,9 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
       search.oninput=()=>{filter();++entitySearch;clearTimeout(entityTimer);entityBox.replaceChildren();entityTimer=setTimeout(entities,180)};
       directory.addEventListener('close',()=>{++entitySearch;clearTimeout(entityTimer);entityBox.replaceChildren()});
       directory.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();directory.close();}});
-      search.addEventListener('keydown',e=>{if(e.key==='Enter'){const hit=directory.querySelector('.v2-destination:not([hidden])');if(hit){e.preventDefault();hit.click();}}});
-      directory.addEventListener('close',()=>openDirectory.focus());
-      document.addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();show();}});
+      search.addEventListener('keydown',e=>{if(e.key==='Enter'){const hit=[...directory.querySelectorAll('.v2-destination')].find(a=>!a.hidden&&!a.closest('[hidden]'));if(hit){e.preventDefault();hit.click();}}});
+      directory.addEventListener('close',()=>{mobileMenu?.setAttribute('aria-expanded','false');opener.focus({preventScroll:true});});
+      document.addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();show(matchMedia('(max-width:767px)').matches&&mobileMenu?mobileMenu:openDirectory);}});
     }
     // Between phone and full desktop the row can still overflow: start it at the current tab.
     const row = mount.querySelector('.vn-tabs'), cur = row.querySelector('[aria-current]');

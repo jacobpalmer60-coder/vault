@@ -50,6 +50,9 @@
 .league-command-tabs button[aria-pressed=true]{color:var(--gold-hi);border-color:var(--gold);font-weight:600}
 .league-command-tabs button:focus-visible,.league-command-tile a:focus-visible{outline:2px solid var(--focus-ring)}
 #leagueStandingsView[hidden],#leagueTrendView[hidden],#leagueCommandSummary[hidden]{display:none!important}
+#leagueStandingsView,#leagueTrendView{scroll-margin-top:82px}
+#viewToggle button{min-height:44px}
+@media(max-width:767px){#viewToggle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#viewToggle button{padding:8px 5px;white-space:normal}#leagueTrendView{min-width:0}#valueHistoryChart svg{display:block;max-width:100%;height:auto}#valueHistoryToggle{flex-wrap:wrap}#leagueTrendView .legend-row{min-width:0;min-height:38px}}
 @media(max-width:639px){.league-command-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.league-command-tile{padding:10px}.league-command-tile strong{font-size:16px}#leagueTrendView{padding:12px}}
 </style>
 </head>
@@ -61,7 +64,7 @@
 <main class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 lg:py-6 fade-in" data-league-required>
   <div class="flex items-center justify-between gap-3 mb-4">
     <div>
-      <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">League Overview<span class="term-i" data-term="page_overview" tabindex="0" role="note">?</span></h1><a href="#legend" onclick="document.getElementById('legend').open = true" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">What do these numbers mean?</a></div>
+      <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Team Rankings<span class="term-i" data-term="page_overview" tabindex="0" role="note">?</span></h1><a href="#legend" onclick="document.getElementById('legend').open = true" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">What do these numbers mean?</a></div>
       <div id="status" class="mt-1 flex items-center gap-2 text-zinc-400 text-[13px]">
         <div class="size-2 rounded-full bg-amber-400 animate-pulse"></div><span>Syncing league...</span>
       </div>
@@ -77,7 +80,7 @@
   <a data-vault-page="activity.html" class="vault-btn vault-btn-muted inline-flex items-center">Transactions</a>
   <a data-vault-page="trade_grades.html" class="vault-btn vault-btn-muted inline-flex items-center">League Trades</a>
 </nav>
-<div class="league-command-tabs" role="group" aria-label="League workspace view"><button id="leagueStandingsTab" type="button" aria-pressed="true" aria-controls="leagueStandingsView">Standings &amp; rosters</button><button id="leagueTrendsTab" type="button" aria-pressed="false" aria-controls="leagueTrendView">Value history</button></div>
+<div class="league-command-tabs" role="group" aria-label="League workspace view"><button id="leagueStandingsTab" type="button" aria-pressed="true" aria-controls="leagueStandingsView">Team rankings</button><button id="leagueTrendsTab" type="button" aria-pressed="false" aria-controls="leagueTrendView">Value history</button></div>
 <section id="leagueStandingsView" aria-label="Current league standings">
 <!-- Right now (title odds) or Dynasty (total value): which ranking the table shows. -->
   <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -130,7 +133,7 @@
 
 
   </section>
-  <section id="leagueTrendView" aria-label="League value history" hidden class="card rounded-vault p-6">
+  <section id="leagueTrendView" aria-label="League value history" class="card rounded-vault p-6 mt-4">
     <p id="leagueTrendStatus" role="status" class="text-[12px] text-zinc-400 mb-2"></p>
     <div class="flex items-center justify-between mb-1 flex-wrap gap-2">
       <h2 class="display text-[20px] gold-text">Value Over Time</h2>
@@ -176,7 +179,7 @@
 </main>
 
 <script src="vault-core.js?v=1a713672"></script>
-<script src="vault-nav.js?v=ac33d446"></script>
+<script src="vault-nav.js?v=b59f6368"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=3ba29f23"></script>
 <script>
@@ -345,7 +348,7 @@ function renderValueHistory(history, currentTeams) {
 
   // Drawn at the width it's shown, so text is true size on a phone too. Team names sit at the
   // line ends on wide screens; a phone keeps the list under the chart.
-  const W = Math.max(320, mount.clientWidth || 900), narrow = W < 620, H = narrow ? 240 : 380, ML = 42, MR = narrow ? 12 : 150, MT = 12, MB = 26;
+  const W = Math.max(240, mount.clientWidth || 900), narrow = W < 620, H = narrow ? 300 : 380, ML = 42, MR = narrow ? 12 : 150, MT = 12, MB = 26;
   const plotW = W - ML - MR, plotH = H - MT - MB;
   const x = i => ML + (snaps.length > 1 ? i / (snaps.length - 1) * plotW : 0);
   const y = v => MT + plotH - (v - yMin) / (yMax - yMin) * plotH;
@@ -367,7 +370,7 @@ function renderValueHistory(history, currentTeams) {
   // Previously only ever showed the first/last date, leaving every point in
   // between unlabeled — now shows up to 6 evenly-spaced ticks (all of them if
   // there are fewer than 6 snapshots) so the timeline actually reads.
-  const maxTicks = 6;
+  const maxTicks = narrow ? Math.max(2,Math.min(6,Math.floor(plotW/47))) : 6;
   const tickIdx = snaps.length <= maxTicks
     ? snaps.map((_, i) => i)
     : [...new Set(Array.from({ length: maxTicks }, (_, i) => Math.round(i * (snaps.length - 1) / (maxTicks - 1))))];
@@ -392,7 +395,7 @@ function renderValueHistory(history, currentTeams) {
     // Grouped per team (data-series) so hovering a legend row can dim every
     // other line instead of leaving all 10 stacked on top of each other at
     // equal weight all the time.
-    return `<g data-series="${s.id}" data-base="${mineId == null || s.mine ? 1 : 0.28}" style="transition:opacity .15s;opacity:${mineId == null || s.mine ? 1 : 0.28}"><polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.mine ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>${dots}</g>`;
+    return `<g data-series="${s.id}" data-base="${narrow || mineId == null || s.mine ? 1 : 0.28}" style="transition:opacity .15s;opacity:${narrow || mineId == null || s.mine ? 1 : 0.28}"><polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.mine ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>${dots}</g>`;
   }).join('');
 
   // Hover info for wireChartHover (set up once at page init) — a plain module
@@ -578,17 +581,17 @@ function loadLeagueTrend(){
     status.textContent=h?.snapshots?.length?'':'No historical value snapshots available.';
   }).catch(e=>{
     if(generation!==leagueLoadGeneration)return;
-    console.error(e);renderValueHistory({snapshots:[]},rosters);status.textContent='Value history unavailable. Switch views to retry or refresh.';
+    console.error(e);renderValueHistory({snapshots:[]},rosters);status.textContent='Value history unavailable. Tap Value history to retry or refresh.';
   }).finally(()=>{if(trendPending===generation)trendPending=null;});
 }
 function setLeagueWorkspace(view){
   leagueView=view==='trends'?'trends':'standings';
   const trends=leagueView==='trends';
-  document.getElementById('leagueStandingsView').hidden=trends;
-  document.getElementById('leagueTrendView').hidden=!trends;
+  document.getElementById('leagueStandingsView').hidden=false;
+  document.getElementById('leagueTrendView').hidden=false;
   document.getElementById('leagueStandingsTab').setAttribute('aria-pressed',String(!trends));
   document.getElementById('leagueTrendsTab').setAttribute('aria-pressed',String(trends));
-  if(trends)loadLeagueTrend();else updateScrollHint();
+  if(trends){loadLeagueTrend();document.getElementById('leagueTrendView').scrollIntoView({block:'start'});}else{updateScrollHint();document.getElementById('leagueStandingsView').scrollIntoView({block:'start'});}
 }
 document.getElementById('leagueStandingsTab').onclick=()=>setLeagueWorkspace('standings');
 document.getElementById('leagueTrendsTab').onclick=()=>setLeagueWorkspace('trends');
@@ -619,7 +622,7 @@ async function load() {
     loadLastThree(league, teams);
     // Right now: title odds, then playoff odds, then lineup strength (lineup alone before there are odds).
     teams.forEach(t => { const p = t.projected; t.nowScore = p ? p.championshipPct * 1e4 + p.playoffPct * 10 + t.opt / 1e3 : t.opt; });
-    if (!view) setView(teams.some(t => t.projected) ? 'now' : 'dynasty'); else render();
+    if (!view) setView('dynasty'); else render();
     const eliminated=teams.filter(t=>t.playoffEliminated===true).length;
     status.innerHTML = `<div class="size-2 rounded-full bg-emerald-400"></div><span>Live • ${teams.length} teams${eliminated?' • '+eliminated+' eliminated':''}</span>`;
     const allYears = teams.flatMap(t => t.picks.map(p => p.season));
@@ -627,7 +630,7 @@ async function load() {
       const lo = Math.min(...allYears), hi = Math.max(...allYears);
       document.getElementById('picksLegend').textContent = ` — Total KTC value of every future draft pick this team owns, ${lo}-${String(hi).slice(-2)} R1-4, live from Sleeper. Each pick is priced at the slot it should land in: next year's by projected final record, later years' by lineup strength. Every page prices picks this way.`;
     }
-    if(leagueView==='trends')loadLeagueTrend();
+    loadLeagueTrend();
 
     // Career record walks the league's season-history chain — a handful of extra
     // fetches, so it runs after the initial paint and re-renders when it lands.
@@ -757,14 +760,15 @@ function showTeam(id) {
    schedule together), then playoff odds and lineup strength; Dynasty by total
    value. In season the page opens on Right now. */
 const VIEWS = {
-  now: { label: 'Right now', key: 'nowScore', hint: 'Ranked by title odds, then playoff odds and lineup strength.' },
-  dynasty: { label: 'Dynasty', key: 'overall', hint: 'Ranked by total dynasty value: players plus picks, at KeepTradeCut prices.' },
+  dynasty: { label: 'Dynasty value', key: 'overall', hint: 'Ranked by total dynasty value: players plus picks, at KeepTradeCut prices.' },
+  now: { label: 'Current strength', key: 'nowScore', hint: 'Ranked by title odds, then playoff odds and lineup strength.' },
+  scoring: { label: 'Actual PPG', key: 'actualSort', hint: 'Ranked by actual points per game.' },
 };
 let view = null;
 function setView(v) { view = v; sort = { key: VIEWS[v].key, dir: -1 }; render(); }
 function renderViewToggle() {
   document.getElementById('viewToggle').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button type="button" onclick="setView('${k}')" aria-pressed="${sort.key === v.key}" class="px-3.5 py-1.5 text-[13px] ${sort.key === v.key ? 'bg-amber-400/15 text-amber-100' : 'text-zinc-400 hover:text-white'}">${v.label}</button>`).join('');
-  document.getElementById('viewHint').textContent = sort.key === VIEWS[view].key ? VIEWS[view].hint : 'Sorted by a column: click Right now or Dynasty to go back.';
+  document.getElementById('viewHint').textContent = sort.key === VIEWS[view].key ? VIEWS[view].hint : 'Sorted by a custom metric. Choose a ranking above to reset.';
 }
 // "2nd": a team's place in the league on one measure.
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
