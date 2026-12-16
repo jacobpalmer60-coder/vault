@@ -5496,6 +5496,8 @@ const Vault = {
     if(!Number.isInteger(end)||start>end)return unavailable('no-complete-ownership-weeks',context);
     const allowed=new Set(slots.flatMap(s=>Vault.slotAllows(s)));
     const sums=[{with:0,without:0},{with:0,without:0}],weekly=[];
+    const transfers=incoming.flatMap((pids,i)=>pids.map(id=>({id,recipient:i}))),assetTotals=transfers.map(t=>({...t,A:{head:0,median:0,points:0},B:{head:0,median:0,points:0}}));
+    let assetWeeks=0,assetSkipped=0;
     const record=()=>({wins:0,losses:0,ties:0,medianWins:0,medianLosses:0,medianTies:0});
     const records=ids.map(()=>({actual:record(),without:record()}));
     let missing=0,recordWeeks=0,endedOnMismatch=false;
@@ -5512,7 +5514,9 @@ const Vault = {
         if(points.has(id)&&points.get(id)!==v)conflicts.add(id);
         points.set(id,v);
       }
+      const lineupCache=new Map();
       const lineup=pool=>{
+        const key=[...pool].sort().join(',');if(lineupCache.has(key))return lineupCache.get(key);
         const list=[];
         for(const id of pool){
           const pos=playersDb[id]?.position;
@@ -5521,7 +5525,7 @@ const Vault = {
           if(!points.has(id)||conflicts.has(id))return null;
           list.push({id,pos,ppg:points.get(id)});
         }
-        return Vault.bestSlotAssignment(list,slots,p=>p.ppg).total;
+        const value=Vault.bestSlotAssignment(list,slots,p=>p.ppg).total;lineupCache.set(key,value);return value;
       };
       const sides=pools.map((pool,i)=>{
         const alternative=new Set(pool);
@@ -5555,10 +5559,32 @@ const Vault = {
         const am=hasMedian?compare(records[i].actual,actual.get(rid),aMedian,true):0,bm=hasMedian?compare(records[i].without,alternate.get(rid),bMedian,true):0;
         week[i?'recordB':'recordA']={actual:actual.get(rid),without:alternate.get(rid),opponentActual:actual.get(opp),opponentWithout:alternate.get(opp),headToHeadDelta:a-b,medianDelta:am-bm};
       });
+      // Attribute the direct package's weekly effect to each transferred player,
+      // reversing subsets of the original player transfers. Both sides, opponents
+      // and the median move together. Shares sum to the package estimate, not
+      // to the manager portfolio (which allocates overlapping deals separately).
+      // Cap exact subset work on mobile; larger packages retain the package result.
+      if(transfers.length<=6&&new Set(transfers.map(t=>t.id)).size===transfers.length){
+        const cache=new Map(),win=(x,z)=>x>z?1:x<z?0:.5;
+        const scenario=mask=>{
+          if(cache.has(mask))return cache.get(mask);
+          const alternatePools=pools.map(p=>new Set(p));
+          transfers.forEach((t,k)=>{if(mask&(1<<k)){alternatePools[t.recipient].delete(t.id);alternatePools[1-t.recipient].add(t.id);}});
+          const scores=new Map(actual);
+          for(let i=0;i<2;i++){const value=lineup(alternatePools[i]);if(!Number.isFinite(value)){cache.set(mask,null);return null;}const rid=String(pair[i].roster_id);scores.set(rid,actual.get(rid)+value-sides[i].with);}
+          const med=median(scores),values=pair.map(r=>{const rid=String(r.roster_id),opp=matchups.get(r.matchup_id).find(id=>id!==rid);return {head:win(scores.get(rid),scores.get(opp)),median:hasMedian?win(scores.get(rid),med):0,points:scores.get(rid)};});
+          cache.set(mask,values);return values;
+        };
+        const allocations=[0,1].map(i=>Vault.allocateTradeMarginals(transfers.length,mask=>scenario(mask)?.[i]??null));
+        if(allocations.every(Boolean)){
+          assetWeeks++;
+          for(let k=0;k<transfers.length;k++)for(let i=0;i<2;i++)for(const field of ['head','median','points'])assetTotals[k][i?'B':'A'][field]+=allocations[i].alloc[k][field];
+        }else assetSkipped++;
+      }else assetSkipped++;
     }
     if(!weekly.length)return unavailable('no-scoreable-paired-weeks',{...context,missing,endedOnMismatch});
     const side=(r,i)=>({withPpg:r.with/weekly.length,withoutPpg:r.without/weekly.length,deltaPpg:(r.with-r.without)/weekly.length,totalDelta:r.with-r.without,record:recordWeeks?records[i]:null});
-    return {...context,weeks:weekly.length,recordWeeks,missing,endedOnMismatch,weekly,A:side(sums[0],0),B:side(sums[1],1)};
+    return {...context,weeks:weekly.length,recordWeeks,missing,endedOnMismatch,weekly,A:side(sums[0],0),B:side(sums[1],1),assetAttribution:{weeks:assetWeeks,skipped:assetSkipped,method:'exact player-transfer marginal shares',assets:assetWeeks?assetTotals:[]}};
   },
   // Marginal contributions in win equivalents (head-to-head and median).
   // Exact Shapley values for small portfolios; deterministic order paths for
@@ -5636,7 +5662,7 @@ const Vault = {
       }
     }
     for(const {owner,year,week,trades} of grouped.values()){
-      if(!out.has(owner))out.set(owner,{weeks:0,skipped:0,exactWeeks:0,approxWeeks:0,head:0,median:0,points:0,championshipWeeks:0,championshipImpact:0,byTrade:{},weekly:[]});
+      if(!out.has(owner))out.set(owner,{weeks:0,skipped:0,exactWeeks:0,approxWeeks:0,head:0,median:0,points:0,championshipWeeks:0,championshipImpact:0,withHead:0,withoutHead:0,withMedian:0,withoutMedian:0,medianWeeks:0,withPoints:0,withoutPoints:0,byTrade:{},weekly:[]});
       const summary=out.get(owner),ev=seasons.get(year),slots=slotMap.get(year),rows=ev?.matchups.get(week);
       if(!Array.isArray(rows)||!slots?.length||trades.length>12){summary.skipped++;continue;}
       const playoff=playoffs?Vault.verifiedPlayoffMatch(week,owner,ev):null;if(playoffs&&!playoff){summary.skipped++;continue;}
@@ -5679,8 +5705,10 @@ const Vault = {
       if(!result){summary.skipped++;continue;}
       summary.weeks++;summary[result.method==='exact'?'exactWeeks':'approxWeeks']++;
       for(const k of ['head','median','points'])summary[k]+=result.delta[k];
+      summary.withHead+=result.actual.head;summary.withoutHead+=result.without.head;summary.withMedian+=result.actual.median;summary.withoutMedian+=result.without.median;summary.withPoints+=result.actual.points;summary.withoutPoints+=result.without.points;
+      if(!playoffs&&Number(ev.settings?.league_average_match)===1)summary.medianWeeks++;
       if(playoff?.championship){summary.championshipWeeks++;summary.championshipImpact+=result.delta.head;}
-      summary.weekly.push({year,week,trades:trades.length,method:result.method,championship:!!playoff?.championship,...result.delta});
+      summary.weekly.push({year,week,trades:trades.length,method:result.method,championship:!!playoff?.championship,with:result.actual,without:result.without,...result.delta});
       trades.forEach((t,i)=>{const a=summary.byTrade[t.id]||(summary.byTrade[t.id]={head:0,median:0,points:0,weeks:0});a.weeks++;for(const k of ['head','median','points'])a[k]+=result.alloc[i][k];});
     }
     return out;
@@ -6218,6 +6246,24 @@ const Vault = {
             return [s,{regular:managerPortfolio.get(owner)?.byTrade[id]??null,playoff:managerPlayoffPortfolio.get(owner)?.byTrade[id]??null}];
           }));
         }
+      }
+      // Connect observed downstream transfers to their own independently allocated
+      // portfolio outcomes. Do not roll them into the original trade a second time.
+      const lineageGrades=new Map(allGraded.filter(g=>!g.tx?._ownerAttributionUncertain).map(g=>[String(g.tx.transaction_id),g]));
+      for(const g of allGraded)for(const s of ['A','B']){
+        const rid=String(g['team'+s]?.rosterId);
+        const decorateImpact=n=>{
+          if(n.status==='traded'&&n.event){
+            const id=String(n.event).split(':')[0],later=lineageGrades.get(id);
+            const side=later&&['A','B'].find(k=>String(later['team'+k]?.rosterId)===rid);
+            if(side&&id!==String(g.tx.transaction_id)){
+              const share=later.allocatedOutcome?.[side]?.regular;
+              n.downstreamTrade={id,weekCount:share?.weeks??0,wins:share?share.head+share.median:null,points:share?.points??null};
+            }
+          }
+          n.children?.forEach(decorateImpact);
+        };
+        g.assetLineage?.[s]?.roots?.forEach(decorateImpact);
       }
     }
     // Only load weekly stat books when there is a successfully replayed trade.
