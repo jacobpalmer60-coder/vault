@@ -210,7 +210,7 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=6bd6a703"></script>
+<script src="vault-core.js?v=20261218-price-coverage"></script>
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
@@ -289,6 +289,9 @@ function setTrendWindow(days) {
 // Redrawn when the width changes, since it's drawn to fit.
 let valueHistoryWidth = 0;
 addEventListener('resize', () => { const w = document.getElementById('valueHistoryChart')?.clientWidth || 0; if (lastValueHistory && w && Math.abs(w - valueHistoryWidth) > 40) renderValueHistory(lastValueHistory, lastValueHistoryTeams); });
+function isEstimatedValueDay(snap, field) {
+  return !!snap.estimated || (snap.estimatedFields || []).includes(field);
+}
 function renderLeagueTradeMarks(trades, rosterIds, series, snaps, x, y, mineId) {
   const allowed = new Set(rosterIds.map(String)), byKey = new Map();
   (trades || []).forEach(t => {
@@ -309,12 +312,13 @@ function renderLeagueTradeMarks(trades, rosterIds, series, snaps, x, y, mineId) 
   const marks = [];
   byKey.forEach(event => {
     const i = dayIndex.get(event.date), team = seriesById.get(event.rosterId);
-    if (i == null || !team || team.points[i] == null) return;
+    if (i == null || !team) return;
     if (!eventsByDate.has(event.date)) eventsByDate.set(event.date, []);
     eventsByDate.get(event.date).push(event);
+    if (team.points[i] == null) return;
     const base = mineId == null || team.mine ? 1 : 0.7;
     const summary = `${event.date} · ${team.name}: ${event.details.join(' | ')}`;
-    marks.push(`<g data-series="${team.id}" data-base="${base}" style="transition:opacity .15s;opacity:${base}"><circle cx="${x(i)}" cy="${y(team.points[i])}" r="5" fill="#14161b" stroke="${team.color}" stroke-width="2"><title>${Vault.escapeHtml(summary)}</title></circle></g>`);
+    marks.push(`<g data-series="${team.id}" data-base="${base}" style="transition:opacity .15s;opacity:${base}"><circle cx="${x(i)}" cy="${y(team.points[i])}" r="5" fill="#14161b" stroke="${team.color}" stroke-width="2"${isEstimatedValueDay(snaps[i], VALUE_METRICS[valueHistoryMetric].field) ? ' stroke-dasharray="2 2"' : ''}><title>${Vault.escapeHtml(summary)}</title></circle></g>`);
   });
   return { tradeMarks: marks.join(''), eventsByDate };
 }
@@ -351,11 +355,10 @@ function renderValueHistory(history, currentTeams) {
       : `<div class="text-[13px] text-zinc-400 py-10 text-center">Value history is building — check back after a few daily snapshots to see trends.</div>`;
     return;
   }
-  const estimatedDates = snaps.filter(s => s.estimated).map(s => s.date);
-  meta.textContent = (snaps.length === 1 ? `Day 1 • ${snaps[0].date}` : `${snaps.length} daily snapshots • ${snaps[0].date} → ${snaps[snaps.length - 1].date}`)
-    + (estimatedDates.length ? ` (${estimatedDates.join(', ')} estimated — data outage)` : '');
-
   const { field, decimals } = VALUE_METRICS[valueHistoryMetric];
+  const estimatedDates = snaps.filter(s => isEstimatedValueDay(s, field)).map(s => s.date);
+  meta.textContent = (snaps.length === 1 ? `Day 1 • ${snaps[0].date}` : `${snaps.length} daily snapshots • ${snaps[0].date} → ${snaps[snaps.length - 1].date}`)
+    + (estimatedDates.length ? ` • ${estimatedDates.length <= 3 ? estimatedDates.join(', ') : estimatedDates.length + ' dates'} estimated from earlier prices` : '');
   const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
   // Union of rosterIds across every snapshot (not just the latest) so a line stays
@@ -373,6 +376,10 @@ function renderValueHistory(history, currentTeams) {
   })).sort((a, b) => a.mine - b.mine);
 
   const allVals = series.flatMap(s => s.points.filter(v => v != null));
+  if (!allVals.length) {
+    mount.innerHTML = '<div class="text-[13px] text-zinc-400 py-10 text-center">No reliable prices in this window. Try a wider range.</div>';
+    return;
+  }
   const minV = Math.min(...allVals), maxV = Math.max(...allVals);
   const pad = (maxV - minV) * 0.05 || maxV * 0.1 || 1000;
   const yTicks = Vault.niceTicks(Math.max(0, minV - pad), maxV + pad);
@@ -413,21 +420,24 @@ function renderValueHistory(history, currentTeams) {
   // A single day-1 snapshot draws as a lone dot per team rather than a line (nothing
   // to connect yet) — still visible, still confirms tracking has actually started,
   // instead of an empty "building" placeholder until a second snapshot lands.
-  // An `estimated` day (a snapshot flagged as interpolated to paper over a real
-  // data outage) draws as a hollow ring instead of a filled dot, so the line stays
-  // visually continuous without quietly passing off a guess as an observed value.
-  // Vault.buildTeamValueHistory's live replay never sets this — every day it
-  // produces is a real reconstruction, not an interpolation — but the rendering
-  // still honors the flag in case a future data source needs it.
+  // Estimates use the roster on that day and the latest reliable earlier prices.
+  // Mark them with a hollow ring; leave a gap when no reliable earlier price exists.
   const lines = series.map(s => {
-    const pts = s.points.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean).join(' ');
-    const dots = s.points.map((v, i) => v == null ? '' : snaps[i].estimated
-      ? `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="none" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="1.5 1.5"><title>${snaps[i].date}: estimated (data outage)</title></circle>`
-      : snaps.length === 1 ? `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${s.color}"><title>${snaps[i].date}</title></circle>` : '').join('');
+    const segments = [];
+    let segment = [];
+    s.points.forEach((v, i) => {
+      if (v == null) { if (segment.length) segments.push(segment); segment = []; }
+      else segment.push(`${x(i)},${y(v)}`);
+    });
+    if (segment.length) segments.push(segment);
+    const polylines = segments.map(pts => `<polyline points="${pts.join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.mine ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>`).join('');
+    const dots = s.points.map((v, i) => v == null ? '' : isEstimatedValueDay(snaps[i], field)
+      ? `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="none" stroke="${s.color}" stroke-width="1.5" stroke-dasharray="1.5 1.5"><title>${snaps[i].date}: estimated from earlier market prices</title></circle>`
+      : (s.points[i - 1] == null && s.points[i + 1] == null) ? `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${s.color}"><title>${snaps[i].date}</title></circle>` : '').join('');
     // Grouped per team (data-series) so hovering a legend row can dim every
     // other line instead of leaving all 10 stacked on top of each other at
     // equal weight all the time.
-    return `<g data-series="${s.id}" data-base="${narrow || mineId == null || s.mine ? 1 : 0.28}" style="transition:opacity .15s;opacity:${narrow || mineId == null || s.mine ? 1 : 0.28}"><polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.mine ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>${dots}</g>`;
+    return `<g data-series="${s.id}" data-base="${narrow || mineId == null || s.mine ? 1 : 0.28}" style="transition:opacity .15s;opacity:${narrow || mineId == null || s.mine ? 1 : 0.28}">${polylines}${dots}</g>`;
   }).join('');
 
   // Hover info for wireChartHover (set up once at page init) — a plain module
@@ -522,7 +532,12 @@ function wireChartHover() {
       .sort((a, b) => b.v - a.v)
       .map(r => `<div class="flex items-center gap-1.5"><span class="size-1.5 rounded-full shrink-0" style="background:${r.s.color}"></span><span class="text-zinc-300 truncate">${Vault.escapeHtml(r.s.name)}</span><span class="mono ml-auto">${fmt(r.v)}</span></div>`)
       .join('');
-    tooltip.innerHTML = `<div class="text-zinc-400 mb-1">${snap.date}${snap.estimated ? ' (estimated)' : ''}</div>${rows || '<div class="text-zinc-400">No data this day</div>'}${chartTradeTooltip(eventsByDate, snap.date, series)}`;
+    const estimated = isEstimatedValueDay(snap, field);
+    const priceNotes = estimated && snap.priceAsOf ? [
+      snap.priceAsOf.player && snap.priceAsOf.player !== snap.date ? 'Player prices: ' + snap.priceAsOf.player : '',
+      field === 'total' && snap.priceAsOf.pick && snap.priceAsOf.pick !== snap.date ? 'Pick prices: ' + snap.priceAsOf.pick : ''
+    ].filter(Boolean).join(' • ') : '';
+    tooltip.innerHTML = `<div class="text-zinc-400 mb-1">${snap.date}${estimated ? ' (estimated)' : ''}</div>${priceNotes ? `<div class="text-[11px] text-zinc-400 mb-1">${Vault.escapeHtml(priceNotes)}</div>` : ''}${rows || '<div class="text-zinc-400">No reliable data this day</div>'}${chartTradeTooltip(eventsByDate, snap.date, series)}`;
     tooltip.classList.remove('hidden');
     // Right of and below the cursor, flipping to the other side when it would
     // run off the window (it used to get cut off near the right edge).
