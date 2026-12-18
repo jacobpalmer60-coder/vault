@@ -5676,7 +5676,7 @@ const Vault = {
       for(const r of rows){const list=matchups.get(r.matchup_id)||[];list.push(String(r.roster_id));matchups.set(r.matchup_id,list);}
       if([...matchups.values()].some(p=>p.length!==2))continue;
       const median=m=>{const a=[...m.values()].sort((a,b)=>a-b);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;};
-      const aMedian=median(actual),bMedian=median(alternate),hasMedian=w<Number(evidence.settings.playoff_week_start)&&Number(evidence.settings.league_average_match)===1;
+      const aMedian=median(actual),bMedian=median(alternate),hasMedian=!evidence.playoffs&&Number(evidence.settings.league_average_match)===1;
       const compare=(rec,x,y,med)=>{const k=x>y?'wins':x<y?'losses':'ties';rec[med?'median'+k[0].toUpperCase()+k.slice(1):k]++;return x>y?1:x<y?0:.5;};
       recordWeeks++;
       pair.forEach((r,i)=>{
@@ -6428,7 +6428,7 @@ const Vault = {
       const names={};
       const evidenceBySeason=new Map(ownershipEvidence.map(s=>[Number(s.season),s]));
       const slotsBySeason=new Map(seasonChain.map(s=>[Number(s.season),s.slots]));
-      const playoffEvidence=new Map(ownershipEvidence.filter(s=>Array.isArray(s.bracket)&&s.playoffThrough>=Number(s.settings?.playoff_week_start)).map(s=>[Number(s.season),{...s,through:s.playoffThrough,fromWeek:Number(s.settings.playoff_week_start)}]));
+      const playoffEvidence=new Map(ownershipEvidence.filter(s=>Array.isArray(s.bracket)&&s.playoffThrough>=Number(s.settings?.playoff_week_start)).map(s=>[Number(s.season),{...s,playoffs:true,through:s.playoffThrough,fromWeek:Number(s.settings.playoff_week_start)}]));
       const label=asset=>{
         if(asset.startsWith('player:')){const p=playersDb[asset.slice(7)];return p?((p.first_name||'')+' '+(p.last_name||'')).trim():'Unknown player';}
         const [year,round,orig]=asset.slice(5).split('-');return year+' round '+round+' pick ('+(teamById.get(Number(orig))?.teamName||'original team unavailable')+')';
