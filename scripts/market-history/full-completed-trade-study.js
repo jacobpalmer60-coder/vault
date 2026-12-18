@@ -38,7 +38,28 @@ const gap=(a,b)=>200*(a-b)/(a+b);
 const priceBand=x=>x<6?'0–6%':x<14?'6–14%':x<25?'14–25%':x<41?'25–41%':'41%+';
 const sizeBand=x=>x<=1000?'≤1000':x<=2500?'1000–2500':x<=5000?'2500–5000':x<=10000?'5000–10000':'10000+';
 const pieceShape=a=>Math.min(4,a.length)+(a.every(pick)?'D':a.some(pick)?'M':'P');
-const stats=new Map(),census=[],pickMemo=new Map(),days=new Map(),laterPickRatios=new Map();
+const stats=new Map(),census=[],pickMemo=new Map(),days=new Map(),laterPickRatios=new Map(),timing=new Map(),timingMemo=new Map();
+const horizons=[7,30,90];
+function timingEvidence(id,d,f){
+ const key=f+'|'+id+'|'+d;
+ if(timingMemo.has(key))return timingMemo.get(key);
+ const book=books[f],name=names.get(id),base=book.at(name,datePlus(d,-1)),prior=book.at(name,datePlus(d,-31));
+ const trend=base>0&&prior>0?100*(base/prior-1):null;
+ const cohort=trend===null?'unknown':trend<=-10?'falling':trend>=10?'rising':'stable';
+ const result={base,cohort,horizons:horizons.map(days=>{const target=datePlus(d,days),mature=target<=book.latest,after=mature?book.at(name,target):null;return {days,mature,returnPct:base>0&&finite(after)&&after>=0?100*(after/base-1):null};})};
+ if(timingMemo.size>=100000)timingMemo.clear();
+ timingMemo.set(key,result);return result;
+}
+function recordTiming(y,f,split,id,d,c){
+ const x=timingEvidence(id,d,f);if(!(x.base>0))c.playerLegsMissingBaseline++;
+ c.playerLegs++;if(x.cohort==='unknown')c.playerLegsUnknownTrend++;
+ const pos=players[id]?.position||'unknown';
+ for(const group of ['all',x.cohort]){const k=JSON.stringify([y,f,split,pos,group]);let g=timing.get(k);
+  if(!g){g={n:0,priced:0,horizons:horizons.map(days=>({days,mature:0,observed:0,positive:0,negative:0,returns:0}))};timing.set(k,g)}
+  g.n++;g.priced+=Number(x.base>0);
+  for(let i=0;i<horizons.length;i++){const a=x.horizons[i],h=g.horizons[i];if(!a.mature)continue;h.mature++;if(a.returnPct===null)continue;h.observed++;h.positive+=Number(a.returnPct>0);h.negative+=Number(a.returnPct<0);h.returns+=a.returnPct;}
+ }
+}
 function recordLaterPick(y,f,split,asset,other,d){const m=pick(asset);if(!m||+m[2]<5)return;const baseline=price('p'+m[1]+'-4',d,f),value=price(other,d,f);if(!(baseline>0&&value>0))return;const wait=+m[1]-Number(d.slice(0,4)),key=JSON.stringify([y,f,split,wait,pick(other)?'pick':'player']);let g=laterPickRatios.get(key);if(!g){g={n:0,hist:Array(202).fill(0)};laterPickRatios.set(key,g)}g.n++;g.hist[Math.min(201,Math.floor(100*value/baseline))]++}
 function dateSet(d){if(!days.has(d))days.set(d,[datePlus(d,-1),datePlus(d,90),datePlus(d,365)]);return days.get(d)}
 function pickEvidence(id,d,f){const key=f+'|'+id+'|'+d;if(!pickMemo.has(key)){let value=pickAt(snaps,id,d,f)?.now??null,source=value!==null?'site':'missing';if(value===null){value=pickAt(community,id,d,f)?.now??null;if(value!==null)source='community'}if(value===null&&allowPickProxy&&f.includes('_tep')){const base=f.replace(/_tepp?$/,'');value=pickAt(snaps,id,d,base)?.now??null;if(value!==null)source='site_base_proxy';else{value=pickAt(community,id,d,base)?.now??null;if(value!==null)source='community_base_proxy'}}pickMemo.set(key,{value,source})}return pickMemo.get(key)}
@@ -65,7 +86,7 @@ if(!files.length)throw Error('No release archive files');
 for(const file of files){
  const y=+file.slice(0,4),raw=fs.readFileSync(path.join(archive,file)),sourceSha=crypto.createHash('sha256').update(raw).digest('hex'),doc=JSON.parse(zlib.gunzipSync(raw));
  if(Number(doc.season)!==y||!doc.trades||!doc.leagues)throw Error('Invalid archive '+file);
- const c={year:y,sourceSha,entries:0,valid:0,invalid:0,priced:0,missingPrice:0,legacyInventoryOnly:0,playerOnly:0,containsPicks:0,formats:{}},start=Date.now();let last=start;
+ const c={year:y,sourceSha,entries:0,valid:0,invalid:0,priced:0,missingPrice:0,legacyInventoryOnly:0,playerOnly:0,containsPicks:0,playerLegs:0,playerLegsMissingBaseline:0,playerLegsUnknownTrend:0,formats:{}},start=Date.now();let last=start;
  for(const id in doc.trades){
   c.entries++;const t=doc.trades[id];
   const [d,league,a,b]=Array.isArray(t)?t:[];
@@ -87,6 +108,7 @@ for(const file of files){
   if(!p){diag.missingPick+=Number(missingPick);diag.missingPlayer+=Number(missingPlayer);diag.zeroPlayer+=Number(zeroPlayer);diag.missingOrAmbiguousMetadata+=Number(missingMetadata);const reason=[missingPick?'missingPick':'',missingPlayer?'missingPlayer':'',zeroPlayer?'zeroPlayer':''].filter(Boolean).join('+')||'other';diag.exclusiveReasons[reason]=(diag.exclusiveReasons[reason]||0)+1}
   if(p){c.priced++;fc.priced++}else{c.missingPrice++;fc.missingPrice++}
   const split=hash(league)%5===0?'league-holdout':'development';
+  for(const asset of [...a,...b])if(!pick(asset))recordTiming(y,f,split,asset,d,c);
   if(a.length===1&&b.length===1){recordLaterPick(y,f,split,a[0],b[0],dates[0]);recordLaterPick(y,f,split,b[0],a[0],dates[0])}
   const futures=[null,null];
   // Round-only pick tokens cannot establish actual rookie ownership/outcome.
@@ -111,7 +133,7 @@ for(const file of files){
   for(const [dim,k] of dims)add(bucket(y,f,split,dim,k),p,va,vb,futures);
   if(Date.now()-last>=15000){last=Date.now();console.log(y+': '+c.entries.toLocaleString()+' scanned · '+c.priced.toLocaleString()+' priced · '+Math.round((last-start)/1000)+'s')}
  }
- census.push(c);console.log(JSON.stringify(c));pickMemo.clear();days.clear();
+ census.push(c);console.log(JSON.stringify(c));pickMemo.clear();days.clear();timingMemo.clear();
 }
 const rows=[];let suppressed=0;
 for(const g of stats.values()){
@@ -121,6 +143,7 @@ for(const g of stats.values()){
 }
 rows.sort((a,b)=>JSON.stringify([a.year,a.format,a.split,a.dimension,a.cohort]).localeCompare(JSON.stringify([b.year,b.format,b.split,b.dimension,b.cohort])));
 const laterPickComparables=[...laterPickRatios].filter(([,g])=>g.n>=30).map(([k,g])=>{const [year,format,split,wait,exchangeType]=JSON.parse(k);const quantile=q=>{let n=0;for(let i=0;i<g.hist.length;i++){n+=g.hist[i];if(n>=Math.ceil(q*g.n))return i===201?'201%+':i+'–'+(i+1)+'%'}return null};return {year,format,split,wait,exchangeType,n:g.n,ratioP25:quantile(.25),ratioMedian:quantile(.5),ratioP75:quantile(.75)}});
-const result={schema:1,laterPickComparables,kind:'full-completed-trade-study',builtAt:new Date().toISOString(),inputFingerprints,inputSpans,communitySourceSha:approved?sha(approved):null,allowPickProxy,proxyValidation,census,rows,suppressed,scope:'Full per-season archive scan, not a sample. 2024–2026 only; prior-day additive KTC price and player-only 90/365-day package retention. Pick prices exact year and format, mid-slot proxy, optional approved private community backfill. Optional explicit research-only premium pick proxy from matching base format; proxy coverage and same-date validation reported, no claim of observed older premium prices; pooled cohorts include proxy cases when enabled; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes. R5+ means all rounds five and later. Later-pick comparables describe the known counterasset price as a percentage of the same draft-year fourth-round midpoint price; trade-selected exchange evidence, not independently observed later-pick prices. No automatic imputation.'};
+const timingCohorts=[...timing].filter(([,g])=>g.n>=30).map(([k,g])=>{const [year,format,split,position,trend]=JSON.parse(k);return {year,format,split,position,trend,playerLegs:g.n,priced:g.priced,horizons:g.horizons.map(h=>({days:h.days,mature:h.mature,observed:h.observed,positive:h.positive,negative:h.negative,meanReturnPct:h.observed?rnd(h.returns/h.observed):null}))};});
+const result={schema:2,timingCohorts,timingMethod:'Every valid player trade leg, including mixed pick deals; prior-day price and 30-day momentum (rising ≥10%, falling ≤−10%, otherwise stable); 7/30/90-day observed returns, maturity and missing coverage. Buyer return is seller forgone return for the original player, not net package profit. No sampling or causal claims.',laterPickComparables,kind:'full-completed-trade-study',builtAt:new Date().toISOString(),inputFingerprints,inputSpans,communitySourceSha:approved?sha(approved):null,allowPickProxy,proxyValidation,census,rows,suppressed,scope:'Full per-season archive scan, not a sample. 2024–2026 only; prior-day additive KTC price and player-only 90/365-day package retention. Pick prices exact year and format, mid-slot proxy, optional approved private community backfill. Optional explicit research-only premium pick proxy from matching base format; proxy coverage and same-date validation reported, no claim of observed older premium prices; pooled cohorts include proxy cases when enabled; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes. R5+ means all rounds five and later. Later-pick comparables describe the known counterasset price as a percentage of the same draft-year fourth-round midpoint price; trade-selected exchange evidence, not independently observed later-pick prices. No automatic imputation.'};
 fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out+'.tmp',JSON.stringify(result,null,2));fs.renameSync(out+'.tmp',out);
 console.log('Full archive study: '+census.reduce((s,x)=>s+x.entries,0).toLocaleString()+' entries, '+census.reduce((s,x)=>s+x.priced,0).toLocaleString()+' priced, '+rows.length+' aggregate cohorts.');
