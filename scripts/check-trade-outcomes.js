@@ -45,3 +45,60 @@ assert.match(report,/Missing transaction weeks 2026: 6/);
 assert.match(report,/Playoffs \| 16/);
 assert.doesNotMatch(report,/\| 104\b|NaN|undefined/);
 console.log('PASS manager audit export across seasons, partial evidence and mixed chains');
+
+// The price signal must not depend on subsequent moves or later prices.
+const V=require('./lib-market').loadVault();
+const {strategicSide}=audit;
+const day=86400000,at=Date.UTC(2025,9,8);
+const snaps=Array.from({length:91},(_,i)=>({date:new Date(at+(i-90)*day).toISOString().slice(0,10),players:{rice:{sf:1000-i},charbonnet:{sf:1000+i}}}));
+const sample={...a,created:at};
+const timingAt=()=>{
+ const read=V.tradeTimingIndex(snaps,[a],true,0,at+10*day);
+ return {A:[read('Rice',at)],B:[read('Charbonnet',at)]};
+};
+const direction=()=>strategicSide({...sample,marketTiming:timingAt()},'A').timing;
+const original=direction();
+assert.deepEqual(original.map(x=>x.signal),['favorable','favorable']);
+snaps.at(-1).players={rice:{sf:20000},charbonnet:{sf:1}}; // end of completion day is still in the future
+assert.deepEqual(direction(),original);
+assert.equal(strategicSide({...a,tx:{...a.tx,_ownerAttributionUncertain:true}},'A'),null);
+const pick={asset:'pick:2025-2-1',status:'drafted',children:[{asset:'player:1',acquiredAt:Date.UTC(2025,5,1),
+  status:'traded',production:{usage:[{season:2025,week:1,started:false,points:0}]},
+  children:[{asset:'player:2',production:{usage:[]}}]}]};
+const drafted={...a,assetLineage:{A:{roots:[pick]}}};
+const books=new Map([[2025,{season:2025,keys:['gp'],players:{1:{w:{1:['A','B',0,1]}}}}]]);
+const ev={season:2025,through:3,matchups:new Map([[1,[{players_points:{1:0}}]],[2,[{players_points:{1:5}},{players_points:{1:7}}]]])};
+drafted.strategicUsage={A:V.strategicUsage(drafted,'A',books,ev)};
+const players=strategicSide(drafted,'A').players;
+assert.equal(players.length,1);
+assert.equal(players[0].played,1);
+assert.equal(players[0].starts,0);
+assert.equal(players[0].followScored,1);
+assert.equal(players[0].followUnknown,2);
+assert.equal(players[0].followPoints,0);
+const teams=Array.from({length:10},(_,i)=>({rosterId:String(i+1),opt:120,record:{wins:4,losses:2,ties:0,fpts:360}}));
+const schedule=[{week:4,pairs:[['1','2'],['3','4'],['5','6'],['7','8'],['9','10']]}];
+const input={teams,schedule,settings:{playoff_teams:6,league_average_match:1},participants:['1','2'],deltas:[0,0],weeks:3};
+const sim=V.strategicOdds(input,200);
+for(const k of ['playoffs','bye','title'])assert.equal(sim.A[k][0],sim.A[k][1]);
+for(const spots of [4,6,8]){
+ const all=[...V.simulateSeason(teams,{settings:{playoff_teams:spots}},schedule,{seed:8,trials:200,rawResearch:true}).values()];
+ for(const [key,n] of [['playoffPct',spots],['byePct',spots===6?2:0],['championshipPct',1]]){
+   assert.ok(Math.abs(all.reduce((n,t)=>n+t[key],0)-100*n)<1e-6);
+ }
+}
+const census=require('./strategic-replay.cjs');
+const fixture=(league,year)=>{const tx={...a.tx,seasonLeagueId:league,season:year};return {tradeActivity:[tx],allGraded:[{...a,tx,historicalStrategy:{A:{mode:'rebuild'},B:{mode:'contend'}}}]};};
+const study=census([fixture('x',2024),fixture('x',2024),fixture('y',2025)]);
+assert.equal(study.coverage.sides,4);
+assert.equal(study.coverage.duplicates,1);
+assert.equal(study.groups['2024/rebuild'].sides,1);
+assert.equal(study.groups['2025/contend'].sides,1);
+console.log('PASS timing cutoff, drafted player windows, partial observations, bracket totals and multileague replay');
+const prior=Object.fromEntries(teams.map(t=>[t.rosterId,[[4,120],[5,120],[6,120],[7,120]]]));
+const injuryScenario={...input,availability:{date:'2025-10-01',before:prior,playoffWeeks:[5,6,7],
+  delta:[[[4,300],[5,300],[6,300],[7,300]],[[4,0],[5,0],[6,0],[7,0]]]}};
+const injured=V.strategicOdds(injuryScenario,200);
+assert.equal(injured.A.injuryDate,'2025-10-01');
+assert.ok(injured.A.title[1]>injured.A.title[0]);
+assert.equal(V.strategicOdds(null),null);

@@ -1,3 +1,42 @@
+// One side of one completed transaction. Keep the different measures separate.
+// This also accepts offline replays. Never use future marks for an entry signal.
+function strategicSide(g, side, odds) {
+  if (!g || g.tx?._ownerAttributionUncertain || !['A','B'].includes(side)) return null;
+  const other = side === 'A' ? 'B' : 'A';
+  const priceReturn = m => m?.then > 0 && m?.now > 0 ? 100*(m.now/m.then-1) : null;
+  const received = priceReturn(g.marketReturn?.[side]), sent = priceReturn(g.marketReturn?.[other]);
+  const timing = [], players = [];
+  for (const s of [side, other]) {
+    const buy = s === side;
+    for (const x of g.marketTiming?.[s] || []) {
+      const rank = x.range?.position;
+      const known = x.base?.at <= g.created && Number.isFinite(rank) && x.range.high > x.range.low;
+      const position = known ? rank : null;
+      const signal = !known ? 'unavailable' : rank > 25 && rank < 75 ? 'middle' :
+        (buy === (rank <= 25) ? 'favorable' : 'unfavorable');
+      timing.push({buy,id:x.id,name:x.name||x.id||'Player',date:x.base?.date,position,signal});
+    }
+    for (const p of g.strategicUsage?.[s] || []) {
+      const u=p.usage, starts=u.filter(w=>w.started);
+      const points = rows => rows.every(w=>Number.isFinite(w.points)) ? rows.reduce((n,w)=>n+w.points,0) : null;
+      const f=p.follow||[],scored=f.filter(w=>Number.isFinite(w.points));
+      players.push({...p,buy,followWeeks:f.length,followGames:f.filter(w=>w.played).length,
+        followUnknown:f.filter(w=>w.played==null).length,followScored:scored.length,
+        followPoints:scored.length?points(scored):null,covered:u.length,played:u.filter(w=>w.played).length,
+        unknown:u.filter(w=>w.played==null).length,points:u.length?points(u):null,
+        starts:starts.length,starterPoints:u.length?points(starts):null});
+    }
+  }
+  const grade=g.historicalStrategy?.[side], mode=grade?.mode;
+  const objective = mode==='contend' ? 'prioritize current starters and postseason odds' :
+    mode==='rebuild' ? 'prioritize future production and draft capital' :
+    mode==='flexible' ? 'compare both horizons independently' : 'unavailable';
+  const picks = s => (g['to'+s]||[]).filter(a=>a.type==='pick').map(a=>a.season+' R'+a.round);
+  return {received,sent,gap:received!=null&&sent!=null?received-sent:null,timing,players,
+    mode,objective,now:grade?.healthyDelta,future:grade?.provisional?.future,
+    picksIn:picks(side),picksOut:picks(other),odds:odds?.[side]||null};
+}
+
 // Local text export. No additional requests or saved league data.
 function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   const key = String(rosterId);
@@ -35,6 +74,11 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
       if (!weeks.length) continue;
       lines.push(phase+' | week | actual | without | points change | H2H change | median change | trades | allocation');
       for (const w of weeks) lines.push([phase,w.week,num(w.with.points),num(w.without.points),num(w.points),num(w.head),w.hasMedian?num(w.median):'—',w.trades ?? '—',w.method || '—'].join(' | '));
+      for (const w of weeks.filter(w=>w.head || (w.hasMedian && w.median))) {
+        const mark = x => x===1?'W':x===0?'L':x===.5?'T':'—';
+        const score = x => mark(x.head)+' vs '+num(x.opponentPoints)+(w.hasMedian?' / '+mark(x.median)+' vs median '+num(x.medianTarget):'');
+        lines.push('Changed W'+w.week+' vs season roster '+(w.with.opponent || '—')+' | actual '+score(w.with)+' | modeled '+score(w.without)+' | jointly reversed '+(w.tradeIds?.join(', ')||'—'));
+      }
       lines.push('Total point change: '+num(weeks.reduce((n,w)=>n+w.points,0)));
     }
   }
@@ -43,6 +87,11 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
     lines.push(chain.edges.map(e=>e.from+' → '+e.to+(e.mixed?' (mixed)':'')).join(', ')+(chain.partial?' [partial]':''));
   }
   lines.push('', 'Trade ledger. Player timing shows % change over the prior 30 days, then 7/30/90 days after completion.',
+    'Timing compares the last known price with its trailing 90-day range. A favorable range position means a bottom-quarter buy or top-quarter sale only. Low entries often continued falling relative to the other side in historical comparisons.',
+    'Usage follows direct players and draft selections at the recipient until exit. GP counts confirmed games. Unknown weeks can include byes and injuries. Starts are gross contributions, separate from modeled gains.',
+    'Follow-up shows all full regular weeks after the transfer or draft in that season across owners. Only observed scores contribute. Never add these overlapping comparisons.',
+    'Mixed weeks show the credited team separately. Follow the next transaction once. Do not total the same player across linked reports.',
+    'Odds are reconstructed raw simulations with prior production and standings, fixed pairings and prior injury reports when available. Percentages run from before to after. Requires at least three prior weeks and a supported bracket.',
     'Only available snapshots are used. Allocations are shares of joint results and can be fractional.');
   for (const {id,at,g,s,result,lineage} of history.rows) {
     lines.push('',date(at)+' | '+id);
@@ -63,6 +112,20 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
       }
     }
     lines.push(`Market edge then ${num(result.initial)} | now ${num(result.current)} | change ${num(result.swing)}`);
+    const odds = g.titleOutlookInput && typeof Vault!=='undefined' ? Vault.strategicOdds(g.titleOutlookInput) : null;
+    const d = strategicSide(g,s,odds);
+    lines.push('Price returns (%) received '+num(d.received)+' | sent '+num(d.sent)+' | gap (pp) '+num(d.gap));
+    for (const t of d.timing) lines.push('  '+(t.buy?'Buy ':'Sell ')+t.name+' | '+(t.date||'—')+' | range position '+num(t.position)+'% | '+t.signal+' range level');
+    for (const a of d.players) lines.push('  '+(a.buy?'In ':'Out ')+a.name+(a.pick?' via '+a.pick:'')+' | full weeks '+a.covered+' | GP '+a.played+' | unknown '+a.unknown+' | points '+num(a.points)+' | starts '+(a.covered?a.starts:'—')+' for '+num(a.starterPoints)+' | '+a.status+(a.next?' → '+a.next:'')+(a.partial?' (partial)':''));
+    for (const a of d.players) if(a.followWeeks) lines.push('  Follow-up '+a.name+' | GP '+a.followGames+' / '+a.followWeeks+' | unknown '+a.followUnknown+' | points '+num(a.followPoints)+' in '+a.followScored+' scored weeks');
+    for (const a of g.tradeWeekUsage?.assets||[]) {
+      const player=d.players.find(x=>String(x.id)===String(a.id));
+      lines.push('  Mixed W'+g.tradeWeekUsage.week+' | '+(player?.name||a.id)+' | '+(a.credited===s?'this team':a.credited===other?'partner':'unconfirmed')+' | '+a.status+' | '+num(a.points));
+    }
+    lines.push('Objective '+(d.mode||'—')+' | '+d.objective+' | healthy lineup Δ per week '+num(d.now));
+    lines.push('Future roster Δ years 1–4 (player points/week incl. depth) '+(d.future?.map(num).join(' / ')||'—')+' | picks in '+(d.picksIn.join(', ')||'none')+' | out '+(d.picksOut.join(', ')||'none'));
+    const q=d.odds;
+    lines.push(q?'Odds (%) after '+q.weeks+' completed weeks, '+q.trials+' trials | '+(q.injuryDate?'injury snapshot '+q.injuryDate:'healthy assumption')+' | '+['playoffs','bye','title'].map(k=>k+' '+q[k].map(num).join(' → ')).join(' | '):'Odds unavailable');
     const grade = g.historicalStrategy?.[s];
     lines.push('Historical strategy: '+(grade ? grade.label+' ('+grade.decision+')' : g.historicalEvidence?.reason || 'unavailable'));
     for (const [phase,p] of [['Regular',regular],['Playoffs',playoffs]]) {
@@ -85,4 +148,5 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   }
   return lines.join('\n');
 }
+managerAudit.strategicSide = strategicSide;
 if (typeof module !== 'undefined') module.exports = managerAudit;
