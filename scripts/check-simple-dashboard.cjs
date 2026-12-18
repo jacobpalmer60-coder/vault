@@ -1,12 +1,12 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),today=read('today.html'),home=read('index.html');
-const order=['id="tiles"','id="teamOutlook"','id="actionBox"','id="discoverLink"','id="teamDetails"'];
+const order=['id="tiles"','id="discoverLink"','id="teamOutlook"','id="actionBox"','id="teamDetails"'];
 assert.ok(order.every((k,i)=>today.includes(k)&&(i===0||today.indexOf(k)>today.indexOf(order[i-1]))));
 for(const k of ['Find a trade','Check a trade','Review my roster','Not enough data','No clear need','Suggested direction'])assert.ok(today.includes(k),k);
 assert.ok(today.includes('vault_lastvisit_${Vault.getLeagueId()}_${me.rosterId}'));
 assert.ok(today.includes("Vault.linkTo('trade.html',leagueId)+'&coach=discover'"));
-assert.ok(today.includes('<details')&&today.includes('<summary'));
+assert.ok(today.includes('data-dashboard-section="overview"') && today.includes('data-dashboard-section="overview opportunities"'));
 assert.ok(home.includes('<details id="leagueIdDetails"')&&home.includes('role="alert"'));
 assert.ok(home.includes('request !== activation')&&home.includes('finally { loadBtn.disabled = false'));
 assert.ok(home.includes("return Vault.linkTo('today.html', id)"));
@@ -95,7 +95,7 @@ assert.ok(today.includes("tile('Roster value rank'")&&today.includes("overviewTi
 assert.ok(css.includes('.vault-dashboard .dash-kpis')&&css.includes('.vault-dashboard .dash-quick-grid')&&css.includes('.vault-dashboard .dash-rail'));
 console.log('PASS immediately visible team metrics, compact actions, league trade shortcut, responsive dashboard and loading cleanup');
 
-assert.ok(nav.includes('v2DirectorySearch')&&nav.includes('destinationSections')&&nav.includes('Manager center'));
+assert.ok(nav.includes('v2DirectorySearch')&&nav.includes('destinationSections')&&nav.includes('Manager Center'));
 assert.ok(today.includes('mountStrengthBoard')&&today.includes('renderRosterMap')&&today.includes('ranks withheld'));
 console.log('PASS Vault 2 workspace directory, evidence-first league strength and roster composition');
 
@@ -105,7 +105,7 @@ const html=read('app.html');
 const start=html.indexOf("let leagueView='standings'"),end=html.indexOf("async function load()",start);
 assert.ok(start>=0&&end>start,'League command-center functions exist');
 const elements=new Map();
-const element=id=>{if(!elements.has(id))elements.set(id,{hidden:false,textContent:'',innerHTML:'',setAttribute(k,v){this[k]=v;}});return elements.get(id)};
+const element=id=>{if(!elements.has(id))elements.set(id,{scrollIntoView(){},hidden:false,textContent:'',innerHTML:'',setAttribute(k,v){this[k]=v;}});return elements.get(id)};
 let calls=0,draws=0,release;
 const ctx={document:{getElementById:element},Vault:{escapeHtml:s=>String(s),getLeagueId:()=> '123',linkTo:p=>p+'?league_id=123',buildTeamValueHistory:()=>{calls++;return new Promise(r=>release=r);}},teams:[{rosterId:1,teamName:'A',overall:100,actualPpg:110,projected:{championshipPct:30}},{rosterId:2,teamName:'B',overall:200,actualPpg:120,projected:{championshipPct:20}}],renderValueHistory:()=>draws++,updateScrollHint:()=>{},console};
 vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);

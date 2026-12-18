@@ -14,8 +14,8 @@ function extract(file, a, b) {
 }
 const escapeHtml = x => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const marker = vm.runInNewContext(
-  extract('app.html', 'function renderLeagueTradeMarks(', 'function chartTradeTooltip(') + '\nrenderLeagueTradeMarks;',
-  { Vault: { escapeHtml }, Map, Set }
+  extract('app.html', 'function isEstimatedValueDay(', 'function chartTradeTooltip(') + '\nrenderLeagueTradeMarks;',
+  { Vault: { escapeHtml }, VALUE_METRICS:[{field:"value"}], valueHistoryMetric:0, Map, Set }
 );
 const day = '2026-11-16';
 const series = [

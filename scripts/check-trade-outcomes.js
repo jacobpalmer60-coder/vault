@@ -30,3 +30,18 @@ for(const p of ['trade_grades.html','managers.html']){
  assert(html.includes('trade-outcomes.js?v='));
 }
 console.log('PASS universal outcomes: weekly records, ties/median, season resets, playoffs, duplicate/conflicting evidence, unknowns, connected chains, timing, both pages parse.');
+
+const audit = require('../manager-audit.js');
+const report = audit({
+  teams:[a.teamA], allGraded:[a,b,c,foreign,a],
+  tradeActivity:[a.tx,b.tx,c.tx,foreign.tx,{transaction_id:'106',roster_ids:[9],_ownerAttributionUncertain:true}],
+  managerPortfolio:new Map([['9',regular]]), managerPlayoffPortfolio:new Map([['9',playoffs]]),
+  weekErrors:[{season:2026,weeks:[6]}]
+},9,api);
+assert.match(report,/Attributed trades: 3/);
+assert.match(report,/102 → 103 \(mixed\)/);
+assert.match(report,/106 \| uncertain ownership/);
+assert.match(report,/Missing transaction weeks 2026: 6/);
+assert.match(report,/Playoffs \| 16/);
+assert.doesNotMatch(report,/\| 104\b|NaN|undefined/);
+console.log('PASS manager audit export across seasons, partial evidence and mixed chains');

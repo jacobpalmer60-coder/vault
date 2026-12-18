@@ -38,6 +38,31 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
    console.log('Loaded',url,'in',((Date.now()-start)/1000).toFixed(1),'seconds:',body.slice(0,160));
   };
   await load('managers.html','#tradeEvidence:not(.hidden)');
+  for (const view of ['market','outcomes']) {
+   await page.locator('#managerView-'+view).click();
+   const buttons=page.locator('.manager-mobile-sort button');
+   for(let i=0;i<await buttons.count();i++){
+    const button=buttons.nth(i);
+    for(let j=0;j<2;j++){
+     await button.click();
+     assert.equal(await button.getAttribute('aria-pressed'),'true');
+     assert.ok(await button.evaluate(el=>document.activeElement===el),'Keep focus on visible sort');
+     const sorted=await page.evaluate(()=>{
+      const {key,dir}=glanceSort;
+      const rows=Array.from(document.querySelectorAll('.manager-comparison-row button[id^="manager-toggle-"]'),
+       el=>glanceData.rows.find(r=>el.id==='manager-toggle-'+r.rosterId));
+      const values=rows.map(r=>{
+       if(key==='teamName'||key==='trades')return r[key];
+       if(key.startsWith('impact'))return managerImpact(r.rosterId)?.[{impactWins:'wins',impactWeeks:'weeks',impactPpg:'ppg'}[key]];
+       if(key==='avgFit'?!r.fitTrades:!r.pricedTrades)return null;
+       return r[({wlThen:'won',wlNow:'wonNow'})[key]||key];
+      });
+      return values.length>0&&values.every((v,i)=>!i||v==null||(values[i-1]!=null&&dir*(key==='teamName'?v.localeCompare(values[i-1]):v-values[i-1])>=0));
+     });
+     assert.ok(sorted,await button.innerText());
+    }
+   }
+  }
   const toggle=page.locator('#manager-toggle-'+rosterId);
   assert.equal(await toggle.count(),1,'Expected TURBONUTZ manager row must appear');
   await toggle.click();
