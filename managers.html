@@ -109,7 +109,7 @@
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
 </div>
 
-<script src="vault-core.js?v=6bd6a703"></script>
+<script src="vault-core.js?v=20261218-competitive-return"></script>
 <script src="league-intelligence.js?v=bfc6ba96"></script>
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="market-data.js?v=421f2a77"></script>
@@ -418,6 +418,38 @@ function renderRecentManagerTrades(rosterId) {
       '<p class="text-[12px] text-zinc-500 mt-2">No attributable completed trades yet.</p>'}
   </section>`;
 }
+function managerCompetitiveReturns(state,rosterId,portfolio,playoffs,signed){
+  const esc=Vault.escapeHtml,sideOf=g=>String(g.teamA?.rosterId)===String(rosterId)?'A':String(g.teamB?.rosterId)===String(rosterId)?'B':null;
+  const trades=state.allGraded.filter(g=>!g.tx?._ownerAttributionUncertain&&sideOf(g));
+  const scored=trades.flatMap(g=>{
+    const s=sideOf(g),id=String(g.tx.transaction_id),reg=portfolio?.byTrade?.[id],post=playoffs?.byTrade?.[id];
+    if(!reg?.weeks&&!post?.weeks)return [];
+    const price=g.valuedAt==='trade'&&!g.anyMissingValue?(s==='A'?g.dValueAdjA:-g.dValueAdjA):null;
+    return [{g,id,s,price,regular:reg?.weeks?reg.head+reg.median:null,playoff:post?.weeks?post.head:null,wins:(reg?.head||0)+(reg?.median||0)+(post?.head||0),title:post?.titleWeeks?post.titleHead:null}];
+  });
+  const sacrificed=scored.filter(x=>Number.isFinite(x.price)&&x.price<0&&x.wins>.000001);
+  const gains=scored.filter(x=>Number.isFinite(x.price)&&x.price>0&&x.wins>.000001);
+  const cost=scored.filter(x=>Number.isFinite(x.price)&&x.price<0&&x.wins<-.000001);
+  const valueOnly=scored.filter(x=>Number.isFinite(x.price)&&x.price>0&&x.wins<-.000001);
+  const fmtPrice=v=>Number.isFinite(v)?(v>0?'+':'')+Math.round(v).toLocaleString():'—';
+  const seasonRows=[...new Set(trades.map(g=>Number(g.tx.season)))].filter(Number.isInteger).sort((a,b)=>b-a).map(year=>{
+    const gs=trades.filter(g=>Number(g.tx.season)===year).sort((a,b)=>a.created-b.created);
+    const first=gs.find(g=>g.titleOutlookInput);
+    const odds=first?Vault.tradeTitleOutlook(first)?.[sideOf(first)]:null;
+    const result=gs.map(g=>g.competitiveContext?.[sideOf(g)]).find(Boolean);
+    const regular=portfolio?.weekly?.filter(w=>w.year===year)||[],post=playoffs?.weekly?.filter(w=>w.year===year)||[];
+    const rv=regular.length?regular.reduce((n,w)=>n+w.head+w.median,0):null,pv=post.length?post.reduce((n,w)=>n+w.head,0):null;
+    const final=result?.title==='champion'?'Champion':result?.title==='runner-up'?'Runner-up':result?.title==='not champion'?'Did not win title':'Title not yet verified';
+    const pct=x=>Number.isFinite(x)?Math.round(x)+'%':'—';
+    return '<div class="rounded-lg bg-white/5 p-3"><div class="flex flex-wrap gap-2 justify-between"><strong>'+year+'</strong><strong class="'+(result?.title==='champion'?'text-emerald-400':'text-zinc-200')+'">'+final+'</strong></div><p class="text-[12px] text-zinc-300 mt-1">Allocated regular wins '+signed(rv)+' · playoff wins '+signed(pv)+(result?.finalPlace!=null?' · regular-season rank '+result.finalPlace+' of '+result.n:'')+'</p>'+
+      (odds?'<p class="text-[12px] mt-1">First modeled trade ('+esc(fmtDate(first.created))+'): title outlook '+pct(odds.before)+' → '+pct(odds.after)+'</p>':'<p class="text-[11px] text-zinc-400 mt-1">Historical title outlook unavailable.</p>')+'</div>';
+  });
+  const row=x=>'<p class="text-[12px] py-2 border-t border-white/5"><a class="vault-link" href="'+esc(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(x.id))+'">'+esc(fmtDate(x.g.created))+' · '+esc((x.g['to'+x.s]||[]).map(a=>a.name).join(', '))+'</a><span class="block text-zinc-400">At-trade value '+fmtPrice(x.price)+' · regular wins '+signed(x.regular)+' · playoff wins '+signed(x.playoff)+(x.title!=null?' · title game '+signed(x.title):'')+'</span></p>';
+  return '<section class="mt-3 pt-3 border-t border-white/10"><h3 class="text-[15px] font-semibold">Competitive return on trades</h3><p class="text-[12px] text-zinc-400 mt-1">Market cost and competitive results are separate. A value loss can be a successful championship investment.</p>'+
+    (scored.length?'<div class="grid grid-cols-2 gap-2 mt-2">'+[['Value + wins gained',gains.length],['Value spent, wins gained',sacrificed.length],['Value gained, wins lost',valueOnly.length],['Value + wins lost',cost.length]].map(([l,v])=>'<div class="rounded-lg border border-white/10 p-2"><p class="text-[11px] text-zinc-400">'+l+'</p><p class="num text-[22px]">'+v+'</p></div>').join('')+'</div><p class="text-[11px] text-zinc-400 mt-1">'+scored.filter(x=>Number.isFinite(x.price)).length+' trades with both allocated impact and at-trade pricing; neutral or unpriced deals are not in these categories.</p>'+
+      (sacrificed.length?'<h4 class="font-semibold text-[13px] mt-3">Value spent for wins</h4>'+sacrificed.sort((a,b)=>b.wins-a.wins).map(row).join(''):''):'<p class="text-[12px] text-zinc-400 mt-2">No jointly allocated competitive outcomes yet.</p>')+
+    (seasonRows.length?'<h4 class="font-semibold text-[13px] mt-3">Season outcomes vs. initial trade outlook</h4><div class="grid gap-2 mt-2">'+seasonRows.join('')+'</div><p class="text-[11px] text-zinc-400 mt-2">First modeled trade is not an opening-season forecast. Odds are reconstructed from prior games and the recorded schedule; actual title results require a verified final. Win credit covers eligible direct-player deals, not a replay of the entire alternate season.</p>':'')+'</section>';
+}
 function managerRecordHtml(rosterId, embedded=false) {
   const state = managerRecordState;
   if (!state) return '';
@@ -471,6 +503,7 @@ function managerRecordHtml(rosterId, embedded=false) {
       <label class="text-[12px] text-zinc-400 flex items-center gap-2">Team <select id="managerRecordTeam" onchange="renderManagerRecord(this.value)" aria-label="Manager trade record team" class="max-w-[220px] bg-black/40 border border-white/10 text-zinc-100 text-[13px] px-2.5 py-1.5 rounded-lg">${options}</select></label>`}
     </div>
     <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[16px] font-semibold">Overall trade record · realized impact</div>${portfolio?.weeks?'<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">'+[['Total wins gained',portfolio.head+portfolio.median],['Lineup PPG gain',Number.isFinite(portfolio.points)?portfolio.points/portfolio.weeks:null],['Head-to-head wins',portfolio.head],['Median wins',portfolio.median],['Net lineup points',portfolio.points],['Playoff wins',playoffs?.weeks?playoffs.head:null]].map(([label,value])=>scoreTile(label,value)).join('')+'</div><div class="grid grid-cols-2 gap-2 mt-3"><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">With covered trades</p><p class="num text-[20px]">'+(Number.isFinite(portfolio.withHead)?(portfolio.withHead+portfolio.withMedian).toFixed(1):'—')+'</p><p class="text-[11px] text-zinc-400">Observed win equivalents</p></div><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">Without covered trades</p><p class="num text-[20px]">'+(Number.isFinite(portfolio.withoutHead)?(portfolio.withoutHead+portfolio.withoutMedian).toFixed(1):'—')+'</p><p class="text-[11px] text-zinc-400">Counterfactual win equivalents</p></div></div><div class="mt-3"><p class="text-[13px] font-semibold">Impact record</p><p class="text-[14px]"><span class="text-emerald-400">'+winRecord.positive+' positive</span> · '+winRecord.neutral+' neutral · <span class="text-rose-400">'+winRecord.negative+' negative</span></p><p class="text-[11px] text-zinc-400">'+allocations.length+' of '+activity.length+' attributable completed trades have allocated outcomes. Unscored trades are not neutral.</p></div><p class="text-[12px] text-zinc-400 mt-2">'+portfolio.weeks+' scored manager-weeks · '+portfolio.exactWeeks+' exact allocations'+(portfolio.approxWeeks?' · '+portfolio.approxWeeks+' approximate':'')+(portfolio.skipped?' · '+portfolio.skipped+' skipped':'')+'.</p><section class="mt-3"><h4 class="font-semibold text-[13px]">Contribution by trade</h4>'+allocations.sort((a,b)=>Math.abs(b[1].head+b[1].median)-Math.abs(a[1].head+a[1].median)).map(([id,v])=>'<p class="text-[12px] text-zinc-300 py-1 border-t border-white/5"><a class="vault-link" href="'+Vault.escapeHtml(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(id))+'">'+Vault.escapeHtml(impactTradeLabel(id))+'</a> · '+signed(v.head+v.median)+' win equivalents · '+v.weeks+' weeks · '+signed(v.points)+' lineup points</p>').join('')+'</section>':'<p class="text-[12px] text-zinc-400">No jointly scoreable trade windows yet.</p>'}<p class="text-[11px] text-zinc-400 mt-2">Scenario for this manager’s covered direct-player trades together. Allocated wins sum to the combined estimate, not independent trade totals. Other trades are held fixed; overlapping asset chains, uncertain evidence and unmodeled picks may limit coverage. Ties count as half a win.</p></div>
+    ${managerCompetitiveReturns(state,rosterId,portfolio,playoffs,signed)}
     <section class="mt-3 pt-3 border-t border-white/10"><h3 class="text-[15px] font-semibold">Market record & estimated grades</h3>
     <p class="text-[12px] text-zinc-400 mt-1 mb-2">${Vault.escapeHtml(team.teamName)}: how their completed trades were priced at the time and whether the received assets are ahead on value today. This is a price comparison, separate from the estimated strategic grades below.</p>
     ${total ? groups.map(row).join('') : '<p class="py-2 text-[12px] text-zinc-500">No completed trades with fully available prices for this manager.</p>'}
