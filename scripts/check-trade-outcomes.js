@@ -58,7 +58,7 @@ const timingAt=()=>{
 };
 const direction=()=>strategicSide({...sample,marketTiming:timingAt()},'A').timing;
 const original=direction();
-assert.deepEqual(original.map(x=>x.signal),['favorable','favorable']);
+assert.deepEqual(original.map(x=>x.signal),['lower quarter','upper quarter']);
 snaps.at(-1).players={rice:{sf:20000},charbonnet:{sf:1}}; // end of completion day is still in the future
 assert.deepEqual(direction(),original);
 assert.equal(strategicSide({...a,tx:{...a.tx,_ownerAttributionUncertain:true}},'A'),null);
@@ -102,3 +102,82 @@ const injured=V.strategicOdds(injuryScenario,200);
 assert.equal(injured.A.injuryDate,'2025-10-01');
 assert.ok(injured.A.title[1]>injured.A.title[0]);
 assert.equal(V.strategicOdds(null),null);
+
+// A record tie uses points for and then points against. A tie in a
+// matchup is half a win and weekly PF is counted only once.
+const six={playoff_teams:6,playoff_week_start:15,playoff_round_type:0,playoff_seed_type:1};
+const finalTeams=[[4,6,0,200],[5,5,0,201],[4,4,2,210],[6,4,0,190],[3,7,0,212],[2,8,0,220],[1,9,0,285],[0,10,0,240]]
+  .map(([wins,losses,ties,fpts],i)=>({rosterId:i+1,opt:100,record:{wins,losses,ties,fpts,division:i<4?1:2}}));
+const replay=settings=>V.simulateSeason(finalTeams,{settings},[],{rawResearch:true,trials:20,seed:19});
+assert.equal(replay(six).get(3).byePct,100);
+assert.equal(replay(six).get(2).byePct,0);
+assert.equal(replay({...six,divisions:2}).get(5).byePct,100);
+assert.equal(replay({...six,playoff_teams:0}).get(3).championshipPct,null);
+assert.equal(replay({...six,playoff_seed_type:7}).get(3).championshipPct,null);
+assert.equal(replay({...six,playoff_byes:1}).get(3).byePct,null);
+assert.equal(V.strategicOdds({...input,schedule:[{week:4,pairs:[['1','1']]}]}),null);
+const prevWeeks=new Map([[2,[100,100,80,120].map((points,i)=>({points,roster_id:i+1,matchup_id:1+Math.floor(i/2)}))]]);
+const records=V.historicalStandings([1,2,3,4],prevWeeks,2,{...six,start_week:2,playoff_teams:2,league_average_match:1});
+assert.equal(records.get('1').ties,2);assert.equal(records.get('1').points,100);assert.equal(records.get('1').against,100);
+assert.equal(records.get('1').completed,1);
+assert.equal(records.get('4').wins,2);
+assert.equal(records.get('3').losses,2);
+assert.ok(V.standingsOrder({wins:3,ties:0,losses:3,points:50,against:80},{wins:2,ties:2,losses:2,points:50,against:70})<0);
+
+// Seed 6 upsets seed 3. In the next round seed 1 faces 6 only if reseeded.
+const bracket=(settings,values)=>{
+ const seeds=Array.from({length:settings.playoff_teams},(_,i)=>i+1);
+ const byWeek=new Map(values.map((week,i)=>[settings.playoff_week_start+i,new Map(week.map((v,j)=>[j+1,v]))]));
+ return V.simulateBracket(seeds,new Map(),0,()=>0,V.postseasonRules(settings,10),byWeek);
+};
+const bracketValues=[[0,0,5,12,9,11],[11,9,0,10,0,12],[20,0,0,18,0,10]];
+assert.equal(bracket(six,bracketValues),4);
+assert.equal(bracket({...six,playoff_seed_type:0},bracketValues),1);
+assert.equal(bracket({...six,playoff_teams:2,playoff_round_type:1},[[120,100],[80,130]]),2);
+assert.equal(bracket({...six,playoff_teams:2,playoff_round_type:1},[[120,100],[80,100]]),1);
+assert.equal(bracket({...six,playoff_week_start:13,playoff_teams:4,playoff_round_type:2},
+ [[120,90,80,100],[60,110,90,110],[0,100,0,90],[0,100,0,150]]),4);
+assert.equal(V.postseasonRules({...six,playoff_round_type:2},10),null);
+assert.equal(V.postseasonRules({...six,playoff_teams:5},10).byes,3);
+
+// A whole slot permutation is a hypothesis only. One inconsistent
+// round or an unverified transaction week prevents the inference.
+const draftTime=Date.UTC(2025,4,5),draft=new Map(),pickRows=[1,2].map(roster_id=>({roster_id,players:[]}));
+for(const origin of [1,2])for(const round of [1,2,3]){
+ const pid=origin+'p'+round;
+ draft.set('2025-'+round+'-'+origin,{pid,recipient:origin,name:pid,at:draftTime});
+ pickRows[2-origin].players.push(pid);
+}
+const source={ownershipEvidence:{season:2025,through:1,expectedRosters:2,matchups:new Map([[1,pickRows]]),rosterByOwner:new Map([['1',1],['2',2]])},lineageEvents:[]};
+const slotMap=()=>V.draftAlternatives(draft,source,[],Number);
+assert.equal(slotMap().get('2025-1-1').name,'2p1');
+const gap=V.draftCustody(draft.get('2025-1-1'),source.ownershipEvidence,[]);
+assert.equal(gap.observed,2);
+const draftEvent={kind:'draft',at:draftTime,owner:1,id:'draft1',sent:['pick:2025-1-1'],received:['player:1p1'],custodyGap:gap};
+const lineage=V.traceTradeAssets([draftEvent],1,draftEvent.sent,draftTime-1);
+assert.equal(lineage.roots[0].children[0].status,'custody-gap');
+assert.equal(V.connectedTradeReturn([draftEvent],{id:'t'},draftEvent.sent,draftTime-1,new Map([['player:1p1',45]])).total,null);
+source.ownershipEvidence.missingWeeks=[2];assert.equal(slotMap().size,0);
+source.ownershipEvidence.missingWeeks=[];pickRows[0].players.push('1p1');assert.equal(slotMap().size,0);
+assert.equal((html.match(/data-measure=/g)||[]).length,5);
+assert.match(mgr,/data-effect-id="101"/);
+assert.doesNotMatch(html,/unfavorable|favorable|undefined|NaN/i);
+assert.match(api.changedResults([{...games[0],opponent:8,scoreActual:100,scoreWithout:95,targetActual:97,targetWithout:98}]),/roster 8.*W 100.00 vs 97.00 → L 95.00 vs 98.00/);
+console.log('PASS ties, divisions, playoffs, reseeding, two-week finals, draft conflicts and five measures');
+const entries=Array.from({length:8},(_,i)=>({roster_id:i+1,matchup_id:1+Math.floor(i/2),points:120-i}));
+const proof={season:2025,through:1,playoffThrough:1,settings:{...six,playoff_week_start:2},
+ expectedRosters:8,matchups:new Map([[1,entries]]),rosterByOwner:new Map([['9',1],['2',6]]),
+ bracket:[{r:1,t1:3,t2:6},{r:1,t1:4,t2:5},{r:2,t1:1},{r:2,t1:2}]};
+assert.equal(V.tradeSeasonContext(a,proof).A.bracket,'First-round bye');
+assert.equal(V.tradeSeasonContext(a,proof).B.bracket,'First round');
+assert.equal(V.tradeSeasonContext(a,{...proof,bracket:proof.bracket.slice(1)}).A.bracket,null);
+const twoLeg={...proof,playoffThrough:3,settings:{...proof.settings,playoff_teams:2,playoff_round_type:1},
+ bracket:[{r:1,p:1,t1:1,t2:6,w:1,l:6}],matchups:new Map(proof.matchups)};
+twoLeg.matchups.set(2,[{roster_id:1,matchup_id:1,points:120},{roster_id:6,matchup_id:1,points:80}]);
+twoLeg.matchups.set(3,[{roster_id:1,matchup_id:1,points:90},{roster_id:6,matchup_id:1,points:105}]);
+assert.equal(V.tradeSeasonContext(a,twoLeg).A.title,'champion');
+twoLeg.matchups.delete(2);
+assert.equal(V.tradeSeasonContext(a,twoLeg).A.title,null);
+assert.equal(V.strategicOdds({...input,settings:{...input.settings,playoff_seed_type:77}}),null);
+assert.doesNotMatch(report,/favorable/i);
+console.log('PASS recorded byes, incomplete brackets, multi-week title validation and neutral timing');

@@ -57,14 +57,15 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=5651476a"></script>
+<script src="vault-core.js?v=3e4be580"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="season-report.js?v=0eb3649e"></script>
 <script src="trade-evidence.js?v=eca8df20"></script>
-<script src="trade-outcomes.js?v=43215582"></script>
+<script src="manager-audit.js?v=c27e0d16"></script>
+<script src="trade-outcomes.js?v=43502e36"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -281,6 +282,7 @@ function renderRow(g, i) {
         <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair).text}">${word}</span><span class="text-zinc-400">${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
       ${side('A')}${side('B')}
+      <span class="block text-[11px] text-zinc-400">Trade effectiveness · both sides ›</span>
     </button>`;
 }
 // The list as shown, for Previous and Next in the pop-up.
@@ -364,7 +366,7 @@ function marketReturnHtml(g){
   const color=v=>v>0?'text-emerald-400':v<0?'text-rose-400':'text-zinc-300',m=g.marketReturn;
   const cols=['A','B'].map(s=>{const x=m?.[s];return '<div class="rounded-lg border border-white/10 p-3"><strong>'+esc(g['team'+s].teamName)+'</strong>'+(x?'<p class="text-[12px] text-zinc-400 mt-1">Received package</p><p class="mono text-[17px]">'+num(x.then)+' → '+num(x.now)+'</p><p class="text-[12px] '+color(x.change)+'">'+fmt(x.change)+' change in received assets</p><p class="text-[12px] mt-2">Relative value at trade '+fmt(x.edge)+' · now '+fmt(x.edgeNow)+'</p><p class="text-[13px] '+color(x.swing)+'">Relative swing '+fmt(x.swing)+'</p>':'<p class="text-[12px] text-zinc-400 mt-1">Complete comparative package pricing unavailable.</p>')+'</div>';}).join('');
   const rows=['A','B'].flatMap(s=>(g.marketTiming?.[s]||[]).map(a=>({a,s})));
-  return '<section class="mt-3 rounded-xl border border-white/10 p-3"><h3 class="font-semibold text-[17px]">Market return &amp; trade timing</h3><div class="grid sm:grid-cols-2 gap-2 mt-2">'+cols+'</div><p class="text-[11px] text-zinc-400 mt-2">Additive estimates on original assets (drafted picks use the selected player). Not realized manager profit; picks use estimated slot values. Positive relative swing means the received package aged better.</p><h4 class="font-semibold text-[13px] mt-3">Player timing</h4>'+(!rows.length?'<p class="text-[12px] text-zinc-400">No players in this deal.</p>':rows.map(({a,s})=>{const r=a.range,rank=r?.position,tag=Number.isFinite(rank)?rank<=20?'Near 90-day low':rank>=80?'Near 90-day high':'Mid-range':null;return '<div class="border-t border-white/10 py-2"><div class="flex flex-wrap justify-between gap-1"><strong>'+esc(a.name)+'</strong><span class="text-[12px] text-zinc-400">To '+esc(g['team'+s].teamName)+'</span></div>'+(a.base?'<p class="mono text-[14px]">'+num(a.base.value)+' → '+num(a.latest?.value)+' <span class="'+color(a.change)+'">'+pct(a.change)+'</span></p><p class="text-[11px] text-zinc-400">Last pre-trade price '+esc(a.base.date)+(a.latest?' · latest '+esc(a.latest.date):' · latest unavailable')+'</p><p class="text-[12px] mt-1">Prior 30d '+pct(a.prior30)+(tag?' · '+tag+' ('+num(r.low)+'–'+num(r.high)+')':' · 90d range unavailable')+'</p><p class="text-[12px] text-zinc-400">'+(a.horizons||[]).map(h=>h.days+'d '+(!h.mature?'pending':pct(h.change))).join(' · ')+'</p>':'<p class="text-[12px] text-zinc-400">Pre-trade price unavailable.</p>')+'</div>';}).join(''))+'<p class="text-[11px] text-zinc-400 mt-1">Only prices known before completion inform timing. Checkpoints use observations up to seven days old; range needs 45 observations spanning 70 days. Timing is descriptive, not proof of skill.</p></section>';
+  return '<section class="mt-3 rounded-xl border border-white/10 p-3"><h3 class="font-semibold text-[17px]">Market return &amp; trade timing</h3><div class="grid sm:grid-cols-2 gap-2 mt-2">'+cols+'</div><p class="text-[11px] text-zinc-400 mt-2">Additive estimates on original assets (drafted picks use the selected player). Not realized manager profit; picks use estimated slot values. Positive relative swing means the received package aged better.</p><h4 class="font-semibold text-[13px] mt-3">Player timing</h4>'+(!rows.length?'<p class="text-[12px] text-zinc-400">No players in this deal.</p>':rows.map(({a,s})=>{const r=a.range,rank=r?.position,tag=Number.isFinite(rank)&&r.high>r.low?rank<=25?'Lower quarter':rank>=75?'Upper quarter':'Middle half':null;return '<div class="border-t border-white/10 py-2"><div class="flex flex-wrap justify-between gap-1"><strong>'+esc(a.name)+'</strong><span class="text-[12px] text-zinc-400">To '+esc(g['team'+s].teamName)+'</span></div>'+(a.base?'<p class="mono text-[14px]">'+num(a.base.value)+' → '+num(a.latest?.value)+' <span class="'+color(a.change)+'">'+pct(a.change)+'</span></p><p class="text-[11px] text-zinc-400">Last pre-trade price '+esc(a.base.date)+(a.latest?' · latest '+esc(a.latest.date):' · latest unavailable')+'</p><p class="text-[12px] mt-1">Prior 30d '+pct(a.prior30)+(tag?' · '+tag+' ('+num(r.low)+'–'+num(r.high)+')':' · 90d range unavailable')+'</p><p class="text-[12px] text-zinc-400">'+(a.horizons||[]).map(h=>h.days+'d '+(!h.mature?'pending':pct(h.change))).join(' · ')+'</p>':'<p class="text-[12px] text-zinc-400">Pre-trade price unavailable.</p>')+'</div>';}).join(''))+'<p class="text-[11px] text-zinc-400 mt-1">Only prices known before completion inform timing. Checkpoints use observations up to seven days old; range needs 45 observations spanning 70 days. Timing is descriptive, not proof of skill.</p></section>';
 }
 function playerImpactHtml(g,s){
   const a=g.realizedImprovement?.assetAttribution;
@@ -409,7 +411,7 @@ function assetLineageHtml(g){
   const connection=x=>{const z=x?.connection;if(!z)return '';return '<div class="rounded-lg bg-white/5 p-2 mt-2 text-[12px]">'+(z.prior.length?'<p class="font-medium">Previously acquired</p>'+z.prior.map(e=>'<p>'+esc(e.name)+' · '+link(e)+'</p>').join(''):'<p class="text-zinc-400">No verified prior acquisition in the recorded history.</p>')+(z.links.length?'<p class="font-medium mt-2">Connected later transactions</p>'+z.links.map(e=>'<p>'+link(e)+'</p>').join(''):'')+'<p class="font-medium mt-2">Original package descendants still held</p>'+ (z.retained.length?z.retained.map(a=>'<p>'+esc(a.name)+' · '+(a.held?(Number.isFinite(a.value)&&a.value>0?Math.round(a.value).toLocaleString():'price unavailable'):'ownership unverified')+'</p>').join(''):'<p>None identified</p>')+'<p class="mt-1 text-zinc-400">'+(z.total!==null?'Verified retained value: '+Math.round(z.total).toLocaleString():'Complete retained value unavailable'+(z.mixed.length?' · mixed proceeds with unrelated assets':''))+'</p></div>';};
   const row=n=>{
     const date=n.at?new Date(n.at).toLocaleDateString():'';
-    const text={drafted:'Selected in draft',traded:'Subsequently traded',departed:'Recorded departure', 'no-recorded-exit':'No later exit recorded','shared-event-reference':'Same package shown above','uncertain-transfer':'Transfer uncertain','trace-limit':'Further history omitted'}[n.status]||'Unknown';
+    const text={'custody-gap':'Missing transfer · credit withheld',drafted:'Selected in draft',traded:'Subsequently traded',departed:'Recorded departure', 'no-recorded-exit':'No later exit recorded','shared-event-reference':'Same package shown above','uncertain-transfer':'Transfer uncertain','trace-limit':'Further history omitted'}[n.status]||'Unknown';
     const acquired=Number.isFinite(n.acquiredAt)?new Date(n.acquiredAt).toLocaleDateString():'Unknown';
     const departure=Number.isFinite(n.departedAt)?new Date(n.departedAt).toLocaleDateString():'No confirmed exit';
     const p=n.production;
@@ -618,7 +620,7 @@ function missingTradeRow(tx){
  const names=(tx.roster_ids||[]).map(id=>tx._ownerAttributionUncertain?'Historical owner unverified':ctx.teams.find(t=>String(t.rosterId)===String(id))?.teamName||'Roster '+id);
  const date=Number(tx.created)>0?new Date(tx.created).toLocaleDateString():'Date unavailable';
  const canShow=outcomeEvidenceById.has(String(tx.transaction_id))&&!tx._ownerAttributionUncertain;
- const outcomeButton=canShow?'<button type="button" class="vault-btn vault-btn-muted mt-2 mr-2" data-outcome-id="'+esc(String(tx.transaction_id))+'" onclick="showUnpricedOutcome(this.dataset.outcomeId)">Trade outcomes</button>':'';
+ const outcomeButton=canShow?'<button type="button" class="vault-btn vault-btn-muted mt-2 mr-2" data-outcome-id="'+esc(String(tx.transaction_id))+'" onclick="showUnpricedOutcome(this.dataset.outcomeId)">Trade effectiveness</button>':'';
  return '<article class="card rounded-xl px-4 py-3" data-ungraded-trade="'+esc(String(tx.transaction_id))+'"><div class="flex items-center justify-between gap-2"><span class="text-[12px] text-zinc-400">'+esc(date)+'</span><span class="text-[12px] text-amber-300">Needs evidence</span></div><p class="text-[14px] mt-1">'+esc(names.join(' ↔ ')||'Teams unavailable')+'</p><p class="text-[12px] text-zinc-400 mt-1">'+(tx._ownerAttributionUncertain?'Historical ownership is uncertain.':'Reliable historical price unavailable.')+'</p>'+outcomeButton+'<a class="vault-link text-[12px]" href="'+esc(Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(tx.season||'')+'&q='+encodeURIComponent(tx.transaction_id))+'">View transaction details ↗</a></article>';
 }
 function renderList() {

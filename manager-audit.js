@@ -12,8 +12,7 @@ function strategicSide(g, side, odds) {
       const rank = x.range?.position;
       const known = x.base?.at <= g.created && Number.isFinite(rank) && x.range.high > x.range.low;
       const position = known ? rank : null;
-      const signal = !known ? 'unavailable' : rank > 25 && rank < 75 ? 'middle' :
-        (buy === (rank <= 25) ? 'favorable' : 'unfavorable');
+      const signal = !known ? 'unavailable' : rank <= 25 ? 'lower quarter' : rank >= 75 ? 'upper quarter' : 'middle half';
       timing.push({buy,id:x.id,name:x.name||x.id||'Player',date:x.base?.date,position,signal});
     }
     for (const p of g.strategicUsage?.[s] || []) {
@@ -87,7 +86,7 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
     lines.push(chain.edges.map(e=>e.from+' → '+e.to+(e.mixed?' (mixed)':'')).join(', ')+(chain.partial?' [partial]':''));
   }
   lines.push('', 'Trade ledger. Player timing shows % change over the prior 30 days, then 7/30/90 days after completion.',
-    'Timing compares the last known price with its trailing 90-day range. A favorable range position means a bottom-quarter buy or top-quarter sale only. Low entries often continued falling relative to the other side in historical comparisons.',
+    'Timing compares the last known price with its trailing 90-day range. The lower and upper quarters describe price position only. Later returns are shown separately.',
     'Usage follows direct players and draft selections at the recipient until exit. GP counts confirmed games. Unknown weeks can include byes and injuries. Starts are gross contributions, separate from modeled gains.',
     'Follow-up shows all full regular weeks after the transfer or draft in that season across owners. Only observed scores contribute. Never add these overlapping comparisons.',
     'Mixed weeks show the credited team separately. Follow the next transaction once. Do not total the same player across linked reports.',
@@ -112,11 +111,12 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
       }
     }
     lines.push(`Market edge then ${num(result.initial)} | now ${num(result.current)} | change ${num(result.swing)}`);
-    const odds = g.titleOutlookInput && typeof Vault!=='undefined' ? Vault.strategicOdds(g.titleOutlookInput) : null;
+    const odds = g.titleOutlookInput && typeof Vault!=='undefined' ? Vault.tradeTitleOutlook(g) : null;
     const d = strategicSide(g,s,odds);
     lines.push('Price returns (%) received '+num(d.received)+' | sent '+num(d.sent)+' | gap (pp) '+num(d.gap));
     for (const t of d.timing) lines.push('  '+(t.buy?'Buy ':'Sell ')+t.name+' | '+(t.date||'—')+' | range position '+num(t.position)+'% | '+t.signal+' range level');
     for (const a of d.players) lines.push('  '+(a.buy?'In ':'Out ')+a.name+(a.pick?' via '+a.pick:'')+' | full weeks '+a.covered+' | GP '+a.played+' | unknown '+a.unknown+' | points '+num(a.points)+' | starts '+(a.covered?a.starts:'—')+' for '+num(a.starterPoints)+' | '+a.status+(a.next?' → '+a.next:'')+(a.partial?' (partial)':''));
+    for (const {name,custodyGap:x} of d.players) if(x) lines.push('  '+name+' drafted by roster '+x.expected+' | W'+x.week+' roster '+(x.observed??'conflict')+' | missing transfer, credit withheld'+(x.alternative?' | possible slot match '+x.alternative.name+' (excluded)':''));
     for (const a of d.players) if(a.followWeeks) lines.push('  Follow-up '+a.name+' | GP '+a.followGames+' / '+a.followWeeks+' | unknown '+a.followUnknown+' | points '+num(a.followPoints)+' in '+a.followScored+' scored weeks');
     for (const a of g.tradeWeekUsage?.assets||[]) {
       const player=d.players.find(x=>String(x.id)===String(a.id));

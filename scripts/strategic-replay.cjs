@@ -40,7 +40,7 @@ function census(states, trials=2000) {
         add('healthyLineup',d.now);
         d.future?.forEach((v,i)=>add('playerDepthY'+(i+1),v));
         add('picksIn',d.picksIn.length);add('picksOut',d.picksOut.length);
-        for(const x of d.timing)if(x.position!=null)add(x.buy?'lowBuy':'highSale',Number(x.signal==='favorable'));
+        for(const x of d.timing)if(x.position!=null)add(x.buy?'lowBuy':'highSale',Number(x.buy?x.position<=25:x.position>=75));
         if(d.odds)for(const k of ['playoffs','bye','title'])add(k+'PP',d.odds[k][1]-d.odds[k][0]);
       }
     }
