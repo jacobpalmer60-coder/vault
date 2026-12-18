@@ -1,6 +1,11 @@
 name: Full completed trade study
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/market-history/full-completed-trade-study.js
+      - scripts/market-history/trade-timing-evidence.js
 permissions:
   contents: read
 concurrency:
@@ -23,10 +28,12 @@ jobs:
           mkdir -p data/sleeper-trades
           gh release download sleeper-trades --pattern '*.json.gz' --dir data/sleeper-trades
           node scripts/crawl-guard.js check
+      - name: Check timing analysis
+        run: node scripts/market-history/trade-timing-evidence.js
       - name: Analyze every archived trade without sampling
         run: |
           node scripts/market-history/full-completed-trade-study.js "$RUNNER_TEMP/full-trade-study.json"
-          node -e 'const d=require(process.env.RUNNER_TEMP+"/full-trade-study.json"); console.log("## Archive census"); for(const c of d.census) console.log("- "+c.year+": "+c.entries.toLocaleString()+" entries; "+c.priced.toLocaleString()+" priced"); console.log(d.rows.length+" aggregate cohorts")' >> "$GITHUB_STEP_SUMMARY"
+          node -e 'const d=require(process.env.RUNNER_TEMP+"/full-trade-study.json"); console.log("## Archive census"); for(const c of d.census) console.log("- "+c.year+": "+c.entries.toLocaleString()+" entries; "+c.priced.toLocaleString()+" priced"); console.log(d.rows.length+" aggregate cohorts"); console.log("## Relative timing (original player packages; not manager wins)");console.log(JSON.stringify(d.relativeTiming.counts));for(const x of d.relativeTiming.cohorts.filter(x=>x.dimension==="overall"&&x.trend==="all"&&x.split==="league-holdout")){console.log("- "+x.year+": "+x.trades.toLocaleString()+" trade entries; "+x.horizons.map(h=>h.days+"d: "+(h.dipWinPct===null?"insufficient evidence":h.dipWinPct+"% better relative gap")+" ("+h.observed+" complete)").join("; "))}' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: full-completed-trade-study
