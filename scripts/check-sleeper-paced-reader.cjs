@@ -6,7 +6,12 @@ const a=src.indexOf('let calls = 0, lastCall'),b=src.indexOf('// Null unless eve
 assert(a>=0&&b>a);
 function fixture({reject=false,slowFirst=false,badWeek=0}={}){
  const starts=[];let active=0,peak=0,limited=0;
- const context={Date,Math,Promise,Array,AbortSignal,API:'https://example.invalid',UA:'fixture',CALLS_PER_MIN:800,STARTED:Date.now(),DEADLINE:Date.now()+5000,
+ // Reproduce setup skew before the first actual fetch, with no network.
+ const signal={timeout(ms){
+  if(!starts.length){const until=Date.now()+10;while(Date.now()<until){}}
+  return AbortSignal.timeout(ms);
+ }};
+ const context={Date,Math,Promise,Array,AbortSignal:signal,API:'https://example.invalid',UA:'fixture',CALLS_PER_MIN:800,STARTED:Date.now(),DEADLINE:Date.now()+5000,
  sleep:ms=>new Promise(r=>setTimeout(r,ms)),require:()=>({recordRateLimit:()=>limited++}),
  fetch:async url=>{
   starts.push(Date.now());active++;peak=Math.max(peak,active);

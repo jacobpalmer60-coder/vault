@@ -52,11 +52,17 @@ const rate = Math.max(1,Math.min(800,CALLS_PER_MIN));
 // Single collector, shared paced start gate. Only independent endpoints overlap.
 // No request can start after a stop or deadline; retries use the same gate.
 let startGate = Promise.resolve();
-async function acquire(){
+async function acquire(start){
   const turn=startGate.then(async()=>{
     while(!outOfTime()){
       const wait=Math.max(lastCall+Math.ceil(60000/rate),pauseUntil)-Date.now();
-      if(wait<=0){lastCall=Date.now();calls++;return true;}
+      if(wait<=0){
+        // Keep dispatch inside the gate. Signal creation and scheduler
+        // delay must not consume the next request's spacing budget.
+        calls++;
+        try { start(); } finally { lastCall=Date.now(); }
+        return true;
+      }
       await sleep(Math.min(wait,1000));
     }
     return false;
@@ -65,10 +71,14 @@ async function acquire(){
   return turn;
 }
 async function get(p, retry = true) {
-  if(!await acquire())return null;
-  let res, problem = '', value=null;
-  const began=Date.now();inFlight++;peakInFlight=Math.max(peakInFlight,inFlight);
-  try { res = await fetch(API + p, { signal:AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'application/json' } });if(res.ok)value=await res.json().catch(()=>null); } catch { problem = 'network error'; }
+  let res, problem = '', value=null, began, request;
+  if(!await acquire(()=>{
+    began=Date.now();inFlight++;peakInFlight=Math.max(peakInFlight,inFlight);
+    try {
+      request=fetch(API + p, { signal:AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    } catch { problem='network error'; }
+  }))return null;
+  try { res=await request;if(res?.ok)value=await res.json().catch(()=>null); } catch { problem = 'network error'; }
   finally{inFlight--;if(res?.ok&&value!==null)observeLatency(Date.now()-began);}
   if (res?.status === 429) { if(!stopped){require('./sleeper-rate-safety.js').recordRateLimit(res);} stopped = 'Sleeper answered 429; stopping to be safe'; return null; }
   if (!problem && res.status >= 500) problem = `Sleeper answered ${res.status}`;
