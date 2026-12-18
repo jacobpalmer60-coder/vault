@@ -2,7 +2,7 @@
 
 Start with [the roadmap](docs/ROADMAP.md) and README.md. Check git status, branch and recent commits in both relevant checkouts. Compare with current main before building on this snapshot. Preserve unrelated edits and scheduled data updates. Resolve discrepancies against current code and dated research decisions before changing behavior.
 
-Use a topic branch. Keep production unchanged until the owner explicitly authorizes release. Do not merge to main, deploy Pages or Workers, dispatch refreshes, change schedules or storage, collect more data, incur costs or promote models as part of planning. Keep secrets, raw records and local databases out of Git.
+Use a topic branch. Automatically deploy validated application improvements via the existing main release path without repeated approval. Preserve mobile design and zero cost. Run relevant regression and browser checks before release, verify deployed behavior and record rollback revision. Hold failing changes. This does not authorize paid services, extra bulk collection or automatic research model promotion. Keep secrets, raw records and local databases out of Git.
 
 At handoff, update the roadmap in the same change. Record the date, source revisions, decisions, checks and results, unresolved risks and the next concrete action. Link related work in the other repo. Distinguish local, validated and deployed states.
 
