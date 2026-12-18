@@ -1145,8 +1145,29 @@ const Vault = {
 
     const playerByDate = new Map(playerHist.snapshots.map(s => [s.date, s.players || {}]));
     const pickByDate = new Map(pickHist.snapshots.map(s => [s.date, s.picks || {}]));
-    const playerDates = [...playerByDate.keys()].sort();
-    const pickDates = [...pickByDate.keys()].sort();
+    // Historical profile backfills can create a date with just one or a few
+    // assets after a daily market snapshot was missed. Such a date is not a
+    // complete market observation. Compare coverage with nearby dates, without
+    // using future prices: only the last reliable earlier row can price a gap.
+    const reliablePriceDates = byDate => {
+      const rows = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, values]) => ({
+        date, day: Date.parse(date),
+        count: Object.values(values).filter(entry => {
+          const v = Vault.resolveHistoricalValue(entry, isSF, bonusRecTe);
+          return Number.isFinite(v) && v > 0;
+        }).length
+      }));
+      const week = 7 * 86400000;
+      return rows.filter((row, i) => {
+        if (!row.count || !Number.isFinite(row.day)) return false;
+        let reference = row.count;
+        for (let j = i - 1; j >= 0 && row.day - rows[j].day <= week; j--) reference = Math.max(reference, rows[j].count);
+        for (let j = i + 1; j < rows.length && rows[j].day - row.day <= week; j++) reference = Math.max(reference, rows[j].count);
+        return row.count >= reference * 0.75;
+      }).map(row => row.date);
+    };
+    const playerDates = reliablePriceDates(playerByDate);
+    const pickDates = reliablePriceDates(pickByDate);
     const firstPick = Vault.firstPickPrices(pickHist.snapshots, isSF, bonusRecTe);
     function latestOnOrBefore(sortedDates, target) {
       let best = null;
@@ -1300,10 +1321,14 @@ const Vault = {
           picksValue += v || 0;
         });
 
-        const playerValueR = Math.round(playerValue), picksValueR = Math.round(picksValue);
-        return { rosterId: r.roster_id, teamName, playerValue: playerValueR, picksValue: picksValueR, total: playerValueR + picksValueR, optPpg: +optPpg.toFixed(1) };
+        const playerValueR = playerVals ? Math.round(playerValue) : null;
+        const picksValueR = pickVals ? Math.round(picksValue) : null;
+        return { rosterId: r.roster_id, teamName, playerValue: playerValueR, picksValue: picksValueR, total: playerValueR == null || picksValueR == null ? null : playerValueR + picksValueR, optPpg: +optPpg.toFixed(1) };
       });
-      snapshots.push({ date, teams });
+      const estimatedFields = [];
+      if (pvDate && pvDate !== date) estimatedFields.push('playerValue');
+      if (pvDate && pkDate && (pvDate !== date || pkDate !== date)) estimatedFields.push('total');
+      snapshots.push({ date, teams, estimatedFields, priceAsOf: { player: pvDate, pick: pkDate } });
     }
 
     // Who gave what, for the marks on Value Over Time.
