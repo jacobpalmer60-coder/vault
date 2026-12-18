@@ -69,17 +69,20 @@
     if(!Number.isFinite(asOf))throw Error('Explicit as-of timestamp required');
     const byId=new Map(teams.map(t=>[String(t.rosterId),{rosterId:t.rosterId,recent:empty(),prior:empty(),coverage: Array.isArray(activity)?(weekErrors.length?'partial':'loaded'):'unknown'}]));
     const active=new Set(),graded=new Set();
+    const primary=new Map(teams.map(t=>[String(t.rosterId),t.ownerId]));
+    const eligible=(tx,id)=>(!tx.attribution&&!tx.seasonLeagueId)||tx.attribution?.some(a=>
+      String(a.handle)===String(id)&&a.role==='primary'&&a.managerId===String(primary.get(String(id))));
     const bucket=(id,ms)=>{const t=byId.get(String(id));return !t||!Number.isFinite(ms)||ms>asOf||ms<asOf-2*windowMs?null:ms>=asOf-windowMs?t.recent:t.prior;};
     for(const tx of activity||[]){
       const id=String(tx.transaction_id);if(!tx.transaction_id||active.has(id)||tx._ownerAttributionUncertain)continue;
       active.add(id);
-      for(const rid of new Set((tx.roster_ids||[]).map(String))){const r=bucket(rid,tx.created);if(r)r.completed++;}
+      for(const rid of new Set((tx.roster_ids||[]).map(String))){if(!eligible(tx,rid))continue;const r=bucket(rid,tx.created);if(r)r.completed++;}
     }
     for(const g of grades||[]){
       const id=g.tx?.transaction_id;if(!id||graded.has(String(id))||g.tx._ownerAttributionUncertain||!g.teamA||!g.teamB||!Array.isArray(g.toA)||!Array.isArray(g.toB))continue;
       graded.add(String(id));
       for(const [team,inc,out] of [[g.teamA,g.toA,g.toB],[g.teamB,g.toB,g.toA]]){
-        const r=bucket(team.rosterId,g.created);if(!r||!inc.length||!out.length)continue;
+        if(!eligible(g.tx,team.rosterId))continue;const r=bucket(team.rosterId,g.created);if(!r||!inc.length||!out.length)continue;
         if(!Array.isArray(activity))r.completed++;
         r.shapes++;if(inc.length<out.length)r.consolidates++;else if(inc.length>out.length)r.splits++;
         for(const pos of new Set(inc.filter(a=>a.type==='player').map(a=>a.pos)))if(Object.hasOwn(r.positionCounts,pos))r.positionCounts[pos]++;

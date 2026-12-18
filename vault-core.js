@@ -507,7 +507,8 @@ const Vault = {
     const byPick = picked && teams.find(t => String(t.rosterId) === String(picked));
     if (byPick) return byPick;
     const uid = Vault.getSleeperUserId();
-    return (uid && teams.find(t => t.ownerId === uid)) || null;
+    const matches=uid?teams.filter(t=>!t.archived && (t.ownerId===uid||t.coOwners?.includes(uid))):[];
+    return matches.length===1 ? matches[0] : null;
   },
   linkTo(page, id) {
     const lid = id || Vault.getLeagueId();
@@ -2221,7 +2222,7 @@ const Vault = {
     hardness: ['How hard', 'How hard this path is in your league, from how many other teams could make the trades it needs.'],
     tradeStyle: ['Trading style', "A label from simple rules on this manager's own trades."],
     everyManager: ['Every manager', "Each manager's completed trades in this league, graded at the prices on the day of each trade (then) and at today's prices (now)."],
-    whoPaysUp: ['Who pays up', 'What each manager has paid over or under KTC value, by the position of the best piece they got.'],
+    whoPaysUp: ['Who pays up', 'What each franchise has paid over or under KTC value, by the position of the best piece they got.'],
     standings: ['Standings', "Each team's odds come from playing the remaining schedule 4,000 times from today's record, with injuries and byes counted. Real scores count for more as the season goes."],
     bigGames: ['Games that matter', 'Your own game, and games between teams close to each other at the playoff line or the bye.'],
     whatItTakes: ['What it takes', 'The packages managers really sent for him in completed trades, grouped by kind. Mainly trades where he was most of what came back, so a package buys him and not a second starter.'],
@@ -2517,7 +2518,7 @@ const Vault = {
       // there apart from plist.length alone. String ids, matching plist's own p.id.
       const taxiIds = new Set((r.taxi || []).map(String));
       const reserveIds = new Set((r.reserve || []).map(String));
-      return { rosterId: r.roster_id, ownerId: r.owner_id, teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
+      return { rosterId: r.roster_id, ownerId: r.owner_id, coOwners:r.co_owners||[], rosterPlayers:r.players||[], teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
     });
 
     /* ---------- Per-player value/production divergence ----------
@@ -5333,18 +5334,6 @@ const Vault = {
     };
   },
 
-    // Walks the same previous_league_id chain fetchLeagueHistory does, but keeps
-  // each season's own league_id (fetchLeagueHistory discards it after pulling
-  // rosters) — fetchAndGradeAllTrades needs it to fetch each season's real
-  // transactions, not just that season's final records. Same "0" (a first
-  // season's previous_league_id, truthy as a string) guard and 25-season runaway
-  // cap as fetchLeagueHistory.
-  /* Who each used pick became: for every season in `years` whose rookie draft is
-     done (the league's latest complete PICK_ROUNDS-round draft that season), the
-     player taken with each pick, keyed `season-round-originalRosterId` in today's
-     roster numbering (the original team from the draft's slot_to_roster_id,
-     translated by owner like the trades are). A traded 2026 2nd is worth, today,
-     the rookie it turned into, not a 2027 2nd (2026-10-10). */
   tradeCompletedAt(tx) { return +(tx?.status_updated || tx?.created || 0); },
 
   // Retrospective estimate, not archived forecasts or proof of manager intent.
@@ -5795,7 +5784,8 @@ const Vault = {
   // Exact Shapley values for small portfolios; deterministic order paths for
   // larger ones. Every path telescopes to the same combined outcome.
   allocateTradeMarginals(n,evaluate) {
-    if(!Number.isInteger(n)||n<1||n>12)return null;
+    // Positive signed 32-bit removal masks support up to 30 trades.
+    if(!Number.isInteger(n)||n<1||n>30)return null;
     const full=(1<<n)-1,cache=new Map(),get=mask=>{if(!cache.has(mask))cache.set(mask,evaluate(mask));return cache.get(mask);};
     const actual=get(0),without=get(full);
     if(!actual||!without)return null;
@@ -5869,7 +5859,7 @@ const Vault = {
     for(const {owner,year,week,trades} of grouped.values()){
       if(!out.has(owner))out.set(owner,{weeks:0,skipped:0,exactWeeks:0,approxWeeks:0,head:0,median:0,points:0,championshipWeeks:0,championshipImpact:0,withHead:0,withoutHead:0,withMedian:0,withoutMedian:0,medianWeeks:0,withPoints:0,withoutPoints:0,byTrade:{},weekly:[]});
       const summary=out.get(owner),ev=seasons.get(year),slots=slotMap.get(year),rows=ev?.matchups.get(week);
-      if(!Array.isArray(rows)||!slots?.length||trades.length>12){summary.skipped++;continue;}
+      if(!Array.isArray(rows)||!slots?.length||trades.length>30){summary.skipped++;continue;}
       const playoff=playoffs?Vault.verifiedPlayoffMatch(week,owner,ev):null;if(playoffs&&!playoff){summary.skipped++;continue;}
       const seen=new Set(),involved=new Set();
       let conflict=false;
@@ -6137,20 +6127,106 @@ const Vault = {
     return evidence;
   },
 
-  async draftedPickPlayers(seasonChain, years, currentRosterIdForOwner, playersDb) {
+  // Newest first. Only compare adjacent Sleeper renewals. The numeric id is
+  // a compatibility handle within this load, never a user id or durable key.
+  franchiseIndex(seasons) {
+    const account = id => id == null || ['','0','null','undefined'].includes(String(id).trim()) ? null : String(id).trim();
+    const byLeague = new Map(), franchises = new Map();
+    let next = Math.max(0,...seasons.flatMap(s=>s.rosters.map(r=>Number(r.roster_id)).filter(Number.isSafeInteger)));
+    let newer = null;
+    for (const season of seasons) {
+      const league = String(season.leagueId);
+      if (byLeague.has(league)) throw Error('Repeated league in season chain');
+      const rows = new Map();
+      for (const r of season.rosters) {
+        const id = Number(r.roster_id);
+        if (!Number.isSafeInteger(id) || id<=0 || rows.has(id)) throw Error('Invalid or duplicate seasonal roster');
+        const primary=account(r.owner_id);
+        const coOwners=[...new Set((r.co_owners||[]).map(account).filter(x=>x&&x!==primary))];
+        rows.set(id,{id,seasonKey:league+':'+id,league,year:season.season,primary,coOwners,
+          players:new Set((r.players||[]).filter(Boolean).map(String)),record:r.settings||{},actions:[]});
+      }
+      byLeague.set(league,rows);
+      const adjacent=newer && newer.previous!=null && String(newer.previous)===league && Number(newer.year)===Number(season.season)+1;
+      const uniquePrimary=(group,user)=>[...group.values()].filter(r=>r.primary===user||r.coOwners.includes(user)).length===1;
+      const candidates = new Map();
+      if(adjacent) for(const row of rows.values()){
+        const matches=[];
+        for(const other of newer.rows.values()){
+          const overlap=[...row.players].filter(p=>other.players.has(p)).length;
+          // Conservative continuity proxy. A moved manager alone cannot
+          // carry a franchise, and a reused slot alone proves nothing.
+          const assets=overlap>=3 && overlap*2>Math.max(row.players.size,other.players.size);
+          const sameSeat=row.id===other.id && row.primary && row.primary===other.primary && uniquePrimary(rows,row.primary) && uniquePrimary(newer.rows,row.primary);
+          if(assets || (sameSeat && (!row.players.size || !other.players.size)))
+            matches.push({other,basis:assets?'retained player majority':'same seat and primary'});
+        }
+        if(matches.length===1)candidates.set(row,matches[0]);
+      }
+      for(const row of rows.values()){
+        const match=candidates.get(row);
+        const linked=match && [...candidates.values()].filter(x=>x.other===match.other).length===1;
+        row.handle=!newer?row.id:linked?match.other.handle:++next;
+        row.link=!newer?'current':linked?match.basis:'unresolved';
+        if(!franchises.has(row.handle))franchises.set(row.handle,{handle:row.handle,history:[]});
+        const f=franchises.get(row.handle);
+        f.history.push(row);
+        f.franchiseId=row.seasonKey; // oldest supported seasonal anchor
+      }
+      newer={rows,year:season.season,previous:season.previousLeagueId};
+    }
+    return {byLeague,franchises};
+  },
+
+  // Snapshot membership is not an ownership interval. Single-roster
+  // transactions give dated actor observations, never automatic tenure.
+  ownershipEvidence(rows, transactions) {
+    const unique = new Map();
+    for(const row of rows.values())for(const user of [row.primary,...row.coOwners].filter(Boolean)){
+      unique.set(user,unique.has(user)?null:row);
+    }
+    for(const tx of transactions){
+      if(tx.status!=='complete'||!['waiver','free_agent'].includes(tx.type)||tx.roster_ids?.length!==1||!tx.creator||tx.settings?.is_commish)continue;
+      const row=rows.get(Number(tx.roster_ids[0])),at=Vault.tradeCompletedAt(tx);
+      if(row && at>0)row.actions.push({at,user:String(tx.creator),source:tx.type});
+    }
+    for(const row of rows.values())row.actions.sort((a,b)=>a.at-b.at);
+    return tx=>{
+      const at=Vault.tradeCompletedAt(tx),creator=String(tx.creator||'');
+      const sides=tx.roster_ids.map(id=>rows.get(Number(id)));
+      const matches=sides.filter(row=>row && (row===unique.get(creator)||row.actions.some(a=>a.user===creator&&a.at<=at)));
+      return sides.map(row=>{
+        if(!row)return {basis:'missing roster'};
+        const actor=matches.length===1 && matches[0]===row && at>0 && !tx.settings?.is_commish;
+        const prior=row.actions.filter(a=>a.at<at);
+        const last=prior.filter(a=>a.user===creator).at(-1);
+        const observed=actor && !!last;
+        const listed=actor && unique.get(creator)===row;
+        const supported=listed && observed && !prior.some(a=>a.at>=last.at &&
+          a.user!==row.primary&&!row.coOwners.includes(a.user));
+        return {seasonKey:row.seasonKey,handle:row.handle,link:row.link,
+          basis:supported?'creator and prior activity':observed?'historical actor only':listed?'creator matches snapshot only':'unconfirmed',
+          actorId:observed?creator:null,managerId:supported?creator:null,
+          role:supported?(creator===row.primary?'primary':'co-owner'):null};
+      });
+    };
+  },
+
+  async draftedPickPlayers(seasonChain, years, identities, playersDb) {
     const out = new Map(), json = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
     await Promise.all(seasonChain.filter(s => years.includes(+s.season)).map(async s => {
-      const [drafts, rosters] = await Promise.all([json(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`), json(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`)]);
+      const drafts = s.seasonDrafts;
+      const resolve = id => identities.byLeague.get(String(s.leagueId))?.get(Number(id))?.handle;
       const done = (drafts || []).filter(d => String(d.season) === String(s.season) && d.status === 'complete' && d.settings?.rounds === VAULT_CONFIG.PICK_ROUNDS.length);
       const draft = done.sort((a, b) => (b.start_time || 0) - (a.start_time || 0))[0];
       if (!draft) return;
       const [full, picks] = await Promise.all([json(`https://api.sleeper.app/v1/draft/${draft.draft_id}`), json(`https://api.sleeper.app/v1/draft/${draft.draft_id}/picks`)]);
-      const slotRoster = full?.slot_to_roster_id || {}, owner = new Map((rosters || []).map(r => [r.roster_id, r.owner_id]));
+      const slotRoster = full?.slot_to_roster_id || {};
       (picks || []).forEach(pk => {
-        const orig = currentRosterIdForOwner.get(owner.get(slotRoster[pk.draft_slot]));
+        const orig = resolve(slotRoster[pk.draft_slot]);
         const p = pk.player_id && playersDb[pk.player_id];
         if (!orig || !p) return;
-        const recipient=currentRosterIdForOwner.get(owner.get(pk.roster_id));
+        const recipient=resolve(pk.roster_id);
         const at=Number(pk.picked_at||full?.last_picked||draft.last_picked||0);
         out.set(`${s.season}-${pk.round}-${orig}`, { pid: String(pk.player_id), name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),recipient,at });
       });
@@ -6159,16 +6235,18 @@ const Vault = {
   },
 
   async fetchSeasonChain(leagueId, league) {
-    const seasons = [{ leagueId, season: league.season, settings:league.settings, scoring:league.scoring_settings, slots:(league.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) }];
+    const seasons = [{ leagueId, previousLeagueId:league.previous_league_id, season: league.season, settings:league.settings, scoring:league.scoring_settings, slots:(league.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) }];
     let prevId = league.previous_league_id;
     if (prevId === '0') prevId = null;
     let guard = 0;
-    while (prevId && guard < 25) {
+    const visited=new Set([String(league.league_id)]);
+    while (prevId && guard < 25 && !visited.has(String(prevId))) {
+      visited.add(String(prevId));
       guard++;
       let lg;
       try { lg = await fetch(`https://api.sleeper.app/v1/league/${prevId}`).then(r => r.json()); } catch { break; }
       if (!lg || lg.error) break;
-      seasons.push({ leagueId: prevId, season: lg.season, settings:lg.settings, scoring:lg.scoring_settings, slots:(lg.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) });
+      seasons.push({ leagueId: prevId, previousLeagueId:lg.previous_league_id, season: lg.season, settings:lg.settings, scoring:lg.scoring_settings, slots:(lg.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) });
       prevId = lg.previous_league_id === '0' ? null : lg.previous_league_id;
     }
     return seasons;
@@ -6178,14 +6256,8 @@ const Vault = {
      Trade Grades and the Manager page so both read the exact same graded trades
      instead of running two copies of this fetch that could drift apart. Covers
      every season in the league's real history (previous_league_id chain), not
-     just the current one — a manager's roster_id gets reshuffled/recreated each
-     season the same way it does for career records (see fetchLeagueHistory), so
-     each season's trades are translated from THAT season's roster numbering into
-     today's via the one thing that stays stable across a whole dynasty league's
-     history: a manager's owner_id. A trade involving someone no longer in the
-     league today has no current roster to grade against, so it naturally drops
-     out once translation can't resolve their side — gradeTrade already returns
-     null for any unresolved roster_id, nothing extra to filter here. */
+     just the current one. Preserve season-local roster membership before
+     projecting transactions onto the supported franchise chain. */
   /* Bounded, retryable transaction-week loader shared by Managers and Trade Grades.
      Historic weeks use the existing browser cache; current-season transactions
      still bypass HTTP cache. Failed weeks remain null and are disclosed, never
@@ -6250,22 +6322,38 @@ const Vault = {
     const pricer = Vault.buildHistoricalPricer(playerHist.snapshots, pickHist.snapshots, isSF, bonusRecTe);
 
     const teamById = new Map(teams.map(t => [t.rosterId, t]));
-    const currentRosterIdForOwner = new Map(teams.map(t => [t.ownerId, t.rosterId]));
+
 
     // Each transaction week was fetched by the bounded shared scheduler above.
     // Keep its exact week index (0–18) so missing API responses remain visible.
     const tradeWeeks = await weekLoad;
-    const seasonTrades = await Promise.all(seasonChain.map(async s => {
+    const inputs = await Promise.all(seasonChain.map(async s => {
       const [seasonRosters, seasonDrafts, seasonTraded] = await Promise.all([
         s.leagueId === leagueId ? Promise.resolve(rosters) : fetch(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`).then(r => r.json()).catch(() => []),
         Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(() => null),
         s.leagueId===leagueId?Promise.resolve(traded):Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/traded_picks`,4).catch(()=>null)
       ]);
+      return {...s,rosters:Array.isArray(seasonRosters)?seasonRosters:[],seasonDrafts,seasonTraded};
+    }));
+    const identities=Vault.franchiseIndex(inputs);
+    const historicalTeams=[];
+    for(const f of identities.franchises.values()){
+      const row=f.history[0];
+      let team=teamById.get(f.handle);
+      if(!team){
+        team={rosterId:f.handle,teamName:row.year+' · Team '+row.id,record:row.record,archived:true,picks:[]};
+        historicalTeams.push(team);
+      }
+      teamById.set(f.handle,{...team,franchiseId:f.franchiseId});
+    }
+    const seasonTrades = await Promise.all(inputs.map(async s => {
+      const {rosters:seasonRosters,seasonDrafts,seasonTraded}=s;
       const weeks = [...Array(19)].map((_, i) => tradeWeeks.get(String(s.leagueId) + ':' + i) ?? null);
-      const ownerByOldRoster = new Map((seasonRosters || []).map(ro => [ro.roster_id, ro.owner_id]));
-      const translateRoster = oldRid => currentRosterIdForOwner.get(ownerByOldRoster.get(oldRid));
+      const rows=identities.byLeague.get(String(s.leagueId));
+      const translateRoster = id => rows.get(Number(id))?.handle;
       const missingWeeks = weeks.flatMap((w, i) => Array.isArray(w) ? [] : [i]);
       const completeTxs = weeks.flatMap(w => Array.isArray(w) ? w : []).filter(t => t && t.status === 'complete');
+      const attribution=Vault.ownershipEvidence(rows,completeTxs);
       const rawTrades = completeTxs.filter(t => t.type === 'trade' && (t.roster_ids || []).length === 2);
       const openTrades = s.leagueId === leagueId ? weeks.flatMap(w => Array.isArray(w) ? w : [])
         .filter(t => t?.type === 'trade' && ['pending','review'].includes(t.status) && (t.roster_ids || []).length === 2)
@@ -6331,7 +6419,7 @@ const Vault = {
         const at=Vault.tradeCompletedAt(tx);
         if(!Number.isFinite(at)||!at||!tx.transaction_id)continue;
         const isTrade=tx.type==='trade';
-        const uncertain=isTrade&&!!tx.creator&&!(tx.roster_ids||[]).some(id=>String(ownerByOldRoster.get(id))===String(tx.creator));
+        const uncertain=isTrade && (tx.roster_ids||[]).some(id=>translateRoster(id)==null);
         const sides=new Map();
         const side=rid=>{const r=translateRoster(Number(rid));if(r==null)return null;if(!sides.has(r))sides.set(r,{owner:r,sent:[],received:[]});return sides.get(r);};
         for(const [id,r] of Object.entries(tx.drops||{}))side(r)?.sent.push('player:'+id);
@@ -6353,11 +6441,13 @@ const Vault = {
         _historicalPickEvidence:pickEvidence.get(String(tx.transaction_id))??null,
         _rosterReplay: replay.get(String(tx.transaction_id)) || null, // original season roster IDs, before translation
         _historicalContention:tx.roster_ids.map(id=>standingsAt(tx)?.get(String(id))||null),
-        // A mid-season replacement can take over an existing roster id. If the
-        // initiator isn't one of that roster pair's currently listed owners, the
-        // old manager cannot be attributed reliably. Keep the trade, not a false
-        // claim on the current managers' records.
-        _ownerAttributionUncertain: !!tx.creator && !tx.roster_ids.some(id => String(ownerByOldRoster.get(id)) === String(tx.creator)),
+        seasonLeagueId:String(s.leagueId),seasonRosterIds:[...tx.roster_ids],
+        attribution:attribution(tx),
+        // Compatibility flag now gates unresolvable franchise participation.
+        // Individual manager credit always requires separate side evidence.
+        _ownerAttributionUncertain:tx.roster_ids.some(id=>translateRoster(id)==null) ||
+          new Set(tx.roster_ids.map(translateRoster)).size!==2,
+        drops:Object.fromEntries(Object.entries(tx.drops||{}).map(([pid,rid])=>[pid,translateRoster(rid)])),
         roster_ids: tx.roster_ids.map(translateRoster),
         adds: Object.fromEntries(Object.entries(tx.adds || {}).map(([pid, rid]) => [pid, translateRoster(rid)])),
         draft_picks: (tx.draft_picks || []).map(pk => ({
@@ -6390,8 +6480,10 @@ const Vault = {
     const pickValueByKey = new Map(), lineageDrafts=[];
     if (referencedYears.length) {
       const pickMap = Vault.buildKtcPickMap(ktcData, isSF, referencedYears, league.scoring_settings?.bonus_rec_te);
-      const drafted = await Vault.draftedPickPlayers(seasonChain, referencedYears, currentRosterIdForOwner, playersDb);
+      const drafted = await Vault.draftedPickPlayers(inputs, referencedYears, identities, playersDb);
       if(includeOutcomes)for(const [key,p] of drafted)if(p.recipient!=null&&p.at>0)lineageDrafts.push({owner:p.recipient,at:p.at,id:'draft:'+key,kind:'draft',sent:['pick:'+key],received:['player:'+p.pid]});
+      for(const [key,p] of drafted)if(!teams.some(t=>t.rosterId===Number(key.split('-')[2])))
+        pickValueByKey.set(key,{value:valMap.get(Vault.normalizeName(p.name))||0,became:p.name});
       const ROUNDS = VAULT_CONFIG.PICK_ROUNDS;
       const pickOwner = new Map();
       referencedYears.forEach(y => ROUNDS.forEach(r => rosters.forEach(ro => pickOwner.set(`${y}-${r}-${ro.roster_id}`, ro.roster_id))));
@@ -6417,7 +6509,7 @@ const Vault = {
       });
     }
 
-    const allGraded = trades.map(tx => Vault.gradeTrade(tx, teamById, playersDb, valMap, pickValueByKey, teams, ppgMap, slots, replacementLevels, playerVolatility, pricer)).filter(Boolean);
+    const allGraded = trades.filter(tx=>!tx._ownerAttributionUncertain).map(tx => Vault.gradeTrade(tx, teamById, playersDb, valMap, pickValueByKey, teams, ppgMap, slots, replacementLevels, playerVolatility, pricer)).filter(Boolean);
     let managerPortfolio=null,managerPlayoffPortfolio=null;
     if(includeOutcomes){
       const timing=Vault.tradeTimingIndex(playerHist.snapshots,allGraded,isSF,bonusRecTe);
@@ -6508,12 +6600,17 @@ const Vault = {
     // Price gaps should not make real completed trades disappear from Managers.
     const tradeActivity = trades.map(tx => ({
       transaction_id: tx.transaction_id, roster_ids: tx.roster_ids,
+      seasonRosterIds:tx.seasonRosterIds,seasonLeagueId:tx.seasonLeagueId,attribution:tx.attribution,
       _ownerAttributionUncertain: tx._ownerAttributionUncertain,
       season: tx.season, created: Vault.tradeCompletedAt(tx),
       graded: gradeIds.has(String(tx.transaction_id)),
       priced: fullyPricedIds.has(String(tx.transaction_id))
     }));
-    return { league, isSF, teams, slots, allGraded, tradeActivity, pendingTrades, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
+    const tradeTeams=[...teams,...historicalTeams].map(t=>{
+      const f=identities.franchises.get(t.rosterId);
+      return {...teamById.get(t.rosterId),ownershipHistory:f?.history.map(({players,...row})=>row)};
+    });
+    return { league, isSF, teams:tradeTeams, slots, allGraded, tradeActivity, pendingTrades, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
   },
 
   /* ---------- Manager tendencies ----------
@@ -6524,11 +6621,17 @@ const Vault = {
      `teams` (optional, the full league from buildLeagueTeams) seeds every manager
      with a zero-trade record first — without it, a manager who's made zero trades
      silently disappears instead of showing up as "hasn't traded". */
-  buildManagerStats(allGraded, teams, tradeActivity = null) {
+  buildManagerStats(allGraded, teams, tradeActivity = null, scope = 'manager') {
+    // A fourth argument explicitly selects the franchise ledger. Personal
+    // profiles use only corroborated actions by the current primary account.
+    const franchise=scope==='franchise';
+    const eligible=(tx,team)=>franchise || (!team.franchiseId && !tx.attribution && !tx.seasonLeagueId) ||
+      !!(team.ownerId && tx.attribution?.some(a=>a.handle===team.rosterId && a.role==='primary' && a.managerId===String(team.ownerId)));
     const byTeam = new Map();
     const ensure = team => {
       if (!byTeam.has(team.rosterId)) byTeam.set(team.rosterId, {
         teamName: team.teamName, rosterId: team.rosterId, record: team.record,
+        personalEvidence:!franchise && !!team.franchiseId,
         trades: 0, pricedTrades: 0, fitTrades: 0, ageTrades: 0, won: 0, lost: 0, wonNow: 0, lostNow: 0, netValue: 0, netValueToday: 0, fitSum: 0,
         netPicks: 0, ageDeltaSum: 0, olderCount: 0, youngerCount: 0,
         fair: 0, lopsided: 0, unfair: 0, unfairFor: 0, unfairAgainst: 0,
@@ -6551,7 +6654,7 @@ const Vault = {
         if (counted.has(id) || tx._ownerAttributionUncertain) return;
         counted.add(id);
         const participants = new Set((tx.roster_ids || []).map(String));
-        participants.forEach(rid => { const team = teamById.get(rid); if (team) ensure(team).trades++; });
+        participants.forEach(rid => { const team = teamById.get(rid); if (team && eligible(tx,team)) ensure(team).trades++; });
       });
     }
     allGraded.forEach(g => {
@@ -6560,7 +6663,7 @@ const Vault = {
         { team: g.teamB, dVal: -g.dValueAdjA, dValToday: -g.dValueAdjAToday, favor: g.fairness.overallSigned, fit: g.combinedFitB, timeline: g.timelineB, opp: g.teamA.teamName, received: g.toB, given: g.toA, dOpt: g.dOptB }
       ].forEach(({ team, dVal, dValToday, favor, fit, timeline, opp, received, given, dOpt }) => {
         const s = ensure(team);
-        if (g.tx._ownerAttributionUncertain) return; // do not ascribe an old owner's trade to a replacement
+        if (g.tx._ownerAttributionUncertain || !eligible(g.tx,team)) return; // do not ascribe an old owner's trade to a replacement
         if (!tradeActivity) s.trades++;
         // A trade with an unresolvable asset (a player since retired/dropped/left
         // the league, priced 0 by resolveTradeAssets' fallback) still really
@@ -6647,6 +6750,7 @@ const Vault = {
      manager can check against their own trade log ("60%+ of deals", "avg +0.5
      yrs"), not a hidden score — same principle as the fairness verdict. */
   managerProfile(s, leagueAvgTrades) {
+    if(s.personalEvidence&&!s.trades)return {style:'Unconfirmed',tone:'neutral',blurb:'No corroborated initiations by the current primary manager. Franchise results include all identifiable roster trades.'};
     if (!s.trades) return { style: 'Sits tight', tone: 'neutral', blurb: "Hasn't made a trade yet." };
     if (!s.pricedTrades) return { style: 'Trades not priced', tone: 'neutral', blurb: "Trades recorded, but none have reliable values." };
     const most = n => n >= Math.ceil(s.pricedTrades * 0.6);
@@ -6777,14 +6881,7 @@ const Vault = {
     return notes;
   },
 
-  /* ---------- Career (all-time) record ----------
-     Sleeper's roster.settings.wins/losses only cover the CURRENT season — a
-     manager's real history spans however many seasons this league has run,
-     chained backward through each league's own previous_league_id. Rosters
-     (and roster_ids) get reshuffled/recreated every season, but a manager's
-     Sleeper user_id doesn't, so career totals are keyed by owner_id, not
-     roster_id — see buildOverallRecords. Capped at 25 seasons back purely as
-     a runaway-loop guard; no real dynasty league is anywhere close to that. */
+  // Preserve season identifiers for franchise standings and unresolved seats.
   async fetchLeagueHistory(league) {
     const seasons = [];
     // Sleeper sets previous_league_id to the STRING "0" (truthy in JS) for a
@@ -6793,7 +6890,9 @@ const Vault = {
     let prevId = league.previous_league_id;
     if (prevId === '0') prevId = null;
     let guard = 0;
-    while (prevId && guard < 25) {
+    const visited=new Set([String(league.league_id)]);
+    while (prevId && guard < 25 && !visited.has(String(prevId))) {
+      visited.add(String(prevId));
       guard++;
       let lg, rosters;
       try {
@@ -6803,28 +6902,25 @@ const Vault = {
         ]);
       } catch { break; }
       if (!lg || lg.error) break;
-      seasons.push({ season: lg.season, rosters: rosters || [] });
+      seasons.push({leagueId:prevId,previousLeagueId:lg.previous_league_id, season: lg.season, rosters: rosters || [] });
       prevId = lg.previous_league_id === '0' ? null : lg.previous_league_id;
     }
     return seasons;
   },
 
-  // owner_id -> { wins, losses, ties, seasons } summed across the current season's
-  // teams (from buildLeagueTeams — already carries ownerId + record) plus every
-  // past season fetchLeagueHistory found. A manager who joined partway through
-  // the league's history just accumulates fewer seasons, same as a real career
-  // record would.
-  buildOverallRecords(currentTeams, pastSeasons) {
-    const byOwner = new Map();
-    const add = (ownerId, rs) => {
-      if (!ownerId) return;
-      const rec = byOwner.get(ownerId) || { wins: 0, losses: 0, ties: 0, seasons: 0 };
-      rec.wins += rs.wins || 0; rec.losses += rs.losses || 0; rec.ties += rs.ties || 0; rec.seasons++;
-      byOwner.set(ownerId, rec);
-    };
-    (currentTeams || []).forEach(t => add(t.ownerId, t.record || {}));
-    (pastSeasons || []).forEach(s => s.rosters.forEach(r => add(r.owner_id, r.settings || {})));
-    return byOwner;
+  // Franchise standings retain unowned seats. Never turn a season-end
+  // account snapshot into a personal career record.
+  buildOverallRecords(currentTeams, pastSeasons, league) {
+    const current={leagueId:league.league_id,previousLeagueId:league.previous_league_id,season:league.season,
+      rosters:currentTeams.map(t=>({roster_id:t.rosterId,owner_id:t.ownerId,players:t.rosterPlayers,settings:t.record}))};
+    const {franchises}=Vault.franchiseIndex([current,...pastSeasons]);
+    const records=new Map();
+    for(const [id,f] of franchises){
+      const rec={wins:0,losses:0,ties:0,seasons:f.history.length};
+      for(const row of f.history)for(const field of ['wins','losses','ties'])rec[field]+=row.record[field]||0;
+      records.set(id,rec);
+    }
+    return records;
   },
 
   /* ---------- Rest-of-season simulation ----------

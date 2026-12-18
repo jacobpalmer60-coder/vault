@@ -210,7 +210,7 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=93145d25"></script>
+<script src="vault-core.js?v=96f62ef0"></script>
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
@@ -238,7 +238,7 @@ function careerRecordText(t) {
   // One season of history = the same numbers as the Record column; only worth a
   // line once there's more than this season to add up.
   if (!c || c.seasons < 2) return null;
-  return `${c.wins}-${c.losses}${c.ties ? '-' + c.ties : ''} <span class="text-zinc-400">career (${c.seasons} season${c.seasons === 1 ? '' : 's'})</span>`;
+  return `${c.wins}-${c.losses}${c.ties ? '-' + c.ties : ''} <span class="text-zinc-400">franchise (${c.seasons} season${c.seasons === 1 ? '' : 's'})</span>`;
 }
 
 function projectedText(t) {
@@ -685,8 +685,8 @@ async function load() {
     // which needs them for every page's contention window.)
     Vault.fetchLeagueHistory(league).then(past => {
       if(generation!==leagueLoadGeneration)return;
-      const overall = Vault.buildOverallRecords(teams, past);
-      teams.forEach(t => { t.careerRecord = overall.get(t.ownerId) || null; });
+      const overall = Vault.buildOverallRecords(teams, past, league);
+      teams.forEach(t => { t.careerRecord = overall.get(t.rosterId) || null; });
       render();
     }).catch(() => {});
   } catch (e) {

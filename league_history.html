@@ -7,9 +7,9 @@
   <link rel="icon" href="brand/vault-dial-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="brand/vault-dial-180.png">
 <title>League History — The Vault</title>
-<meta name="description" content="Your Sleeper league's champions, all-time records and head-to-head between any two managers.">
+<meta name="description" content="Your Sleeper league's champions, all-time records and head-to-head between any two franchises.">
 <meta property="og:title" content="League History — The Vault">
-<meta property="og:description" content="Your Sleeper league's champions, all-time records and head-to-head between any two managers.">
+<meta property="og:description" content="Your Sleeper league's champions, all-time records and head-to-head between any two franchises.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Vault">
 <meta property="og:url" content="https://jacobpalmer60-coder.github.io/vault/league_history.html">
@@ -47,21 +47,21 @@
     <section class="mt-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div class="text-[11px] uppercase tracking-wider text-zinc-400">Head to head</div>
-        <select id="who" aria-label="Manager" class="bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-[13px] text-zinc-200 max-w-[220px]"></select>
+        <select id="who" aria-label="Franchise" class="bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-[13px] text-zinc-200 max-w-[220px]"></select>
       </div>
       <div class="card rounded-vault-sm px-4 py-2 overflow-x-auto"><table id="h2h" class="w-full text-[13px]"></table></div>
     </section>
   </div>
 </main>
 
-<script src="vault-core.js?v=93145d25"></script>
+<script src="vault-core.js?v=96f62ef0"></script>
 <script src="vault-nav.js?v=21bb2df6"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
 /* ============================================================
    LEAGUE HISTORY (user's list, 2026-11-05)
-   Every season of this league joined by manager, since roster numbers change between seasons.
+   Every season of this league joined by supported franchise continuity, since roster numbers change between seasons.
    Sleeper links seasons with previous_league_id. A league restarted without that link is found
    by name among your own leagues the season before.
    ============================================================ */
@@ -136,22 +136,24 @@ async function loadSeason({ leagueId, season }, thisOne) {
   const keep = thisOne ? 30 : 1440;
   const [league, users, rosters, bracket] = await Promise.all(['', '/users', '/rosters', '/winners_bracket'].map(p => get(`league/${leagueId}${p}`, keep).catch(() => null)));
   const start = league?.settings?.playoff_week_start || 15, weeks = await Promise.all(Array.from({ length: start - 1 }, (_, i) => get(`league/${leagueId}/matchups/${i + 1}`, keep).catch(() => [])));
-  return { season, league, users: users || [], rosters: rosters || [], bracket: bracket || [], weeks };
+  return { leagueId, previousLeagueId:league?.previous_league_id, season, league, users: users || [], rosters: rosters || [], bracket: bracket || [], weeks };
 }
 
 function build(seasons) {
+  const index=Vault.franchiseIndex(seasons);
   const people = new Map();
   const person = (owner, name) => {
     if (!people.has(owner)) people.set(owner, { owner, name, rec: { w: 0, l: 0, t: 0 }, points: 0, weeks: 0, seasons: 0, finished: 0, titles: 0, finals: 0, playoffs: 0, vs: new Map() });
     return people.get(owner);
   };
   const champs = [];
-  // Oldest first, so each manager ends on their latest team name.
+  // Use the latest supported name within each franchise.
   [...seasons].reverse().forEach(s => {
-    const byRoster = new Map(s.rosters.map(r => [r.roster_id, r])), nameOf = id => { const r = byRoster.get(id), u = s.users.find(x => x.user_id === r?.owner_id); return Vault.teamLabel(u, id); };
+    const rows=index.byLeague.get(String(s.leagueId));
+    const key=id=>index.franchises.get(rows.get(Number(id))?.handle)?.franchiseId;
+    const byRoster = new Map(s.rosters.map(r => [r.roster_id, r])), nameOf = id => { const r = byRoster.get(id), u = s.users.find(x => x.user_id === r?.owner_id); return Vault.teamLabel(u, id)+(rows.get(Number(id))?.link==='unresolved'?' · '+s.season:''); };
     s.rosters.forEach(r => {
-      if (!r.owner_id) return;
-      const p = person(r.owner_id, nameOf(r.roster_id)), st = r.settings || {};
+      const p = person(key(r.roster_id), nameOf(r.roster_id)), st = r.settings || {};
       p.name = nameOf(r.roster_id);
       if ((st.wins || 0) + (st.losses || 0) + (st.ties || 0) === 0) return;
       p.seasons++; p.rec.w += st.wins || 0; p.rec.l += st.losses || 0; p.rec.t += st.ties || 0;
@@ -159,10 +161,10 @@ function build(seasons) {
     });
     // Only a finished season's bracket is real: Sleeper shows the current seeds before that.
     const inBracket = new Set(s.league?.status === 'complete' ? s.bracket.flatMap(m => [m.t1, m.t2]).filter(x => Number.isInteger(x)) : []);
-    inBracket.forEach(id => { const o = byRoster.get(id)?.owner_id; if (o) person(o, nameOf(id)).playoffs++; });
+    inBracket.forEach(id => { const o = key(id); if (o) person(o, nameOf(id)).playoffs++; });
     const final = s.bracket.find(m => m.p === 1);
     if (final?.w && s.league?.status === 'complete') {
-      const w = byRoster.get(final.w)?.owner_id, l = byRoster.get(final.l)?.owner_id;
+      const w = key(final.w), l = key(final.l);
       if (w) person(w, nameOf(final.w)).titles++;
       if (l) person(l, nameOf(final.l)).finals++;
       champs.push({ season: s.season, champ: nameOf(final.w), runnerUp: final.l ? nameOf(final.l) : '' });
@@ -178,32 +180,33 @@ function build(seasons) {
     s.weeks.forEach((list, i) => {
       const games = new Map();
       // Points a week from the games themselves: a record counts two games a week in a median league.
-      (list || []).forEach(m => { const o = byRoster.get(m.roster_id)?.owner_id; if (o && (m.points || 0) > 0) { const p = person(o, nameOf(m.roster_id)); p.points += m.points; p.weeks++; } });
+      (list || []).forEach(m => { const o = key(m.roster_id); if (o && (m.points || 0) > 0) { const p = person(o, nameOf(m.roster_id)); p.points += m.points; p.weeks++; } });
       (list || []).forEach(m => { if (m.matchup_id != null && (m.points || 0) > 0) { if (!games.has(m.matchup_id)) games.set(m.matchup_id, []); games.get(m.matchup_id).push(m); } });
       games.forEach(pair => {
         if (pair.length !== 2) return;
-        const [a, b] = pair, oa = byRoster.get(a.roster_id)?.owner_id, ob = byRoster.get(b.roster_id)?.owner_id;
+        const [a, b] = pair, oa = key(a.roster_id), ob = key(b.roster_id);
         if (!oa || !ob) return;
         meet(oa, ob, a.points, b.points, s.season, i + 1); meet(ob, oa, b.points, a.points, s.season, i + 1);
       });
     });
     (s.league?.status === 'complete' ? s.bracket : []).filter(m => m.w && m.l && Number.isInteger(m.t1) && Number.isInteger(m.t2)).forEach(m => {
-      const w = byRoster.get(m.w)?.owner_id, l = byRoster.get(m.l)?.owner_id;
+      const w = key(m.w), l = key(m.l);
       if (w && l) { meet(w, l, 1, 0, s.season, 0, true); meet(l, w, 0, 1, s.season, 0, true); }
     });
   });
-  return { people, champs: champs.reverse() };
+  const active=index.byLeague.get(String(seasons[0].leagueId));
+  return { people, champs: champs.reverse(), current:id=>index.franchises.get(active.get(Number(id))?.handle)?.franchiseId };
 }
 
 function render({ people, champs }, seasons, myOwner) {
-  const list = [...people.values()].filter(p => p.weeks);
+  const list = [...people.values()].filter(p => p.weeks || p.seasons || p.titles);
   if (!list.length) { $('status').textContent = 'No games played yet. The history fills in after week 1.'; return; }
   const first = seasons[seasons.length - 1].season;
-  $('status').textContent = `${seasons.length} season${seasons.length === 1 ? '' : 's'}, since ${first}`;
+  $('status').textContent = `${seasons.length} season${seasons.length === 1 ? '' : 's'}, since ${first} · Franchise records include former managers. Unresolved renewals are separate.`;
   $('champs').innerHTML = champs.length ? champs.map(c => `<div class="flex items-baseline justify-between gap-3 py-2.5 border-t border-white/5 first:border-t-0"><span class="mono text-zinc-400">${esc(c.season)}</span><span class="min-w-0 flex-1 text-[14px] text-zinc-100 truncate">${esc(c.champ)}</span><span class="text-[12px] text-zinc-500 truncate max-w-[45%]">beat ${esc(c.runnerUp)}</span></div>`).join('') : '<div class="text-[13px] text-zinc-400 py-3">No finished season yet.</div>';
   const sorted = [...list].sort((a, b) => b.titles - a.titles || pct(b.rec) - pct(a.rec));
   const th = (t, cls = 'text-right') => `<th class="font-normal pb-1.5 ${cls}">${t}</th>`;
-  $('records').innerHTML = `<thead><tr class="text-[11px] uppercase tracking-wider text-zinc-500">${th('Manager', 'text-left')}${th('Titles')}${th('Record')}${th('Win %')}${th('Playoffs', 'text-right hidden sm:table-cell')}${th('PPG', 'text-right hidden sm:table-cell')}</tr></thead><tbody>${sorted.map(p => `<tr class="border-t border-white/5 ${p.owner === myOwner ? 'text-amber-200' : 'text-zinc-200'}"><td class="py-2 pr-2 max-w-[160px] truncate">${esc(p.name)}</td><td class="text-right mono">${p.titles || '—'}</td><td class="text-right mono whitespace-nowrap pl-2">${rec(p.rec)}</td><td class="text-right mono pl-2">${(pct(p.rec) * 100).toFixed(0)}%</td><td class="text-right mono pl-2 hidden sm:table-cell">${p.finished ? `${p.playoffs} of ${p.finished}` : '—'}</td><td class="text-right mono pl-2 hidden sm:table-cell">${(p.points / p.weeks).toFixed(1)}</td></tr>`).join('')}</tbody>`;
+  $('records').innerHTML = `<thead><tr class="text-[11px] uppercase tracking-wider text-zinc-500">${th('Franchise', 'text-left')}${th('Titles')}${th('Record')}${th('Win %')}${th('Playoffs', 'text-right hidden sm:table-cell')}${th('PPG', 'text-right hidden sm:table-cell')}</tr></thead><tbody>${sorted.map(p => `<tr class="border-t border-white/5 ${p.owner === myOwner ? 'text-amber-200' : 'text-zinc-200'}"><td class="py-2 pr-2 max-w-[160px] truncate">${esc(p.name)}</td><td class="text-right mono">${p.titles || '—'}</td><td class="text-right mono whitespace-nowrap pl-2">${rec(p.rec)}</td><td class="text-right mono pl-2">${(pct(p.rec) * 100).toFixed(0)}%</td><td class="text-right mono pl-2 hidden sm:table-cell">${p.finished ? `${p.playoffs} of ${p.finished}` : '—'}</td><td class="text-right mono pl-2 hidden sm:table-cell">${p.weeks?(p.points / p.weeks).toFixed(1):'—'}</td></tr>`).join('')}</tbody>`;
   const sel = $('who');
   sel.innerHTML = sorted.map(p => `<option value="${esc(p.owner)}" ${p.owner === myOwner ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   const drawH2H = () => {
@@ -222,7 +225,8 @@ function render({ people, champs }, seasons, myOwner) {
     const chain = await allSeasons(id);
     const seasons = await Promise.all(chain.map((s, i) => loadSeason(s, i === 0)));
     const now = seasons[0].rosters.find(r => String(r.roster_id) === String(Vault.getMyTeamId(id)));
-    render(build(seasons), seasons, now?.owner_id);
+    const history=build(seasons);
+    render(history, seasons, history.current(now?.roster_id));
   } catch (e) { console.error(e); $('status').textContent = Vault.loadError(e); }
 })();
 </script>

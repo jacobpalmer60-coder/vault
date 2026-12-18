@@ -3,17 +3,23 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   const key = String(rosterId);
   const regular = state.managerPortfolio?.get(key);
   const playoffs = state.managerPlayoffPortfolio?.get(key);
-  const name = state.teams.find(t => String(t.rosterId) === key)?.teamName;
+  const team = state.teams.find(t => String(t.rosterId) === key);
+  const name = team?.teamName;
   const history = outcomes.managerHistory(state.allGraded, state.tradeActivity, key, regular, playoffs);
   const num = n => Number.isFinite(n) ? n.toFixed(2) : '—';
   const date = t => t > 0 && Number.isFinite(t) ? new Date(t).toISOString().slice(0,16) : '—';
   const lines = [`Vault | ${name} | roster ${key} | generated ${asOf.toISOString()}`,
+    'Franchise totals include earlier managers. Creator evidence does not establish the accepting manager or a continuous tenure.',
     'UTC dates. A dash means unavailable. Results cover loaded seasons and verified weeks only.',
     'Modeled reversals hold observed lineup inefficiency fixed. They do not establish causation.',
     'A tie counts as half a win. Joint results count each game once. Never sum individual reversals.',
     'Player and pick marks compare original assets, including those since moved. They are not realized profit.',
     'Prices are additive here. Manager comparison uses adjusted package values.',
-    `Attributed trades: ${history.rows.length}`];
+    `Franchise trades: ${history.rows.length}`];
+  for (const row of team?.ownershipHistory || []) {
+    lines.push(row.year+' · season roster '+row.seasonKey+' · '+row.link+' · '+(row.primary?'primary listed':'no listed primary')+' · co-owners '+row.coOwners.length+' · dated roster actions '+row.actions.length);
+  }
+  for (const p of [regular,playoffs]) if(p?.skipped) lines.push('Skipped portfolio weeks: '+p.skipped);
   for (const gap of state.weekErrors || []) lines.push(`Missing transaction weeks ${gap.season}: ${gap.weeks.join(', ')}`);
   const marked = history.rows.filter(r=>Number.isFinite(r.result?.initial) && Number.isFinite(r.result?.current));
   if (marked.length) {
@@ -41,6 +47,8 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   for (const {id,at,g,s,result,lineage} of history.rows) {
     lines.push('',date(at)+' | '+id);
     if (!result) { lines.push('Recorded without a two-sided grade'); continue; }
+    const evidence=g.tx.attribution?.find(a=>String(a.handle)===key);
+    if(evidence) lines.push('Season roster '+evidence.seasonKey+' | '+evidence.link+' | manager evidence: '+evidence.basis+(evidence.role?' ('+evidence.role+')':''));
     const other = s==='A'?'B':'A';
     lines.push('Partner: '+g['team'+other].teamName);
     for (const side of [s,other]) {

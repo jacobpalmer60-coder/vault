@@ -41,7 +41,7 @@
    const warning=s.missingWeeks>0||s.ungraded>0;
    const entries=[
      [n(s.total),'Recorded trades','Completed Sleeper deals, including ones without a price'],
-     [n(s.graded),'Reliable grades','Complete valuation and manager attribution'],
+     [n(s.graded),'Reliable grades','Complete valuation and franchise identification'],
      [n(s.ungraded),'Needs evidence','Deals without a trustworthy grade'],
      [s.missingWeeks?n(s.missingWeeks):'None','Missing weeks','Transaction-week feeds that failed after retry']
    ];

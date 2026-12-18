@@ -38,7 +38,7 @@ const report = audit({
   managerPortfolio:new Map([['9',regular]]), managerPlayoffPortfolio:new Map([['9',playoffs]]),
   weekErrors:[{season:2026,weeks:[6]}]
 },9,api);
-assert.match(report,/Attributed trades: 3/);
+assert.match(report,/Franchise trades: 3/);
 assert.match(report,/102 → 103 \(mixed\)/);
 assert.match(report,/106 \| uncertain ownership/);
 assert.match(report,/Missing transaction weeks 2026: 6/);
