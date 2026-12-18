@@ -64,6 +64,7 @@
 <script src="player-card.js?v=f4607e82"></script>
 <script src="season-report.js?v=0eb3649e"></script>
 <script src="trade-evidence.js?v=b893af89"></script>
+<script src="trade-outcomes.js?v=43215582"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -79,7 +80,7 @@ const FAIR_FILTERS = ['All', 'Fair', 'Lopsided', 'Unfair'];
 const SORTS = { recent: 'Most Recent', impact: 'Win impact', lopsided: 'Most Lopsided' };
 
 const gradePageSize = () => window.innerWidth < 640 ? 12 : 30;
-let allGraded = [], rawLeagueTrades=[], leagueTradeView="all", recordedTradeCount = 0, visibleLimit = gradePageSize();
+let allGraded = [], outcomeEvidenceById=new Map(), rawLeagueTrades=[], leagueTradeView="all", recordedTradeCount = 0, visibleLimit = gradePageSize();
 // For the This season lines: today's league and remaining schedule.
 let ctx = null, recordedMarket = [];
 let fairFilter = 'All';
@@ -507,7 +508,8 @@ function renderGrade(g) {
         <div class="flex items-center gap-x-4 gap-y-1 flex-wrap">${['A', 'B'].map(side => { const imp = Vault.historicalDisplayGrade(g, side); return `<span class="inline-flex items-center gap-1.5" title="${imp.gradeBasis==='estimated strategy'?'Estimated historical strategic grade':imp.gradeBasis==='price only'?'Historical price only':'Historical grade unavailable'}"><span class="size-2 rounded-full ${VERDICT_DOT[imp.level]}"></span><span class="text-[13px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}">${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span><span class="text-[12px] text-zinc-400">for ${Vault.escapeHtml(g['team' + side].teamName)}</span></span>`; }).join('')}</div>
       </div>
       
-      ${projectedImprovementHtml(g)}
+      ${VaultTradeOutcomes.comparisonHtml(g)}
+      <details class="mb-3 rounded-lg border border-white/10 p-2"><summary class="cursor-pointer font-medium text-[14px]">Detailed lineup, player &amp; championship analysis</summary>${projectedImprovementHtml(g)}</details>
       ${recordedScenarioHtml(g)}
       ${outOfRaceNote(g)}
        ${g.tx._ownerAttributionUncertain ? '<p class="mb-3 text-[12px] text-zinc-400">Manager attribution is uncertain after a roster ownership change; team labels refer to current rosters.</p>' : ''}
@@ -606,11 +608,18 @@ function setLeagueTradeView(view){
  leagueTradeView=['all','graded','missing'].includes(view)?view:'all';
  fairFilter='All';sortKey='recent';visibleLimit=gradePageSize();renderFilters();renderList();
 }
+function showUnpricedOutcome(id){
+ const g=outcomeEvidenceById.get(String(id));if(!g||g.tx._ownerAttributionUncertain)return;
+ Vault.popup({title:Vault.escapeHtml(g.teamA.teamName)+' and '+Vault.escapeHtml(g.teamB.teamName),html:'<p class="text-[12px] text-amber-300 mb-3">No reliable historical grade. Available competitive evidence remains separate.</p>'+VaultTradeOutcomes.comparisonHtml(g)+projectedImprovementHtml(g)+assetLineageHtml(g)});
+ history.replaceState(history.state,'',gradeHash(g));
+}
 function missingTradeRow(tx){
  const esc=Vault.escapeHtml;
  const names=(tx.roster_ids||[]).map(id=>tx._ownerAttributionUncertain?'Historical owner unverified':ctx.teams.find(t=>String(t.rosterId)===String(id))?.teamName||'Roster '+id);
  const date=Number(tx.created)>0?new Date(tx.created).toLocaleDateString():'Date unavailable';
- return '<article class="card rounded-xl px-4 py-3" data-ungraded-trade="'+esc(String(tx.transaction_id))+'"><div class="flex items-center justify-between gap-2"><span class="text-[12px] text-zinc-400">'+esc(date)+'</span><span class="text-[12px] text-amber-300">Needs evidence</span></div><p class="text-[14px] mt-1">'+esc(names.join(' ↔ ')||'Teams unavailable')+'</p><p class="text-[12px] text-zinc-400 mt-1">'+(tx._ownerAttributionUncertain?'Historical ownership is uncertain.':'Reliable historical price unavailable.')+'</p><a class="vault-link text-[12px]" href="'+esc(Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(tx.season||'')+'&q='+encodeURIComponent(tx.transaction_id))+'">View transaction details ↗</a></article>';
+ const canShow=outcomeEvidenceById.has(String(tx.transaction_id))&&!tx._ownerAttributionUncertain;
+ const outcomeButton=canShow?'<button type="button" class="vault-btn vault-btn-muted mt-2 mr-2" data-outcome-id="'+esc(String(tx.transaction_id))+'" onclick="showUnpricedOutcome(this.dataset.outcomeId)">Trade outcomes</button>':'';
+ return '<article class="card rounded-xl px-4 py-3" data-ungraded-trade="'+esc(String(tx.transaction_id))+'"><div class="flex items-center justify-between gap-2"><span class="text-[12px] text-zinc-400">'+esc(date)+'</span><span class="text-[12px] text-amber-300">Needs evidence</span></div><p class="text-[14px] mt-1">'+esc(names.join(' ↔ ')||'Teams unavailable')+'</p><p class="text-[12px] text-zinc-400 mt-1">'+(tx._ownerAttributionUncertain?'Historical ownership is uncertain.':'Reliable historical price unavailable.')+'</p>'+outcomeButton+'<a class="vault-link text-[12px]" href="'+esc(Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(tx.season||'')+'&q='+encodeURIComponent(tx.transaction_id))+'">View transaction details ↗</a></article>';
 }
 function renderList() {
   if(!ctx)return;
@@ -647,7 +656,7 @@ function renderList() {
   }
   empty.classList.add('hidden');
   list.innerHTML = rows.slice(0,visibleLimit).map(row=>row.html()).join('');
-  if (Vault.popupOpen()&&leagueTradeView!=='missing') showGrade(gradeAt); // the out-of-race check landing with a trade open
+  if (Vault.popupOpen()&&leagueTradeView!=='missing'&&(!location.hash.startsWith('#trade-')||allGraded.some(g=>gradeHash(g)===location.hash))) showGrade(gradeAt); // the out-of-race check landing with a trade open
 }
 
 async function init() {
@@ -658,6 +667,7 @@ async function init() {
     const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     const evidence = VaultTradeEvidence.summarize({tradeActivity,allGraded:graded,weekErrors});
     allGraded = evidence.reliableGrades;
+    outcomeEvidenceById=new Map((graded||[]).filter(g=>g?.tx?.transaction_id!=null&&!g.tx._ownerAttributionUncertain).map(g=>[String(g.tx.transaction_id),g]));
     rawLeagueTrades=[...new Map((tradeActivity||[]).filter(tx=>tx.transaction_id!=null).map(tx=>[String(tx.transaction_id),tx])).values()];
     recordedTradeCount = evidence.total;
     document.getElementById('tradeEvidence').innerHTML = VaultTradeEvidence.render(evidence, {activityHref:Vault.linkTo('activity.html')});
@@ -679,7 +689,8 @@ async function init() {
     renderList();
     document.getElementById('tradeEvidence').classList.remove('hidden');
     if (target) showGrade(shown.indexOf(target));
-    else if (linked) status.textContent += ' · Requested trade has no reliable grade; open League Activity to see the transaction.';
+    else if(linked&&outcomeEvidenceById.has(linked[1])) showUnpricedOutcome(linked[1]);
+    else if (linked) status.textContent += ' · Requested trade has no reliable grade or outcome evidence; open League Activity to see the transaction.';
     // Out of the playoff race when they traded (this season's trades): needs Sleeper's
     // weekly scores, so it fills in after the list is up.
     Vault.seasonReport(leagueId).then(report => { if (Vault.markOutOfRace(allGraded, report, ctx)) renderList(); }).catch(e => console.warn('Out-of-race check unavailable', e));
@@ -693,3 +704,4 @@ init();
 </script>
 </body>
 </html>
+

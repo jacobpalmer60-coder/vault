@@ -1,0 +1,188 @@
+{
+  "kind": "relative-timing-research-receipt-v1",
+  "builtAt": "2026-12-18T20:57:11.382Z",
+  "sourceRun": "https://github.com/jacobpalmer60-coder/vault/actions/runs/50386188158",
+  "sourceCommit": "67dd74d1b43ff52040eec30de8f05cc79d376df7",
+  "scope": "Only player-only packages with complete prior-day and 30-day historical price evidence. Orient once toward the package with weaker prior return; require >=10 percentage-point spread. Positive future symmetric package gap swing means relative laggard outperformed the other package, not necessarily increased in value. Compare held-out league groups, 7/30/90 calendar days, distinguish immature and missing outcomes. Prices use historical market-provider values, not independent Vault prices. Repeated players and leagues create dependence; descriptive results, no calibrated significance or causal effect. Minimum 100 trades and 30 distinct league hashes per cohort; Later horizons require at least 100 observations and 30 league hashes for rates. Counts are per-season archived entries; not a cross-season unique manager census. No picks, roster, production or manager results inferred. Cohort dimensions overlap; never sum them.",
+  "archiveEntries": 6052030,
+  "strictlyPriced": 2290720,
+  "counts": {
+    "playerOnly": 835831,
+    "missingBase": 121597,
+    "missingPrior": 3733,
+    "weakSignal": 460809,
+    "qualified": 249692
+  },
+  "holdoutByYear": [
+    {
+      "year": 2024,
+      "split": "league-holdout",
+      "dimension": "overall",
+      "format": "all",
+      "packageShape": "all",
+      "priceBand": "all",
+      "trend": "all",
+      "trades": 16235,
+      "distinctLeaguesAtLeast": 100,
+      "meanPriorReturnSpread": 40.17,
+      "horizons": [
+        {
+          "days": 7,
+          "mature": 16235,
+          "observed": 16235,
+          "observedLeaguesAtLeast": 100,
+          "wins": 6767,
+          "losses": 9372,
+          "ties": 96,
+          "meanGapSwing": -2.26,
+          "meanAbsoluteGapSwing": 7.89,
+          "dipWinPct": 41.68
+        },
+        {
+          "days": 30,
+          "mature": 16235,
+          "observed": 16235,
+          "observedLeaguesAtLeast": 100,
+          "wins": 7645,
+          "losses": 8522,
+          "ties": 68,
+          "meanGapSwing": -1.71,
+          "meanAbsoluteGapSwing": 14.96,
+          "dipWinPct": 47.09
+        },
+        {
+          "days": 90,
+          "mature": 16235,
+          "observed": 16235,
+          "observedLeaguesAtLeast": 100,
+          "wins": 8137,
+          "losses": 8065,
+          "ties": 33,
+          "meanGapSwing": 0.06,
+          "meanAbsoluteGapSwing": 20.58,
+          "dipWinPct": 50.12
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "split": "league-holdout",
+      "dimension": "overall",
+      "format": "all",
+      "packageShape": "all",
+      "priceBand": "all",
+      "trend": "all",
+      "trades": 18536,
+      "distinctLeaguesAtLeast": 100,
+      "meanPriorReturnSpread": 32.36,
+      "horizons": [
+        {
+          "days": 7,
+          "mature": 18536,
+          "observed": 18536,
+          "observedLeaguesAtLeast": 100,
+          "wins": 5996,
+          "losses": 12367,
+          "ties": 173,
+          "meanGapSwing": -3.03,
+          "meanAbsoluteGapSwing": 6.4,
+          "dipWinPct": 32.35
+        },
+        {
+          "days": 30,
+          "mature": 18536,
+          "observed": 18536,
+          "observedLeaguesAtLeast": 100,
+          "wins": 7171,
+          "losses": 11299,
+          "ties": 66,
+          "meanGapSwing": -3.89,
+          "meanAbsoluteGapSwing": 13.93,
+          "dipWinPct": 38.69
+        },
+        {
+          "days": 90,
+          "mature": 18536,
+          "observed": 18536,
+          "observedLeaguesAtLeast": 100,
+          "wins": 8802,
+          "losses": 9688,
+          "ties": 46,
+          "meanGapSwing": -0.67,
+          "meanAbsoluteGapSwing": 20.39,
+          "dipWinPct": 47.49
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "split": "league-holdout",
+      "dimension": "overall",
+      "format": "all",
+      "packageShape": "all",
+      "priceBand": "all",
+      "trend": "all",
+      "trades": 15074,
+      "distinctLeaguesAtLeast": 100,
+      "meanPriorReturnSpread": 68.07,
+      "horizons": [
+        {
+          "days": 7,
+          "mature": 14991,
+          "observed": 14988,
+          "observedLeaguesAtLeast": 100,
+          "wins": 4518,
+          "losses": 10365,
+          "ties": 105,
+          "meanGapSwing": -3.15,
+          "meanAbsoluteGapSwing": 5.7,
+          "dipWinPct": 30.14
+        },
+        {
+          "days": 30,
+          "mature": 12965,
+          "observed": 12929,
+          "observedLeaguesAtLeast": 100,
+          "wins": 4862,
+          "losses": 8035,
+          "ties": 32,
+          "meanGapSwing": -3.99,
+          "meanAbsoluteGapSwing": 11.5,
+          "dipWinPct": 37.61
+        },
+        {
+          "days": 90,
+          "mature": 3498,
+          "observed": 3465,
+          "observedLeaguesAtLeast": 100,
+          "wins": 1264,
+          "losses": 2193,
+          "ties": 8,
+          "meanGapSwing": -6.99,
+          "meanAbsoluteGapSwing": 18.23,
+          "dipWinPct": 36.48
+        }
+      ]
+    }
+  ],
+  "holdout": [
+    {
+      "days": 7,
+      "observed": 49759,
+      "wins": 17281,
+      "dipWinPct": 34.73
+    },
+    {
+      "days": 30,
+      "observed": 47700,
+      "wins": 19678,
+      "dipWinPct": 41.25
+    },
+    {
+      "days": 90,
+      "observed": 38236,
+      "wins": 18203,
+      "dipWinPct": 47.61
+    }
+  ]
+}
