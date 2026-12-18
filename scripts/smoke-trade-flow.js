@@ -135,15 +135,27 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       if(!report.visibleA||!report.visibleB)errors.push('one trade-side card is not visible');
       if(report.missing.length)errors.push('missing impact labels in both cards: '+report.missing.join(', '));
       if(report.wide>1)errors.push('trade is '+report.wide+'px wider than '+width+'px viewport');
-      const stressReport=await page.evaluate(()=>{
-        tradeTab('stress');
+      await page.evaluate(()=>tradeTab('stress'));
+      // Both opening the panel and changing its inputs start asynchronous work.
+      const waitForScenario=()=>page.waitForFunction(
+        ()=>document.getElementById('stressResults')?.innerText.includes('What-if only'),
+        {timeout:20000});
+      await waitForScenario();
+      const baseline=await page.evaluate(()=>{
         const gradeBefore=document.getElementById('diffLabel')?.innerText||'';
         const tradeBefore=JSON.stringify({A:[...selectedA].sort(),B:[...selectedB].sort()});
         const coachBefore=typeof negContext==='undefined'?null:JSON.stringify(negContext);
         const evenBefore=typeof evenFix==='undefined'?null:JSON.stringify({at:evenFix?.at,baseA:evenFix?.baseA,baseB:evenFix?.baseB,nowA:evenFix?.nowA,nowB:evenFix?.nowB});
         const defaultStress=document.getElementById('stressResults')?.innerText||'';
-        stressChange('decline','30');
-        stressChange('missed','4');
+        for (const [id,value] of [['stressDecline','30'],['stressMissed','4']]) {
+          const input=document.getElementById(id);
+          input.value=value;
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        return {gradeBefore,tradeBefore,coachBefore,evenBefore,defaultStress};
+      });
+      await waitForScenario();
+      const stressReport=await page.evaluate(({gradeBefore,tradeBefore,coachBefore,evenBefore,defaultStress})=>{
         const panel=document.getElementById('stressResults');
         const output=panel?.innerText||'';
         const visible=!!panel?.getClientRects().length;
@@ -163,7 +175,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
           evenSame:evenBefore===(typeof evenFix==='undefined'?null:JSON.stringify({at:evenFix?.at,baseA:evenFix?.baseA,baseB:evenFix?.baseB,nowA:evenFix?.nowA,nowB:evenFix?.nowB})),
           overshoot:document.documentElement.scrollWidth-innerWidth};
         function preparedTeamName(side){return teamOf(side).teamName}
-      });
+      },baseline);
       if(!stressReport.visible||!stressReport.both||!stressReport.declared)
        errors.push('What-if scenario does not show the full two-manager analysis');
       if(!stressReport.gradeSame)errors.push('What-if scenario changed the official verdict');
