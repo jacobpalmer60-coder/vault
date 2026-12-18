@@ -112,7 +112,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
       if(s.windowPartial)result.partialWindow++;
       if(s.pickTrade)result.pickSides++;
       const issue=[];
-      if(s.strategicRevision!=='roster-window-v2')issue.push('wrong strategy revision');
+      if(s.strategicRevision!=='roster-utility-v5')issue.push('wrong strategy revision');
       if(s.profile?.out&&s.currentWeight!==0)issue.push('eliminated current weight');
       if(s.priceBand==='severe-overpay'&&s.decision!=='avoid')issue.push('severe overpay not avoided');
       if(s.decision==='beneficial'&&(s.rosterCredit===null||s.timelineCredit===null||(!s.pickTrade&&s.windowPartial)))issue.push('beneficial with unavailable evidence');

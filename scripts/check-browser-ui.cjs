@@ -6,7 +6,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright');
 const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'browser-smoke-artifacts');
 const core=fs.readFileSync(path.join(ROOT,'vault-core.js'),'utf8');
-const sharedBars=core.slice(core.indexOf('  strategicBarsHtml('),core.indexOf('  fairnessPanelHtml('));
+const sharedBars=core.slice(core.indexOf('  strategicDisplay('),core.indexOf('  fairnessPanelHtml('));
 const sharedHistoricalGrade=core.slice(core.indexOf('  historicalDisplayGrade('),core.indexOf('  gradedImprovement('));
 const sharedLedger=core.slice(core.indexOf('  gameLedgerSummary('),core.indexOf('  // Only observations dated before completion;'));
 const sharedEfficiency=core.slice(core.indexOf('  managerOutcomeEfficiency('),core.indexOf('  managerTradePortfolio('));
@@ -89,7 +89,7 @@ async function main(){
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const origin='http://127.0.0.1:'+server.address().port;
-  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
   try{
     for(const width of [320,390,768,1280]){
       const page=await browser.newPage({viewport:{width,height:850}});
@@ -251,13 +251,14 @@ async function main(){
       assert.ok(gain.includes('+1.5')&&gain.includes('+8.0'),'Covered wins and PPG must be distinct '+width+': '+gain);
       const loss=await page.locator('#manager-toggle-2').evaluate(el=>el.closest('tr').innerText);
       assert.ok(loss.includes('-1.0')&&loss.includes('-3.0'),'Negative results must retain direction '+width+': '+loss);
-      await page.locator('#manager-sort-impactPpg').click();
+      const sortPrefix=width<640?'#manager-mobile-':'#manager-sort-';
+      await page.locator(sortPrefix+'impactPpg').click();
       assert.equal(await page.locator('#managerSummaryTable .vault-manager-toggle').first().getAttribute('id'),'manager-toggle-1');
-      await page.locator('#manager-sort-impactPpg').click();
+      await page.locator(sortPrefix+'impactPpg').click();
       assert.equal(await page.locator('#managerSummaryTable .vault-manager-toggle').first().getAttribute('id'),'manager-toggle-2');
       assert.equal(await page.locator('#managerSummaryTable .vault-manager-toggle').last().getAttribute('id'),'manager-toggle-4','Unknown evidence sorts last even when ascending');
       await page.locator('#managerView-market').click();
-      assert.ok(await page.locator('#manager-sort-netValueToday').isVisible());
+      assert.ok(await page.locator(sortPrefix+'netValueToday').isVisible());
       const fourth=page.locator('#manager-toggle-4');
       const tableRow=await fourth.evaluate(el=>el.closest('tr').innerText);
       assert.ok(tableRow.includes('—'),'Unpriced manager incorrectly receives a zero net '+width+': '+tableRow);
@@ -266,15 +267,23 @@ async function main(){
       const detail=await page.locator(width>=1280?'#manager-detail-4':'#manager-detail-4 > td > div').boundingBox();
       assert.ok(detail&&detail.x+detail.width<=width+2,'Manager detail panel clipped '+width);
       assert.equal(await page.locator('#manager-toggle-4').evaluate(el=>document.activeElement===el),true,'Manager focus not restored '+width);
-      assert.equal(await page.locator('#manager-sort-netValue').isVisible(),false,'Advanced manager columns initially hidden');
-      await page.locator('#managerColumnsToggle').click();
-      assert.equal(await page.locator('#managerColumnsToggle').getAttribute('aria-expanded'),'true');
-      await page.locator('#manager-sort-netValue').click();
-      assert.equal(await page.locator('#manager-sort-netValue').evaluate(el=>document.activeElement===el),true,'Sort focus not restored '+width);
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Expanded managers overflow '+width);
-      await page.locator('#managerColumnsToggle').click();
-      assert.equal(await page.locator('#manager-sort-netValue').isVisible(),false);
-      assert.equal(await page.locator('#manager-sort-netValueToday').evaluate(el=>el.closest('th').getAttribute('aria-sort')),'descending');
+      if(width<640){
+        assert.equal(await page.locator('#managerColumnsToggle').isVisible(),false);
+        const value=page.locator('#manager-mobile-netValue');
+        await value.click();
+        assert.equal(await value.getAttribute('aria-pressed'),'true');
+        assert.ok(await value.evaluate(el=>el===document.activeElement));
+      }else{
+        assert.equal(await page.locator('#manager-sort-netValue').isVisible(),false,'Advanced manager columns initially hidden');
+        await page.locator('#managerColumnsToggle').click();
+        assert.equal(await page.locator('#managerColumnsToggle').getAttribute('aria-expanded'),'true');
+        await page.locator('#manager-sort-netValue').click();
+        assert.equal(await page.locator('#manager-sort-netValue').evaluate(el=>document.activeElement===el),true,'Sort focus not restored '+width);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Expanded managers overflow '+width);
+        await page.locator('#managerColumnsToggle').click();
+        assert.equal(await page.locator('#manager-sort-netValue').isVisible(),false);
+        assert.equal(await page.locator(sortPrefix+'netValueToday').evaluate(el=>el.closest('th').getAttribute('aria-sort')),'descending');
+      }
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Managers overflow '+width);
       await page.screenshot({path:path.join(OUT,'managers-'+width+'.png'),fullPage:true});
       await page.locator('#managerView-outcomes').click();
