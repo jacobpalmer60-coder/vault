@@ -3,7 +3,8 @@
  'use strict';
  const id=v=>String(v),finite=x=>typeof x==='number'&&Number.isFinite(x);
  function reliable(g){return !!(g&&g.tx&&g.tx.transaction_id!=null&&!g.anyMissingValue&&
-   !g.tx._ownerAttributionUncertain&&finite(g.fairness?.overallPct));}
+   !g.tx._ownerAttributionUncertain&&g.valuedAt!=='today'&&
+   (!Object.hasOwn(g,'signedPctDiff')||finite(g.signedPctDiff)&&Math.abs(g.signedPctDiff)<=200)&&finite(g.fairness?.overallPct));}
  function summarize({tradeActivity=[],allGraded=[],weekErrors=[]}={}){
    const activity=new Map();
    for(const tx of Array.isArray(tradeActivity)?tradeActivity:[]){

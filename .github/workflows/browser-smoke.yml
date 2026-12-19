@@ -13,6 +13,8 @@ on:
     paths:
       - '**.html'
       - vault-core.js
+      - roster-plan.js
+      - trade-evidence.js
       - coach.js
       - trade-policy.js
       - draft.html

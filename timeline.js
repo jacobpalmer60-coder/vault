@@ -76,7 +76,8 @@ function modTeam(team, { out = [], add = [], outPicks = [], addPicks = [] }) {
   const { total: opt, starters: lineup, byWeek: optByWeek } = Vault.seasonLineupDetail(plist, ctx.slots);
   const outKeys = new Set(outPicks.map(pk));
   const picks = [...team.picks.filter(p => !outKeys.has(pk(p))), ...addPicks];
-  return { ...team, plist, total, age, opt, optByWeek, lineup, picks, picksValue: sum(picks, p => p.value) };
+  const picksValue=sum(picks,p=>p.value);
+  return { ...team, plist, total, age, opt, optByWeek, lineup, picks, picksValue, overall:total+picksValue };
 }
 // Share of the team's player value in RBs, WRs and TEs aged 27+.
 function cliffOf(team) {
@@ -97,12 +98,11 @@ function seasonWith(changed) {
   const deltas = new Map(changed.map(([bef, aft]) => [bef.rosterId, weekly(bef, aft)]));
   return Vault.simulateSeason(ctx.teams, ctx.league, ctx.remainingWeeks, { trials: TRIALS, seed: SEED, strengthDelta: deltas });
 }
-// Contention window with this team swapped in, and where each year ranks in the league.
-function windowOf(team) {
-  const pool = ctx.teams.map(t => (t.rosterId === team.rosterId ? team : t));
-  const win = Vault.contentionWindow(team, pool);
-  const rankAt = y => 1 + ctx.teams.filter(t => t.rosterId !== team.rosterId && ctx.base.get(t.rosterId).proj[y] > win.proj[y]).length;
-  return { ...win, rankAt };
+// Evaluate the whole scenario, including the counterparty's outgoing assets.
+function windowOf(team,pool) {
+  const win=Vault.contentionWindow(team,pool);
+  const rivals=pool.filter(t=>t.rosterId!==team.rosterId).map(t=>Vault.contentionWindow(t,pool));
+  return {...win,rankAt:y=>1+rivals.filter(r=>r.proj[y]>win.proj[y]).length};
 }
 const isOut = t => (ctx.inSeason ? t.playoffPct != null && t.playoffPct < OUT_PCT : Vault.teamMode(t) === 'rebuild');
 const isContender = t => (ctx.inSeason ? t.playoffPct != null && t.playoffPct >= IN_PCT : Vault.teamMode(t) === 'contend');
@@ -111,6 +111,8 @@ const marketPct = p => (typeof marketPlayer === 'function' && Market.data && !Ma
 
 /* ---------- The four paths ---------- */
 function workOut(me) {
+  const plans=JSON.stringify(Vault.planOverride);
+  if(ctx.plans!==plans){cache.clear();ctx.plans=plans;}
   if (cache.has(me.rosterId)) return cache.get(me.rosterId);
   const others = ctx.teams.filter(t => t.rosterId !== me.rosterId);
   const cliff = cliffOf(me);
@@ -127,7 +129,7 @@ function workOut(me) {
 
   // Rebuild: each 27+ RB/WR/TE worth SELL_FLOOR+ for picks in the next draft at his KTC value.
   {
-    const addPicks = sell.map(p => ({ season: nextDraft, round: 1, original: -1, value: p.value, synthetic: true }));
+    const addPicks = sell.map(p => ({ season: nextDraft, original: -1, value: p.value, synthetic: true }));
     const team = modTeam(me, { out: sell, addPicks });
     out.paths.rebuild = { team, changed: [[me, team]], moves: sell.map(p => ({ out: [p], inText: `picks worth about ${n0(p.value)}`, buyers: buyers.get(p.id) })) };
   }
@@ -143,7 +145,11 @@ function workOut(me) {
     });
     const swapped = moves.filter(m => m.get);
     const team = modTeam(me, { out: swapped.map(m => m.out[0]), add: adds });
-    out.paths.reload = { team, changed: [[me, team]], moves };
+    const partners=[...new Set(swapped.map(m=>m.from))].map(other=>{
+      const trades=swapped.filter(m=>m.from===other);
+      return [other,modTeam(other,{out:trades.map(m=>m.get),add:trades.flatMap(m=>m.out)})];
+    });
+    out.paths.reload = { team, changed: [[me, team],...partners], moves };
   }
 
   /* Push now: the player on a team out of the race who adds the most to the best lineup, at a
@@ -154,7 +160,7 @@ function workOut(me) {
   {
     const bench = me.plist.filter(p => p.value > 0 && !inLineup(me, p)).sort((a, b) => a.value - b.value);
     const picks = [...me.picks].filter(p => p.value > 0).sort((a, b) => b.value - a.value);
-    const young = bench.filter(p => p.age < CLIFF_AGE);
+    const young = bench.filter(p => p.age > 0 && p.age < CLIFF_AGE);
     const budget = sum(picks, p => p.value) + sum(young, p => p.value);
     const pool = [...picks.map(p => ({ p, pick: true, a: { type: 'pick', ...p } })), ...young.map(p => ({ p, pick: false, a: { type: 'player', ...p } }))]
       .sort((a, b) => b.p.value - a.p.value || b.pick - a.pick).slice(0, 12);
@@ -171,24 +177,29 @@ function workOut(me) {
       const rest = took.slice(0, -1);
       took = [...rest, [...pool].reverse().find(y => !rest.includes(y) && covers([...rest, y]))];
       const final = Vault.marketSideValues(took.map(y => y.a), them);
-      if (final.valueA < final.valueB * (1 - EVEN_SHARE)) return null;
+      if (!(final.valueB>0)||!Number.isFinite(final.valueA)||final.valueA < final.valueB * (1 - EVEN_SHARE)) return null;
+      if (Vault.fairnessBucket(200*Math.abs(final.valueA-final.valueB)/(final.valueA+final.valueB))!=='Fair')return null;
       return { outPicks: took.filter(y => y.pick).map(y => y.p), out: took.filter(y => !y.pick).map(y => y.p), paid: sum(took, y => y.p.value) };
     };
-    const weakest = Math.min(...me.lineup.filter(s => s.id).map(s => s.ppg), Infinity); // a buy has to out-score someone in the lineup
-    const gainOf = (t, x) => Vault.seasonLineupDetail([...me.plist, x], ctx.slots).total - me.opt;
-    const scan = pool => pool.flatMap(t => t.plist.filter(x => x.value > 0 && x.value <= budget && x.ppg > weakest).map(x => ({ t, x })))
-      .sort((a, b) => b.x.ppg - a.x.ppg).slice(0, 30)
-      .map(c => ({ ...c, gain: gainOf(c.t, c.x) })).filter(c => c.gain >= 0.5)
-      .map(c => ({ ...c, paid: pay(c.x) })).filter(c => c.paid)
-      .sort((a, b) => b.gain - a.gain || a.x.value - b.x.value);
-    const sellers = others.filter(isOut);
-    let found = scan(sellers), fromSeller = true;
-    if (!found.length) { found = scan(others.filter(t => !isContender(t))); fromSeller = false; }
-    const sellersWith = new Set(scan(sellers).map(c => c.t.rosterId)).size;
+    // Rank the net legal lineup after payment. A reserve in the typical
+    // lineup can start in a bye week, and a lower-PPG player can fill a vacancy.
+    const scan = candidates => candidates.flatMap(t=>t.plist.filter(x=>
+      x.value>0&&x.value<=budget&&x.ppg>0&&x.projected!==false).map(x=>({t,x})))
+      .filter(c=>Vault.seasonLineupDetail([...me.plist,c.x],ctx.slots).total-me.opt>=.5)
+      .map(c=>({...c,paid:pay(c.x)})).filter(c=>c.paid)
+      .map(c=>{
+        const team=modTeam(me,{out:c.paid.out,outPicks:c.paid.outPicks,add:[c.x]});
+        return {...c,team,gain:team.opt-me.opt};
+      }).filter(c=>c.gain>=.5)
+      .sort((a,b)=>b.gain-a.gain||a.x.value-b.x.value);
+    const sellers=others.filter(isOut);
+    let found=scan(sellers),fromSeller=true;
+    const sellersWith=new Set(found.map(c=>c.t.rosterId)).size;
+    if(!found.length){found=scan(others.filter(t=>!isOut(t)&&!isContender(t)));fromSeller=false;}
     const best = found[0];
     if (best) {
       const { paid } = best;
-      const team = modTeam(me, { out: paid.out, outPicks: paid.outPicks, add: [best.x] });
+      const team = best.team;
       const seller = modTeam(best.t, { out: [best.x], add: paid.out, addPicks: paid.outPicks });
       out.paths.push = { team, changed: [[me, team], [best.t, seller]], moves: [{ get: best.x, from: best.t, give: paid, fromSeller }], alts: found.slice(1, 4), budget, sellersWith, nSellers: sellers.length };
     } else {
@@ -199,12 +210,20 @@ function workOut(me) {
   // Every path's numbers on the same footing.
   for (const k of Object.keys(out.paths)) {
     const P = out.paths[k];
+    P.starters=P.team.opt-me.opt;
     P.pts = P.team === me ? 0 : ptsOf(me, P.team);
     P.season = P.changed.length ? seasonWith(P.changed) : ctx.baseSeason;
     P.odds = P.season ? P.season.get(me.rosterId) : null;
-    P.win = P.team === me ? ctx.baseWin.get(me.rosterId) : windowOf(P.team);
+    const changed=new Map(P.changed.map(([before,after])=>[before.rosterId,after]));
+    const pool=ctx.teams.map(t=>{
+      const after=changed.get(t.rosterId);
+      if(!after)return t;
+      const odds=P.season?.get(t.rosterId);
+      return odds?{...after,playoffPct:odds.playoffPct}:after;
+    });
+    P.win = P.team === me ? ctx.baseWin.get(me.rosterId) : windowOf(pool.find(t=>t.rosterId===me.rosterId),pool);
     P.cliff = cliffOf(P.team);
-    P.picksRank = 1 + others.filter(t => t.picksValue > P.team.picksValue).length;
+    P.picksRank = 1 + pool.filter(t => t.rosterId!==me.rosterId && t.picksValue > P.team.picksValue).length;
   }
   out.suggest = suggest(out);
   cache.set(me.rosterId, out);
@@ -222,7 +241,13 @@ function bandOf(t) {
 function suggest(o) {
   const me = o.me, base = o.paths.stay, w = base.win, y1 = w.inWindow[1], y2 = w.inWindow[2];
   const odds = ctx.inSeason ? me.playoffPct : null, cliff = o.cliff.share;
-  const now = odds != null ? odds >= IN_PCT : w.inWindow[0];
+  const now = !me.playoffEliminated && (odds != null ? odds >= IN_PCT : w.inWindow[0]);
+  if(me.projectionSeasonMatches===false||!(me.opt>0))return {key:'stay',why:'Current lineup evidence is incomplete. Review projections before changing course.'};
+  const plan=Vault.planOverride[me.rosterId];
+  if(plan==='rebuild')return {key:'rebuild',why:'Your selected objective prioritizes future resources. Review the assumed return for each veteran.'};
+  if(plan==='flexible')return {key:o.paths.reload.moves.some(m=>m.get)?'reload':'stay',why:'Your flexible objective favors retaining draft options while testing younger replacements.'};
+  if(plan==='contend'&&!me.playoffEliminated&&!o.paths.push.none)return {key:'push',why:'Your selected objective prioritizes a net starting lineup gain after payment.'};
+  if(now&&o.paths.push.none)return {key:'stay',why:'No qualifying net lineup upgrade was found within the tested packages.'};
   const later = y1 || y2;
   if (now) return { key: 'push', why: odds != null ? `${pct(odds)} playoff odds: the title is the payoff this season, and contenders who added points won it more often than their odds said.` : 'The roster is in its window now: this season is the one to play for.' };
   if (odds != null && odds < OUT_PCT) {
@@ -338,7 +363,7 @@ function renderCompare(o) {
     <div role="tablist" aria-label="Paths" class="flex flex-wrap gap-1.5 mb-3">${PATHS.map(p => `<button type="button" role="tab" aria-selected="${p.key === pathKey}" onclick="Timeline.show('${p.key}')"
       class="px-3.5 py-2 rounded-lg text-[13px] font-medium border ${p.key === pathKey ? 'border-amber-400/50 bg-amber-400/10 text-amber-100' : 'border-white/10 text-zinc-300 hover:text-white hover:bg-white/[0.04]'}">${p.label}${p.key === o.suggest.key ? ' <span class="text-amber-300/80">★</span>' : ''}</button>`).join('')}</div>
     <div class="overflow-x-auto scrollbar"><table class="w-full text-[13px]">${head}${PATHS.map(row).join('')}</table></div>
-    <div class="text-[12px] text-zinc-500 mt-1.5">${y1} and ${y2}: in the contention window or not, and where the projected roster value ranks in the league. 27+ share: player value in RBs, WRs and TEs aged 27 or older. Tap a path for the details.</div>`;
+    <div class="text-[12px] text-zinc-500 mt-1.5">Weekly changes include depth. ${y1} and ${y2} show window status and projected value rank. The window combines roster value and scoring scenarios with pooled rookie estimates for real picks. The four-season plan ranks held players by scoring alone. The 27+ share covers RBs, WRs and TEs. Tap a path for details.</div>`;
 }
 
 function movesHtml(o, k) {
@@ -355,7 +380,7 @@ function movesHtml(o, k) {
   const rows = P.moves.map(m => `<li class="flex flex-wrap gap-x-2"><span>${nm(m.out[0])}</span><span class="text-zinc-500">→</span>${k === 'reload'
     ? (m.get ? `<span>${nm(m.get)} <span class="text-zinc-500">from ${esc(m.from.teamName)}</span></span>` : '<span class="text-zinc-500">no player 25 or under at about his value</span>')
     : `<span>${m.inText}</span>`}<span class="text-[12px] text-zinc-500">· ${m.buyers.length} contender${m.buyers.length === 1 ? '' : 's'} would start him</span></li>`).join('');
-  return `<ul class="space-y-1 text-[14px] text-zinc-200">${rows}</ul><div class="text-[12px] text-zinc-400 mt-1.5">${marketLine(o.sell)}</div>`;
+  return `${k==='rebuild'?'<p class="text-[12px] text-zinc-400">Illustrative draft budget at full player value. No verified buyer, draft slot or rookie points assumed.</p>':''}<ul class="space-y-1 text-[14px] text-zinc-200">${rows}</ul><div class="text-[12px] text-zinc-400 mt-1.5">${marketLine(o.sell)}</div>`;
 }
 
 // Pros and cons with this team's own numbers.
@@ -369,21 +394,22 @@ function prosCons(o, k) {
   const winBetter = y => (P.win.inWindow[y] !== S.win.inWindow[y] ? (S.win.inWindow[y] ? 1 : -1) : (P.win.rankAt ? P.win.rankAt(y) : rankAtBase(P.team, y)) - rankAtBase(me, y));
   const cliffValueYr = Math.round(o.cliff.value * 0.05);
   if (k === 'push' && !P.none) {
-    pros.push(`Adds ${ptsTxt} to ${name}'s best lineup this season${titleTxt ? ` (${titleTxt})` : ''}.`);
+    pros.push(`Adds ${P.starters.toFixed(1)} projected starter points a week after payment${titleTxt ? ` (${titleTxt})` : ''}.`);
+    if(P.pts<P.starters-.05)cons.push(`Depth loss reduces that gain by ${(P.starters-P.pts).toFixed(1)} points a week.`);
     if (P.odds && S.odds && P.odds.championshipPct - S.odds.championshipPct < 2) cons.push(`At ${pct(S.odds.playoffPct)} playoff odds, the points barely move this season's title odds.`);
     if (P.cliff.share - o.cliff.share >= 3) cons.push(`More tied up past the age-27 cliff: ${Math.round(o.cliff.share)}% → ${Math.round(P.cliff.share)}% of player value. At the same KTC price, RBs, WRs and TEs that age lost value afterward.`);
-    cons.push(`Pick capital drops from #${S.picksRank} to #${P.picksRank} in the league.`);
+    if(P.picksRank>S.picksRank)cons.push(`Pick capital drops from #${S.picksRank} to #${P.picksRank} in the league.`);
     [1, 2].forEach(y => { const d = winBetter(y); if (d > 0) cons.push(`${winTxt(y)}.`); else if (d < 0) pros.push(`${winTxt(y)}.`); });
   }
   if (k === 'push' && P.none) cons.push('Nothing to buy at a price the picks and young bench players can cover.');
   if (k === 'reload' || k === 'rebuild') {
     if (!o.sell.length) cons.push('Nothing past the cliff to move, so this path changes little.');
     else {
-      pros.push(`Less tied up past the age-27 cliff: ${Math.round(o.cliff.share)}% → ${Math.round(P.cliff.share)}% of player value.`);
+      if(P.cliff.share<o.cliff.share)pros.push(`Less tied up past the age-27 cliff: ${Math.round(o.cliff.share)}% → ${Math.round(P.cliff.share)}% of player value.`);
       if (P.pts <= -0.3) cons.push(`Costs ${ptsTxt} this season${titleTxt ? ` (${titleTxt})` : ''}.`);
       else if (P.pts >= 0.3) pros.push(`Adds ${ptsTxt} this season${titleTxt ? ` (${titleTxt})` : ''}.`);
       else pros.push(`About the same lineup this season${titleTxt ? ` (${titleTxt})` : ''}.`);
-      if (k === 'rebuild') pros.push(`Pick capital rises from #${S.picksRank} to #${P.picksRank}.`);
+      if (k === 'rebuild'&&P.picksRank<S.picksRank) pros.push(`Pick capital rises from #${S.picksRank} to #${P.picksRank}.`);
       [1, 2].forEach(y => { const d = winBetter(y); if (d < 0) pros.push(`${winTxt(y)}.`); else if (d > 0) cons.push(`${winTxt(y)}.`); });
       if (k === 'reload') cons.push('Twice the deals: every player sold needs a younger one bought back at the same price.');
       if (k === 'rebuild') cons.push('Rebuilds usually take more than a year: the payoff comes when the picks turn into starters.');

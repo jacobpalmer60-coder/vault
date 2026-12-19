@@ -685,7 +685,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=c93e4070"></script>
+<script src="vault-core.js?v=97e73cf4"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -693,7 +693,7 @@
 <script src="calculator-research.js?v=24eb67e4"></script>
 <script src="vault-performance.js?v=a67368d1"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
-<script src="roster-plan.js?v=4c47430a"></script>
+<script src="roster-plan.js?v=5040f346"></script>
 <script src="league-intelligence.js?v=9d8ac4ce"></script>
 <script src="vault-nav.js?v=40c98cb5"></script>
 <script src="trade-policy.js?v=5d311484"></script>
@@ -2055,44 +2055,38 @@ function computeImprovementOf(an, side = 'A') {
   const pts = out || !remaining ? 0 : (aft.opt - bef.opt) + Vault.depthShift('contend', bef, aft, slots).perWeek;
   // Age assumptions are scenario inputs, not estimated career forecasts.
   // Same legal slots and same retention curve applied to both counterfactual rosters.
-  if (an.pndPriced && bef.projectionSeasonMatches!==false && bef.opt > 0 && Number.isFinite(aft.opt)) {
+  const moved=an.pndAssets?.[side];
+  const missingPlayer=[...(moved?.received||[]),...(moved?.given||[])].some(p=>
+    p.type==='player'&&(p.projected===false||!Number.isFinite(p.ppg)));
+  if (an.pndPriced && !missingPlayer && bef.projectionSeasonMatches!==false && bef.opt > 0 && Number.isFinite(aft.opt)) {
     const profile=Vault.strategicProfile({...bef,outOfRace:out}),mode=profile.mode;
     const remain=Math.min(1,remaining/17); // completed season is zero, never a full-season fallback
     const cache=an.pndFuture||(an.pndFuture={});
     if (!(side in cache)) {
-      const players=[...bef.plist,...aft.plist];
-      const cliffs={QB:34,RB:27,WR:29,TE:30};
-      const valid=players.every(p=>Number.isFinite(p.ppg)&&(!(p.ppg>0)||(p.age>0&&cliffs[p.pos])));
-      const playerScore=(p,y)=>{
-        if (!(p.ppg>0)) return 0;
-        const age=p.age,cliff=cliffs[p.pos];
-        // Illustrative annual decline accelerates smoothly past a position-specific age.
-        return p.ppg*Vault.researchProductionFactor(p.pos,age,y,Number(league.season));
-      };
-      const forecast=(roster,y)=>Vault.bestSlotAssignment(roster,slots,p=>playerScore(p,y));
-      cache[side]=valid?[1,2,3,4].map(y=>{const fa=forecast(aft.plist,y),fb=forecast(bef.plist,y);return fa.total-fb.total+.25*(Vault.forecastDepthLoss(bef.plist,fb,r=>forecast(r,y))-Vault.forecastDepthLoss(aft.plist,fa,r=>forecast(r,y)))+Vault.reserveProduction(aft.plist,fa,p=>playerScore(p,y)).total-Vault.reserveProduction(bef.plist,fb,p=>playerScore(p,y)).total;}):null;
+      const eligible=new Set(slots.flatMap(slot=>Vault.slotAllows(slot)));
+      const players=[...bef.plist,...aft.plist].filter(p=>eligible.has(p.pos));
+      const valid=players.every(p=>Number.isFinite(p.ppg)&&(!(p.ppg>0)||
+        (Number.isFinite(p.age)&&p.age>=18&&p.age<=50&&VAULT_CONFIG.POSITION_DECAY[p.pos])));
+      cache[side]=valid?[1,2,3,4].map(y=>{
+        const score=p=>p.ppg>0?p.ppg*Vault.researchProductionFactor(p.pos,p.age,y,Number(league.season)):0;
+        return Vault.productionChange(Vault.productionBreakdown(bef.plist,slots,score),
+          Vault.productionBreakdown(aft.plist,slots,score)).total;
+      }):null;
     }
     const depth=Vault.depthShift('contend',bef,aft,slots).perWeek;
-    const assets=an.pndAssets?.[side],season=Number(league.season),score=p=>p.ppg*Vault.availShare(p);
-    const ba=Vault.bestSlotAssignment(bef.plist,slots,score),aa=Vault.bestSlotAssignment(aft.plist,slots,score);
-    const rb=Vault.reserveProduction(bef.plist,ba,score),ra=Vault.reserveProduction(aft.plist,aa,score);
+    const assets=an.pndAssets?.[side],season=Number(league.season);
+    const rb=Vault.weeklyReserves(bef.plist,slots),ra=Vault.weeklyReserves(aft.plist,slots);
     const current=aft.opt-bef.opt+(Number.isFinite(depth)?.25*depth:0)+ra.total-rb.total;
-    // Neutral roster strength is independent of the week of the season and
-    // temporary availability. The current competitive effect uses actual
-    // available production above; injury and bye-week loss stays visible there.
-    const healthy=roster=>Vault.bestSlotAssignment(roster,slots,p=>p.ppg);
-    const hb=healthy(bef.plist),ha=healthy(aft.plist);
-    const nb=Vault.reserveProduction(bef.plist,hb),na=Vault.reserveProduction(aft.plist,ha);
-    const neutralDepth=Vault.forecastDepthLoss(bef.plist,hb,healthy)-Vault.forecastDepthLoss(aft.plist,ha,healthy);
-    const rosterNow=ha.total-hb.total+.25*neutralDepth+na.total-nb.total;
+    const hb=Vault.productionBreakdown(bef.plist,slots),ha=Vault.productionBreakdown(aft.plist,slots);
+    const healthy=Vault.productionChange(hb,ha),rosterNow=healthy.total;
     const pickLabels=list=>(list||[]).filter(a=>a.type==='pick').map(a=>String(a.season)+' round '+String(a.round));
-    const provisional={profile,season,rosterUtility:Vault.rosterUsefulness(profile,bef.plist,aft.plist,slots,assets?.received,assets?.given,season,bef.picks,aft.picks),displayPicks:{received:pickLabels(assets?.received),given:pickLabels(assets?.given)},assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),reservePartial:ra.partial||rb.partial||na.partial||nb.partial,baseline:bef.opt,rosterBaseline:hb.total,current,lineupNow:ha.total-hb.total,materiality:Vault.tradeMateriality(bef,assets?.received,assets?.given),rosterNow,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
+    const provisional={profile,season,rosterUtility:Vault.rosterUsefulness(profile,bef.plist,aft.plist,slots,assets?.received,assets?.given,season,bef.picks,aft.picks),displayPicks:{received:pickLabels(assets?.received),given:pickLabels(assets?.given)},assetFit:Vault.strategicAssetFit(profile,assets?.received,assets?.given,season),resourceFit:Vault.rosterResourceFit(assets?.received,assets?.given,season),productionChange:healthy,reservePartial:ra.partial||rb.partial||healthy.partial,baseline:bef.opt,rosterBaseline:hb.starters,current,lineupNow:healthy.starters,materiality:Vault.tradeMateriality(bef,assets?.received,assets?.given),rosterNow,remaining:remain,mode,outOfRace:out,hasPicks:an.pndHasPicks,future:cache[side],pickShare:an.pndPickShare?.[side]};
     const price=an.heads[side].pct;
     const imp=Vault.liveTradeImprovement({valuePct:price,rosterFit:an.rosterFit[side],timelineFit:an.timelineFit[side],mode,ptsPerWeek:pts,provisional});
     if(imp.model==='provisional-pnd-v1')return {...imp,pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
   }
   const price=an.pndPriced?an.heads[side].pct:null;
-  return {...Vault.liveTradeImprovement({valuePct:price,mode:Vault.teamMode(bef),reason:!an.pndPriced?'Both sides need usable asset prices before a trade can be graded.':bef.projectionSeasonMatches===false?'Projection season does not match the league; strategic verdict withheld.':'Roster projection unavailable; strategic verdict withheld.'}),pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
+  return {...Vault.liveTradeImprovement({valuePct:price,mode:Vault.teamMode(bef),reason:!an.pndPriced?'Both sides need usable asset prices before a trade can be graded.':missingPlayer?'A traded player lacks a projection. Review market price separately.':bef.projectionSeasonMatches===false?'Projection season does not match the league; strategic verdict withheld.':'Roster projection unavailable; strategic verdict withheld.'}),pricePct:price,outOfRace:out,tilt:null,tiltWhy:null};
 }
 // "You get 9% more value, but it costs you 3.9 points a week this season (title odds 32% → 27%)."
 function improvementReason(imp, s) {
@@ -3297,7 +3291,8 @@ function windowShiftNote(befWin, aftWin) {
   if (!befWin.hasWindow && aftWin.hasWindow) return { fit: 2, note: { tone: 'good', text: `Opens a contention window (${Vault.windowYearsText(aftWin)}) that didn't exist before.` } };
   if (befWin.hasWindow && !aftWin.hasWindow) return { fit: -2, note: { tone: 'bad', text: `Closes what was a ${Vault.windowYearsText(befWin)} contention window.` } };
   if (befWin.hasWindow && aftWin.hasWindow) {
-    const widened = (aftWin.windowEnd - aftWin.windowStart) - (befWin.windowEnd - befWin.windowStart);
+    const count=w=>Array.isArray(w.inWindow)?w.inWindow.filter(Boolean).length:w.windowEnd-w.windowStart+1;
+    const widened = count(aftWin)-count(befWin);
     if (widened > 0) return { fit: 1, note: { tone: 'good', text: `Widens the contention window (${Vault.windowYearsText(befWin)} → ${Vault.windowYearsText(aftWin)}).` } };
     if (widened < 0) return { fit: -1, note: { tone: 'bad', text: `Narrows the contention window (${Vault.windowYearsText(befWin)} → ${Vault.windowYearsText(aftWin)}).` } };
   }
@@ -3445,8 +3440,8 @@ function classifyTrade(resA, resB, aAssets, bAssets, teamA, teamB) {
 // anything). Takes the two teams and what each side gives, returns everything
 // needed to either render or just rank a candidate.
 function computeTradeAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj) {
-  const giveA = aAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier, ktcTier:a.ktcTier }));
-  const giveB = bAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier, ktcTier:a.ktcTier }));
+  const giveA = aAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, projected:a.projected, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier, ktcTier:a.ktcTier }));
+  const giveB = bAssets.map(a => ({ type: a.type, id: a.id, value: a.value, pos: a.pos, age: a.age, name: a.name, ppg: a.ppg, projected:a.projected, vorp: a.vorp, season: a.season, round: a.round, original: a.original, tier: a.tier, ktcTier:a.ktcTier }));
 
   const { before, after, pool } = Vault.simulateTrade(teams, slots, teamA.rosterId, teamB.rosterId, giveA, giveB);
   const avgSideAdj = (aValAdj + bValAdj) / 2 || 1;
@@ -3791,7 +3786,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
     plan.ontoggle=()=>{
       if(!plan.open||plan.lastElementChild.childElementCount)return;
       const pool=teams.map(t=>[after.A,after.B].find(x=>x.rosterId===t.rosterId)||t);
-      plan.lastElementChild.innerHTML=RosterPlan.compare(teams,pool,bef.rosterId,slots,+league.season);
+      plan.lastElementChild.innerHTML=RosterPlan.compare(teams,pool,bef.rosterId,slots,+league.season,imp);
     };
   });
   paintHabitLine(teamB, aAssets, bAssets);

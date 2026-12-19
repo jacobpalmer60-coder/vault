@@ -124,7 +124,54 @@
   const esc=x=>V.escapeHtml(String(x)), fmt=x=>Number.isFinite(x)?x.toFixed(1):'—';
   const capital=row=>row.picks?row.picks.map(p=>+p.round).sort((a,b)=>a-b).map(n=>'R'+n).join(' ')||'none':'outside coverage';
   const labels={contend:'Contender',rebuild:'Rebuilder',flexible:'Transition'};
-  function compare(before,after,id,slots,year){
+  function decisionEvidence(a,b,grade){
+    const signed=v=>Number.isFinite(v)?(v>=.05?'+':'')+(Math.abs(v)<.05?'0.0':fmt(v)):'—';
+    const changes=[];
+    if(a.points!=null&&b.points!=null){
+      const gain=b.points-a.points;
+      if(a.worst!=null&&b.worst!=null){
+        const cover=a.worst-b.worst;
+        changes.push('Net starters '+signed(gain)+' pts/week · worst absence loss reduction '+signed(cover)+'.');
+        if(gain>=.05&&cover<=-.05)changes.push('The starting lineup improves but becomes more exposed to an absence.');
+        if(gain<=-.05&&cover>=.05)changes.push('Lower absence losses come with a weaker starting lineup.');
+      }
+      const use=(x,p)=>x.usage.get(p.id);
+      const lost=a.t.plist.filter(p=>use(a,p)?.cover&&!use(a,p).starts&&!b.t.plist.some(q=>q.id===p.id));
+      if(lost.length)changes.push('First replacements leaving · '+lost.map(p=>p.name).join(', ')+'.');
+    }
+    if(!a.covered||!b.covered)changes.push('Some projections are missing. Scores and cover may be understated.');
+    const plan=a.rows.flatMap((r,i)=>{
+      const next=b.rows[i];
+      const extra=next.exposed.filter(pos=>!r.exposed.includes(pos));
+      const filled=r.exposed.filter(pos=>!next.exposed.includes(pos));
+      const first=row=>row.picks?.filter(p=>+p.round===1).length;
+      const net=first(next)-first(r);
+      const notes=[];
+      if(extra.length)notes.push('review succession at '+extra.join(', '));
+      if(filled.length)notes.push('aging exposure cleared at '+filled.join(', '));
+      if(net)notes.push((net>0?'+':'')+net+' first-round pick'+(Math.abs(net)===1?'':'s'));
+      return notes.length?[r.season+' · '+notes.join(' · ')]:[];
+    });
+    const c=grade?.provisional,change=c?.productionChange;
+    const rows=[];
+    if(grade){
+      rows.push('Trade objective · '+(V.MODE_LABEL[grade.mode]||'Unknown'));
+      if(change)rows.push('Healthy starters '+signed(change.starters)+' · coverage credit '+signed(.25*change.cover)+' · reserve credit '+signed(change.reserve)+' → '+signed(change.total)+' production units.');
+      if(grade.rosterComponents){
+        const z=grade.rosterComponents;
+        rows.push('Roster index · production '+signed(z.production)+' · talent and role '+signed(z.core)+' · draft '+signed(z.draft)+' → '+signed(grade.rosterCredit)+'.');
+      }
+      if(grade.pickTrade)rows.push('Timeline weighs delivery and player suitability. Picks add no projected rookie points.');
+      else if(grade.timelineYears?.length)rows.push('Timeline uses '+grade.timelineYears.join(', ')+'.');
+      else rows.push(grade.noProjectedWindow?'No season clears the competitive threshold.':'Timeline · '+(grade.timelineBasis||'insufficient evidence')+'.');
+      if(grade.windowPartial)rows.push('Some competitive years are outside the forecast.');
+      if(grade.rosterPartial)rows.push('Roster evidence is partial.');
+      rows.push('The grade uses the pre-trade objective and window. Components are rounded separately. Ranks below reflect both changed teams.');
+    }
+    const group=(heading,items)=>items.length?'<div class="border-t border-white/10 py-2"><strong>'+heading+'</strong>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':'';
+    return group('Lineup and insurance',changes)+group('Succession and draft changes',plan)+group('How this affects the grade',rows);
+  }
+  function compare(before,after,id,slots,year,grade=null){
     const side=teams=>{
       const field=teams.map(t=>snapshot(t,slots)),s=field.find(x=>String(x.t.rosterId)===String(id));
       return {...s,...outlook(s,field,slots,year)};
@@ -134,6 +181,7 @@
     const price=x=>x.priced.length?Math.round(x.market)+' ('+x.priced.length+'/'+x.t.plist.length+')':'—';
     const pos=(x,k)=>fmt(x.points==null?null:x.positions[k]||0);
     return '<div class="text-[13px] space-y-1 mt-3 break-words"><strong>Hold → scenario</strong>'+
+      decisionEvidence(a,b,grade)+
       line('Starter points/week',fmt(a.points),fmt(b.points))+
       [...new Set([...Object.keys(a.positions),...Object.keys(b.positions)])].map(k=>line(k,pos(a,k),pos(b,k))).join('')+
       line('Mean loss per absence',fmt(a.loss),fmt(b.loss))+line('Worst loss, weekly average',fmt(a.worst),fmt(b.worst))+

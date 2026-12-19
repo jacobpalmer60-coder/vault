@@ -57,13 +57,13 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=c93e4070"></script>
+<script src="vault-core.js?v=97e73cf4"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="vault-nav.js?v=40c98cb5"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="season-report.js?v=3015cf67"></script>
-<script src="trade-evidence.js?v=eca8df20"></script>
+<script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=c27e0d16"></script>
 <script src="trade-outcomes.js?v=8c4718b3"></script>
 <script>
@@ -94,7 +94,10 @@ function fairBucket(pctDiff, fitA, fitB) {
   return Vault.fairnessBucket(pctDiff, fitA, fitB);
 }
 
-const todayGrade = g => Vault.todayGrade(g);
+function completePrices(a,b) {
+  return !!(a?.length && b?.length && [...a,...b].every(x=>Number.isFinite(x.value)&&x.value>0));
+}
+const todayGrade = g => completePrices(g.toAToday,g.toBToday) ? Vault.todayGrade(g) : null;
 // Like the calculator: when roster fit and timeline moved the grade past trade
 // value, say what trade value alone reads ("trade value alone: 3% over").
 function valueAloneText(g) {
@@ -111,19 +114,15 @@ function priceRead(label, bucket, signed) {
   const a = -signed, even = Math.abs(a) < 1;
   return `<span class="whitespace-nowrap"><span class="font-semibold text-zinc-100">${even ? 'even' : `${capPct(Math.abs(a)).toFixed(0)}% ${a > 0 ? 'under' : 'over'}`}</span> ${label} (<span class="${(Vault.BUCKET_STYLE[bucket] || Vault.BUCKET_STYLE.Fair).text}">${bucket}</span>)</span>`;
 }
-// "% off" is a ratio against the average side value, not a bounded percentage — it
-// can mathematically clear 100 for a real one-sided "gift" trade. Display-only cap
-// (bucket comparisons above still use the real number) so that reads as "100% off"
-// instead of a figure that looks like a bug.
-// Floored, not rounded: the Fair/Lopsided/Unfair cutoffs are whole numbers, so a
-// 13.96%-off trade (Fair) must never display as "14%" (the Lopsided cutoff).
-function capPct(pct) { return Math.sign(pct) * Math.floor(Math.min(100, Math.abs(pct))); }
+// The denominator is the mean of both adjusted packages. A gap above
+// 100% is valid. Floor whole percentages to avoid crossing a tier boundary.
+function capPct(pct) { return Math.sign(pct) * Math.floor(Math.abs(pct)); }
 // Same fairness bar as the Trade Calculator — lives in Vault.fairnessBarHtml.
 const fairnessBarHtml = (signedPct, bandPct) => Vault.fairnessBarHtml(signedPct, bandPct);
 
 // Which prices graded this trade, and how the same trade reads at today's prices.
 function agedText(g) {
-  return g.valuedAt !== 'trade' ? 'Graded at today’s prices (no price history that far back for every piece)' : '';
+  return g.valuedAt !== 'trade' ? 'Current price comparison only. Complete trade-date prices are unavailable.' : '';
 }
 
 // Same ± band as the Trade Calculator (Vault.tradeConfidenceBand, computed in
@@ -280,7 +279,7 @@ function renderRow(g, i) {
   return `<button onclick="showGrade(${i})" class="block w-full text-left card card-hover rounded-xl px-4 py-2.5 space-y-1">
       <span class="flex items-center justify-between gap-3 text-[12px]">
         <span class="text-zinc-400 mono">${date}</span>
-        <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair).text}">${word}</span><span class="text-zinc-400">${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
+        <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair).text}">${g.valuedAt==='today'?'Today · ':''}${word}</span><span class="text-zinc-400">${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
       ${side('A')}${side('B')}
       <span class="block text-[11px] text-zinc-400">Trade effectiveness · both sides ›</span>
@@ -312,8 +311,9 @@ function showGrade(i) {
 // different questions. Keep them visible together, not as one hindsight grade.
 function competitiveTradeSummary(g,s){
   const a=g.allocatedOutcome?.[s],p=Vault.tradeStarterReturn(g,s),ctx=g.competitiveContext?.[s],odds=Vault.tradeTitleOutlook(g)?.[s];
-  const price=g.valuedAt==='trade'&&!g.anyMissingValue?(s==='A'?g.dValueAdjA:-g.dValueAdjA):null;
-  const current=[...(g.toAToday||[]),...(g.toBToday||[])].every(x=>Number.isFinite(x.value)&&x.value>0)?(s==='A'?g.dValueAdjAToday:-g.dValueAdjAToday):null;
+  const fromA=value=>Number.isFinite(value)?(s==='A'?value:-value):null;
+  const price=g.valuedAt==='trade'&&!g.anyMissingValue&&completePrices(g.toA,g.toB)?fromA(g.dValueAdjA):null;
+  const current=completePrices(g.toAToday,g.toBToday)?fromA(g.dValueAdjAToday):null;
   const estimated=a?.regular?.weeks?a.regular.head+a.regular.median:null,post=a?.playoff?.weeks?a.playoff.head:null;
   const title=a?.playoff?.titleWeeks?a.playoff.titleHead:null;
   const signed=(v,d=1)=>Number.isFinite(v)?(v>0?'+':'')+v.toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
@@ -321,7 +321,7 @@ function competitiveTradeSummary(g,s){
   const cell=(label,value,cls='text-zinc-200')=>'<div class="impact-stat"><p>'+label+'</p><strong class="'+cls+'">'+value+'</strong></div>';
   const pct=v=>Number.isFinite(v)?Math.round(v)+'%':'—';
   const outcome=ctx?.title==='champion'?'Won championship':ctx?.title==='runner-up'?'Runner-up':ctx?.title==='not champion'?'Did not win title':'Title not yet verified';
-  const valueTradeoff=price<0&&(estimated>0||post>0)?'<p class="text-[12px] font-medium text-emerald-300 mt-2">Paid market value for measured competitive benefit.</p>':'';
+  const valueTradeoff=price<0&&(estimated>0||post>0)?'<p class="text-[12px] font-medium text-emerald-300 mt-2">The team paid a price premium and gained estimated win credit.</p>':'';
   return '<section class="mb-3"><div class="impact-grid">'+cell('Market value at trade',signed(price,0),tone(price))+cell('Market value today',signed(current,0),tone(current))+cell('Acquired starter points',p?.points!=null?p.points.toFixed(1):'—')+cell('Allocated regular wins',signed(estimated),tone(estimated))+cell('Allocated playoff wins',signed(post),tone(post))+cell('Title-game win credit',signed(title),tone(title))+'</div>'+
     (p?.points!=null?'<p class="text-[11px] text-zinc-400 mt-1">'+p.starts+' actual starts · '+p.bench+' bench entries'+(p.partial?' · partial evidence':'')+' · gross points, not net lineup gain.</p>':'')+valueTradeoff+
     '<div class="mt-3 border-t border-white/10 pt-2"><h4 class="font-semibold text-[13px]">Championship outlook &amp; result</h4>'+
@@ -391,12 +391,12 @@ function projectedImprovementHtml(g) {
     const md=x=>x.medianWins+'–'+x.medianLosses+(x.medianTies?'–'+x.medianTies:'');
     const winDelta=rec?rec.actual.wins-rec.without.wins+.5*(rec.actual.ties-rec.without.ties):null;
     const medianDelta=rec?rec.actual.medianWins-rec.without.medianWins+.5*(rec.actual.medianTies-rec.without.medianTies):null;
-    const signedWin=v=>(v>0?'+':'')+v;
+    const signedWin=v=>Number.isFinite(v)?(v>=.005?'+':'')+Number(v.toFixed(2)):'—';
     const outcomeStatus=net?.reason==='no-complete-ownership-weeks'?'No eligible completed ownership weeks.':net?.reason==='no-player-exchange'?'No direct player exchange to measure.':known&&r.after?.weeks===0?'No eligible post-trade regular-season week recorded.':'Weekly lineup evidence is incomplete.';
     const forecastLabel=Number.isFinite(projected)?Math.abs(projected)<.05?'No estimated starter change at displayed precision':'Reconstructed healthy-lineup estimate':'Unavailable · prior lineup evidence missing';
     return '<div class="rounded-lg border border-white/10 p-3 min-w-0"><p class="font-medium text-zinc-100 mb-2">'+esc(g['team'+s].teamName)+'</p>'+
-      competitiveTradeSummary(g,s)+tradeImpactHeadline(g,s)+'<details class="mt-3"><summary class="cursor-pointer text-[13px] font-medium">Projection and lineup details</summary><div class="grid grid-cols-2 gap-2 mt-2"><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">Expected starter PPG</p><p class="text-[20px] font-semibold mono">'+(Number.isFinite(projected)?signed(projected):'—')+'</p><p class="text-[11px] text-zinc-400">'+forecastLabel+'</p></div><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">Observed lineup gain</p><p class="text-[20px] font-semibold mono '+(Number.isFinite(realized?.deltaPpg)?realized.deltaPpg>.05?'text-emerald-400':realized.deltaPpg<-.05?'text-rose-400':'text-zinc-100':'text-zinc-400')+'">'+(Number.isFinite(realized?.deltaPpg)?signed(realized.deltaPpg):'—')+'</p><p class="text-[11px] text-zinc-400">'+(Number.isFinite(realized?.deltaPpg)?net.weeks+' paired weeks':outcomeStatus)+'</p></div></div>'+
-      '<details class="mt-2 text-[12px] text-zinc-400"><summary class="cursor-pointer">Projection details</summary>Estimated depth coverage: '+signed(Number.isFinite(strategy?.depthCredit)?strategy.depthCredit*4:null,' pts per starter absence')+'. Healthy starter estimate is separate from injury-adjusted and timeline grades.</details>'+
+      competitiveTradeSummary(g,s)+tradeImpactHeadline(g,s)+'<details class="mt-3"><summary class="cursor-pointer text-[13px] font-medium">Projection and lineup details</summary><div class="grid grid-cols-2 gap-2 mt-2"><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">Expected starter PPG</p><p class="text-[20px] font-semibold mono">'+(Number.isFinite(projected)?signed(projected):'—')+'</p><p class="text-[11px] text-zinc-400">'+forecastLabel+'</p></div><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">Estimated lineup gain</p><p class="text-[20px] font-semibold mono '+(Number.isFinite(realized?.deltaPpg)?realized.deltaPpg>.05?'text-emerald-400':realized.deltaPpg<-.05?'text-rose-400':'text-zinc-100':'text-zinc-400')+'">'+(Number.isFinite(realized?.deltaPpg)?signed(realized.deltaPpg):'—')+'</p><p class="text-[11px] text-zinc-400">'+(Number.isFinite(realized?.deltaPpg)?net.weeks+' paired weeks':outcomeStatus)+'</p></div></div>'+
+      '<details class="mt-2 text-[12px] text-zinc-400"><summary class="cursor-pointer">Projection details</summary>Estimated depth coverage: '+signed(strategy?.provisional?.productionChange?.cover,' pts per starter absence')+'. Healthy starter estimate is separate from injury-adjusted and timeline grades.</details>'+
       '<p class="mt-3 text-[11px] uppercase text-zinc-400">Now · estimated realized lineup gain</p>'+
       (realized?'<p class="text-[18px] font-semibold mono '+(realized.deltaPpg>0?'text-emerald-400':realized.deltaPpg<0?'text-rose-400':'text-zinc-100')+'">'+signed(realized.deltaPpg,' pts/week')+'</p><p class="text-[12px] text-zinc-300">Best lineup with trade '+ppg({ppg:realized.withPpg})+' · without '+ppg({ppg:realized.withoutPpg})+'</p><p class="text-[11px] text-zinc-400">'+net.weeks+' paired weeks'+(net.missing?' · '+net.missing+' missing':'')+(net.weeks<3?' · small sample':'')+(net.includesPicks?' · players only; picks tracked separately':'')+'</p>':('<p class="text-[12px] text-zinc-400">'+outcomeStatus+' A mixed transfer week is excluded; missing results are not zero.</p>'))+
       (rec?'<p class="mt-2 text-[11px] uppercase text-zinc-400">Estimated win impact · '+net.recordWeeks+' weeks</p><p class="text-[15px] mono">'+signedWin(winDelta+medianDelta)+' win equivalents</p><p class="text-[12px] text-zinc-300">Head-to-head: actual '+fmt(rec.actual)+' · without '+fmt(rec.without)+'</p>'+((rec.actual.medianWins+rec.actual.medianLosses+rec.actual.medianTies)>0?'<p class="text-[12px] text-zinc-300">Median: actual '+md(rec.actual)+' · without '+md(rec.without)+'</p>':'')+'':'')+
@@ -486,14 +486,51 @@ function historicalPricePanel(g) {
   const v=priced?Vault.marketSideValues(a,b,{market:false,referenceMax:g.referenceMax}):null;
   const signed=v&&v.valueA+v.valueB>0?200*(v.valueB-v.valueA)/(v.valueA+v.valueB):null;
   const period=g.valuedAt==='trade'?'Prices at the time of the trade':'Current prices only';
+  // Restrict explanations to the reconstructed evaluation. A saved scenario,
+  // current owner plan or later game ledger must never supply missing factors.
+  const strategy=priced&&g.valuedAt==='trade'&&!g.tx?._ownerAttributionUncertain?g.historicalStrategy:null;
+  const reason=g.historicalEvidence?.reason;
+  const missing=g.tx?._ownerAttributionUncertain?'Ownership at the trade is uncertain.':
+    !priced||g.valuedAt!=='trade'?'Complete trade-date prices are unavailable.':
+    ({
+      'missing-weekly-stat-book':'Prior weekly scoring records are unavailable.',
+      'traded-player-no-prior-production':'A traded player has no usable prior production.',
+      'unscoreable-starting-lineup':'Prior games do not cover every required starting slot.',
+      'transfer-ownership-mismatch':'The transfer conflicts with reconstructed ownership.',
+      'missing-price-or-league-configuration':'The historical roster or league settings cannot be scored.',
+      'estimate-error':'The reconstruction failed.'
+    })[reason]||'Past rosters or game data are missing, so only price can be graded.';
+  const explain=(x,team)=>{
+    const name=esc(team.teamName);
+    if(!x)return '<p>'+name+' · Historical strategy unavailable</p>';
+    const r=x.standing,c=x.rosterComponents,change=x.provisional?.productionChange,base=x.provisional?.rosterBaseline;
+    const signed=n=>Number.isFinite(n)?(Math.abs(n)<.05?'0.0':(n>0?'+':'')+n.toFixed(1)):'—';
+    const components=Number.isFinite(x.rosterCredit)&&c&&[c.production,c.core,c.draft].every(Number.isFinite)?
+      'Production '+signed(c.production)+' · core '+signed(c.core)+' · draft '+signed(c.draft)+' → '+signed(x.rosterCredit)+' index points':'Breakdown unavailable';
+    const years=Array.isArray(x.timelineYears)?x.timelineYears.filter(Number.isInteger):[];
+    const timing=!Number.isFinite(x.timelineCredit)?'No supported timing estimate':
+      x.pickTrade?'Asset timing only. Rookie production is unknown.':
+      esc(x.timelineBasis||'Basis unavailable')+(years.length?' · seasons '+years.join(', '):'');
+    const standing=r&&Number.isFinite(r.wins)?(r.eliminated?'Eliminated (zero current-season credit)':r.mode==='contend'?'In playoff position':'Outside playoff position (elimination not established)')+' · '+esc(String(r.wins))+' wins'+(r.ties?', '+esc(String(r.ties))+' ties':''):'Playoff context unknown';
+    return '<div class="min-w-0"><p>'+name+' · '+standing+(x.profile?.arch?' · Estimated '+esc(x.profile.arch):' · Archetype unavailable')+'</p>'+
+      '<details class="mt-2"><summary class="cursor-pointer">Roster and Timeline evidence · '+name+'</summary>'+
+      '<p class="mt-2">Healthy starter change · '+signed(x.healthyDelta)+' points per week'+
+      (Number.isFinite(base)&&Number.isFinite(x.healthyDelta)?' ('+base.toFixed(1)+' → '+(base+x.healthyDelta).toFixed(1)+')':'')+'</p>'+
+      (change?'<p>Starter absence loss reduction · '+signed(change.cover)+' points per absence. Production includes a quarter of this change and '+signed(change.reserve)+' reserve credit.'+(change.partial?' Partial coverage.':'')+'</p>':'')+
+      '<p>Roster · '+components+(x.rosterPartial?' · partial evidence':'')+'</p>'+
+      '<p>Timeline · '+timing+(x.windowPartial?' · incomplete window':'')+(x.assetPartial?' · partial asset evidence':'')+'</p>'+
+      (x.forecastConflict?'<p>Production and asset fit disagree.</p>':'')+
+      '<p>Index contributions are rounded separately. They do not represent fantasy points or win probabilities.</p></details></div>';
+  };
   return `<section aria-label="Historical trade evaluation" class="rounded-xl border border-white/10 bg-black/20 p-3">
     <strong>Price · Roster · Timeline</strong>
-    <p class="text-[12px] text-zinc-400 mt-1 mb-3">${period}. ${g.historicalStrategy?'Estimated from past rosters, prior games and available standings/injury records. Historical archetypes are production/retention proxies, not manual calculator plans. Both views use the shared scoring model but may differ in input evidence.':'Past rosters or game data are missing, so only price can be graded.'}</p>
-    ${Vault.strategicBarsHtml({nameA:g.teamA.teamName,nameB:g.teamB.teamName,priceSigned:signed,band:g.bandPct,gradeA:g.historicalStrategy?.A,gradeB:g.historicalStrategy?.B,historical:true})}
+    <p class="text-[12px] text-zinc-400 mt-1 mb-3">${period}. ${strategy?'Estimated from past rosters, prior games and available standings/injury records. Historical archetypes are production/retention proxies, not manual calculator plans. Both views use the shared scoring model but may differ in input evidence.':esc(missing)}</p>
+    ${Vault.strategicBarsHtml({nameA:g.teamA.teamName,nameB:g.teamB.teamName,priceSigned:signed,band:g.bandPct,gradeA:strategy?.A,gradeB:strategy?.B,historical:true})}
     ${v?`<div class="flex justify-between gap-3 text-[13px] mt-3"><span>${esc(g.teamA.teamName)} · ${fmt(v.valueA)}</span><span>${esc(g.teamB.teamName)} · ${fmt(v.valueB)}</span></div><details class="mt-3 text-[12px] text-zinc-400"><summary>Raw asset totals</summary>${fmt(v.rawA)} vs ${fmt(v.rawB)} before VBA.</details>`:'<p class="text-[12px] text-zinc-400">Price comparison unavailable: missing asset values.</p>'}
-    ${g.historicalStrategy? `<div class="text-[12px] text-zinc-400 space-y-1 mt-3">${[['A',g.teamA],['B',g.teamB]].map(([key,team])=>{const x=g.historicalStrategy[key],r=x.standing;return '<p>'+esc(team.teamName)+': '+(r?(r.eliminated?'Eliminated (zero current-season credit)':r.mode==='contend'?'In playoff position':'Outside playoff position (elimination not established)')+' · '+r.wins+' wins'+(r.ties?', '+r.ties+' ties':''):'Playoff context unknown')+(x.profile?.arch?' · Estimated '+esc(x.profile.arch):' · Archetype unavailable')+'</p>';}).join('')}${g.historicalStrategy.injuryDate?'<p>Injury snapshot: '+esc(g.historicalStrategy.injuryDate)+(g.historicalStrategy.transferredInjuries.length?' · '+g.historicalStrategy.transferredInjuries.map(x=>esc(x.name)+' '+esc(x.status)+(x.irWeeks?' (IR absence scenario: '+x.irWeeks+' weeks)':'')).join(', '):'')+'</p>':'<p>Injury history unavailable.</p>'}</div>`:''}
+    ${strategy?`<div class="text-[12px] text-zinc-400 space-y-2 mt-3">${explain(strategy.A,g.teamA)}${explain(strategy.B,g.teamB)}
+      ${strategy.injuryDate?'<p>Injury snapshot · '+esc(strategy.injuryDate)+(strategy.transferredInjuries?.length?' · '+strategy.transferredInjuries.map(x=>esc(x.name)+' '+esc(x.status)+(x.irWeeks?' (IR absence scenario · '+esc(String(x.irWeeks))+' weeks)':'')).join(', '):'')+'</p>':'<p>Injury history unavailable.</p>'}</div>`:''}
     ${g.valuedAt==='trade'?[...a,...b].filter(x=>x.type==='pick'&&x.historicalPickSlot).map(x=>'<p class="text-[12px] text-zinc-400 mt-2">'+esc(x.name)+' · '+esc(x.historicalPickSlot.tier)+' KTC round '+x.historicalPickSlot.round+' ('+esc(x.historicalPickSlot.basis)+')</p>').join(''):''}
-    ${g.historicalStrategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Draft picks have strategic opportunity value. Future rookie production is unknown, so player-only future totals do not grade pick trades.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">List grades use strategic estimates when available; price only otherwise.</p></section>`;
+    ${strategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Draft picks have strategic opportunity value. Future rookie production is unknown, so player-only future totals do not grade pick trades.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">List grades require trade-date prices. Later results are shown separately.</p></section>`;
 }
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -526,12 +563,12 @@ function renderGrade(g) {
       <div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>
       <div class="grid md:grid-cols-2 gap-4 mb-3">
         <div>
-          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamA)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy ? '· estimated strategy' : g.historyFitUnavailable ? '· value only' : '· ' + Vault.MODE_LABEL[g.timelineA.mode]}</span></div>
+          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamA)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy?.A ? '· estimated strategy' : g.historyFitUnavailable ? (g.valuedAt==='trade'?'· value only':'· current prices only') : '· ' + Vault.MODE_LABEL[g.timelineA.mode]}</span></div>
           <div class="text-[13px]">${assetChips(g.toA)}</div>
           ${sideValueLine(g.toA)}
         </div>
         <div>
-          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamB)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy ? '· estimated strategy' : g.historyFitUnavailable ? '· value only' : '· ' + Vault.MODE_LABEL[g.timelineB.mode]}</span></div>
+          <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamB)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy?.B ? '· estimated strategy' : g.historyFitUnavailable ? (g.valuedAt==='trade'?'· value only':'· current prices only') : '· ' + Vault.MODE_LABEL[g.timelineB.mode]}</span></div>
           <div class="text-[13px]">${assetChips(g.toB)}</div>
           ${sideValueLine(g.toB)}
         </div>

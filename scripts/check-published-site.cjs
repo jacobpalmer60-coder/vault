@@ -25,6 +25,20 @@ const {setTimeout: delay} = require('node:timers/promises');
       if(attempt===9) throw new Error('Pages has not served the release asset versions');
       await delay(15000);
     }
+    // Read the actual Pages integration without starting league loads.
+    const planTag=fs.readFileSync('trade.html','utf8').match(/roster-plan\.js\?v=[a-f0-9]+/)[0];
+    for(const file of ['trade.html','team-analyzer.html']){
+      const src=await page.evaluate(async url=>(await fetch(url)).text(),base+file+'?release='+(process.env.GITHUB_SHA||'local'));
+      assert.ok(src.includes(planTag),file+' missing released roster planner');
+    }
+    await page.addScriptTag({url:base+planTag});
+    assert.deepEqual(await page.evaluate(()=>{
+      const pool=[{id:'r',pos:'RB',ppg:20},{id:'w',pos:'WR',ppg:10},{id:'t',pos:'TE',ppg:6}];
+      const slots=['FLEX','RB'];
+      return [Vault.missedGameCost({plist:pool},slots).drops.get('w').drop,
+        RosterPlan.snapshot({plist:pool},slots).points,
+        Vault.windowYearsText({startYear:2026,inWindow:[true,false,true]})];
+    }),[4,30,'2026, 2028']);
     // Verify the deployed arithmetic too. Synthetic evidence, no external reads.
     assert.deepEqual(await page.evaluate(()=>{
       const settings={start_week:3,playoff_week_start:5,league_average_match:1};

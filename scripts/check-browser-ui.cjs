@@ -136,6 +136,7 @@ async function checkConstruction(browser,origin,width){
   await page.evaluate(()=>{
     const teams=[1,2].map(i=>({rosterId:i,ownerId:String(i),teamName:'Test '+i,playoffTeams:1,picks:[],
       plist:[{id:String(i),name:'Player '+i,pos:'QB',age:25,ppg:10*i,value:100}]}));
+    window.planTeams=teams;
     RosterPlan.render(document.querySelector('main'),teams[0],teams,['QB'],{season:2026,roster_positions:['QB']});
   });
   assert.match(await page.innerText('main'),/\+10\.0 pts\/week/);
@@ -144,6 +145,18 @@ async function checkConstruction(browser,origin,width){
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.vault_timeline_123)[1]),'rebuild');
   await page.selectOption('[data-cut]','1');
   assert.match(await page.innerText('[data-result]'),/Starter points\/week · 10\.0 → —/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.evaluate(()=>{
+    const before=window.planTeams;
+    const after=before.map((t,i)=>({...t,plist:before[1-i].plist}));
+    const change=Vault.productionChange(...[before,after].map(ts=>Vault.productionBreakdown(ts[0].plist,['QB'])));
+    document.querySelector('main').innerHTML=RosterPlan.compare(before,after,1,['QB'],2026,
+      {mode:'flexible',timelineYears:[2027,2029],provisional:{productionChange:change}});
+  });
+  const evidence=await page.innerText('main');
+  assert.match(evidence,/Net starters \+10.0 pts/);
+  assert.match(evidence,/Healthy starters \+10.0 · coverage credit -2.5/);
+  assert.match(evidence,/Timeline uses 2027, 2029/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.close();
   console.log('PASS roster plan, Coach target, objective and release at '+width);
