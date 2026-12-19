@@ -182,6 +182,13 @@ async function main(){
       await page.goto(origin+'/today.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#body:not(.hidden)').waitFor();
       assert.deepEqual(await page.locator('.vn-bar > * span').allTextContents(),['Home','League','Trade','Market','More']);
+      const snapshotVersion=await page.evaluate(()=>{
+        const league_id='123456789012';
+        const teams=[1,2,3,4].map(rosterId=>({rosterId,overall:12000}));
+        renderLeagueShift({league_id,season:'2026'},teams,teams.map(t=>({...t,players:3,pricedPlayers:3,picks:1,pricedPicks:1,lineup:95})));
+        return JSON.parse(localStorage.getItem('vault_league_shift_v1:'+league_id))?.engine;
+      });
+      assert.equal(snapshotVersion,fs.readFileSync(path.join(ROOT,'today.html'),'utf8').match(/vault-core\.js\?v=(\w+)/)[1]);
       assert.equal(await page.evaluate(()=>window.screens),1);
       assert.equal(await page.evaluate(()=>window.historyLoads||0),0);
       assert.match(await page.locator('#recentEvents a').getAttribute('href'),/trade_grades.html\?league_id=123#trade-998$/);

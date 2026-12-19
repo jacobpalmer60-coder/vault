@@ -231,7 +231,7 @@ function renderLeagueShift(league,teams,evidence){
   if(!validId||teams.length<4||teams.length>40){show('Comparable league history unavailable.');return}
   const rows=teams.map(t=>{const e=evidence.find(x=>String(x.rosterId)===String(t.rosterId));return {id:String(t.rosterId),value:Number.isFinite(t.overall)&&t.overall>0&&e?.players>0&&e.pricedPlayers===e.players&&e.picks!==null&&e.picks===e.pricedPicks?Math.round(t.overall):null,lineup:Number.isFinite(e?.lineup)?Math.round(e.lineup*10)/10:null,mode:Vault.teamMode(t)}});
   if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!/^\d{1,24}$/.test(r.id)||r.value===null||r.lineup===null)){show('Complete comparable roster and lineup evidence is required; no snapshot saved.');return}
-  const identity=rows.map(r=>r.id).sort().join(','),engine=(document.querySelector('script[src^="vault-core.js?v=93145d25"]')?.getAttribute('src')||'').split('?v=')[1]||'unknown';
+  const identity=rows.map(r=>r.id).sort().join(','),engine=(document.querySelector('script[src^="vault-core.js?"]')?.getAttribute('src')||'').split('?v=')[1]||'unknown';
   if(engine==='unknown'){show('Model version unavailable; no snapshot saved.');return}
   let history=[];
   try{const stored=JSON.parse(localStorage.getItem(key)||'null');if(stored?.season===season&&stored.identity===identity&&stored.engine===engine&&Array.isArray(stored.history))history=stored.history.filter(h=>Number.isFinite(h.at)&&h.at<=now&&now-h.at<=90*dayMs&&Array.isArray(h.rows)&&h.rows.length===rows.length&&h.rows.every(r=>/^\d{1,24}$/.test(r.id)&&Number.isFinite(r.value)&&Number.isFinite(r.lineup))).slice(-30)}catch{}
