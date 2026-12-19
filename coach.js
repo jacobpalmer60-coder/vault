@@ -1607,9 +1607,11 @@ function coachRealityCheck({ analysis, improvement, incoming, outgoing, drops = 
   if (playersIn > playersOut && lineup < material && depth < material) concerns.push('The extra players do not improve their projected lineup or usable depth.');
   // Reuse the existing Coach's 2-point filler threshold as a conservative
   // REVIEW threshold. Never present it as a measured manager decision boundary.
-  const harmsWinNow = !futureFocus&&mode !== 'rebuild' && improvement.ptsPerWeek <= -2;
+  const harmsWinNow = !futureFocus&&mode !== 'rebuild' && Math.min(lineup,improvement.ptsPerWeek) <= -2;
+  const losesReplacementDepth = !futureFocus&&mode==='contend'&&depth<=-2&&lineup<material;
+  if(losesReplacementDepth) concerns.push('They lose meaningful replacement depth without improving their starters.');
   if (harmsWinNow) concerns.push('This asks a team without a rebuilding plan to give up meaningful weekly production.');
-  const level = harmsWinNow ? 'conflict' : reasons.length ? 'explained' : 'unclear';
+  const level = harmsWinNow||losesReplacementDepth ? 'conflict' : reasons.length ? 'explained' : 'unclear';
   return { level, reasons, concerns, suggest: level === 'explained' && drops === 0 };
 }
 // Discovery uses existing Coach offer generation and grades; this is a bounded,

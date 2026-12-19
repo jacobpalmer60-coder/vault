@@ -1,5 +1,6 @@
 # Vault site roadmap
 
+## Phase 6 · [Targeted development ledger](phase6/README.md)
 ## 2026-12-19 · [Phase 5 results and next actions](phase5/README.md)
 
 ## 2026-12-19 · [Phase 4 progress and next steps](phase4/README.md)

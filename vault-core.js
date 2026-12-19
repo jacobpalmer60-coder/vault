@@ -6112,6 +6112,12 @@ const Vault = {
         horizons:[7,30,90].map(days=>{const target=t+days*day,mature=target<=now,value=mature?at(series,target):null;return {days,mature,value:value?.at>t?value:null,change:value?.at>t?pct(base,value):null};})};
     };
   },
+  historicalSaleEvidence(timing) {
+    const horizon=timing?.horizons?.find(row=>row.days===90);
+    if(!horizon?.mature||!Number.isFinite(horizon.change)||!timing?.base||!horizon.value)return null;
+    return {move:horizon.change,belowPriorHigh:!!timing.range&&timing.base.value<timing.range.high,
+      valueAtSale:timing.base.value,valueAfter:horizon.value.value};
+  },
   tradeMarketReturn(g) {
     if(g.valuedAt!=='trade'||g.anyMissingValue)return null;
     const sum=a=>a?.length&&a.every(x=>Number.isFinite(x.value)&&x.value>0)?a.reduce((n,x)=>n+x.value,0):null;
@@ -6121,32 +6127,78 @@ const Vault = {
   },
   // Track a whole package without assigning the proceeds of unrelated inputs.
   // Current roster/pick ownership is checked independently of the transaction log.
+  lineageEventIndex(events) {
+    const sorted=[...events].filter(e=>Number.isFinite(e.at)).sort((a,b)=>a.at-b.at),byAsset=new Map(),sentAt=new Map(),byId=new Map();
+    for(const e of sorted){
+      byId.set(e.id,e);
+      if(!sentAt.has(e.at))sentAt.set(e.at,new Map());
+      const counts=sentAt.get(e.at);
+      for(const a of new Set(e.sent||[]))counts.set(a,(counts.get(a)||0)+1);
+      for(const a of new Set([...(e.sent||[]),...(e.received||[])])){
+        if(!byAsset.has(a))byAsset.set(a,[]);
+        byAsset.get(a).push(e);
+      }
+    }
+    return {sorted,byAsset,sentAt,byId};
+  },
   connectedTradeReturn(events,origin,roots,after,holdings,partial=false) {
-    const sorted=[...events].filter(e=>Number.isFinite(e.at)).sort((a,b)=>a.at-b.at),active=new Set(roots),prior=[],links=[],mixed=[];
+    const {sorted,byAsset,sentAt}=Array.isArray(events)?Vault.lineageEventIndex(events):events;
+    const active=new Set(roots),prior=[],links=[],mixed=[],spells=[],startsAt=new Map(roots.map(asset=>[asset,after]));
     let uncertain=!!partial||!origin||!!origin.uncertain||!roots.length;
     for(const asset of origin?.sent||[]){
-      const history=sorted.filter(e=>e.at<after&&((e.received||[]).includes(asset)||(e.sent||[]).includes(asset)));
+      const history=(byAsset.get(asset)||[]).filter(e=>e.at<after);
       const e=history.at(-1);
       if(e&&!e.uncertain&&history.at(-2)?.at!==e.at&&e.received.includes(asset)&&!e.sent.includes(asset))prior.push({asset,id:e.id,at:e.at,kind:e.kind});
     }
-    for(const e of sorted){
-      if(e.at<after||e.id===origin?.id)continue;
+    let first=0,last=sorted.length;
+    while(first<last){
+      const middle=(first+last)>>>1;
+      if(sorted[middle].at<after)first=middle+1;else last=middle;
+    }
+    for(let i=first;i<sorted.length&&active.size;i++){
+      const e=sorted[i];
+      if(e.id===origin?.id)continue;
       const sent=[...new Set(e.sent||[])],spent=sent.filter(a=>active.has(a));if(!spent.length)continue;
-      if(e.at===after||e.uncertain||sorted.some(z=>z!==e&&z.at===e.at&&(z.sent||[]).some(a=>spent.includes(a)))){uncertain=true;spent.forEach(a=>active.delete(a));continue;}
-      spent.forEach(a=>active.delete(a));
+      if(e.at===after||e.uncertain||spent.some(a=>sentAt.get(e.at).get(a)>1)){uncertain=true;spent.forEach(a=>active.delete(a));continue;}
+      for(const asset of spent){
+        spells.push({asset,acquiredAt:startsAt.get(asset),departedAt:e.at});
+        active.delete(asset);
+      }
       if(e.kind==='trade'||e.kind==='draft'){
         links.push({id:e.id,kind:e.kind,at:e.at});
         if(e.custodyGap){uncertain=true;continue;}
         if(sent.some(a=>!spent.includes(a))){mixed.push({id:e.id,at:e.at});uncertain=true;continue;}
         for(const a of e.received||[]){
-          if(active.has(a)||sorted.some(z=>z!==e&&z.at===e.at&&(z.sent||[]).includes(a)))uncertain=true;
-          active.add(a);
+          if(active.has(a)||(sentAt.get(e.at).get(a)||0)>(sent.includes(a)?1:0))uncertain=true;
+          active.add(a);startsAt.set(a,e.at);
         }
       }
     }
     const retained=[...active].map(asset=>({asset,held:holdings.has(asset),value:holdings.get(asset)??null}));
     if(retained.some(a=>!a.held||!Number.isFinite(a.value)||a.value<=0))uncertain=true;
-    return {prior,links,mixed,retained,partial:uncertain,total:uncertain?null:retained.reduce((n,a)=>n+a.value,0)};
+    for(const {asset,held} of retained)if(held)spells.push({asset,acquiredAt:startsAt.get(asset)});
+    return {prior,links,mixed,retained,spells,partial:uncertain,total:uncertain?null:retained.reduce((n,a)=>n+a.value,0)};
+  },
+  lineageAccount(connection, paid, evidence, owner, asOf) {
+    const investment=paid?.length&&paid.every(a=>Number.isFinite(a.value)&&a.value>0)
+      ? paid.reduce((sum,a)=>sum+a.value,0):null;
+    const counted=new Set(),seasons=new Map();
+    let partial=connection.partial,starts=0,scoredStarts=0,points=0;
+    for(const spell of connection.spells||[]){
+      const production=Vault.ownershipProduction(spell,owner,evidence,asOf);
+      if(!production)continue;
+      partial||=production.partial;
+      for(const row of production.usage){
+        if(!row.started)continue;
+        const key=[spell.asset,row.season,row.week].join(':');
+        if(counted.has(key))continue;
+        counted.add(key);starts++;
+        if(!Number.isFinite(row.points)){partial=true;continue;}
+        scoredStarts++;points+=row.points;
+        seasons.set(row.season,(seasons.get(row.season)||0)+row.points);
+      }
+    }
+    return {investment,starts,scoredStarts,points:scoredStarts?points:null,bySeason:[...seasons].sort(([a],[b])=>a-b),partial};
   },
   // Marginal contributions in win equivalents (head-to-head and median).
   // Exact Shapley values for small portfolios; deterministic order paths for
@@ -6196,6 +6248,29 @@ const Vault = {
   // Efficiency is a descriptive price-normalized output, not a value grade.
   // Compare like exposures: pure player exchanges, reliable at-trade prices,
   // and paired observed weeks. Do not pretend picks have zero cost or value.
+  managerObjectiveResults(grades,owner,portfolio) {
+    const groups=new Map(),seen=new Set();
+    for(const g of grades){
+      const id=g.tx?.transaction_id,year=Number(g.tx?.season);
+      if(id==null||seen.has(String(id))||!Number.isInteger(year)||g.tx._ownerAttributionUncertain)continue;
+      const side=['A','B'].find(k=>String(g['team'+k]?.rosterId)===String(owner));
+      if(!side)continue;
+      seen.add(String(id));
+      const context=g.competitiveContext?.[side],prior=context?.prior;
+      const objective=prior?.eliminated?'eliminated':prior?.weeks>=3&&prior.place<=context.spots?'in playoff position':'open';
+      const key=year+':'+objective;
+      if(!groups.has(key))groups.set(key,{year,objective,trades:0,modeled:0,points:0,wins:0,marked:0,swing:0,bracket:null,title:null});
+      const row=groups.get(key),share=portfolio?.byTrade?.[id],mark=g.marketReturn?.[side];
+      row.trades++;
+      if(share?.weeks>0&&[share.points,share.head,share.median].every(Number.isFinite)){
+        row.modeled++;row.points+=share.points;row.wins+=share.head+share.median;
+      }
+      if(Number.isFinite(mark?.swing)){row.marked++;row.swing+=mark.swing;}
+      row.bracket=context?.bracket??row.bracket;
+      row.title=context?.title??row.title;
+    }
+    return [...groups.values()].sort((a,b)=>b.year-a.year||a.objective.localeCompare(b.objective));
+  },
   managerOutcomeEfficiency(grades,owner,portfolio) {
     const rows=[],forecast=[];
     for(const g of grades){
@@ -6952,7 +7027,10 @@ const Vault = {
       const events=[...seasonTrades.flatMap(s=>s.lineageEvents),...lineageDrafts];
       const partial=weekErrors.length>0;
       const eventsByOwner=new Map();for(const e of events){const k=String(e.owner);if(!eventsByOwner.has(k))eventsByOwner.set(k,[]);eventsByOwner.get(k).push(e);}
+      const eventIndexes=new Map([...eventsByOwner].map(([owner,rows])=>[owner,Vault.lineageEventIndex(rows)]));
+      const emptyEventIndex=Vault.lineageEventIndex([]);
       const ownershipEvidence=seasonTrades.map(s=>s.ownershipEvidence).filter(Boolean);
+      const productionEvidence=ownershipEvidence.map(ev=>({...ev,through:Math.max(ev.through||0,ev.playoffThrough||0)}));
       const names={};
       const evidenceBySeason=new Map(ownershipEvidence.map(s=>[Number(s.season),s]));
       const slotsBySeason=new Map(seasonChain.map(s=>[Number(s.season),s.slots]));
@@ -6963,6 +7041,10 @@ const Vault = {
       };
       for(const g of allGraded){
         g.marketTiming=Object.fromEntries(['A','B'].map(s=>[s,(g['to'+s]||[]).filter(a=>a.type==='player').map(a=>({id:a.id,name:a.name,...timing(a.name,g.created)}))]));
+        g.marketSales=Object.fromEntries(['A','B'].map(s=>[s,(g.marketTiming[s==='A'?'B':'A']||[]).flatMap(a=>{
+          const review=Vault.historicalSaleEvidence(a);
+          return review?[{name:a.name,...review}]:[];
+        })]));
         g.marketReturn=Vault.tradeMarketReturn(g);
         if(g.tx._ownerAttributionUncertain)continue;
         const season=Number(g.tx.season);
@@ -6976,13 +7058,15 @@ const Vault = {
           const rid=g['team'+s].rosterId;
           const roots=Object.entries(g.tx.adds||{}).filter(([,r])=>String(r)===String(rid)).map(([id])=>'player:'+id);
           for(const p of g.tx.draft_picks||[])if(String(p.owner_id)===String(rid)&&p.roster_id!=null)roots.push('pick:'+p.season+'-'+p.round+'-'+p.roster_id);
-          const ownedEvents=eventsByOwner.get(String(rid))||[],event=ownedEvents.find(e=>e.kind==='trade'&&e.id===String(g.tx.transaction_id)+':'+rid);
+          const index=eventIndexes.get(String(rid))||emptyEventIndex,ownedEvents=index.sorted,event=index.byId.get(String(g.tx.transaction_id)+':'+rid);
           const tree=Vault.traceTradeAssets(ownedEvents,rid,roots,g.created,{partial:partial||g.tx.draft_picks?.some(p=>p.roster_id==null||p.previous_owner_id==null)});
           const holdings=new Map((rosters.find(r=>String(r.roster_id)===String(rid))?.players||[]).map(id=>['player:'+id,valMap.get(Vault.normalizeName(label('player:'+id)))??null]));
           for(const p of g['team'+s].picks||[])holdings.set('pick:'+p.season+'-'+p.round+'-'+p.original,p.value??null);
-          tree.connection=Vault.connectedTradeReturn(ownedEvents,event,roots,g.created,holdings,tree.partial);
+          tree.connection=Vault.connectedTradeReturn(index,event,roots,g.created,holdings,tree.partial);
+          tree.connection.account=Vault.lineageAccount(tree.connection,g.valuedAt==='trade'&&!g.anyMissingValue?g[s==='A'?'toB':'toA']:null,productionEvidence,rid);
+          delete tree.connection.spells;
           tree.connection.retained.forEach(a=>a.name=label(a.asset));tree.connection.prior.forEach(a=>a.name=label(a.asset));
-          const decorate=n=>{n.name=names[n.asset]??(names[n.asset]=label(n.asset));if(n.sent)n.sentNames=n.sent.map(label);if(n.custodyGap)tree.partial=true;if(n.asset.startsWith('player:')){n.production=Vault.ownershipProduction(n,rid,ownershipEvidence.map(ev=>({...ev,through:Math.max(ev.through||0,ev.playoffThrough||0)})));if(n.production&&tree.partial)n.production.partial=true;}n.children?.forEach(decorate);};
+          const decorate=n=>{n.name=names[n.asset]??(names[n.asset]=label(n.asset));if(n.sent)n.sentNames=n.sent.map(label);if(n.custodyGap)tree.partial=true;if(n.asset.startsWith('player:')){n.production=Vault.ownershipProduction(n,rid,productionEvidence);if(n.production&&tree.partial)n.production.partial=true;}n.children?.forEach(decorate);};
           tree.roots.forEach(decorate);g.assetLineage[s]=tree;
         }
       }
