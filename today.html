@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=cb97fb7f">
+<link rel="stylesheet" href="vault.css?v=96b232a6">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .dashboard-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 12px}
@@ -75,20 +75,26 @@
         </section>
         <section class="card rounded-vault-sm p-4" id="teamDetails" data-dashboard-section="overview opportunities">
       <h2 class="text-[15px] font-semibold">Roster needs and market movement</h2>
-      <section id="moveBox" class="mt-5 empty:hidden"></section>
+      <details id="weeklyMoves" class="mt-5"><summary class="cursor-pointer text-amber-200">Weekly player value changes</summary>
+        <div id="moveBox" class="mt-3 text-[13px]" role="status"></div>
+      </details>
       <section id="needBox" class="mt-5 empty:hidden"></section>
       <p class="mt-3 text-[12px] text-zinc-400">Values and projected outcomes are estimates, not guarantees.</p>
     </section>
       </div>
       <aside class="dash-rail" aria-label="Team updates">
         <section id="gameBox"></section>
+        <section class="card rounded-vault-sm p-4">
+          <h2 class="dash-section-title">Recent transactions</h2>
+          <div id="recentEvents" class="text-[13px] text-zinc-300"></div>
+          <a class="vault-link" data-vault-page="activity.html">All transactions ›</a>
+        </section>
         <section id="hurtBox"></section>
         <section class="card dash-league-links" aria-label="League shortcuts">
           <h2 class="dash-section-title">Related tools</h2>
           <a data-vault-page="app.html">Team rankings <span aria-hidden="true">›</span></a>
           <a data-vault-page="trade_grades.html">Trade Grades <span aria-hidden="true">›</span></a>
           <a data-vault-page="managers.html">Manager performance <span aria-hidden="true">›</span></a>
-          <a data-vault-page="activity.html">Transactions <span aria-hidden="true">›</span></a>
           <a data-vault-page="player_rankings.html">Player rankings <span aria-hidden="true">›</span></a>
           <a data-vault-page="draft.html">Draft center <span aria-hidden="true">›</span></a>
         </section>
@@ -98,9 +104,10 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=dfac8c7f"></script>
+<script src="vault-core.js?v=e196e418"></script>
+<script src="activity-model.js?v=3b3133c2"></script>
 <script src="league-intelligence.js?v=9d8ac4ce"></script>
-<script src="vault-nav.js?v=078bfb89"></script>
+<script src="vault-nav.js?v=40c98cb5"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
@@ -181,21 +188,29 @@ function renderMoves(me, hist, isSF, tep) {
   if (!moves.length) return '';
   return head('Moved in the last week') + list(moves.map(({ p, change }) => row(`${Vault.playerLink(p.name)}${Vault.metaSpan(p)}`, `<span class="mono text-[12px] ${change > 0 ? 'text-emerald-300' : 'text-orange-300'}">${Math.round(Math.abs(change))}% ${change > 0 ? 'up' : 'down'}</span>`)));
 }
-function renderNeeds(me, teams, leagueId) {
+function renderNeeds(me, teams) {
   const avg = key => teams.reduce((s, x) => s + (x[key] || 0), 0) / teams.length;
   const flaws = Vault.fatalFlaws(me, { qb: avg('qb'), rb: avg('rb'), wr: avg('wr'), te: avg('te'), picks: avg('picksValue'), age: avg('age') }, teams);
-  const partners = Vault.tradePartnerSuggestions(me, teams, 2);
-  if (!flaws.length && !partners.length) return '';
-  const link = p => Vault.linkTo(`trade.html?a=${me.rosterId}&b=${p.rosterId}`, leagueId);
-  return head('What your team needs') + list([
-    ...flaws.map(f => row(f)),
-    ...partners.map(p => row(`<span class="text-zinc-100">${Vault.teamLink(p)}</span><div class="text-[12px] text-zinc-400 mt-0.5">${esc(p.reasons[0] || '')}</div>`, `<a href="${link(p)}" class="text-[12px] px-2.5 py-1 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25 whitespace-nowrap">Start a trade</a>`))
-  ]);
+  return flaws.length ? head('What your team needs') + list(flaws.map(f => row(f))) : '';
+}
+
+function renderRecent(source,users,leagueId) {
+  const box=$('recentEvents');
+  box.textContent='Recent transactions unavailable.';
+  if(!source?.transactionWeeks?.some(Array.isArray))return;
+  const {events,missingWeeks}=VaultActivity.build({weeks:source.transactionWeeks,players:source.players,rosters:source.rosters,users,leagueId});
+  const recent=VaultActivity.filter(events).slice(0,3);
+  box.innerHTML=recent.map(e=>{
+    const label=e.linkable?'<a class="vault-link" href="'+esc(Vault.linkTo('trade_grades.html',leagueId)+'#trade-'+encodeURIComponent(e.id))+'">Trade</a>':esc(e.description);
+    const teams=e.affected.map(t=>t.name+(t.gets.length?' + '+t.gets.join(', '):'')).join(' · ');
+    return '<p class="my-2">'+label+' · '+(e.when?esc(new Date(e.when).toLocaleDateString()):'Week '+e.week)+'<br>'+esc(teams)+'</p>';
+  }).join('')||'<p>No completed transactions in available weeks.</p>';
+  if(missingWeeks.length)box.insertAdjacentHTML('beforeend','<p>Some weeks unavailable.</p>');
 }
 
 // Opportunity screening uses existing roster fit, not a new grade or acceptance prediction.
-function renderRadar(me,teams,leagueId){
-  const box=$('opportunityRadar'),partners=Vault.tradePartnerSuggestions(me,teams,teams.length).filter(p=>p.fit>0).slice(0,4);
+function renderRadar(me,suggestions,leagueId){
+  const box=$('opportunityRadar'),partners=suggestions.filter(p=>p.fit>0).slice(0,4);
   const modeLabel={contend:'Contending',rebuild:'Rebuilding',flexible:'Flexible'};
   box.innerHTML='<header class="v2-panel-heading"><div><h2>Opportunity radar</h2><p>Roster complementarity and competitive direction · not an evaluated offer.</p></div><a href="'+esc(Vault.linkTo('trade.html',leagueId)+'&coach=discover')+'">Trade Coach ↗</a></header>'+
     (partners.length?partners.map(p=>{
@@ -276,7 +291,7 @@ function renderRosterMap(me,teams,profile){
 (async () => {
   try {
     const leagueId = Vault.getLeagueId();
-    const { league, teams, remainingWeeks, isSF } = await Vault.buildLeagueTeams(leagueId);
+    const { league, teams, remainingWeeks, isSF, source, users } = await Vault.buildLeagueTeams(leagueId);
     const me = Vault.myTeam(teams);
     if (!me) { $('status').textContent = 'Pick your team on the home page to see this.'; return; }
     $('title').textContent = me.teamName;
@@ -297,7 +312,9 @@ function renderRosterMap(me,teams,profile){
     const lineupRank=rank('lineup');
     const needs=(profile.needs||[]).map(p=>String(p).toUpperCase());
     mountStrengthBoard(teams,me,evidence,leagueId);
-    try{renderRadar(me,teams,leagueId)}catch{$('opportunityRadar').textContent='Opportunity radar unavailable.'}
+    try{renderRecent(source,users,leagueId)}catch{$('recentEvents').textContent='Recent transactions unavailable.'}
+    const suggestions=Vault.tradePartnerSuggestions(me,teams,teams.length);
+    try{renderRadar(me,suggestions,leagueId)}catch{$('opportunityRadar').textContent='Opportunity radar unavailable.'}
     try{renderLeagueShift(league,teams,evidence)}catch{$('leagueShift').textContent='League change history unavailable.'}
     $('v2RosterMap').innerHTML=renderRosterMap(me,teams,profile);
     const overviewTile=(label,value)=>'<div class="dash-stat"><div class="text-[12px] text-zinc-400">'+label+'</div><div class="dash-value mt-1">'+esc(value)+'</div></div>';
@@ -305,16 +322,32 @@ function renderRosterMap(me,teams,profile){
       overviewTile('Projected lineup',lineupRank===null?'Not enough data':ord(lineupRank)+' of '+teams.length)+
       overviewTile('Roster value',Number.isFinite(me.overall)?Math.round(me.overall).toLocaleString():'Unavailable')+
       overviewTile('Roster needs',needs.length?needs.join(' / '):'No clear need')+'</div><p class="mt-2 text-[12px] text-zinc-400">Based on current roster and projections. You can change your team plan in the Team Analyzer.</p>';
-    const actions=VaultLeagueIntelligence.rosterActions(me,teams,profile,Vault.tradePartnerSuggestions(me,teams,3),mode).slice(0,3);
+    const actions=VaultLeagueIntelligence.rosterActions(me,teams,profile,suggestions.slice(0,3),mode).slice(0,3);
     $('actionBox').innerHTML='<h2 class="dash-section-title">Your next steps</h2>'+list(actions.length?actions.map(a=>row('<div class="text-[14px] font-medium text-zinc-100">'+esc(a.title)+'</div><div class="text-[13px] text-zinc-400 mt-1">'+esc(a.detail)+'</div>')):[row('Review your roster before making a move.')]);
     $('discoverLink').href=Vault.linkTo('trade.html',leagueId)+'&coach=discover';
     $('gameBox').innerHTML = renderGame(me, teams, remainingWeeks || []) || head('Next matchup') + list([row('No confirmed upcoming matchup available.')]);
     $('hurtBox').innerHTML = renderHurt(me) || head('Injury watch') + list([row('No flagged injuries among tracked roster assets.')]);
-    $('needBox').innerHTML = renderNeeds(me, teams, leagueId);
+    $('needBox').innerHTML = renderNeeds(me, teams);
     renderSinceVisit(teams);
     $('body').classList.remove('hidden');
     const tep = league.scoring_settings?.bonus_rec_te;
-    Vault.fetchPlayerValueHistory(isSF, tep).then(h => { $('moveBox').innerHTML = renderMoves(me, h, isSF, tep); }).catch(() => {});
+    const moves=$('weeklyMoves'),box=$('moveBox');
+    let loaded=false;
+    async function showMoves(){
+      if(!moves.open||loaded)return;
+      loaded=true;
+      box.textContent='Loading weekly values…';
+      try{
+        const history=await Vault.fetchPlayerValueHistory(isSF,tep);
+        if(!(history?.snapshots?.length>=8))throw new Error('Insufficient history');
+        box.innerHTML=renderMoves(me,history,isSF,tep)||'No qualifying changes of 2% or more.';
+      }catch{
+        loaded=false;
+        box.textContent='Weekly history unavailable. Close and reopen to retry.';
+      }
+    }
+    moves.addEventListener('toggle',showMoves);
+    showMoves();
   } catch (e) { console.error(e); $('status').textContent = Vault.loadError(e); } finally { $('dashboardLoading').hidden=true; }
 })();
 </script>

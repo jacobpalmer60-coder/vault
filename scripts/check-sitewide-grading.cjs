@@ -133,7 +133,7 @@ assert.equal(pipeline.match(/Vault\.buildLeagueTeams\(/g).length,1);
 assert.match(pipeline,/const { players: playersDb, ktcData, projData, rosters, traded } = source/);
 assert.doesNotMatch(pipeline,/Vault\.fetch(?:SleeperPlayers|KtcValues|Projections)\(/);
 assert.doesNotMatch(pipeline,/\$\{leagueId\}\/(?:rosters|traded_picks)\x60/);
-assert.match(c,/teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData }/);
+assert.match(c,/teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData, transactionWeeks }/);
 console.log('PASS shared grading uses one league and pricing input snapshot');
 
 (async()=>{

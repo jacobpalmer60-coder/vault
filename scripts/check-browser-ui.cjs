@@ -78,6 +78,55 @@ Object.assign(Vault,{
    managerPortfolio:new Map([['1',{weeks:4,head:1,median:.5,points:32,exactWeeks:4,approxWeeks:0,skipped:0,byTrade:{}}],['2',{weeks:3,head:-1,median:0,points:-9,exactWeeks:2,approxWeeks:1,skipped:0,byTrade:{}}]])}),
  buildManagerStats:()=>reportStats
 });`;
+// Exercise the production shell in isolation so route checks never load live leagues.
+async function checkRoutes(browser,origin,width){
+  const page=await browser.newPage({viewport:{width,height:850}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async r=>{
+    const u=new URL(r.request().url());
+    if(u.origin!==origin)return r.abort();
+    if(!u.pathname.endsWith('.html'))return r.continue();
+    const file=path.basename(u.pathname);
+    assert.ok(fs.readFileSync(path.join(ROOT,file),'utf8').includes('id="vault-nav"'),file);
+    return r.fulfill({contentType:'text/html',body:`<!doctype html><meta name="viewport" content="width=device-width">
+      <link rel="stylesheet" href="tailwind.css"><link rel="stylesheet" href="vault.css">
+      <div id="vault-nav"></div><main></main><script src="vault-core.js"></script>
+      <script>Vault.setMyTeamId('123','1')</script><script src="vault-nav.js"></script>`});
+  });
+  const groups={
+    Home:'today weekly_recap',
+    League:'app team-analyzer managers activity trade_grades playoffs league_history draft',
+    Trade:'trade',
+    Market:'market player_rankings compare trade_database trade_lab',
+    More:'status patch_notes how_we_grade proof'
+  };
+  for(const [area,files] of Object.entries(groups)){
+    for(const file of files.split(' ')){
+      const link=origin+'/'+file+'.html?league_id=123&team=2&p=17,31&trade_id=998#trade-998';
+      await page.goto(link,{waitUntil:'domcontentloaded'});
+      assert.equal(page.url(),link);
+      assert.equal(await page.locator('.v2-sidebar [aria-current]').evaluate(a=>a.closest('section').getAttribute('aria-label')),area,file);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),file+' overflow '+width);
+      if(file==='market'||file==='activity'){
+        const key=file==='market'?'compare':'grades';
+        const target=page.locator('[data-workspace-view="'+key+'"]');
+        await target.click();
+        await page.waitForURL(file==='market'?'**/compare.html?**':'**/trade_grades.html?**');
+        const dest=page.url();
+        assert.equal(new URL(dest).searchParams.get('league_id'),'123');
+        assert.equal(new URL(dest).searchParams.get(file==='market'?'p':'team'),file==='market'?'17,31':'2');
+        await page.reload({waitUntil:'domcontentloaded'});
+        assert.equal(page.url(),dest);
+        await page.goBack({waitUntil:'domcontentloaded'});
+        assert.equal(page.url(),link);
+      }
+    }
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log('PASS 20 shell routes, context, reload and Back at '+width);
+}
 async function main(){
   fs.mkdirSync(OUT,{recursive:true});
   const server=http.createServer((req,res)=>{
@@ -94,6 +143,7 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
   try{
     for(const width of [320,390,768,1280]){
+      await checkRoutes(browser,origin,width);
       const page=await browser.newPage({viewport:{width,height:850}});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
@@ -128,9 +178,22 @@ async function main(){
       // Dashboard: use actual rendering and shared league intelligence on a deterministic team.
       await page.unroute('**/vault-nav.js*');
       await page.unroute('**/vault-core.js*');
-      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{buildLeagueTeams:async()=>({league:{name:'Fixture League'},teams:four.map((t,i)=>({...t,overall:12000+i*1000,plist:[],lineup:[{id:'p'+i,ppg:15}],opt:90+i*5,qb:3000+i*100,rb:2000+i*100,wr:5000,te:2000,picksValue:1000,picks:[],projected:{playoffPct:60,championshipPct:15}})),remainingWeeks:[],isSF:true}),teamLabel:(u,id)=>u.display_name||'Team '+id,teamMode:()=> 'contend',positionalProfile:()=>({needs:['rb'],surpluses:[]}),tradePartnerSuggestions:()=>[],fatalFlaws:()=>[],fetchPlayerValueHistory:async()=>null,injuryText:()=>null});",contentType:'text/javascript'}));
+      await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{buildLeagueTeams:async()=>({league:{name:'Fixture League'},teams:four.map((t,i)=>({...t,overall:12000+i*1000,plist:[],lineup:[{id:'p'+i,ppg:15}],opt:90+i*5,qb:3000+i*100,rb:2000+i*100,wr:5000,te:2000,picksValue:1000,picks:[],projected:{playoffPct:60,championshipPct:15}})),source:{transactionWeeks:[null,[{transaction_id:'998',type:'trade',status:'complete',roster_ids:[1,2]}]]},remainingWeeks:[],isSF:true}),teamLabel:(u,id)=>u.display_name||'Team '+id,teamMode:()=> 'contend',positionalProfile:()=>({needs:['rb'],surpluses:[]}),tradePartnerSuggestions:()=>{window.screens=(window.screens||0)+1;return []},fatalFlaws:()=>[],fetchPlayerValueHistory:async()=>{window.historyLoads=(window.historyLoads||0)+1;return null},injuryText:()=>null});",contentType:'text/javascript'}));
       await page.goto(origin+'/today.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#body:not(.hidden)').waitFor();
+      assert.deepEqual(await page.locator('.vn-bar > * span').allTextContents(),['Home','League','Trade','Market','More']);
+      assert.equal(await page.evaluate(()=>window.screens),1);
+      assert.equal(await page.evaluate(()=>window.historyLoads||0),0);
+      assert.match(await page.locator('#recentEvents a').getAttribute('href'),/trade_grades.html\?league_id=123#trade-998$/);
+      assert.match(await page.locator('#recentEvents').innerText(),/Some weeks unavailable/);
+      await page.locator('#weeklyMoves summary').click();
+      await page.locator('#moveBox').filter({hasText:'unavailable'}).waitFor();
+      assert.equal(await page.evaluate(()=>window.historyLoads),1);
+      await page.locator('#weeklyMoves summary').click();
+      await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
+      await page.locator('#vnSettings').click();
+      await page.waitForFunction(()=>document.activeElement?.id==='vnDensity');
+      await page.keyboard.press('Escape');
       assert.equal(await page.locator('#tiles > div').count(),4);
       assert.ok(await page.locator('#tiles').isVisible(),'Headline metrics visible without disclosure');
       assert.equal(await page.locator('#teamDetails').getAttribute('open'),null,'Optional details stay collapsed');

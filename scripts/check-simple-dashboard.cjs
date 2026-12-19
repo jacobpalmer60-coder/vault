@@ -26,7 +26,7 @@ assert.ok(trade.includes('id="tradePackage"')&&trade.includes('id="tradeBuildCol
 assert.ok(trade.includes('data-tab="details"] #siteStatus:not(.hidden)'));
 assert.ok(trade.includes('id="advancedVerdict"')&&trade.includes('Pricing breakdown and team plans')&&trade.includes('Why it matters:'));
 assert.ok(trade.includes("basis:'market'"),'no unsupported individual willingness claim in the verdict');
-for(const group of ['My Team','League','Trades','Market','Draft'])assert.ok(nav.includes("label:'"+group+"'"),'Missing workspace '+group);
+for(const group of ['Home','League','Trade','Market','More'])assert.ok(nav.includes("name:'"+group+"'"),'Missing workspace '+group);
 assert.ok(nav.includes('repeat(5,minmax(0,1fr))')&&nav.includes('vn-sidebar')&&nav.includes("Vault.linkTo('today.html',leagueId)"));
 assert.ok(nav.includes('[RESEARCH,...INFO]')&&today.includes('myTradeResultsLink'));
 const league=read('app.html');assert.ok(league.includes('leagueCardView')&&league.includes('leagueTableView')&&league.includes('vault_league_layout'));
@@ -95,7 +95,7 @@ assert.ok(today.includes("tile('Roster value rank'")&&today.includes("overviewTi
 assert.ok(css.includes('.vault-dashboard .dash-kpis')&&css.includes('.vault-dashboard .dash-quick-grid')&&css.includes('.vault-dashboard .dash-rail'));
 console.log('PASS immediately visible team metrics, compact actions, league trade shortcut, responsive dashboard and loading cleanup');
 
-assert.ok(nav.includes('v2DirectorySearch')&&nav.includes('destinationSections')&&nav.includes('Manager Center'));
+assert.ok(nav.includes('v2DirectorySearch')&&nav.includes('destinationSections')&&nav.includes("key:'managers',name:'Managers'"));
 assert.ok(today.includes('mountStrengthBoard')&&today.includes('renderRosterMap')&&today.includes('ranks withheld'));
 console.log('PASS Vault 2 workspace directory, evidence-first league strength and roster composition');
 

@@ -2720,7 +2720,8 @@ const Vault = {
     // sort; t.overall just breaks ties within a shared label, scaled well below the
     // per-archetype bucket size so it can never cross into the next archetype's range.
     const archOrder = Object.keys(Vault.ARCHETYPE_INFO);
-    const direction=Vault.tradeDirectionEvidence(await directionLoad,players,Number(league.season));
+    const transactionWeeks=await directionLoad;
+    const direction=Vault.tradeDirectionEvidence(transactionWeeks,players,Number(league.season));
     built.forEach(t => {
       t.tradeDirection=direction.byRoster.get(String(t.rosterId))||{trades:0,rebuild:0,contend:0,mixed:0,direction:'unclear',coverage:direction.coverage,expected:direction.expected,sufficient:direction.expected>0&&direction.coverage/direction.expected>=.75};
       Vault.applyArchetype(t);
@@ -2753,7 +2754,7 @@ const Vault = {
     built.sort((a, b) => b.overall - a.overall);
     built.forEach((t, i) => t.rank = i + 1);
 
-    return { league, isSF, slots, startable, replacementLevels, users, draftsAvailable, teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData } };
+    return { league, isSF, slots, startable, replacementLevels, users, draftsAvailable, teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData, transactionWeeks } };
   },
 
   /* ---------- Trade simulation ----------
