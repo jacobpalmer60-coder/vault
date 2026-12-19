@@ -58,7 +58,7 @@
   // A week's projections: player id -> projected stat counts (players with any).
   // Sleeper's v1 endpoint holds the same numbers as the per-position one the
   // Start/Sit page calls, every position at once and far smaller.
-  const weekProjections = (season, week) => cached(`vault_sr_proj_${season}_${week}`, async () => {
+  const weekProjections = (season, week) => cached(`vault_sr_valid_proj_${season}_${week}`, async () => {
     const raw = await getJson(`${API}/v1/projections/nfl/regular/${season}/${week}`);
     const out = {};
     for (const [pid, st] of Object.entries(raw || {})) {
@@ -66,26 +66,40 @@
       for (const [k, v] of Object.entries(st || {})) if (v && !JUNK.test(k)) (s = s || {})[k] = v;
       if (s) out[pid] = s;
     }
+    if (!Object.keys(out).length) throw Error('Missing weekly projections');
     return out;
   });
   // Who played that week (any player with a game played).
-  const weekPlayed = (season, week) => cached(`vault_sr_played_${season}_${week}`, async () => {
+  const weekPlayed = (season, week) => cached(`vault_sr_valid_played_${season}_${week}`, async () => {
     const raw = await getJson(`${API}/v1/stats/nfl/regular/${season}/${week}`);
-    return Object.keys(raw || {}).filter(pid => (raw[pid].gp || 0) > 0 || (raw[pid].gms_active || 0) > 0);
+    const active = Object.keys(raw || {}).filter(pid => (raw[pid].gp || 0) > 0 || (raw[pid].gms_active || 0) > 0);
+    if (!active.length) throw Error('Missing weekly player activity');
+    return active;
   });
   // NFL teams with a game each week (the rest are on bye).
-  const nflSchedule = season => cached(`vault_sr_sched_${season}`, async () => {
+  const nflSchedule = (season, weeks) => cached(`vault_sr_valid_sched_${season}_${weeks[0]}_${weeks.at(-1)}`, async () => {
     const games = await getJson(`${API}/schedule/nfl/regular/${season}`);
     const byWeek = {};
     (games || []).forEach(g => { (byWeek[g.week] = byWeek[g.week] || []).push(g.home, g.away); });
+    if (weeks.some(w => !byWeek[w]?.length)) throw Error('Incomplete NFL schedule');
     return byWeek;
   });
   // Each team's matchup entry for one week, cut to what the report reads.
-  const leagueWeek = (leagueId, week) => cached(`vault_sr_scored_mu_${leagueId}_${week}`, async () => {
+  const leagueWeek = (leagueId, week, rosters) => cached(`vault_sr_complete_mu_${leagueId}_${week}_${rosters.length}`, async () => {
     const raw = await getJson(`${API}/v1/league/${leagueId}/matchups/${week}`);
     if (!Array.isArray(raw) || !raw.length || raw.some(m => !Number.isFinite(m.custom_points ?? m.points))) {
       throw new Error('Missing matchup scores');
     }
+    // Check the whole field before either the session cache or score-only
+    // mode can consume it. In an odd league one unpaired roster has a bye.
+    const ids = new Set(raw.map(m => m.roster_id));
+    const counts = new Map();
+    for (const {matchup_id:id} of raw) counts.set(id, (counts.get(id) || 0) + 1);
+    if (raw.length !== rosters.length || ids.size !== raw.length ||
+        rosters.some(r => !ids.has(r.roster_id)) ||
+        raw.filter(m => m.matchup_id == null).length !== raw.length % 2 ||
+        [...counts].some(([id,n]) => id != null && n !== 2))
+      throw new Error('Incomplete weekly matchups');
     return raw.map(m => ({
       r: m.roster_id, m: m.matchup_id, pts: m.custom_points ?? m.points,
       s: (m.starters || []).map(String), pl: (m.players || []).map(String), pp: m.players_points || {}
@@ -222,14 +236,13 @@
     let sched, pastTeams;
     try {
       [sched, pastTeams] = await Promise.all([
-        nflSchedule(season),
+        nflSchedule(season, weeks),
         oldSeason ? seasonTeams(season, startPositions.filter(p => p !== 'DEF')).catch(() => ({})) : Promise.resolve(null)
       ]);
       tick();
       for (let i = 0; i < weeks.length; i += 4) {
         await Promise.all(weeks.slice(i, i + 4).map(async w => {
-          const [mu, proj, played] = await Promise.all([leagueWeek(lid, w), weekProjections(season, w), weekPlayed(season, w)]);
-          if (mu.length !== rosters.length || new Set(mu.map(m => m.r)).size !== rosters.length || rosters.some(r=>!mu.some(m=>m.r===r.roster_id)) || mu.some(m=>m.m!=null&&mu.filter(t=>t.m===m.m).length!==2)) throw new Error('Incomplete week');
+          const [mu, proj, played] = await Promise.all([leagueWeek(lid, w, rosters), weekProjections(season, w), weekPlayed(season, w)]);
           byWeek.set(w, { mu, proj, played: new Set(played), playing: new Set(sched[w] || []) });
           tick();
         }));
@@ -241,7 +254,7 @@
       const names = new Map(users.filter(u=>u.user_id).map(u=>[u.user_id,u]));
       const teams = rosters.map(r => ({ rosterId:r.roster_id, name:Vault.teamLabel(names.get(r.owner_id)||{},r.roster_id), weeks:[] }));
       return { league, season, weeks, teams, scoresOnly:true, async readScores(w) {
-        const rows = await leagueWeek(lid,w);
+        const rows = await leagueWeek(lid,w,rosters);
         const byId = new Map(rows.map(row=>[row.r,row]));
         if (rows.length !== teams.length || teams.some(t=>!byId.has(t.rosterId))) throw new Error('Incomplete scores');
         for (const t of teams) {

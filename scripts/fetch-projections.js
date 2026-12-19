@@ -41,6 +41,7 @@
 // regular season is 17 weeks with one bye apiece, so 16 real games is the right
 // denominator regardless of which of a player's 17 real-life games falls in NFL
 // week 18 (outside this league's season).
+import verifyCoverage from './projection-coverage.cjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -107,13 +108,16 @@ async function main() {
   // First week still to play (see header). Sleeper's state says which NFL week
   // it is; anything but the regular season of this projection year uses all weeks.
   const state = await fetch('https://api.sleeper.app/v1/state/nfl').then(r => (r.ok ? r.json() : null)).catch(() => null);
+  if (!state?.season || !state.season_type ||
+      (state.season_type === 'regular' && !(Number.isInteger(+state.week) && +state.week >= 1 && +state.week <= 18)))
+    throw Error('Missing NFL state, refusing to change projection vintage');
   const fromWeek = state && String(state.season) === String(season) && state.season_type === 'regular' ? Math.max(1, +state.week || 1) : 1;
 
   // Overlay real weekly sums wherever Sleeper actually provides them, replacing
   // the season-long fallback entirely (real gp, real per-week variance) rather
   // than blending the two together.
   const weeklySums = {};
-  for (const rows of weeks) {
+  for (const [w, rows] of weeks.entries()) {
     for (const row of rows) {
       const pos = skillPos(row.player);
       if (!SKILL_POSITIONS.includes(pos)) continue;
@@ -125,7 +129,8 @@ async function main() {
       if (!Object.keys(weekStats).length || !(pts.pts_ppr > 0 || pts.pts_half_ppr > 0 || pts.pts_std > 0)) continue;
       let acc = weeklySums[row.player_id];
       if (!acc) acc = weeklySums[row.player_id] = { name: `${row.player.first_name || ''} ${row.player.last_name || ''}`.trim(), pos, team: row.player.team || '', stats: {}, ros: {}, wk: '0'.repeat(FANTASY_WEEKS), wp: new Array(FANTASY_WEEKS).fill(0) };
-      const w = weeks.indexOf(rows);
+      if (acc.wk[w] === '1') throw Error('Duplicate projection row in week ' + (w + 1));
+      weekStats.gp = 1; // Count eligible weeks even when source gp is absent or fractional.
       for (const [k, v] of Object.entries(weekStats)) {
         acc.stats[k] = (acc.stats[k] || 0) + v;
         if (w + 1 >= fromWeek) acc.ros[k] = (acc.ros[k] || 0) + v;
@@ -157,6 +162,11 @@ async function main() {
   };
 
   const outPath = path.join(__dirname, '..', 'data', 'projections.json');
+  const prior = await fs.readFile(outPath, 'utf8').then(JSON.parse).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  verifyCoverage(payload, prior, FANTASY_WEEKS);
   await fs.mkdir(path.dirname(outPath), { recursive: true });
   await fs.writeFile(outPath, JSON.stringify(payload));
   console.log(`Wrote ${count} players (season ${season}, rest of season from week ${fromWeek}) to ${outPath} — ${weeklyCount} from real weekly sums (${rosCount} rest of season), ${count - weeklyCount} from season-long fallback.`);

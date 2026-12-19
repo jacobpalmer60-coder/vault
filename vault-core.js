@@ -765,17 +765,14 @@ const Vault = {
     return { mean, std };
   },
 
-  // The real playoff cutoff, not the league average — in a league that sends most
-  // teams to the playoffs (e.g. 6 of 10), "average" and "playoff-caliber" are very
-  // different bars, since the average team by definition sits at the 50th percentile
-  // while the playoff line sits wherever playoffSpots/teams actually falls (60th
-  // percentile for 6-of-10). Shared by contentionWindow and buildLeagueTeams'
-  // archetype production axis, so "Contender" and "in playoff position" mean the
-  // same thing everywhere instead of two different bars with the same name.
+  // Use the configured field for the production threshold, including after
+  // a trade. This is a strength comparison, not a division-aware seed.
   playoffLine(teams) {
-    const playoffSpots = Math.max(4, Math.ceil(teams.length * 0.6));
-    const sortedPPG = [...teams].map(t => t.opt).sort((a, b) => b - a);
-    return { playoffSpots, playoffLine: sortedPPG[playoffSpots - 1] || sortedPPG[sortedPPG.length - 1] };
+    const field = Number(teams[0]?.playoffTeams);
+    const playoffSpots = Number.isInteger(field) && field >= 2 && field <= teams.length
+      ? field : Math.min(teams.length, Math.max(4, Math.ceil(teams.length * 0.6)));
+    const sortedPPG = teams.map(t => t.opt).sort((a, b) => b - a);
+    return { playoffSpots, playoffLine: sortedPPG[playoffSpots - 1] };
   },
   fmtInt(n) { return Number.isFinite(n) ? Math.round(n).toLocaleString() : '—'; },
   fmtFloat(n, d = 2) { return Number.isFinite(n) ? n.toFixed(d) : '—'; },
@@ -1480,8 +1477,9 @@ const Vault = {
       // to the week count of the season for every player. Dividing by it directly
       // (rather than a league-wide constant) accounts for each player's own bye
       // week without assuming everyone's falls in the same place.
-      if (!p.stats.gp) return;
-      map.set(pid, Vault.scoreStats(p.stats, scoringSettings) / p.stats.gp);
+      if (!(p?.stats?.gp > 0 && Number.isInteger(p.stats.gp))) return;
+      const ppg = Vault.scoreStats(p.stats, scoringSettings) / p.stats.gp;
+      if (Number.isFinite(ppg)) map.set(pid, ppg);
     });
     return map;
   },
@@ -1489,9 +1487,11 @@ const Vault = {
   buildProjectedPpgMapByName(projData, scoringSettings) {
     const map = new Map();
     Object.values(projData.players || {}).forEach(p => {
+      if (!(p?.stats?.gp > 0 && Number.isInteger(p.stats.gp))) return;
       const key = Vault.normalizeName(p.name);
-      if (!p.stats.gp || !key || (map.has(key) && !p.team)) return; // same name: the one on a team
-      map.set(key, Vault.scoreStats(p.stats, scoringSettings) / p.stats.gp);
+      if (!key || (map.has(key) && !p.team)) return; // same name: the one on a team
+      const ppg = Vault.scoreStats(p.stats, scoringSettings) / p.stats.gp;
+      if (Number.isFinite(ppg)) map.set(key, ppg);
     });
     return map;
   },
@@ -2017,8 +2017,8 @@ const Vault = {
     const played = Math.max(0, ...rosters.map(r => (r.settings?.wins || 0) + (r.settings?.losses || 0) + (r.settings?.ties || 0)));
     const start = Math.max(Vault.regularClock(s,played).done + 1, s.leg || 1);
     const rounds = Math.ceil(Math.log2(Math.max(2, s.playoff_teams || 6)));
-    const playoffStart = s.playoff_week_start || 15;
-    const last = Math.min(18, playoffStart - 1 + (s.playoff_round_type === 2 ? 2 * rounds : rounds + (s.playoff_round_type === 1 ? 1 : 0)));
+    const playoffStart = Number(s.playoff_week_start || 15);
+    const last = Math.min(18, playoffStart - 1 + (Number(s.playoff_round_type) === 2 ? 2 * rounds : rounds + (Number(s.playoff_round_type) === 1 ? 1 : 0)));
     const weeks = [];
     for (let w = start; w <= last; w++) weeks.push(w);
     return weeks;
@@ -2555,7 +2555,7 @@ const Vault = {
       // there apart from plist.length alone. String ids, matching plist's own p.id.
       const taxiIds = new Set((r.taxi || []).map(String));
       const reserveIds = new Set((r.reserve || []).map(String));
-      return { rosterId: r.roster_id, ownerId: r.owner_id, coOwners:r.co_owners||[], rosterPlayers:r.players||[], teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
+      return { playoffTeams: league.settings?.playoff_teams, rosterId: r.roster_id, ownerId: r.owner_id, coOwners:r.co_owners||[], rosterPlayers:r.players||[], teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
     });
 
     /* ---------- Per-player value/production divergence ----------
@@ -2661,7 +2661,7 @@ const Vault = {
       const {done:completedWeeks,first} = Vault.regularClock(league.settings,gamesPlayed);
       if(raceSnapshot?.schedule!=null && raceSnapshot.weeksDone!==completedWeeks)throw Error('Inconsistent standings');
       remainingWeeks = raceSnapshot?.schedule ?? await Vault.fetchRemainingSchedule(leagueId, league, completedWeeks);
-      if(!remainingWeeks.length && completedWeeks<Number(league.settings?.playoff_week_start??15)-1)throw Error('Missing remaining weeks');
+      Vault.validateSeasonCoverage(built,league.settings,remainingWeeks);
       await Vault.attachLiveWeek(remainingWeeks, built, players, ppgMap, league);
       // Same trials and fixed seed as the Trade Calculator and Trade Grades, so the
       // odds hold still between visits and match the calculator's "before" numbers.
@@ -7285,6 +7285,18 @@ const Vault = {
       });
       wk.live.set(e.roster_id, { banked, rest });
     });
+  },
+
+  // A partially refreshed standings table can move the maximum week forward
+  // and drop the last game for the other teams. Check before publishing odds.
+  validateSeasonCoverage(teams,settings={},weeks) {
+    const counts=teams.map(t=>t.record.wins+t.record.losses+t.record.ties);
+    const clock=Vault.regularClock(settings,Math.max(0,...counts));
+    if(counts.some(n=>!Number.isInteger(n)||n<0)||
+       (teams.length%2===0 && counts.some(n=>n!==counts[0]||n%clock.perWeek)))
+      throw Error('Incomplete standings');
+    if(weeks.length!==clock.left || weeks.some((row,i)=>row.week!==clock.done+1+i))
+      throw Error('Missing remaining weeks');
   },
 
   async fetchRemainingSchedule(leagueId, league, completedWeeks = null) {
