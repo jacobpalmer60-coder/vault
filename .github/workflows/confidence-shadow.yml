@@ -88,11 +88,7 @@ jobs:
           node scripts/publish-control-research.js reports/confidence-shadow.json
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/market-history/control-price-shadow.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Refresh aggregate prospective price research"
-          git pull --rebase --autostash
-          git push
+          bash scripts/publish-refresh.sh data/market-history/control-price-shadow.json "Refresh aggregate prospective price research"
       - uses: actions/upload-artifact@v4
         with:
           name: confidence-shadow

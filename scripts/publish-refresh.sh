@@ -2,7 +2,7 @@
 # One generated file, one commit. Retry unrelated main movement without
 # running the API reader again. Never overwrite a competing data refresh.
 set -euo pipefail
-case "${1:-}" in data/projections.json|data/injury-details.json) target=$1;; *) exit 2;; esac
+case "${1:-}" in data/projections.json|data/injury-details.json|data/market-history/control-price-shadow.json) target=$1;; *) exit 2;; esac
 base=$(git rev-parse HEAD)
 git add -- "$target"
 git diff --cached --quiet && exit 0

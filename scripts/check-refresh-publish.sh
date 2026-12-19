@@ -36,3 +36,19 @@ if bash "$script" data/projections.json fixture >"$work/message" 2>&1; then exit
 grep -q 'Concurrent refresh' "$work/message"
 test "$(git --git-dir=../upstream show main:data/projections.json)" = d
 echo "PASS unrelated main movement and competing data refresh"
+
+# Publish from a detached, shallow checkout while unrelated data advances.
+cd "$work"
+git clone -q file://"$work"/upstream --depth=1 shadow
+cd clock
+echo next > unrelated
+git commit -qam next
+git push -q origin main
+cd ../shadow
+git checkout -q --detach
+mkdir -p data/market-history
+target=data/market-history/control-price-shadow.json
+echo '{}' > "$target"
+bash "$script" "$target" "fixture shadow"
+test "$(git show HEAD:unrelated)" = next
+test "$(git show origin/main:"$target")" = '{}'
