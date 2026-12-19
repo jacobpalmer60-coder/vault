@@ -1,6 +1,11 @@
 name: Browser UI smoke — Vault
 on:
   workflow_dispatch:
+    inputs:
+      webkit_only:
+        description: Only run WebKit interactions
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
   push:
@@ -38,13 +43,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Install browser test runner
+        run: npm install --no-save playwright
       - name: Install Chromium test dependencies
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
+        if: inputs.webkit_only != true
+        run: npx playwright install --with-deps chromium
       - name: Test phone, tablet and desktop viewport behavior
+        if: inputs.webkit_only != true
         run: node scripts/check-browser-ui.cjs
       - name: Test diagnostics, archives and calculator isolation
+        if: inputs.webkit_only != true
         run: node scripts/check-phase-two-browser.cjs
       - name: Run the same interactions in WebKit
         if: github.event_name == 'workflow_dispatch'

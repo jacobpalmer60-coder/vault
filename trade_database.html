@@ -1040,7 +1040,7 @@ document.getElementById('localArchiveFile').onchange=async e=>{
    const a=resolve(q),b=other?resolve(other):[];
    if(a.length!==1||(other&&b.length!==1))throw Error('Use an exact player name, unique Sleeper ID or pick year/round. '+[...a,...b].slice(0,8).map(k=>name(k)+' ('+k+')').join(', '));
    if(other&&a[0]===b[0])throw Error('Choose distinct assets.');
-   worker=new Worker('vault-archive-search-worker.js?v=65a98bfe');
+   worker=new Worker('vault-archive-search-worker.js?v=6017798a');
    worker.onmessage=e=>{
     if(id!==job||e.data?.id!==id)return;
     const m=e.data;

@@ -52,6 +52,10 @@ async function run(){
         if(dropRecent){dropRecent=false;return route.fulfill({body:'{"trades":[',contentType:'application/json'})}
         return json({names:{11:['First Receiver'],22:['Second Player']},trades:[['2025-02-01',[['11',100]],[['22',120]],[2,0,10]]]});
       }
+      if(p.endsWith('/market-history/player-history.json'))return json({players:{
+        'first receiver':{pos:'WR',m:[['2025-01',2,1,null]]},
+        'second player':{pos:'RB',m:[['2024-01',1,1,5]]}
+      }});
       if(p.includes('/archive-lookup/'))return json({schema:1,season:p.slice(-9,-5),
         assets:{11:[null,[1,[[trade[0],format,...trade.slice(2)]]]],22:[null,[1,[]]]},
         counterparties:{schema:1,assets:['11','22'],rows:[[0,1,0,0,1,1]]}});
@@ -106,6 +110,15 @@ async function run(){
     await l('#archiveTeams').selectOption('12');await click('#archiveGo');await wait('#archiveStatus','0 matching');
     await l('#archiveTeams').selectOption('10');await l('#archiveA').press('Enter');await wait('#archiveStatus','1 matching');
     assert.equal(count('/recent-sf.json'),2);
+    await l('#historicalPlayer').evaluate(el=>el.closest('details').open=true);
+    await l('#historicalPlayer').fill('First Receiver');
+    await l('#historicalPlayer').press('Enter');
+    await wait('#historicalResults','2 observed trades');
+    await l('#historicalYear').selectOption('2024');
+    await wait('#historicalResults','No published months');
+    assert.doesNotMatch(await l('#historicalResults').textContent(),/0 observed trades/);
+    await l('#historicalYear').selectOption('2025');
+    await wait('#historicalResults','price unavailable');
     await l('#deepArchiveAsset').evaluate(el=>el.closest('details').open=true);
     await l('#deepArchiveAsset').fill('11');await l('#deepArchiveOther').fill('22');
     await l('#deepArchiveQB').selectOption('2');await click('#deepArchiveGo');
@@ -115,6 +128,9 @@ async function run(){
     const a=archive(2024,{same:trade,conflict:trade,invalid:['2025-02-30',...trade.slice(1)]});
     const b=archive(2025,{same:trade,conflict:[trade[0],'L',['11'],['33']]});
     await l('#rawArchiveFiles').setInputFiles([a,b]);
+    // Verify worker inputs are byte-identical to the downloaded archives.
+    const files=await l('#rawArchiveFiles').evaluate(async el=>Promise.all([...el.files].map(async f=>[f.name,f.size,Array.from(new Uint8Array(await f.arrayBuffer()).slice(0,3))])));
+    assert.deepEqual(files,[a,b].map(f=>[f.name,f.buffer.length,[31,139,8]]));
     await l('#rawArchiveFormat').selectOption('2');
     await page.evaluate(()=>{document.querySelector('#rawArchiveGo').click();document.querySelector('#rawArchiveCancel').click()});
     await wait('#rawArchiveProgress','cancelled');
@@ -123,6 +139,10 @@ async function run(){
     const download=page.waitForEvent('download');
     await click('#rawArchiveSave');
     const report=JSON.parse(fs.readFileSync(await (await download).path(),'utf8'));
+    await l('#rawArchiveFormat').selectOption('1');
+    assert.ok(await l('#rawArchiveSave').isHidden());
+    assert.equal(await l('#localArchiveResult').textContent(),'');
+    await l('#rawArchiveFormat').selectOption('2');
     assert.equal(report.oneForOne,1);assert.equal(report.coverage.conflicts,1);assert.equal(report.coverage.invalid,1);
     await l('#rawArchiveFiles').setInputFiles({...a,buffer:a.buffer.subarray(0,-8)});
     await click('#rawArchiveGo');await wait('#rawArchiveProgress','Download it again');

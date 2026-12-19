@@ -13,7 +13,17 @@ const send=(id,phase,extra={})=>self.postMessage({id,kind:'progress',phase,...ex
 async function decode(file,id,phase){
  if(file.size>MAX_COMPRESSED)throw Error('Archive exceeds 100 MiB compressed; use the owner-local SQLite index for larger files.');
  send(id,phase+' · '+file.name+' · decompressing');
- const reader=file.stream().pipeThrough(new DecompressionStream('gzip')).getReader(),decoder=new TextDecoder(),parts=[];
+ // Read one bounded slice at a time. This also avoids relying on a
+ // transferred File's native stream implementation in WebKit workers.
+ let offset=0;
+ const source=new ReadableStream({async pull(controller){
+  if(offset>=file.size){controller.close();return}
+  const end=Math.min(file.size,offset+256*1024);
+  const chunk=new Uint8Array(await file.slice(offset,end).arrayBuffer());
+  if(chunk.byteLength!==end-offset)throw Error('Incomplete archive input');
+  offset=end;controller.enqueue(chunk);
+ }});
+ const reader=source.pipeThrough(new DecompressionStream('gzip')).getReader(),decoder=new TextDecoder(),parts=[];
  let bytes=0,last=performance.now();
  try{
   for(;;){const r=await reader.read();if(r.done)break;bytes+=r.value.byteLength;
@@ -27,7 +37,7 @@ async function decode(file,id,phase){
   return d;
  }catch(error){
   if(bytes>MAX_INFLATED)throw error;
-  throw Error('Cannot read '+file.name+'. The file may be incomplete or invalid. Download it again and retry.');
+  throw Error('Cannot read '+file.name+' ('+error.name+', '+bytes+' decoded bytes). Download it again and retry.');
  }finally{try{await reader.cancel()}catch{}}
 }
 function progress(id,phase,total){const start=performance.now();let last=0;return (n,extra={})=>{const t=performance.now();if(n!==total&&t-last<10000)return;last=t;const elapsed=Math.max(.001,(t-start)/1000),rate=n/elapsed;send(id,phase,{done:n,total,elapsed:Math.round(elapsed),rate:Math.round(rate),eta:rate?Math.round((total-n)/rate):null,...extra})}}
