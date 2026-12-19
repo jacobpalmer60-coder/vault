@@ -1101,7 +1101,8 @@ async function coachAimRun(k) {
   const read = (t, give, get, extra = {}, also = () => true) => {
     const r = coachWorkRead(me, { partner: t, give, get, option: 'build' });
     const reality = coachRealityCheck({ analysis: r.j.an, improvement: improvementOf(r.j.an, 'B'), incoming: give, outgoing: get, drops: r.j.drops });
-    if (reality.suggest && r.yes && coachLevelRank(r) < 2 && !(coachLeavesShort(t, give, get) && Vault.teamMode(t) === 'contend') && also(r)) { const x = { t, give, get, r, ...extra }; out.push(x); return x; }
+    const own=coachRealityCheck({analysis:{resB:r.j.an?.resA},improvement:improvementOf(r.j.an,'A'),incoming:get,outgoing:give});
+    if (own.level!=='conflict' && reality.suggest && r.yes && coachLevelRank(r) < 2 && !(coachLeavesShort(t, give, get) && Vault.teamMode(t) === 'contend') && also(r)) { const x = { t, give, get, r, ...extra }; out.push(x); return x; }
     return null;
   };
   // One target at a time, so the screen can count them off.
@@ -1290,6 +1291,8 @@ function coachAimHtml(me) {
     const order=run.historyOrder||run.list.map((_,i)=>i);
     return head + `<div class="text-[13px] text-zinc-400 mb-3">${run.list.length} potential offers · ${run.partners} teams screened. Manager response is simulated, not confirmed.</div><div class="mb-3"><button type="button" onclick="coachHistoryOrder()" ${run.historyBusy?'disabled':''} class="vault-btn vault-btn-muted">${run.historyBusy?'Checking historical evidence…':run.historyOrder?'Restore Coach order':'Sort by historical evidence'}</button><p class="text-[12px] text-zinc-400 mt-1" role="status">${coachEsc(run.historyStatus||'Optional: compare evidence coverage without changing grades or offer eligibility.')}</p></div><div class="grid gap-3">${order.map(i=>{const x=run.list[i];
       const p=x.prices,review=x.mutual<0;
+      const n=(value,digits=1)=>value===null?'unavailable':(value>0?'+':'')+value.toFixed(digits);
+      const numbers=(label,r)=>r?`<div><strong>${label} · ${r.window}</strong><p>${n(r.starter)} starter pts/week · ${n(r.depth)} replacement depth pts · ${n(r.pickCount,0)} picks (${n(r.draft,0)} draft value)</p><p>Receive ${r.adds.join(', ')||'no players'} · Send ${r.sends.join(', ')||'no players'}</p></div>`:'';
       const alternatives=typeof VaultTradeImpact!=='undefined'?VaultTradeImpact.opportunityAlternatives(alternativeRows,i):[];
       const concern=[...(x.evidence.concernsA||[]).map(t=>'You: '+youText(t)),...(x.evidence.concernsB||[]).map(t=>'Partner: '+t)];
       const lines=typeof VaultLeagueIntelligence!=='undefined'?VaultLeagueIntelligence.evidenceLines(Negotiation.observedEvidence?.get(String(x.t.rosterId))):[];
@@ -1306,6 +1309,7 @@ function coachAimHtml(me) {
           <div class="space-y-2 text-[13px] text-zinc-400 pb-2">
             <div>Provisional team grades: ${coachEsc(Vault.verdictTier(x.scoreA).label)} for you · ${coachEsc(Vault.verdictTier(x.scoreB).label)} for them.</div>
             <div>Vault market: ${priceText(p.active)} · KTC raw: ${priceText(p.raw)} · KTC adjusted: ${priceText(p.adjusted)}</div>
+            ${numbers('You',x.evidence.numbersA)}${numbers('Partner',x.evidence.numbersB)}
             <div>You: ${sideText(x.evidence.a.map(youText))}</div><div>Partner: ${sideText(x.evidence.b)}</div>
             ${concern.length?'<div>'+sideText(concern)+'</div>':''}
             ${lines.length?'<div>'+sideText(lines)+'</div>':''}
@@ -1614,6 +1618,14 @@ function coachRealityCheck({ analysis, improvement, incoming, outgoing, drops = 
   const level = harmsWinNow||losesReplacementDepth ? 'conflict' : reasons.length ? 'explained' : 'unclear';
   return { level, reasons, concerns, suggest: level === 'explained' && drops === 0 };
 }
+function coachOfferNumbers(result,improvement,incoming,outgoing) {
+  const finite=value=>Number.isFinite(value)?value:null;
+  const positions=list=>[...new Set(list.filter(a=>a.type==='player'&&['QB','RB','WR','TE'].includes(a.pos)).map(a=>a.pos))];
+  const picks=list=>list.filter(a=>a.type==='pick').length;
+  return {starter:finite(result?.dOpt),depth:finite(result?.dDepth),draft:finite(result?.dPicks),
+    pickCount:picks(incoming)-picks(outgoing),adds:positions(incoming),sends:positions(outgoing),
+    window:improvement?.profile?.out?'eliminated':improvement?.mode==='contend'?'competing now':improvement?.mode==='rebuild'?'building for later':'flexible'};
+}
 // Discovery uses existing Coach offer generation and grades; this is a bounded,
  // partner-diverse target heuristic, not a new valuation or acceptance model.
 function coachDiscoveryTargets(me, others, needs, mode, allowed=()=>true, cap=3) {
@@ -1657,7 +1669,8 @@ function coachDiscoveryAssessment({analysis,a,b,give,get,marketFair,accepts,cuts
     ![...give,...get].every(x=>Number.isFinite(x.value)&&x.value>0))return no;
   const sideA=coachRealityCheck({analysis:{resB:analysis.resA},improvement:a,incoming:get,outgoing:give,drops:cutsA});
   const sideB=coachRealityCheck({analysis,improvement:b,incoming:give,outgoing:get,drops:cutsB});
-  return {ok:sideA.suggest&&sideB.suggest,a:sideA.reasons,b:sideB.reasons,concernsA:sideA.concerns,concernsB:sideB.concerns};
+  return {ok:sideA.suggest&&sideB.suggest,a:sideA.reasons,b:sideB.reasons,concernsA:sideA.concerns,concernsB:sideB.concerns,
+    numbersA:coachOfferNumbers(analysis.resA,a,get,give),numbersB:coachOfferNumbers(analysis.resB,b,give,get)};
 }
 function coachDiscoveryBaseline(rows,limit){
   const key=x=>String(x.t.rosterId)+':'+x.give.map(a=>a.key).sort().join(',')+'>'+x.get.map(a=>a.key).sort().join(',');
@@ -1693,4 +1706,4 @@ function coachDiscoveryShortlist(rows,limit){
   }
   return picked;
 }
-if (typeof module !== 'undefined') module.exports = { coachRealityCheck, coachDiscoveryTargets, coachDiscoveryAssessment, coachDiscoveryShortlist, coachDiscoveryPairs, coachDiscoveryBaseline, coachDiscoveryPriceRead };
+if (typeof module !== 'undefined') module.exports = { coachOfferNumbers, coachRealityCheck, coachDiscoveryTargets, coachDiscoveryAssessment, coachDiscoveryShortlist, coachDiscoveryPairs, coachDiscoveryBaseline, coachDiscoveryPriceRead };

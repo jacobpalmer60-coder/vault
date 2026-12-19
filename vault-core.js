@@ -6165,7 +6165,7 @@ const Vault = {
         active.delete(asset);
       }
       if(e.kind==='trade'||e.kind==='draft'){
-        links.push({id:e.id,kind:e.kind,at:e.at});
+        links.push({id:e.id,kind:e.kind,at:e.at,uncertain:!!e.custodyGap||sent.some(a=>!spent.includes(a))});
         if(e.custodyGap){uncertain=true;continue;}
         if(sent.some(a=>!spent.includes(a))){mixed.push({id:e.id,at:e.at});uncertain=true;continue;}
         for(const a of e.received||[]){
@@ -6270,6 +6270,46 @@ const Vault = {
       row.title=context?.title??row.title;
     }
     return [...groups.values()].sort((a,b)=>b.year-a.year||a.objective.localeCompare(b.objective));
+  },
+  managerSeasonStrategy(grades,owner) {
+    const seasons=new Map(),seen=new Set();
+    for(const g of grades){
+      const id=g.tx?.transaction_id,year=Number(g.tx?.season);
+      if(id==null||seen.has(String(id))||!Number.isInteger(year)||g.tx._ownerAttributionUncertain)continue;
+      const side=['A','B'].find(k=>String(g['team'+k]?.rosterId)===String(owner));
+      if(!side)continue;
+      seen.add(String(id));
+      const other=side==='A'?'B':'A',prior=g.competitiveContext?.[side]?.prior;
+      const inField=prior?.weeks>=3&&prior.place<=g.competitiveContext[side].spots;
+      const strategy=g.historicalStrategy?.[side],delta=strategy?.healthyDelta;
+      const hasCapital=Array.isArray(g.tx.draft_picks);
+      const picks=hasCapital?g.tx.draft_picks.reduce((n,p)=>n+Number(String(p.owner_id)===String(owner))-Number(String(p.previous_owner_id)===String(owner)),0):null;
+      const window=prior?.eliminated?'rebuild window':!prior||prior.weeks<3?'unknown':inField?'contending window':'transition window';
+      if(!seasons.has(year))seasons.set(year,{year,trades:0,windows:{},starterTrades:0,starterDelta:0,pickTrades:0,netPicks:0,earlyPicks:0,priced:0,priceEdge:0});
+      const row=seasons.get(year);
+      row.trades++;
+      row.windows[window]=(row.windows[window]||0)+1;
+      if(Number.isFinite(delta)){row.starterTrades++;row.starterDelta+=delta;}
+      if(picks!==null&&g.tx.draft_picks.every(p=>p.owner_id!=null&&p.previous_owner_id!=null)){
+        row.pickTrades++;row.netPicks+=picks;
+        row.earlyPicks+=g.tx.draft_picks.filter(p=>Number(p.round)===1).reduce((n,p)=>n+Number(String(p.owner_id)===String(owner))-Number(String(p.previous_owner_id)===String(owner)),0);
+      }
+      const valid=a=>a?.length&&a.every(x=>Number.isFinite(x.value)&&x.value>0);
+      if(g.valuedAt==='trade'&&!g.anyMissingValue&&valid(g['to'+side])&&valid(g['to'+other])){
+        const total=a=>a.reduce((n,x)=>n+x.value,0);
+        row.priced++;row.priceEdge+=total(g['to'+side])-total(g['to'+other]);
+      }
+    }
+    return [...seasons.values()].sort((a,b)=>b.year-a.year);
+  },
+  tradeChainEvidence(connection,marketReturn){
+    if(!connection)return null;
+    const links=[...new Map(connection.links.filter(e=>!e.uncertain).map(e=>[e.id,e])).values()];
+    const tradeCount=links.filter(e=>e.kind==='trade').length;
+    const selections=links.filter(e=>e.kind==='draft').length;
+    const production=connection.account?.points??null;
+    return {tradeCount,selections,review:!connection.partial&&!connection.account?.partial&&
+      tradeCount+selections>0&&Number.isFinite(marketReturn?.edge)&&marketReturn.edge<0&&Number.isFinite(production)&&production>0};
   },
   managerOutcomeEfficiency(grades,owner,portfolio) {
     const rows=[],forecast=[];

@@ -83,6 +83,7 @@ jobs:
       - run: node scripts/check-grade-publication.cjs
       - run: node scripts/check-season-integrity.cjs
       - run: node scripts/check-phase-six.cjs
+      - run: node scripts/check-phase-seven.cjs
       - run: node scripts/check-nested-odds.cjs
       - run: node scripts/check-crawl-guard.cjs
       - run: node scripts/check-archive-release.cjs

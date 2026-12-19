@@ -44,7 +44,7 @@ const VAULT_CONFIG={FAIR_PCT:14,LOPSIDED_PCT:41};
 const marketOverpay=()=>new Map();
 const four=Array.from({length:4},(_,i)=>({rosterId:i+1,teamName:'Team '+(i+1),username:'manager'+(i+1),record:{wins:4+i,losses:8-i}}));
 const graded=Array.from({length:31},(_,i)=>({
- tx:{transaction_id:'G'+i,roster_ids:[1,2]},
+ tx:{transaction_id:'G'+i,roster_ids:[1,2],season:'2025',draft_picks:[]},
  teamA:{rosterId:1,teamName:'Team 1'},teamB:{rosterId:2,teamName:'Team 2'},
  created:1700000000000+i*500000, valuedAt:'trade',signedPctDiff:5,bucket:'fair',fairness:{overallPct:5,fitMovedIt:false},
  toA:[{name:'Player A'}],toB:[{name:'Player B'}],pctDiff:5,
