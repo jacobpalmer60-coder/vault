@@ -1,6 +1,6 @@
 # Phase 5 · 2026-12-19 UTC
 
-Started at 09772108. [Companion ledger](https://github.com/jacobpalmer60-coder/vaultvalues/tree/main/docs/phase5). Local integration pending hosted verification.
+Started at 09772108. [Companion ledger](https://github.com/jacobpalmer60-coder/vaultvalues/tree/main/docs/phase5). Published to main at 44723068.
 
 ## Application and operations
 
@@ -11,3 +11,12 @@ Player-only future lineup ranks exclude pick placeholders. Suppress market edge 
 Backups now require a digest-bound full inventory label. Control Center independently recomputes it. Watch the next scheduled rotation and retain previous copies. Existing 2024–26 backup comparisons cannot recover the October and November losses. Preserve independent Windows copies. Check earlier identity and price gaps against dated evidence. Cloudflare quota and actual end-to-end restoration remain unverified.
 
 Local site workflow checks including math, Chromium fixture widths 320/390/768/1280 and progressive loading passed after repairing shared chronology and transaction tests. Verify staged stamps before release. Roll back individual code commits on latest main and regenerate stamps to preserve scheduled updates.
+
+
+## 2026-12-19 · Release receipts
+
+Vault 44723068 includes scheduled data through 2b8424be. Vault Values c63eb91 started from ff7cbbc. Two source receipt publications replaced pending Pages builds. The deployed 04ea41ad differs from the application release only in the Control Center source manifest. GitHub hosted the public browser check because direct Pages access from Cloud returned HTTP 403.
+
+[Site tests](https://github.com/jacobpalmer60-coder/vault/actions/runs/50449552831), [Chromium and public navigation](https://github.com/jacobpalmer60-coder/vault/actions/runs/50449552722), [Pages deployment](https://github.com/jacobpalmer60-coder/vault/actions/runs/50449642975), [Control Center](https://github.com/jacobpalmer60-coder/vault/actions/runs/50449607685) and [price capture](https://github.com/jacobpalmer60-coder/vault/actions/runs/50449552701) passed. WebKit requires a separate dispatch. Verify backup and private nightly results on their ordinary schedules.
+
+The preserved daily backup to primary comparison found 1,405 additional trades in 2024, 1,820 in 2025 and 2,342 in 2026. No missing or changed shared trade keys. The 103,226 missing-format rows still span 26,593 keys. Obtain dated corroboration and check exact pre-loss membership before accepting a restoration. Continue vintage player crosswalk review.
