@@ -12,7 +12,7 @@ const BIN = 5, TOP = 80;
 const STARS = [8000, 6000, 4000, 2000, 0];
 
 // vault-core.js expects a browser; give it just enough to load, then use its math.
-function loadVault() {
+function loadVault(fetchOverride) {
   const noop = () => {};
   const el = { addEventListener: noop, querySelectorAll: () => [], getElementById: () => null };
   function HTMLSelectElement() {}
@@ -21,7 +21,7 @@ function loadVault() {
     console, Math, Date, JSON, Map, Set, WeakMap, Number, String, Array, Object, Promise, setTimeout, clearTimeout,
     window: {}, document: el, location: { search: '', pathname: '/', href: '' },
     localStorage: { getItem: () => null, setItem: noop, removeItem: noop }, sessionStorage: { getItem: () => null, setItem: noop },
-    MutationObserver: class { observe() {} }, HTMLSelectElement, navigator: {}, fetch: () => Promise.reject(new Error('no fetch'))
+    MutationObserver: class { observe() {} }, HTMLSelectElement, navigator: {}, fetch: fetchOverride || (() => Promise.reject(new Error('no fetch')))
   };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'vault-core.js'), 'utf8') + '\n;this.Vault = Vault;', sandbox);

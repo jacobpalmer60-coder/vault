@@ -53,7 +53,7 @@ assert.match(fs.readFileSync(path.join(__dirname,'..','coach.js'),'utf8'),/Vault
 // current-market research preview applied retroactively.
 const historical=fs.readFileSync(path.join(__dirname,'..','trade_grades.html'),'utf8');
 const panel=historical.slice(historical.indexOf('function historicalPricePanel('),historical.indexOf('function renderGrade('));
-assert.match(panel,/Vault\.marketSideValues\(a,b,\{market:false\}\)/);
+assert.match(panel,/Vault\.marketSideValues\(a,b,\{market:false,referenceMax:g\.referenceMax\}\)/);
 assert.match(panel,/Vault\.strategicBarsHtml\(/);
 assert.doesNotMatch(panel,/VaultPackagePricing\.read/);
 console.log('PASS shared research preview, direction and cross-tool wiring');

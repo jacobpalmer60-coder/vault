@@ -52,11 +52,16 @@ const rate = Math.max(1,Math.min(800,CALLS_PER_MIN));
 // Single collector, shared paced start gate. Only independent endpoints overlap.
 // No request can start after a stop or deadline; retries use the same gate.
 let startGate = Promise.resolve();
-async function acquire(){
+async function acquire(start){
   const turn=startGate.then(async()=>{
     while(!outOfTime()){
       const wait=Math.max(lastCall+Math.ceil(60000/rate),pauseUntil)-Date.now();
-      if(wait<=0){lastCall=Date.now();calls++;return true;}
+      if(wait<=0){
+        // Pace actual dispatch, including synchronous fetch / signal setup.
+        // Return a wrapper so the gate never waits for the HTTP response.
+        calls++;
+        try{return {request:start()};}finally{lastCall=Date.now();}
+      }
       await sleep(Math.min(wait,1000));
     }
     return false;
@@ -65,11 +70,20 @@ async function acquire(){
   return turn;
 }
 async function get(p, retry = true) {
-  if(!await acquire())return null;
-  let res, problem = '', value=null;
-  const began=Date.now();inFlight++;peakInFlight=Math.max(peakInFlight,inFlight);
-  try { res = await fetch(API + p, { signal:AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'application/json' } });if(res.ok)value=await res.json().catch(()=>null); } catch { problem = 'network error'; }
-  finally{inFlight--;if(res?.ok&&value!==null)observeLatency(Date.now()-began);}
+  let res, problem = '', value=null, began;
+  try {
+    const ticket=await acquire(()=>{
+      began=Date.now();inFlight++;peakInFlight=Math.max(peakInFlight,inFlight);
+      return fetch(API+p,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':UA,Accept:'application/json'}});
+    });
+    if(!ticket)return null;
+    res=await ticket.request;
+    if(res.ok)value=await res.json().catch(()=>null);
+  } catch { problem='network error'; }
+  finally{
+    if(began!=null)inFlight--;
+    if(res?.ok&&value!==null)observeLatency(Date.now()-began);
+  }
   if (res?.status === 429) { if(!stopped){require('./sleeper-rate-safety.js').recordRateLimit(res);} stopped = 'Sleeper answered 429; stopping to be safe'; return null; }
   if (!problem && res.status >= 500) problem = `Sleeper answered ${res.status}`;
   if (problem) {

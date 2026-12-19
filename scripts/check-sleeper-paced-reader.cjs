@@ -23,6 +23,11 @@ function fixture({reject=false,slowFirst=false,badWeek=0}={}){
  assert.deepEqual(JSON.parse(JSON.stringify(rows)),Array.from({length:8},(_,i)=>[i+1,[i+1]]));
  assert.equal(x.starts.length,8);assert(x.peak()>1&&x.peak()<=12);assert.equal(x.context.state().metrics.rateCeiling,800);assert.equal(x.context.state().metrics.peakInFlight,x.peak());
  for(let i=1;i<x.starts.length;i++)assert(x.starts[i]-x.starts[i-1]>=75,'request start spacing below 800/min ceiling');
+ // The gate used to timestamp a reservation before constructing the request.
+ const setup=fixture();let first=true;
+ setup.context.AbortSignal={timeout(){if(first){first=false;const until=Date.now()+35;while(Date.now()<until){/* synchronous setup */}}}};
+ await Promise.all([setup.context.read('/1'),setup.context.read('/2')]);
+ assert(setup.starts[1]-setup.starts[0]>=75,'request setup must not consume the next pacing interval');
  const rolling=fixture({slowFirst:true});
  const ordered=await rolling.context.weeks(rolling.context.read,'1','transactions',[1,2,3,4,5,6,7,8]);
  assert.deepEqual(JSON.parse(JSON.stringify(ordered)),Array.from({length:8},(_,i)=>[i+1,[i+1]]));

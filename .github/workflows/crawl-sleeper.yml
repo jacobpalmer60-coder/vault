@@ -39,6 +39,8 @@ concurrency:
 
 jobs:
   crawl:
+    # Maintenance can explicitly wait for the normal chain or hourly backup.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[scheduled-ingestion]')
     runs-on: ubuntu-latest
     # Reserve publication/cache headroom beyond the 60-minute historical collector.
     # A run ends before the next starts; the shared cooldown still applies.

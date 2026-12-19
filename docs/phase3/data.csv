@@ -1,0 +1,104 @@
+Path,Bytes,Root keys or rows,Publication fields,Schema hints,SHA256 prefix
+data/dynasty-daddy-values.json,22769,5,2026-12-18T13:39:47.881Z,count · picks · players · source · updated,3c37309900f2c8ae
+data/grade-values-history/oneQB.json,360963,3,2026-10-10T20:02:01.594Z,built · dates · tables,474f2f89c157d0aa
+data/grade-values-history/oneQB_tep.json,366245,3,2026-10-10T20:02:09.676Z,built · dates · tables,854f868123b75eaa
+data/grade-values-history/oneQB_tepp.json,360732,3,2026-10-10T20:02:18.132Z,built · dates · tables,2b51c1354b3b80f6
+data/grade-values-history/recorded-oneQB.json,153175,23,,,b06a346f225fff2b
+data/grade-values-history/recorded-oneQB_tep.json,155016,23,,,af1744b1b587a703
+data/grade-values-history/recorded-oneQB_tepp.json,141102,23,,,0e50b6c3abf285d6
+data/grade-values-history/recorded-sf.json,165975,23,,,6c7742b882709cb8
+data/grade-values-history/recorded-sf_tep.json,166297,23,,,22fc92c0d1cb00d1
+data/grade-values-history/recorded-sf_tepp.json,167674,23,,,2414a1a84e25e8db
+data/grade-values-history/sf.json,418130,3,2026-10-10T20:01:35.013Z,built · dates · tables,e39a62fdbd779575
+data/grade-values-history/sf_tep.json,419342,3,2026-10-10T20:01:44.196Z,built · dates · tables,8b408f8ce3ddb021
+data/grade-values-history/sf_tepp.json,425349,3,2026-10-10T20:01:53.354Z,built · dates · tables,723036e9f7a46434
+data/grade-values.json,40934,2,2026-12-18T13:40:16.488Z,formats · updated,7f5fc7942fc26982
+data/history/injuries-2026.jsonl,267576,57,,,5f8d7e2cb8476363
+data/history/player-stats.json,16880107,2,,dates · players,16adde0697192dba
+data/history/players-oneQB.json,2348751,3,2026-12-18T13:40:11.048Z,dates · players · updated,b718be3c23c5547f
+data/history/players-oneQB_tep.json,2351499,3,2026-12-18T13:40:11.803Z,dates · players · updated,525e84a9ced4780b
+data/history/players-oneQB_tepp.json,2354065,3,2026-12-18T13:40:12.064Z,dates · players · updated,534ba5d05909be11
+data/history/players-sf.json,2388376,3,2026-12-18T13:40:10.798Z,dates · players · updated,37a0d301481a09e1
+data/history/players-sf_tep.json,2392132,3,2026-12-18T13:40:11.301Z,dates · players · updated,442b8780cf94bf28
+data/history/players-sf_tepp.json,2395444,3,2026-12-18T13:40:11.546Z,dates · players · updated,953a4a793e225c92
+data/injury-details.json,16600,2,2026-12-19T00:50:37.658Z,players · updated,c48df70aebebd341
+data/ktc-trades-oneQB.json,146619,5,2026-12-18T13:39:50.482Z,dates · qbs · total · trades · updated,2253f096ae7dd2ae
+data/ktc-trades-sf.json,746941,5,2026-12-18T13:39:50.482Z,dates · qbs · total · trades · updated,3bf71f633116d56e
+data/ktc-values.json,99576,7,2026-12-18T13:39:45.778Z,count · picks · players · source · sourceVersion · updated · valueSource,82a0f3c154e008b5
+data/market-history/age-curve.json,3117,3,2026-11-05,oneQB · sf · updated,c40fcac9fc748eaa
+data/market-history/archive-lookup/2024.json,2309368,14,2026-12-15T08:40:15.554Z,assets · builderSha256 · builtAt · counterparties · firstDate · indexedTrades · lastDate · omittedTrades · packages · sampleLimit · schema · season · sourceSha256 · sourceTrades,0db3b074cc8fd77d
+data/market-history/archive-lookup/2025.json,2460158,14,2026-12-15T08:40:48.241Z,assets · builderSha256 · builtAt · counterparties · firstDate · indexedTrades · lastDate · omittedTrades · packages · sampleLimit · schema · season · sourceSha256 · sourceTrades,763def4eb19c1c49
+data/market-history/archive-lookup/2026.json,2615548,14,2026-12-15T08:41:07.302Z,assets · builderSha256 · builtAt · counterparties · firstDate · indexedTrades · lastDate · omittedTrades · packages · sampleLimit · schema · season · sourceSha256 · sourceTrades,4b9947105f3c0547
+data/market-history/coach-ranking-validation.json,871,8,2026-12-09T04:12:09.758Z,coverage · decision · generatedAt · kind · limitations · schema · test · training,822e50bf1b5bb4c2
+data/market-history/comparables/2024.json,1037008,12,2026-12-15T08:41:22.381Z,audit · builtAt · fingerprint · formats · horizons · method · omitted · rows · schema · season · selector · sourceSha,7e0d98ae09fd29f3
+data/market-history/comparables/2025.json,1056184,12,2026-12-15T08:41:37.543Z,audit · builtAt · fingerprint · formats · horizons · method · omitted · rows · schema · season · selector · sourceSha,6ee563d73f78ff69
+data/market-history/comparables/2026.json,1054481,12,2026-12-15T08:41:51.187Z,audit · builtAt · fingerprint · formats · horizons · method · omitted · rows · schema · season · selector · sourceSha,834d1448437b35e7
+data/market-history/control-model-priorities.json,9676,9,2026-12-18T22:32:45.424Z,builtAt · cohorts · gradeFormats · kind · priorities · recovery · schema · scope · sourceAt,9953dcf68b6e1c0b
+data/market-history/control-price-shadow.json,2256,7,2026-12-18T18:26:19.342Z,end · formats · generated · kind · schema · scope · start,0164dc078e1afc45
+data/market-history/control-research-summary.json,5820,7,2026-12-15T08:41:53.472Z,builtAt · comparables · issues · kind · schema · scope · team,ad37dff7d634fd67
+data/market-history/control-source-manifest.json,1278,4,,files · modelCheck · schema · year,ba567808290f19a4
+data/market-history/control-strategy-validation.json,598,8,2026-12-09T04:12:09.707Z,builtAt · coverage · kind · rows · schema · scope · seasonForecasts · suppressed,6c8ba897a7108d09
+data/market-history/crawl-stats.json,8126,7,2026-12-19T00:47:36.029Z,ktcSeeded · queue · runs · seasons · settings · totals · updated,f0a0de70109f0c97
+data/market-history/daily-oneQB.json,1016064,2,,from · players,822c0a0ef499cc6e
+data/market-history/daily-sf.json,1326902,2,,from · players,2d30a3f9330a2117
+data/market-history/findings.json,12663,13,2026-11-05,accuracy · activity · crawled · liquidity · longView · overpay · paths · predict · rookieDrafts · rookiePpg · skill · timing · updated,232ac25f470acfb3
+data/market-history/glance-oneQB.json,1689172,7,2026-12-18T22:32:44.614Z,fmts · from · pos · rows · shapes · to · updated,cbd08ad7c5f2c17d
+data/market-history/glance-sf.json,5612099,7,2026-12-18T22:32:40.688Z,fmts · from · pos · rows · shapes · to · updated,654107f22d2811dc
+data/market-history/health-summary.json,1910,5,,pricing · research · schema · trades · values,2b0407e2b9d7ee82
+data/market-history/historical-recovery-coverage.json,1009,15,2026-12-18T23:54:36.656Z,calls · cycle · full · generated · historical · mode · pulled · reusedResponses · schemaVersion · scope · season · status · stopped · throughput · week,1e3c16b8853165e9
+data/market-history/insights.json,6702,13,2026-10-19,ageByPosition · behind · contenderPaid · pickTiers · picksByAge · picksVsPlayers · seasons · sides · swaps · timelinePairs · trades · updated · verdictPairs,334bb9cd541a4c5e
+data/market-history/league-pull-coverage.json,564,18,2026-12-19T00:17:20.453Z,calls · cycle · deferred · full · generated · knownAfter · knownBefore · priorityPolicy · pulled · queue · readyRemaining · remaining · schemaVersion · scope · season · stopped · throughput · week,9b4261dbd326a951
+data/market-history/monthly-oneQB.json,247762,2,,before · players,4d9e08cacba49794
+data/market-history/monthly-sf.json,275172,2,,before · players,6504f0c7f5266c96
+data/market-history/oneQB.json,154461,7,2026-12-18T22:16:49.696Z,coverage · format · leagues · trades · updated · weeks · years,75817663b6957a38
+data/market-history/oneQB_tep.json,128900,7,2026-12-18T22:27:38.895Z,coverage · format · leagues · trades · updated · weeks · years,4e754ed9d3bd9d45
+data/market-history/oneQB_tepp.json,108829,7,2026-12-18T22:24:57.677Z,coverage · format · leagues · trades · updated · weeks · years,b8c85b876c185193
+data/market-history/peer-baseline.json,40326,3,2026-12-18T13:40:26.424Z,oneQB · sf · updated,cdb635572f0b6c63
+data/market-history/player-history-build.json,2298,6,2026-12-15T08:39:56.194Z,builtAt · fingerprint · inputs · outputSha256 · pricedTrades · schema,49d6660c889bd529
+data/market-history/player-history.json,349833,3,2026-12-15,players · trades · updated,dfd532860f9d1e6e
+data/market-history/proof.json,1547,5,2026-10-27,accuracy · compare · sides · tiers · updated,c38e7b144c3569e3
+data/market-history/public-manifest.json,529,3,,algorithm · files · schema,7598f48f5f8432dd
+data/market-history/recent-oneQB.json,2605302,3,2026-12-18T22:32:40.847Z,names · trades · updated,abe97c9844b49ef5
+data/market-history/recent-sf.json,2620150,3,2026-12-18T22:32:28.999Z,names · trades · updated,a9b6a0c8e2b2747d
+data/market-history/relative-timing-summary.json,5533,10,2026-12-18T20:57:11.382Z,archiveEntries · builtAt · counts · holdout · holdoutByYear · kind · scope · sourceCommit · sourceRun · strictlyPriced,d873079001852fa4
+data/market-history/rookies-oneQB.json,31983,2,2026-12-18T22:32:28.533Z,seasons · updated,a406b73c20d376a1
+data/market-history/rookies-sf.json,32431,2,2026-12-18T22:32:26.236Z,seasons · updated,8e1a93823e6fd004
+data/market-history/seasonal.json,2587,2,2026-12-15,formats · updated,4859bece716833d8
+data/market-history/sf.json,158013,7,2026-12-18T22:21:04.186Z,coverage · format · leagues · trades · updated · weeks · years,b8cf055c11fc3ca5
+data/market-history/sf_tep.json,155290,7,2026-12-18T22:24:49.380Z,coverage · format · leagues · trades · updated · weeks · years,840d56269c5fddf5
+data/market-history/sf_tepp.json,149312,7,2026-12-18T22:27:11.675Z,coverage · format · leagues · trades · updated · weeks · years,2464d81f33e38cf3
+data/market-history/team-outcomes.json,153273,9,2026-12-09T04:12:09.630Z,builtAt · coverage · kind · limitations · method · rows · schema · suppressed · years,e7c8f1de006fc955
+data/market-history/trade-lab-current.json,16571,11,2026-12-18T22:16:49.696Z,crawled · formats · priced · pricingCoverage · researchCoverage · schemaVersion · scope · shapes · sourceUpdated · years,35c9466985933317
+data/market-history/trade-lab.json,216089,20,2026-10-27,ages · bestPiece · calendar · explore · formats · gaps · leagues · outcomeSeasons · perLeague · picks · priceHolds · seasons · sellers · shapeOutcomes · shapes · sides · titles · trades · updated · verdicts,42da19baf9fa5d77
+data/market-history/value-diagnostic-2026-11-17.json,2292,5,,analysisDate · limitations · playerMarket · proofComparison · sourceDates,6fde5b494d20fc50
+data/market/oneQB-2026-09.json,19745,2,,days · format,2c2b80098ae770af
+data/market/oneQB-2026-10.json,208249,2,,days · format,92242e050658a7f6
+data/market/oneQB-2026-11.json,197189,2,,days · format,0094cbd2cd72ba38
+data/market/oneQB-2026-12.json,94671,2,,days · format,67488335e115d137
+data/market/sf-2026-09.json,23177,2,,days · format,51d3c438b6ea36d7
+data/market/sf-2026-10.json,241652,2,,days · format,965946722036ff84
+data/market/sf-2026-11.json,230260,2,,days · format,468c5e8c905dbe56
+data/market/sf-2026-12.json,124584,2,,days · format,17ff7582cd4ac407
+data/pick-value-history.json,1425142,1,,snapshots,373dd1ab0b2018e8
+data/player-history.json,1534067,3,2026-12-15T03:14:36.301Z,generatedAt · players · seasons,58cc2a16346c27e3
+data/projections.json,498675,6,2026-12-19T00:49:37.594Z,count · fromWeek · players · season · source · updated,14d748c3fafbe15e
+data/roster-audit-values.json,106002,5,,attribution · fetchedAt · formats · picks · source,afbf051fa41bc2b4
+data/sleeper-players.json,1509868,12229,,,9cc750367729c072
+data/weekly/2018.json,1222475,6,2026-09-25T22:28:16.494Z,keys · players · season · teamKeys · teams · updated,5571aef9c84316d9
+data/weekly/2019.json,1195527,6,2026-09-25T22:28:21.459Z,keys · players · season · teamKeys · teams · updated,523a1f6122fcee22
+data/weekly/2020.json,1261445,6,2026-09-25T22:28:26.204Z,keys · players · season · teamKeys · teams · updated,1c29194130a43ab8
+data/weekly/2021.json,1404019,6,2026-09-25T22:28:30.775Z,keys · players · season · teamKeys · teams · updated,2a79246db4bc886f
+data/weekly/2022.json,1444582,6,2026-09-25T22:28:36.562Z,keys · players · season · teamKeys · teams · updated,74a3f6771d3360db
+data/weekly/2023.json,1581701,6,2026-09-25T22:28:42.184Z,keys · players · season · teamKeys · teams · updated,2b12f9afeda795fb
+data/weekly/2024.json,1503690,6,2026-09-25T22:28:47.403Z,keys · players · season · teamKeys · teams · updated,9c2619613add94f6
+data/weekly/2025.json,1509599,6,2026-09-25T22:28:51.656Z,keys · players · season · teamKeys · teams · updated,b66bc257a3596e1a
+data/weekly/2026.json,1279528,6,2026-12-18T13:40:14.401Z,keys · players · season · teamKeys · teams · updated,49d986aae4f3af0c
+data/weekly/index.json,76,1,,seasons,b4e9d685ffc25058
+docs/trade-separation-example.json,332,3,,description · sideA · sideB,b33fdda3e435ac77
+research/roster-fit-constructed-2026-11-28.json,1532,10,,baseline · columns · decision · limitations · oneForOne · outcome · pool · schemaVersion · scope · twoForOne,397c590b93b2992d
+research/timeline-availability-2026-11-28.json,2391,2,,method · results,f52c2226a869a4a6
+research/timeline-market-appreciation-2026-11-28.json,3895,2,,method · results,debdcaaa727876ba
+research/timeline-production-2026-11-28.json,2086,3,,method · results · sourceBlobs,04d0851a3684e081
+research/timeline-rookie-outcomes-2026-11-28.json,1565,2,,method · results,db5d2217f8209f36
+scripts/math-snapshot.json,8033,3,,buckets · trades · verdicts,f5e7c4dbfab1cf10
+scripts/name-aliases.json,218,6,,,72e26de474c2598c

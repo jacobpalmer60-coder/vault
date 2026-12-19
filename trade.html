@@ -685,7 +685,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=21dbe4bb"></script>
+<script src="vault-core.js?v=60ef2911"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -2617,7 +2617,7 @@ function scheduleStress(teamA, teamB, aAssets, bAssets) {
         [teamB.rosterId, deltasFor('B', side === 'B' ? without : null)]
       ]));
       const initial = seasonBase?.get(team.rosterId), expected = next.get(team.rosterId), stressed = revised.get(team.rosterId);
-      if (!expected || !stressed) return null;
+      if (![initial,expected,stressed].every(x=>Number.isFinite(x?.championshipPct))) return null;
       const pc = v => (v < 1 && v > 0 ? '<1' : Math.round(v)) + '%';
       return `<div><span class="text-zinc-400">${Vault.escapeHtml(team.teamName)} — if newly acquired ${Vault.escapeHtml(who.name)} is lost for the season:</span> title odds ${pc(expected.championshipPct)} → ${pc(stressed.championshipPct)}${initial ? `<span class="text-zinc-400"> (without the trade: ${pc(initial.championshipPct)})</span>` : ''}</div>`;
     };
@@ -2665,7 +2665,7 @@ function renderSeasonImpact(teamA, teamB, aAssets, bAssets) {
   };
   const side = (label, team, bef, aft, d) => {
     const b = seasonBase.get(team.rosterId), a = next.get(team.rosterId);
-    if (!b || !a) return '';
+    if (![b,a].every(x=>Number.isFinite(x?.playoffPct)&&Number.isFinite(x?.championshipPct))) return '<p>Season odds unavailable for these league settings.</p>';
     seasonFor.set(team.rosterId, { before: b, after: a });
     return `<div class="rounded-xl bg-black/25 border border-white/5 p-3 min-w-0">
         <div class="flex items-baseline justify-between gap-2 mb-2"><span class="text-[13px] font-medium text-zinc-100 truncate">${label}</span>

@@ -4,6 +4,14 @@ Baseline at cc61c04d with [vaultvalues](https://github.com/jacobpalmer60-coder/v
 
 The site already models weekly trade reversals. Distinguish these estimates from observed results and from the independent price study. The [Control Center](VAULT_CONTROL_CENTER.md) audits public evidence only.
 
+## 2026-12-19 · Phase 3 engineering and evidence review
+
+See the [register, inventory and numerical checks](phase3/README.md), [season replay](phase3/case.md), [archive matrix](phase3/archive.csv) and [private research roadmap](https://github.com/jacobpalmer60-coder/vaultvalues/blob/main/docs/ROADMAP.md). Site basis cc2f4958, research basis ea2d403. Phase 2 cache, calculator isolation, mobile styling and grading weights retained. The dated package ceiling, slot assignment, unknowns, schedules, overrides, timing, pacing, routing and refresh fixes ship together. New checks cover arithmetic on Pages, the dispatch interval, snapshot age and competing Git publishes. No paid resources or collection dispatch.
+
+1. Reconcile the 26,593 missing format keys from preserved receipts and the private registry before recovering data. Check the next normal ingestion, projections, archiveRouting and shadow run. Keep healthy processing separate from verified outcomes.
+2. Resolve custody conflicts with dated corrections. Join owner spells, renewals, complete standings and immutable lineup snapshots on the PC. Re-evaluate allocation uncertainty and supported multi-team reversals before attributing more results.
+3. Require prospective outcome calibration and stronger package baselines before any pricing, recommendation or grading change. Continue physical iOS and long-session verification from Phase 2.
+
 ## Proposed sequence
 
 1. **Reconcile evidence first.** Compare the latest control source manifest and model priorities in data/market-history/ with the frozen research receipts. Produce a table by season and format showing source timestamp, raw rows, eligible unique trades, priced trades, verified weekly joins and exclusion reasons. Mark unknowns explicitly. Start by checking whether both repositories reference the same snapshot.

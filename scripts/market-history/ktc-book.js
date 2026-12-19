@@ -10,6 +10,14 @@ const zlib = require('zlib');
 const ROOT = path.join(__dirname, '..', '..');
 const DATA = path.join(ROOT, 'data');
 const RAW_DIR = path.join(DATA, 'sleeper-trades');
+// Fourteen inclusive calendar dates. Missing snapshots must not extend the window.
+const earliestQuote = (() => {
+  const cache=new Map();
+  return d=>{
+    if(!cache.has(d))cache.set(d,new Date(Date.parse(d)-13*864e5).toISOString().slice(0,10));
+    return cache.get(d);
+  };
+})();
 const LOOKBACK = 14; // a missing day falls back to the last price within two weeks
 const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const normalizeName = s => !s ? '' : s.toString().toLowerCase().replace(/\./g, '').replace(/'/g, '')
@@ -58,6 +66,7 @@ function ktcPrices(format, players) {
       const [season, round] = key.slice(1).split('-').map(Number);
       const i = dateIndex(pickDates, d);
       for (let k = i; k >= 0 && k > i - LOOKBACK; k--) {
+        if(pickDates[k]<earliestQuote(d)) break;
         const picks = snaps[k].picks || {};
         const years = [...new Set(Object.keys(picks).map(x => +x.split('-')[0]))];
         if (!years.length) continue;
@@ -73,7 +82,7 @@ function ktcPrices(format, players) {
     const vals = p && byName.get(normalizeName(`${p.first_name || ''} ${p.last_name || ''}`));
     const i = dateIndex(slim.dates, d);
     if (!vals || i < 0) return null;
-    for (let k = i; k >= 0 && k > i - LOOKBACK; k--) if (vals[k] != null) return vals[k];
+    for (let k = i; k >= 0 && k > i - LOOKBACK; k--) if (vals[k] != null && slim.dates[k]>=earliestQuote(d)) return vals[k];
     return null;
   };
   // A pick whose draft has happened became a player: the average KTC value on d of the

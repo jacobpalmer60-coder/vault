@@ -34,12 +34,18 @@ try {
     }});
   }
   for(const qb of ['sf','oneQB'])put('data/ktc-trades-'+qb+'.json',{dates:['2026-11-23'],trades:[[0]]});
+  put('scripts/market-history/ktc-book.js',fs.readFileSync(path.join(__dirname,'market-history','ktc-book.js'),'utf8'));
+  const book=require(path.join(root,'scripts/market-history/ktc-book.js')).ktcPrices('sf',pick('data/sleeper-players.json'));
+  assert.equal(book.at('1','2025-10-14'),4000);
+  assert.equal(book.at('1','2025-10-15'),null);
   const doc2025={season:'2025',leagues:{old:[1,0,1,12]},trades:{
-    a:['2025-11-21','old',['1'],['2']]
+    stale:['2025-11-21','old',['1'],['2']],
+    a:['2025-10-14','old',['1'],['2']]
   },drafts:{}};
   const doc2026={season:'2026',leagues:{
     sf:[2,0,1,12],sftep:[2,.5,1,12],oneqb:[1,0,1,12]
   },trades:{
+    missing:['2026-11-21','unmapped',['1'],['2']],
     b:['2026-11-21','sf',['1'],['2']],
     c:['2026-11-21','sftep',['3'],['2']],
     d:['2026-11-21','oneqb',['2'],['3']],
@@ -61,12 +67,14 @@ try {
   assert.match(output,/sharded 2026\.json\.gz/);
   for(const [format,want] of [['sf',1],['sf_tep',1],['oneQB',2]]){
     const d=pick('data/market-history/'+format+'.json');
-    assert.equal(d.trades.crawled,want+(format==='sf'?4:0),format+' raw trade count');
+    assert.equal(d.trades.crawled,want+(format==='sf'?4:format==='oneQB'?1:0),format+' raw trade count');
     if(format==='sf') {
       assert.deepEqual(d.coverage.byReason,{missing_player_metadata:1,missing_pick_price:1,empty_non_negligible_side:1,'missing_pick_price+missing_player_metadata':1});
+      assert.deepEqual(d.coverage.archiveRouting['2026.json.gz'],{total:8,missingFormat:1,routed:7});
       assert.equal(d.coverage.byYear['2026'].crawled,5);
       assert.equal(d.coverage.byYear['2026'].priced,1);
-    } else assert.deepEqual(d.coverage.byReason,{});
+    } else if(format==='oneQB')assert.deepEqual(d.coverage.byReason,{missing_player_price:1});
+    else assert.deepEqual(d.coverage.byReason,{});
     assert.equal(d.trades.priced,want,format+' priced trade count');
     assert.ok(Object.keys(d.weeks).length,format+' weekly pricing');
   }

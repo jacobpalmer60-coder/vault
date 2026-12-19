@@ -25,6 +25,12 @@ const {setTimeout: delay} = require('node:timers/promises');
       if(attempt===9) throw new Error('Pages has not served the release asset versions');
       await delay(15000);
     }
+    // Verify the deployed arithmetic too. Synthetic evidence, no external reads.
+    assert.deepEqual(await page.evaluate(()=>{
+      const settings={start_week:3,playoff_week_start:5,league_average_match:1};
+      return [Vault.regularClock(settings,2).done,Vault.scoredRows([{points:88,custom_points:0}])[0].points,
+        Vault.computeReplacementLevels({players:[]},new Map(),['QB'],2).QB];
+    }),[3,0,null]);
     await page.locator('#findNote').fill('zzzzzz-no-matches');
     assert.equal(await page.locator('#notes li').count(),0);
     await page.locator('#findNote').fill('');

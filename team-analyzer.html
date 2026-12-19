@@ -54,10 +54,10 @@
   <section data-tab="future" role="tabpanel" id="futureExtras" class="hidden mb-10 [&>*:first-child]:mt-0"></section>
 </main>
 
-<script src="vault-core.js?v=21dbe4bb"></script>
+<script src="vault-core.js?v=60ef2911"></script>
 <script src="league-intelligence.js?v=9d8ac4ce"></script>
 <script src="vault-nav.js?v=078bfb89"></script>
-<script src="season-report.js?v=7cdb642d"></script>
+<script src="season-report.js?v=de5530c6"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="timeline.js?v=a99cdb73"></script>
@@ -93,7 +93,7 @@ function showTab(key) {
   const u = new URL(location.href); u.hash = key === 'overview' ? '' : key; history.replaceState(null, '', u);
 }
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
-const pctText = v => (v > 0 && v < 1 ? '<1' : v > 99 && v < 100 ? '>99' : Math.round(v)) + '%';
+const pctText = v => !Number.isFinite(v) ? "—" : (v > 0 && v < 1 ? '<1' : v > 99 && v < 100 ? '>99' : Math.round(v)) + '%';
 
 // Overview's first card: one line from This season and one from Contend or rebuild?,
 // each filled in when its section has the numbers.

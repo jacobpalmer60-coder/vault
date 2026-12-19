@@ -78,6 +78,14 @@ const { loadVault, summarize, ROOT } = require('./lib-market');
 const DATA = path.join(ROOT, 'data');
 const IN = path.join(DATA, 'sleeper-trades');
 const OUT = path.join(DATA, 'market-history');
+// Fourteen inclusive calendar dates. Missing snapshots must not extend the window.
+const earliestQuote = (() => {
+  const cache=new Map();
+  return d=>{
+    if(!cache.has(d))cache.set(d,new Date(Date.parse(d)-13*864e5).toISOString().slice(0,10));
+    return cache.get(d);
+  };
+})();
 const LOOKBACK = 14; // a missing day's price falls back to the last one within two weeks
 const RECENT_DAYS = 45, RECENT_MAX = 30000;
 const ROOKIE_MIN_DRAFTS = 5, ROOKIE_MIN_PICKS = 3, ROOKIE_SHOW = 96;
@@ -117,10 +125,10 @@ function playerPrices(format) {
   const at = (name, d) => {
     const vals = byName.get(name), i = dateIndex(slim.dates, d);
     if (!vals || i < 0) return null;
-    for (let k = i; k >= 0 && k > i - LOOKBACK; k--) if (vals[k] != null) return vals[k];
+    for (let k = i; k >= 0 && k > i - LOOKBACK; k--) if (vals[k] != null && slim.dates[k]>=earliestQuote(d)) return vals[k];
     return null;
   };
-  return { at, maxAt: d => { const i = dateIndex(slim.dates, d); return i < 0 ? 0 : dayMax[i]; } };
+  return { at, maxAt: d => { const i = dateIndex(slim.dates, d); return i < 0 || slim.dates[i]<earliestQuote(d) ? 0 : dayMax[i]; } };
 }
 
 function main() {
@@ -134,6 +142,7 @@ function main() {
     const i = dateIndex(pickDates, d);
     if (i < 0) return null;
     for (let k = i; k >= 0 && k > i - LOOKBACK; k--) {
+      if(pickDates[k]<earliestQuote(d)) break;
       const picks = pickSnaps[k].picks || {};
       const years = [...new Set(Object.keys(picks).map(key => +key.split('-')[0]))];
       if (!years.length) continue;
@@ -168,16 +177,20 @@ function main() {
   // A shard is private runner scratch space and is never published.
   const os = require('os');
   const shardDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-market-'));
+  const archiveRouting = {}; // Global per-file totals, repeated on each format. Never sum across formats.
   const formats = new Set(), leagues = new Map();
   const shardPath = (file, format) => path.join(shardDir, file.replace(/\.json\.gz$/, '') + '-' + format + '.json.gz');
   const draftPath = file => path.join(shardDir, file.replace(/\.json\.gz$/, '') + '-drafts.json.gz');
   try {
     files.forEach(file => {
       const doc = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(IN, file))).toString('utf8'));
+      const counts=archiveRouting[file]={total:0,missingFormat:0,routed:0};
       const groups = new Map();
       for (const [date, lh, a, b] of Object.values(doc.trades || {})) {
         const fmt = doc.leagues[lh];
-        if (!fmt) continue;
+        counts.total++;
+        if (!fmt) { counts.missingFormat++; continue; }
+        counts.routed++;
         const format = (fmt[0] === 2 ? 'sf' : 'oneQB') + tepSuffix(fmt[1]);
         (groups.get(format) || groups.set(format, []).get(format)).push([date, a, b, [fmt[2], fmt[1], fmt[3]]]);
         (leagues.get(format) || leagues.set(format, new Set()).get(format)).add(lh);
@@ -224,7 +237,7 @@ function main() {
     };
     const weeks = new Map(), years = new Map();
     let priced = 0;
-    const coverage = { byReason: {}, byYear: {} };
+    const coverage = { archiveRouting, byReason: {}, byYear: {} };
     const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
     trades.forEach(({ date, a, b, f }) => {
       const ids1 = a.filter(id => !negligible(id)), ids2 = b.filter(id => !negligible(id));

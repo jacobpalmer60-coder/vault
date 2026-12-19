@@ -1,0 +1,9 @@
+Workflow,From UTC,To UTC,Number of runs,Observed states
+Unified Sleeper ingestion,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,9,"{""pending"": 1, ""in_progress"": 1, ""success"": 6, ""cancelled"": 1}"
+Refresh projections,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,8,"{""queued"": 1, ""success"": 5, ""failure"": 2}"
+pages build and deployment,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,41,"{""in_progress"": 1, ""success"": 19, ""cancelled"": 21}"
+Control source receipts,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,17,"{""success"": 17}"
+Browser UI smoke — Vault,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,12,"{""success"": 8, ""failure"": 4}"
+Check site code,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,9,"{""success"": 4, ""failure"": 5}"
+Live Sleeper league acceptance — Vault,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,3,"{""success"": 1, ""failure"": 2}"
+Price Sleeper market history — Vault,2026-12-18T22:01:52Z,2026-12-19T01:07:03Z,1,"{""success"": 1}"

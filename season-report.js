@@ -138,19 +138,39 @@
     return s;
   }
   const fits = (slot, elig) => (SLOT_ELIG[slot] || [slot]).some(p => elig.has(p));
-  // Best lineup for the league's slots: the most restrictive slots are filled
-  // first, each with the best player left who can play it.
-  function bestLineup(pool, slots) {
-    const order = slots.map((s, i) => [s, i]).sort((a, b) => (SLOT_ELIG[a[0]] || [a[0]]).length - (SLOT_ELIG[b[0]] || [b[0]]).length || a[1] - b[1]);
-    const sorted = pool.filter(p => p.v > 0).sort((a, b) => b.v - a.v);
-    const used = new Set(), ids = [];
-    let total = 0;
-    for (const [slot] of order) {
-      const p = sorted.find(x => !used.has(x.id) && fits(slot, x.elig));
-      if (!p) continue;
-      used.add(p.id); ids.push(p.id); total += p.v;
+  // Greedy by player weight with an augmenting path for eligibility.
+  // Earlier selections can change slots but are never dropped. Each accepted
+  // prefix is a maximum-weight independent set of the matching matroid.
+  function bestLineup(pool,slots) {
+    const assigned=[],ids=[],seen=new Set();
+    const place=(p,visited)=>{
+      for(let i=0;i<slots.length;i++){
+        if(visited.has(i)||!fits(slots[i],p.elig))continue;
+        visited.add(i);
+        if(!assigned[i]||place(assigned[i],visited)){assigned[i]=p;return true;}
+      }
+      return false;
+    };
+    let total=0;
+    for(const p of pool.filter(x=>Number.isFinite(x.v)&&x.v>0).sort((a,b)=>b.v-a.v)){
+      if(ids.length===slots.length)break;
+      if(seen.has(p.id)||!place(p,new Set()))continue;
+      seen.add(p.id);ids.push(p.id);total+=p.v;
     }
-    return { total, ids };
+    return {total,ids};
+  }
+
+  // Conditional on these scores only the opponent is random. The median
+  // result is fixed. A tie pays 1/2 and contributes 1/4 to E[X²].
+  function scheduleMoments(points,others) {
+    if(!others.length)return {p:.5,variance:0};
+    let sum=0,squares=0;
+    for(const other of others){
+      const x=points>other?1:points===other?.5:0;
+      sum+=x;squares+=x*x;
+    }
+    const p=sum/others.length;
+    return {p,variance:Math.max(0,squares/others.length-p*p)};
   }
 
   /* ---------- Which season, which weeks ---------- */
@@ -209,7 +229,7 @@
       for (let i = 0; i < weeks.length; i += 4) {
         await Promise.all(weeks.slice(i, i + 4).map(async w => {
           const [mu, proj, played] = await Promise.all([leagueWeek(lid, w), weekProjections(season, w), weekPlayed(season, w)]);
-          if (mu.length !== rosters.length || new Set(mu.map(m => m.r)).size !== rosters.length) throw new Error('Incomplete week');
+          if (mu.length !== rosters.length || new Set(mu.map(m => m.r)).size !== rosters.length || rosters.some(r=>!mu.some(m=>m.r===r.roster_id)) || mu.some(m=>m.m!=null&&mu.filter(t=>t.m===m.m).length!==2)) throw new Error('Incomplete week');
           byWeek.set(w, { mu, proj, played: new Set(played), playing: new Set(sched[w] || []) });
           tick();
         }));
@@ -303,14 +323,14 @@
         const row = { week: w, pts: e.pts };
         // Luck: head to head, the median game, and against everyone.
         const opp = e.m != null ? mu.find(o => o !== e && o.m === e.m) : null;
-        let p = 0;
-        mu.forEach(o => { if (o !== e) { rec(t.allPlay, e.pts, o.pts); p += e.pts > o.pts ? 1 : e.pts === o.pts ? 0.5 : 0; } });
-        p = n > 1 ? p / (n - 1) : 0.5;
+        const others=mu.filter(o=>o!==e).map(o=>o.pts);
+        others.forEach(points=>rec(t.allPlay,e.pts,points));
+        const {p,variance}=scheduleMoments(e.pts,others);
         row.allPlayPct = p;
         if (opp) {
           rec(t.h2h, e.pts, opp.pts);
           t.actWins += e.pts > opp.pts ? 1 : e.pts === opp.pts ? 0.5 : 0;
-          t.expWins += p; t.variance += p * (1 - p); t.games++;
+          t.expWins += p; t.variance += variance; t.games++;
           t.pa += opp.pts;
           row.opp = opp.r; row.oppPts = opp.pts; row.result = e.pts > opp.pts ? 'W' : e.pts < opp.pts ? 'L' : 'T';
           if (Math.abs(e.pts - opp.pts) <= SR.CLOSE_GAME) rec(t.close, e.pts, opp.pts);
@@ -318,7 +338,7 @@
         if (median) {
           rec(t.med, e.pts, mid);
           t.actWins += e.pts > mid ? 1 : e.pts === mid ? 0.5 : 0;
-          t.expWins += p; t.variance += p * (1 - p); t.games++;
+          t.expWins += e.pts > mid ? 1 : e.pts === mid ? 0.5 : 0; t.games++;
           row.medResult = e.pts > mid ? 'W' : e.pts < mid ? 'L' : 'T';
         }
         t.pf += e.pts;
@@ -526,7 +546,7 @@
   const HOW = `<details class="mt-4 text-[12px] text-zinc-400 leading-relaxed">
       <summary class="cursor-pointer text-zinc-300 hover:text-white">How it's measured</summary>
       <ul class="mt-2 space-y-1.5 list-disc pl-5 max-w-[860px]">
-        <li><span class="text-zinc-300">Luck:</span> each week's score against every other team's that week (all-play) gives the wins a team's scores earn. Luck is its real wins minus those. In median leagues the weekly median game counts on both sides.</li>
+        <li><span class="text-zinc-300">Luck:</span> each week's score against every other team's that week (all-play) gives the wins a team's scores earn. Luck is its real wins minus those. The median result stays fixed when the opponent changes. Ties count as half a win.</li>
         <li><span class="text-zinc-300">Projections</span> are Sleeper's final pre-game ones, re-scored to this league's scoring (custom scoring, TE premium, K, DEF and IDP included). A player ruled out before kickoff projects 0.</li>
         <li><span class="text-zinc-300">Injuries:</span> each week, the best lineup on players' typical projections (their average in the weeks they were projected to play), with everyone off bye against only those who were available. Players out are those projected 0 whose team played without them. Byes are counted apart.</li>
         <li><span class="text-zinc-300">Lineup calls:</span> the real points of the lineup started against the real points of the lineup the projections picked. Close calls (1.5 projected points or less, about a coin flip) count as the manager's pick. Late scratches (projected to play, ruled out on game day) and game-time calls (listed out before kickoff but played) aren't counted as mistakes.</li>
@@ -559,7 +579,7 @@
         <td class="py-1.5 pr-2 max-w-[140px] truncate text-zinc-400">${w.opp != null ? esc(nameOf(w.opp)) : '—'}</td>
         <td class="py-1.5 pr-2 mono text-right text-zinc-400">${w.oppPts != null ? fmtPts(w.oppPts) : ''}</td>
         <td class="py-1.5 pr-2 font-medium ${w.result === 'W' ? 'text-emerald-300' : w.result === 'L' ? 'text-orange-300' : 'text-zinc-300'}">${w.result || ''}${R.median ? `<span class="text-zinc-500 font-normal"> · ${w.medResult}</span>` : ''}</td>
-        <td class="py-1.5 mono text-right text-zinc-300">${Math.round(w.allPlayPct * (n - 1))} of ${n - 1}</td>
+        <td class="py-1.5 mono text-right text-zinc-300">${Math.round(2 * w.allPlayPct * (n - 1)) / 2} of ${n - 1}</td>
       </tr>`).join('');
     const luck = part('Luck', `${ord(t.ranks.luck)} luckiest of ${n}`, Math.abs(t.luck) < 0.05 ? 'Even' : `${winsText(t.luck)} ${t.luck > 0 ? 'ahead' : 'behind'}`, luckTone,
       Math.abs(t.luck) < 0.05 ? 'Exactly the wins its scores earn.' : `${t.luck > 0 ? 'More' : 'Fewer'} wins than its scores earn: ${recText(t.record)} against about ${f1(t.expWins)} wins.`,

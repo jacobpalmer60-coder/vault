@@ -51,7 +51,7 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=21dbe4bb"></script>
+<script src="vault-core.js?v=60ef2911"></script>
 <script src="vault-nav.js?v=078bfb89"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
@@ -59,6 +59,9 @@
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
   { date: '2026-12-19', items: [
+    { kind: 'fixed', page: 'Playoffs', text: 'Clinch counts allow for changing points totals. Unsupported rules or incomplete schedules can leave estimates unavailable.' },
+    { kind: 'fixed', page: 'Managers', text: 'Late starts, median games, tied scores and commissioner scoring corrections now count more accurately in trade comparisons.' },
+    { kind: 'fixed', page: 'Season Report', text: 'Lineups account for overlapping flex positions. A fixed median result no longer counts as schedule luck.' },
     { kind: 'improved', page: 'Trade Calculator', text: 'Trade suggestions and rosters now load together using one fresh set of league data.' },
     { kind: 'improved', page: 'Control Center', text: 'See published counts first and open individual checks for details. Refresh counts to check for a newer report.' },
     { kind: 'improved', page: 'Trade Grades', text: 'Compare both managers at a glance in Trade Grades and Managers. Changed games stay visible. Open each measure for the full evidence.' },
