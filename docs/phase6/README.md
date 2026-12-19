@@ -11,3 +11,7 @@ Source Vault beb28b33 and Vault Values e78889d. [Companion research ledger](http
 7. **Performance.** Player and pick trend books start at browser idle after the initial setup. The SF premium fixture books total 3,817,274 uncompressed bytes. This shifts optional work later while preserving access and historical evidence. The lineage event index is built once per owner. Time and asset lookups remove the full-history scan for every prior acquisition and same-time transfer check. No layout changes.
 
 Local core, math, historical strategy, pricing, recommendation, deep calculator and Chromium regression suites passed. Chromium verified widths of 320, 390, 768 and 1280 and progressive calculator loading. Hosted receipts should be checked for the current deployment.
+
+## Release verification
+
+Application 6aa6f326 on main, based on production data revision 6747627d. Research a19fa59 on Vault Values main. [Hosted site CI](https://github.com/jacobpalmer60-coder/vault/actions/runs/50451100490) and [hosted browser and public asset verification](https://github.com/jacobpalmer60-coder/vault/actions/runs/50451100436) passed. [Pages deployed 45867e16](https://github.com/jacobpalmer60-coder/vault/actions/runs/50451162630). Between the application commit and the deployment only the Control Center manifest changed. Synthetic lineage benchmark for 1,400 deals on Node 24 averaged 265 ms before indexing and 9 ms after across four passes, excluding one verification pass. Existing returned fields matched exactly. This does not measure browser startup or end-to-end latency.
