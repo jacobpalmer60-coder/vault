@@ -27,3 +27,9 @@ api.rename(api.list().find(x=>x.name===name).id,name+'.pending');
 recover(api);assert.equal(canonical(api.list())[name],b);
 assert.throws(()=>canonical([{name,state:'starter',size:0}]));
 console.log('PASS verified promotion, interrupted rename recovery, bounded rotation, stale writer, idempotence');
+const check=require('./checkpoint-inputs.cjs');
+const market={seenLeagues:{a:1},seenUsers:{},leagues:[],users:[]},league={done:[],known:[]};
+assert.doesNotThrow(()=>check(market,league));
+for(const bad of [null,{},[]]){
+ assert.throws(()=>check(bad,league));assert.throws(()=>check(market,bad));
+}

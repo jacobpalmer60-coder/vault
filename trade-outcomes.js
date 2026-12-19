@@ -59,7 +59,7 @@ function portfolioGames(regular,playoffs){
 function allocated(regular,playoff){
  const reg=regular?.weeks>0&&finite(regular.head)&&finite(regular.median)?regular.head+regular.median:null;
  const post=playoff?.weeks>0&&finite(playoff.head)?playoff.head:null;
- return {regular:reg,playoff:post,total:reg===null&&post===null?null:(reg??0)+(post??0),title:playoff?.titleWeeks>0&&finite(playoff.titleHead)?playoff.titleHead:null};
+ return {approximate:!!(regular?.approxWeeks||playoff?.approxWeeks),regular:reg,playoff:post,total:reg===null&&post===null?null:(reg??0)+(post??0),title:playoff?.titleWeeks>0&&finite(playoff.titleHead)?playoff.titleHead:null};
 }
 function sideResult(g,s){
  const uncertain=!!g?.tx?._ownerAttributionUncertain;
@@ -223,7 +223,7 @@ function effectivenessHtml(g,first='A'){
   const chance=(label,vs)=>line(label,vs[0].toFixed(2)+'% → '+vs[1].toFixed(2)+'% ('+signed(vs[1]-vs[0],2)+' pp)');
   const actual=g.competitiveContext?.[s];
   const observedFinish=actual?.bracket?line('Recorded bracket',escape(actual.bracket)+' · regular rank '+num(actual.finalPlace)):'';
-  const competition=observedFinish+line('Standalone wins · est.',signed(r.direct?.net,2))+line('Share of joint wins · est.',signed(r.share.total,2))+
+  const competition=observedFinish+line('Standalone wins · est.',signed(r.direct?.net,2))+line('Share of joint wins · est.',signed(r.share.total,2)+(r.share.approximate?' · uncertain split across overlapping trades':''))+
     (q?chance('Playoffs',q.playoffs)+(q.rules.byes?chance('First-round bye',q.bye):line('First-round byes','none'))+chance('Title',q.title):
       line('Postseason odds','unavailable for this evidence or format'))+
     line('Actual → without this trade', '')+changedResults(r.direct?.weekly);
@@ -273,7 +273,7 @@ function comparisonHtml(g){
 function managerHtml(history,{gradeHref,activityHref}){
  const link=r=>escape(r.g&&gradeHref?gradeHref(r.id):activityHref(r.id,r.year));
  const date=r=>escape(r?.at?new Date(r.at).toLocaleDateString():'Date unavailable');
- const row=r=>'<div class="border-t border-white/10 py-2 text-[12px]"><div class="flex justify-between gap-2 flex-wrap"><a class="vault-link" href="'+link(r)+'">'+escape(r.at?new Date(r.at).toLocaleDateString():'Date unavailable')+' · '+escape(r.result?.received.join(', ')||'Recorded trade')+'</a><strong class="'+color(r.share.total)+' mono">'+signed(r.share.total)+' allocated wins</strong></div><div class="text-zinc-400 mt-1">'+(r.result?.sent?.length?'Sent '+escape(r.result.sent.join(', '))+' · ':'')+'At-trade edge '+signed(r.result?.initial,0)+' · later swing '+signed(r.result?.swing,0)+(r.share.total===null?' · Outcome not yet scoreable':'')+'</div></div>';
+ const row=r=>'<div class="border-t border-white/10 py-2 text-[12px]"><div class="flex justify-between gap-2 flex-wrap"><a class="vault-link" href="'+link(r)+'">'+escape(r.at?new Date(r.at).toLocaleDateString():'Date unavailable')+' · '+escape(r.result?.received.join(', ')||'Recorded trade')+'</a><strong class="'+color(r.share.total)+' mono">'+signed(r.share.total)+(r.share.approximate?' allocated wins · uncertain split':' allocated wins')+'</strong></div><div class="text-zinc-400 mt-1">'+(r.result?.sent?.length?'Sent '+escape(r.result.sent.join(', '))+' · ':'')+'At-trade edge '+signed(r.result?.initial,0)+' · later swing '+signed(r.result?.swing,0)+(r.share.total===null?' · Outcome not yet scoreable':'')+'</div></div>';
  const entry=r=>row(r)+(r.g?'<details class="mb-2" data-effect-id="'+escape(r.id)+'" data-side="'+r.s+'"><summary class="vault-link cursor-pointer text-[12px] py-2">Compare both sides</summary><div></div></details>':'<p class="text-[12px] text-zinc-400">Two-sided evidence unavailable.</p>');
  if(!history.seasons.length)return '<section class="mt-3 pt-3 border-t border-white/10"><h3 class="font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400">No attributable completed trades or covered games yet.</p></section>';
  return '<section aria-label="Trade benefits across seasons" class="mt-3 pt-3 border-t border-white/10"><h3 class="text-[15px] font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400 mt-1">Each week reverses the covered direct-player trades together. This is not the manager’s full-season record unless every game is covered.</p>'+

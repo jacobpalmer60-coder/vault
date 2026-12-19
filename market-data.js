@@ -20,16 +20,26 @@ const MARKET_MIN_COMPS = 5;     // fewer completed trades than this and we say n
 const MARKET_MIN_NARROW = 10;   // a closer league match needs at least this many, or the broader one is steadier
 const Market = { data: null, loading: null };
 
+function marketSheet(league){
+  return (Vault.tradeFormatSig(league).qbs===2?'sf':'oneQB')+Vault.ktcTepSuffix(league?.scoring_settings?.bonus_rec_te);
+}
+function marketLoadKey(league){
+  return [league?.league_id,marketSheet(league),Vault._tradeEpoch||0].join('/');
+}
 function marketLoad(league) {
-  if (Market.loading) return Market.loading;
+  const key=marketLoadKey(league);
+  if(Market.loading&&Market.key===key)return Market.loading;
+  Market.key=key;Market.data=null;
+  const current=()=>Market.loading===pending&&key===marketLoadKey(league);
   const qbs = Vault.tradeFormatSig(league).qbs; // same QB read as the trade matching (2QB leagues count as Superflex)
   const recentFile = `data/market-history/recent-${qbs === 2 ? 'sf' : 'oneQB'}.json`;
   // The grade's prices for this league's format too, on pages that don't load a
   // league's values (Player Rankings, Compare, Player Market), so a player's
   // price against KTC reads the same everywhere (marketPlayer).
-  const grade = Vault._gradeMarket ? Promise.resolve(null) : Vault.fetchGradeValues();
-  Market.loading = Promise.all([Vault.fetchKtcTrades(qbs), Vault.fetchKtcValues(), fetch(recentFile).then(r => (r.ok ? r.json() : null)).catch(() => null), grade, fetch('data/market-history/peer-baseline.json').then(r => (r.ok ? r.json() : null)).catch(() => null)]).then(([db, ktc, recent, gradeData, peers]) => {
-    if (gradeData && !Vault._gradeMarket) Vault.setGradeMarket(gradeData, qbs === 2, league?.scoring_settings?.bonus_rec_te);
+  const grade = Vault._gradeMarket&&Vault._gradeFormat===marketSheet(league) ? Promise.resolve(null) : Vault.fetchGradeValues();
+  const pending = Market.loading = Promise.all([Vault.fetchKtcTrades(qbs), Vault.fetchKtcValues(), fetch(recentFile).then(r => (r.ok ? r.json() : null)).catch(() => null), grade, fetch('data/market-history/peer-baseline.json').then(r => (r.ok ? r.json() : null)).catch(() => null)]).then(([db, ktc, recent, gradeData, peers]) => {
+    if(!current())return null;
+    if (gradeData || Vault._gradeFormat!==marketSheet(league)) Vault.setGradeMarket(gradeData, qbs === 2, league?.scoring_settings?.bonus_rec_te);
     // Each KTC trade is priced in its own league's format: its QB setting and TE
     // premium (KTC's tep code 0-3 -> no premium, TE+, TE++), like the Sleeper
     // trades, so a tight end isn't priced at TE-premium values in a league without it.
@@ -83,7 +93,7 @@ function marketLoad(league) {
     const nowValue = (key, tep) => { const r = nowRow.get(key), v = r && (r[fieldFor(tep)] ?? r[base]); return v > 0 ? v : null; };
     Market.data = { byPlayer, isSF: qbs === 2, days, sleeperCount, nowValue, peers: peers?.[qbs === 2 ? 'sf' : 'oneQB'] };
     return Market.data;
-  }).catch(e => { console.warn('The market unavailable', e); Market.data = { failed: true }; return Market.data; });
+  }).catch(e => { if(!current())return null; console.warn('The market unavailable', e); Market.data = { failed: true }; return Market.data; });
   return Market.loading;
 }
 
@@ -655,14 +665,16 @@ const marketSinceText = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undef
 // The grade's prices for a league's format, today's and past (marketTrend).
 let marketGradeLoading = null;
 function marketGradeLoad(league) {
-  if (!marketGradeLoading) {
-    const isSF = Vault.tradeFormatSig(league).qbs === 2, tep = league?.scoring_settings?.bonus_rec_te;
-    marketGradeLoading = Promise.all([
-      Vault._gradeMarket ? null : Vault.fetchGradeValues().then(g => { if (g && !Vault._gradeMarket) Vault.setGradeMarket(g, isSF, tep); }),
-      Vault._gradeHistory ? null : Vault.loadGradeHistory(isSF, tep)
-    ]).catch(() => {});
-  }
-  return marketGradeLoading;
+  const key=marketLoadKey(league),sheet=marketSheet(league);
+  if(marketGradeLoading?.key===key)return marketGradeLoading.pending;
+  const run=marketGradeLoading={key};
+  const isSF=Vault.tradeFormatSig(league).qbs===2,tep=league?.scoring_settings?.bonus_rec_te;
+  return run.pending=Promise.all([
+    Vault._gradeMarket&&Vault._gradeFormat===sheet?null:Vault.fetchGradeValues().then(g=>{
+      if(marketGradeLoading===run&&key===marketLoadKey(league))Vault.setGradeMarket(g,isSF,tep);
+    }),
+    Vault._gradeHistory&&Vault._historyFormat===sheet?null:Vault.loadGradeHistory(isSF,tep)
+  ]).catch(()=>{if(marketGradeLoading===run)marketGradeLoading=null});
 }
 function fetchMarketDaily(qbs, { history = true, league = null } = {}) {
   if (league) return Promise.all([fetchMarketDaily(qbs, { history }), marketGradeLoad(league)]).then(([d]) => d);

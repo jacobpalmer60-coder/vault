@@ -685,7 +685,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=60ef2911"></script>
+<script src="vault-core.js?v=48a484ed"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -891,11 +891,8 @@ async function init() {
     const bonusRecTe = league.scoring_settings?.bonus_rec_te;
     loadPriceMarks(built.isSF, bonusRecTe);
 
-    // Other sites' values fill in the bars when they land; the page never waits on them.
+    // The age curve also informs standalone player analysis.
     fetch('data/market-history/age-curve.json').then(r => (r.ok ? r.json() : null)).then(d => { ageCurve = d?.[built.isSF ? 'sf' : 'oneQB'] || null; if (selectedA.size + selectedB.size) updateTrade(); }).catch(() => {});
-    Vault.fetchDynastyDaddy().then(d => { ddValues = d; if (selectedA.size + selectedB.size) renderSiteStatus(); }).catch(()=>{});
-    Vault.fetchRosterAudit(league).then(d => { raValues = d; if (selectedA.size + selectedB.size) renderSiteStatus(); }).catch(()=>{});
-
     // Only editable team structures enter the builder. Never hand its assets,
     // picks, lineup maps or team plans back to the historical evaluator.
     teams = typeof structuredClone === 'function' ? structuredClone(built.teams) : await new Promise((resolve,reject)=>{
@@ -944,7 +941,7 @@ async function init() {
 
     document.getElementById('loadRostersBtn').onclick = () => {
       if (typeof negReset === 'function') { negReset(); negPreloadStyles(); }
-      if (typeof marketLoad === 'function') marketLoad(league).catch(() => {}); // completed-trade prices too, so Trade Coach's first search doesn't wait on them
+      // Completed trades load on a two-sided offer or a Coach search.
       if (typeof coachReset === 'function') coachReset(); // trade history loads in the background for negotiations
       // Picked on the "Which team is yours?" screen: remember it, like the nav's
       // Your team menu, so no other page has to ask. (Not when a shared trade
@@ -1838,10 +1835,28 @@ function rosterAuditGrade(aAssets, bAssets, isSF) {
   }, RA_WAIT_MS);
   return null;
 }
+// Compare external sheets only when both packages exist. Failed sources
+// settle explicitly. A delayed response cannot attach to a newer league.
+let comparisonLoad=null;
+function loadComparisons(){
+  const context=league,epoch=Vault._tradeEpoch||0;
+  if(comparisonLoad?.context===context&&comparisonLoad.epoch===epoch)return;
+  const run=comparisonLoad={context,epoch};
+  ddValues=raValues=null;
+  function receive(key,values){
+    if(run!==comparisonLoad||league!==context||epoch!==(Vault._tradeEpoch||0))return;
+    if(key==='dd')ddValues=values;else raValues=values;
+    run[key]=true;
+    if(selectedA.size&&selectedB.size)renderSiteStatus();
+  }
+  Vault.fetchDynastyDaddy().then(v=>receive('dd',v),()=>receive('dd',null));
+  Vault.fetchRosterAudit(context).then(v=>receive('ra',v),()=>receive('ra',null));
+}
 function renderSiteStatus(args = siteStatusArgs) {
   siteStatusArgs = args;
   const el = document.getElementById('siteStatus'), show = !!(args && args.aAssets.length && args.bAssets.length);
   el.classList.toggle('hidden', !show);
+  if(show)loadComparisons();
   el.innerHTML = show ? siteStatusHtml(args) : '';
 }
 /* Every piece at each site's price, the totals, and KTC's adjustment, so the
@@ -1896,12 +1911,12 @@ function siteStatusHtml({ teamA, teamB, aAssets, bAssets }) {
     ? { dot: /^[AB]/.test(raGrade.grade) ? 'good' : /^C/.test(raGrade.grade) ? 'mid' : 'bad', text: `${esc(raGrade.grade)}${raFavors ? `, favors ${esc(raFavors.teamName)}${raBy}` : ''}`, title: `Its own grade, ${raGrade.difference_pct}% apart` }
     : ra.priced
       ? { text: Math.abs(ra.signed) < 1 ? 'Even' : `Favors ${esc((ra.signed > 0 ? teamB : teamA).teamName)}${raBy}`, title: 'Its values added up, not its grade' }
-      : { text: raValues ? 'Not listed' : 'Loading…', title: 'A piece in this trade is not in its values' };
+      : { text: raValues ? 'Not listed' : comparisonLoad?.ra ? 'Unavailable' : 'Loading…', title: 'A piece in this trade is not in its values' };
   const rows = [
     // Each list is what the other team receives, so the bigger list favors that team.
     { name: 'KTC (Crowd + Trades)', href: 'https://keeptradecut.com/trade-calculator', ...verdict(ktc.fair, ktc.bigger === 'A' ? teamB : teamA, by(ktc.gap)), title: "KeepTradeCut's calculator with Value Source set to Crowd + Trades" },
     { name: 'Roster Audit', href: 'https://rosteraudit.com/trade-calculator/', ...raRow },
-    { name: 'Dynasty Daddy', href: dd.url, ...(dd.priced ? { ...verdict(dd.fair, dd.signed > 0 ? teamB : teamA, amount(dd)), note: ddNoTe ? "doesn't factor in TE premium" : '', title: "Dynasty Daddy's values and calculator. Opens this trade on its site." } : { text: ddValues ? `No value for ${esc((dd.missing || []).map(sitePieceName).join(', '))}` : 'Loading…', title: 'It has no value for this piece. Open this trade on its site.' }) }
+    { name: 'Dynasty Daddy', href: dd.url, ...(dd.priced ? { ...verdict(dd.fair, dd.signed > 0 ? teamB : teamA, amount(dd)), note: ddNoTe ? "doesn't factor in TE premium" : '', title: "Dynasty Daddy's values and calculator. Opens this trade on its site." } : { text: ddValues ? `No value for ${esc((dd.missing || []).map(sitePieceName).join(', '))}` : comparisonLoad?.dd ? 'Unavailable' : 'Loading…', title: 'It has no value for this piece. Open this trade on its site.' }) }
   ];
   // Compare only the two KTC-derived price bases, never roster utility or raw cross-provider points.
   const listedA = aAssets.reduce((s, a) => s + (a.ktcPrice ?? a.value), 0) + ktc.adjustA;
@@ -3767,7 +3782,7 @@ addEventListener('DOMContentLoaded', init, {once:true});
 </script>
 <script src="share-image.js?v=a944f964"></script>
 <script src="negotiation.js?v=a52997d8"></script>
-<script src="market-data.js?v=421f2a77"></script>
+<script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="market.js?v=6bd43527"></script>
 <script src="coach.js?v=7967acf7"></script>

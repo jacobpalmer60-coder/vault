@@ -151,6 +151,9 @@ jobs:
             unified-league-pull-
             league-pull-
 
+      - name: Verify restored checkpoints before any league requests
+        run: node scripts/checkpoint-inputs.cjs
+
       # The private research machine publishes only authenticated ciphertext.
       # The key is an Actions secret; neither plan contents nor key are logged.
       - name: Load encrypted historical repair plan

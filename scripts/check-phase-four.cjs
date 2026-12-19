@@ -1,0 +1,44 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const {ROOT,loadVault}=require('./lib-market');
+const raw=file=>fs.readFileSync(path.join(ROOT,file),'utf8');
+const deferred=()=>{let resolve;return {promise:new Promise(r=>resolve=r),resolve}};
+(async()=>{
+ const slow=deferred();
+ const V=loadVault(url=>url.includes('oneQB')?slow.promise:Promise.resolve({ok:true,json:async()=>({dates:['sf'],tables:[{}]})}));
+ const a=V.loadGradeHistory(false,0);
+ await V.loadGradeHistory(true,0);
+ slow.resolve({ok:false});await a;
+ assert.equal(V._gradeHistory.dates[0],'sf');
+ const first=deferred();
+ V.tradeFormatSig=l=>({qbs:l.qbs});
+ V.fetchKtcTrades=q=>q===1?first.promise:Promise.resolve({trades:[]});
+ V.fetchKtcValues=async()=>({});
+ V.fetchGradeValues=async()=>({formats:{sf:{x:42},oneQB:{x:5}}});
+ const context={Vault:V,console,fetch:async()=>({ok:false})};
+ vm.runInNewContext(raw('market-data.js')+'\nthis.market=Market;',context);
+ const one={league_id:'1',qbs:1},two={league_id:'2',qbs:2};
+ const late=context.marketLoad(one);
+ const fast=context.marketLoad(two);assert.notEqual(late,fast);assert.equal(fast,context.marketLoad(two));
+ await fast;first.resolve({trades:[]});await late;
+ assert.equal(context.market.data.isSF,true);assert.equal(V._gradeMarket.get('x'),42);
+ await V.freshData();assert.notEqual(context.marketLoad(two),fast);
+ const api=require('../trade-outcomes.js');
+ assert.equal(api.allocated({weeks:2,head:1,median:0,approxWeeks:1},null).approximate,true);
+ const trade=raw('trade.html');
+ const section=trade.slice(trade.indexOf('let comparisonLoad='),trade.indexOf('function renderSiteStatus('));
+ let calls=0;
+ const test={league:one,selectedA:new Set([1]),selectedB:new Set([2]),renderSiteStatus(){},
+  Vault:{fetchDynastyDaddy:async()=>{calls++;return null},fetchRosterAudit:async()=>{calls++;return null}}};
+ vm.runInNewContext('let ddValues=null,raValues=null;'+section+';this.state=()=>comparisonLoad;',test);
+ assert.equal(calls,0);test.loadComparisons();test.loadComparisons();await new Promise(r=>setImmediate(r));
+ assert.equal(calls,2);assert(test.state().dd&&test.state().ra);
+ const view={innerHTML:''},status=raw('status.html');
+ const fixture={settings:{},totals:{},queue:{},runs:[],seasons:{2026:{}},deferredFormats:3};
+ const ctx={document:{getElementById:()=>view},REPO:'fixture',ago:String,n:String,tile:()=>'',esc:String,fresh:()=>true,
+  getJson:async url=>url.includes('crawl-stats')?fixture:{assets:[{name:'2026.json.gz.pending',size:5000}]}};
+ const fn=status.slice(status.indexOf('async function crawl()')).split('\n}')[0]+'\n}';
+ vm.runInNewContext(fn,ctx);await ctx.crawl();
+ assert.match(view.innerHTML,/1 season files missing/);assert.match(view.innerHTML,/3 league revisits deferred/);assert.match(view.innerHTML,/transfer in progress/);
+ console.log('PASS delayed market and history, freshness, lazy comparisons, uncertain allocations, transfer warnings');
+})();

@@ -1523,6 +1523,7 @@ const Vault = {
   setGradeMarket(gradeData, isSF, bonusRecTe) {
     const key = (isSF ? 'sf' : 'oneQB') + Vault.ktcTepSuffix(bonusRecTe);
     const table = gradeData?.formats?.[key];
+    Vault._gradeFormat = key;
     Vault._gradeMarket = table ? new Map(Object.entries(table)) : null;
     Vault._gradeMarketUpdated = table ? gradeData.updated : null;
   },
@@ -1540,13 +1541,19 @@ const Vault = {
   },
   async loadGradeHistory(isSF, bonusRecTe) {
     const key = (isSF ? 'sf' : 'oneQB') + Vault.ktcTepSuffix(bonusRecTe);
+    const token=Vault._historyRequest={key,epoch:Vault._tradeEpoch||0};
+    if(Vault._historyFormat!==key)Vault._gradeHistory=null;
+    let history=null;
     try {
       const r = await fetch(`data/grade-values-history/${key}.json`);
-      if (!r.ok) return (Vault._gradeHistory = null);
-      const j = await r.json();
-      Vault._gradeHistory = { dates: j.dates, tables: j.tables.map(t => new Map(Object.entries(t))) };
-    } catch { Vault._gradeHistory = null; }
-    return Vault._gradeHistory;
+      if(r.ok){
+        const j=await r.json();
+        history={dates:j.dates,tables:j.tables.map(t=>new Map(Object.entries(t)))};
+      }
+    } catch { history=null; }
+    if(token!==Vault._historyRequest||token.epoch!==(Vault._tradeEpoch||0))return null;
+    Vault._historyFormat=key;
+    return Vault._gradeHistory=history;
   },
   /* A team's cornerstone: its most valuable player, or for a contending team one
      of its top 3 (user, 2026-10-09: "the other manager [won't accept] due to not
@@ -6151,7 +6158,7 @@ const Vault = {
       if(!playoffs&&Number(ev.settings?.league_average_match)===1)summary.medianWeeks++;
       if(playoff?.championship){summary.championshipWeeks++;summary.championshipImpact+=result.delta.head;}
       summary.weekly.push({year,week,trades:trades.length,tradeIds:trades.map(t=>t.id),method:result.method,championship:!!playoff?.championship,hasMedian:!playoffs&&Number(ev.settings?.league_average_match)===1,with:result.actual,without:result.without,...result.delta});
-      trades.forEach((t,i)=>{const a=summary.byTrade[t.id]||(summary.byTrade[t.id]={head:0,median:0,points:0,weeks:0,titleWeeks:0,titleHead:0});a.weeks++;for(const k of ['head','median','points'])a[k]+=result.alloc[i][k];if(playoff?.championship){a.titleWeeks++;a.titleHead+=result.alloc[i].head;}});
+      trades.forEach((t,i)=>{const a=summary.byTrade[t.id]||(summary.byTrade[t.id]={head:0,median:0,points:0,weeks:0,titleWeeks:0,titleHead:0});a.weeks++;if(result.method!=='exact')a.approxWeeks=(a.approxWeeks||0)+1;for(const k of ['head','median','points'])a[k]+=result.alloc[i][k];if(playoff?.championship){a.titleWeeks++;a.titleHead+=result.alloc[i].head;}});
     }
     return out;
   },
@@ -7782,7 +7789,7 @@ if (typeof WorkerGlobalScope === 'undefined' || !(globalThis instanceof WorkerGl
       return seen.get(key);
     };
   });
-  Vault.freshData = () => { Vault._tradeEpoch = (Vault._tradeEpoch || 0) + 1; seen.clear(); Vault._directionLoads?.clear(); Vault._sleeperInflight?.clear(); return globalThis.caches?.delete('vault-sleeper-v1'); };
+  Vault.freshData = () => { Vault._tradeEpoch = (Vault._tradeEpoch || 0) + 1; seen.clear(); Vault._ddValues=null;Vault._raByFormat?.clear();Vault._gradeMarket=null;Vault._gradeHistory=null; Vault._directionLoads?.clear(); Vault._sleeperInflight?.clear(); return globalThis.caches?.delete('vault-sleeper-v1'); };
 })();
 
 /* Hover card: give any element data-tip="<escaped HTML>" (Vault.injuryCard for injury tags), or

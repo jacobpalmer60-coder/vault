@@ -79,6 +79,7 @@ jobs:
       - run: node scripts/check-product-audit.cjs
       - run: node scripts/check-phase-two.cjs
       - run: node scripts/check-phase-three.cjs
+      - run: node scripts/check-phase-four.cjs
       - run: node scripts/check-crawl-guard.cjs
       - run: node scripts/check-archive-release.cjs
       - run: node scripts/check-published-routing.cjs
