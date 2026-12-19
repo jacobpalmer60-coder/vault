@@ -72,19 +72,15 @@ const median = l => { const s = [...l].sort((a, b) => a - b); return s[Math.floo
       console.log(`${base + suffix}: ${Object.keys(prem).length} players and picks priced off KTC, ${risen} left at KTC after a rise (${data.byPlayer.size} traded in ${data.days} days)`);
     }
   }
+  const publication = require('./grade-publication.cjs');
+  publication.validate(out);
   fs.writeFileSync(path.join(ROOT, 'data', 'grade-values.json'), JSON.stringify(out));
-  // The history past trades are graded with (data/grade-values-history/, built
-  // back to 2023 by VaultValues grade-history.js): on the first run on or after
-  // the 1st and the 16th, today's prices become that date's snapshot.
-  const today = new Date().toISOString().slice(0, 10), snap = `${today.slice(0, 8)}${+today.slice(8) >= 16 ? '16' : '01'}`;
+  // Append one observation per half-month without backdating.
   for (const [key, table] of Object.entries(out.formats)) {
     const file = path.join(ROOT, 'data', 'grade-values-history', `${key}.json`);
-    if (!fs.existsSync(file)) continue;
     const h = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (h.dates[h.dates.length - 1] >= snap) continue;
-    h.dates.push(snap);
-    h.tables.push(Object.fromEntries(Object.entries(table).map(([k, v]) => [k, Math.round(v)]).filter(([, v]) => v)));
+    if (!publication.append(h, out.updated, table)) continue;
     fs.writeFileSync(file, JSON.stringify(h));
-    console.log(`${key}: history snapshot ${snap} added`);
+    console.log(`${key}: history snapshot ${h.dates.at(-1)} added`);
   }
 })().catch(e => { console.error(e); process.exit(1); });
