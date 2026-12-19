@@ -293,6 +293,14 @@ async function main(){
       await page.locator('#managerView-outcomes').click();
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Manager outcomes overflow '+width);
       await page.screenshot({path:path.join(OUT,'manager-outcomes-'+width+'.png'),fullPage:true});
+      const firstManager=page.locator('#manager-toggle-1');
+      if(await firstManager.getAttribute('aria-expanded')!=='true')await firstManager.click();
+      const strategy=page.locator('#manager-detail-1').getByText('2025 · 31 trades',{exact:true});
+      await strategy.focus();
+      await strategy.press('Enter');
+      assert.match(await strategy.locator('..').innerText(),/31 unknown/);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Season strategy overflow '+width);
+
       // Grades list only priceable deals, progressively revealing old trades;
       // each manager filter receives the same complete-price rule.
       await page.goto(origin+'/trade_grades.html?league_id=123',{waitUntil:'domcontentloaded'});
@@ -315,6 +323,25 @@ async function main(){
       await pricePanel.getByText('Raw asset totals',{exact:true}).click();
       assert.ok((await pricePanel.innerText()).includes('before VBA'));
       await page.locator('#price-panel-test').evaluate(el=>el.remove());
+      await page.evaluate(()=>{
+        const panel=document.createElement('div');panel.id='chain-panel-test';
+        panel.innerHTML=assetLineageHtml({teamA:{teamName:'Team 1'},teamB:{teamName:'Team 2'},
+          assetLineage:{A:{roots:[{name:'Future first',status:'drafted',children:[{name:'Selected rookie',status:'no-recorded-exit'}]}],
+            connection:{prior:[],links:[{id:'draft:p',kind:'draft',at:1700000000000}],mixed:[],retained:[],total:null,account:{investment:3000,points:12,scoredStarts:1}}},
+            B:{roots:[]}},marketReturn:{A:{edge:-200}}});
+        document.body.append(panel);
+      });
+      const chain=page.locator('#chain-panel-test');
+      assert.match(await chain.innerText(),/0 later exchanges · 1 draft conversions/);
+      assert.match(await chain.innerText(),/connected assets later supplied verified starter points/);
+      assert.equal(await chain.getByText('Selected rookie',{exact:false}).isVisible(),false);
+      const branch=chain.getByText('Show resulting assets');
+      await branch.focus();
+      await branch.press('Enter');
+      assert.equal(await chain.getByText('Selected rookie',{exact:false}).isVisible(),true);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Trade chain overflow '+width);
+      await chain.evaluate(el=>el.remove());
+
       await page.locator('#moreGrades').click();
       assert.equal(await page.locator('#list > button').count(),Math.min(31,gradeSize*2),'Show more must expose next page '+width);
       await page.locator('#teamFilterBar select').selectOption('4');

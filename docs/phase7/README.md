@@ -10,3 +10,7 @@ Started from Vault 6051d9dd and Vault Values a19fa59. [Research and resumption i
 - **Accessibility.** Both new detail areas use native collapsible controls. No new page or changes to League layout. See hosted receipts below after release.
 
 Store private linked assignments, historical sources and forecast rows on the owner's PC. Revert the code commit on latest main if needed, keeping scheduled data commits.
+
+## Validation receipts
+
+Application d62cb716 and research c21d38f. All existing site job steps passed locally, including the added calculation regression. Chromium passed at 320, 390, 768 and 1280 pixels with keyboard expansion and no horizontal overflow. Progressive calculator, archive and diagnostic checks passed. The four capture digests passed a local snapshot check. [Hosted capture](https://github.com/jacobpalmer60-coder/vault/actions/runs/50452077853) preserved the existing December 19 asset. Verify the digest fields in the next new scheduled snapshot.
