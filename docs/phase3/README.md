@@ -70,3 +70,27 @@ P1 next steps are format recovery evidence, draft custody corrections and a priv
 A contender can lose price while gaining starting points. A rebuilder can reasonably exchange peak production for future control. Separate both from liquidity, time-to-use and role uncertainty. Projection availability is conditional on weekly estimates. Injuries, age effects, replacement scarcity, draft slot uncertainty, best ball, multi-position eligibility, custom scoring, divisional overrides and changing objectives need split-by-format validation. Live direction, coach and negotiation rankings are heuristics. A 0% simulation, a positive trade return, or a title in a single league cannot validate them. No independent calibration, causal effect or universal strategy superiority is asserted.
 
 [Case study](case.md) · [Roadmap and deployment evidence](../ROADMAP.md)
+
+## Recovery investigation and guard follow-up
+
+The loss event is supported by both recorded stats and the fix described in commit 4d511f60. An earlier failed download was treated as an empty season and republished. Successive UTC receipts for the 2026 file show the discontinuity.
+
+| Receipt | Trades | League keys | Drafts |
+|---|---:|---:|---:|
+| Nov 4 02:19 · a33863d2 | 1,429,615 | 81,878 | 67,800 |
+| Nov 4 17:47 · 9d3c8a92 | 3,126 | 137 | 112 |
+| Nov 5 04:09 · 743d36c9 | 995,630 | 52,240 | 41,953 |
+| Nov 24 21:26 · 42dbcfd7 | 1,554,953 | 105,001 | 80,676 |
+| Dec 19 00:47 · cc2f4958 | 1,999,961 | 123,726 | 93,797 |
+
+The initial drop was 1,426,489 records. After the Nov 5 restore the gross gap to the prior high was 433,985. Those are comparisons at specific times, not an estimate of today's missing records. Later growth and backfills prevent recovery claims from totals alone. The guard's original history also documents an earlier loss for 2021–23. No current crawl-restore branch was found. Verified the secondary 2026 release from Dec 19 00:11 (SHA-256 e44713a72a79f61ce558a871fef677054438ce2e8e44ac2389d860281f57d74e). None of the 26,593 unassigned keys is among its 123,693 league keys either. Prior data loss followed by revisit writes without league metadata is a credible explanation. Confirmation needs a pre-loss key join. Avoid any bulk recrawl based on this inference.
+
+P1 follow-up, scripts/crawl-guard.js and check-crawl-guard.cjs. The old check passed an empty directory against a nonzero eight-trade season. The old same check passed complete key substitution at equal counts. The new check covers every published nonempty season, validates file-year identity, format and draft counts in addition to trades, and checks membership of each original trade, league and draft key before publication. Counts alone still cannot prove recovery across runs. There is no overwrite protection against a changed non-null payload under a retained key. Use the runner's private temporary directory for the ephemeral key receipts. Do not upload them. The normal 95% cross-run count threshold remains to accommodate restore lag. Small missing seasons stop before publication even if no automatic backup download was attempted.
+
+The first full local guard test exhausted a default 2 GiB JS heap. The guard now uses a bounded 4.5 GiB ceiling and explicit collection between files. Synthetic tests cover small files, invalid years, missing and replaced keys, permitted growth and no key logging. The Phase 3 suite also checks eight Coach vs Calculator direction and additive-ledger cases with and without a market premium. Positive cost to side A equals negative benefit to side A. A zero-valued package is withheld from Coach suggestions.
+
+The complete local check → mark → same replay passed against the seven frozen inputs, with 8,131,478 original exchange IDs, 414,183 league keys and 305,766 draft keys. The key lists consumed about 180 MiB of temporary disk. They remain outside Git and any user-facing report. The normal release contains no key receipts. This protects publication within an individual run and does not resolve historical gaps. A hosted ingestion cycle using this new guard still needs observation.
+
+## Verified publication reconciliation
+
+[Hosted pricing run 50426457114](https://github.com/jacobpalmer60-coder/vault/actions/runs/50426457114) succeeded at 2496970b. [All six reports](reprice-summary.json) agree with the independent freeze at file-count level. The identity is **8,131,478 = 103,226 without format + 2,390,997 routed but unpriced + 5,637,255 priced**. The six files contain 8,028,252 routed trades and match the current Trade Lab. Relative to the earlier report this is +5,183 routed and +4,728 priced. Do not attribute all of the change to one code fix, since input vintages also changed. A subsequent collector receipt of 8,132,469 is 991 later additions outside this pricing freeze. The permanent check-published-routing test reconciles these artifacts with one another instead of failing on naturally asynchronous collection.

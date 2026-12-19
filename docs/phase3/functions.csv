@@ -979,6 +979,8 @@ scripts/check-coach-discover.cjs,27,coachAimRun
 scripts/check-coach-discover.cjs,27,coachAimBuild
 scripts/check-coach-reality.cjs,3,coachRealityCheck
 scripts/check-coach-reality.cjs,9,make
+scripts/check-crawl-guard.cjs,10,run
+scripts/check-crawl-guard.cjs,19,write
 scripts/check-daily-history-recovery.cjs,7,write
 scripts/check-draft-activity.js,5,read
 scripts/check-franchise-identity.cjs,5,row
@@ -1052,6 +1054,7 @@ scripts/check-phase-three.cjs,78,sim
 scripts/check-phase-three.cjs,100,seasonHtml
 scripts/check-phase-three.cjs,126,marks
 scripts/check-phase-three.cjs,127,historical
+scripts/check-phase-three.cjs,143,assets
 scripts/check-phase-two-browser.cjs,8,archive
 scripts/check-phase-two-browser.cjs,14,run
 scripts/check-phase-two-browser.cjs,40,json
@@ -1075,6 +1078,7 @@ scripts/check-product-audit.cjs,39,history
 scripts/check-product-audit.cjs,56,recap
 scripts/check-product-audit.cjs,61,fetch
 scripts/check-product-audit.cjs,77,ago
+scripts/check-published-routing.cjs,6,read
 scripts/check-rebuild-forecast-chronology.js,5,row
 scripts/check-research-report.js,3,validate
 scripts/check-rookie-pick-outcomes.js,8,readSeason
@@ -1164,8 +1168,9 @@ scripts/check-unified-sleeper.js,50,run
 scripts/check-valuation-tournament.js,3,model
 scripts/check-value-research-summary.js,11,run
 scripts/crawl-guard.js,24,read
-scripts/crawl-guard.js,25,counts
-scripts/crawl-guard.js,26,fail
+scripts/crawl-guard.js,25,fail
+scripts/crawl-guard.js,37,receipt
+scripts/crawl-guard.js,38,inspect
 scripts/crawl-sleeper-trades.js,70,sleep
 scripts/crawl-sleeper-trades.js,71,hash
 scripts/crawl-sleeper-trades.js,73,budgetSpent

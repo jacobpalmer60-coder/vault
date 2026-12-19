@@ -79,6 +79,8 @@ jobs:
       - run: node scripts/check-product-audit.cjs
       - run: node scripts/check-phase-two.cjs
       - run: node scripts/check-phase-three.cjs
+      - run: node scripts/check-crawl-guard.cjs
+      - run: node scripts/check-published-routing.cjs
       - run: bash scripts/check-refresh-publish.sh
       - name: KTC refresh parser regression (mocked page)
         run: node scripts/check-ktc-refresh.js

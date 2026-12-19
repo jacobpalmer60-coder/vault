@@ -8,8 +8,8 @@
 
    node scripts/crawl-guard.js check          after download: every season the last published
                                               stats list is here and hasn't shrunk (fails the job)
-   node scripts/crawl-guard.js mark <file>    write each season's trade count
-   node scripts/crawl-guard.js same <file>    before upload: nothing fell below those counts
+   node scripts/crawl-guard.js mark <file>    write runner-local key receipts
+   node scripts/crawl-guard.js same <file>    before upload: preserve every original key
    node scripts/crawl-guard.js merge <dir>    add a restore folder's seasons to the local files,
                                               keeping every trade from both (see crawl-sleeper.yml)
    ============================================================ */
@@ -19,28 +19,74 @@ const zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'data', 'sleeper-trades');
 const STATS = path.join(ROOT, 'data', 'market-history', 'crawl-stats.json');
-const MIN_TRADES = 1000, KEEP = 0.95; // stats are a run old, so a small drop isn't damage, but nothing should shrink much
+const KEEP = 0.95; // stats are a run old, so a small drop isn't damage, but nothing should shrink much
 
 const read = f => JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8'));
-const counts = () => Object.fromEntries((fs.existsSync(OUT) ? fs.readdirSync(OUT) : []).filter(f => /^\d{4}\.json\.gz$/.test(f)).map(f => [f.slice(0, 4), Object.keys(read(path.join(OUT, f)).trades || {}).length]));
 const fail = msg => { console.error(`crawl guard: ${msg}`); process.exit(1); };
-
+const sections=['trades','leagues','drafts'];
 const [mode, arg] = process.argv.slice(2);
-if (mode === 'check') {
-  const stats = fs.existsSync(STATS) ? JSON.parse(fs.readFileSync(STATS, 'utf8')) : { seasons: {} };
-  const now = counts();
-  for (const [season, s] of Object.entries(stats.seasons || {})) {
-    if (s.trades < MIN_TRADES) continue;
-    if (now[season] == null) fail(`${season}.json.gz didn't download; stopping so it isn't rebuilt from nothing`);
-    if (now[season] < s.trades * KEEP) fail(`${season} has ${now[season]} trades, down from ${s.trades}; stopping so it isn't saved over`);
+// The two largest archives each expand to millions of JS arrays. The
+// default ~2 GiB heap can fail before the guard has checked all seasons.
+// Set a bounded ceiling and collect BETWEEN files, never per transaction.
+if(['mark','same','check','merge'].includes(mode)&&!global.gc){
+  const result=require('node:child_process').spawnSync(process.execPath,
+    ['--expose-gc','--max-old-space-size=4608',__filename,...process.argv.slice(2)],{stdio:'inherit'});
+  if(result.error)throw result.error;
+  process.exit(result.status??1);
+}
+const receipt=(year,section)=>arg+'.'+year+'.'+section;
+function inspect(){
+  const now={};
+  for(const file of fs.readdirSync(OUT).filter(f=>/^\d{4}\.json\.gz$/.test(f))){
+    global.gc();
+    const year=file.slice(0,4);
+    console.log('crawl guard:',mode,year);
+    let doc=read(path.join(OUT,file));
+    if(String(doc?.season)!==year)fail(`wrong season in ${file}`);
+    const totals=now[year]={};
+    for(const section of sections){
+      const rows=section==='drafts'&&!Object.hasOwn(doc,section)?{}:doc[section];
+      if(!rows||typeof rows!=='object'||Array.isArray(rows))fail(`invalid ${section} in ${year}`);
+      const keys=Object.keys(rows);
+      totals[section]=keys.length;
+      // Runner temp only. Never put raw keys in logs, caches or artifacts.
+      if(mode==='mark')fs.writeFileSync(receipt(year,section),JSON.stringify(keys),{mode:0o600});
+    }
+    doc=null;
   }
-  console.log('crawl guard: all seasons here', JSON.stringify(now));
+  return now;
+}
+if (mode === 'check') {
+  const stats=JSON.parse(fs.readFileSync(STATS,'utf8'));
+  if(!stats.seasons||!Object.keys(stats.seasons).length)fail('missing prior season receipt');
+  const now=inspect();
+  for(const [year,prior] of Object.entries(stats.seasons)){
+    for(const section of sections){
+      const n=prior[section==='drafts'?'rookieDrafts':section];
+      if(n>0&&(!now[year]||now[year][section]<n*KEEP))
+        fail(`${year} missing or below prior ${section} threshold, refusing publication`);
+    }
+  }
+  console.log('crawl guard: all seasons here',JSON.stringify(now));
 } else if (mode === 'mark') {
-  fs.writeFileSync(arg, JSON.stringify(counts()));
+  fs.writeFileSync(arg,JSON.stringify(inspect()),{mode:0o600});
 } else if (mode === 'same') {
-  const before = JSON.parse(fs.readFileSync(arg, 'utf8')), now = counts();
-  for (const [season, n] of Object.entries(before)) if ((now[season] ?? 0) < n) fail(`${season} fell from ${n} to ${now[season] ?? 0} trades in this run; not uploading`);
-  console.log('crawl guard: nothing shrank', JSON.stringify(now));
+  const before=JSON.parse(fs.readFileSync(arg,'utf8'));
+  for(const [year,counts] of Object.entries(before)){
+    if(!/^\d{4}$/.test(year))fail('invalid season receipt');
+    global.gc();
+    console.log('crawl guard:',mode,year);
+    let doc=read(path.join(OUT,year+'.json.gz'));
+    if(String(doc?.season)!==year)fail('season changed during collection');
+    for(const section of sections){
+      const keys=JSON.parse(fs.readFileSync(receipt(year,section),'utf8'));
+      if(!Array.isArray(keys)||keys.length!==counts[section]||
+          keys.some(k=>!Object.hasOwn(doc[section]||{},k)||doc[section][k]==null))
+        fail(`${year} lost existing ${section} keys, refusing publication`);
+    }
+    doc=null;
+  }
+  console.log('crawl guard: every previous key remains');
 } else if (mode === 'merge') {
   fs.mkdirSync(OUT, { recursive: true });
   for (const f of fs.readdirSync(arg).filter(x => /^\d{4}\.json\.gz$/.test(x))) {

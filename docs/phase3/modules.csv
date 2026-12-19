@@ -1,6 +1,6 @@
 Path,Category,Lines,Static dependencies,Vault calls,Data literals,Hosts mentioned,Named routines
 .github/workflows/browser-smoke.yml,automation,72,actions/checkout@v4 · actions/setup-node@v4 · actions/upload-artifact@v4,,,,
-.github/workflows/check-site.yml,automation,129,actions/checkout@v4 · actions/setup-node@v4,,,,
+.github/workflows/check-site.yml,automation,131,actions/checkout@v4 · actions/setup-node@v4,,,,
 .github/workflows/confidence-shadow.yml,automation,100,actions/checkout@v4 · actions/setup-node@v4 · actions/upload-artifact@v4,,RUNNER_TEMP/shadow/assets.json · RUNNER_TEMP/shadow/model.json · data/market-history/control-price-shadow.json · day.json.gz · reports/confidence-shadow.json · y.json.gz,,
 .github/workflows/control-source-receipts.yml,automation,61,actions/checkout@v4 · actions/setup-node@v4,,data/grade-values.json · data/market-history/control-source-manifest.json · data/market-history/crawl-stats.json · data/market-history/health-summary.json · data/market-history/historical-recovery-coverage.json · data/market-history/team-outcomes.json · data/market-history/trade-lab-current.json,,
 .github/workflows/crawl-sleeper.yml,automation,363,./data/market-history/crawl-stats.json · actions/cache/restore@v4 · actions/cache/save@v4 · actions/checkout@v4 · actions/setup-node@v4 · crypto · fs,,./data/market-history/crawl-stats.json · .crawl/sleeper-cooldown.json · .json.gz · .league-pull/state.json · .sleeper-cooldown/sleeper-cooldown.json · /historical-recovery-coverage.json · /league-pull-coverage.json · /registry-before.json · RUNNER_TEMP/crawl-counts.json · RUNNER_TEMP/crawl-stats.json · RUNNER_TEMP/historical-recovery-coverage.json · RUNNER_TEMP/league-pull-coverage.json · RUNNER_TEMP/league-repair/plan.json.gz · RUNNER_TEMP/registry-before.json · data/market-history/crawl-stats.json · data/market-history/glance-sf.json · data/market-history/historical-recovery-coverage.json · data/market-history/league-pull-coverage.json,,
@@ -79,6 +79,7 @@ scripts/check-coach-discover.cjs,check,46,node:assert/strict · node:fs · node:
 scripts/check-coach-reality.cjs,check,26,fs · node:assert/strict · path · vm,,,,make
 scripts/check-confidence-shadow.js,check,27,./lib-market · ./market-history/confidence-shadow · node:assert/strict,,confidence-sf-2026-11-26.json.gz,,
 scripts/check-core-loads.js,check,23,./lib-market · ./name-aliases.json · fs · path,,./name-aliases.json · scripts/name-aliases.json,,
+scripts/check-crawl-guard.cjs,check,28,node:assert/strict · node:child_process · node:fs · node:os · node:path · node:zlib,,data/market-history/crawl-stats.json · data/sleeper-trades/2027.json.gz · receipt.json,,
 scripts/check-daily-history-recovery.cjs,check,19,node:assert/strict · node:child_process · node:fs · node:os · node:path,,ktc-values.json · pick-value-history.json · player-value-history.json · projections.json,,
 scripts/check-draft-activity.js,check,67,../activity-model.js · ../draft-rules.js · node:assert/strict · node:fs · node:path,,,,
 scripts/check-franchise-identity.cjs,check,75,./lib-market · node:assert/strict · node:fs · node:path · node:vm,,,,
@@ -102,13 +103,14 @@ scripts/check-market-price-rollout.js,check,99,../trade-policy · ./lib-market �
 scripts/check-math.js,check,69,./lib-market · fs · path,fairnessBucket · marketSideValues · priceWord · tradeImprovement · tradeSideValues · verdictValuePct · verdictValueTilt,math-snapshot.json · scripts/math-snapshot.json,,snapshot
 scripts/check-overall-price-reconciliation.cjs,check,29,../trade-policy.js · node:assert/strict · node:fs · node:path · node:vm,,,,
 scripts/check-package-tournament.js,check,59,../package-pricing · ./lib-market · ./market-history/package-tournament · node:assert/strict · node:fs · node:path,,,,
-scripts/check-phase-three.cjs,check,134,./lib-market · fs · node:assert/strict · path,,,,brute
+scripts/check-phase-three.cjs,check,155,../trade-policy · ./lib-market · fs · node:assert/strict · path,,,,brute
 scripts/check-phase-two-browser.cjs,check,177,node:assert/strict · node:fs · node:http · node:path · node:zlib · playwright,,.json.gz · /data/market-history/health-summary.json · /health-summary.json · /market-history/player-history.json · /recent-sf.json · health-summary.json · ktc-values.json · players-sf.json · projections.json · report.json,,archive · run
 scripts/check-phase-two.cjs,check,89,./build-health-summary.cjs · ./lib-market · node:assert/strict · node:fs · node:path · node:vm,,data/market-history/health-summary.json,,diagnostics · researchCache · snapshots
 scripts/check-price-need-duration.js,check,32,../team-impact · node:assert/strict,,,,
 scripts/check-product-audit.cjs,check,82,./lib-market · node:assert/strict · node:fs · node:path · node:vm,,,,chart · grid · recap
 scripts/check-prospective-prices.js,check,23,./market-history/prospective-prices · node:assert/strict,,prices-2026-11-24.json.gz,,
 scripts/check-provisional-pnd.js,check,16,node:assert/strict · node:fs · node:path,,,,
+scripts/check-published-routing.cjs,check,28,node:assert/strict · node:fs · node:path,,,,
 scripts/check-published-site.cjs,check,51,node:assert/strict · node:fs · node:timers/promises · playwright,computeReplacementLevels · regularClock · scoredRows,,jacobpalmer60-coder.github.io,
 scripts/check-rebuild-forecast-chronology.js,check,30,./market-history/forecast-training · node:assert/strict,,,,
 scripts/check-refresh-publish.sh,automation,38,,,data/projections.json,,
@@ -143,7 +145,7 @@ scripts/check-trade-walkthrough-audit.js,check,47,node:assert/strict · node:fs 
 scripts/check-unified-sleeper.js,check,80,node:assert/strict · node:child_process · node:fs · node:os · node:path · node:zlib,,.crawl/sleeper-state.json · coverage.json · data/sleeper-trades/2026.json.gz · league-ids.json,,run
 scripts/check-valuation-tournament.js,check,19,./market-history/valuation-tournament · node:assert/strict,,,,
 scripts/check-value-research-summary.js,check,29,node:assert/strict · node:fs · node:path · node:vm,,,,run
-scripts/crawl-guard.js,module,56,fs · path · zlib,,.json.gz · crawl-stats.json,,
+scripts/crawl-guard.js,module,102,fs · node:child_process · path · zlib,,.json.gz · crawl-stats.json,,inspect
 scripts/crawl-sleeper-trades.js,module,331,./sleeper-endpoint-cache.js · ./sleeper-rate-safety.js · crypto · fs · path · zlib,,.json.gz · crawl-stats.json · data/market-history/crawl-stats.json · res.json · sleeper-state.json,api.sleeper.app · keeptradecut.com,crawlLeague · expandUser · fetchRookieDrafts · fetchWeeks · format · get · loadGz · loadJson · main · revisitDue · save · seasonDoc · seedFromKtc · tradeSides · writeSeason · writeStats
 scripts/diagnose-value-aggregates.js,module,44,node:fs · node:path,,data/market-history/insights.json · data/market-history/player-history.json · data/market-history/proof.json,,diagnostic
 scripts/fetch-dynasty-daddy.js,module,54,,,dynasty-daddy-values.json · res.json,api.dynasty-daddy.com · dynasty-daddy.com,fetchPicks

@@ -132,3 +132,24 @@ V._globalMaxValue=9999;
 assert.notEqual(historical(),old);
 assert.equal(historical(asOf),old);
 V._globalMaxValue=saved;
+
+// Calculator ledger quotes from A's payment perspective. Coach quotes
+// from A's receiving perspective. Their signs must be opposite, including
+// for a preview with market premiums. Missing prices cannot be recommended.
+const policy=require('../trade-policy');
+const coach=read('coach.js');
+const {coachTvPct,coachPriceFair}=Function('Vault','VAULT_CONFIG',coach.slice(coach.indexOf('const coachKtcPct ='),coach.indexOf('// Not asking for the other'))+';return {coachTvPct,coachPriceFair}')(V,{LOPSIDED_PCT:41,FAIR_PCT:14});
+for(const [left,right] of [[[5000],[5000]],[[8000],[5300,2700]],[[3100,1000],[2700,1300]],[[2100,2000,1000],[3600]]]){
+ const assets=(x,prefix)=>x.map((value,i)=>({id:prefix+i,name:prefix+i,value,type:'player',pos:'WR'}));
+ const a=assets(left,'a'),b=assets(right,'b');
+ for(const premium of [0,5]){
+  V._gradeMarket=new Map([[V.gradeKey(a[0]),premium]]);
+  const z=policy.priceAudit(V,a,b);
+  const baseA=left.reduce((a,b)=>a+b)+left[0]*premium/100,baseB=right.reduce((a,b)=>a+b);
+  assert(Math.abs(z.additive.signedPct-200*(baseA-baseB)/(baseA+baseB))<1e-6);
+  assert(Math.abs(z.package.signedPct+coachTvPct(a,b))<1e-6);
+  assert(Math.abs(z.package.signedPct+policy.priceAudit(V,b,a).package.signedPct)<1e-6);
+ }
+}
+V._gradeMarket=null;
+assert.equal(coachPriceFair(marks([0]),marks([0]),'shop'),false);
