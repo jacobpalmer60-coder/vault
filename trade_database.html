@@ -26,6 +26,9 @@
 <link rel="stylesheet" href="vault.css?v=cb97fb7f">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
+#dbFilters>div {min-width:0;flex-wrap:wrap}
+#dbFilters button {min-height:36px}
+@media(pointer:coarse){#dbFilters button{min-height:44px;min-width:40px}}
 #archiveTools {overflow-wrap:anywhere}
 #archiveTools :is(input,select,button,summary){min-height:44px;max-width:100%;min-width:0}
 #archiveTools summary{padding:10px 0}
@@ -715,13 +718,18 @@ async function init() {
       ['days', 'When', [['', 'Any'], ['3', '3 days'], ['7', 'Week'], ['30', 'Month']]]];
     const pick = { pos: '', size: '', days: '' };
     function renderFilters() {
-      document.getElementById('dbFilters').innerHTML = FILTERS.map(([key, label, opts]) => `<div class="flex items-center gap-1"><span class="text-[11px] text-zinc-500 mr-0.5">${label}</span>${opts.map(([v, text]) => `<button type="button" data-f="${key}" data-v="${v}" aria-pressed="${pick[key] === v}" class="text-[12px] px-2 py-1 rounded-md border transition-colors ${pick[key] === v ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-400 hover:text-white'}">${text}</button>`).join('')}</div>`).join('');
+      document.getElementById('dbFilters').innerHTML = FILTERS.map(([key, label, opts]) => `<div role="group" aria-label="${label}" class="flex items-center gap-1"><span class="text-[11px] text-zinc-500 mr-0.5">${label}</span>${opts.map(([v, text]) => `<button type="button" data-f="${key}" data-v="${v}" aria-pressed="${pick[key] === v}" class="text-[12px] px-2 py-1 rounded-md border transition-colors ${pick[key] === v ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-400 hover:text-white'}">${text}</button>`).join('')}</div>`).join('');
     }
     document.getElementById('dbFilters').onclick = e => {
       const b = e.target.closest('[data-f]');
       if (!b) return;
       pick[b.dataset.f] = b.dataset.v;
-      renderFilters();
+      for(const button of b.parentElement.querySelectorAll('button')){
+        const active=button===b;
+        button.setAttribute('aria-pressed',String(active));
+        for(const name of ['bg-white/[0.08]','border-white/25','text-white'])button.classList.toggle(name,active);
+        for(const name of ['border-white/10','text-zinc-400','hover:text-white'])button.classList.toggle(name,!active);
+      }
       renderList();
     };
     const passes = t => {

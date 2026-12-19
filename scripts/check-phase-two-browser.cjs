@@ -3,14 +3,23 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {gzipSync}=require('node:zlib');
 const engine=process.argv[2]||'chromium',root=path.resolve(__dirname,'..');
-const origin='http://127.0.0.1:5199',leagueId='123',season=String(new Date().getUTCFullYear());
+const leagueId='123',season=String(new Date().getUTCFullYear());
 const format=[2,0,1,10], trade=['2025-02-01','L',['11'],['22']];
 function archive(year,trades){
   return {name:year+'.json.gz',mimeType:'application/gzip',buffer:gzipSync(JSON.stringify({season:year,leagues:{L:format},trades}))};
 }
 async function run(){
   const browser=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH||undefined}:{});
+  // Some engines fetch worker scripts outside Playwright's page routes.
+  // Bind a loopback port for that one file, keeping all data requests mocked.
+  const server=require('node:http').createServer((req,res)=>{
+    if(req.url.split('?')[0]!=='/vault-archive-search-worker.js')return res.writeHead(404).end();
+    res.writeHead(200,{'Content-Type':'application/javascript'});
+    res.end(fs.readFileSync(path.join(root,'vault-archive-search-worker.js')));
+  });
   try{
+    await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
+    const origin='http://127.0.0.1:'+server.address().port;
     const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,serviceWorkers:'block'});
     page.setDefaultTimeout(20000);
     const errors=[],requests=[];
@@ -23,6 +32,7 @@ async function run(){
     let skipReceipt=false,dropRecent=true;
     await page.route('**/*',async route=>{
       const u=new URL(route.request().url()),p=u.pathname;
+      if(u.origin===origin&&p==='/vault-archive-search-worker.js')return route.continue();
       requests.push(p);
       const json=data=>route.fulfill({json:data,headers:{'Access-Control-Allow-Origin':'*'}});
       if(u.hostname==='api.sleeper.app'){
@@ -50,7 +60,10 @@ async function run(){
       return route.fulfill({path:file});
     });
     const go=(file,id=leagueId)=>page.goto(origin+'/'+file+'.html?league_id='+id,{waitUntil:'domcontentloaded'});
-    const l=s=>page.locator(s),click=s=>l(s).click(),wait=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t]);
+    const l=s=>page.locator(s),click=s=>l(s).click(),wait=async(s,t)=>{
+      try{await page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t])}
+      catch(e){throw Error(s+' expected '+t+', got '+(await l(s).textContent()).slice(0,160)+' '+errors.join(', '),{cause:e})}
+    };
     const narrow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow');
     const count=key=>requests.filter(p=>p.endsWith(key)).length;
     await go('status');
@@ -77,6 +90,15 @@ async function run(){
     requests.length=0;await go('trade_database');
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Updated'));
     assert.equal(count('/league/123'),1);
+    const zoom=await page.addStyleTag({content:'html{font-size:200% !important}'});
+    await narrow();
+    const pick=l('#dbFilters [data-v="Pick"]');
+    await pick.press('Enter');
+    assert.ok(await pick.evaluate(b=>b.matches(':focus')&&b.getAttribute('aria-pressed')==='true'));
+    await l('#dbFilters [data-v="7000"]').tap();
+    await l('#dbFilters [data-v="3"]').tap();
+    assert.equal(await l('#dbFilters [aria-pressed="true"][data-v]:not([data-v=""])').count(),3);
+    await narrow();await zoom.evaluate(el=>el.remove());
     await l('#archiveA').fill('First Receiver');await l('#archiveB').fill('Second Player');
     await l('#archiveFormat').selectOption('sf');
     if(!count('/recent-sf.json')){await click('#archiveGo');await wait('#archiveStatus','unavailable')}
@@ -127,6 +149,6 @@ async function run(){
     }
     assert.deepEqual(errors,[]);
     console.log('PASS',engine,'three calculator loads with isolated rosters, selections and requests');
-  }finally{await browser.close()}
+  }finally{server.close();await browser.close()}
 }
 run().catch(e=>{console.error(e);if(process.env.GITHUB_ACTIONS)console.error('::error::'+String(e.stack).split('\n').slice(0,8).join(' '));process.exitCode=1});
