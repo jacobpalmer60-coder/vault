@@ -7550,9 +7550,24 @@ const Vault = {
       });
     });
     if (!rules||opts.rawResearch) return out;
-    Vault.calibrateOdds(out, 'playoffPct', VAULT_CONFIG.ODDS_CALIBRATION.playoffs);
-    Vault.calibrateOdds(out, 'championshipPct', VAULT_CONFIG.ODDS_CALIBRATION.title);
+    Vault.calibratePostseason(out);
     return out;
+  },
+
+  // Two separately calibrated marginal probabilities can imply that a team
+  // wins the championship more often than it qualifies. Keep coherent results
+  // unchanged. Otherwise solve the same logit shifts with feasible bounds.
+  calibratePostseason(out) {
+    const rows=[...out.values()],raw=rows.map(t=>[t.playoffPct,t.championshipPct]);
+    const cfg=VAULT_CONFIG.ODDS_CALIBRATION;
+    Vault.calibrateOdds(out,'playoffPct',cfg.playoffs);
+    Vault.calibrateOdds(out,'championshipPct',cfg.title);
+    if(rows.every(t=>Math.max(t.byePct,t.championshipPct)<=t.playoffPct))return;
+    rows.forEach((t,i)=>{[t.playoffPct,t.championshipPct]=raw[i]});
+    // Raw qualification is feasible for the first bound. The second
+    // therefore always has room for the entire original title distribution.
+    Vault.calibrateOdds(out,'playoffPct',cfg.playoffs,(x,t)=>Math.max(x,t.byePct,t.championshipPct));
+    Vault.calibrateOdds(out,'championshipPct',cfg.title,(x,t)=>Math.min(x,t.playoffPct));
   },
 
   /* The simulation's odds, corrected by how often teams really made it
@@ -7561,13 +7576,16 @@ const Vault = {
      playoff spot per spot). Shifting on the log-odds scale keeps a 99% team near
      99% (scaling every team by the same factor took it to 94%). 0% and 100%
      stay put. In place. */
-  calibrateOdds(out, key, { a, b }) {
+  calibrateOdds(out, key, { a, b }, bound = null) {
     const rows = [...out.values()], open = rows.filter(r => r[key] > 0 && r[key] < 100);
     if (!open.length) return;
     const target = rows.reduce((s, r) => s + r[key], 0) - rows.filter(r => !(r[key] > 0 && r[key] < 100)).reduce((s, r) => s + r[key], 0);
     const z = open.map(r => { const p = Math.min(0.9999, Math.max(0.0001, r[key] / 100)); return a * Math.log(p / (1 - p)) + b; });
-    const at = c => z.map(x => 100 / (1 + Math.exp(-(x + c))));
-    let lo = -10, hi = 10;
+    const at = c => z.map((x,i) => {
+      const p=100 / (1 + Math.exp(-(x + c)));
+      return bound ? bound(p,open[i]) : p;
+    });
+    let lo = bound ? -50 : -10, hi = -lo;
     for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (at(mid).reduce((s, x) => s + x, 0) > target) hi = mid; else lo = mid; }
     at((lo + hi) / 2).forEach((v, i) => { open[i][key] = v; });
   }

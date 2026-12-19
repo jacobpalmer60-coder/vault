@@ -1,0 +1,19 @@
+Workflow,Name,Triggers,UTC,Observed runs,States,Latest UTC,Latest ID,Latest status,Permissions,Job budgets minutes
+browser-smoke.yml,Browser UI smoke — Vault,"workflow_dispatch,pull_request,push",,12,"{'success': 9, 'failure': 3}",2026-12-19T02:21:32Z,50431097258,success,{'contents': 'read'},20
+check-site.yml,Check site code,"push,pull_request",,9,"{'success': 8, 'failure': 1}",2026-12-19T02:21:32Z,50431097034,success,{'contents': 'read'},5
+confidence-shadow.yml,Confidence price model shadow — Vault,"workflow_dispatch,push,schedule",45 13 * * *,0,{},,,unobserved,{'contents': 'read'},"25,25"
+control-source-receipts.yml,Control source receipts,"push,workflow_run,workflow_dispatch",,19,{'success': 19},2026-12-19T02:22:24Z,50431188672,success,"{'contents': 'write', 'actions': 'read'}",5
+crawl-sleeper.yml,Unified Sleeper ingestion,"schedule,workflow_dispatch,push",5 * * * *,10,"{'pending': 1, 'in_progress': 1, 'cancelled': 2, 'success': 6}",2026-12-19T02:21:32Z,50431097284,pending,"{'contents': 'write', 'actions': 'write', 'id-token': 'write'}",105
+full-completed-trade-study.yml,Full completed trade study,"workflow_dispatch,push",,0,{},,,unobserved,{'contents': 'read'},45
+historical-archive-lookup.yml,Build historical archive lookup,"workflow_dispatch,push",,0,{},,,unobserved,{'contents': 'write'},45
+live-league-smoke.yml,Live Sleeper league acceptance — Vault,"workflow_dispatch,schedule,push,pull_request",25 11 * * *,0,{},,,unobserved,{'contents': 'read'},30
+market-history.yml,Market history,"schedule,workflow_dispatch,push",0 10 * * 1,0,{},,,unobserved,{'contents': 'write'},120
+market-reprice-shadow.yml,Market repricing full-archive shadow — Vault,"workflow_dispatch,push",,0,{},,,unobserved,{'contents': 'read'},90
+package-tournament.yml,Package valuation tournament — Vault,"workflow_dispatch,push",,1,{'success': 1},2026-12-19T01:37:45Z,50426457061,success,{'contents': 'read'},35
+prospective-prices.yml,Prospective price research — Vault,"workflow_dispatch,push,schedule","15 12 * * *,15 14 * * 1",0,{},,,unobserved,{'contents': 'read'},"8,30"
+provider-benchmark.yml,Provider valuation benchmark,"workflow_dispatch,push,schedule",30 10 * * *,0,{},,,unobserved,{'contents': 'read'},default
+refresh-projections.yml,Refresh projections,"schedule,workflow_dispatch",20 */3 * * *,6,"{'success': 5, 'failure': 1}",2026-12-19T02:03:57Z,50429217635,success,{'contents': 'write'},10
+reprice-market.yml,Price Sleeper market history — Vault,"workflow_dispatch,schedule,push",20 */6 * * *,1,{'success': 1},2026-12-19T01:37:45Z,50426457114,success,{'contents': 'write'},90
+research-validation.yml,Retrospective price research — Vault,"workflow_dispatch,push,schedule",35 7 * * 1,0,{},,,unobserved,{'contents': 'read'},45
+update-data.yml,Update data,"schedule,workflow_dispatch,push",0 7 * * *,0,{},,,unobserved,{'contents': 'write'},default
+valuation-tournament.yml,Valuation model tournament — Vault,"workflow_dispatch,push",,0,{},,,unobserved,{'contents': 'read'},35
