@@ -1040,17 +1040,31 @@ document.getElementById('localArchiveFile').onchange=async e=>{
    const a=resolve(q),b=other?resolve(other):[];
    if(a.length!==1||(other&&b.length!==1))throw Error('Use an exact player name, unique Sleeper ID or pick year/round. '+[...a,...b].slice(0,8).map(k=>name(k)+' ('+k+')').join(', '));
    if(other&&a[0]===b[0])throw Error('Choose distinct assets.');
-   worker=new Worker('vault-archive-search-worker.js?v=6017798a');
-   worker.onmessage=e=>{
+   worker=new Worker('vault-archive-search-worker.js?v=7afa751f');
+   const active=worker;
+   worker.onmessage=async e=>{
     if(id!==job||e.data?.id!==id)return;
     const m=e.data;
+    // WebKit can lose read access to a File cloned to a worker. Keep the
+    // File here, transferring only the requested compressed bytes.
+    if(m.kind==='read'){
+      const file=files[m.index], {offset,end,token}=m;
+      let bytes=null;
+      try{
+        if(file && Number.isSafeInteger(offset) && Number.isSafeInteger(end) &&
+           offset>=0 && end>offset && end<=file.size && end-offset<=256*1024)
+          bytes=await file.slice(offset,end).arrayBuffer();
+      }catch{}
+      if(id===job && active===worker)active.postMessage({kind:'chunk',id,token,bytes},bytes?[bytes]:[]);
+      return;
+    }
     if(m.kind==='progress'){status.textContent=m.phase+(Number.isFinite(m.total)?' · '+m.done.toLocaleString()+'/'+m.total.toLocaleString()+' ('+(100*m.done/Math.max(1,m.total)).toFixed(1)+'%) · '+m.rate.toLocaleString()+'/s · '+m.elapsed+'s elapsed · ETA '+(m.eta==null?'unknown':m.eta+'s'):'')+(Number.isFinite(m.decodedMiB)?' · '+m.decodedMiB+' MiB decoded':'');return}
     stop();
     if(m.kind==='error'){status.textContent=m.message;return}
     if(m.kind==='result'){lastReport=m.report;save.hidden=false;status.textContent='Completed local search in '+m.report.elapsedSeconds+' seconds. Results below.';document.getElementById('localArchiveReportPanel').open=true;renderLocalArchiveReport(m.report)}
    };
    worker.onerror=()=>{if(id===job){stop();status.textContent='Local Worker unavailable or memory limit exceeded; try one season or the SQLite index.'}};
-   worker.postMessage({id,kind:'search',files,asset:a[0],opposite:b[0]||'',qb:document.getElementById('rawArchiveFormat').value});
+   worker.postMessage({id,kind:'search',files:files.map(({name,size},index)=>({name,size,index})),asset:a[0],opposite:b[0]||'',qb:document.getElementById('rawArchiveFormat').value});
   }catch(err){if(id===job){stop();status.textContent=String(err.message||'Local archive search unavailable')}}
  };
  save.onclick=()=>{if(!lastReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(lastReport)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vault-local-archive-search.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};

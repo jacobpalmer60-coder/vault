@@ -10,6 +10,13 @@ function rowOf(t,leagues){
  return [date,f.slice(0,4),...sides];
 }
 const send=(id,phase,extra={})=>self.postMessage({id,kind:'progress',phase,...extra});
+let token=0, pendingRead=null;
+function readChunk(id,index,offset,end){
+ return new Promise(resolve=>{
+  pendingRead={id,token:++token,resolve};
+  self.postMessage({kind:'read',id,token,index,offset,end});
+ });
+}
 async function decode(file,id,phase){
  if(file.size>MAX_COMPRESSED)throw Error('Archive exceeds 100 MiB compressed; use the owner-local SQLite index for larger files.');
  send(id,phase+' · '+file.name+' · decompressing');
@@ -19,7 +26,7 @@ async function decode(file,id,phase){
  const source=new ReadableStream({async pull(controller){
   if(offset>=file.size){controller.close();return}
   const end=Math.min(file.size,offset+256*1024);
-  const chunk=new Uint8Array(await file.slice(offset,end).arrayBuffer());
+  const chunk=new Uint8Array(await readChunk(id,file.index,offset,end));
   if(chunk.byteLength!==end-offset)throw Error('Incomplete archive input');
   offset=end;controller.enqueue(chunk);
  }});
@@ -43,6 +50,12 @@ async function decode(file,id,phase){
 function progress(id,phase,total){const start=performance.now();let last=0;return (n,extra={})=>{const t=performance.now();if(n!==total&&t-last<10000)return;last=t;const elapsed=Math.max(.001,(t-start)/1000),rate=n/elapsed;send(id,phase,{done:n,total,elapsed:Math.round(elapsed),rate:Math.round(rate),eta:rate?Math.round((total-n)/rate):null,...extra})}}
 self.onmessage=async({data:m})=>{
  const id=m?.id;
+ if(m?.kind==='chunk'){
+  if(pendingRead && id===pendingRead.id && m.token===pendingRead.token){
+   const {resolve}=pendingRead;pendingRead=null;resolve(m.bytes);
+  }
+  return;
+ }
  try{
   if(m?.kind!=='search'||!asset(m.asset)||(m.opposite&&!asset(m.opposite))||m.asset===m.opposite||!['any','1','2'].includes(m.qb)||!Array.isArray(m.files)||!m.files.length||m.files.length>12)throw Error('Choose valid assets, QB format and archive files.');
   if(typeof DecompressionStream==='undefined')throw Error('Browser does not support gzip streams; use the local Node search.');
