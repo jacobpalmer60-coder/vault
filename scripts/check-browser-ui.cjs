@@ -10,9 +10,11 @@ const sharedBars=core.slice(core.indexOf('  strategicDisplay('),core.indexOf('  
 const sharedHistoricalGrade=core.slice(core.indexOf('  historicalDisplayGrade('),core.indexOf('  gradedImprovement('));
 const sharedLedger=core.slice(core.indexOf('  gameLedgerSummary('),core.indexOf('  // Only observations dated before completion;'));
 const sharedEfficiency=core.slice(core.indexOf('  managerOutcomeEfficiency('),core.indexOf('  managerTradePortfolio('));
+const sharedNames=core.slice(core.indexOf('  _nameAlias:'),core.indexOf('  clean(v) {'));
 const fixture=`
 let historicalRosterAttempts=0;
 const Vault={
+  ${sharedNames}
   getLeagueId:()=> '123',getMyTeamId:()=>1,linkTo:(p,id)=>p+'?league_id='+(id||'123'),
   escapeHtml:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
   buildLeagueTeams:async()=>({league:{name:'Fixture League',season:'2026',settings:{playoff_teams:4}},
@@ -159,6 +161,8 @@ async function main(){
       await page.locator('#v2DirectorySearch').fill('manager center');
       assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
       assert.ok((await page.locator('#v2DirectoryResults a:visible').getAttribute('href')).includes('managers.html?league_id=123'));
+      await page.locator('#v2DirectorySearch').fill('2027 round 1');
+      await page.locator('#v3EntityResults a[href*="draft.html"]').waitFor({state:'visible'});
       await page.locator('#v2DirectorySearch').fill('zzzzzz');
       assert.ok(await page.locator('#v2DirectoryEmpty').isVisible());
       await page.keyboard.press('Escape');

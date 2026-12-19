@@ -115,8 +115,8 @@
   </section>
 </div>
 
-<script src="vault-core.js?v=3e4be580"></script>
-<script src="vault-nav.js?v=21bb2df6"></script>
+<script src="vault-core.js?v=7bb8ae74"></script>
+<script src="vault-nav.js?v=5f5a80e8"></script>
 <script src="vault-performance.js?v=a67368d1"></script>
 <script src="vault-public-data.js?v=93bc8082"></script>
 <script>
@@ -133,7 +133,10 @@ const esc = s => Vault.escapeHtml(String(s ?? ''));
 const getJson = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
 function ago(iso) {
   if (!iso) return '—';
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  const age = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(age)) return 'date unavailable';
+  if (age < 0) return 'future timestamp';
+  const mins = Math.round(age / 60000);
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins} min ago`;
   const h = Math.round(mins / 60);
@@ -141,8 +144,11 @@ function ago(iso) {
   return `${Math.round(h / 24)} days ago`;
 }
 // Fresh = updated within `hours`; the dot says so at a glance.
-const fresh = (iso, hours) => iso && (Date.now() - new Date(iso).getTime()) / 36e5 <= hours;
-const dot = ok => `<span class="inline-block size-2 rounded-full ${ok === true ? 'bg-emerald-400' : ok === false ? 'bg-amber-400' : 'bg-zinc-500'}" aria-hidden="true"></span>`;
+const fresh = (iso, hours) => {
+  const age = Date.now() - new Date(iso).getTime();
+  return !!iso && age >= 0 && age <= hours * 36e5;
+};
+const dot = ok => `<span class="sr-only">${ok===true?"Check passed. ":ok===false?"Check needs attention. ":"Status unknown. "}</span><span class="inline-block size-2 rounded-full ${ok === true ? 'bg-emerald-400' : ok === false ? 'bg-amber-400' : 'bg-zinc-500'}" aria-hidden="true"></span>`;
 function tile(label, big, sub, ok) {
   return `<div class="rounded-xl bg-black/25 border border-white/5 p-4 min-w-0">
       <div class="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-zinc-400">${ok !== undefined ? dot(ok) : ''}${label}</div>
@@ -251,7 +257,7 @@ async function crawl() {
   document.getElementById('crawlWhen').textContent = `Last published ${ago(stats.updated)} · ${stats.settings.callsPerMinute} calls/min in that recorded run`;
   const t = stats.totals, q = stats.queue;
   const runs = stats.runs || [], maxNew = Math.max(1, ...runs.map(r => r.newTrades));
-  const last24 = runs.filter(r => Date.now() - new Date(r.at).getTime() < 864e5);
+  const last24 = runs.filter(r => fresh(r.at,24));
   const bars = runs.slice(0, 48).reverse().map(r => `<div class="flex-1 h-full flex items-end" title="${esc(new Date(r.at).toLocaleString())}: ${n(r.newTrades)} new trades, ${n(r.calls)} calls${r.retries ? `, ${r.retries} retr${r.retries === 1 ? "y" : "ies"} after a Sleeper error` : ""}${r.stopped ? ' (stopped: ' + esc(r.stopped) + ')' : ''}"><div class="w-full rounded-t-[2px] ${r.stopped ? 'bg-rose-400/70' : 'bg-sky-400/70'}" style="height:${Math.max(2, r.newTrades / maxNew * 100).toFixed(1)}%"></div></div>`).join('');
   const seasons = Object.entries(stats.seasons || {}).sort(([a], [b]) => b.localeCompare(a));
   const staleWarning = !fresh(stats.updated, 6)
@@ -299,14 +305,15 @@ async function formats() {
 
 async function recovery() {
   const [latest, saved] = await Promise.all([getJson('data/market-history/league-pull-coverage.json'), getJson('data/market-history/historical-recovery-coverage.json')]);
-  const receipt = [latest,saved].filter(d=>d?.schemaVersion===3 && d.historical).sort((a,b)=>Date.parse(b.generated)-Date.parse(a.generated))[0];
+  const receipt = [latest,saved].filter(d=>d?.schemaVersion===3 && d.historical && Date.parse(d.generated)<=Date.now()).sort((a,b)=>Date.parse(b.generated)-Date.parse(a.generated))[0];
   const baseline = {2024:[25418,76352],2025:[37355,103377]};
   const rows = Object.entries(baseline).map(([y,[existing,total]])=>{
     const target=total, row=receipt?.historical?.[y];
     const valid=row?.baseline===existing&&row?.marketLeagues===total&&Number.isSafeInteger(row.completed)&&row.completed>=0&&row.completed<=total-existing;
-    const collected=valid?row.completed:0, estimated=existing+collected, pct=100*estimated/total;
+    if (!valid) return tile(y, 'Coverage unknown', n(existing)+' baseline archives · new collection not verified');
+    const collected=row.completed, estimated=existing+collected, pct=100*estimated/total;
     return tile(y+' · '+pct.toFixed(1)+'%',n(estimated)+' / '+n(total),
-      n(existing)+' baseline archives · '+(valid?n(collected)+' collected by crawler':'new collection not verified')+' · '+n(Math.max(0,target-estimated))+' to target'+(valid?' · '+n(row.deferred||0)+' deferred · '+n(row.missingRawId||0)+' missing ID · '+n(row.unresolved||0)+' unresolved':''),valid?estimated>=target:undefined);
+      n(existing)+' baseline archives · '+n(collected)+' collected by crawler'+' · '+n(Math.max(0,target-estimated))+' to target'+' · '+n(row.deferred)+' deferred · '+n(row.missingRawId)+' missing ID · '+n(row.unresolved)+' unresolved',estimated>=target);
   });
   document.getElementById('historicalRecovery').innerHTML=rows.join('');
   document.getElementById('historicalRecoveryNote').textContent=receipt?'Latest historical receipt '+receipt.generated+' · '+n(receipt.calls)+' API calls · '+n(receipt.reusedResponses??0)+' reused responses (if tracked). Crawler additions require local import and reconciliation.':'No historical recovery receipt has been published yet. The baseline is not a live progress report.';

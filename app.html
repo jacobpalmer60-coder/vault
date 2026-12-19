@@ -175,7 +175,7 @@
         <span id="valueHistoryMeta" class="text-[12px] text-zinc-400"></span>
       </div>
     </div>
-    <p id="valueHistoryDesc" class="text-[12px] text-zinc-400 mb-4">Each team's total dynasty value, snapshotted daily.</p>
+    <p id="valueHistoryDesc" class="text-[12px] text-zinc-400 mb-4">Replayed rosters at historical prices. Pick tiers use today’s team ranks. Missing draft years use the closest year priced that day.</p>
     <div id="valueHistoryChart"></div>
   </section>
 
@@ -210,8 +210,8 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=3e4be580"></script>
-<script src="vault-nav.js?v=21bb2df6"></script>
+<script src="vault-core.js?v=7bb8ae74"></script>
+<script src="vault-nav.js?v=5f5a80e8"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
@@ -263,8 +263,8 @@ function microBar(val, min, max) {
 // One color per team line, cycled if there are more teams than colors.
 const CHART_COLORS = ['#a5b4fc', '#5ec7f5', '#f56e6e', '#7ee787', '#c792ea', '#ff9d5c', '#67e8f9', '#f0abfc', '#a3e635', '#fb7185'];
 const VALUE_METRICS = {
-  total: { label: 'Value', field: 'total', decimals: 0, desc: "Each team's total dynasty value, snapshotted daily." },
-  optPpg: { label: 'Lineup PPG', field: 'optPpg', decimals: 1, desc: "Each team's best-lineup projected PPG (league scoring), snapshotted daily." },
+  total: { label: 'Value', field: 'total', decimals: 0, desc: "Replayed rosters at historical prices. Pick tiers use today’s team ranks. Missing draft years use the closest year priced that day." },
+  optPpg: { label: 'Lineup PPG', field: 'optPpg', decimals: 1, desc: "Today’s projections applied to past rosters under league scoring. These are estimates, not past forecasts or points scored." },
   playerValue: { label: 'Player Value', field: 'playerValue', decimals: 0, desc: "Each team's rostered-player value (no picks), reconstructed by replaying available completed transactions in this Sleeper league season. Older-season continuity is part of the historical-reconstruction work." }
 };
 let valueHistoryMetric = 'total';
@@ -332,15 +332,17 @@ function chartTradeTooltip(eventsByDate, date, series) {
   return `<div class="mt-2 pt-2 border-t border-white/10 whitespace-normal max-w-[340px]"><div class="text-zinc-400 mb-1">Completed trades</div>${rows}${events.length > 6 ? `<div class="text-zinc-500">+${events.length - 6} more team trade events</div>` : ''}</div>`;
 }
 function renderValueHistory(history, currentTeams) {
+  currentChartInfo = null;
+  document.getElementById('leagueChartTooltip')?.classList.add('hidden');
   lastValueHistory = history; lastValueHistoryTeams = currentTeams;
   valueHistoryWidth = document.getElementById('valueHistoryChart')?.clientWidth || 0;
   const toggle = document.getElementById('valueHistoryToggle');
   toggle.innerHTML = Object.entries(VALUE_METRICS).map(([key, m]) =>
-    `<button onclick="setValueHistoryMetric('${key}')" class="text-[12px] px-2.5 py-1 rounded-lg border transition-colors ${valueHistoryMetric === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-400 hover:text-white hover:border-white/20'}">${m.label}</button>`
+    `<button aria-pressed="${valueHistoryMetric === key}" onclick="setValueHistoryMetric('${key}')" class="text-[12px] px-2.5 py-1 rounded-lg border transition-colors ${valueHistoryMetric === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-400 hover:text-white hover:border-white/20'}">${m.label}</button>`
   ).join('');
   document.getElementById('valueHistoryDesc').textContent = VALUE_METRICS[valueHistoryMetric].desc;
   document.getElementById('trendWindowToggle').innerHTML = TREND_WINDOWS.map(w =>
-    `<button onclick="setTrendWindow(${w.days})" class="text-[12px] px-2.5 py-1 rounded-lg transition-colors ${trendWindowDays === w.days ? 'bg-white/[0.08] text-white' : 'text-zinc-400 hover:text-white'}">${w.label}</button>`
+    `<button aria-pressed="${trendWindowDays === w.days}" onclick="setTrendWindow(${w.days})" class="text-[12px] px-2.5 py-1 rounded-lg transition-colors ${trendWindowDays === w.days ? 'bg-white/[0.08] text-white' : 'text-zinc-400 hover:text-white'}">${w.label}</button>`
   ).join('');
 
   const mount = document.getElementById('valueHistoryChart');
@@ -358,7 +360,10 @@ function renderValueHistory(history, currentTeams) {
   const { field, decimals } = VALUE_METRICS[valueHistoryMetric];
   const estimatedDates = snaps.filter(s => isEstimatedValueDay(s, field)).map(s => s.date);
   meta.textContent = (snaps.length === 1 ? `Day 1 • ${snaps[0].date}` : `${snaps.length} daily snapshots • ${snaps[0].date} → ${snaps[snaps.length - 1].date}`)
-    + (estimatedDates.length ? ` • ${estimatedDates.length <= 3 ? estimatedDates.join(', ') : estimatedDates.length + ' dates'} estimated from earlier prices` : '');
+    + (estimatedDates.length ? ` • ${estimatedDates.length <= 3 ? estimatedDates.join(', ') : estimatedDates.length + ' dates'} estimated from earlier prices or nearby pick years` : '');
+  if (field !== 'optPpg' && snaps.some(s => s.teams.some(t => t.priced < t.held))) {
+    meta.textContent += ' • Includes priced players only. Gaps indicate missing values.';
+  }
   const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
   // Union of rosterIds across every snapshot (not just the latest) so a line stays
@@ -491,7 +496,9 @@ function renderValueHistory(history, currentTeams) {
 // exact date something happened (a trade, a draft, a real transaction).
 function wireChartHover() {
   const tooltip = document.createElement('div');
-  tooltip.id = 'chartTooltip';
+  tooltip.id = 'leagueChartTooltip';
+  tooltip.setAttribute('role','status');
+  tooltip.style.cssText = 'max-width:calc(100vw - 16px);white-space:normal;overflow-wrap:anywhere';
   tooltip.className = 'hidden fixed z-50 pointer-events-none bg-black/90 border border-white/10 rounded-lg px-3 py-2 text-[12px] text-zinc-200 shadow-lg whitespace-nowrap';
   document.body.appendChild(tooltip);
   let guideEl = null;
@@ -535,6 +542,7 @@ function wireChartHover() {
     const estimated = isEstimatedValueDay(snap, field);
     const priceNotes = estimated && snap.priceAsOf ? [
       snap.priceAsOf.player && snap.priceAsOf.player !== snap.date ? 'Player prices: ' + snap.priceAsOf.player : '',
+      field === 'total' && snap.proxyPicks ? 'Nearby pick year used' : '',
       field === 'total' && snap.priceAsOf.pick && snap.priceAsOf.pick !== snap.date ? 'Pick prices: ' + snap.priceAsOf.pick : ''
     ].filter(Boolean).join(' • ') : '';
     tooltip.innerHTML = `<div class="text-zinc-400 mb-1">${snap.date}${estimated ? ' (estimated)' : ''}</div>${priceNotes ? `<div class="text-[11px] text-zinc-400 mb-1">${Vault.escapeHtml(priceNotes)}</div>` : ''}${rows || '<div class="text-zinc-400">No reliable data this day</div>'}${chartTradeTooltip(eventsByDate, snap.date, series)}`;
@@ -558,6 +566,8 @@ function wireChartHover() {
   });
   document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !e.target.closest('#valueHistorySvg')) clear(); });
   document.addEventListener('mouseleave', clear);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') clear(); });
+  document.addEventListener('focusout', e => { if (e.target.id === 'valueHistorySvg') clear(); });
 }
 wireChartHover();
 
@@ -605,6 +615,7 @@ async function loadLastThree(league, list) {
 // Value history requires additional history and transaction requests. Load
 // only on demand, once per current league snapshot; refresh invalidates it.
 let leagueView='standings',leagueLoadGeneration=0,leagueReadyGeneration=0,trendGeneration=-1,trendPending=null;
+let trendObserver, trendSource;
 function renderCommandSummary(list,league){
   const leader=(read)=>{const valid=list.filter(t=>Number.isFinite(read(t)));return valid.length===list.length&&valid.length?[...valid].sort((a,b)=>read(b)-read(a))[0]:null;};
   const value=leader(t=>t.overall),scoring=leader(t=>t.actualPpg),title=leader(t=>t.projected?.championshipPct);
@@ -621,14 +632,17 @@ function renderCommandSummary(list,league){
 function loadLeagueTrend(){
   if(leagueReadyGeneration!==leagueLoadGeneration||!teams.length||trendGeneration===leagueLoadGeneration||trendPending===leagueLoadGeneration)return;
   const generation=leagueLoadGeneration,rosters=teams,id=Vault.getLeagueId(),status=document.getElementById('leagueTrendStatus');
+  trendObserver?.disconnect();
   trendPending=generation;status.textContent='Loading historical values…';
-  Vault.buildTeamValueHistory(id,{teams:rosters}).then(h=>{
+  Vault.buildTeamValueHistory(id,{teams:rosters,snapshot:trendSource}).then(h=>{
     if(generation!==leagueLoadGeneration)return;
     renderValueHistory(h,rosters);trendGeneration=generation;
-    status.textContent=h?.snapshots?.length?'':'No historical value snapshots available.';
+    status.textContent=h?.limitedByDraft?'Earlier dates omitted because some draft records were unavailable.':h?.snapshots?.length?'':'No historical value snapshots available.';
   }).catch(e=>{
     if(generation!==leagueLoadGeneration)return;
-    console.error(e);renderValueHistory({snapshots:[]},rosters);status.textContent='Value history unavailable. Tap Value history to retry or refresh.';
+    console.warn(e);
+    status.innerHTML='Value history unavailable. <button class="underline" type="button">Retry</button>';
+    status.querySelector('button').onclick=loadLeagueTrend;
   }).finally(()=>{if(trendPending===generation)trendPending=null;});
 }
 function setLeagueWorkspace(view){
@@ -644,16 +658,21 @@ document.getElementById('leagueStandingsTab').onclick=()=>setLeagueWorkspace('st
 document.getElementById('leagueTrendsTab').onclick=()=>setLeagueWorkspace('trends');
 async function load() {
   const generation=++leagueLoadGeneration;
-  trendGeneration=-1;trendPending=null;
+  trendObserver?.disconnect();
+  trendGeneration=-1;trendPending=null;trendSource=null;
+  lastValueHistory=lastValueHistoryTeams=currentChartInfo=null;
+  document.getElementById('leagueChartTooltip')?.classList.add('hidden');
+  for (const id of ['valueHistoryMeta','valueHistoryToggle','trendWindowToggle']) document.getElementById(id).replaceChildren();
   document.getElementById('leagueCommandSummary').hidden=true;
   document.getElementById('valueHistoryChart').innerHTML='';
   document.getElementById('leagueTrendStatus').textContent='Waiting for current league data…';
   const status = document.getElementById('status');
   status.innerHTML = `<div class="size-2 rounded-full bg-amber-400 animate-pulse"></div><span>Syncing league...</span>`;
   try {
-    const { teams: built, league } = await Vault.buildLeagueTeams(Vault.getLeagueId());
+    const { teams: built, league, users, source } = await Vault.buildLeagueTeams(Vault.getLeagueId());
     if(generation!==leagueLoadGeneration)return;
     teams = built;
+    trendSource={league,users,...source};
     leagueReadyGeneration=generation;
     // Flat alias so the generic column sort (a[sort.key]) can reach this — it only
     // ever does a plain property read, not a nested path into t.record.
@@ -677,7 +696,14 @@ async function load() {
       const lo = Math.min(...allYears), hi = Math.max(...allYears);
       document.getElementById('picksLegend').textContent = ` — Total KTC value of every future draft pick this team owns, ${lo}-${String(hi).slice(-2)} R1-4, live from Sleeper. Each pick is priced at the slot it should land in: next year's by projected final record, later years' by lineup strength. Every page prices picks this way.`;
     }
-    loadLeagueTrend();
+    document.getElementById('leagueTrendStatus').textContent='Scroll here to load historical values.';
+    if (leagueView === 'trends' || !window.IntersectionObserver) loadLeagueTrend();
+    else {
+      trendObserver=new IntersectionObserver(entries=>{
+        if(generation===leagueLoadGeneration && entries.some(e=>e.isIntersecting)) loadLeagueTrend();
+      },{rootMargin:'250px'});
+      trendObserver.observe(document.getElementById('leagueTrendView'));
+    }
 
     // Career record walks the league's season-history chain — a handful of extra
     // fetches, so it runs after the initial paint and re-renders when it lands.
@@ -691,6 +717,7 @@ async function load() {
     }).catch(() => {});
   } catch (e) {
     if(generation!==leagueLoadGeneration)return;
+    document.getElementById("leagueTrendStatus").textContent="Refresh league data to load history.";
     console.error(e);
     status.innerHTML = `<div class="size-2 rounded-full bg-rose-400"></div><span>${Vault.escapeHtml(Vault.loadError(e))}</span>`;
   }

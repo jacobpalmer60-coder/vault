@@ -30,6 +30,8 @@
 <style>
   /* Phones: tighter cells, so value, market price and projected points fit without scrolling sideways (2026-10-23). */
   @media (max-width: 639px) { table th, #tbody td { padding-left: 0.5rem !important; padding-right: 0.5rem !important; } }
+#rankingTable [data-watch]{min-width:28px;min-height:28px}
+#rankingTable [data-watch][aria-pressed=false]{color:var(--text-2,#b1bac8)}
 </style>
 <style>
 #rankingTable[data-columns="basic"] > :is(thead,tbody) > tr > :is(th,td):not([colspan]):is(:nth-child(6),:nth-child(8)){display:none}
@@ -155,8 +157,8 @@
   </footer>
 </div>
 
-<script src="vault-core.js?v=3e4be580"></script>
-<script src="vault-nav.js?v=21bb2df6"></script>
+<script src="vault-core.js?v=7bb8ae74"></script>
+<script src="vault-nav.js?v=5f5a80e8"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
@@ -351,11 +353,13 @@
   }
 
   function updateSortIndicators() {
+    document.querySelectorAll('th.sortable').forEach(th => th.removeAttribute('aria-sort'));
     document.querySelectorAll('th.sortable .sort-ind').forEach(el => el.textContent = '');
     const labels=[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['trendDelta','Trend'],['vorp','VORP'],['age','Age'],['player','Name']];
     $('#rankingMobileSort').innerHTML=labels.map(([key,label])=>{const s=sortKeys.find(v=>v.key===key);return '<button type="button" data-rank-sort="'+key+'" aria-pressed="'+!!s+'">'+label+(s?(s.dir==='asc'?' ↑':' ↓'):'')+'</button>';}).join('');
     sortKeys.forEach((s, i) => {
       const th = document.querySelector(`th.sortable[data-key="${s.key}"] .sort-ind`);
+      if (th && i === 0) th.parentElement.setAttribute('aria-sort', s.dir === 'asc' ? 'ascending' : 'descending');
       if (th) th.textContent = (s.dir === 'asc' ? '↑' : '↓') + (sortKeys.length > 1 ? i + 1 : '');
     });
   }
@@ -390,7 +394,7 @@
       tr.addEventListener('click', () => PlayerCard.open(r.norm));
       tr.innerHTML = `
         <td class="hidden sm:table-cell px-4 py-3 text-zinc-400 mono text-xs">${i + 1}</td>
-        <td class="px-4 py-2.5"><div class="font-medium text-zinc-100"><span class="rank-mobile-number">${i+1}. </span>${r.isPick ? '' : `<button type="button" data-watch="${Vault.escapeHtml(r.norm)}" aria-label="${Vault.isWatched(r.norm) ? 'Remove from' : 'Add to'} watchlist" aria-pressed="${Vault.isWatched(r.norm)}" class="-ml-1 mr-1 px-1 ${Vault.isWatched(r.norm) ? 'text-amber-300' : 'text-zinc-600 hover:text-zinc-300'}">★</button>`}${Vault.escapeHtml(r.player)}</div>
+        <td class="px-4 py-2.5"><div class="font-medium text-zinc-100"><span class="rank-mobile-number">${i+1}. </span>${r.isPick ? '' : `<button type="button" data-watch="${Vault.escapeHtml(r.norm)}" data-name="${Vault.escapeHtml(r.player)}" aria-label="${Vault.escapeHtml(r.player)}. ${Vault.isWatched(r.norm) ? 'Remove from' : 'Add to'} watchlist" aria-pressed="${Vault.isWatched(r.norm)}" class="-ml-1 mr-1 px-1 ${Vault.isWatched(r.norm) ? 'text-amber-300' : 'text-zinc-600 hover:text-zinc-300'}">★</button>`}${Vault.escapeHtml(r.player)}</div>
           <div class="mt-0.5 flex items-center gap-1.5"><span class="inline-flex items-center px-1.5 py-px rounded text-[10px] font-semibold border ${posColor(r.pos)}">${r.pos || '—'}</span>${r.isPick ? '' : `<span class="text-zinc-500 mono text-[11px]">${Vault.escapeHtml(r.team) || 'FA'}</span>`}</div></td>
         <td class="hidden sm:table-cell px-4 py-3 text-right mono text-xs text-zinc-400">${r.age != null ? fmtFloat(r.age, 1) : '—'}</td>
         <td class="px-4 py-3 text-right mono font-medium text-zinc-100">${fmtInt(r.value)}</td>
@@ -422,7 +426,7 @@
     if (posFilter === 'WATCH') { applyFiltersAndRender(); return; }
     star.className = `-ml-1 mr-1 px-1 ${on ? 'text-amber-300' : 'text-zinc-600 hover:text-zinc-300'}`;
     star.setAttribute('aria-pressed', on);
-    star.setAttribute('aria-label', `${on ? 'Remove from' : 'Add to'} watchlist`);
+    star.setAttribute('aria-label', `${star.dataset.name}. ${on ? 'Remove from' : 'Add to'} watchlist`);
   }, true); // capture: the row's own click opens his card
   document.querySelectorAll('th.sortable').forEach(th => {
     th.addEventListener('click', e => {

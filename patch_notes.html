@@ -42,17 +42,27 @@
     you can read.
   </p>
 
-  <div id="filters" class="flex gap-1.5 flex-wrap mb-5"></div>
+  <div class="flex flex-wrap gap-2 mb-5">
+    <input id="findNote" type="search" aria-label="Search patch notes" placeholder="Search changes" class="flex-1 min-w-0 bg-black/25 border border-white/10 rounded-lg px-3 h-12">
+    <select id="filters" aria-label="Filter by tool" class="bg-zinc-900 rounded-lg px-3 h-12 text-[14px]" style="max-width:100%"></select>
+  </div>
+  <p id="matchCount" role="status" class="text-[13px] text-zinc-400 mb-3"></p>
   <div id="notes" class="space-y-5"></div>
+  <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=3e4be580"></script>
-<script src="vault-nav.js?v=21bb2df6"></script>
+<script src="vault-core.js?v=7bb8ae74"></script>
+<script src="vault-nav.js?v=5f5a80e8"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
+  { date: '2026-12-19', items: [
+    { kind: 'fixed', page: 'Team Rankings', text: 'Value history uses prices available by each date and marks estimates. A missing transaction week now prompts a retry.' },
+    { kind: 'improved', page: 'Trade Grades', text: 'Trade Grades and Managers reuse transaction weeks within each page. Grading weights are unchanged.' },
+    { kind: 'improved', page: 'Patch Notes', text: 'Search all changes by topic or narrow the list to one tool.' }
+  ] },
   { date: '2026-12-08', items: [{ kind: 'improved', page: 'Vault performance', text: 'Independent league and price data load in parallel, unchanged research builds are reused, and mutable public data is revalidated. The calculator avoids repeat grading on roster expansion, defers optional lineup details and runs what-if calculations in a browser worker when supported.' }, { kind: 'new', page: 'Trade workspace', text: 'Undo and redo, local saved offers, live data refresh, player/team search in the workspace directory, and local performance observations in Data status. No grading formulas changed.' }] },
   { date: '2026-11-30', items: [{ kind: 'fixed', page: 'Sitewide grading audit', text: 'Retired weighted grades and adjusted-price displays no longer participate in live trade grading, negotiation or manager records. Incomplete evidence now blocks strategic recommendations. Historical price-only grading is isolated, and research models remain for comparison.' }] },
   { date: '2026-11-30', items: [{ kind: 'improved', page: 'Team archetypes', text: 'Weak teams with repeated future-focused completed trades and corroborating draft capital, youth or playoff status can now be recognized as Rebuilders. The original roster profile and contention window remain separate. Evidence is inferred, not a confirmed manager intention.' }] },
@@ -796,12 +806,24 @@ function fmtDate(iso) {
   return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+const filter = document.getElementById('filters');
+const search = document.getElementById('findNote');
+const more = document.getElementById('moreNotes');
+for (const page of pages) filter.add(new Option(page === 'All' ? 'All tools' : page, page));
+const step = 24;
+let limit = step;
 function render() {
-  document.getElementById('filters').innerHTML = pages.map(p =>
-    `<button onclick="setPage('${p}')" class="text-[12px] px-2.5 py-1 rounded-lg border transition-colors ${pageFilter === p ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-400 hover:text-white hover:border-white/20'}">${p}</button>`
-  ).join('');
-
-  const days = NOTES.map(d => ({ ...d, items: d.items.filter(i => pageFilter === 'All' || i.page === pageFilter) })).filter(d => d.items.length);
+  const query = search.value.trim().toLowerCase();
+  const days = [];
+  let count = 0;
+  for (const day of NOTES) {
+    const items = day.items.filter(i => (pageFilter === 'All' || i.page === pageFilter)
+      && [day.date,i.kind,i.page,i.text].join(' ').toLowerCase().includes(query));
+    if (items.length && count < limit) days.push({...day, items:items.slice(0,limit-count)});
+    count += items.length;
+  }
+  more.hidden = count <= limit;
+  document.getElementById('matchCount').textContent = count ? `Showing ${Math.min(limit,count)} of ${count} changes` : 'No matching changes. Try another search or choose All tools.';
   document.getElementById('notes').innerHTML = days.map(d => {
     const fresh = lastSeen && d.date > lastSeen;
     return `<section class="card rounded-vault-sm p-5">
@@ -822,7 +844,14 @@ function render() {
   document.getElementById('status').textContent = `${total} changes · last updated ${fmtDate(NOTES[0].date)}`;
 }
 
-function setPage(p) { pageFilter = p; render(); }
+filter.onchange = search.oninput = () => { pageFilter=filter.value; limit=step; render(); };
+more.onclick = () => {
+  const firstNew = limit;
+  limit += step;
+  render();
+  const row = document.querySelectorAll('#notes li')[firstNew];
+  if (row) { row.tabIndex=-1; row.focus(); }
+};
 render();
 </script>
 </body>

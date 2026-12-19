@@ -39,6 +39,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test phone, tablet and desktop viewport behavior
         run: node scripts/check-browser-ui.cjs
+      - name: Verify public Pages assets and mobile navigation
+        if: github.event_name == 'push' && github.repository == 'jacobpalmer60-coder/vault'
+        timeout-minutes: 4
+        run: node scripts/check-published-site.cjs
       - name: Upload browser screenshots
         if: always()
         uses: actions/upload-artifact@v4

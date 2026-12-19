@@ -64,7 +64,15 @@
     // An offer link (Copy offer link) opens on the trade for whoever gets it, saved team or not.
     const q = new URLSearchParams(location.search);
     const offerLink = /\/trade(\.html)?$/.test(location.pathname) && q.get('a') && q.get('b') && q.get('by');
-    if (!lid || (!Vault.getMyTeamId(lid) && !offerLink)) { location.replace(Vault.pickLeagueLink()); return; }
+    if (!lid || (!Vault.getMyTeamId(lid) && !offerLink)) {
+      // This document can be replaced before its first paint. A cross-document
+      // transition has no old frame to capture on a cold deep link.
+      const style = document.createElement('style');
+      style.textContent = '@view-transition { navigation: none; }';
+      document.head.append(style);
+      location.replace(Vault.pickLeagueLink());
+      return;
+    }
   }
 
   // A line under the nav: an old season, or an IDP league.
@@ -437,13 +445,14 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
   // re-runs whenever the page changes.
   const NATIVE = 'a[href], button, input, select, textarea, summary, label, option, details';
   const CLICKABLE = '[onclick], th.sortable, tr.team-row, .mobile-team-card, [data-kbd], [data-player], [data-team]';
-  function enhance() {
-    document.querySelectorAll(CLICKABLE.split(', ').map(s => s + ':not([tabindex])').join(', ')).forEach(el => {
-      if (el.matches(NATIVE)) return;
-      el.tabIndex = 0;
-      // Table rows and headers keep their table roles; anything else reads as a button.
-      if (!el.matches('tr, th, td') && !el.hasAttribute('role')) el.setAttribute('role', 'button');
-    });
+  function enableKeyboard(el) {
+    if (el.hasAttribute('tabindex') || el.matches(NATIVE)) return;
+    el.tabIndex = 0;
+    if (!el.matches('tr, th, td') && !el.hasAttribute('role')) el.setAttribute('role', 'button');
+  }
+  function enhance(root = document) {
+    if (root.matches?.(CLICKABLE)) enableKeyboard(root);
+    root.querySelectorAll(CLICKABLE).forEach(enableKeyboard);
   }
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -452,7 +461,12 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     e.preventDefault();
     el.click();
   });
-  new MutationObserver(enhance).observe(document.documentElement, { childList: true, subtree: true });
+  // Chart guides and status text change frequently. Only inspect inserted elements.
+  new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node.nodeType === 1 && node.isConnected) enhance(node);
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
 
   // Free Web Analytics, separate from opt-in calculator research. No tracking
   // on offer links, query-string pages, sensitive referrers or GPC/DNT browsers.

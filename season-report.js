@@ -81,10 +81,13 @@
     return byWeek;
   });
   // Each team's matchup entry for one week, cut to what the report reads.
-  const leagueWeek = (leagueId, week) => cached(`vault_sr_mu_${leagueId}_${week}`, async () => {
+  const leagueWeek = (leagueId, week) => cached(`vault_sr_scored_mu_${leagueId}_${week}`, async () => {
     const raw = await getJson(`${API}/v1/league/${leagueId}/matchups/${week}`);
-    return (raw || []).map(m => ({
-      r: m.roster_id, m: m.matchup_id, pts: m.custom_points != null ? m.custom_points : (m.points || 0),
+    if (!Array.isArray(raw) || !raw.length || raw.some(m => !Number.isFinite(m.custom_points ?? m.points))) {
+      throw new Error('Missing matchup scores');
+    }
+    return raw.map(m => ({
+      r: m.roster_id, m: m.matchup_id, pts: m.custom_points ?? m.points,
       s: (m.starters || []).map(String), pl: (m.players || []).map(String), pp: m.players_points || {}
     }));
   });
@@ -168,7 +171,7 @@
   }
 
   /* ---------- The report ---------- */
-  async function seasonReport(leagueId, { onProgress } = {}) {
+  async function seasonReport(leagueId, { onProgress, allowScoreOnly = false } = {}) {
     const [state, players] = await Promise.all([getJson(`${API}/v1/state/nfl`), Vault.fetchSleeperPlayers()]);
     let league = await getJson(`${API}/v1/league/${leagueId}`);
     if (!league || league.error) throw new Error('League not found.');
@@ -195,18 +198,39 @@
     const total = weeks.length + 1;
     const tick = () => onProgress && onProgress(++done, total);
     const startPositions = [...new Set(slots.flatMap(s => SLOT_ELIG[s] || [s]))];
-    const [sched, pastTeams] = await Promise.all([
-      nflSchedule(season),
-      oldSeason ? seasonTeams(season, startPositions.filter(p => p !== 'DEF')).catch(() => ({})) : Promise.resolve(null)
-    ]);
-    tick();
     const byWeek = new Map();
-    for (let i = 0; i < weeks.length; i += 4) {
-      await Promise.all(weeks.slice(i, i + 4).map(async w => {
-        const [mu, proj, played] = await Promise.all([leagueWeek(lid, w), weekProjections(season, w), weekPlayed(season, w)]);
-        byWeek.set(w, { mu, proj, played: new Set(played), playing: new Set(sched[w] || []) });
-        tick();
-      }));
+    let sched, pastTeams;
+    try {
+      [sched, pastTeams] = await Promise.all([
+        nflSchedule(season),
+        oldSeason ? seasonTeams(season, startPositions.filter(p => p !== 'DEF')).catch(() => ({})) : Promise.resolve(null)
+      ]);
+      tick();
+      for (let i = 0; i < weeks.length; i += 4) {
+        await Promise.all(weeks.slice(i, i + 4).map(async w => {
+          const [mu, proj, played] = await Promise.all([leagueWeek(lid, w), weekProjections(season, w), weekPlayed(season, w)]);
+          if (mu.length !== rosters.length || new Set(mu.map(m => m.r)).size !== rosters.length) throw new Error('Incomplete week');
+          byWeek.set(w, { mu, proj, played: new Set(played), playing: new Set(sched[w] || []) });
+          tick();
+        }));
+      }
+    } catch (error) {
+      if (!allowScoreOnly) throw error;
+      // Keep this league and season even if the page opened before a renewal.
+      // Only read the selected week. Never make up availability or playoff odds.
+      const names = new Map(users.filter(u=>u.user_id).map(u=>[u.user_id,u]));
+      const teams = rosters.map(r => ({ rosterId:r.roster_id, name:Vault.teamLabel(names.get(r.owner_id)||{},r.roster_id), weeks:[] }));
+      return { league, season, weeks, teams, scoresOnly:true, async readScores(w) {
+        const rows = await leagueWeek(lid,w);
+        const byId = new Map(rows.map(row=>[row.r,row]));
+        if (rows.length !== teams.length || teams.some(t=>!byId.has(t.rosterId))) throw new Error('Incomplete scores');
+        for (const t of teams) {
+          const row = byId.get(t.rosterId);
+          const others = row.m == null ? [] : rows.filter(x=>x.m === row.m && x.r !== row.r);
+          const opp = others.length === 1 ? others[0] : null;
+          if (!t.weeks.some(x=>x.week===w)) t.weeks.push({week:w, pts:row.pts, opp:opp?.r, oppPts:opp?.pts});
+        }
+      }};
     }
 
     // Players: position, slots, NFL team, and this week's projection in league scoring.

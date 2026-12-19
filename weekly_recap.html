@@ -47,12 +47,12 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=3e4be580"></script>
-<script src="vault-nav.js?v=21bb2df6"></script>
+<script src="vault-core.js?v=7bb8ae74"></script>
+<script src="vault-nav.js?v=5f5a80e8"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="share-image.js?v=a944f964"></script>
-<script src="season-report.js?v=0eb3649e"></script>
+<script src="season-report.js?v=7cdb642d"></script>
 <script>
 /* ============================================================
    WEEKLY RECAP (user's list, 2026-11-05)
@@ -73,27 +73,52 @@ async function shareWeekImage(btn) {
   const canvas = await VaultShare.draw({ kicker: ctx.league?.name || '', title: `Week ${shareWeek.week} recap`, columns: shareWeek.columns, foot: 'jacobpalmer60-coder.github.io/vault' });
   VaultShare.send(canvas, `the-vault-week-${shareWeek.week}.png`, btn);
 }
-function renderWeek(week) {
+let weekRequest = 0;
+async function renderWeek(week) {
+  const request = ++weekRequest;
+  shareWeek = null;
+  $('shareWeek').classList.add('hidden');
+  if (R.scoresOnly) {
+    $('body').classList.add('hidden');
+    $('status').textContent = 'Loading scores…';
+    try { await R.readScores(week); }
+    catch {
+      if (request !== weekRequest) return;
+      $('status').innerHTML = 'Complete scores unavailable. <button class="underline" type="button">Retry</button>';
+      $('status').querySelector('button').onclick = () => renderWeek(week);
+      return;
+    }
+    if (request !== weekRequest) return;
+    $('body').classList.remove('hidden');
+    $('status').textContent = `${R.league.name} · ${R.season} · Scores only. Detailed weekly analysis unavailable.`;
+  }
   const teamOf = id => R.teams.find(t => t.rosterId === id), nameOf = id => esc(teamOf(id)?.teamName ?? teamOf(id)?.name ?? `Team ${id}`);
   const rows = R.teams.map(t => ({ t, w: t.weeks.find(x => x.week === week) })).filter(r => r.w);
+  if (!rows.length) {
+    $('body').classList.add('hidden');
+    $('status').textContent = 'No scores for this week.';
+    return;
+  }
   const games = [], seen = new Set();
   rows.forEach(({ t, w }) => { if (w.opp == null || seen.has(t.rosterId)) return; seen.add(t.rosterId); seen.add(w.opp); const hi = w.pts >= w.oppPts; games.push({ win: hi ? t.rosterId : w.opp, lose: hi ? w.opp : t.rosterId, a: Math.max(w.pts, w.oppPts), b: Math.min(w.pts, w.oppPts) }); });
   const byPts = [...rows].sort((a, b) => b.w.pts - a.w.pts), hi = byPts[0], lo = byPts[byPts.length - 1];
-  const close = [...games].sort((a, b) => (a.a - a.b) - (b.a - b.b))[0], blow = [...games].sort((a, b) => (b.a - b.b) - (a.a - a.b))[0];
+  const close = [...games].sort((a, b) => (a.a - a.b) - (b.a - b.b))[0], blow = games.filter(g=>g.a !== g.b).sort((a, b) => (b.a - b.b) - (a.a - a.b))[0];
   const plain = id => teamOf(id)?.teamName ?? teamOf(id)?.name ?? `Team ${id}`;
   shareWeek = { week, columns: [
     { head: 'Top score', items: [plain(hi.t.rosterId), hi.w.pts.toFixed(1)] },
     { head: 'Low score', items: [plain(lo.t.rosterId), lo.w.pts.toFixed(1)] },
-    ...(close ? [{ head: 'Closest game', items: [`${plain(close.win)} over`, plain(close.lose), `by ${(close.a - close.b).toFixed(1)}`] }] : [])
+    ...(close ? [{ head: 'Closest game', items: [`${plain(close.win)} ${close.a===close.b?"tied":"over"}`, plain(close.lose), `by ${(close.a - close.b).toFixed(1)}`] }] : [])
   ] };
   $('shareWeek').classList.remove('hidden');
   $('lead').innerHTML = [tile('Top score', nameOf(hi.t.rosterId), hi.w.pts.toFixed(1)), tile('Low score', nameOf(lo.t.rosterId), lo.w.pts.toFixed(1)),
-    close ? tile('Closest game', `${nameOf(close.win)} over ${nameOf(close.lose)}`, (close.a - close.b).toFixed(1)) : '', blow ? tile('Biggest win', `${nameOf(blow.win)} over ${nameOf(blow.lose)}`, (blow.a - blow.b).toFixed(1)) : ''].join('');
+    close ? tile('Closest game', `${nameOf(close.win)} ${close.a===close.b?"tied":"over"} ${nameOf(close.lose)}`, (close.a - close.b).toFixed(1)) : '', blow ? tile('Biggest win', `${nameOf(blow.win)} over ${nameOf(blow.lose)}`, (blow.a - blow.b).toFixed(1)) : ''].join('');
   $('games').innerHTML = games.map(g => `<div class="rounded-xl bg-black/25 border border-white/5 px-3 py-2.5 text-[13px]"><div class="flex justify-between gap-3"><span class="text-zinc-100 font-medium truncate">${nameOf(g.win)}</span><span class="mono text-zinc-100">${g.a.toFixed(1)}</span></div><div class="flex justify-between gap-3 mt-0.5"><span class="text-zinc-400 truncate">${nameOf(g.lose)}</span><span class="mono text-zinc-400">${g.b.toFixed(1)}</span></div></div>`).join('');
 
-  const before = oddsAt(week), after = oddsAt(week + 1);
+  if (!games.length) $('games').textContent='No paired matchups reported.';
+  const oddsAvailable = !R.scoresOnly && String(R.league.league_id) === String(ctx.league.league_id);
+  const before = oddsAvailable && oddsAt(week), after = oddsAvailable && oddsAt(week + 1);
   const moved = before && after ? R.teams.map(t => ({ t, was: before.get(t.rosterId)?.playoffPct, now: after.get(t.rosterId)?.playoffPct })).filter(x => Number.isFinite(x.was) && Number.isFinite(x.now)).map(x => ({ ...x, d: x.now - x.was })).filter(x => Math.abs(x.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 4) : [];
-  $('swings').innerHTML = moved.length ? moved.map(x => `<div class="flex items-baseline justify-between gap-3 py-2 border-t border-white/5 first:border-t-0 text-[13px]"><span class="text-zinc-200 truncate">${nameOf(x.t.rosterId)}</span><span class="mono whitespace-nowrap ${x.d > 0 ? 'text-emerald-300' : 'text-orange-300'}">${Math.round(x.was)}% to ${Math.round(x.now)}%</span></div>`).join('') : `<div class="text-[13px] text-zinc-400 py-3">${before && after ? "No team's odds moved by more than a point." : 'Odds are only worked out for this season.'}</div>`;
+  $('swings').innerHTML = moved.length ? moved.map(x => `<div class="flex items-baseline justify-between gap-3 py-2 border-t border-white/5 first:border-t-0 text-[13px]"><span class="text-zinc-200 truncate">${nameOf(x.t.rosterId)}</span><span class="mono whitespace-nowrap ${x.d > 0 ? 'text-emerald-300' : 'text-orange-300'}">${Math.round(x.was)}% to ${Math.round(x.now)}%</span></div>`).join('') : `<div class="text-[13px] text-zinc-400 py-3">${before && after ? "No measured shift of at least one percentage point." : 'Playoff odds unavailable for this week.'}</div>`;
 
   const calls = rows.filter(r => Number.isFinite(r.w.hindsight) && Number.isFinite(r.w.startedAct)).map(r => ({ id: r.t.rosterId, left: r.w.hindsight - r.w.startedAct, pts: r.w.startedAct, best: r.w.hindsight })).sort((a, b) => a.left - b.left);
   $('callsSec').classList.toggle('hidden', !calls.length);
@@ -104,27 +129,29 @@ function renderWeek(week) {
 
   $('trades').innerHTML = '<div class="text-[13px] text-zinc-400 py-3">Checking trades…</div>';
   Vault.sleeperJson(`https://api.sleeper.app/v1/league/${R.league.league_id}/transactions/${week}`, 30).then(list => {
-    const trades = (list || []).filter(t => t.type === 'trade' && t.status === 'complete');
+    if (request !== weekRequest) return;
+    if (!Array.isArray(list)) throw new Error('Missing trade week');
+    const trades = list.filter(t => t.type === 'trade' && t.status === 'complete');
     const label = id => { const p = players[id]; return p ? `${p.first_name || ''} ${p.last_name || ''}`.trim() : 'a player'; };
     $('trades').innerHTML = trades.length ? trades.map(t => {
       const got = id => [...Object.entries(t.adds || {}).filter(([, to]) => +to === id).map(([pid]) => Vault.playerLink(label(pid))), ...(t.draft_picks || []).filter(pk => +pk.owner_id === id).map(pk => esc(Vault.pickName({ season: pk.season, round: pk.round })))].join(', ') || 'nothing';
       return `<div class="py-2.5 border-t border-white/5 first:border-t-0 text-[13px] space-y-0.5">${(t.roster_ids || []).map(id => `<div><span class="text-zinc-400">${nameOf(id)} got</span> <span class="text-zinc-200">${got(id)}</span></div>`).join('')}</div>`;
     }).join('') : '<div class="text-[13px] text-zinc-400 py-3">No trades this week.</div>';
-  }).catch(() => { $('trades').innerHTML = '<div class="text-[13px] text-zinc-400 py-3">Couldn\'t load this week\'s trades.</div>'; });
+  }).catch(() => { if (request !== weekRequest) return; $('trades').innerHTML = '<div class="text-[13px] text-zinc-400 py-3">Couldn\'t load this week\'s trades.</div>'; });
 }
 
 (async () => {
   const id = Vault.getLeagueId();
   if (!id) return;
   try {
-    const [report, built, db] = await Promise.all([Vault.seasonReport(id), Vault.buildLeagueTeams(id), Vault.fetchSleeperPlayers()]);
+    const [report, built, db] = await Promise.all([Vault.seasonReport(id,{allowScoreOnly:true}), Vault.buildLeagueTeams(id), Vault.fetchSleeperPlayers()]);
     R = report; ctx = built; players = db;
     if (!R || R.error || R.empty || !R.weeks?.length) { $('status').textContent = 'No finished weeks yet. The recap fills in after week 1.'; return; }
     const sel = $('week'), weeks = [...R.weeks].reverse();
     sel.innerHTML = weeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
     sel.classList.remove('hidden');
     sel.onchange = () => renderWeek(+sel.value);
-    $('status').textContent = `${esc(R.league.name)}, ${esc(R.season)} season`;
+    $('status').textContent = `${R.league.name}, ${R.season} season`;
     $('body').classList.remove('hidden');
     renderWeek(weeks[0]);
   } catch (e) { console.error(e); $('status').textContent = Vault.loadError(e); }

@@ -42,6 +42,15 @@
      top of the window. (It used to sit under the site header's height, but the header
      scrolls away, so the row floated over the table's rows, 2026-10-21.) */
   .sticky-head th { position: sticky; top: 0; z-index: 5; background: #14161a; box-shadow: 0 1px 0 rgba(255,255,255,0.08); }
+  #cards > .card { container-type:inline-size; min-width:0; }
+  .compare-summary { display:grid; grid-template-columns:56px minmax(0,1fr); gap:10px 12px; align-items:start; }
+  .compare-price { grid-column:2; overflow-wrap:anywhere; }
+  .compare-avatar { position:relative; width:56px; height:56px; display:grid; place-items:center; background:rgb(255 255 255 / 5%); border-radius:50%; }
+  .compare-avatar img { position:absolute; inset:0; }
+  @container (min-width:410px) {
+    .compare-summary { grid-template-columns:56px minmax(0,1fr) minmax(130px,42%); }
+    .compare-price { grid-column:3; text-align:right; }
+  }
   #chartTip { pointer-events: none; }
   input[type=date] { color-scheme: dark; }
 </style>
@@ -121,8 +130,8 @@
   </div>
 </div>
 
-<script src="vault-core.js?v=3e4be580"></script>
-<script src="vault-nav.js?v=21bb2df6"></script>
+<script src="vault-core.js?v=7bb8ae74"></script>
+<script src="vault-nav.js?v=5f5a80e8"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="stat-catalog.js?v=4d00ad41"></script>
@@ -348,18 +357,21 @@ function ownerLine(p) {
 function renderCards(ps) {
   $('cards').innerHTML = ps.map((p, i) => `
     <div class="card rounded-vault-sm p-5 ring${i + 1}">
-      <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3">
-        <img src="${p.pid ? `https://sleepercdn.com/content/nfl/players/${p.pid}.jpg` : 'https://sleepercdn.com/images/v2/icons/player_default.webp'}" alt=""
-             class="size-14 rounded-full object-cover bg-white/5 shrink-0" onerror="this.onerror=null; this.src='https://sleepercdn.com/images/v2/icons/player_default.webp';"/>
+      <div class="compare-summary">
+        <div class="compare-avatar" aria-hidden="true">
+          ${Vault.escapeHtml(String(p.name || '').split(/\s+/).slice(0,2).map(w=>w[0]).join(''))}
+          ${p.pid ? `<img src="https://sleepercdn.com/content/nfl/players/${encodeURIComponent(p.pid)}.jpg" alt=""
+            class="size-14 rounded-full object-cover" onerror="this.remove()"/>` : ''}
+        </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 mb-1">
             <span class="inline-flex px-1.5 py-px rounded text-[11px] font-semibold border ${POS_BADGE(p.pos)}">${p.pos}</span>
-            <span class="text-[12px] text-zinc-400">${p.team}${p.rookie ? ' · Rookie' : ''}</span>
+            <span class="text-[12px] text-zinc-400">${Vault.escapeHtml(p.team || "")}${p.rookie ? ' · Rookie' : ''}</span>
           </div>
           <div class="text-[20px] font-semibold text-zinc-100 leading-tight break-words">${Vault.assetLink(p)}</div>
           <div class="text-[12px] text-zinc-400 mt-0.5">${ownerLine(p)}</div>
         </div>
-        <div class="basis-full sm:basis-auto pl-[68px] sm:pl-0 sm:text-right shrink-0">
+        <div class="compare-price">
           <div class="num text-[30px] text-zinc-100">${fmt(p.value)}</div>
           <div class="text-[12px] text-zinc-400 mt-1">KTC value · ${p.pos}${p.valueRank}</div>
           ${(m => m ? `<div class="text-[12px] mt-0.5 text-zinc-400" title="What managers pay for him in completed trades (${m.read.n} trades)">market ${fmt(p.value * (1 + m.adj / 100))}${(Math.abs(m.read.premium) > MARKET_ADJ_CAP ? '+' : '')} · <span title="${MARKET_PEER_TIP}" class="${Math.abs(marketPeerPct(m) ?? 0) < 3 ? 'text-zinc-300' : marketPeerPct(m) > 0 ? 'text-emerald-300' : 'text-orange-300'}">${marketPeerPhrase(m)}</span></div>` : '')(marketOf(p))}

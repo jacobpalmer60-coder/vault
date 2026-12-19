@@ -1119,24 +1119,41 @@ const Vault = {
   // land in the same draft slots everywhere (Vault.draftRanks) and the chart's
   // last day matches the table. Without them, ranks by a simpler full-roster
   // lineup.
-  async buildTeamValueHistory(leagueId, { teams: pageTeams } = {}) {
-    const { league, users, rosters, players, traded, drafts } = await Vault.fetchSleeperCore(leagueId);
+  async buildTeamValueHistory(leagueId, { teams: pageTeams, snapshot } = {}) {
+    const { league, users, rosters, players, traded, drafts } = snapshot || await Vault.fetchSleeperCore(leagueId);
+    if (String(league.league_id) !== String(leagueId)) throw new Error('League snapshot changed');
     const isSF = Vault.isSuperflex(league);
     const bonusRecTe = league.scoring_settings?.bonus_rec_te;
     const slots = (league.roster_positions || []).filter(s => !['BN', 'IR', 'TAXI'].includes(s));
     const userMap = new Map(users.map(u => [u.user_id, u]));
 
     const [weeks, draftPickSets, playerHist, pickHist, projData] = await Promise.all([
-      Promise.all([...Array(18)].map((_, i) =>
-        Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/transactions/${i + 1}`, 5).catch(() => []))),
-      Promise.all((drafts || []).map(d =>
-        fetch(`https://api.sleeper.app/v1/draft/${d.draft_id}/picks`).then(r => r.json()).catch(() => []).then(picks => ({ draft: d, picks })))),
+      Vault.fetchDirectionWeeks(leagueId),
+      Promise.all((drafts || []).filter(d => d.start_time && d.status !== 'pre_draft').map(async draft => {
+        const picks = await Vault.sleeperJson('https://api.sleeper.app/v1/draft/' + draft.draft_id + '/picks', 5).catch(() => null);
+        return { draft, picks: Array.isArray(picks) ? picks : null };
+      })),
       Vault.fetchPlayerValueHistory(isSF, bonusRecTe),
       Vault.fetchPickValueHistory(),
-      Vault.fetchProjections()
+      snapshot?.projData || Vault.fetchProjections()
     ]);
-    const transactions = weeks.flat().filter(t => t && t.status === 'complete');
-    const realDrafts = draftPickSets.filter(d => d.picks.length > 0);
+    if (weeks.some(w => !Array.isArray(w))) {
+      Vault._directionLoads?.delete(String(leagueId));
+      throw new Error('Incomplete transaction history');
+    }
+    const seen = new Set();
+    const transactions = weeks.flat().filter(t => {
+      if (!t || t.status !== 'complete') return false;
+      if (!(Vault.tradeCompletedAt(t) > 0)) throw new Error('Undated transaction');
+      if (t.transaction_id == null) return true;
+      const key = String(t.transaction_id);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const realDrafts = draftPickSets.filter(d => d.picks?.length > 0);
+    // Undoing a draft without its picks would carry those players back before it.
+    const cutoff = Math.max(0, ...draftPickSets.filter(d => !d.picks).map(d => +d.draft.start_time));
 
     const allEventDates = [
       ...realDrafts.map(d => new Date(d.draft.start_time)),
@@ -1169,7 +1186,6 @@ const Vault = {
     };
     const playerDates = reliablePriceDates(playerByDate);
     const pickDates = reliablePriceDates(pickByDate);
-    const firstPick = Vault.firstPickPrices(pickHist.snapshots, isSF, bonusRecTe);
     function latestOnOrBefore(sortedDates, target) {
       let best = null;
       for (const d of sortedDates) { if (d <= target) best = d; else break; }
@@ -1201,7 +1217,7 @@ const Vault = {
     });
     events.sort((a, b) => a.date - b.date);
 
-    const dayZero = Math.min(...allEventDates.map(d => +d));
+    const dayZero = Math.max(cutoff, Math.min(...allEventDates.map(d => +d)));
     const startDay = Date.UTC(new Date(dayZero).getUTCFullYear(), new Date(dayZero).getUTCMonth(), new Date(dayZero).getUTCDate());
     const now = new Date();
     const todayDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
@@ -1259,8 +1275,7 @@ const Vault = {
       pickAssets.push({ season, round, originalRoster: r.roster_id, label: `${season}-${ktcRound}-${tier}` });
     })));
 
-    // Years KTC doesn't price on a given day are handled per day by
-    // Vault.pickValueFromRow (first known price, else the nearest priced year).
+    // Only proxy an unavailable year from prices on that same market row.
     const ownerOf = new Map(pickAssets.map(a => [`${a.season}-${a.round}-${a.originalRoster}`, a.originalRoster]));
     const pickEvents = [];
     transactions.forEach(t => (t.draft_picks || []).forEach(pk => {
@@ -1295,41 +1310,45 @@ const Vault = {
       const playerVals = pvDate ? playerByDate.get(pvDate) : null;
       const pickVals = pkDate ? pickByDate.get(pkDate) : null;
 
+      let proxyPicks = false;
       const teams = rosters.map(r => {
         const u = userMap.get(r.owner_id) || {};
         const teamName = Vault.teamLabel(u, r.roster_id);
         const pidSet = rosterOnDay.get(dayStart).get(r.roster_id);
-        let playerValue = 0;
+        let playerValue = 0, priced = 0, projected = 0;
         const plist = [];
         pidSet.forEach(pid => {
           const p = players[pid];
           if (!p) return;
           const nameKey = Vault.normalizeName(`${p.first_name || ''} ${p.last_name || ''}`.trim());
           const v = playerVals ? Vault.resolveHistoricalValue(playerVals[nameKey], isSF, bonusRecTe) : null;
-          playerValue += v || 0;
+          if (Number.isFinite(v)) { playerValue += v; priced++; }
+          if (ppgByPid.has(pid)) projected++;
           plist.push({ id: pid, pos: Vault.fantasyPos(p.position, `${p.first_name || ''} ${p.last_name || ''}`), ppg: ppgByPid.get(pid) || 0 });
         });
         const optPpg = Vault.optimalLineup(plist, slots);
 
-        let picksValue = 0;
+        let picksValue = 0, missingPick = false;
         pickAssets.forEach(a => {
           if (draftDay.has(a.season) && cursor >= draftDay.get(a.season)) return; // drafted: now players
           const ownerKey = `${a.season}-${a.round}-${a.originalRoster}`;
           const owner = isToday ? realPickOwner.get(ownerKey) : ownerOf.get(ownerKey);
           if (owner !== r.roster_id) return;
           const [ls, lr, lt] = a.label.split('-');
-          const v = Vault.pickValueFromRow(pickVals, +ls, lr, lt, isSF, bonusRecTe, firstPick);
-          picksValue += v || 0;
+          const v = Vault.pickValueFromRow(pickVals, +ls, lr, lt, isSF, bonusRecTe);
+          if (!Number.isFinite(v)) { missingPick = true; return; }
+          if (!Number.isFinite(Vault.resolveHistoricalValue(pickVals[a.label], isSF, bonusRecTe))) proxyPicks = true;
+          picksValue += v;
         });
 
-        const playerValueR = playerVals ? Math.round(playerValue) : null;
-        const picksValueR = pickVals ? Math.round(picksValue) : null;
-        return { rosterId: r.roster_id, teamName, playerValue: playerValueR, picksValue: picksValueR, total: playerValueR == null || picksValueR == null ? null : playerValueR + picksValueR, optPpg: +optPpg.toFixed(1) };
+        const playerValueR = playerVals && (priced || !pidSet.size) ? Math.round(playerValue) : null;
+        const picksValueR = pickVals && !missingPick ? Math.round(picksValue) : null;
+        return { rosterId: r.roster_id, teamName, playerValue: playerValueR, picksValue: picksValueR, total: playerValueR == null || picksValueR == null ? null : playerValueR + picksValueR, optPpg: projected ? +optPpg.toFixed(1) : null, priced, held: pidSet.size };
       });
       const estimatedFields = [];
       if (pvDate && pvDate !== date) estimatedFields.push('playerValue');
-      if (pvDate && pkDate && (pvDate !== date || pkDate !== date)) estimatedFields.push('total');
-      snapshots.push({ date, teams, estimatedFields, priceAsOf: { player: pvDate, pick: pkDate } });
+      if (pvDate && pkDate && (proxyPicks || pvDate !== date || pkDate !== date)) estimatedFields.push('total');
+      snapshots.push({ date, teams, estimatedFields, proxyPicks, priceAsOf: { player: pvDate, pick: pkDate } });
     }
 
     // Who gave what, for the marks on Value Over Time.
@@ -1339,7 +1358,7 @@ const Vault = {
       moves: [...Object.entries(t.adds || {}).map(([pid, to]) => ({ to: +to, from: +(t.drops || {})[pid], what: nameOf(pid) })),
         ...(t.draft_picks || []).map(pk => ({ to: +pk.owner_id, from: +pk.previous_owner_id, what: Vault.pickName({ season: pk.season, round: pk.round }) }))]
     }));
-    return { snapshots, trades };
+    return { snapshots, trades, limitedByDraft: !!cutoff };
   },
 
   /* KTC's pick grid rolls forward each spring after that year's rookie draft, so its
@@ -2272,7 +2291,7 @@ const Vault = {
   // A team's name that opens its card when clicked (player-card.js).
   teamLink(t) { return `<span class="player-link" data-team="${t.rosterId}">${Vault.escapeHtml(t.teamName)}</span>`; },
   // A small button for his card, where clicking the name does something else.
-  cardIcon(name) { return `<span data-player="${Vault.escapeHtml(name)}" role="button" title="Open player card" aria-label="Open player card" class="inline-grid place-items-center align-middle size-5 ml-1 rounded text-zinc-500 hover:text-amber-300 cursor-pointer"><svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16c.6-1.2 1.6-1.8 3-1.8s2.4.6 3 1.8"/></svg></span>`; },
+  cardIcon(name) { return `<span data-player="${Vault.escapeHtml(name)}" role="button" title="Open player card" aria-label="Open ${Vault.escapeHtml(name)} player card" style="min-width:28px;min-height:28px" class="inline-grid place-items-center align-middle size-5 ml-1 rounded text-zinc-500 hover:text-amber-300 cursor-pointer"><svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16c.6-1.2 1.6-1.8 3-1.8s2.4.6 3 1.8"/></svg></span>`; },
   // A player's name that opens his card when clicked (player-card.js). label is what shows.
   playerLink(name, label = name) { return `<span class="player-link" data-player="${Vault.escapeHtml(name)}">${Vault.escapeHtml(label)}</span>`; },
   // A trade piece: a player's name opens his card, a pick is plain text. Pass anything with name and pos.
@@ -2410,10 +2429,12 @@ const Vault = {
      notably team-analyzer.html was valuing every rookie pick as
      "mid" tier instead of ranking tiers by standings like app.html did.
      Fixing that drift was the main reason to centralize this. */
-  async buildLeagueTeams(leagueId) {
+  async buildLeagueTeams(leagueId, { liveWeeks } = {}) {
     const coreLoad=Vault.fetchSleeperCore(leagueId);
     const valueLoad=Vault.fetchValueSheets();
-    const directionLoad=Vault.fetchDirectionWeeks(leagueId).catch(()=>Array(19).fill(null));
+    const directionLoad = liveWeeks
+      ? liveWeeks.then(rows => Array.from({length:19}, (_, i) => rows.get(leagueId + ':' + i)))
+      : Vault.fetchDirectionWeeks(leagueId).catch(()=>Array(19).fill(null));
     const [{league,users,rosters,players,traded,drafts},{ktcData,projData,gradeData}]=await Promise.all([coreLoad,valueLoad]);
     globalThis.VaultResearch?.setFeeds?.({ktc:ktcData,projections:projData,grade:gradeData});
     const isSF = Vault.isSuperflex(league);
@@ -2715,7 +2736,7 @@ const Vault = {
     built.sort((a, b) => b.overall - a.overall);
     built.forEach((t, i) => t.rank = i + 1);
 
-    return { league, isSF, slots, startable, replacementLevels, teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData } };
+    return { league, isSF, slots, startable, replacementLevels, users, teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData } };
   },
 
   /* ---------- Trade simulation ----------
@@ -4152,35 +4173,16 @@ const Vault = {
      this fetch for other reasons (trade.html's trend arrows; nothing new here for
      the grading pipeline, which fetches it purely for this) — see each caller for
      why it's not fetched by every page that touches a team/trade. */
-  // Prices an asset as of a past date from the daily value-history files — the
-  // latest snapshot on or before that date. Returns null when there's no snapshot
-  // that early or the asset/format isn't in it (early history is 1QB-only), so
-  // callers can fall back to today's price instead of guessing.
-  // A pick's value from one day's pick snapshot. KTC adds a new draft year to
-  // its grid partway through (2029 picks were first priced 2026-09-22). On days
-  // before that, the pick takes its own first known KTC price (`first`, from
-  // Vault.firstPickPrices); a year KTC has never priced is valued like the
-  // nearest year it prices that day, the same rule today's values use
-  // (Vault.buildKtcPickMap). Before this, those picks counted as 0 and every
-  // team's value history jumped the day KTC added the year.
+  // Chart estimates may use a nearby draft year quoted on the same date.
+  // Historical grading has a separate exact, as-of pricer below.
   _pickRowSeasons: new WeakMap(),
-  firstPickPrices(snaps, isSF, bonusRecTe) {
-    const first = new Map();
-    [...(snaps || [])].sort((a, b) => (a.date < b.date ? -1 : 1)).forEach(s => Object.keys(s.picks || {}).forEach(k => {
-      if (first.has(k)) return;
-      const v = Vault.resolveHistoricalValue(s.picks[k], isSF, bonusRecTe);
-      if (v != null) first.set(k, v);
-    }));
-    return first;
-  },
   // Early/late against mid for a round: Vault values' own spread when they're showing.
   pickTierSpread(round) { return VAULT_CONFIG.PICK_TIER_SPREAD[round]; },
-  pickValueFromRow(row, season, round, tier, isSF, bonusRecTe, first) {
+  pickValueFromRow(row, season, round, tier, isSF, bonusRecTe) {
     if (!row) return null;
     const key = `${season}-${round}-${tier}`;
     const exact = Vault.resolveHistoricalValue(row[key], isSF, bonusRecTe);
     if (exact != null) return exact;
-    if (first && first.has(key)) return first.get(key);
     let seasons = Vault._pickRowSeasons.get(row);
     if (!seasons) { seasons = [...new Set(Object.keys(row).map(k => +k.split('-')[0]))]; Vault._pickRowSeasons.set(row, seasons); }
     if (!seasons.length) return null;
@@ -6520,10 +6522,13 @@ const Vault = {
     return out;
   },
   async fetchAndGradeAllTrades(leagueId, { onProgress = null, includeOutcomes = false, includeManagerPortfolio = false } = {}) {
-    const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = await Vault.buildLeagueTeams(leagueId);
+    // Use one fresh 0–18 read for both team direction and trade attribution.
+    const liveWeeks = Vault.fetchLeagueTradeWeeks([{ leagueId }], leagueId, onProgress);
+    const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = await Vault.buildLeagueTeams(leagueId, { liveWeeks });
     const seasonChain = await Vault.fetchSeasonChain(leagueId, league);
-    // Start I/O alongside player and price histories, not after they finish.
-    const weekLoad = Vault.fetchLeagueTradeWeeks(seasonChain, leagueId, onProgress);
+    const prior = seasonChain.filter(s => String(s.leagueId) !== String(leagueId));
+    const progress = onProgress && (p => onProgress({ ...p, done: p.done + 19, total: p.total + 19 }));
+    const weekLoad = Vault.fetchLeagueTradeWeeks(prior, leagueId, progress);
 
     // Use exactly the current inputs that produced the teams above. Refetching
     // rosters, picks or sheets here can mix two snapshots during a trade.
@@ -6550,6 +6555,7 @@ const Vault = {
     // Each transaction week was fetched by the bounded shared scheduler above.
     // Keep its exact week index (0–18) so missing API responses remain visible.
     const tradeWeeks = await weekLoad;
+    for (const [key, rows] of await liveWeeks) tradeWeeks.set(key, rows);
     const inputs = await Promise.all(seasonChain.map(async s => {
       const [seasonRosters, seasonDrafts, seasonTraded] = await Promise.all([
         s.leagueId === leagueId ? Promise.resolve(rosters) : fetch(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`).then(r => r.json()).catch(() => []),
