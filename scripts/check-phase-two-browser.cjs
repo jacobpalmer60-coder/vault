@@ -6,7 +6,10 @@ const engine=process.argv[2]||'chromium',root=path.resolve(__dirname,'..');
 const leagueId='123',season=String(new Date().getUTCFullYear());
 const format=[2,0,1,10], trade=['2025-02-01','L',['11'],['22']];
 function archive(year,trades){
-  return {name:year+'.json.gz',mimeType:'application/gzip',buffer:gzipSync(JSON.stringify({season:year,leagues:{L:format},trades}))};
+  const json=JSON.stringify({season:year,leagues:{L:format},trades});
+  // The second gzip crosses a 256 KiB read boundary in each scan.
+  const buffer=year===2025?gzipSync(json+' '.repeat(270000),{level:0}):gzipSync(json);
+  return {name:year+'.json.gz',mimeType:'application/gzip',buffer};
 }
 async function run(){
   const browser=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH||undefined}:{});
@@ -128,7 +131,7 @@ async function run(){
     const a=archive(2024,{same:trade,conflict:trade,invalid:['2025-02-30',...trade.slice(1)]});
     const b=archive(2025,{same:trade,conflict:[trade[0],'L',['11'],['33']]});
     await l('#rawArchiveFiles').setInputFiles([a,b]);
-    // Verify worker inputs are byte-identical to the downloaded archives.
+    // Check the selected filenames, compressed sizes and gzip headers.
     const files=await l('#rawArchiveFiles').evaluate(async el=>Promise.all([...el.files].map(async f=>[f.name,f.size,Array.from(new Uint8Array(await f.arrayBuffer()).slice(0,3))])));
     assert.deepEqual(files,[a,b].map(f=>[f.name,f.buffer.length,[31,139,8]]));
     await l('#rawArchiveFormat').selectOption('2');
