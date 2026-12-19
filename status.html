@@ -287,7 +287,7 @@ async function research(){
 }
 
 async function crawl() {
-  const [stats, release] = await Promise.all([getJson('data/market-history/crawl-stats.json'), getJson(`https://api.github.com/repos/${REPO}/releases/tags/sleeper-trades`)]);
+  const [stats, release, backup] = await Promise.all([getJson('data/market-history/crawl-stats.json'), getJson(`https://api.github.com/repos/${REPO}/releases/tags/sleeper-trades`), getJson(`https://api.github.com/repos/${REPO}/releases/tags/sleeper-trades-backup`)]);
   const box = document.getElementById('crawl');
   const assets = (release?.assets || []).filter(a=>/^20\d\d\.json\.gz$/.test(a.name)), bytes = assets.reduce((t, a) => t + a.size, 0);
   const size = bytes > 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : bytes ? `${Math.round(bytes / 1e3)} KB` : '—';
@@ -305,16 +305,34 @@ async function crawl() {
     ? '<div role="status" class="text-[12px] text-amber-300 mb-3">Trade-crawl summaries have not refreshed within 6 hours. Historical recovery is currently prioritized by the unified crawler, so ready historical work can defer new trade discovery even while ingestion is running. A current recovery receipt does not refresh trade prices or the trade census. Review both timestamps separately.</div>'
     : '';
   const notices=[];
+  const verified=a=>a.state==='uploaded'&&a.size>0&&/^sha256:[0-9a-f]{64}$/.test(a.digest);
+  // Match archive-release.cjs completion(). A single newly uploaded file
+  // does not attest that the whole daily backup was published.
+  const inventory=backup?.assets||[];
+  const copies=inventory.filter(a=>/^20\d\d\.json\.gz$/.test(a.name)).sort((a,b)=>a.name.localeCompare(b.name));
+  const label=/^vault-backup-(20\d\d-\d\d-\d\d)-([a-f0-9]{64})$/.exec(copies[0]?.label);
+  let receipt='';
+  if(inventory.some(a=>a.name.endsWith('.pending')))notices.push('Daily backup transfer in progress or interrupted.');
+  else if(!label||!copies.every(verified)||new Set(copies.map(a=>a.name)).size!==copies.length||
+          seasons.some(([year])=>!copies.some(a=>a.name===year+'.json.gz')))
+    notices.push('Complete daily backup receipt unavailable.');
+  else try{
+    const bytes=new TextEncoder().encode(JSON.stringify(copies.map(a=>[a.name,a.digest])));
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hash!==label[2])notices.push('Daily backup inventory differs from its completion receipt.');
+    else if(!fresh(label[1]+'T00:00:00Z',48))notices.push('Daily backup receipt is stale or future-dated.');
+    else receipt='<div class="text-[12px] text-zinc-400 mb-3">Backup inventory matches the '+label[1]+' UTC receipt for '+copies.length+' season files.</div>';
+  }catch{notices.push('Daily backup verification unavailable.');}
   if(!release)notices.push('Release inventory unavailable.');
   else{
-    const missing=seasons.filter(([year])=>!assets.some(a=>a.name===year+'.json.gz'&&a.state==='uploaded'&&a.size>0&&a.digest));
+    const missing=seasons.filter(([year])=>!assets.some(a=>a.name===year+'.json.gz'&&verified(a)));
     if(missing.length)notices.push(n(missing.length)+' season files missing or unverified.');
     if(release.assets?.some(a=>a.name.endsWith('.pending')))notices.push('Archive transfer in progress or interrupted.');
   }
   if(stats.deferredFormats>0)notices.push(n(stats.deferredFormats)+' league revisits deferred for missing scoring settings.');
   if(runs[0]?.stopped)notices.push('Most recent collection stopped early. '+esc(runs[0].stopped));
   const integrity=notices.length?'<div role="status" class="text-[12px] text-amber-300 mb-3">'+notices.join(' ')+'</div>':'';
-  box.innerHTML = staleWarning + integrity + `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  box.innerHTML = staleWarning + integrity + receipt + `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       ${tile('Trades collected', n(t.trades), `completed two-team trades in ${n(t.leagueSeasons)} league-seasons`, fresh(stats.updated, 3))}
       ${tile('Leagues seen', n(t.leaguesSeen), `${n(t.managersSeen)} managers found along the way`)}
       ${tile('Still to crawl', n(q.leagues), `leagues queued, plus ${n(q.managers)} managers to look up and ${n(q.revisits)} leagues to revisit weekly`)}

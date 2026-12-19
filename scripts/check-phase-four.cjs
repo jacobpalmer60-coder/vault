@@ -40,5 +40,12 @@ const deferred=()=>{let resolve;return {promise:new Promise(r=>resolve=r),resolv
  const fn=status.slice(status.indexOf('async function crawl()')).split('\n}')[0]+'\n}';
  vm.runInNewContext(fn,ctx);await ctx.crawl();
  assert.match(view.innerHTML,/1 season files missing/);assert.match(view.innerHTML,/3 league revisits deferred/);assert.match(view.innerHTML,/transfer in progress/);
+ assert.match(view.innerHTML,/Daily backup transfer/);
+ const asset={name:'2026.json.gz',size:100,state:'uploaded',digest:'sha256:'+'a'.repeat(64)};
+ asset.label=require('./archive-release.cjs').completion([asset],'2026-12-19').label;
+ Object.assign(ctx,{crypto:require('node:crypto').webcrypto,TextEncoder,getJson:async url=>url.includes('crawl-stats')?fixture:{assets:[asset]}});
+ await ctx.crawl();assert.match(view.innerHTML,/Backup inventory matches/);
+ asset.digest='sha256:'+'b'.repeat(64);
+ await ctx.crawl();assert.match(view.innerHTML,/differs from its completion/);
  console.log('PASS delayed market and history, freshness, lazy comparisons, uncertain allocations, transfer warnings');
 })();
