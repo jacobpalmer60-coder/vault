@@ -685,7 +685,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=b49a4256"></script>
+<script src="vault-core.js?v=588c9ca2"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -697,7 +697,7 @@
 <script src="vault-nav.js?v=078bfb89"></script>
 <script src="trade-policy.js?v=5d311484"></script>
 <script src="trade-price-audit-ui.js?v=3ed634e4"></script>
-<script src="team-impact.js?v=0460c6dd"></script>
+<script src="team-impact.js?v=f15ec38c"></script>
 <script src="trade-stress.js?v=65136d98"></script>
 <script>
 let teams = [], league = null, slots = [], rosterCap = 0;
@@ -905,7 +905,7 @@ async function init() {
     });
     if (typeof negPreloadStyles === 'function') negPreloadStyles(prepared);
     teams.forEach(t => t.assets = assetsFor(t));
-    rosterPlayerIndex.clear();lineupGainMemo.clear();
+    rosterPlayerIndex.clear();lineupGainMemo.clear();futureMemo.clear();
     for(const t of teams)for(const p of t.plist||[])rosterPlayerIndex.set('p_'+p.id,p);
     teams.sort((a, b) => b.overall - a.overall);
 
@@ -3534,11 +3534,11 @@ function renderOfferedByToggle(teamA, teamB) {
 // Where a team's best lineup ranks by KTC value in each coming season, before and after the trade.
 let ageCurve = null;
 const FUTURE_YEARS = [1, 2, 3], futureMemo = new Map();
-function futureValue(rosterId, assets, ahead, memo) {
+function futureValue(rosterId, assets, ahead, cache) {
   const key = `${rosterId}|${ahead}`;
-  if (memo && futureMemo.has(key)) return futureMemo.get(key);
-  const v = Vault.futureLineupValue(assets, slots, ahead, ageCurve, +league.season);
-  if (memo) futureMemo.set(key, v);
+  if (cache.has(key)) return cache.get(key);
+  const v = Vault.futureLineupValue(assets.filter(a => a.type === 'player'), slots, ahead, ageCurve, +league.season);
+  cache.set(key, v);
   return v;
 }
 function tradeFutureRankAgainst(teams, team, otherTeam, otherAfter, ahead, futureValue) {
@@ -3547,18 +3547,23 @@ function tradeFutureRankAgainst(teams, team, otherTeam, otherAfter, ahead, futur
       ? futureValue(t.rosterId, otherAfter, ahead, false)
       : futureValue(t.rosterId, t.assets, ahead, true));
 }
-function futureRanksHtml(team, gives, gets, otherTeam, otherGives, otherGets) {
+function futureRanksHtml(team, gives, gets, otherTeam, otherGives, otherGets, offerMemo = new Map()) {
   if (!ageCurve || !slots.length) return '';
+  // Both cards evaluate the same offer. Share only its hypothetical rosters
+  // for this render. Picks never enter a player-only lineup.
+  const playersMove = [...gives, ...gets].some(a => a.type === 'player');
+  const valueFor = (id, assets, ahead, original) =>
+    futureValue(id, assets, ahead, original || !playersMove ? futureMemo : offerMemo);
   const without = new Set(gives.map(a => a.key)), otherWithout = new Set(otherGives.map(a => a.key));
   const after = [...team.assets.filter(a => !without.has(a.key)), ...gets];
   const otherAfter = [...otherTeam.assets.filter(a => !otherWithout.has(a.key)), ...otherGets];
   const ord = n => Vault.ordinal ? Vault.ordinal(n) : `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
   const cells = FUTURE_YEARS.map(ahead => {
-    const was = futureValue(team.rosterId, team.assets, ahead, true);
-    const now = futureValue(team.rosterId, after, ahead, false);
-    const othersBefore = teams.filter(t => t.rosterId !== team.rosterId).map(t => futureValue(t.rosterId, t.assets, ahead, true));
+    const was = valueFor(team.rosterId, team.assets, ahead, true);
+    const now = valueFor(team.rosterId, after, ahead, false);
+    const othersBefore = teams.filter(t => t.rosterId !== team.rosterId).map(t => valueFor(t.rosterId, t.assets, ahead, true));
     // Both participating rosters change in the same hypothetical league. Other teams stay as-is.
-    const othersAfter = tradeFutureRankAgainst(teams, team, otherTeam, otherAfter, ahead, futureValue);
+    const othersAfter = tradeFutureRankAgainst(teams, team, otherTeam, otherAfter, ahead, valueFor);
     const rank = (v, field) => 1 + field.filter(x => x > v).length;
     const a = rank(was, othersBefore), b = rank(now, othersAfter);
     return `<div><div class="text-[14px] font-mono ${b < a ? 'text-emerald-400' : b > a ? 'text-rose-400' : ''}">${a === b ? ord(a) : `${ord(a)} → ${ord(b)}`}</div><div class="text-[12px] text-zinc-400">${+league.season + ahead}</div></div>`;
@@ -3594,7 +3599,7 @@ function teamImpactLedgerHtml(impact) {
       ${metric('Total team value',b.overall,a.overall,d.overall)}
       ${metric('Player value',b.playerValue,a.playerValue,d.playerValue)}
       ${metric('Draft capital (today)',b.pickValue,a.pickValue,d.pickValue)}
-      ${metric('Lineup PPG',b.lineupPpg,a.lineupPpg,d.lineupPpg,1)}
+      ${d.lineupPpg===null?'<div class="text-[12px] text-zinc-400">Lineup PPG unavailable</div>':metric('Lineup PPG',b.lineupPpg,a.lineupPpg,d.lineupPpg,1)}
     </div>
     <p class="text-[11px] text-zinc-500 mt-2">Pick prices reflect today's market; future rookie returns aren't projected. Lineup points measure starters, not total roster scoring.</p>
   </div>`;
@@ -3730,6 +3735,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
 
   const { before, after, resA, resB, trade, heads, wins, dValueAdjA, dValueAdjB, pctDiff, pctDiffNeed, bandPct, fairness, overallPct, verdict, bucket } = analysis;
 
+  const offerMemo = new Map();
   const impactBySide = VaultTradeImpact.pair(before, after, aAssets, bAssets);
   const assessment = VaultTradeImpact.assessment(analysis,aAssets,bAssets,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket,legacyGrades:aAssets.length&&bAssets.length?{A:improvementOf(analysis,'A'),B:improvementOf(analysis,'B')}:null,remainingWeeks:Vault._lineupWeeks.length||null,optimize:plist=>Vault.seasonLineupDetail(plist,slots).total});
   [['A', before.A, after.A, resA, dValueAdjA], ['B', before.B, after.B, resB, dValueAdjB]].forEach(([side, bef, aft, res, dValueAdj]) => {
@@ -3760,7 +3766,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
         </details>` : ''}
         <div class="grid grid-cols-4 gap-2 text-center pt-3 border-t border-white/5">
           <div><div class="text-[14px] font-mono">${aft.age.toFixed(1)}</div><div class="text-[12px] leading-tight h-4 text-zinc-400">${Math.abs(aft.age - bef.age) >= 0.05 ? `was ${bef.age.toFixed(1)}` : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('age', 'Age')}</div></div>
-          <div><div class="text-[14px] font-mono">${aft.opt.toFixed(1)}</div><div class="text-[12px] leading-tight h-4 ${res.dOpt > 0.05 ? 'text-emerald-400' : res.dOpt < -0.05 ? 'text-rose-400' : 'text-zinc-400'}">${Math.abs(res.dOpt) > 0.05 ? Vault.signed(res.dOpt, x => x.toFixed(1)) : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('lineupPpg', 'Lineup PPG')}</div></div>
+          <div><div class="text-[14px] font-mono">${impactBySide[side].change.lineupPpg===null?'—':aft.opt.toFixed(1)}</div><div class="text-[12px] leading-tight h-4 ${res.dOpt > 0.05 ? 'text-emerald-400' : res.dOpt < -0.05 ? 'text-rose-400' : 'text-zinc-400'}">${impactBySide[side].change.lineupPpg!==null && Math.abs(res.dOpt) > 0.05 ? Vault.signed(res.dOpt, x => x.toFixed(1)) : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('lineupPpg', 'Lineup PPG')}</div></div>
           <div><div class="text-[14px] font-mono">${Vault.num1(aft.vorpTotal)}</div><div class="text-[12px] leading-tight h-4 ${res.dVorp > 0.05 ? 'text-emerald-400' : res.dVorp < -0.05 ? 'text-rose-400' : 'text-zinc-400'}">${Math.abs(res.dVorp) > 0.05 ? Vault.signed(res.dVorp, x => x.toFixed(1)) : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('vorpTeam', 'VORP')}</div></div>
           <div><div class="text-[14px] font-mono whitespace-nowrap">${win.hasWindow ? Vault.windowYearsText(win) : 'None'}</div><div class="h-4"></div><div class="text-[12px] text-zinc-400">${Vault.term('window', 'Window')}</div></div>
         </div>
@@ -3769,7 +3775,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
           <p class="text-[12px] leading-relaxed text-zinc-300">${VaultTradeImpact.explain(impactBySide[side], res.mode).map(s=>Vault.escapeHtml(s)).join('; ')}.</p>
         </div>
         ${teamImpactLedgerHtml(impactBySide[side])}
-        ${futureRanksHtml(side === 'A' ? teamA : teamB, side === 'A' ? aAssets : bAssets, side === 'A' ? bAssets : aAssets, side === 'A' ? teamB : teamA, side === 'A' ? bAssets : aAssets, side === 'A' ? aAssets : bAssets)}
+        ${futureRanksHtml(side === 'A' ? teamA : teamB, side === 'A' ? aAssets : bAssets, side === 'A' ? bAssets : aAssets, side === 'A' ? teamB : teamA, side === 'A' ? bAssets : aAssets, side === 'A' ? aAssets : bAssets, offerMemo)}
       </div>`;
   });
   paintHabitLine(teamB, aAssets, bAssets);
@@ -3785,6 +3791,6 @@ addEventListener('DOMContentLoaded', init, {once:true});
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="market.js?v=6bd43527"></script>
-<script src="coach.js?v=7967acf7"></script>
+<script src="coach.js?v=a8f72096"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@
     playerValue: sum((list || []).filter(a => a && a.type === 'player')),
     pickValue: sum((list || []).filter(a => a && a.type === 'pick'))
   });
+  const currentLineup = t => t.projectionSeasonMatches !== false && Number.isFinite(t.opt) ? t.opt : null;
   function side(before, after, incoming, outgoing) {
     if (!before || !after) throw Error('Trade impact requires real before/after team snapshots');
     const incomingParts = pieces(incoming), outgoingParts = pieces(outgoing);
@@ -30,11 +31,11 @@
       teamName: before.teamName,
       incoming: incomingParts,
       outgoing: outgoingParts,
-      before: { playerValue: val(before.total), pickValue: val(before.picksValue), overall: val(before.overall), lineupPpg: val(before.opt), depth: (before.plist || []).length, pickCount: beforePicks.length },
-      after: { playerValue: val(after.total), pickValue: val(after.picksValue), overall: val(after.overall), lineupPpg: val(after.opt), depth: (after.plist || []).length, pickCount: afterPicks.length },
+      before: { playerValue: val(before.total), pickValue: val(before.picksValue), overall: val(before.overall), lineupPpg: currentLineup(before), depth: (before.plist || []).length, pickCount: beforePicks.length },
+      after: { playerValue: val(after.total), pickValue: val(after.picksValue), overall: val(after.overall), lineupPpg: currentLineup(after), depth: (after.plist || []).length, pickCount: afterPicks.length },
       change: {
         playerValue: delta('total'), pickValue: delta('picksValue'), overall: delta('overall'),
-        lineupPpg: delta('opt'), playerCount: (after.plist || []).length - (before.plist || []).length,
+        lineupPpg: currentLineup(before)===null||currentLineup(after)===null?null:delta('opt'), playerCount: (after.plist || []).length - (before.plist || []).length,
         pickCount: afterPicks.length - beforePicks.length
       },
       picksAdded: afterPicks.filter(k => !beforeSet.has(k)),
@@ -46,7 +47,8 @@
   function explain(impact, mode) {
     const d=impact.change, phrases=[];
     const pp=Math.abs(d.lineupPpg).toFixed(1);
-    if (d.lineupPpg >= 0.5) phrases.push('adds '+pp+' projected starting-lineup points per week');
+    if (d.lineupPpg === null) phrases.push('current lineup projections unavailable');
+    else if (d.lineupPpg >= 0.5) phrases.push('adds '+pp+' projected starting-lineup points per week');
     else if (d.lineupPpg <= -0.5) phrases.push('gives up '+pp+' projected starting-lineup points per week');
     else phrases.push('has little effect on projected starting-lineup points');
     if (d.pickValue > 0) phrases.push('adds '+Math.round(d.pickValue).toLocaleString('en-US')+' in current draft-pick value');
@@ -79,7 +81,7 @@
  const finite=x=>typeof x==='number'&&Number.isFinite(x);
  if(!['A','B'].includes(side)||!Array.isArray(giveA)||!Array.isArray(giveB)||!giveA.length||!giveB.length||![...giveA,...giveB].every(a=>finite(a.value)&&a.value>0))return null;
  const b=analysis?.before?.[side],a=analysis?.after?.[side],delta=analysis?.['dValueAdj'+side],pct=analysis?.pctDiff;
- if(!finite(delta)||!finite(pct)||pct<0||!finite(b?.opt)||b.opt<=0||!finite(a?.opt)||a.opt<0)return null;
+ if(analysis.pndPriced===false||b?.projectionSeasonMatches===false||a?.projectionSeasonMatches===false||!finite(delta)||!finite(pct)||pct<0||!finite(b?.opt)||b.opt<=0||!finite(a?.opt)||a.opt<0)return null;
  if(!Array.isArray(duration)||!duration.length||duration.some(d=>!finite(d)||d<0||d>10)||!finite(exchangeRate)||exchangeRate<=0)return null;
  const price=Math.sign(delta)*pct,ppg=a.opt-b.opt,need=100*ppg/b.opt;
  const scenarios=duration.map(years=>{const strategicCredit=exchangeRate*need*years;const utility=price+strategicCredit;return {years,utility,strategicCredit,maxIllustrativeOverpay:Math.min(200,Math.max(0,strategicCredit)),requiredDiscount:Math.min(200,Math.max(0,-strategicCredit)),direction:utility>1?'positive':utility< -1?'negative':'near neutral'};});
@@ -120,7 +122,7 @@ function opportunityAlternatives(rows,index){
 }
   function assessment(analysis,giveA,giveB,{fitThreshold=2,marketAvailable=true,overpayThreshold=40,legacyGrades=null,remainingWeeks=null,optimize=null}={}) {
     if(!analysis?.before||!analysis?.after||!giveA?.length||!giveB?.length)return null;
-    const priced=[...giveA,...giveB].every(a=>finite(a.value)&&a.value>0);
+    const priced=analysis.pndPriced!==false&&[...giveA,...giveB].every(a=>finite(a.value)&&a.value>0);
     const result={basis:marketAvailable?'Vault market price':'KTC fallback price',marketAvailable,priced,teams:{}};
     for(const key of ['A','B']){
       const bef=analysis.before[key],aft=analysis.after[key],res=analysis['res'+key];
@@ -128,7 +130,9 @@ function opportunityAlternatives(rows,index){
       const incoming=key==='A'?giveB:giveA,outgoing=key==='A'?giveA:giveB;
       const price=priced&&finite(analysis['dValueAdj'+key])?analysis['dValueAdj'+key]:null;
       const pct=price===null||!finite(analysis.pctDiff)?null:Math.sign(price)*Math.abs(analysis.pctDiff);
-      const lineup=delta(bef,aft,'opt'),picks=delta(bef,aft,'picksValue'),age=delta(bef,aft,'age');
+      const current=bef.projectionSeasonMatches!==false&&aft.projectionSeasonMatches!==false;
+      const scenarios=priceNeedDuration(analysis,giveA,giveB,key);
+      const lineup=current?delta(bef,aft,'opt'):null,picks=delta(bef,aft,'picksValue'),age=delta(bef,aft,'age');
       const fit=finite(res.fit)?res.fit>=fitThreshold?'strong':res.fit<=-fitThreshold?'poor':'mixed':'unknown';
       const rosterFit=lineup===null?'unknown':lineup>=0.5?'improves':lineup<=-0.5?'weakens':'little change';
       const notes=[],risks=[];
@@ -136,16 +140,16 @@ function opportunityAlternatives(rows,index){
       if(lineup!==null&&Math.abs(lineup)>=.05)(lineup>0?notes:risks).push((lineup>0?'Adds ':'Loses ')+fmt(lineup,1)+' projected starting-lineup points per week');
       if(picks!==null&&Math.abs(picks)>=.5)(picks>0?notes:risks).push((picks>0?'Adds ':'Spends ')+fmt(picks)+' in current draft capital');
       if(age!==null&&Math.abs(age)>=.1)(age<0?notes:risks).push('Roster becomes '+fmt(age,1)+' years '+(age<0?'younger':'older'));
-      if(finite(res.dDepth)&&Math.abs(res.dDepth)>=.05)(res.depthFit<0?risks:notes).push('Estimated depth effect: '+(res.dDepth>0?'+':'−')+fmt(res.dDepth,1)+' PPG (see full breakdown)');
+      if(current&&finite(res.dDepth)&&Math.abs(res.dDepth)>=.05)(res.depthFit<0?risks:notes).push('Estimated depth effect: '+(res.dDepth>0?'+':'−')+fmt(res.dDepth,1)+' PPG (see full breakdown)');
       if(res.mode==='contend'&&lineup!==null&&lineup<-.05)risks.push('Immediate production falls during a contending plan');
       if(res.mode==='rebuild'&&picks!==null&&picks<-.5)risks.push('Future draft flexibility falls during a rebuilding plan');
       let headline=fit==='strong'?'Strong strategic fit':fit==='poor'?'Poor strategic fit':fit==='mixed'?'Mixed strategic fit':'Strategic fit unavailable';
       if(pct!==null&&pct< -overpayThreshold&&fit==='strong')headline='Strong fit, substantial market overpay';
       else if(pct!==null&&pct< -1&&fit==='strong')headline='Strong fit, at a market cost';
       else if(pct!==null&&pct>1&&fit==='poor')headline='Market gain, but poor strategic fit';
-      result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,timeline:timelineEvidence(res.mode,lineup,picks),rosterFit,depthDiagnostic:finite(res.dDepth)?res.dDepth:null,picks,age,notes,risks,
+      result.teams[key]={name:bef.teamName,mode:modes[res.mode]||'Flexible / unclassified',fit,headline,price,pct,lineup,timeline:timelineEvidence(res.mode,lineup,picks),rosterFit,depthDiagnostic:current&&finite(res.dDepth)?res.dDepth:null,picks,age,notes,risks,
         incomingCount:incoming.length,outgoingCount:outgoing.length,
-        priceNeedDuration:priceNeedDuration(analysis,giveA,giveB,key),durationSensitivity:durationSensitivity(priceNeedDuration(analysis,giveA,giveB,key),{remainingWeeks}),marginalNeed:marginalTradeNeed(analysis,giveA,giveB,key,optimize),legacyGrade:legacyGrades?.[key]||null,
+        priceNeedDuration:scenarios,durationSensitivity:durationSensitivity(scenarios,{remainingWeeks}),marginalNeed:scenarios?marginalTradeNeed(analysis,giveA,giveB,key,optimize):null,legacyGrade:legacyGrades?.[key]||null,
         assumptions:['Roster direction is an inferred or user-selected plan, not confirmed manager intent.','Lineup points and depth are projections; pick value is current, not a future rookie forecast.','Strategic fit uses existing heuristic rules, not a validated championship prediction.']};
     }
     return result;
@@ -157,7 +161,7 @@ function opportunityAlternatives(rows,index){
     const metric=(label,value)=>`<div class="min-w-0"><div class="text-[12px] text-zinc-400">${label}</div><div class="text-[15px] font-medium tabular-nums text-zinc-100">${esc(value)}</div></div>`;
     const shadow=t=>{
       const p=t.priceNeedDuration;
-      if(!p)return '<div class="mt-3 text-[12px] text-zinc-400">Price–roster–timeline experiment unavailable: complete prices and positive baseline lineup required.</div>';
+      if(!p)return '<div class="mt-3 text-[12px] text-zinc-400">Price–roster–timeline experiment unavailable: complete prices, current projections and positive baseline lineup required.</div>';
       return `<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] text-zinc-100">Research: price · roster · timeline</summary>
       <div class="mt-2 space-y-2 text-[12px] text-zinc-300">
        ${t.legacyGrade?`<p>Active strategic grade: <strong>${esc(t.legacyGrade.label||'Current score')} · ${num(t.legacyGrade.score,1)}</strong></p>`:''}
@@ -205,19 +209,21 @@ function opportunityAlternatives(rows,index){
   function rosterEvidence(players, weeks, optimize) {
     if (!Array.isArray(players) || !Array.isArray(weeks) || !weeks.length ||
         typeof optimize !== 'function') return null;
-    const ids = players.map(p=>p.id);
-    if (ids.some(id=>id==null) || new Set(ids).size!==ids.length ||
-        new Set(weeks).size!==weeks.length) return null;
+    const ids = players.map(p=>p?.id);
+    if (ids.some(id=>id==null) || new Set(ids.map(String)).size!==ids.length ||
+        weeks.some(w=>!Number.isInteger(w)||w<0)||new Set(weeks).size!==weeks.length) return null;
+    const valid = (result, pool) => result && finite(result.points) &&
+      Array.isArray(result.starters) && new Set(result.starters).size===result.starters.length &&
+      result.starters.every(id=>pool.some(p=>p.id===id));
     const rows=[];
     for (const week of weeks) {
       const base=optimize(players,week);
-      if (!base || !finite(base.points) || !Array.isArray(base.starters) ||
-          new Set(base.starters).size!==base.starters.length ||
-          base.starters.some(id=>!ids.includes(id))) return null;
+      if (!valid(base,players)) return null;
       const losses=[];
       for (const id of base.starters) {
-        const replacement=optimize(players.filter(p=>p.id!==id),week);
-        if (!replacement || !finite(replacement.points) ||
+        const pool=players.filter(p=>p.id!==id);
+        const replacement=optimize(pool,week);
+        if (!valid(replacement,pool) ||
             replacement.points>base.points+1e-7) return null;
         losses.push(Math.max(0,base.points-replacement.points));
       }

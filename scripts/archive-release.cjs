@@ -52,7 +52,17 @@ function promote(api,name,file,expected,digest){
  }
  return true;
 }
-module.exports={canonical,promote,recover};
+// A single asset timestamp can be fresh even when another season was
+// interrupted. Bind a completion label to the whole verified canonical set.
+function completion(assets,day){
+ const files=canonical(assets),names=Object.keys(files).sort();
+ requireThat(names.length&&!assets.some(a=>/^20\d\d\.json\.gz\.pending$/.test(a.name)));
+ const hash=crypto.createHash('sha256').update(JSON.stringify(names.map(n=>[n,files[n]]))).digest('hex');
+ const anchor=assets.find(a=>a.name===names[0]);
+ const label='vault-backup-'+day+'-'+hash;
+ return {anchor,label,complete:anchor.label===label};
+}
+module.exports={canonical,promote,recover,completion};
 if(require.main===module){
  const [mode,tag,receipt]=process.argv.slice(2);
  requireThat(['sleeper-trades','sleeper-trades-backup'].includes(tag));
@@ -76,7 +86,14 @@ if(require.main===module){
    }
   }
  };
- if(mode==='pin'){
+ if(mode==='due'){
+  requireThat(tag==='sleeper-trades-backup');
+  recover(api);
+  const assets=api.list();
+  const done=!assets.some(a=>/^20\d\d\.json\.gz\.pending$/.test(a.name))&&
+      completion(assets,new Date().toISOString().slice(0,10)).complete;
+  console.log(done?'complete':'due');
+ }else if(mode==='pin'){
   recover(api);
   fs.writeFileSync(receipt,JSON.stringify(canonical(api.list())),{mode:0o600});
  }else{
@@ -94,8 +111,16 @@ if(require.main===module){
     promote(api,n,path.join(dir,n),before[n],d);
     console.log('Verified',tag,n,d);
    }
-   const final=canonical(api.list());
+   const assets=api.list(),final=canonical(assets);
    requireThat(Object.keys(final).length===Object.keys(local).length&&Object.keys(local).every(n=>local[n]===final[n]));
+   if(tag==='sleeper-trades-backup'){
+    const day=new Date().toISOString().slice(0,10);
+    const {anchor,label}=completion(assets,day);
+    requireThat(!anchor.label||anchor.label.startsWith('vault-backup-'));
+    gh('api','-X','PATCH',endpoint(anchor.id),'-f','label='+label,'--silent');
+    requireThat(completion(api.list(),day).complete);
+    console.log('Verified daily backup',day,Object.keys(final).length,'seasons');
+   }
    fs.writeFileSync(receipt,JSON.stringify(final),{mode:0o600});
   }
  }

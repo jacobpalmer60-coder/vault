@@ -41,3 +41,14 @@ function fixture({reject=false,slowFirst=false,badWeek=0}={}){
  assert.equal(await y.context.read('/league/1'),null);assert.equal(y.starts.length,1);
  console.log('PASS: adaptive rolling reads, ordered results, paced requests, drain on failure, immediate 429 stop');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+const check={};
+vm.runInNewContext(src.slice(src.indexOf('function resumeFrom'),b)+'\nthis.cursor=resumeFrom;this.valid=regularRows;',check);
+assert.equal(check.cursor({x:5},'x',10,12),4);
+assert.equal(check.cursor({},'x',10,12),10);
+assert.throws(()=>check.cursor({x:14},'x',10,12));
+const players=new Set([1,2]);
+const week=[{roster_id:1,matchup_id:1,points:0},{roster_id:2,matchup_id:1,points:122}];
+assert(check.valid(week,players));
+assert(!check.valid(week.slice(0,1),players));
+assert(!check.valid([week[0],week[0]],players));
+assert(!check.valid([week[0],{...week[1],points:null}],players));

@@ -25,3 +25,7 @@ assert.equal(rosterEvidence(a,[0],()=>({points:0,starters:['absent']})),null);
 assert.equal(rosterEvidence([], [0],optimize).meanStarterLoss,null);
 assert.equal(x.researchOnly,true);
 console.log('PASS weekly lineup and starter-loss evidence');
+assert.equal(rosterEvidence([p('1',[10]),p(1,[20])],[0],optimize),null);
+assert.equal(rosterEvidence(a,[0],()=>({points:20,starters:['a']})),null,
+  'excluded starter cannot remain in replacement lineup');
+assert.equal(rosterEvidence(a,[null],optimize),null);

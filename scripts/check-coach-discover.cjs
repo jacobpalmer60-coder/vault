@@ -44,3 +44,16 @@ assert.equal(coachDiscoveryBaseline(d2,2)[1].give[0].key,'a');
 assert.equal(coachDiscoveryShortlist(d2,2)[1].give[0].key,'b');
 assert.equal(coachDiscoveryTargets(me,others,['RB'],'contend',(a,t)=>t.rosterId===3).length,1);
 console.log('PASS mutual-grade priority, repeat penalty, team-aware target filtering and signed price disagreement');
+
+const opportunity=vm.runInNewContext(code.slice(code.indexOf('function coachOpportunityRow('),code.indexOf('function coachAimHtml('))+'coachOpportunityRow');
+const priced={give:[{value:100},{value:300}],r:{j:{an:{before:{A:{opt:90}},after:{A:{opt:92}}}}}};
+let calls=0;
+const comparison=opportunity(priced,p=>{calls++;return p.value});
+assert.equal(calls,2);
+assert.equal(comparison.gain,2);
+assert.equal(comparison.cost,400);
+priced.r.j.an.pndPriced=false;
+assert.equal(opportunity(priced,p=>p.value).cost,null);
+priced.r.j.an.pndPriced=true;
+priced.r.j.an.before.A.projectionSeasonMatches=false;
+assert.equal(opportunity(priced,p=>p.value).gain,null);

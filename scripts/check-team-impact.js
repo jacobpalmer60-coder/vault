@@ -77,3 +77,15 @@ assert.ok(!assessmentHtml({...report,teams:{...report.teams,A:{...report.teams.A
 assert.ok(html.includes('VaultTradeImpact.assessment(analysis,aAssets,bAssets'));
 assert.ok(html.includes('VaultTradeImpact.assessmentHtml(assessment,{only:side})'));
 console.log('PASS shared strategic assessment: side symmetry, price vs fit, unknown prices, fallback, escaping');
+
+const unpriced=assessment({...an,pndPriced:false},giveA,giveB);
+assert.equal(unpriced.priced,false);
+assert.equal(unpriced.teams.A.pct,null);
+assert.equal(unpriced.teams.B.priceNeedDuration,null);
+const stale=assessment({...an,before:{A:{...A,projectionSeasonMatches:false},B}},giveA,giveB);
+assert.equal(stale.teams.A.priceNeedDuration,null);
+assert.equal(stale.teams.A.lineup,null);
+assert.equal(stale.teams.A.rosterFit,'unknown');
+const unavailable=side({...A,projectionSeasonMatches:false},after.A,giveB,giveA);
+assert.equal(unavailable.change.lineupPpg,null);
+assert.ok(explain(unavailable).some(s=>s.includes('unavailable')));

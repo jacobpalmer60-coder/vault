@@ -184,3 +184,15 @@ assert.equal(V.tradeSeasonContext(a,twoLeg).A.title,null);
 assert.equal(V.strategicOdds({...input,settings:{...input.settings,playoff_seed_type:77}}),null);
 assert.doesNotMatch(report,/favorable/i);
 console.log('PASS recorded byes, incomplete brackets, multi-week title validation and neutral timing');
+
+// Repeated days, disputed quotes and collisions cannot support a timing signal.
+const fewDays=[snaps[1],...Array(50).fill(snaps[89])];
+const clock=(series,grades=[a])=>V.tradeTimingIndex(series,grades,true,0,at+10*day)('Rice',at);
+assert.equal(clock(fewDays).range,null);
+const disputed={date:snaps[89].date,players:{rice:{sf:5}}};
+assert.equal(clock([...fewDays,disputed]).base,null);
+assert.equal(clock([disputed,...fewDays]).base,null);
+const collisionGrades=[{toA:[{type:'player',id:'1',name:'Rice'}],toB:[{type:'player',id:'2',name:'Rice'}]}];
+assert.equal(clock(snaps,collisionGrades).base,null);
+assert.equal(clock([snaps[89]]).horizons[0].value,null);
+console.log('PASS distinct timing days, identity and price conflicts, genuine post-trade marks');

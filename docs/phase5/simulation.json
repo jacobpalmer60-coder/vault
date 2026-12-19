@@ -1,0 +1,104 @@
+{
+  "trials": 4000,
+  "seeds": [
+    20261219,
+    20262520,
+    20263821,
+    20265122,
+    20266423,
+    20267724,
+    20269025,
+    20270326,
+    20271627,
+    20272928
+  ],
+  "exchangeable": [
+    {
+      "spots": 4,
+      "type": 0,
+      "reseed": 0,
+      "playoffPct": {
+        "baseline": 33.3333,
+        "rmse": 0.6797,
+        "maxAbs": 1.7289
+      },
+      "byePct": {
+        "baseline": 0,
+        "rmse": 0,
+        "maxAbs": 0
+      },
+      "championshipPct": {
+        "baseline": 8.3333,
+        "rmse": 0.3669,
+        "maxAbs": 1.0091
+      }
+    },
+    {
+      "spots": 6,
+      "type": 1,
+      "reseed": 1,
+      "playoffPct": {
+        "baseline": 50,
+        "rmse": 0.7208,
+        "maxAbs": 1.6062
+      },
+      "byePct": {
+        "baseline": 16.6667,
+        "rmse": 0.5869,
+        "maxAbs": 1.5833
+      },
+      "championshipPct": {
+        "baseline": 8.3333,
+        "rmse": 0.2821,
+        "maxAbs": 0.756
+      }
+    },
+    {
+      "spots": 8,
+      "type": 2,
+      "reseed": 0,
+      "playoffPct": {
+        "baseline": 66.6667,
+        "rmse": 0.6456,
+        "maxAbs": 2.1677
+      },
+      "byePct": {
+        "baseline": 0,
+        "rmse": 0,
+        "maxAbs": 0
+      },
+      "championshipPct": {
+        "baseline": 8.3333,
+        "rmse": 0.301,
+        "maxAbs": 0.8526
+      }
+    }
+  ],
+  "final": {
+    "healthy": {
+      "mean": 73.615,
+      "sd": 0.719
+    },
+    "focalOut": {
+      "mean": 51.32,
+      "sd": 0.675
+    },
+    "independent": {
+      "mean": 72.9848,
+      "sd": 0.5529
+    },
+    "shared": {
+      "mean": 74.7469,
+      "sd": 0.7387
+    },
+    "pairedChange": {
+      "mean": -22.295,
+      "sd": 0.7989
+    },
+    "dependence": {
+      "mean": 1.762,
+      "sd": 0.2536
+    },
+    "normalReference": 73.474
+  }
+}

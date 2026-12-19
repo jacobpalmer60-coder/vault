@@ -129,8 +129,9 @@ jobs:
         run: |
           gh release view sleeper-trades-backup >/dev/null 2>&1 || gh release create sleeper-trades-backup --title "Sleeper trade history, daily backup" --notes "A copy of the sleeper-trades assets, made once a day by the crawl after they pass the guard." --latest=false
           [ -f "$RUNNER_TEMP/archive-recovered" ] && exit 0
-          last=$(gh release view sleeper-trades-backup --json assets --jq '[.assets[].updatedAt] | sort | last // ""')
-          [ "${last:0:10}" = "$(date -u +%F)" ] && exit 0
+          # Recover interrupted renames even when an asset was touched today.
+          status=$(node scripts/archive-release.cjs due sleeper-trades-backup)
+          if [ "$status" = complete ]; then exit 0; fi
           node scripts/archive-release.cjs pin sleeper-trades-backup "$RUNNER_TEMP/backup"
           # Require a complete digest-verified backup before rotating it.
           mkdir -p "$RUNNER_TEMP/prior"

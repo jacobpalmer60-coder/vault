@@ -5460,6 +5460,48 @@ const Vault = {
     return leaders.concat(rest);
   },
   // A commissioner override of zero is a real score. Retain raw player points.
+  // Sleeper can repeat a completed transaction in adjacent week buckets.
+  // Reconcile before rewinding ownership, building lineage or assessing picks.
+  // Disputed identities leave a gap, never a last-writer-wins correction.
+  completedTransactions(weeks) {
+    const unique=new Map(),conflicts=new Set(),missing=new Set();
+    let repeated=0;
+    const stable=x=>x&&typeof x==='object'?
+      (Array.isArray(x)?x.map(stable):Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])]))):x;
+    weeks.forEach((rows,week)=>{
+      if(!Array.isArray(rows)){missing.add(week);return;}
+      for(const t of rows){
+        if(!t||t.status!=='complete')continue;
+        const id=String(t.transaction_id??'').trim();
+        if(!id){missing.add(week);continue;}
+        const old=unique.get(id);
+        if(!old){unique.set(id,{week,t});continue;}
+        if(JSON.stringify(stable(old.t))===JSON.stringify(stable(t)))repeated++;
+        else{conflicts.add(id);missing.add(old.week);missing.add(week);}
+      }
+    });
+    return {completeTxs:[...unique].filter(([id])=>!conflicts.has(id)).map(([,row])=>row.t),
+      missingWeeks:[...missing].sort((a,b)=>a-b),repeated,conflicts:conflicts.size};
+  },
+  // Invalid API payloads must stay unavailable across all downstream readers.
+  // Recover only aligned starter scores; never manufacture missing bench points.
+  matchupEvidence(rows) {
+    if(!Array.isArray(rows)||!rows.length||rows.some(r=>r?.roster_id==null)||
+      new Set(rows.map(r=>String(r.roster_id))).size!==rows.length)return null;
+    return rows.map(r=>{
+      if(!Array.isArray(r.starters)||!Array.isArray(r.starters_points)||
+        r.starters.length!==r.starters_points.length)return r;
+      const points={...r.players_points},seen=new Set();
+      for(const [i,id] of r.starters.entries()){
+        if(id==null||String(id)==='0')continue;
+        const v=r.starters_points[i];
+        if(seen.has(String(id)))return {...r,starters:null};
+        seen.add(String(id));
+        if(Number.isFinite(v)&&points[id]==null)points[id]=v;
+      }
+      return {...r,players_points:points};
+    });
+  },
   scoredRows(rows) {
     return Array.isArray(rows)?rows.map(r=>r?.custom_points==null?r:{...r,points:r.custom_points}):rows;
   },
@@ -5614,7 +5656,8 @@ const Vault = {
     const trace=(asset,from,depth)=>{
       const node={asset,acquiredAt:from,departedAt:null,status:'no-recorded-exit'};
       if(--budget<0||depth>=maxDepth)return {...node,status:'trace-limit'};
-      const list=(exits.get(asset)||[]).filter(e=>e.at>from);
+      const list=(exits.get(asset)||[]).filter(e=>e.at>=from);
+      if(list[0]?.at===from)return {...node,status:'uncertain-transfer',uncertainAt:from};
       if(!list.length)return node;
       const e=list[0],event=String(e.id);
       if(list[1]?.at===e.at||e.uncertain)return {...node,status:'uncertain-transfer',event,uncertainAt:e.at};
@@ -5627,7 +5670,9 @@ const Vault = {
       }
       return {...node,status:e.kind==='draft'?'drafted':e.kind==='trade'?'traded':'departed',event,at:e.at,departedAt:e.at,shared,sent:e.sent,children:received.map(a=>trace(a,e.at,depth+1))};
     };
-    return {partial,roots:[...new Set(roots)].map(a=>trace(a,after,0))};
+    const traced=[...new Set(roots)].map(a=>trace(a,after,0));
+    const incomplete=n=>['trace-limit','uncertain-transfer','custody-gap'].includes(n.status)||n.children?.some(incomplete);
+    return {partial:!!partial||traced.some(incomplete),roots:traced};
   },
   // Count only fully eligible scoring weeks and actual Sleeper lineup entries.
   // Exact transaction timestamps do not establish exact lineup-lock timestamps.
@@ -5843,6 +5888,37 @@ const Vault = {
       return g._titleOutlookResult;
     }catch(e){console.warn('Historical title outlook unavailable',e);return null;}
   },
+  // Sensitivity only. Preserve every unaffected observed starter in the
+  // original slot, then refill only vacated slots with the hindsight optimum.
+  // No waiver fills, unknown scores, improvised zeroes or implied manager intent.
+  fixedStarterScenario(row,remove,restore,playersDb,slots,points) {
+    if(row.custom_points!=null||!Array.isArray(row.starters)||row.starters.length!==slots.length)return null;
+    const starters=row.starters.map(String),gone=new Set(remove),fixed=new Set(),vacancies=[];
+    if(new Set(starters).size!==slots.length)return null;
+    let lost=0,observed=0;
+    for(const [i,id] of starters.entries()){
+      if(!Vault.slotAllows(slots[i]).includes(playersDb[id]?.position)||!Number.isFinite(points.get(id)))return null;
+      observed+=points.get(id);
+      if(gone.has(id)){vacancies.push(slots[i]);lost+=points.get(id);}
+      else fixed.add(id);
+    }
+    if(Math.abs(observed-row.points)>.011)return null;
+    if(!vacancies.length)return {without:row.points,filled:0};
+    const candidates=[];
+    for(const id of new Set([...row.players.map(String),...restore])){
+      if(gone.has(id)||fixed.has(id))continue;
+      const pos=playersDb[id]?.position;
+      if(!vacancies.some(s=>Vault.slotAllows(s).includes(pos)))continue;
+      if(!Number.isFinite(points.get(id)))return null;
+      candidates.push({id,pos,ppg:points.get(id)});
+    }
+    // Prioritize a full legal lineup, including negative actual scores.
+    const bonus=1+candidates.reduce((n,p)=>n+Math.abs(p.ppg),0);
+    const result=Vault.bestSlotAssignment(candidates,vacancies,p=>p.ppg+bonus);
+    if(result.starters.length!==vacancies.length||result.starters.some(p=>p.id==null))return null;
+    const gained=result.starters.reduce((n,p)=>n+points.get(p.id),0);
+    return {without:Vault.scenarioScore(row.points-lost+gained),filled:vacancies.length};
+  },
   // Both rosters use the league's recorded per-player fantasy scores and
   // season-specific lineup slots. This is a retrospective opportunity estimate,
   // not a claim that the manager would have chosen an optimal lineup.
@@ -5927,6 +6003,17 @@ const Vault = {
         const am=hasMedian?compare(records[i].actual,actual.get(rid),aMedian,true):0,bm=hasMedian?compare(records[i].without,alternate.get(rid),bMedian,true):0;
         week[i?'recordB':'recordA']={opponent:opp,actual:actual.get(rid),without:alternate.get(rid),opponentActual:actual.get(opp),opponentWithout:alternate.get(opp),headToHeadDelta:a-b,medianDelta:am-bm,headActual:a,headWithout:b,medianActual:hasMedian?am:null,medianWithout:hasMedian?bm:null,medianTargetActual:hasMedian?aMedian:null,medianTargetWithout:hasMedian?bMedian:null};
       });
+      const fixed=pair.map((r,i)=>Vault.fixedStarterScenario(r,incoming[i],incoming[1-i],playersDb,slots,points));
+      if(fixed.every(Boolean)){
+        const scores=new Map(actual);
+        pair.forEach((r,i)=>scores.set(String(r.roster_id),fixed[i].without));
+        const mid=median(scores),win=(x,y)=>x>y?1:x<y?0:.5;
+        pair.forEach((r,i)=>{
+          const rec=week[i?'recordB':'recordA'],x=fixed[i].without;
+          rec.fixedStarters={...fixed[i],delta:Vault.scenarioScore(r.points-x),
+            headDelta:rec.headActual-win(x,scores.get(rec.opponent)),medianDelta:hasMedian?rec.medianActual-win(x,mid):null};
+        });
+      }
       // Attribute the direct package's weekly effect to each transferred player,
       // reversing subsets of the original player transfers. Both sides, opponents
       // and the median move together. Shares sum to the package estimate, not
@@ -5983,22 +6070,46 @@ const Vault = {
   },
   // Only observations dated before completion; do not use future knowledge in timing.
   tradeTimingIndex(snapshots,grades,isSF,bonusRecTe,now=Date.now()) {
-    const day=86400000,keys=new Map();
-    for(const g of grades)for(const a of [...(g.toA||[]),...(g.toB||[])])if(a.type==='player')keys.set(Vault.normalizeName(a.name),[]);
-    for(const snap of [...(snapshots||[])].sort((a,b)=>a.date.localeCompare(b.date))){
-      const at=Date.parse(snap.date+'T23:59:59Z');if(!Number.isFinite(at)||at>now)continue;
-      for(const [key,series] of keys){const v=Vault.resolveHistoricalValue(snap.players?.[key],isSF,bonusRecTe);if(Number.isFinite(v)&&v>0)series.push({at,date:snap.date,value:v});}
+    const day=86400000,keys=new Map(),identities=new Map();
+    for(const g of grades)for(const a of [...(g.toA||[]),...(g.toB||[])])if(a.type==='player'){
+      const key=Vault.normalizeName(a.name);
+      if(!key)continue;
+      keys.set(key,[]);
+      if(a.id!=null){
+        if(!identities.has(key))identities.set(key,new Set());
+        identities.get(key).add(String(a.id));
+      }
     }
-    const at=(series,t)=>{let a=0,b=series.length-1,k=-1;while(a<=b){const m=(a+b)>>1;if(series[m].at<=t){k=m;a=m+1;}else b=m-1;}return k>=0&&t-series[k].at<=7*day?series[k]:null;};
+    // A single quote series cannot disambiguate two distinct traded players.
+    for(const [key,ids] of identities)if(ids.size>1)keys.delete(key);
+    const days=new Map();
+    for(const snap of snapshots||[]){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(snap?.date))continue;
+      if(!days.has(snap.date))days.set(snap.date,[]);
+      days.get(snap.date).push(snap);
+    }
+    for(const date of [...days.keys()].sort()){
+      const at=Date.parse(date+'T23:59:59.999Z');
+      if(!Number.isFinite(at)||at>=now||new Date(at).toISOString().slice(0,10)!==date)continue;
+      for(const [key,series] of keys){
+        const values=new Set();
+        for(const snap of days.get(date)){
+          const value=Vault.resolveHistoricalValue(snap.players?.[key],isSF,bonusRecTe);
+          if(Number.isFinite(value)&&value>0)values.add(value);
+        }
+        if(values.size===1)series.push({at,date,value:[...values][0]});
+      }
+    }
+    const at=(series,t)=>{let a=0,b=series.length-1,k=-1;while(a<=b){const m=(a+b)>>1;if(series[m].at<t){k=m;a=m+1;}else b=m-1;}return k>=0&&t-series[k].at<=7*day?series[k]:null;};
     const pct=(a,b)=>a&&b?100*(b.value/a.value-1):null;
     return (name,t)=>{
       const series=keys.get(Vault.normalizeName(name))||[],base=at(series,t),prior=at(series,t-30*day);
-      const range=series.filter(x=>x.at<=t&&x.at>t-90*day),low=range.reduce((n,x)=>Math.min(n,x.value),Infinity),high=range.reduce((n,x)=>Math.max(n,x.value),0);
+      const range=series.filter(x=>x.at<t&&x.at>t-90*day),low=range.reduce((n,x)=>Math.min(n,x.value),Infinity),high=range.reduce((n,x)=>Math.max(n,x.value),0);
       const covered=range.length>=45&&range.at(-1).at-range[0].at>=70*day;
       const rank=base&&covered?high===low?50:100*(base.value-low)/(high-low):null;
       const latest=at(series,now);
       return {base,latest,change:pct(base,latest),prior30:pct(prior,base),range:covered?{low,high,days:range.length,position:rank}:null,
-        horizons:[7,30,90].map(days=>{const target=t+days*day,mature=target<=now,value=mature?at(series,target):null;return {days,mature,value,change:mature?pct(base,value):null};})};
+        horizons:[7,30,90].map(days=>{const target=t+days*day,mature=target<=now,value=mature?at(series,target):null;return {days,mature,value:value?.at>t?value:null,change:value?.at>t?pct(base,value):null};})};
     };
   },
   tradeMarketReturn(g) {
@@ -6012,7 +6123,7 @@ const Vault = {
   // Current roster/pick ownership is checked independently of the transaction log.
   connectedTradeReturn(events,origin,roots,after,holdings,partial=false) {
     const sorted=[...events].filter(e=>Number.isFinite(e.at)).sort((a,b)=>a.at-b.at),active=new Set(roots),prior=[],links=[],mixed=[];
-    let uncertain=!!partial||!origin||!roots.length;
+    let uncertain=!!partial||!origin||!!origin.uncertain||!roots.length;
     for(const asset of origin?.sent||[]){
       const history=sorted.filter(e=>e.at<after&&((e.received||[]).includes(asset)||(e.sent||[]).includes(asset)));
       const e=history.at(-1);
@@ -6027,7 +6138,10 @@ const Vault = {
         links.push({id:e.id,kind:e.kind,at:e.at});
         if(e.custodyGap){uncertain=true;continue;}
         if(sent.some(a=>!spent.includes(a))){mixed.push({id:e.id,at:e.at});uncertain=true;continue;}
-        for(const a of e.received||[])active.add(a);
+        for(const a of e.received||[]){
+          if(active.has(a)||sorted.some(z=>z!==e&&z.at===e.at&&(z.sent||[]).includes(a)))uncertain=true;
+          active.add(a);
+        }
       }
     }
     const retained=[...active].map(asset=>({asset,held:holdings.has(asset),value:holdings.get(asset)??null}));
@@ -6037,7 +6151,7 @@ const Vault = {
   // Marginal contributions in win equivalents (head-to-head and median).
   // Exact Shapley values for small portfolios; deterministic order paths for
   // larger ones. Every path telescopes to the same combined outcome.
-  allocateTradeMarginals(n,evaluate) {
+  allocateTradeMarginals(n,evaluate,{exactLimit=8}={}) {
     // Positive signed 32-bit removal masks support up to 30 trades.
     if(!Number.isInteger(n)||n<1||n>30)return null;
     const full=(1<<n)-1,cache=new Map(),get=mask=>{if(!cache.has(mask))cache.set(mask,evaluate(mask));return cache.get(mask);};
@@ -6045,7 +6159,10 @@ const Vault = {
     if(!actual||!without)return null;
     const keys=['head','median','points'],alloc=Array.from({length:n},()=>({head:0,median:0,points:0}));
     const add=(i,a,b,w)=>{if(!a||!b)return false;for(const k of keys){if(!Number.isFinite(a[k])||!Number.isFinite(b[k]))return false;alloc[i][k]+=(a[k]-b[k])*w;}return true;};
-    if(n<=6){
+    // At most 256 distinct scenarios on the site. Offline diagnostics can
+    // explicitly request up to 16,384 scenarios for a single manager week.
+    const exact=n<=(Number.isInteger(exactLimit)?Math.min(14,Math.max(0,exactLimit)):8);
+    if(exact){
       const fact=[1];for(let i=1;i<=n;i++)fact[i]=fact[i-1]*i;
       for(let mask=0;mask<=full;mask++){
         let count=0;for(let x=mask;x;x&=x-1)count++;
@@ -6060,7 +6177,7 @@ const Vault = {
         for(let j=0;j<n;j++){const i=(start+dir*j+n)%n,next=mask|(1<<i);if(!add(i,get(mask),get(next),1/(2*n)))return null;mask=next;}
       }
     }
-    return {method:n<=6?'exact':'balanced-order approximation',actual,without,alloc,delta:Object.fromEntries(keys.map(k=>[k,actual[k]-without[k]]))};
+    return {method:exact?'exact':'balanced-order approximation',actual,without,alloc,delta:Object.fromEntries(keys.map(k=>[k,actual[k]-without[k]]))};
   },
   // Historical single-week championship-bracket matchups only. Verify the
   // recorded winner against the actual scores; never infer an entire alternate
@@ -6095,7 +6212,7 @@ const Vault = {
     const exposure=rows.reduce((s,r)=>s+r.cost*r.weeks,0),points=rows.reduce((s,r)=>s+r.points,0);
     return {rows,pointsPer1000PerWeek:exposure?1000*points/exposure:null,forecastCount:forecast.length,forecastMae:forecast.length?forecast.reduce((s,r)=>s+Math.abs(r.error),0)/forecast.length:null,forecastBias:forecast.length?forecast.reduce((s,r)=>s+r.error,0)/forecast.length:null,forecast};
   },
-  managerTradePortfolio(grades,seasons,slotMap,playersDb,{playoffs=false}={}) {
+  managerTradePortfolio(grades,seasons,slotMap,playersDb,{playoffs=false,exactLimit=8}={}) {
     const grouped=new Map(),out=new Map();
     // Only paired, individually scoreable direct-player windows are candidates.
     for(const g of grades){
@@ -6150,7 +6267,7 @@ const Vault = {
         const values=[...scores.values()].sort((a,b)=>a-b),mid=(values[Math.floor((values.length-1)/2)]+values[Math.floor(values.length/2)])/2;
         return {opponent,opponentPoints:scores.get(opponent),medianTarget:mid,head:win(scores.get(target),scores.get(opponent)),median:!playoffs&&Number(ev.settings?.league_average_match)===1?win(scores.get(target),mid):0,points:scores.get(target)};
       };
-      const result=Vault.allocateTradeMarginals(trades.length,evaluate);
+      const result=Vault.allocateTradeMarginals(trades.length,evaluate,{exactLimit});
       if(!result){summary.skipped++;continue;}
       summary.weeks++;summary[result.method==='exact'?'exactWeeks':'approxWeeks']++;
       for(const k of ['head','median','points'])summary[k]+=result.delta[k];
@@ -6652,10 +6769,9 @@ const Vault = {
       const weeks = [...Array(19)].map((_, i) => tradeWeeks.get(String(s.leagueId) + ':' + i) ?? null);
       const rows=identities.byLeague.get(String(s.leagueId));
       const translateRoster = id => rows.get(Number(id))?.handle;
-      const missingWeeks = weeks.flatMap((w, i) => Array.isArray(w) ? [] : [i]);
-      const completeTxs = weeks.flatMap(w => Array.isArray(w) ? w : []).filter(t => t && t.status === 'complete');
+      const {missingWeeks,completeTxs,repeated,conflicts}=Vault.completedTransactions(weeks);
       const attribution=Vault.ownershipEvidence(rows,completeTxs);
-      const rawTrades = completeTxs.filter(t => t.type === 'trade' && (t.roster_ids || []).length === 2);
+      const rawTrades = completeTxs.filter(t => t.type === 'trade' && Array.isArray(t.roster_ids) && t.roster_ids.length === 2);
       const openTrades = s.leagueId === leagueId ? weeks.flatMap(w => Array.isArray(w) ? w : [])
         .filter(t => t?.type === 'trade' && ['pending','review'].includes(t.status) && (t.roster_ids || []).length === 2)
         .map(tx => ({ transaction_id: tx.transaction_id, status: tx.status,
@@ -6664,13 +6780,13 @@ const Vault = {
       // ordinary add/drop transaction. Rewind only as far as the last completed
       // draft; earlier trade rosters remain unavailable until draft replay exists.
       // A missing API week or draft list also disables this evidence (not grades).
-      const draftCutoff = Array.isArray(seasonDrafts) && weeks.every(Array.isArray)
+      const draftCutoff = Array.isArray(seasonDrafts) && !missingWeeks.length
         ? Math.max(0, ...seasonDrafts.filter(d => d.status === 'complete').map(d => +(d.start_time || 0)))
         : Infinity;
       const replay = Vault.replayTradeRosters(seasonRosters, completeTxs, { minTimestamp: draftCutoff, includeMembers:true });
       const ids=(seasonRosters||[]).map(r=>r.roster_id);
       if(Number(s.settings?.divisions)>1)s.settings={...s.settings,divisionByRoster:Object.fromEntries(seasonRosters.map(r=>[r.roster_id,r.settings?.division]))};
-      const pickEvidence=weeks.every(Array.isArray)?Vault.historicalFuturePickEvidence(ids,Number(s.season),seasonTraded,completeTxs):new Map();
+      const pickEvidence=!missingWeeks.length?Vault.historicalFuturePickEvidence(ids,Number(s.season),seasonTraded,completeTxs):new Map();
       const completed=tx=>Vault.historicalCompletedWeeks(Number(s.season),Vault.tradeCompletedAt(tx),Number(tx.leg));
       const observedThrough=includeOutcomes?Math.max(0,Math.min(Number(s.settings?.playoff_week_start)-1||0,Vault.historicalCompletedWeeks(Number(s.season),Date.now()))):0;
       const playoffStart=Number(s.settings?.playoff_week_start);
@@ -6683,7 +6799,7 @@ const Vault = {
       const scheduleThrough=includeOutcomes&&rawTrades.length&&Number.isInteger(playoffStart)&&playoffStart>=2&&playoffStart<=18?playoffStart-1:0;
       const maxWeek=Math.max(observedThrough,playoffThrough,scheduleThrough,0,...rawTrades.map(completed));
       const matchups=new Map();let nextWeek=Number(s.settings?.start_week??1);
-      await Promise.all(Array.from({length:Math.min(4,maxWeek)},async()=>{while(nextWeek<=maxWeek){const w=nextWeek++;const m=await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+s.leagueId+'/matchups/'+w,4).catch(()=>null);matchups.set(w,m);}}));
+      await Promise.all(Array.from({length:Math.min(4,maxWeek)},async()=>{while(nextWeek<=maxWeek){const w=nextWeek++;const m=await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+s.leagueId+'/matchups/'+w,4).catch(()=>null);matchups.set(w,Vault.matchupEvidence(m));}}));
       const standingsCache=new Map();
       const standingsAt=tx=>{const w=completed(tx);if(!standingsCache.has(w))standingsCache.set(w,Vault.historicalStandings(ids,matchups,w,s.settings));return standingsCache.get(w);};
 
@@ -6738,7 +6854,10 @@ const Vault = {
         for(const x of sides.values())if(x.sent.length||x.received.length)lineageEvents.push({...x,id:String(tx.transaction_id)+':'+x.owner,at,kind:isTrade?'trade':'departure',uncertain});
       }
       const ownershipEvidence=includeOutcomes?{season:Number(s.season),through:observedThrough,playoffThrough,bracket,matchups,missingWeeks,settings:s.settings,expectedRosters:ids.length,rosterByOwner:new Map(ids.flatMap(id=>{const r=translateRoster(id);return r==null?[]:[[String(r),id]];}))}:null;
-      return { missingWeeks, lineageEvents, ownershipEvidence, season: s.season, openTrades, trades: rawTrades.map(tx => ({
+      const excludedParticipants=completeTxs.filter(t=>t.type==='trade').length-rawTrades.length;
+      const matchupGaps=[...matchups].filter(([w,rows])=>w<=Math.max(observedThrough,playoffThrough)&&
+        (!rows||(w<playoffStart&&rows.length!==ids.length))).map(([w])=>w).sort((a,b)=>a-b);
+      return { missingWeeks, repeated, conflicts, excludedParticipants, matchupGaps, lineageEvents, ownershipEvidence, season: s.season, openTrades, trades: rawTrades.map(tx => ({
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
         _observedImprovement:outcomeAt(tx),
@@ -6765,6 +6884,8 @@ const Vault = {
     }));
 
     const weekErrors = seasonTrades.filter(s => s.missingWeeks.length).map(s => ({ season: s.season, weeks: s.missingWeeks }));
+    const transactionAudit=seasonTrades.map(({season,repeated,conflicts,excludedParticipants,matchupGaps})=>
+      ({season,repeated,conflicts,excludedParticipants,matchupGaps}));
     const pendingTrades = seasonTrades.flatMap(s => s.openTrades).filter((tx,i,arr)=>
       arr.findIndex(x=>String(x.transaction_id)===String(tx.transaction_id))===i);
     const seen = new Set();
@@ -6927,7 +7048,7 @@ const Vault = {
       return {...teamById.get(t.rosterId),ownershipHistory:f?.history.map(({players,...row})=>row)};
     });
     if (load.epoch !== (Vault._tradeEpoch || 0)) throw new Error('Trade snapshot was refreshed');
-    return { league, isSF, teams:tradeTeams, slots, allGraded, tradeActivity, pendingTrades, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
+    return { league, isSF, teams:tradeTeams, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
   },
 
   /* ---------- Manager tendencies ----------

@@ -33,3 +33,18 @@ assert.doesNotThrow(()=>check(market,league));
 for(const bad of [null,{},[]]){
  assert.throws(()=>check(bad,league));assert.throws(()=>check(market,bad));
 }
+const {completion}=require('./archive-release.cjs');
+const day='2026-12-21';
+api=fixture();
+api.upload(b,'2025.json.gz');
+const batch=api.list();
+const receipt=completion(batch,day);
+assert(!receipt.complete);
+receipt.anchor.label=receipt.label;
+assert(completion([...batch].reverse(),day).complete);
+assert(!completion(batch,'2026-12-22').complete);
+assert(!completion(batch.slice(1),day).complete);
+batch[0].digest=b;
+assert(!completion(batch,day).complete);
+assert.throws(()=>completion([...batch,{name:name+'.pending'}],day));
+console.log('PASS daily completion requires all canonical digests with no pending candidate');

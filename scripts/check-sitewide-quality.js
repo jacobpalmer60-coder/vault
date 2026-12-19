@@ -51,7 +51,7 @@ assert.match(core,/buildLeagueTeams\(leagueId, \{ liveWeeks \}\)/);
 assert.match(core,/prior = seasonChain\.filter\(s => String\(s.leagueId\) !== String\(leagueId\)\)/);
 assert.match(core,/fetchLeagueTradeWeeks\(prior, leagueId, progress\)/);
 assert.match(core,/for \(const \[key, rows\] of await liveWeeks\) tradeWeeks\.set\(key, rows\)/);
-assert.match(core,/const missingWeeks = weeks\.flatMap/);
+assert.match(core,/missingWeeks,completeTxs,repeated,conflicts\}=Vault\.completedTransactions\(weeks\)/);
 assert.match(get('managers.html'),/Loading trade history…/);
 assert.match(get('trade_grades.html'),/Loading trade history…/);
 const managers=get('managers.html'),grades=get('trade_grades.html'),evidence=get('trade-evidence.js');

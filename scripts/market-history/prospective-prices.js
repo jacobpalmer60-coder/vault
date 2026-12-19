@@ -52,9 +52,12 @@ function readPublished(asset,bytes){
 // Use the later of creation and update timestamps as the earliest
 // verifiable availability; a post-trade update cannot validate that trade.
 function eligible(snapshot,asset,tradeDate){
+ return validSnapshot(snapshot)&&publishedBefore(snapshot,asset,tradeDate);
+}
+function publishedBefore(snapshot,asset,tradeDate){
  const cap=Date.parse(snapshot?.capturedAt),published=Date.parse(asset?.created_at),updated=Date.parse(asset?.updated_at);
  const d=Date.parse(tradeDate+'T00:00:00Z');
- if(!validSnapshot(snapshot)||!Number.isFinite(cap)||!Number.isFinite(published)||!Number.isFinite(updated)||!Number.isFinite(d))return false;
+ if(typeof snapshot?.capturedAt!=="string"||!Number.isFinite(cap)||!Number.isFinite(published)||!Number.isFinite(updated)||!Number.isFinite(d))return false;
  const available=Math.max(published,updated);
  if(updated<published||cap>published||available>=d||d-available>3*DAY||d-cap>3*DAY)return false;
  if(asset.name!=='prices-'+snapshot.capturedAt.slice(0,10)+'.json.gz')return false;
@@ -82,4 +85,4 @@ function summarize(rows){
  const group=rs=>({n:rs.length,scenarios:GRID.map((w,i)=>({...w,versusRaw:paired(rs,i,0),versusFull:paired(rs,i,full)}))});
  return {all:group(rows),byKind:Object.fromEntries(['player-only','mixed','pick-only'].map(k=>[k,group(rows.filter(r=>r.kind===k))]))};
 }
-module.exports={validSnapshot,readPublished,FORMATS,capture,eligible,snapshotFor,tradeRow,summarize};
+module.exports={publishedBefore,validSnapshot,readPublished,FORMATS,capture,eligible,snapshotFor,tradeRow,summarize};

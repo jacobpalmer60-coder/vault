@@ -1,5 +1,7 @@
 # Vault site roadmap
 
+## 2026-12-19 · [Phase 5 results and next actions](phase5/README.md)
+
 ## 2026-12-19 · [Phase 4 progress and next steps](phase4/README.md)
 Use the [release and recovery ledger](phase4/README.md), [calculation contracts](phase4/contracts.md) and [Actions scorecard](phase4/workflows.csv). Source 3ead63e9 and Vault Values 6fab44f. Calculator, monitoring, archive protection and odds fixes shipped. Vault Values ff7cbbc contains the Windows campaign and offline comparisons. No automatic pricing or grading promotion.
 

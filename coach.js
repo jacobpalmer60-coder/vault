@@ -1248,6 +1248,17 @@ async function coachHistoryOrder(){
   }catch{run.historyStatus='Historical evidence unavailable, stale or too sparse; original order retained.'}
   finally{run.historyBusy=false;if(coachOpen()&&coachFlow().aimRun===run)renderCoach()}
 }
+// Ranking by immediate gain and outgoing prices requires both signals.
+// Do not compare an unpriced offer or projections from a different season.
+function coachOpportunityRow(x, gradeValue) {
+  const analysis=x.r?.j?.an, before=analysis?.before?.A, after=analysis?.after?.A;
+  const valid=analysis?.pndPriced!==false && before?.projectionSeasonMatches!==false &&
+    after?.projectionSeasonMatches!==false && Number.isFinite(before?.opt) && Number.isFinite(after?.opt);
+  const prices=valid?x.give.map(p=>gradeValue(p)):[];
+  if(!prices.length || !prices.every(p=>Number.isFinite(p)&&p>0)) return {cost:null,gain:null};
+  return {cost:prices.reduce((sum,p)=>sum+p,0),gain:after.opt-before.opt};
+}
+
 function coachAimHtml(me) {
   const f = coachFlow(), aim = COACH_AIMS[f.aim], run = f.aimRun;
   const blurb = f.aim === 'timing' ? `${coachTimingText()} usually gain on other positions over the next three months, so these are worth buying now.`
@@ -1272,7 +1283,7 @@ function coachAimHtml(me) {
   }
   const names = l => l.map(a => coachEsc(a.name)).join(' + ');
   if(f.aim==='discover'){
-    const alternativeRows=run.list.map(x=>{const a=x.r?.j?.an;const b=a?.before?.A,c=a?.after?.A;const cost=x.give.reduce((s,p)=>s+Vault.gradeValue(p),0);return {cost:x.give.every(p=>Number.isFinite(Vault.gradeValue(p))&&Vault.gradeValue(p)>0)?cost:NaN,gain:Number.isFinite(b?.opt)&&Number.isFinite(c?.opt)?c.opt-b.opt:NaN};});
+    const alternativeRows=run.list.map(x=>coachOpportunityRow(x,p=>Vault.gradeValue(p)));
     const priceText=p=>p===null?'unavailable':Math.abs(p)<0.05?'even':Math.abs(p).toFixed(1)+'% favors '+(p>0?'you':'partner');
     const youText=t=>t.replace(/^Their /,'Your ').replace(/^They /,'You ');
     const sideText=lines=>lines.map(coachEsc).join(' ');

@@ -1,13 +1,13 @@
 'use strict';
-const {eligible}=require('./prospective-prices');
+const {publishedBefore}=require('./prospective-prices');
 const {paired}=require('./premium-calibration');
 const {compare}=require('../../package-pricing');
 const FORMATS=['sf','oneQB'];
 function eligibleShadow(snap,asset,date){
- if(snap?.kind!=='confidence-shadow-format'||snap.model!=='confidence-25'||snap.evidenceMod!==5||!FORMATS.includes(snap.format))return false;
+ if(typeof snap?.capturedAt!=='string'||snap?.kind!=='confidence-shadow-format'||snap.model!=='confidence-25'||snap.evidenceMod!==5||!FORMATS.includes(snap.format))return false;
  const name='confidence-'+snap.format+'-'+snap.capturedAt.slice(0,10)+'.json.gz';
  if(asset.name!==name)return false;
- return eligible({...snap,kind:'prospective-price-snapshot'},{...asset,name:'prices-'+snap.capturedAt.slice(0,10)+'.json.gz'},date);
+ return publishedBefore(snap,{...asset,name:'prices-'+snap.capturedAt.slice(0,10)+'.json.gz'},date);
 }
 function row(snap,a,b,names,league,date,vbaVault=null){
  if(!a?.length||!b?.length)return null;

@@ -157,3 +157,31 @@ assert.equal(checkCoachAcceptance(true,0,null),false,'Unknown own score is not n
 console.log('PASS Coach recommendations agree with manager negotiation acceptance');
 
 console.log('All deep calculator parity tests passed.');
+
+// Player-only ranks should be invariant to a picks-only swap. Count the
+// actual solver calls across both cards, including the counterparty.
+{
+ const wr=(value,key)=>({type:'player',pos:'WR',age:25,value,key});
+ const pick=(value,key)=>({type:'pick',season:2027,value,key});
+ const teams=[{rosterId:1,assets:[wr(10,'a'),pick(90,'p')]},{rosterId:2,assets:[wr(20,'b'),pick(5,'q')]}];
+ const [a,b]=teams;
+ let calls=0;
+ const render=vm.runInNewContext(extract('let ageCurve = null;', '// How the other manager trades')+
+  '\nageCurve={WR:{22:[1,1,1],25:[1,1,1]}};futureRanksHtml;',{
+   Vault:{info:()=>'',futureLineupValue:(...args)=>{calls++;return Vault.futureLineupValue(...args)}},
+   slots:['WR'],league:{season:2026},teams
+  });
+ function run(i){
+  calls=0;
+  const give=[a.assets[i]],get=[b.assets[i]],memo=new Map();
+  const results=[render(a,give,get,b,get,give,memo),render(b,get,give,a,give,get,memo)];
+  console.log('Future rank solver calls',calls);
+  return results;
+ }
+ const picks=run(1);
+ assert.ok(picks.every(r=>!r.includes('→')),'picks cannot change player ranks');
+ assert.equal(calls,6);
+ const players=run(0);
+ assert.ok(players[0].includes('2nd → 1st')&&players[1].includes('1st → 2nd'));
+ assert.equal(calls,6);
+}

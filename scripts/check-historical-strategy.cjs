@@ -115,7 +115,7 @@ console.log('PASS league-scored realized lineup delta, simultaneous opponent rep
 // Two trades can independently flip the same win. The portfolio can only gain one.
 const alloc=Vault.allocateTradeMarginals(2,mask=>({head:mask===0?1:0,median:mask===0?1:0,points:142-12*((mask&1?1:0)+(mask&2?1:0))}));
 assert.equal(alloc.delta.head,1);assert.equal(alloc.alloc[0].head,.5);assert.equal(alloc.alloc[1].head,.5);assert.equal(alloc.delta.points,24);assert.equal(alloc.alloc[0].points,12);
-const approx=Vault.allocateTradeMarginals(7,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}));assert.equal(approx.method,'balanced-order approximation');assert.ok(Math.abs(approx.alloc.reduce((s,v)=>s+v.head,0)-1)<1e-9);
+const approx=Vault.allocateTradeMarginals(9,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}));assert.equal(approx.method,'balanced-order approximation');assert.ok(Math.abs(approx.alloc.reduce((s,v)=>s+v.head,0)-1)<1e-9);
 const pg={...rg,tx:{...rg.tx,transaction_id:'t1'},realizedImprovement:rr};const portfolio=Vault.managerTradePortfolio([pg],new Map([[2026,re]]),new Map([[2026,['WR']]]),rp);assert.equal(portfolio.get('1').head,1);assert.equal(portfolio.get('1').median,1);assert.equal(portfolio.get('1').byTrade.t1.points,10);assert.equal(portfolio.get('2').head,-1);
 console.log('PASS joint trade portfolio attribution, no double-counted wins, and exact/approximate reconciliation');
 
@@ -123,3 +123,41 @@ const eff=Vault.managerOutcomeEfficiency([{...pg,valuedAt:'trade',toA:[{type:'pl
 const playoffEvidence={...re,settings:{playoff_week_start:1,playoff_round_type:0,playoff_teams:4},bracket:[{r:1,p:1,w:1,l:2}]};assert.equal(Vault.verifiedPlayoffMatch(1,1,playoffEvidence).championship,true);assert.equal(Vault.verifiedPlayoffMatch(1,1,{...playoffEvidence,settings:{...playoffEvidence.settings,playoff_round_type:2}}),null);assert.equal(Vault.verifiedPlayoffMatch(1,1,{...playoffEvidence,bracket:[{r:1,p:3,w:1,l:2}]}),null);
 const pp=Vault.managerTradePortfolio([{...pg,playoffImprovement:rr}],new Map([[2026,playoffEvidence]]),new Map([[2026,['WR']]]),rp,{playoffs:true});assert.equal(pp.get('1').championshipImpact,1);assert.equal(pp.get('1').median,0);assert.equal(pp.get('2').championshipImpact,-1);
 console.log('PASS price-normalized production, forecast residuals and verified single-week championship game impact');
+
+// Phase 5. Replays must be independent of overlapping transaction buckets.
+const repeatedTx=Vault.completedTransactions([[tx],[{...tx,adds:{y:1,x:2}}]]);
+assert.equal(repeatedTx.completeTxs.length,1);
+assert.equal(repeatedTx.repeated,1);
+const dispute=Vault.completedTransactions([[tx],[],[{...tx,adds:{x:1,y:2}}],null]);
+assert.equal(dispute.conflicts,1);
+assert.equal(dispute.completeTxs.length,0);
+assert.equal(dispute.missingWeeks.join(','),'0,2,3');
+assert.equal(Vault.matchupEvidence({error:'unavailable'}),null);
+assert.equal(Vault.matchupEvidence([rw[0],rw[0]]),null);
+const missingStart={...rw[0],players_points:{},starters_points:[20]};
+const recovered=Vault.matchupEvidence([missingStart,...rw.slice(1)]);
+assert.equal(recovered[0].players_points.y,20);
+assert.equal(missingStart.players_points.y,undefined);
+assert.equal(Vault.realizedTradeImprovement(rg,{...re,matchups:new Map([[1,recovered]])},[],rp,['WR']).recordWeeks,1);
+assert.equal(Vault.matchupEvidence([{...missingStart,starters_points:[]}])[0].players_points.y,undefined);
+assert.equal(Vault.traceTradeAssets([{owner:1,at:12,sent:['player:y']}],1,['player:y'],12).partial,true);
+const collision=[{id:'b',at:50,sent:['player:z'],received:[],kind:'departure'},
+  {id:'a',at:50,sent:['player:y'],received:['player:z'],kind:'trade'}];
+for(const events of [collision,[...collision].reverse()])
+  assert.equal(Vault.connectedTradeReturn(events,{id:'origin'},['player:y'],1,new Map([['player:z',20]])).total,null);
+assert.equal(rr.weekly[0].recordA.fixedStarters.headDelta,1);
+const benched=[{...rw[0],players:['y','u'],starters:['u'],points:5,players_points:{u:5,y:20}},...rw.slice(1)];
+const sensitivity=Vault.realizedTradeImprovement(rg,{...re,matchups:new Map([[1,benched]])},[],{...rp,u:{position:'WR'}},['WR']);
+assert.equal(sensitivity.weekly[0].A,10);
+assert.equal(sensitivity.weekly[0].recordA.fixedStarters.delta,0);
+assert.equal(sensitivity.weekly[0].recordB.fixedStarters.delta,-10);
+// Only three of seven transfers are pivotal. Rotations assigned 3/7,1/7,3/7.
+const interaction=k=>({head:k&7?0:1,median:0,points:0});
+for(const n of [7,8,9]){
+ const exact=Vault.allocateTradeMarginals(n,interaction,{exactLimit:Math.max(8,n)});
+ assert.equal(exact.method,'exact');
+ exact.alloc.forEach((a,i)=>assert.ok(Math.abs(a.head-(i<3?1/3:0))<1e-9));
+}
+assert.equal(Vault.allocateTradeMarginals(8,interaction).method,'exact');
+assert.equal(Vault.allocateTradeMarginals(9,interaction).method,'balanced-order approximation');
+console.log('PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates');

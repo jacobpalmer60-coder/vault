@@ -40,7 +40,7 @@ const UA = 'TheVault-trade-research/1.0 (non-commercial; github.com/jacobpalmer6
 
 const hash = id => crypto.createHash('sha1').update(String(id)).digest('hex').slice(0, 12);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const loadJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+const loadJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch(e) { if(e.code==='ENOENT')return d; throw Error('Invalid league checkpoint or input'); } };
 let calls = 0, lastCall = 0, stopped = '', pauseUntil = 0;
 let inFlight=0,peakInFlight=0,responseCount=0,responseMs=0,latencyMs=300,networkProblems=0;
 let windowLimit=4;
@@ -115,6 +115,24 @@ async function readWeeks(read,id,kind,weeks){
  return failed||stopped||next!==weeks.length?null:rows;
 }
 
+// A global cycle rollover must not skip an unfinished league's pages.
+function resumeFrom(cursors,h,fallback,week){
+ const prior=cursors[h];
+ if(prior===undefined)return Math.min(week,fallback);
+ if(!Number.isInteger(prior)||prior<1||prior>week)throw Error('Invalid league week cursor');
+ return Math.min(fallback,Math.max(1,prior-1));
+}
+function regularRows(rows,ids){
+ if(rows.length!==ids.size||new Set(rows.map(x=>x?.roster_id)).size!==ids.size)return false;
+ const pairs=new Map();
+ for(const row of rows){
+  if(!ids.has(row?.roster_id)||!Number.isFinite(row.custom_points??row.points))return false;
+  const m=row.matchup_id;
+  if(m==null)continue; // Some leagues have explicit byes.
+  pairs.set(m,(pairs.get(m)||0)+1);
+ }
+ return [...pairs.values()].every(n=>n===2);
+}
 // Null unless every part of the league arrived, so a half-read league is tried again next run.
 async function pullLeague(id, from, week, full, expectedSeason = null, read = get) {
   const league = await read(`/league/${id}`);
@@ -131,7 +149,12 @@ async function pullLeague(id, from, week, full, expectedSeason = null, read = ge
   for(const [w,t] of txRows)t.forEach(x=>transactions.push({...x,leg:x.leg||w}));
   const matchRows=await readWeeks(read,id,'matchups',weeks(17));
   if(!matchRows)return null;
-  for(const [w,m] of matchRows)matchups[w]=m;
+  const ids=new Set(rosters.map(r=>r.roster_id));
+  if(ids.size!==rosters.length||league.total_rosters&&ids.size!==league.total_rosters)return null;
+  for(const [w,m] of matchRows){
+    if(w<week&&w>=(league.settings.start_week||1)&&w<league.settings.playoff_week_start&&!regularRows(m,ids))return null;
+    matchups[w]=m;
+  }
   const out = { h: hash(id), full, from: start, league, rosters, traded_picks: traded, transactions, matchups };
   if (full || league.status === 'post_season' || league.status === 'complete') {
     const winners = await read(`/league/${id}/winners_bracket`), losers = await read(`/league/${id}/losers_bracket`);
@@ -281,6 +304,7 @@ async function historical(state,currentSeason,known){
   const cycle = `${season}-w${week}`;
   // A new NFL week starts a new pass, from the week before the last one ended (it may have been partial).
   if (state.cycle !== cycle) Object.assign(state, { from: Math.max(1, state.week ? state.week - 1 : FIRST_WEEK), cycle, week, done: [], currentRetry: {} });
+  if(state.cursorSeason!==season){state.cursorSeason=season;state.lastSuccessfulWeek={}}
   const done = new Set(state.done);
   const known = new Set(state.known);
   if (fs.existsSync(KNOWN)) zlib.gunzipSync(fs.readFileSync(KNOWN)).toString('utf8').split('\n').filter(Boolean).forEach(h => known.add(h));
@@ -341,7 +365,7 @@ async function historical(state,currentSeason,known){
   let fulls = 0;
   for (const id of todo) {
     if (outOfTime()) break;
-    const h = hash(id), r = await pullLeague(id, state.from, week, !known.has(h), season);
+    const h = hash(id), r = await pullLeague(id, resumeFrom(state.lastSuccessfulWeek,h,state.from,week), week, !known.has(h), season);
     if (!r) {
       if(outOfTime())break;
       const attempts=(currentRetry[h]?.attempts||0)+1;
@@ -351,6 +375,7 @@ async function historical(state,currentSeason,known){
     delete currentRetry[h];
     done.add(h);
     if (r.skip) continue;
+    state.lastSuccessfulWeek[h]=week;
     known.add(h);
     if (r.full) fulls++;
     pulled.push(r);

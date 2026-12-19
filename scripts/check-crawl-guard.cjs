@@ -52,3 +52,7 @@ try{
  write({...filled,leagues:{...filled.leagues,invalid:[2,null,1,10]}});run('check',1);
  console.log('PASS protection of small seasons and preservation of existing trade, format and draft keys');
 }finally{fs.rmSync(root,{recursive:true,force:true})}
+const {revisitRange}=require('./crawl-sleeper-trades.js');
+assert.deepEqual(revisitRange({week:8,dl:9},9),{from:7,to:9,done:false});
+assert.deepEqual(revisitRange({week:9,dl:9},10),{from:8,to:9,done:true});
+assert.equal(revisitRange({week:1},2).from,1);

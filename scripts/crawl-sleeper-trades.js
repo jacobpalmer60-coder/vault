@@ -180,10 +180,16 @@ async function crawlLeague(state, id, nfl) {
   // No trades after a league's trade deadline (99 = none), so those weeks are skipped.
   const deadline = +league.settings?.trade_deadline || 99;
   const lastWeek = Math.min(deadline, season < nfl.season ? 18 : Math.max(1, Math.min(18, nfl.week)));
-  if (!(await fetchWeeks(id, season, 1, lastWeek))) { if (stopped || budgetSpent()) { delete state.seenLeagues[id]; state.leagues.unshift(id); } return; }
+  if (!(await fetchWeeks(id, season, 1, lastWeek))) {
+    // Do not treat a 404 or malformed weekly page as a complete season.
+    // Defer to the next run so a persistent failure cannot loop here.
+    delete state.seenLeagues[id];
+    deferredLeagues.add(id);
+    return;
+  }
   await fetchRookieDrafts(id, season);
   // This season's leagues keep trading: come back for the new weeks (revisitDue).
-  if (season === nfl.season && lastWeek < deadline) state.revisit[id] = { week: lastWeek, at: today(), dl: deadline };
+  if (season === nfl.season && nfl.week <= deadline) state.revisit[id] = { week: lastWeek, at: today(), dl: deadline };
 }
 
 /* The league's completed rookie drafts that season (ROOKIE_MAX_ROUNDS rounds or
@@ -212,7 +218,8 @@ async function fetchWeeks(id, season, from, to) {
   const doc = seasonDoc(season), lh = hash(id);
   for (let week = from; week <= to; week++) {
     const txs = await get(`/league/${id}/transactions/${week}`);
-    if (txs == null) return false;
+    if (!Array.isArray(txs)||txs.some(t=>!t||t.type==='trade'&&t.status==='complete'&&
+      (!t.transaction_id||!Number.isFinite(t.status_updated||t.created)))) return false;
     txs.forEach(tx => {
       const sides = tradeSides(tx);
       if (sides) doc.trades[tx.transaction_id] = [new Date(tx.status_updated || tx.created).toISOString().slice(0, 10), lh, ...sides];
@@ -225,6 +232,11 @@ async function fetchWeeks(id, season, from, to) {
 // week seen (it may have been partial) through this week. Up to a fifth of a run.
 const REVISIT_DAYS = 7;
 let deferredFormats=0;
+const deferredLeagues=new Set();
+function revisitRange(r,week){
+  const dl=r.dl||99;
+  return {from:Math.max(1,r.week-1),to:Math.min(dl,Math.max(1,Math.min(18,week))),done:week>dl};
+}
 const canRevisit=(doc,season,key)=>+doc.season===season&&Object.hasOwn(doc.leagues,key);
 const today = () => new Date().toISOString().slice(0, 10);
 async function revisitDue(state, nfl) {
@@ -237,12 +249,12 @@ async function revisitDue(state, nfl) {
   for (const [id, r] of entries) {
     if (calls >= stopAt || stopped || budgetSpent() || (CURRENT_PRIORITY&&Date.now()>=stopTime)) break;
     if (r.at > cutoff) continue;
-    const dl = r.dl || 99, to = Math.min(dl, Math.max(1, Math.min(18, nfl.week)));
+    const dl = r.dl || 99, {from,to,done}=revisitRange(r,nfl.week);
     // A surviving queue is not evidence for the missing league's settings.
     // Preserve its original cursor for offline reconciliation.
     if(!canRevisit(seasonDoc(nfl.season),nfl.season,hash(id))){deferredFormats++;continue}
-    if (!(await fetchWeeks(id, nfl.season, r.week, to))) continue;
-    if (to >= dl) delete state.revisit[id]; // past its trade deadline: done until next season
+    if (!(await fetchWeeks(id, nfl.season, from, to))) continue;
+    if (done) delete state.revisit[id]; // past its trade deadline: done until next season
     else state.revisit[id] = { week: to, at: today(), dl };
   }
 }
@@ -306,6 +318,7 @@ async function main() {
     // 200 calls most of each run went to saving (about 110 calls a minute, 2026-11-05).
     if (Date.now() - lastSave >= 900000) { save(state); lastSave = Date.now(); }
   }
+  for(const id of deferredLeagues)state.leagues.push(id);
   save(state);
   writeStats(state, { calls, seconds: Math.round((Date.now() - start) / 1000), stopped, retries, startedAt: new Date(start).toISOString() });
   const counts = [...seasonFiles.values()].map(d => `${d.season}: ${Object.keys(d.trades).length} trades / ${Object.keys(d.leagues).length} leagues`);
@@ -343,5 +356,5 @@ function writeStats(state, run) {
   fs.writeFileSync(file, JSON.stringify(out));
 }
 
-module.exports={canRevisit,loadJson,validateLeagueSource};
+module.exports={revisitRange,canRevisit,loadJson,validateLeagueSource};
 if(require.main===module)main().catch(e => { console.error(e); process.exit(1); });
