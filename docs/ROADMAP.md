@@ -1,5 +1,6 @@
 # Vault site roadmap
 
+## 2026-12-19 · [Phase 4 progress and next steps](phase4/README.md)
 Baseline at cc61c04d with [vaultvalues](https://github.com/jacobpalmer60-coder/vaultvalues) at 9ae9284. Documentation only. Validated application improvements ship automatically. See [development instructions](../AGENTS.md).
 
 The site already models weekly trade reversals. Distinguish these estimates from observed results and from the independent price study. The [Control Center](VAULT_CONTROL_CENTER.md) audits public evidence only.
