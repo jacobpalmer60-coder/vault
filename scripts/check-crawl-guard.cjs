@@ -24,7 +24,11 @@ try{
  }
  write({...initial,season:2025});run('check',1);
  write({...initial,trades:{...initial.trades,extra:initial.trades.sentinel}});run('same',0);
- const {canRevisit,loadJson}=require('./crawl-sleeper-trades.js');
+ const {canRevisit,loadJson,validateLeagueSource}=require('./crawl-sleeper-trades.js');
+ const source={league_id:'1',season:'2026',settings:{type:2},roster_positions:['QB'],scoring_settings:{rec:0},total_rosters:12};
+ validateLeagueSource('1',source);
+ for(const patch of [{league_id:'2'},{season:null},{roster_positions:[]},{scoring_settings:null},{total_rosters:0}])
+  assert.throws(()=>validateLeagueSource('1',{...source,...patch}));
  assert(canRevisit(initial,2027,'sentinel'));assert(!canRevisit(initial,2026,'sentinel'));assert(!canRevisit(initial,2027,'other'));
  fs.writeFileSync(file,'truncated');run('same',1);assert.throws(()=>loadJson(file,null));
  const changed={...initial,leagues:{sentinel:[1,0,1,10]}};
@@ -38,5 +42,13 @@ try{
  }
  write({...initial,drafts:{sentinel:['2026-11-01','sentinel',10,[[1,1,'123']]]}});run('same',1);
  write({...initial,trades:{...initial.trades,other:['2026-12-01','other',['1'],['3']]}});run('same',1);
+ const orphan={...initial,trades:{...initial.trades,gap:['2026-12-01','gap',['1'],['2']]}};
+ write(orphan);run('mark',0);run('same',0);
+ const filled={...orphan,leagues:{...initial.leagues,gap:[2,0,1,10]}};
+ write(filled);run('same',0);
+ write({...filled,trades:{...orphan.trades,replacement:['2027-01-02','new',['1'],['3']]}});run('same',1);
+ write({...filled,trades:{...orphan.trades,other:['2028-01-01','gap',['1'],['3']]}});run('same',0);
+ write({...filled,trades:{...orphan.trades,other:['2023-01-02','gap',['1'],['3']]}});run('same',1);run('check',1);
+ write({...filled,leagues:{...filled.leagues,invalid:[2,null,1,10]}});run('check',1);
  console.log('PASS protection of small seasons and preservation of existing trade, format and draft keys');
 }finally{fs.rmSync(root,{recursive:true,force:true})}

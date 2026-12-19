@@ -1,6 +1,14 @@
 # Vault site roadmap
 
 ## 2026-12-19 · [Phase 4 progress and next steps](phase4/README.md)
+Use the [release and recovery ledger](phase4/README.md), [calculation contracts](phase4/contracts.md) and [Actions scorecard](phase4/workflows.csv). Source 3ead63e9 and Vault Values 6fab44f. Calculator, monitoring, archive protection and odds fixes shipped. Vault Values ff7cbbc contains the Windows campaign and offline comparisons. No automatic pricing or grading promotion.
+
+1. Verify completed uploads, retained previous copies, next daily backup and cache receipts on the ordinary schedule. Check latest main first. Roll back only the offending source change, retaining current data.
+2. Review 41 unusually late trade dates and one draft, restore missing league formats only from corroborated keys, and compare the pre-loss databases on the PC. Track growth separately.
+3. Keep the current joint total and uncertainty label. Benchmark allocations on new leagues. Capture complete prospective fields before scoring outcomes. Verify licensed dated inputs, custody and ownership before changing recommendations.
+
+### Earlier baseline
+
 Baseline at cc61c04d with [vaultvalues](https://github.com/jacobpalmer60-coder/vaultvalues) at 9ae9284. Documentation only. Validated application improvements ship automatically. See [development instructions](../AGENTS.md).
 
 The site already models weekly trade reversals. Distinguish these estimates from observed results and from the independent price study. The [Control Center](VAULT_CONTROL_CENTER.md) audits public evidence only.

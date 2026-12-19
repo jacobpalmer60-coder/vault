@@ -78,9 +78,10 @@ function inspect(before={}){
       if(!rows||typeof rows!=='object'||Array.isArray(rows))fail('invalid '+section+' in '+year);
       const keys=Object.keys(rows);
       totals[section]=keys.length;
-      if(mode==='check')continue;
+
       const part=receipt(year,section);
       const old=before[year];
+      let retainedUnknown=0;
       if(mode==='same'&&old){
         const ids=JSON.parse(fs.readFileSync(part)),hashes=fs.readFileSync(part+'.hash');
         if(!Array.isArray(ids)||ids.length!==old[section]||hashes.length!==32*ids.length)fail('incomplete key receipt');
@@ -88,19 +89,34 @@ function inspect(before={}){
           const k=ids[i],row=rows[k];
           if(!Object.hasOwn(rows,k)||!valid(section,row))fail(year+' lost or corrupted '+section);
           const a=hashes.toString('hex',i*32,i*32+32),b=fingerprint(section,row);
+          // A repaired old gap cannot compensate for a newly orphaned key.
+          // The leagues comparison also requires every former format to survive.
+          if(section!=='leagues'&&!Object.hasOwn(doc.leagues,row[1])){
+            if(a!==b)fail('changed record lacks format evidence');
+            retainedUnknown++;
+          }
           if(a!==b&&!approved.delete(JSON.stringify([year,section,k,a,b])))fail(year+' changed retained '+section);
         }
       }
       const hashes=mode==='mark'?Buffer.alloc(keys.length*32):null;
-      let unknown=0;
+      let unknown=0,late=0;
       for(let i=0;i<keys.length;i++){
         const k=keys[i],row=rows[k];
         if(!k||!valid(section,row))fail(year+' malformed '+section);
-        if(section!=='leagues'&&!Object.hasOwn(doc.leagues,row[1]))unknown++;
+        if(section!=='leagues'){
+          if(!Object.hasOwn(doc.leagues,row[1]))unknown++;
+          // Allow offseason trades on either side of the calendar boundary.
+          const delta=Number(row[0].slice(0,4))-Number(year);
+          if(delta < -1)fail('calendar predates season window');
+          // Sleeper may update an archived transaction years after the season.
+          // Retain these observations for adjudication. Do not reassign by date.
+          if(delta>1)late++;
+        }
         if(hashes)hashes.write(fingerprint(section,row),32*i,32,'hex');
       }
       totals[section+'Unknown']=unknown;
-      if(mode==='same'&&unknown>(old?.[section+'Unknown']??0))fail('additional rows without format evidence');
+      if(late)totals[section+'LateCalendar']=late;
+      if(mode==='same'&&(unknown!==retainedUnknown||unknown>(old?.[section+'Unknown']??0)))fail('additional rows without format evidence');
       if(hashes){
         fs.writeFileSync(part,JSON.stringify(keys),{mode:0o600});
         fs.writeFileSync(part+'.hash',hashes,{mode:0o600});

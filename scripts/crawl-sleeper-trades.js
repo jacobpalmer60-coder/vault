@@ -79,19 +79,18 @@ async function get(p, retry = true) {
   lastCall = Date.now();
   calls++;
   let res, problem = '';
-  try { res = await fetch(API + p, { headers: { 'User-Agent': UA, Accept: 'application/json' } }); }
+  try { res = await fetch(API + p, { signal:AbortSignal.timeout(30000), headers: { 'User-Agent': UA, Accept: 'application/json' } }); }
   catch (e) { problem = `network error: ${e.message}`; }
   if (res?.status === 429) { require('./sleeper-rate-safety.js').recordRateLimit(res); stopped = 'Sleeper answered 429 (too many requests); stopping to be safe'; return null; }
   if (!problem && res.status >= 500) problem = `Sleeper answered ${res.status}`;
   if (problem) {
     // One retry after a minute (a lone 5xx is usually a hiccup on their side); twice in a row stops the run.
-    await sleep(60000);
-    if (retry) { retries++; return get(p, false); }
+    if (retry) { await sleep(60000); retries++; return get(p, false); }
     stopped = `${problem}, again after a retry; stopping to be safe`;
     return null;
   }
   if (!res.ok) return null;
-  const value=await res.json().catch(() => null);
+  const value=await res.json().catch(() => {throw Error('Incomplete Sleeper response')});
   require('./sleeper-endpoint-cache.js').write(p,value);
   return value;
 }
@@ -150,11 +149,21 @@ function tradeSides(tx) {
   return [side[r1], side[r2]];
 }
 
+function validateLeagueSource(id,league){
+  if(String(league.league_id)!==String(id)||!/^20\d\d$/.test(String(league.season)))throw Error('Mismatched league response');
+  if(league.settings?.type===2&&Number(league.season)>=MIN_SEASON&&(
+    !Array.isArray(league.roster_positions)||!league.roster_positions.length||
+    !league.scoring_settings||typeof league.scoring_settings!=='object'||Array.isArray(league.scoring_settings)||
+    !Object.keys(league.scoring_settings).length||!Number.isSafeInteger(league.total_rosters)||league.total_rosters<1))
+    throw Error('Incomplete league format');
+}
+
 async function crawlLeague(state, id, nfl) {
   if (state.seenLeagues[id]) return;
   state.seenLeagues[id] = 1;
   const league = await get(`/league/${id}`);
   if (!league) { if (stopped || budgetSpent()) delete state.seenLeagues[id]; return; }
+  validateLeagueSource(id,league);
   const season = +league.season;
   if (league.settings?.type !== 2 || season < MIN_SEASON) return;
   if (season === nfl.season) (state.currentLeagues ||= {})[id] = 1; // dynasty leagues only
@@ -334,5 +343,5 @@ function writeStats(state, run) {
   fs.writeFileSync(file, JSON.stringify(out));
 }
 
-module.exports={canRevisit,loadJson};
+module.exports={canRevisit,loadJson,validateLeagueSource};
 if(require.main===module)main().catch(e => { console.error(e); process.exit(1); });
