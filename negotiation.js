@@ -46,9 +46,15 @@ const NEG = {
 const Negotiation = { offering: null, rounds: [], styles: null, stylesLoading: null };
 
 // Trading style per roster (Trade Grades history), loaded once in the background.
-function negPreloadStyles() {
+function negPreloadStyles(prepared = null) {
+  const leagueId = Vault.getLeagueId(), epoch = Vault._tradeEpoch || 0;
+  if (prepared || Negotiation.leagueId !== leagueId || Negotiation.epoch !== epoch) {
+    Object.assign(Negotiation,{leagueId, epoch, styles:null, stylesLoading:null, graded:[], observedEvidence:null});
+  }
   if (Negotiation.styles || Negotiation.stylesLoading) return Negotiation.stylesLoading;
-  Negotiation.stylesLoading = Vault.fetchAndGradeAllTrades(Vault.getLeagueId()).then(({ teams: gt, allGraded, tradeActivity, weekErrors }) => {
+  const current = () => Negotiation.stylesLoading === pending && leagueId === Vault.getLeagueId() && epoch === (Vault._tradeEpoch || 0);
+  const pending = Vault.fetchAndGradeAllTrades(leagueId,{prepared}).then(({ teams: gt, allGraded, tradeActivity, weekErrors }) => {
+    if (!current()) return null;
     Negotiation.observedEvidence = typeof VaultLeagueIntelligence !== 'undefined' ? new Map(VaultLeagueIntelligence.managerEvidence(gt,allGraded,tradeActivity,Date.now(),weekErrors||[]).map(e=>[String(e.rosterId),e])) : null;
     const recent=negReliableRecentGrades(allGraded,Date.now());
     Negotiation.graded = recent;
@@ -62,8 +68,13 @@ function negPreloadStyles() {
       return [s.rosterId,{style:label,trades:s.trades,completed:evidence?.recent.completed??null,coverage:evidence?.coverage||'unknown',habits}];
     }));
     return Negotiation.styles;
-  }).catch(() => { Negotiation.styles = new Map(); return Negotiation.styles; });
-  return Negotiation.stylesLoading;
+  }).catch(() => {
+    if (!current()) return null;
+    Negotiation.styles = new Map();
+    return Negotiation.styles;
+  });
+  Negotiation.stylesLoading = pending;
+  return pending;
 }
 
 /* How a manager trades (2026-11-05): what they did in 60%+ of their trades here, shown on the trade

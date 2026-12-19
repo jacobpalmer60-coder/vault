@@ -18,11 +18,11 @@ const {setTimeout: delay} = require('node:timers/promises');
     });
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    for(let attempt=0;attempt<6;attempt++){
+    for(let attempt=0;attempt<10;attempt++){
       const res=await page.goto(base+'patch_notes.html?release='+(process.env.GITHUB_SHA || 'local')+'-'+attempt,{timeout:20000});
       const src=await page.locator('script[src]').evaluateAll(tags=>tags.map(t=>t.getAttribute('src')));
       if(res.ok() && scripts.every(s=>src.includes(s))) break;
-      if(attempt===5) throw new Error('Pages has not served the release asset versions');
+      if(attempt===9) throw new Error('Pages has not served the release asset versions');
       await delay(15000);
     }
     await page.locator('#findNote').fill('zzzzzz-no-matches');
@@ -31,6 +31,12 @@ const {setTimeout: delay} = require('node:timers/promises');
     await page.locator('#moreNotes').click();
     assert.ok(await page.locator('#notes li').count()>24);
     assert.ok(await page.evaluate(()=>typeof Vault.buildTeamValueHistory==='function' && !!document.querySelector('#vault-nav header') && document.documentElement.scrollWidth<=innerWidth));
+    await page.goto(base+'status.html?release='+(process.env.GITHUB_SHA || 'local'),{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Counts checked'));
+    assert.equal(await page.locator('[data-diagnostic][open]').count(),0);
+    await page.locator('[data-diagnostic="values"] summary').press('Enter');
+    await page.waitForFunction(()=>document.querySelector('#values')?.textContent.includes('KTC values'));
+    assert.ok(await page.evaluate(()=>typeof Vault.prepareTradeLoad==='function' && document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
     console.log('PASS',base,'public navigation, search, pagination and release scripts',scripts);
   } finally {

@@ -666,3 +666,9 @@ body.vault-v2{--bg:#10141b;--surface:#181f29;--surface-2:#232d39;--surface-raise
 html.vault-navigating #vault-nav{animation:vault-nav-pulse .7s ease-in-out alternate infinite}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:120ms}
 @media(prefers-reduced-motion:reduce){html.vault-navigating #vault-nav{animation:none}::view-transition-old(root),::view-transition-new(root){animation-duration:0s}}
+
+/* Trade comparisons. Keep collapsed evidence in the same order as the goals. */
+.effect-measure[open] > summary .effect-preview { display:none }
+.effect-measure > summary:focus-visible { outline:2px solid var(--gold-hi,#e5bd71); outline-offset:2px }
+[data-effect-id] > summary { min-height:44px; padding-block:12px }
+@media print { .effect-measure > summary .effect-preview {display:none} .effect-measure > :not(summary) {display:block!important} }

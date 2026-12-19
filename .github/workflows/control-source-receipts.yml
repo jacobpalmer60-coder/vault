@@ -16,6 +16,7 @@ on:
       - 'trade.html'
       - 'coach.js'
       - 'scripts/build-control-source-manifest.js'
+      - 'scripts/build-health-summary.cjs'
       - '.github/workflows/control-source-receipts.yml'
   workflow_run:
     workflows: ['Update data', 'Unified Sleeper ingestion', 'Price Sleeper market history — Vault', 'Market history', 'Confidence price model shadow — Vault', 'Check site code', 'Refresh projections']
@@ -50,7 +51,8 @@ jobs:
             git fetch --depth=1 origin main
             git reset --hard origin/main
             node scripts/build-control-source-manifest.js
-            git add data/market-history/control-source-manifest.json
+            node scripts/build-health-summary.cjs
+            git add data/market-history/control-source-manifest.json data/market-history/health-summary.json
             git diff --cached --quiet && exit 0
             git commit -m "Publish Control Center source identities"
             if git push origin HEAD:main; then exit 0; fi

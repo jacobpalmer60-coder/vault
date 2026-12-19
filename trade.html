@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=15b76250">
+<link rel="stylesheet" href="vault.css?v=cb97fb7f">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
@@ -685,8 +685,8 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=7bb8ae74"></script>
-<script src="vault-public-data.js?v=93bc8082"></script>
+<script src="vault-core.js?v=21dbe4bb"></script>
+<script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
 <script src="trade-archive-client.js?v=ee17f10e"></script>
@@ -694,7 +694,7 @@
 <script src="vault-performance.js?v=a67368d1"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="league-intelligence.js?v=9d8ac4ce"></script>
-<script src="vault-nav.js?v=5f5a80e8"></script>
+<script src="vault-nav.js?v=078bfb89"></script>
 <script src="trade-policy.js?v=5d311484"></script>
 <script src="trade-price-audit-ui.js?v=3ed634e4"></script>
 <script src="team-impact.js?v=0460c6dd"></script>
@@ -868,7 +868,11 @@ function loadPriceMarks(isSF, bonusRecTe) {
 async function init() {
   try {
     const start=performance.now();
-    const built = await Vault.buildLeagueTeams(Vault.getLeagueId());
+    const leagueId = Vault.getLeagueId();
+    if (!leagueId) return;
+    const prepared = await Vault.prepareTradeLoad(leagueId);
+    if (leagueId !== Vault.getLeagueId()) return;
+    const built = prepared.built;
     VaultPerformance.record('league-load',performance.now()-start);
     league = built.league; slots = built.slots;
     remainingWeeks = built.remainingWeeks || [];
@@ -892,7 +896,17 @@ async function init() {
     Vault.fetchDynastyDaddy().then(d => { ddValues = d; if (selectedA.size + selectedB.size) renderSiteStatus(); }).catch(()=>{});
     Vault.fetchRosterAudit(league).then(d => { raValues = d; if (selectedA.size + selectedB.size) renderSiteStatus(); }).catch(()=>{});
 
-    teams = built.teams.map(t => ({ ...t, assets: [] }));
+    // Only editable team structures enter the builder. Never hand its assets,
+    // picks, lineup maps or team plans back to the historical evaluator.
+    teams = typeof structuredClone === 'function' ? structuredClone(built.teams) : await new Promise((resolve,reject)=>{
+      // Older Safari can still structured-clone Maps and Sets via a message port.
+      const {port1,port2}=new MessageChannel();
+      const close=()=>{port1.close();port2.close()};
+      port1.onmessage=e=>{close();resolve(e.data)};
+      port1.onmessageerror=()=>{close();reject(new Error('Unable to copy team data'))};
+      try{port2.postMessage(built.teams)}catch(e){close();reject(e)}
+    });
+    if (typeof negPreloadStyles === 'function') negPreloadStyles(prepared);
     teams.forEach(t => t.assets = assetsFor(t));
     rosterPlayerIndex.clear();lineupGainMemo.clear();
     for(const t of teams)for(const p of t.plist||[])rosterPlayerIndex.set('p_'+p.id,p);
@@ -3747,10 +3761,12 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
 
 }
 
-init();
+// Start beside the navigation picker so its fresh reads coalesce even if
+// Coach or negotiation scripts arrive much later on a slow connection.
+addEventListener('DOMContentLoaded', init, {once:true});
 </script>
 <script src="share-image.js?v=a944f964"></script>
-<script src="negotiation.js?v=e998536a"></script>
+<script src="negotiation.js?v=a52997d8"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="market.js?v=6bd43527"></script>

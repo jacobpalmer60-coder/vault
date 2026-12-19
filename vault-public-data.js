@@ -25,9 +25,17 @@
   // downloaded bytes; the manifest is revalidated online. No live league or
   // pricing sheets enter this cache.
   const CONTENT_CACHE='vault-research-content-v1';
-  let manifestPromise=null;
+  let manifestPromise=null,manifestAt=0,generation=0;
+  // Safari versions without AbortSignal.timeout still need a bounded read.
+  function timeout(ms){
+    if(globalThis.AbortSignal?.timeout)return AbortSignal.timeout(ms);
+    const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;
+  }
   function manifest(){
-    if(!manifestPromise)manifestPromise=fetch('data/market-history/public-manifest.json',{cache:'no-cache',signal:AbortSignal.timeout(1800)}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).then(d=>d.schema===1&&d.algorithm==='git-blob-sha1'&&d.files?d.files:null).catch(()=>null);
+    if(!manifestPromise || Date.now()-manifestAt>=FRESH || Date.now()<manifestAt){
+      manifestAt=Date.now();
+      manifestPromise=fetch('data/market-history/public-manifest.json',{cache:'no-cache',signal:timeout(1800)}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).then(d=>d.schema===1&&d.algorithm==='git-blob-sha1'&&d.files?d.files:null).catch(()=>null);
+    }
     return manifestPromise;
   }
   const contentEligible=key=>/^(archive|comparable)-20[0-9]{2}$/.test(key)||key==='team-outcomes'||key==='players';
@@ -42,7 +50,7 @@
       if(hit){try{return {data:await parse(hit,key),source:'verified content cache',fetchedAt:Date.now(),stale:false}}catch{await cache.delete(info.url.href)}}
     }catch{}return null;
   }
-  async function cacheVerified(response,key,info){
+  async function cacheVerified(response,key,info,epoch){
     if(!info||!response.ok)return;
     try{
       const cap=8*1024*1024;if(Number(response.headers.get('content-length'))>cap)return;
@@ -52,12 +60,12 @@
       const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',payload)),b=>b.toString(16).padStart(2,'0')).join('');
       if(actual!==info.hash)return;
       const cache=await caches.open(CONTENT_CACHE),verified=new Response(payload.subarray(prefix.length),{headers:{'Content-Type':'application/json'}});
-      await parse(verified.clone(),key);await cache.put(info.url.href,verified);
+      await parse(verified.clone(),key);if(epoch!==generation)return;await cache.put(info.url.href,verified);
       const keys=await cache.keys();for(const old of keys){const u=new URL(old.url);if(u.pathname===info.url.pathname&&u.href!==info.url.href)await cache.delete(old)}
       const remaining=await cache.keys();for(const old of remaining.slice(0,Math.max(0,remaining.length-8)))await cache.delete(old);
     }catch{}
   }
-  async function load(key,refresh=false){
+  async function load(key,refresh=false,epoch){
     const match=key.match(/^(archive|comparable)-(20[0-9]{2})$/),y=match?.[2];
     const file=Object.hasOwn(FILES,key)?FILES[key]:y&&Number(y)>=2024&&Number(y)<=new Date().getUTCFullYear()+1?(match[1]==='archive'?'archive-lookup/':'comparables/')+y+'.json':null;
     if(!file)throw Error('Unknown public data key');
@@ -66,26 +74,44 @@
     let stale=null;
     if(Date.now()>=pausedUntil)try{
       let res;
-      try{res=await fetch(BASE+'/data/'+key,{credentials:'omit',signal:AbortSignal.timeout(6500)})}catch(e){pause();throw e}
+      try{res=await fetch(BASE+'/data/'+key,{credentials:'omit',signal:timeout(6500)})}catch(e){pause();throw e}
       if(res.status===429||res.status===1015)pause();
-      const kind=res.headers.get('X-Vault-Cache');const copy=info&&kind!=='stale'?res.clone():null;const data=await parse(res,key);if(copy)cacheVerified(copy,key,info).catch(()=>{});
+      const kind=res.headers.get('X-Vault-Cache');const copy=info&&kind!=='stale'?res.clone():null;const data=await parse(res,key);if(copy)cacheVerified(copy,key,info,epoch).catch(()=>{});
       const at=Number(res.headers.get('X-Vault-Fetched-At'))||Date.now();
       if(kind==='stale')stale={data,source:'cached fallback',fetchedAt:at,stale:true};
       else return {data,source:kind==='hit'?'edge cache':'GitHub via edge',fetchedAt:at,stale:false};
     }catch{}
     try{
-      const res=await fetch(direct,{cache:'no-cache',signal:AbortSignal.timeout(12000)});
-      const copy=info&&res.ok?res.clone():null,data=await parse(res,key);if(copy)cacheVerified(copy,key,info).catch(()=>{});return {data,source:'GitHub direct',fetchedAt:Date.now(),stale:false};
+      const res=await fetch(direct,{cache:'no-cache',signal:timeout(12000)});
+      const copy=info&&res.ok?res.clone():null,data=await parse(res,key);if(copy)cacheVerified(copy,key,info,epoch).catch(()=>{});return {data,source:'GitHub direct',fetchedAt:Date.now(),stale:false};
     }catch(e){const local=fallback(key);if(stale&&(!local||stale.fetchedAt>=local.fetchedAt))return stale;if(local)return local;throw e}
   }
   async function read(key,{refresh=false}={}){
+    const age=Date.now()-(memory.get(key)?.loaded??0);
     const m=memory.get(key);
-    if(!refresh&&m&&Date.now()-m.loaded<(m.result.stale?30000:FRESH))return m.result;
-    if(!pending.has(key))pending.set(key,load(key,refresh).then(result=>{memory.set(key,{loaded:Date.now(),result});save(key,result);return result}).finally(()=>pending.delete(key)));
+    if(!refresh && m && age>=0 && age<(m.result.stale?30000:FRESH)){
+      memory.delete(key); memory.set(key,m);
+      return m.result;
+    }
+    if(!pending.has(key)){
+      const epoch=generation;
+      const task=load(key,refresh,epoch).then(result=>{
+        if(epoch!==generation)return result;
+        memory.delete(key);
+        memory.set(key,{loaded:Date.now(),result});
+        // Decoded multi-season indexes have much higher heap cost than their
+        // transfer size. Keep the three most recently used large feeds only.
+        const heavy=[...memory.keys()].filter(k=>!offlineKeys.has(k));
+        while(heavy.length>3)memory.delete(heavy.shift());
+        save(key,result);
+        return result;
+      }).finally(()=>{if(pending.get(key)===task)pending.delete(key)});
+      pending.set(key,task);
+    }
     return pending.get(key);
   }
   async function status(){
-    const r=await fetch(BASE+'/status',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(5000)});
+    const r=await fetch(BASE+'/status',{credentials:'omit',cache:'no-store',signal:timeout(5000)});
     if(!r.ok)throw Error('Edge unavailable');return r.json();
   }
   function describe(result){
@@ -93,7 +119,7 @@
     return (result.stale?result.source+' · may be outdated':result.source)+(date?' · published '+date:'');
   }
   async function clearDeviceResearch(){
-    memory.clear();manifestPromise=null;
+    ++generation;pending.clear();memory.clear();manifestPromise=null;
     try{for(const key of offlineKeys)localStorage.removeItem(PREFIX+key)}catch{}
     try{await globalThis.caches?.delete(CONTENT_CACHE)}catch{}
   }

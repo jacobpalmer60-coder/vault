@@ -39,7 +39,8 @@ for (const page of pages) {
     if (!exists(asset)) return whole;
     stamps[asset] = stamps[asset] || hash(asset);
     return `${attr}="${asset}?v=${stamps[asset]}"`;
-  });
+  }).replace(/new Worker\('(vault-archive-search-worker\.js)(?:\?v=[\w.-]+)?'\)/g, (_,asset) =>
+    `new Worker('${asset}?v=${hash(asset)}')`);
   if (after !== before) {
     stale.push(page);
     if (!check) fs.writeFileSync(file, after);

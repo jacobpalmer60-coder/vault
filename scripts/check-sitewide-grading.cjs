@@ -121,11 +121,15 @@ assert.equal(finished.focus,'future');assert.equal(finished.currentWeight,0);
 console.log('PASS completed-season strategy cannot reward obsolete current-year production');
 
  // The shared grading path must use the same raw snapshot that built its teams.
-const begin=c.indexOf('  async fetchAndGradeAllTrades(');
+const begin=c.indexOf('  async prepareTradeLoad(');
 const end=c.indexOf('  /* ---------- Manager tendencies',begin);
 assert.ok(begin>=0&&end>begin);
 const pipeline=c.slice(begin,end);
-assert.match(pipeline,/remainingWeeks, source } = await Vault\.buildLeagueTeams/);
+assert.match(pipeline,/const built = await Vault\.buildLeagueTeams\(leagueId, \{ liveWeeks \}\)/);
+assert.match(pipeline,/const load = prepared \|\| await Vault\.prepareTradeLoad\(leagueId, onProgress\)/);
+assert.match(pipeline,/const \{ liveWeeks, built \} = load/);
+assert.match(pipeline,/remainingWeeks, source } = built/);
+assert.equal(pipeline.match(/Vault\.buildLeagueTeams\(/g).length,1);
 assert.match(pipeline,/const { players: playersDb, ktcData, projData, rosters, traded } = source/);
 assert.doesNotMatch(pipeline,/Vault\.fetch(?:SleeperPlayers|KtcValues|Projections)\(/);
 assert.doesNotMatch(pipeline,/\$\{leagueId\}\/(?:rosters|traded_picks)\x60/);

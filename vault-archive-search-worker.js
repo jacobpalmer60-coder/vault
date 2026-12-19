@@ -5,7 +5,7 @@ const asset=x=>typeof x==='string'&&/^(?:[0-9]{1,24}|p20[0-9]{2}-[0-9]{1,2})$/.t
 function rowOf(t,leagues){
  if(!Array.isArray(t)||t.length<4)return null;
  const [date,l,a,b]=t,f=leagues[l];
- if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||!Array.isArray(f)||f.length<4||![1,2].includes(f[0])||!f.slice(1,4).every(Number.isFinite)||!Array.isArray(a)||!Array.isArray(b)||!a.length||!b.length||!a.every(asset)||!b.every(asset))return null;
+ if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||!Array.isArray(f)||f.length<4||![1,2].includes(f[0])||!f.slice(1,4).every(Number.isFinite)||!Array.isArray(a)||!Array.isArray(b)||!a.length||!b.length||!a.every(asset)||!b.every(asset))return null;
  const sides=[a.slice().sort(),b.slice().sort()].sort((x,y)=>JSON.stringify(x).localeCompare(JSON.stringify(y)));
  return [date,f.slice(0,4),...sides];
 }
@@ -23,8 +23,11 @@ async function decode(file,id,phase){
   }
   parts.push(decoder.decode());send(id,phase+' · '+file.name+' · parsing archive');
   const text=parts.join('');parts.length=0;const d=JSON.parse(text);
-  if(Number(d.season)!==Number(file.name.slice(0,4))||!d.trades||typeof d.trades!=='object'||!d.leagues||typeof d.leagues!=='object')throw Error('Archive schema does not match '+file.name);
+  if(Number(d.season)!==Number(file.name.slice(0,4))||Array.isArray(d.trades)||!d.trades||typeof d.trades!=='object'||!d.leagues||typeof d.leagues!=='object')throw Error('Archive schema does not match '+file.name);
   return d;
+ }catch(error){
+  if(bytes>MAX_INFLATED)throw error;
+  throw Error('Cannot read '+file.name+'. The file may be incomplete or invalid. Download it again and retry.');
  }finally{try{await reader.cancel()}catch{}}
 }
 function progress(id,phase,total){const start=performance.now();let last=0;return (n,extra={})=>{const t=performance.now();if(n!==total&&t-last<10000)return;last=t;const elapsed=Math.max(.001,(t-start)/1000),rate=n/elapsed;send(id,phase,{done:n,total,elapsed:Math.round(elapsed),rate:Math.round(rate),eta:rate?Math.round((total-n)/rate):null,...extra})}}

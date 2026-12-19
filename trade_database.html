@@ -23,8 +23,15 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=15b76250">
+<link rel="stylesheet" href="vault.css?v=cb97fb7f">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<style>
+#archiveTools {overflow-wrap:anywhere}
+#archiveTools :is(input,select,button,summary){min-height:44px;max-width:100%;min-width:0}
+#archiveTools summary{padding:10px 0}
+#archiveTools :focus-visible{outline:2px solid var(--gold-hi,#fcd34d);outline-offset:2px}
+@media(max-width:767px){#archiveTools :is(input,select){font-size:16px} #archiveTools input[type=file]{width:100%}}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -55,7 +62,7 @@
     <div id="matchBar" class="mt-3 pt-3 border-t border-white/[0.06]"></div>
   </div>
 
-  <section class="card rounded-vault-sm p-4 mb-3">
+  <section id="archiveTools" class="card rounded-vault-sm p-4 mb-3">
     <details id="archiveSearchDetails" open><summary class="cursor-pointer text-[14px] font-semibold">Search archived Sleeper trades</summary>
       <p class="text-[12px] text-zinc-400 mt-2">Search the published recent Sleeper trade archive by player or pick and league format. Historical monthly player summaries are available separately; this is not a search of every raw historical transaction.</p>
       <div class="grid sm:grid-cols-2 gap-2 mt-3">
@@ -116,10 +123,10 @@
   <div class="text-[12px] text-zinc-400 mt-6">More: <a id="marketLink" href="market.html" class="text-zinc-300 hover:text-white underline underline-offset-2 decoration-white/20">who sells above or below KTC (Player Market)</a> · <a id="labLink" href="trade_lab.html" class="text-zinc-300 hover:text-white underline underline-offset-2 decoration-white/20">what 2.15 million trades show (Trade Lab)</a></div>
 </div>
 
-<script src="vault-core.js?v=7bb8ae74"></script>
+<script src="vault-core.js?v=21dbe4bb"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
-<script src="vault-nav.js?v=5f5a80e8"></script>
-<script src="vault-public-data.js?v=93bc8082"></script>
+<script src="vault-nav.js?v=078bfb89"></script>
+<script src="vault-public-data.js?v=383efa26"></script>
 <script src="market-data.js?v=421f2a77"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
@@ -352,6 +359,7 @@ function renderMarket(rows, fmt, exactShare, league, src) {
   const n = rows.length;
   const body = document.getElementById('marketBody');
   if (n < 200) { dbOff.add('market'); showTab(dbWant); return; }
+  if (dbOff.delete('market')) showTab(dbWant);
   const med = mkMedian(rows.map(r => r.pct)), mean = rows.reduce((s, r) => s + r.pct, 0) / n;
   document.getElementById('marketSub').textContent = `What trades in leagues like yours (${fmt}) cost, by position and value${src && src.sleeper ? `: the last ${src.ktcDays + src.sleeperDays} days` : ''}${src && src.looser ? `. Not enough ${src.looser} trades yet, so this is a broader match` : ''}`;
 
@@ -587,7 +595,7 @@ async function init() {
   try {
     const leagueId = Vault.getLeagueId();
     const [league, ktcData] = await Promise.all([
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}`).then(r => r.json()),
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}`,0),
       Vault.fetchKtcValues()
     ]);
     if (!league || league.error) throw new Error('League not found.');
@@ -658,8 +666,9 @@ async function init() {
     // Never mix those old percent-off bins with today's recalibrated VBA
     // grades (or with this league's independently recalculated trades).
     // Use raw-asset recent Sleeper records that can be repriced correctly.
-    fetch(`data/market-history/recent-${qbFile}.json`)
-      .then(r => r.ok ? r.json() : null).then(recent => {
+    const loadRecent = () => VaultPublicData.read('recent-'+qbFile)
+      .then(({data:recent,stale}) => {
+        if (stale) return;
         if (!recent) return;
         sRows = sleeperRows(recent, ktcFrom, sig.qbs);
         if (!sRows.length) return;
@@ -672,10 +681,16 @@ async function init() {
     document.getElementById('marketLink').href = Vault.linkTo('market.html');
     // Your league's own trades are a line on The market at a glance, and take every roster and
     // price sheet to grade (about 7MB), so they load when that tab opens.
-    dbMarketOpen = () => Vault.fetchAndGradeAllTrades(leagueId).then(({ allGraded }) => {
+    // If the initial feed alone is too sparse to expose the tab, the recent
+    // archive can still qualify it. Otherwise wait for an explicit visit.
+    let recentLoad = dbOff.has('market') ? loadRecent() : null;
+    dbMarketOpen = () => {
+      recentLoad ||= loadRecent();
+      return Vault.fetchAndGradeAllTrades(leagueId).then(({ allGraded }) => {
       leagueRows = (allGraded || []).filter(g => Number.isFinite(g.pctDiff)).map(g => ({ pct: g.pctDiff, bucket: Vault.priceWord(g.bucket || Vault.fairnessBucket(g.pctDiff, 0, 0)), label: `${g.teamA.teamName} and ${g.teamB.teamName}` }));
       redraw();
     }).catch(e => { console.warn('League trades unavailable', e); leagueRows = []; redraw(); });
+    };
     showTab(dbWant);
     status.textContent = `Updated ${new Date(tradesData.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
     status.className = 'text-[13px] text-zinc-400 mt-1';
@@ -817,6 +832,7 @@ async function searchHistoricalPlayer(){
       const title=document.createElement('h3');title.className='text-[14px] font-semibold capitalize';title.textContent=name+' · '+(p.pos||'');block.append(title);
       const total=months.reduce((n,m)=>n+(Number(m[1])||0),0),heads=months.reduce((n,m)=>n+(Number(m[2])||0),0);
       const sub=document.createElement('p');sub.className='text-[12px] text-zinc-400 mt-1';sub.textContent=total.toLocaleString()+' observed trades · '+heads.toLocaleString()+' as headliner';block.append(sub);
+      if(!months.length)sub.remove();
       for(const m of months.slice().reverse()){
         const line=document.createElement('p');line.className='text-[12px] text-zinc-300 py-1 border-t border-white/5';
         line.textContent=m[0]+' · '+Number(m[1]).toLocaleString()+' trades · '+Number(m[2]).toLocaleString()+' headlined · '+(Number.isFinite(m[3])?(m[3]>=0?'+':'')+m[3]+'% median paid vs KTC':'price unavailable');block.append(line);
@@ -892,7 +908,7 @@ async function searchDeepArchive(){
         const k=pair.assets[r[0]===i?r[1]:r[0]],button=document.createElement('button');
         button.type='button';button.className='block w-full text-left border-t border-white/5 py-2 text-[13px] text-zinc-200 hover:text-amber-200';
         button.textContent=label(k)+' · '+r[offset].toLocaleString()+' trades · '+r[offset+1].toLocaleString()+' straight swaps';
-        button.onclick=()=>{document.getElementById('deepArchiveOther').value=k;searchDeepArchive()};panel.append(button);
+        button.onclick=()=>{const other=document.getElementById('deepArchiveOther');other.value=k;other.dispatchEvent(new Event('input'));searchDeepArchive()};panel.append(button);
       }
       if(!rows.length)line('No observed opposite-side pairs within the tracked assets in this format.');
     }
@@ -950,9 +966,15 @@ async function renderLocalArchiveReport(d){
  const cnt=x=>Number.isSafeInteger(x)&&x>=0,asset=x=>typeof x==='string'&&/^(?:[0-9]{1,24}|p20[0-9]{2}-[0-9]{1,2})$/.test(x);
  try{
   if(generation!==localArchiveGeneration)return;
-  if(d.schema!==1||d.kind!=='local-exact-archive-search'||!asset(d.query?.asset)||(d.query.opposite!==null&&!asset(d.query.opposite))||!['any','1','2'].includes(d.query.qb)||!cnt(d.matchingUniqueTransactions)||!cnt(d.oneForOne)||d.oneForOne>d.matchingUniqueTransactions||!Array.isArray(d.examples)||d.examples.length>200||d.examples.length>d.matchingUniqueTransactions||!d.examples.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(r[0])&&Array.isArray(r[1])&&r[1].length===4&&[1,2].includes(r[1][0])&&r[1].every(Number.isFinite)&&r.slice(2).every(a=>Array.isArray(a)&&a.length&&a.length<=100&&a.every(asset))))throw Error('Not a valid local archive report');
+  if(d.schema!==1||d.kind!=='local-exact-archive-search'||!asset(d.query?.asset)||(d.query.opposite!==null&&!asset(d.query.opposite))||!['any','1','2'].includes(d.query.qb)||!cnt(d.matchingUniqueTransactions)||!cnt(d.oneForOne)||d.oneForOne>d.matchingUniqueTransactions||!Array.isArray(d.examples)||d.query.asset===d.query.opposite||d.examples.length>200||d.examples.length>d.matchingUniqueTransactions||!d.examples.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(r[0])&&Array.isArray(r[1])&&r[1].length===4&&[1,2].includes(r[1][0])&&r[1].every(Number.isFinite)&&r.slice(2).every(a=>Array.isArray(a)&&a.length&&a.length<=100&&a.every(asset))))throw Error('Not a valid local archive report');
+  for(const [date,format,a,b] of d.examples){
+    const match=(x,y)=>x.includes(d.query.asset)&&(!d.query.opposite||y.includes(d.query.opposite));
+    if(!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
+       (d.query.qb!=='any' && Number(d.query.qb)!==format[0])||(!match(a,b)&&!match(b,a)))
+      throw Error('Report examples do not match the query, date or format.');
+  }
   add(root,'p',d.matchingUniqueTransactions.toLocaleString()+' unique matching transactions · '+d.oneForOne.toLocaleString()+' one-for-one swaps','text-[16px] font-semibold text-amber-200');
-  add(root,'p','Owner-local report · '+String(d.builtAt).slice(0,40)+' · '+String(d.coverage?.conflicts??0)+' conflicting observations withheld · source snapshots may be old.','text-[12px] text-zinc-400');
+  add(root,'p','Owner-local report · '+String(d.builtAt).slice(0,40)+' · '+(cnt(d.coverage?.conflicts)?String(d.coverage.conflicts):'Unknown number of')+' conflicting observations withheld · source snapshots may be old.','text-[12px] text-zinc-400');
   const players=await Vault.fetchSleeperPlayers().catch(()=>({}));if(generation!==localArchiveGeneration)return;
   const name=id=>/^p20/.test(id)?id.slice(1).replace('-',' round '):players[id]?.full_name||[players[id]?.first_name,players[id]?.last_name].filter(Boolean).join(' ')||'Player '+id;
   add(root,'p',name(d.query.asset)+(d.query.opposite?' ↔ '+name(d.query.opposite):'')+' · '+d.query.qb+' QB filter · showing '+d.examples.length+' recent examples','text-[13px] text-zinc-200');
@@ -971,10 +993,26 @@ document.getElementById('localArchiveFile').onchange=async e=>{
  const start=document.getElementById('rawArchiveGo'),cancel=document.getElementById('rawArchiveCancel'),save=document.getElementById('rawArchiveSave'),status=document.getElementById('rawArchiveProgress');
  let worker=null,job=0,lastReport=null;
  const stop=()=>{worker?.terminate();worker=null;start.disabled=false;cancel.disabled=true};
+ const clearResult=()=>{
+   ++localArchiveGeneration;
+   lastReport=null;save.hidden=true;
+   document.getElementById('localArchiveResult').replaceChildren();
+ };
+ const invalidate=()=>{
+   ++job;stop();clearResult();
+   status.textContent='Search again to apply these changes.';
+ };
+ for(const name of ['deepArchiveAsset','deepArchiveOther','rawArchiveFiles','rawArchiveFormat']){
+   const el=document.getElementById(name);
+   el.addEventListener(el.type==='text'?'input':'change',invalidate);
+ }
+ document.getElementById('localArchiveFile').addEventListener('change',()=>{
+   ++job;stop();lastReport=null;save.hidden=true;status.textContent='Local file search idle.';
+ },true);
  cancel.onclick=()=>{++job;stop();status.textContent='Local search cancelled.'};
  addEventListener('pagehide',()=>{++job;stop()});
  start.onclick=async()=>{
-  const id=++job;stop();start.disabled=true;cancel.disabled=false;save.hidden=true;lastReport=null;
+  const id=++job;stop();clearResult();start.disabled=true;cancel.disabled=false;
   try{
    const files=Array.from(document.getElementById('rawArchiveFiles').files||[]);
    if(!files.length)throw Error('Select the downloaded archive files first.');
@@ -982,7 +1020,8 @@ document.getElementById('localArchiveFile').onchange=async e=>{
    const q=document.getElementById('deepArchiveAsset').value.trim(),other=document.getElementById('deepArchiveOther').value.trim();
    if(!q)throw Error('Enter the first asset in historical search above.');
    status.textContent='Resolving selected assets…';
-   const db=await Vault.fetchSleeperPlayers().catch(()=>({}));if(id!==job)return;
+   const needsNames=[q,other].some(v=>v&&!/^(?:[0-9]+|p?20[0-9]{2}[ -]+(?:round *)?[0-9]{1,2}(?:st|nd|rd|th)?)$/i.test(v));
+   const db=needsNames?await Vault.fetchSleeperPlayers().catch(()=>({})):{};if(id!==job)return;
    const name=k=>db[k]?.full_name||[db[k]?.first_name,db[k]?.last_name].filter(Boolean).join(' ')||'';
    function resolve(input){
     const p=input.match(/^(?:p)?(20[0-9]{2})[ -]+(?:round *)?([0-9]{1,2})(?:st|nd|rd|th)?$/i);
@@ -993,7 +1032,7 @@ document.getElementById('localArchiveFile').onchange=async e=>{
    const a=resolve(q),b=other?resolve(other):[];
    if(a.length!==1||(other&&b.length!==1))throw Error('Use an exact player name, unique Sleeper ID or pick year/round. '+[...a,...b].slice(0,8).map(k=>name(k)+' ('+k+')').join(', '));
    if(other&&a[0]===b[0])throw Error('Choose distinct assets.');
-   worker=new Worker('vault-archive-search-worker.js?v=4c806600');
+   worker=new Worker('vault-archive-search-worker.js?v=65a98bfe');
    worker.onmessage=e=>{
     if(id!==job||e.data?.id!==id)return;
     const m=e.data;
@@ -1013,11 +1052,11 @@ document.getElementById('deepArchiveGo').onclick=searchDeepArchive;
 for(const id of ['deepArchiveAsset','deepArchiveOther'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchDeepArchive()});
 document.getElementById('archiveGo').onclick=searchArchive;
 for(const id of ['archiveA','archiveB'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')searchArchive()});
-init().then(()=>{
+addEventListener('DOMContentLoaded',()=>init().then(()=>{
  const asset=new URLSearchParams(location.search).get('archiveAsset');
  if(!asset)return;const input=document.getElementById('deepArchiveAsset');
  if(input){input.value=asset.slice(0,120);const panel=input.closest('details');if(panel)panel.open=true;input.scrollIntoView({block:'center'});input.focus();}
-}).catch(()=>{});
+}).catch(()=>{}),{once:true});
 </script>
 </body>
 </html>

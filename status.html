@@ -23,8 +23,19 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=15b76250">
+<link rel="stylesheet" href="vault.css?v=cb97fb7f">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<style>
+#healthOverview, [data-diagnostic] { overflow-wrap:anywhere }
+#healthOverview>div, [data-diagnostic] .grid>div { min-width:0 }
+[data-diagnostic] { margin:12px 0; padding:0 16px }
+[data-diagnostic]>summary { font-weight:600; cursor:pointer; padding:15px 0; font-size:15px }
+[data-diagnostic]>section { margin:0 0 16px; padding:0; background:transparent; border:0 }
+[data-diagnostic] button, #summaryRefresh, #controlAudit button, #perfClear { min-height:44px }
+[data-diagnostic] summary:focus-visible, #summaryRefresh:focus-visible {outline:2px solid var(--gold-hi);outline-offset:2px}
+#controlAudit summary { min-height:36px }
+@media(max-width:460px){[data-diagnostic] .grid {grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -34,9 +45,16 @@
 <div class="max-w-[1100px] mx-auto px-4 sm:px-6 py-4 lg:py-6" id="main" role="main">
   <div class="mb-4">
     <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Vault Control Center<span class="term-i" data-term="page_status" tabindex="0" role="note">?</span></h1></div>
-    <p id="status" class="text-[13px] text-zinc-400 mt-1">Checking every data source…</p>
+    <p id="status" role="status" class="text-[13px] text-zinc-400 mt-1">Reading published counts…</p>
   </div>
 
+  <section class="mb-4" aria-label="Published data overview">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <h2 class="font-semibold">Published data</h2>
+      <button type="button" id="summaryRefresh" class="vault-link">Refresh counts</button>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2" id="healthOverview"></div>
+  </section>
   <section id="controlAudit" class="mb-6 card rounded-vault-sm p-4">
     <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Continuous cloud audit</h2><button type="button" id="controlRefresh" class="rounded border border-white/15 px-2 py-1 text-[12px]">Reload audit report</button></div>
     <p class="text-[12px] text-zinc-400 mt-1">Publication changes trigger targeted checks. Healthy, unchanged sources are left alone until evidence expires; transient errors retry with limits. Reload reads stored observations only. No live grading tests or extra Sleeper collection.</p>
@@ -55,8 +73,11 @@
     <details class="mt-4 border-t border-white/10 pt-3"><summary class="cursor-pointer text-[13px] font-medium">Recent daily observations</summary><div id="controlHistory" class="mt-2 space-y-2"></div><p class="text-[11px] text-zinc-500 mt-2">Most recent observation per UTC day, not a full incident log. Thirty days retained; seven recent days displayed.</p></details>
     <p class="text-[11px] text-zinc-500 mt-3">Reachability checks confirm HTTP availability only. Byte comparisons cover selected files, not the entire deployment. Research gates are not predictive accuracy or a production promotion. Account-wide quota use is shown in Cloudflare.</p>
   </section>
+  <details data-diagnostic="services" class="card rounded-vault-sm">
+    <summary>Vault Health Center</summary>
+    <p role="status" class="text-[12px] text-zinc-400"></p>
   <section class="mb-6 card rounded-vault-sm p-4">
-    <div class="flex flex-wrap justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Vault Health Center</h2><button type="button" id="healthRefresh" class="rounded border border-white/15 px-2 py-1 text-[12px]">Refresh service status</button></div>
+    <div class="flex flex-wrap justify-between gap-2"><h2 hidden class="text-[16px] font-semibold text-zinc-100">Vault Health Center</h2><button type="button" id="healthRefresh" class="rounded border border-white/15 px-2 py-1 text-[12px]">Refresh service status</button></div>
     <p class="text-[12px] text-zinc-400 mt-1">Public service availability and published evidence freshness. Account administration stays in Cloudflare; private calculator submissions are never exposed here.</p>
     <div id="healthTiles" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3" aria-live="polite">Loading service status…</div>
     <div class="mt-3 text-[12px] text-zinc-400 flex flex-wrap gap-3 items-center">
@@ -67,28 +88,44 @@
     </div>
     <p class="text-[11px] text-zinc-500 mt-2">Optional privacy-oriented site analytics run on clean URLs only, respecting browser privacy signals. Research sharing is a separate opt-in in the calculator. Free-plan quotas are shared; dashboard usage is authoritative.</p>
   </section>
+  </details>
   <section class="mb-6 card rounded-vault-sm p-4">
     <div class="flex items-center justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Device performance</h2><button id="perfClear" type="button" class="rounded border border-white/15 px-2 py-1 text-[12px]">Clear observations</button></div>
     <p class="text-[12px] text-zinc-400 mt-1">Recent local observations from the calculator and this page. No uploads, league identifiers or account-level telemetry. Targets are aspirational, not guarantees.</p>
     <div id="perfRows" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"></div>
   </section>
+  <details data-diagnostic="jobs" class="card rounded-vault-sm">
+    <summary>Background jobs</summary>
+    <p role="status" class="text-[12px] text-zinc-400"></p>
   <section class="mb-6">
-    <h2 class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Background jobs</h2>
+    <h2 hidden class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Background jobs</h2>
     <div id="jobs" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
   </section>
+  </details>
 
+  <details data-diagnostic="values" class="card rounded-vault-sm">
+    <summary>Values and players</summary>
+    <p role="status" class="text-[12px] text-zinc-400"></p>
   <section class="mb-6">
-    <h2 class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Values and players</h2>
+    <h2 hidden class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Values and players</h2>
     <div id="values" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
   </section>
+  </details>
 
+  <details data-diagnostic="trades" class="card rounded-vault-sm">
+    <summary>Completed trades</summary>
+    <p role="status" class="text-[12px] text-zinc-400"></p>
   <section class="mb-6">
-    <h2 class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Completed trades</h2>
+    <h2 hidden class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Completed trades</h2>
     <div id="trades" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
   </section>
+  </details>
 
+  <details data-diagnostic="research" class="card rounded-vault-sm">
+    <summary>Historical research snapshots</summary>
+    <p role="status" class="text-[12px] text-zinc-400"></p>
   <section class="mb-6">
-    <h2 class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Historical research snapshots</h2>
+    <h2 hidden class="text-[13px] uppercase tracking-wider text-zinc-400 mb-2">Historical research snapshots</h2>
     <div class="card rounded-xl p-4 mb-3">
       <h3 class="text-[16px] font-semibold text-zinc-100">Historical recovery · 100% archive target</h3>
       <p class="text-[12px] text-zinc-400 mt-1">Archive presence, not complete endpoint or trade-time reconstruction coverage. Fixed research census from Dec 2, 2026; new league discoveries may change the denominator.</p>
@@ -99,26 +136,35 @@
     <p class="text-[12px] text-zinc-400 mb-3">These archives are not all updated by the daily feed. Their dates describe the actual data, not today's website deployment.</p>
     <div id="research" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
   </section>
+  </details>
 
+  <details data-diagnostic="crawl" class="card rounded-vault-sm">
+    <summary>Sleeper trade crawl</summary>
+    <p role="status" class="text-[12px] text-zinc-400"></p>
   <section class="mb-6 card rounded-vault-sm p-5">
     <div class="flex items-baseline justify-between gap-3 flex-wrap">
-      <h2 class="text-[16px] font-semibold text-zinc-100">Sleeper trade crawl</h2>
+      <h2 hidden class="text-[16px] font-semibold text-zinc-100">Sleeper trade crawl</h2>
       <span id="crawlWhen" class="text-[12px] text-zinc-400"></span>
     </div>
     <div id="crawl" class="mt-3"></div>
   </section>
+  </details>
 
+  <details data-diagnostic="formats" class="card rounded-vault-sm">
+    <summary>Priced trades by format</summary>
+    <p role="status" class="text-[12px] text-zinc-400"></p>
   <section class="mb-6 card rounded-vault-sm p-5">
-    <h2 class="text-[16px] font-semibold text-zinc-100">Priced trades by format</h2>
+    <h2 hidden class="text-[16px] font-semibold text-zinc-100">Priced trades by format</h2>
     <p class="text-[12px] text-zinc-400 mt-0.5 mb-3">The crawl, priced at KTC values from each trade's own day, in each league's own format (Superflex or 1QB, and TE premium).</p>
     <div id="formats" class="overflow-x-auto"></div>
   </section>
+  </details>
 </div>
 
-<script src="vault-core.js?v=7bb8ae74"></script>
-<script src="vault-nav.js?v=5f5a80e8"></script>
+<script src="vault-core.js?v=21dbe4bb"></script>
+<script src="vault-nav.js?v=078bfb89"></script>
 <script src="vault-performance.js?v=a67368d1"></script>
-<script src="vault-public-data.js?v=93bc8082"></script>
+<script src="vault-public-data.js?v=383efa26"></script>
 <script>
 /* ============================================================
    DATA STATUS
@@ -130,7 +176,8 @@ const REPO = 'jacobpalmer60-coder/vault';
 const FORMATS = [['sf', 'Superflex'], ['sf_tep', 'Superflex TE+'], ['sf_tepp', 'Superflex TE++'], ['oneQB', '1QB'], ['oneQB_tep', '1QB TE+'], ['oneQB_tepp', '1QB TE++']];
 const n = v => (Number.isFinite(v) ? Math.round(v).toLocaleString() : '—');
 const esc = s => Vault.escapeHtml(String(s ?? ''));
-const getJson = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
+const getJson = url => fetch(url,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(12000)})
+  .then(r=>r.ok?r.json():null).catch(()=>null);
 function ago(iso) {
   if (!iso) return '—';
   const age = Date.now() - new Date(iso).getTime();
@@ -179,69 +226,63 @@ async function jobs() {
   box.innerHTML = (await Promise.all([job('update-data.yml', 'Update data', 'daily', 30), job('crawl-sleeper.yml', 'Unified Sleeper ingestion', 'trade + sealed league', 4), job('reprice-market.yml', 'Sleeper market pricing', 'every 6 hours', 10), job('refresh-projections.yml', 'Refresh projections', 'about hourly', 7), job('research-validation.yml', 'Retrospective price research', 'weekly', 190), job('market-history.yml', 'Historical comparable publication', 'weekly + builder changes', 190), job('confidence-shadow.yml', 'Prospective price research', 'scheduled', 48), job('check-site.yml', 'Existing code checks', 'on push', 48)])).join('');
 }
 
-async function values() {
-  const [ktc, proj, hist, picks, sleeper, grade, gradeHist] = await Promise.all([
-    getJson('data/ktc-values.json'), getJson('data/projections.json'), getJson('data/history/players-sf.json'),
-    getJson('data/pick-value-history.json'), getJson('data/sleeper-players.json'),
-    getJson('data/grade-values.json'), getJson('data/grade-values-history/sf.json')
-  ]);
-  const [injury, seasons] = await Promise.all([getJson('data/injury-details.json'), getJson('data/player-history.json')]);
-  // The grade's prices: what each piece actually trades for, per format (scripts/build-grade-values.js).
-  const gradeCounts = grade ? Object.entries(grade.formats || {}).map(([f, t]) => [f, Object.keys(t).length]) : [];
-  const gradeDates = gradeHist?.dates || [];
-  const histDates = hist?.dates || [], pickSnaps = picks?.snapshots || [];
-  document.getElementById('values').innerHTML = [
-    tile('KTC values', n(ktc?.players?.length), `players, plus ${n(ktc?.picks?.length)} picks · updated ${ago(ktc?.updated)}`, fresh(ktc?.updated, 30)),
-    tile('Projections', n(proj?.count ?? Object.keys(proj?.players || {}).length), `players · ${esc(proj?.season || '')} season · updated ${ago(proj?.updated)}`, fresh(proj?.updated, 30)),
-    tile('Value history', n(Object.keys(hist?.players || {}).length), `players, ${n(histDates.length)} days (${esc(histDates[0] || '—')} to ${esc(histDates[histDates.length - 1] || '—')}); picks ${n(pickSnaps.length)} days from ${esc(pickSnaps[0]?.date || '—')}`, fresh(histDates[histDates.length - 1] && histDates[histDates.length - 1] + 'T12:00:00Z', 36)),
-    tile('Injury details', n(Object.keys(injury?.players || {}).length), `players with ESPN injury details · updated ${ago(injury?.updated)}`, fresh(injury?.updated, 30)),
-    tile('Season totals', n(Object.keys(seasons?.players || {}).length), `players, ${esc((seasons?.seasons || []).slice(-1)[0] || '—')} the latest season · updated ${ago(seasons?.generatedAt)}`, fresh(seasons?.generatedAt, 24 * 8)),
-    tile('Sleeper players', n(sleeper ? Object.keys(sleeper).length : NaN), 'every NFL player Sleeper lists (names, positions, ages)'),
-    tile('Grade prices', n(gradeCounts.find(([f]) => f === 'sf')?.[1]), `players and picks priced off KTC in Superflex (1QB ${n(gradeCounts.find(([f]) => f === 'oneQB')?.[1])}), what they actually trade for · updated ${ago(grade?.updated)}; history for past trades ${esc(gradeDates[0] || '—')} to ${esc(gradeDates[gradeDates.length - 1] || '—')}`, fresh(grade?.updated, 30))
+const dateLabel = d => esc(d || '—');
+const healthTTL = 300000;
+let receipt = null, checkedAt = 0, pendingSummary = null, needsRetry = false;
+function summary(force=false) {
+  if (pendingSummary) return pendingSummary;
+  const age=Date.now()-checkedAt;
+  if (!force && !needsRetry && receipt && age>=0 && age<healthTTL) return Promise.resolve(receipt);
+  const refresh=document.getElementById('summaryRefresh');
+  refresh.disabled=true;
+  pendingSummary=getJson('data/market-history/health-summary.json').then(doc=>{
+    if(doc?.schema!==1 || !doc.values?.prices || !doc.values?.projections || !doc.trades || !doc.research || !doc.pricing)
+      throw Error('Missing published counts');
+    const v=doc.values;
+    document.getElementById('healthOverview').innerHTML=[
+      tile('Player prices',n(v.prices.players),ago(v.prices.updated),fresh(v.prices.updated,30)),
+      tile('Projections',n(v.projections.players),ago(v.projections.updated),fresh(v.projections.updated,30)),
+      tile('Recent trades',n(doc.trades.total),'Sleeper sample · 45 days'),
+      tile('Priced trades',n(doc.research.priced),ago(doc.research.sourceUpdated),fresh(doc.research.sourceUpdated,48))
+    ].join('');
+    receipt=doc;checkedAt=Date.now();needsRetry=false;
+    document.getElementById('status').textContent='Counts checked '+new Date(checkedAt).toLocaleString()+'. Open a section for details.';
+    return receipt;
+  }).catch(err=>{
+    document.getElementById('status').textContent=receipt?'Refresh failed. Last counts from '+new Date(checkedAt).toLocaleString()+' may be stale.':'Counts unavailable. Retry with Refresh counts.';
+    needsRetry=true;
+    throw err;
+  }).finally(()=>{pendingSummary=null;refresh.disabled=false});
+  return pendingSummary;
+}
+async function values(){
+  const {prices:v,projections:p,history:h,injury:i,totals:t,sleeper,grades:g}=(await summary()).values;
+  document.getElementById('values').innerHTML=[
+    tile('KTC values', n(v.players), n(v.picks)+' picks · '+ago(v.updated),fresh(v.updated,30)),
+    tile('Projections',n(p.players),dateLabel(p.season)+' season · '+ago(p.updated),fresh(p.updated,30)),
+    tile('Value history',n(h.players),n(h.days)+' days · '+dateLabel(h.start)+' to '+dateLabel(h.end)+' · picks '+n(h.pickDays)+' days from '+dateLabel(h.pickStart),fresh(h.end,48)),
+    tile('Injury details',n(i.players),'ESPN · '+ago(i.updated),fresh(i.updated,30)),
+    tile('Season totals',n(t.players),'Latest season '+dateLabel(t.season)+' · '+ago(t.updated),fresh(t.updated,192)),
+    tile('Sleeper players',n(sleeper),'NFL player directory'),
+    tile('Grade prices',n(g.sf),'Superflex · 1QB '+n(g.oneQB)+' · '+ago(g.updated)+' · history '+dateLabel(g.start)+' to '+dateLabel(g.end),fresh(g.updated,30))
   ].join('');
 }
-
-async function trades() {
-  // KTC's daily summaries are one file per format and month, since September 2026.
-  const months = [];
-  for (let d = new Date('2026-09-01T00:00:00Z'); d <= new Date(); d.setUTCMonth(d.getUTCMonth() + 1)) months.push(d.toISOString().slice(0, 7));
-  const [slimSf, slimOne, ...summaries] = await Promise.all([getJson('data/ktc-trades-sf.json'), getJson('data/ktc-trades-oneQB.json'), ...months.flatMap(m => ['sf', 'oneQB'].map(f => getJson(`data/market/${f}-${m}.json`)))]);
-  // KTC's feed, from the slim per-format files (every format together = the full feed).
-  const ktcTrades = slimSf ? { updated: slimSf.updated, count: slimSf.total, trades: [...slimSf.dates, ...(slimOne?.dates || [])].map(date => ({ date })) } : null;
-  const days = new Set(), counted = summaries.reduce((t, doc) => { Object.entries(doc?.days || {}).forEach(([d, s]) => { days.add(d); t += s.n || 0; }); return t; }, 0);
-  const dates = (ktcTrades?.trades || []).map(t => String(t.date).slice(0, 10)).sort();
-  const [recent, daily] = await Promise.all([
-    Promise.all(['sf', 'oneQB'].map(f => getJson(`data/market-history/recent-${f}.json`))),
-    Promise.all(['sf', 'oneQB'].map(f => getJson(`data/market-history/daily-${f}.json`)))
-  ]);
-  // Players (and pick rounds, keyed 'k:') with day-by-day market points.
-  const keys = daily.map(d => Object.keys(d?.players || {}));
-  const players = k => k.filter(x => !x.startsWith('k:')).length, picks = keys.flat().filter(x => x.startsWith('k:')).length;
-  document.getElementById('trades').innerHTML = [
-    tile("KTC's trade feed", n(ktcTrades?.count), `latest trades, ${esc(dates[0] || '—')} to ${esc(dates[dates.length - 1] || '—')} · updated ${ago(ktcTrades?.updated)}`, fresh(ktcTrades?.updated, 30)),
-    tile('Daily KTC summaries', n(days.size), `days saved since ${esc([...days].sort()[0] || '—')}, ${n(counted)} priced trades in all`),
-    tile('Recent Sleeper trades', n(recent.reduce((t, r) => t + (r?.trades?.length || 0), 0)), `priced, spread evenly over the last 45 days (Superflex ${n(recent[0]?.trades?.length)}, 1QB ${n(recent[1]?.trades?.length)}) · for the market charts`, fresh(recent[0]?.updated, 8)),
-    tile('Market points', n(players(keys[0]) + players(keys[1])), `players with a day-by-day market (Superflex ${n(players(keys[0]))}, 1QB ${n(players(keys[1]))}), plus ${n(picks)} pick rounds`)
+async function trades(){
+  const {feed,daily,recent,total,players,playerTotal,picks}=(await summary()).trades;
+  const split=a=>'Superflex '+n(a[0])+' · 1QB '+n(a[1]);
+  document.getElementById('trades').innerHTML=[
+    tile('KTC trade feed',n(feed?.count),dateLabel(feed?.start)+' to '+dateLabel(feed?.end)+' · '+ago(feed?.updated),fresh(feed?.updated,30)),
+    tile('Daily KTC summaries',n(daily.days),'Days since '+dateLabel(daily.start)+' · '+n(daily.priced)+' priced trades'),
+    tile('Recent Sleeper trades',n(total),'45-day sample · '+split(recent)),
+    tile('Player series',n(playerTotal),split(players)+' · '+n(picks)+' pick series. Players may appear in both formats.')
   ].join('');
 }
-
-async function research() {
-  const [lab, insights, findings, history, current] = await Promise.all([
-    getJson('data/market-history/trade-lab.json'),
-    getJson('data/market-history/insights.json'),
-    getJson('data/market-history/findings.json'),
-    getJson('data/market-history/player-history.json'),
-    getJson('data/market-history/trade-lab-current.json')
-  ]);
-  const row = (label, d, desc) => tile(label, d?.updated || 'Unavailable',
-    (d?.updated ? 'Archive dated ' + esc(d.updated) : 'The archive could not be loaded') + ' · ' + desc,
-    !!d?.updated && fresh(d.updated, 7 * 24));
-  document.getElementById('research').innerHTML = [
-    tile('Current trade collection', n(current?.priced), `${n(current?.crawled)} total crawled · oldest format updated ${esc(current?.sourceUpdated || 'not yet published')}`, fresh(current?.sourceUpdated, 24)),
-    row('Trade Lab', lab, 'rebuilt from separate research, not the daily KTC job'),
-    row('Research insights', insights, 'historical studies; not live prices'),
-    row('Trade findings', findings, 'research snapshot'),
-    row('Player history', history, 'rebuilt by the weekly Market history workflow')
+async function research(){
+  const r=(await summary()).research;
+  document.getElementById('research').innerHTML=[
+    tile('Current trade collection',n(r.priced),n(r.crawled)+' crawled · oldest format '+dateLabel(r.sourceUpdated),fresh(r.sourceUpdated,48)),
+    ...['Trade Lab','Research insights','Trade findings','Player history'].map((name,i)=>
+      tile(name,dateLabel(r.dates[i]),'Archive date · '+ago(r.dates[i]),fresh(r.dates[i],168)))
   ].join('');
 }
 
@@ -282,17 +323,16 @@ async function crawl() {
 }
 
 async function formats() {
-  const docs = await Promise.all(FORMATS.map(([f]) => getJson(`data/market-history/${f}.json`)));
-  const rows = FORMATS.map(([f, label], i) => {
-    const d = docs[i];
-    if (!d) return `<tr class="border-t border-white/5"><td class="py-2 pr-3 text-zinc-300">${label}</td><td colspan="5" class="py-2 text-zinc-500">Nothing yet</td></tr>`;
-    const weeks = Object.keys(d.weeks || {}).sort(), years = Object.keys(d.years || {});
-    const share = d.trades.crawled ? Math.round(d.trades.priced / d.trades.crawled * 100) : 0;
+  const {pricing} = await summary();
+  const rows = FORMATS.map(([f, label]) => {
+    const d = pricing[f];
+    if (!d) return `<tr><td>${label}</td><td colspan="5">Coverage unavailable</td></tr>`;
+    const years=d.years, share=d.crawled ? Math.round(d.priced / d.crawled * 100)+'%' : '—';
     return `<tr class="border-t border-white/5">
         <td class="py-2 pr-3 text-zinc-200">${label}</td>
         <td class="py-2 pr-3 text-right mono text-zinc-300">${n(d.leagues)}</td>
-        <td class="py-2 pr-3 text-right mono text-zinc-300">${n(d.trades.crawled)}</td>
-        <td class="py-2 pr-3 text-right mono text-zinc-100">${n(d.trades.priced)} <span class="text-zinc-500">(${share}%)</span></td>
+        <td class="py-2 pr-3 text-right mono text-zinc-300">${n(d.crawled)}</td>
+        <td class="py-2 pr-3 text-right mono text-zinc-100">${n(d.priced)} <span class="text-zinc-500">(${share})</span></td>
         <td class="py-2 pr-3 text-right mono text-zinc-400">${years.length ? `${esc(years[0])}–${esc(years[years.length - 1])}` : '—'}</td>
         <td class="py-2 text-right text-zinc-400">${ago(d.updated)}</td>
       </tr>`;
@@ -338,7 +378,7 @@ paintPerformance();addEventListener('load',paintPerformance,{once:true});
 async function cloudHealth(refresh=false){
   const box=document.getElementById('healthTiles');
   box.textContent='Reading public service status…';
-  const config=fetch('https://vault-calculator-research.jacob-palmer60.workers.dev/v1/config',{cache:'no-store',signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const config=fetch('https://vault-calculator-research.jacob-palmer60.workers.dev/v1/config',{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);
   const [edge,research,...feeds]=await Promise.all([VaultPublicData.status().catch(()=>null),config,...['crawl','recovery','market','players'].map(k=>VaultPublicData.read(k,{refresh}).catch(()=>null))]);
   const names=['Crawler census','Historical recovery','Market research','Player history'];
   box.innerHTML=[
@@ -363,7 +403,7 @@ updateAnalyticsPref();
  async function load(){
   const gen=++seq;button.disabled=true;summary.textContent='Reading stored audit report…';
   try{
-   const response=await fetch('https://vault-control-audit.jacob-palmer60.workers.dev/v1/status',{credentials:'omit',signal:AbortSignal.timeout(7000)});
+   const response=await fetch('https://vault-control-audit.jacob-palmer60.workers.dev/v1/status',{credentials:'omit',signal:globalThis.AbortSignal?.timeout?.(7000)});
    if(!response.ok)throw Error('HTTP '+response.status);
    const d=await response.json();if(gen!==seq)return;
    if(d.schema!==1||!Array.isArray(d.checks)||!Array.isArray(d.history))throw Error('Invalid audit response');
@@ -460,7 +500,7 @@ updateAnalyticsPref();
  async function load(){
   if(active||!panel.open)return;active=true;body.replaceChildren();add(body,'p','Loading research backlog…','text-[12px] text-zinc-400');
   try{
-   const response=await fetch('data/market-history/control-model-priorities.json',{cache:'no-cache',signal:AbortSignal.timeout(7000)});
+   const response=await fetch('data/market-history/control-model-priorities.json',{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(7000)});
    if(!response.ok)throw Error('Publication unavailable');
    const d=await response.json();
    if(d.schema!==1||d.kind!=='control-model-priorities'||!Array.isArray(d.cohorts)||!Array.isArray(d.gradeFormats)||!Array.isArray(d.priorities))throw Error('Invalid backlog');
@@ -486,7 +526,7 @@ updateAnalyticsPref();
    let busy=false;strategic.addEventListener('toggle',async()=>{
     if(!strategic.open||busy)return;busy=true;results.replaceChildren();add(results,'p','Reading published strict model audit…','text-[12px] text-zinc-400');
     try{
-     const response=await fetch('data/market-history/control-strategy-validation.json',{cache:'no-cache',signal:AbortSignal.timeout(7000)});
+     const response=await fetch('data/market-history/control-strategy-validation.json',{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(7000)});
      if(!response.ok)throw Error('Not published');
      const v=await response.json();
      if(v.schema!==1||v.kind!=='control-strategy-validation'||!Array.isArray(v.rows)||v.rows.some(r=>!Number.isSafeInteger(r.n)||r.n<100||!Number.isSafeInteger(r.leagues)||r.leagues<50||![r.actual,r.predicted,r.mae,r.baselineMAE,r.bias,r.deltaMAE].every(Number.isFinite)))throw Error('Invalid aggregate');
@@ -513,13 +553,32 @@ document.getElementById('clearResearchCache').onclick=async()=>{
  try{await VaultPublicData.clearDeviceResearch();button.textContent='Research cache cleared';}catch{button.textContent='Cache clear unavailable';}
  finally{button.disabled=false;}
 };
-document.getElementById('healthRefresh').onclick=()=>cloudHealth(true);
-cloudHealth().catch(()=>{document.getElementById('healthTiles').textContent='Health service unavailable; existing data status below remains independent.'});
-(async () => {
-  const status = document.getElementById('status');
-  await Promise.allSettled([jobs(), values(), trades(), research(), crawl(), formats(), recovery()]);
-  status.textContent = `Checked ${new Date().toLocaleString()}`;
-})();
+const diagnostics={services:cloudHealth, jobs, values, trades, research:async()=>{await Promise.all([research(),recovery()])},crawl,formats};
+const panels=[...document.querySelectorAll('[data-diagnostic]')];
+const panelLoads=new WeakMap();
+async function inspectPanel(panel,force=false){
+  const previous=panelLoads.get(panel), key=panel.dataset.diagnostic;
+  const age=Date.now()-previous?.at;
+  if (!panel.open || previous?.busy || (!force && !needsRetry && age>=0 && age<healthTTL && (!['values','trades','research','formats'].includes(key)||previous.receipt===receipt))) return;
+  const msg=panel.querySelector(':scope > [role=status]');
+  msg.textContent='Checking…';
+  panelLoads.set(panel,{busy:true});
+  try {
+    await diagnostics[key](force);
+    panelLoads.set(panel,{at:Date.now(),receipt});
+    msg.textContent='Checked '+new Date().toLocaleTimeString();
+  } catch {
+    panelLoads.delete(panel);
+    msg.textContent='Unable to update. Close and reopen to retry.';
+  }
+}
+for(const panel of panels)panel.addEventListener('toggle',()=>inspectPanel(panel));
+document.getElementById('healthRefresh').onclick=()=>inspectPanel(panels.find(p=>p.dataset.diagnostic==='services'),true);
+document.getElementById('summaryRefresh').onclick=async()=>{
+  try {await summary(true)} catch {return}
+  for(const p of panels)if(['values','trades','research','formats'].includes(p.dataset.diagnostic))inspectPanel(p,true);
+};
+summary().catch(()=>{});
 </script>
 </body>
 </html>

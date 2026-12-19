@@ -372,6 +372,8 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
   }
   // The daily jobs normally keep these under a day old. Only speaks up when one really fell behind.
   async function dataAgeNotice() {
+    // The Control Center already presents these dates from a compact receipt.
+    if (currentPage() === 'status') return;
     const box = document.getElementById('vnNotices');
     if (!box) return;
     const [ktc, proj] = await Promise.all([Vault.fetchKtcValues().catch(()=>null),Vault.fetchProjections().catch(()=>null)]);

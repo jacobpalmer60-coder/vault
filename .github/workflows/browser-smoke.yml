@@ -19,6 +19,11 @@ on:
       - vault.css
       - vault-nav.js
       - scripts/check-browser-ui.cjs
+      - scripts/check-phase-two-browser.cjs
+      - vault-public-data.js
+      - vault-archive-search-worker.js
+      - negotiation.js
+      - trade-outcomes.js
       - .github/workflows/browser-smoke.yml
 
 permissions:
@@ -39,6 +44,13 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test phone, tablet and desktop viewport behavior
         run: node scripts/check-browser-ui.cjs
+      - name: Test diagnostics, archives and calculator isolation
+        run: node scripts/check-phase-two-browser.cjs
+      - name: Run the same interactions in WebKit
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          npx playwright install --with-deps webkit
+          node scripts/check-phase-two-browser.cjs webkit
       - name: Verify public Pages assets and mobile navigation
         if: github.event_name == 'push' && github.repository == 'jacobpalmer60-coder/vault'
         timeout-minutes: 4

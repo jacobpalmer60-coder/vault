@@ -795,13 +795,13 @@ const Vault = {
 
   /* ---------- Sleeper API ---------- */
   async fetchSleeperCore(leagueId) {
-    const [league, users, rosters, players, traded, drafts] = await Promise.all([
+    const [league, users, rosters, players, traded, draftRows] = await Promise.all([
       Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}`, 0),
       Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/users`, 0),
       Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/rosters`, 0),
       Vault.fetchSleeperPlayers(),
       Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/traded_picks`, 0),
-      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/drafts`, 0).catch(() => [])
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/drafts`, 0).catch(() => null)
     ]);
     if (!league || league.error) {
       Vault.leagueProblem('League not found', "Sleeper doesn't have a league with this ID. Check the ID, or pick your league again.");
@@ -811,7 +811,7 @@ const Vault = {
       Vault.leagueProblem('Not a dynasty league', `"${league.name}" is a redraft or keeper league. The Vault works with dynasty leagues only, where players and picks carry over from season to season.`);
       throw new Error(`"${league.name}" is a redraft/keeper league, not dynasty — The Vault only supports dynasty leagues.`);
     }
-    return { league, users, rosters, players, traded, drafts };
+    return { league, users, rosters, players, traded, drafts: Array.isArray(draftRows) ? draftRows : [], draftsAvailable: Array.isArray(draftRows) };
   },
 
   // On a page that can't work without a dynasty league (its content wrapper has
@@ -2435,7 +2435,7 @@ const Vault = {
     const directionLoad = liveWeeks
       ? liveWeeks.then(rows => Array.from({length:19}, (_, i) => rows.get(leagueId + ':' + i)))
       : Vault.fetchDirectionWeeks(leagueId).catch(()=>Array(19).fill(null));
-    const [{league,users,rosters,players,traded,drafts},{ktcData,projData,gradeData}]=await Promise.all([coreLoad,valueLoad]);
+    const [{league,users,rosters,players,traded,drafts,draftsAvailable},{ktcData,projData,gradeData}]=await Promise.all([coreLoad,valueLoad]);
     globalThis.VaultResearch?.setFeeds?.({ktc:ktcData,projections:projData,grade:gradeData});
     const isSF = Vault.isSuperflex(league);
     const pickYears = Vault.futurePickYears(league, drafts);
@@ -2736,7 +2736,7 @@ const Vault = {
     built.sort((a, b) => b.overall - a.overall);
     built.forEach((t, i) => t.rank = i + 1);
 
-    return { league, isSF, slots, startable, replacementLevels, users, teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData } };
+    return { league, isSF, slots, startable, replacementLevels, users, draftsAvailable, teams: built, remainingWeeks, source: { rosters, traded, drafts, players, ktcData, projData } };
   },
 
   /* ---------- Trade simulation ----------
@@ -6521,10 +6521,27 @@ const Vault = {
     await Promise.all([...Array(Math.min(8, total))].map(worker));
     return out;
   },
-  async fetchAndGradeAllTrades(leagueId, { onProgress = null, includeOutcomes = false, includeManagerPortfolio = false } = {}) {
-    // Use one fresh 0–18 read for both team direction and trade attribution.
+  // One evaluation owns the current-season reads. Never memoize a mutable
+  // scoring context by league ID or let another offer consume the same load.
+  async prepareTradeLoad(leagueId, onProgress = null) {
+    const epoch = Vault._tradeEpoch || 0;
     const liveWeeks = Vault.fetchLeagueTradeWeeks([{ leagueId }], leagueId, onProgress);
-    const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = await Vault.buildLeagueTeams(leagueId, { liveWeeks });
+    const built = await Vault.buildLeagueTeams(leagueId, { liveWeeks });
+    if (epoch !== (Vault._tradeEpoch || 0) || String(built.league.league_id) !== String(leagueId)) {
+      throw new Error('League snapshot changed during load');
+    }
+    return { built, liveWeeks, epoch, at: Date.now(), used: false };
+  },
+  async fetchAndGradeAllTrades(leagueId, { onProgress = null, includeOutcomes = false, includeManagerPortfolio = false, prepared = null } = {}) {
+    const load = prepared || await Vault.prepareTradeLoad(leagueId, onProgress);
+    if (load.used || load.epoch !== (Vault._tradeEpoch || 0) ||
+        String(load.built.league.league_id) !== String(leagueId) ||
+        (prepared && (Date.now() - load.at > 60000 || Date.now() < load.at))) {
+      throw new Error('Expired or mismatched trade snapshot');
+    }
+    load.used = true;
+    const { liveWeeks, built } = load;
+    const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = built;
     const seasonChain = await Vault.fetchSeasonChain(leagueId, league);
     const prior = seasonChain.filter(s => String(s.leagueId) !== String(leagueId));
     const progress = onProgress && (p => onProgress({ ...p, done: p.done + 19, total: p.total + 19 }));
@@ -6559,7 +6576,8 @@ const Vault = {
     const inputs = await Promise.all(seasonChain.map(async s => {
       const [seasonRosters, seasonDrafts, seasonTraded] = await Promise.all([
         s.leagueId === leagueId ? Promise.resolve(rosters) : fetch(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`).then(r => r.json()).catch(() => []),
-        Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(() => null),
+        s.leagueId === leagueId && built.draftsAvailable ? source.drafts :
+          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(() => null),
         s.leagueId===leagueId?Promise.resolve(traded):Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/traded_picks`,4).catch(()=>null)
       ]);
       return {...s,rosters:Array.isArray(seasonRosters)?seasonRosters:[],seasonDrafts,seasonTraded};
@@ -6854,6 +6872,7 @@ const Vault = {
       const f=identities.franchises.get(t.rosterId);
       return {...teamById.get(t.rosterId),ownershipHistory:f?.history.map(({players,...row})=>row)};
     });
+    if (load.epoch !== (Vault._tradeEpoch || 0)) throw new Error('Trade snapshot was refreshed');
     return { league, isSF, teams:tradeTeams, slots, allGraded, tradeActivity, pendingTrades, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
   },
 
@@ -7695,7 +7714,7 @@ if (typeof WorkerGlobalScope === 'undefined' || !(globalThis instanceof WorkerGl
       return seen.get(key);
     };
   });
-  Vault.freshData = () => { seen.clear(); Vault._directionLoads?.clear(); Vault._sleeperInflight?.clear(); return globalThis.caches?.delete('vault-sleeper-v1'); };
+  Vault.freshData = () => { Vault._tradeEpoch = (Vault._tradeEpoch || 0) + 1; seen.clear(); Vault._directionLoads?.clear(); Vault._sleeperInflight?.clear(); return globalThis.caches?.delete('vault-sleeper-v1'); };
 })();
 
 /* Hover card: give any element data-tip="<escaped HTML>" (Vault.injuryCard for injury tags), or

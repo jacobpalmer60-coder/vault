@@ -227,14 +227,29 @@ function effectivenessHtml(g,first='A'){
     (q?chance('Playoffs',q.playoffs)+(q.rules.byes?chance('First-round bye',q.bye):line('First-round byes','none'))+chance('Title',q.title):
       line('Postseason odds','unavailable for this evidence or format'))+
     line('Actual → without this trade', '')+changedResults(r.direct?.weekly);
-  return {name:r.name,objective,Price:price,Timing:timing,Production:production,Competition:competition,Legacy:legacyLines(g.assetLineage?.[s])};
+  const positions=d.timing.filter(t=>t.buy && finite(t.position));
+  const roots=g.assetLineage?.[s]?.roots;
+  const summary={
+    Price:finite(r.initial)?signed(r.initial,0)+' at trade':'Price unavailable',
+    Timing:positions.length===1?escape(positions[0].name)+' · '+points(positions[0].position)+'% of range':
+      positions.length?positions.length+' player ranges':'No range',
+    Production:finite(gross?.points)?points(gross.points)+' starter pts'+(gross.partial?' · partial':''):'Starts unavailable',
+    Competition:finite(r.direct?.net)?signed(r.direct.net,2)+' wins · est.':'Wins unavailable',
+    Legacy:roots?.length?(roots.some(x=>x.custodyGap)?'Custody unverified':roots.length+' original asset'+(roots.length===1?'':'s')):'Lineage unavailable'
+  };
+  return {name:r.name,objective,summary,Price:price,Timing:timing,Production:production,Competition:competition,Legacy:legacyLines(g.assetLineage?.[s])};
  });
- const group=(key,caption)=>'<div class="mt-3 pt-2 border-t border-white/10" data-measure="'+key+'"><h4 class="font-semibold text-[15px]">'+key+'</h4><p class="text-[11px] text-zinc-400">'+caption+'</p>'+columns(key)+'</div>';
- const columns=key=>'<div class="grid sm:grid-cols-2 gap-2 mt-2">'+data.map(x=>'<div class="min-w-0 rounded-lg bg-white/5 p-2"><strong class="block text-zinc-100">'+escape(x.name)+'</strong>'+x[key]+'</div>').join('')+'</div>';
+ // Native disclosures keep the two sides in a consistent reading order.
+ // Never collapse the changed games behind a second action by default.
+ const group=(key,caption)=>'<details class="effect-measure mt-2 border-t border-white/10" data-measure="'+key+'"'+(key==='Competition'?' open':'')+'>'+
+   '<summary class="cursor-pointer py-2" style="min-height:44px"><strong class="text-[14px] text-zinc-100">'+key+'</strong>'+
+   '<span class="effect-preview grid grid-cols-2 gap-2 mt-1">'+data.map(x=>'<span class="min-w-0"><span class="sr-only">'+escape(x.name)+' </span>'+(x.summary?.[key]||'Insufficient evidence')+'</span>').join('')+'</span></summary>'+
+   '<p class="text-[12px] text-zinc-400">'+caption+'</p>'+columns(key)+'</details>';
+ const columns=key=>'<div class="grid '+(key==='objective'?'grid-cols-2':'sm:grid-cols-2')+' gap-2 mt-2">'+data.map(x=>'<div class="min-w-0 rounded-lg bg-white/5 p-2"><strong class="block text-zinc-100">'+escape(x.name)+'</strong>'+x[key]+'</div>').join('')+'</div>';
  const q=odds?.A;
  const rules=q?' '+q.rules.spots+' seeds · '+(q.rules.reseed?'reseeding':'fixed bracket')+' · '+q.rules.rounds.map(x=>x.length).join('/')+' weeks per round · '+q.trials+' paired trials. Small shifts can reflect simulation noise.':' Odds need prior standings, rosters, at least three completed weeks and a supported schedule.';
  return '<section aria-label="Trade effectiveness" class="rounded-xl border border-white/10 p-3 mb-3 text-[12px] text-zinc-300" style="overflow-wrap:anywhere">'+
-  '<h3 class="font-semibold text-[17px] text-zinc-100">Trade effectiveness</h3><p class="text-zinc-400">Objectives at execution are inferred from the roster. Each measure stands alone.</p>'+columns('objective')+
+  '<h3 class="font-semibold text-[17px] text-zinc-100">Trade effectiveness</h3><p class="text-zinc-400">Goals are inferred from each roster at the trade date. Open a measure for evidence.</p>'+columns('objective')+
   group('Price','Received minus sent at each date. Original assets use additive market estimates.')+
   group('Timing','Position from low to high in the prior 90 days, followed by returns since execution.')+
   group('Production','Actual starts for each recipient. Team scoring reflects all changes. The modeled alternative reverses the traded players.')+
@@ -259,7 +274,7 @@ function managerHtml(history,{gradeHref,activityHref}){
  const link=r=>escape(r.g&&gradeHref?gradeHref(r.id):activityHref(r.id,r.year));
  const date=r=>escape(r?.at?new Date(r.at).toLocaleDateString():'Date unavailable');
  const row=r=>'<div class="border-t border-white/10 py-2 text-[12px]"><div class="flex justify-between gap-2 flex-wrap"><a class="vault-link" href="'+link(r)+'">'+escape(r.at?new Date(r.at).toLocaleDateString():'Date unavailable')+' · '+escape(r.result?.received.join(', ')||'Recorded trade')+'</a><strong class="'+color(r.share.total)+' mono">'+signed(r.share.total)+' allocated wins</strong></div><div class="text-zinc-400 mt-1">'+(r.result?.sent?.length?'Sent '+escape(r.result.sent.join(', '))+' · ':'')+'At-trade edge '+signed(r.result?.initial,0)+' · later swing '+signed(r.result?.swing,0)+(r.share.total===null?' · Outcome not yet scoreable':'')+'</div></div>';
- const entry=r=>row(r)+(r.g?'<details class="mb-2" data-effect-id="'+escape(r.id)+'" data-side="'+r.s+'"><summary class="vault-link cursor-pointer text-[12px] py-2">Trade effectiveness · both sides</summary><div></div></details>':'<p class="text-[12px] text-zinc-400">Two-sided evidence unavailable.</p>');
+ const entry=r=>row(r)+(r.g?'<details class="mb-2" data-effect-id="'+escape(r.id)+'" data-side="'+r.s+'"><summary class="vault-link cursor-pointer text-[12px] py-2">Compare both sides</summary><div></div></details>':'<p class="text-[12px] text-zinc-400">Two-sided evidence unavailable.</p>');
  if(!history.seasons.length)return '<section class="mt-3 pt-3 border-t border-white/10"><h3 class="font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400">No attributable completed trades or covered games yet.</p></section>';
  return '<section aria-label="Trade benefits across seasons" class="mt-3 pt-3 border-t border-white/10"><h3 class="text-[15px] font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400 mt-1">Each week reverses the covered direct-player trades together. This is not the manager’s full-season record unless every game is covered.</p>'+
  history.seasons.map((s,i)=>'<details '+(i===0?'open ':'')+'class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold flex justify-between gap-2 flex-wrap"><span>'+s.year+' · '+s.trades.length+' recorded trades</span><span class="'+color(s.summary?.net)+' mono">'+signed(s.summary?.net)+' wins · est.</span></summary>'+summaryTiles(s.summary)+(s.title?'<p class="text-[12px] font-medium mt-2">Actual result: '+(s.title==='champion'?'Champion':s.title==='runner-up'?'Runner-up':'Did not win title')+'</p>':'')+(s.summary?'<p class="text-[12px] text-zinc-400 mt-2">'+s.summary.rescued+' wins rescued · '+s.summary.lost+' lost · '+s.summary.ties+' tie changes'+(s.summary.titleGames?' · title-game credit '+signed(s.summary.titleNet):'')+'</p>':'')+'<div class="mt-3 text-[12px]"><strong>Changed results · actual → without covered trades</strong>'+changedResults(s.summary?.weekly)+'</div><details class="mt-3"><summary class="cursor-pointer text-[13px]">All weeks · running totals</summary>'+weeklyTable(s.weeks)+'</details><h4 class="mt-3 text-[13px] font-medium">All '+s.trades.length+' recorded trades</h4>'+s.trades.map(entry).join('')+'</details>').join('')+

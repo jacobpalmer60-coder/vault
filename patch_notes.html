@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=15b76250">
+<link rel="stylesheet" href="vault.css?v=cb97fb7f">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -51,14 +51,18 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=7bb8ae74"></script>
-<script src="vault-nav.js?v=5f5a80e8"></script>
+<script src="vault-core.js?v=21dbe4bb"></script>
+<script src="vault-nav.js?v=078bfb89"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
   { date: '2026-12-19', items: [
+    { kind: 'improved', page: 'Trade Calculator', text: 'Trade suggestions and rosters now load together using one fresh set of league data.' },
+    { kind: 'improved', page: 'Control Center', text: 'See published counts first and open individual checks for details. Refresh counts to check for a newer report.' },
+    { kind: 'improved', page: 'Trade Grades', text: 'Compare both managers at a glance in Trade Grades and Managers. Changed games stay visible. Open each measure for the full evidence.' },
+    { kind: 'fixed', page: 'Trade Database', text: 'Interrupted archive searches can be retried. Changing files or filters clears the previous download so results match your current search.' },
     { kind: 'fixed', page: 'Team Rankings', text: 'Value history uses prices available by each date and marks estimates. A missing transaction week now prompts a retry.' },
     { kind: 'improved', page: 'Trade Grades', text: 'Trade Grades and Managers reuse transaction weeks within each page. Grading weights are unchanged.' },
     { kind: 'improved', page: 'Patch Notes', text: 'Search all changes by topic or narrow the list to one tool.' }

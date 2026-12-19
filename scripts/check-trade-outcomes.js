@@ -160,6 +160,9 @@ assert.equal(V.connectedTradeReturn([draftEvent],{id:'t'},draftEvent.sent,draftT
 source.ownershipEvidence.missingWeeks=[2];assert.equal(slotMap().size,0);
 source.ownershipEvidence.missingWeeks=[];pickRows[0].players.push('1p1');assert.equal(slotMap().size,0);
 assert.equal((html.match(/data-measure=/g)||[]).length,5);
+assert.equal((html.match(/data-measure="[^"]+" open>/g)||[]).length,1);
+assert.match(html,/data-measure="Competition" open>/);
+for(const key of ['Price','Timing','Production','Legacy'])assert.ok(html.includes('data-measure="'+key+'"><summary'));
 assert.match(mgr,/data-effect-id="101"/);
 assert.doesNotMatch(html,/unfavorable|favorable|undefined|NaN/i);
 assert.match(api.changedResults([{...games[0],opponent:8,scoreActual:100,scoreWithout:95,targetActual:97,targetWithout:98}]),/roster 8.*W 100.00 vs 97.00 → L 95.00 vs 98.00/);
