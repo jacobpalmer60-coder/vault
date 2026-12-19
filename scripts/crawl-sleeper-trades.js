@@ -96,9 +96,9 @@ async function get(p, retry = true) {
   return value;
 }
 
-function loadJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } }
+function loadJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if(e.code==='ENOENT')return fallback;throw Error('Unusable saved crawl state'); } }
 // Season files are gzipped: mostly repeated ids and dates, so they shrink several times over.
-function loadGz(file, fallback) { try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); } catch { return fallback; } }
+function loadGz(file, fallback) { try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); } catch (e) { if(e.code==='ENOENT')return fallback;throw Error('Unusable saved crawl state'); } }
 // Never retain every season's multi-million-trade JSON in the same V8 heap.
 // Oldest seasons are flushed to disk before opening a new one.
 const seasonFiles = new Map();
@@ -215,6 +215,8 @@ async function fetchWeeks(id, season, from, to) {
 // This season's leagues crawled REVISIT_DAYS or more ago: fetch from the last
 // week seen (it may have been partial) through this week. Up to a fifth of a run.
 const REVISIT_DAYS = 7;
+let deferredFormats=0;
+const canRevisit=(doc,season,key)=>+doc.season===season&&Object.hasOwn(doc.leagues,key);
 const today = () => new Date().toISOString().slice(0, 10);
 async function revisitDue(state, nfl) {
   const cutoff = new Date(Date.now() - REVISIT_DAYS * 864e5).toISOString().slice(0, 10);
@@ -227,6 +229,9 @@ async function revisitDue(state, nfl) {
     if (calls >= stopAt || stopped || budgetSpent() || (CURRENT_PRIORITY&&Date.now()>=stopTime)) break;
     if (r.at > cutoff) continue;
     const dl = r.dl || 99, to = Math.min(dl, Math.max(1, Math.min(18, nfl.week)));
+    // A surviving queue is not evidence for the missing league's settings.
+    // Preserve its original cursor for offline reconciliation.
+    if(!canRevisit(seasonDoc(nfl.season),nfl.season,hash(id))){deferredFormats++;continue}
     if (!(await fetchWeeks(id, nfl.season, r.week, to))) continue;
     if (to >= dl) delete state.revisit[id]; // past its trade deadline: done until next season
     else state.revisit[id] = { week: to, at: today(), dl };
@@ -318,6 +323,7 @@ function writeStats(state, run) {
   const out = {
     updated: new Date().toISOString(),
     totals: { trades, leagueSeasons: leagues, leaguesSeen: Object.keys(state.seenLeagues).length, managersSeen: Object.keys(state.seenUsers).length },
+    deferredFormats,
     queue: { leagues: state.leagues.length, managers: state.users.length, revisits: Object.keys(state.revisit || {}).length },
     seasons,
     settings: { callsPerMinute: CALLS_PER_MIN, runMinutes: RUN_MINUTES, minSeason: MIN_SEASON, discoveryMode: CURRENT_PRIORITY?'current-priority':'normal' },
@@ -328,4 +334,5 @@ function writeStats(state, run) {
   fs.writeFileSync(file, JSON.stringify(out));
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+module.exports={canRevisit,loadJson};
+if(require.main===module)main().catch(e => { console.error(e); process.exit(1); });

@@ -7,8 +7,8 @@ try{
  fs.mkdirSync(path.dirname(script));fs.copyFileSync(path.join(__dirname,'crawl-guard.js'),script);
  fs.mkdirSync(path.join(root,'data/market-history'),{recursive:true});
  fs.writeFileSync(path.join(root,'data/market-history/crawl-stats.json'),JSON.stringify({seasons:{2027:{trades:1,leagues:1,rookieDrafts:1}}}));
- const run=(mode,expected)=>{
-  const result=require('node:child_process').spawnSync(process.execPath,[script,mode,receipt],{encoding:'utf8',cwd:root});
+ const run=(mode,expected,...extra)=>{
+  const result=require('node:child_process').spawnSync(process.execPath,[script,mode,receipt,...extra],{encoding:'utf8',cwd:root});
   assert.equal(result.status,expected,result.stderr+result.stdout);
   assert.doesNotMatch(result.stdout+result.stderr,/sentinel/);
  };
@@ -24,5 +24,19 @@ try{
  }
  write({...initial,season:2025});run('check',1);
  write({...initial,trades:{...initial.trades,extra:initial.trades.sentinel}});run('same',0);
+ const {canRevisit,loadJson}=require('./crawl-sleeper-trades.js');
+ assert(canRevisit(initial,2027,'sentinel'));assert(!canRevisit(initial,2026,'sentinel'));assert(!canRevisit(initial,2027,'other'));
+ fs.writeFileSync(file,'truncated');run('same',1);assert.throws(()=>loadJson(file,null));
+ const changed={...initial,leagues:{sentinel:[1,0,1,10]}};
+ write(changed);run('same',1);
+ const digest=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const auth=path.join(root,'review.json');
+ fs.writeFileSync(auth,JSON.stringify([{year:'2027',section:'leagues',key:'sentinel',before:digest(initial.leagues.sentinel),after:digest(changed.leagues.sentinel),reason:'fixture',reviewer:'fixture',evidence:'fixture'}]));
+ run('same',0,auth);write(initial);run('same',1,auth);
+ for(const row of [['2026-12-01','sentinel',['1'],['3']],['2026-12-01','sentinel',[],['2']],['2026-02-29','sentinel',['1'],['2']]]){
+  write({...initial,trades:{sentinel:row}});run('same',1);
+ }
+ write({...initial,drafts:{sentinel:['2026-11-01','sentinel',10,[[1,1,'123']]]}});run('same',1);
+ write({...initial,trades:{...initial.trades,other:['2026-12-01','other',['1'],['3']]}});run('same',1);
  console.log('PASS protection of small seasons and preservation of existing trade, format and draft keys');
 }finally{fs.rmSync(root,{recursive:true,force:true})}

@@ -1,0 +1,181 @@
+{
+  "formats": {
+    "sf_tepp": {
+      "rows": 1222357,
+      "priced": 870518,
+      "pieces": {
+        "beforePicks": 283856,
+        "excluded": 668513,
+        "collisionRisk": 78017,
+        "player": 2044693,
+        "noSeries": 187798,
+        "playerGap": 6032,
+        "zero": 717,
+        "proxyYear": 650560,
+        "proxyFormat": 845480,
+        "exactPick": 153387
+      },
+      "exclusions": {
+        "missing_pick_price": 76776,
+        "empty_non_negligible_side+missing_pick_price": 14990,
+        "empty_non_negligible_side": 121559,
+        "missing_pick_price+missing_player_price": 46593,
+        "missing_player_price": 89449,
+        "empty_non_negligible_side+missing_player_price": 2448,
+        "empty_non_negligible_side+missing_pick_price+missing_player_price": 24
+      },
+      "pricedWithRisk": {
+        "collisionRisk": 62241,
+        "proxyFormat": 416406,
+        "proxyYear": 294231
+      }
+    },
+    "sf": {
+      "rows": 2528715,
+      "priced": 1791356,
+      "pieces": {
+        "beforePicks": 893686,
+        "excluded": 525574,
+        "player": 4464731,
+        "noSeries": 509660,
+        "collisionRisk": 175228,
+        "playerGap": 15973,
+        "zero": 1263,
+        "proxyYear": 1334128,
+        "exactPick": 1921155
+      },
+      "exclusions": {
+        "missing_pick_price": 240629,
+        "empty_non_negligible_side+missing_pick_price": 14611,
+        "empty_non_negligible_side": 90430,
+        "missing_player_price": 203494,
+        "missing_pick_price+missing_player_price": 182927,
+        "empty_non_negligible_side+missing_player_price": 5215,
+        "empty_non_negligible_side+missing_pick_price+missing_player_price": 53
+      },
+      "pricedWithRisk": {
+        "collisionRisk": 130564,
+        "proxyYear": 656389
+      }
+    },
+    "sf_tep": {
+      "rows": 2134419,
+      "priced": 1510834,
+      "pieces": {
+        "beforePicks": 652424,
+        "excluded": 841249,
+        "noSeries": 357684,
+        "player": 3611773,
+        "collisionRisk": 137619,
+        "zero": 1186,
+        "playerGap": 12001,
+        "proxyYear": 1135661,
+        "proxyFormat": 1388258,
+        "exactPick": 282055
+      },
+      "exclusions": {
+        "missing_pick_price": 176568,
+        "empty_non_negligible_side+missing_pick_price": 23979,
+        "empty_non_negligible_side": 147600,
+        "missing_pick_price+missing_player_price": 116073,
+        "missing_player_price": 155553,
+        "empty_non_negligible_side+missing_player_price": 3794,
+        "empty_non_negligible_side+missing_pick_price+missing_player_price": 18
+      },
+      "pricedWithRisk": {
+        "collisionRisk": 106319,
+        "proxyYear": 532146,
+        "proxyFormat": 722980
+      }
+    },
+    "oneQB": {
+      "rows": 1878623,
+      "priced": 1282641,
+      "pieces": {
+        "beforePicks": 755351,
+        "excluded": 279191,
+        "player": 3253772,
+        "collisionRisk": 134745,
+        "noSeries": 470928,
+        "playerGap": 13177,
+        "zero": 1012,
+        "proxyYear": 974813,
+        "exactPick": 1353729
+      },
+      "exclusions": {
+        "missing_pick_price": 197409,
+        "missing_pick_price+missing_player_price": 170159,
+        "missing_player_price": 170170,
+        "empty_non_negligible_side": 45824,
+        "empty_non_negligible_side+missing_pick_price": 6464,
+        "empty_non_negligible_side+missing_player_price": 5854,
+        "empty_non_negligible_side+missing_pick_price+missing_player_price": 102
+      },
+      "pricedWithRisk": {
+        "collisionRisk": 96664,
+        "proxyYear": 489316
+      }
+    },
+    "oneQB_tep": {
+      "rows": 201033,
+      "priced": 141056,
+      "pieces": {
+        "player": 335929,
+        "beforePicks": 58194,
+        "noSeries": 52301,
+        "excluded": 51699,
+        "collisionRisk": 13474,
+        "playerGap": 1222,
+        "zero": 158,
+        "proxyYear": 106782,
+        "proxyFormat": 139647,
+        "exactPick": 27309
+      },
+      "exclusions": {
+        "missing_pick_price+missing_player_price": 12396,
+        "missing_pick_price": 14891,
+        "empty_non_negligible_side": 8753,
+        "empty_non_negligible_side+missing_pick_price": 1031,
+        "missing_player_price": 22005,
+        "empty_non_negligible_side+missing_player_price": 897,
+        "empty_non_negligible_side+missing_pick_price+missing_player_price": 4
+      },
+      "pricedWithRisk": {
+        "collisionRisk": 10348,
+        "proxyYear": 50872,
+        "proxyFormat": 70492
+      }
+    },
+    "oneQB_tepp": {
+      "rows": 63105,
+      "priced": 40850,
+      "pieces": {
+        "beforePicks": 17604,
+        "excluded": 24906,
+        "noSeries": 22029,
+        "player": 99938,
+        "collisionRisk": 4035,
+        "zero": 83,
+        "playerGap": 362,
+        "proxyYear": 32590,
+        "proxyFormat": 43704,
+        "exactPick": 8113
+      },
+      "exclusions": {
+        "missing_pick_price": 4182,
+        "empty_non_negligible_side+missing_pick_price": 459,
+        "empty_non_negligible_side+missing_player_price": 434,
+        "missing_pick_price+missing_player_price": 3805,
+        "empty_non_negligible_side": 4135,
+        "missing_player_price": 9233,
+        "empty_non_negligible_side+missing_pick_price+missing_player_price": 7
+      },
+      "pricedWithRisk": {
+        "collisionRisk": 2982,
+        "proxyYear": 14507,
+        "proxyFormat": 20233
+      }
+    }
+  },
+  "unmapped": 103226
+}
