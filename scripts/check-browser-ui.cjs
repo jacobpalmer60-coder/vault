@@ -127,6 +127,27 @@ async function checkRoutes(browser,origin,width){
   await page.close();
   console.log('PASS 20 shell routes, context, reload and Back at '+width);
 }
+async function checkConstruction(browser,origin,width){
+  const page=await browser.newPage({viewport:{width,height:850}});
+  await page.route(origin+'/plan-test**',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+    <link rel="stylesheet" href="tailwind.css"><main class="p-4"></main>
+    <script src="vault-core.js"></script><script src="roster-plan.js"></script>`}));
+  await page.goto(origin+'/plan-test?league_id=123');
+  await page.evaluate(()=>{
+    const teams=[1,2].map(i=>({rosterId:i,ownerId:String(i),teamName:'Test '+i,playoffTeams:1,picks:[],
+      plist:[{id:String(i),name:'Player '+i,pos:'QB',age:25,ppg:10*i,value:100}]}));
+    RosterPlan.render(document.querySelector('main'),teams[0],teams,['QB'],{season:2026,roster_positions:['QB']});
+  });
+  assert.match(await page.innerText('main'),/\+10\.0 pts\/week/);
+  assert.match(await page.locator('main a').first().getAttribute('href'),/coach=player&coach_for=1&player=p_2/);
+  await page.selectOption('[data-mode]','rebuild');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.vault_timeline_123)[1]),'rebuild');
+  await page.selectOption('[data-cut]','1');
+  assert.match(await page.innerText('[data-result]'),/Starter points\/week · 10\.0 → —/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.close();
+  console.log('PASS roster plan, Coach target, objective and release at '+width);
+}
 async function main(){
   fs.mkdirSync(OUT,{recursive:true});
   const server=http.createServer((req,res)=>{
@@ -143,6 +164,7 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
   try{
     for(const width of [320,390,768,1280]){
+      await checkConstruction(browser,origin,width);
       await checkRoutes(browser,origin,width);
       const page=await browser.newPage({viewport:{width,height:850}});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));

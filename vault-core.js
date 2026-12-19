@@ -2499,7 +2499,7 @@ const Vault = {
         const nm = `${p.first_name || ''} ${p.last_name || ''}`.trim();
         const ppg = ppgMap.get(String(pid)) || 0;
         const pos = Vault.fantasyPos(p.position, nm);
-        return { id: String(pid), name: nm, pos, age: Vault._ktcAge.get(Vault.normalizeName(nm)) || p.age || 0, nfl: p.team || '', value: valMap.get(Vault.normalizeName(nm)) || 0, ppg, vorp: Vault.vorp(ppg, pos, replacementLevels), ...Vault.availOf(projData.players?.[String(pid)], p, String(pid)), ...Vault.injuryOf(p) };
+        return { id: String(pid), projected: ppgMap.has(String(pid)), name: nm, pos, age: Vault._ktcAge.get(Vault.normalizeName(nm)) || p.age || 0, nfl: p.team || '', value: valMap.get(Vault.normalizeName(nm)) || 0, ppg, vorp: Vault.vorp(ppg, pos, replacementLevels), ...Vault.availOf(projData.players?.[String(pid)], p, String(pid)), ...Vault.injuryOf(p) };
       });
       const total = plist.reduce((s, p) => s + p.value, 0);
       const qb = plist.filter(p => p.pos === 'QB').reduce((s, p) => s + p.value, 0);
@@ -2555,7 +2555,7 @@ const Vault = {
       // there apart from plist.length alone. String ids, matching plist's own p.id.
       const taxiIds = new Set((r.taxi || []).map(String));
       const reserveIds = new Set((r.reserve || []).map(String));
-      return { playoffTeams: league.settings?.playoff_teams, rosterId: r.roster_id, ownerId: r.owner_id, coOwners:r.co_owners||[], rosterPlayers:r.players||[], teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
+      return { draftsAvailable, playoffTeams: league.settings?.playoff_teams, rosterId: r.roster_id, ownerId: r.owner_id, coOwners:r.co_owners||[], rosterPlayers:r.players||[], teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
     });
 
     /* ---------- Per-player value/production divergence ----------
@@ -7173,7 +7173,7 @@ const Vault = {
       return {...teamById.get(t.rosterId),ownershipHistory:f?.history.map(({players,...row})=>row)};
     });
     if (load.epoch !== (Vault._tradeEpoch || 0)) throw new Error('Trade snapshot was refreshed');
-    return { league, isSF, teams:tradeTeams, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
+    return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
   },
 
   /* ---------- Manager tendencies ----------
