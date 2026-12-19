@@ -21,3 +21,18 @@ assert.equal(tradeRow(snap,'sf',['1'],['1'],metadata,'l','2026-11-25'),null);
 assert.ok(tradeRow(snap,'sf',['1'],['p2027-1','p2027-1'],metadata,'l','2026-11-25'));
 assert.equal(summarize([r]).all.n,1);
 console.log('PASS prospective capture freshness, publication chronology, no post-trade publication, exact pick year, symmetric scenario evidence');
+const {readPublished,validSnapshot}=require('./market-history/prospective-prices');
+const bytes=require('node:zlib').gzipSync(JSON.stringify(snap));
+const published={...asset,state:'uploaded',size:bytes.length,digest:'sha256:'+require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+assert.deepEqual(readPublished(published,bytes),snap);
+assert.throws(()=>readPublished({...published,digest:null},bytes),/digest/);
+assert.throws(()=>readPublished({...published,state:'open'},bytes),/digest/);
+assert.throws(()=>readPublished(published,Buffer.from(bytes).fill(0,0,1)),/digest/);
+for(const bad of [{schemaVersion:2},{sourceCommit:'unknown'},{ktcUpdated:'2026-11-25T00:00:00Z'},{formats:{}}]){
+ assert.equal(validSnapshot({...snap,...bad}),false);
+ assert.equal(eligible({...snap,...bad},asset,'2026-11-25'),false);
+}
+const altered=structuredClone(snap);
+altered.formats.sf.premiums['n:player 1']=null;
+assert.equal(validSnapshot(altered),false);
+assert.equal(tradeRow(snap,'sf',['1'],['2'],new Map([['1','same'],['2','same']]),'l','2026-11-25'),null);

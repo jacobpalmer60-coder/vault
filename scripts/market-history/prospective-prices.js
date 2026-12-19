@@ -25,7 +25,27 @@ function capture(ktc,grade,sha,now=new Date().toISOString()){
   if(Object.keys(prices).length<100)throw Error('Insufficient current prices '+f);
   formats[f]={prices,premiums:grade.formats[f]};
  }
- return {schemaVersion:1,kind:'prospective-price-snapshot',capturedAt:now,sourceCommit:sha,ktcUpdated:ktc.updated,marketUpdated:grade.updated,formats};
+ const snapshot={schemaVersion:1,kind:'prospective-price-snapshot',capturedAt:now,sourceCommit:sha,ktcUpdated:ktc.updated,marketUpdated:grade.updated,formats};
+ if(!validSnapshot(snapshot))throw Error('Invalid snapshot payload');
+ return snapshot;
+}
+function validSnapshot(s){
+ const utc=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x.slice(0,10);
+ if(s?.schemaVersion!==1||s.kind!=='prospective-price-snapshot'||!utc(s.capturedAt)||!/^[a-f0-9]{40}$/.test(s.sourceCommit))return false;
+ for(const t of [s.ktcUpdated,s.marketUpdated]){
+  const age=Date.parse(s.capturedAt)-Date.parse(t);
+  if(!utc(t)||age<0||age>2*DAY)return false;
+ }
+ const book=(obj,min,floor)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length>=min&&
+  Object.entries(obj).every(([k,x])=>/^(n:.+|k:20\d\d-[1-4])$/.test(k)&&Number.isFinite(x)&&x>floor);
+ return FORMATS.every(f=>Boolean(book(s.formats?.[f]?.prices,100,0)&&book(s.formats[f].premiums,10,-100)));
+}
+function readPublished(asset,bytes){
+ const digest='sha256:'+require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+ if(asset.state!=='uploaded'||asset.size!==bytes.length||asset.digest!==digest)throw Error('Snapshot upload or digest mismatch');
+ const s=JSON.parse(require('node:zlib').gunzipSync(bytes,{maxOutputLength:16*1024*1024}));
+ if(!validSnapshot(s))throw Error('Invalid snapshot payload');
+ return s;
 }
 // Require GitHub release asset creation metadata. Capture date alone is not
 // enough. A snapshot must have been published BEFORE the trade UTC date.
@@ -34,7 +54,7 @@ function capture(ktc,grade,sha,now=new Date().toISOString()){
 function eligible(snapshot,asset,tradeDate){
  const cap=Date.parse(snapshot?.capturedAt),published=Date.parse(asset?.created_at),updated=Date.parse(asset?.updated_at);
  const d=Date.parse(tradeDate+'T00:00:00Z');
- if(snapshot?.kind!=='prospective-price-snapshot'||!Number.isFinite(cap)||!Number.isFinite(published)||!Number.isFinite(updated)||!Number.isFinite(d))return false;
+ if(!validSnapshot(snapshot)||!Number.isFinite(cap)||!Number.isFinite(published)||!Number.isFinite(updated)||!Number.isFinite(d))return false;
  const available=Math.max(published,updated);
  if(updated<published||cap>published||available>=d||d-available>3*DAY||d-cap>3*DAY)return false;
  if(asset.name!=='prices-'+snapshot.capturedAt.slice(0,10)+'.json.gz')return false;
@@ -53,7 +73,7 @@ function tradeRow(snap,format,a,b,metadata,league,date){
   else {const name=metadata.get(k);if(!name)return null;key='n:'+name;type='player';}
   const now=f.prices[key];return Number.isFinite(now)&&now>0?{name:key,premiumKey:key,type,now}:null;
  });
- if(assets.some(x=>!x))return null;
+ if(assets.some(x=>!x)||new Set(assets.filter(x=>x.type==="player").map(x=>x.name)).size!==players.length)return null;
  return row(assets.slice(0,a.length),assets.slice(a.length),f.premiums,league,date);
 }
 function summarize(rows){
@@ -62,4 +82,4 @@ function summarize(rows){
  const group=rs=>({n:rs.length,scenarios:GRID.map((w,i)=>({...w,versusRaw:paired(rs,i,0),versusFull:paired(rs,i,full)}))});
  return {all:group(rows),byKind:Object.fromEntries(['player-only','mixed','pick-only'].map(k=>[k,group(rows.filter(r=>r.kind===k))]))};
 }
-module.exports={FORMATS,capture,eligible,snapshotFor,tradeRow,summarize};
+module.exports={validSnapshot,readPublished,FORMATS,capture,eligible,snapshotFor,tradeRow,summarize};
