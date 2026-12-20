@@ -26,6 +26,7 @@ on:
       - vault.css
       - vault-nav.js
       - scripts/check-browser-ui.cjs
+      - scripts/check-published-site.cjs
       - scripts/check-phase-two-browser.cjs
       - vault-public-data.js
       - vault-archive-search-worker.js

@@ -23,3 +23,7 @@ Run node scripts/check-phase-eleven.cjs and node scripts/check-coach-discover.cj
 ## Resumption
 
 The bounded search can miss good packages, especially larger or cut-dependent deals. Draft timing, strategy and replacement exposure depend on the supplied projections and evidence. Verify hosted site CI and browser smoke at the feature SHA, then check that the latest successful Pages deployment contains it. Scheduled updates can supersede the first Pages run.
+
+## Feature receipts
+
+[Feature commit](https://github.com/jacobpalmer60-coder/vault/commit/3bc1bad09ddeaa069f3f33fb91e677fe526dbe74) and [hosted site CI](https://github.com/jacobpalmer60-coder/vault/actions/runs/50674870175). The initial browser run passed the Chromium interactions before the public asset step encountered the deployment race. The follow-up smoke check waits for matching Planner and Coach assets. A filtered League of Gold replay applied Rebuild, RB, a protected asset and disabled future picks, then opened a matching package in Calculator.
