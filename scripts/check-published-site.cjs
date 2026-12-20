@@ -18,23 +18,27 @@ const {setTimeout: delay} = require('node:timers/promises');
     });
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
+    const tradeSource=fs.readFileSync('trade.html','utf8');
+    const planTag=tradeSource.match(/roster-plan\.js\?v=[a-f0-9]+/)[0];
+    const coachTag=tradeSource.match(/coach\.js\?v=[a-f0-9]+/)[0];
+    const release=process.env.GITHUB_SHA||'local';
     for(let attempt=0;attempt<10;attempt++){
-      const res=await page.goto(base+'patch_notes.html?release='+(process.env.GITHUB_SHA || 'local')+'-'+attempt,{timeout:20000});
+      const query='?release='+release+'-'+attempt;
+      const res=await page.goto(base+'patch_notes.html'+query,{timeout:20000});
       const src=await page.locator('script[src]').evaluateAll(tags=>tags.map(t=>t.getAttribute('src')));
-      if(res.ok() && scripts.every(s=>src.includes(s))) break;
-      if(attempt===9) throw new Error('Pages has not served the release asset versions');
+      if(res.ok()&&scripts.every(tag=>src.includes(tag))){
+        // Data-only releases can publish the same core tags before Pages
+        // finishes publishing the revised Calculator and Coach assets.
+        const [trade,analyzer,coach]=await page.evaluate(async urls=>Promise.all(urls.map(async url=>{
+          const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)}).catch(()=>null);
+          return res?.ok?res.text():'';
+        })),[base+'trade.html'+query,base+'team-analyzer.html'+query,base+coachTag+'&release='+release+'-'+attempt]);
+        if(trade.includes(coachTag)&&trade.includes(planTag)&&analyzer.includes(planTag)&&
+          coach.includes('function coachDiscoverySnapshot')&&coach.includes('Open in Calculator'))break;
+      }
+      if(attempt===9)throw new Error('Pages has not served the matching Vault, planner and Coach releases');
       await delay(15000);
     }
-    // Read the actual Pages integration without starting league loads.
-    const planTag=fs.readFileSync('trade.html','utf8').match(/roster-plan\.js\?v=[a-f0-9]+/)[0];
-    for(const file of ['trade.html','team-analyzer.html']){
-      const src=await page.evaluate(async url=>(await fetch(url)).text(),base+file+'?release='+(process.env.GITHUB_SHA||'local'));
-      assert.ok(src.includes(planTag),file+' missing released roster planner');
-    }
-    const coachTag=fs.readFileSync('trade.html','utf8').match(/coach\.js\?v=[a-f0-9]+/)[0];
-    const coachCode=await page.evaluate(async url=>(await fetch(url)).text(),base+coachTag);
-    assert.match(coachCode,/function coachDiscoverySnapshot/);
-    assert.match(coachCode,/Open in Calculator/);
     await page.addScriptTag({url:base+planTag});
     assert.deepEqual(await page.evaluate(()=>{
       const pool=[{id:'r',pos:'RB',ppg:20},{id:'w',pos:'WR',ppg:10},{id:'t',pos:'TE',ppg:6}];
