@@ -31,6 +31,10 @@ const {setTimeout: delay} = require('node:timers/promises');
       const src=await page.evaluate(async url=>(await fetch(url)).text(),base+file+'?release='+(process.env.GITHUB_SHA||'local'));
       assert.ok(src.includes(planTag),file+' missing released roster planner');
     }
+    const coachTag=fs.readFileSync('trade.html','utf8').match(/coach\.js\?v=[a-f0-9]+/)[0];
+    const coachCode=await page.evaluate(async url=>(await fetch(url)).text(),base+coachTag);
+    assert.match(coachCode,/function coachDiscoverySnapshot/);
+    assert.match(coachCode,/Open in Calculator/);
     await page.addScriptTag({url:base+planTag});
     assert.deepEqual(await page.evaluate(()=>{
       const pool=[{id:'r',pos:'RB',ppg:20},{id:'w',pos:'WR',ppg:10},{id:'t',pos:'TE',ppg:6}];

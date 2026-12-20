@@ -171,19 +171,27 @@ const coachTheirOff = a => !Coach.theirs.must.includes(a.key) && (Coach.theirs.k
 // with different filler. Every package includes your must-include pieces and
 // nothing off limits. When they'd take a package that overpays them, they add
 // one of their smaller pieces (not one you ruled out) to bring it back to Fair.
-function coachOffers(me, partner, get, { protect = new Set(), ceiling = null, limit = 1, perLead = 1, option = null } = {}) {
+function coachOffers(me, partner, get, { protect = new Set(), ceiling = null, limit = 1, perLead = 1, option = null, discovery = null } = {}) {
   if (!coachPartnerOK(partner)) return [];
   ceiling=ceiling??(option?25:VAULT_CONFIG.FAIR_PCT);
   get = [...get, ...coachTheirMust(partner).filter(a => !get.includes(a))];
+  if(discovery && !get.every(a=>discovery.snapshot.valid(partner,a)))return [];
   const want = sumValue(get);
   const must = coachMust(me), mustVal = sumValue(must), mustKeys = new Set(negKeys(must)), off = coachOffLimits(me);
-  const pool = me.assets.filter(a => !protect.has(a.key) && !off.has(a.key) && !mustKeys.has(a.key) && a.value >= want * 0.08 && a.value + mustVal <= want * 1.4)
-    .sort((x, y) => y.value - x.value).slice(0, 14);
+  if(discovery && must.some(a=>!discovery.snapshot.canSend(a)))return [];
+  const pool = me.assets.filter(a => (!discovery||discovery.snapshot.canSend(a)) && !protect.has(a.key) && !off.has(a.key) && !mustKeys.has(a.key) && a.value >= want * (discovery ? 0.04 : 0.08) && a.value + mustVal <= want * 1.4)
+    .sort((x, y) => (discovery?discovery.snapshot.paymentOrder(partner,x,y):0)||y.value-x.value).slice(0,14);
   const packs = must.length ? [[...must]] : [];
   pool.forEach((a, i) => {
     packs.push([...must, a]);
     pool.slice(i + 1).forEach(b => { const s = mustVal + a.value + b.value; if (s >= want * 0.7 && s <= want * 1.7) packs.push([...must, a, b]); });
   });
+  if(discovery){
+    const head=pool.slice(0,7);
+    for(let i=0;i<head.length;i++)for(let j=i+1;j<head.length;j++)for(let k=j+1;k<head.length;k++)
+      packs.push([...must,head[i],head[j],head[k]]);
+    return coachDiscoveryScreen(me,partner,get,packs,discovery,limit);
+  }
   // A package's edge is never closer to even than its plain value gap (Vault.
   // blendedFairness; with the factor cap at 60 a fit can't flip its sign either),
   // so one that overpays by the ceiling or more can't be taken as is. Those are
@@ -1072,16 +1080,31 @@ function coachAimsHtml(me) {
     return `<div class="text-[12px] text-zinc-500 mt-4 first:mt-0 mb-2">${label}</div><div class="grid sm:grid-cols-2 gap-2">${list.map(k => coachChoice(`coachStartAim('${k}')`, COACH_AIMS[k].label, sub(k))).join('')}</div>`;
   }).join('');
 }
+// Discover uses the Calculator context. Manager-history refreshes do not change it.
+function coachDiscoverEpoch(me){
+  return {me,teams,market:Vault._gradeMarket,weeks:Vault._lineupWeeks.join(','),
+    plan:JSON.stringify(Vault.planOverride)};
+}
+function coachDiscoverIsCurrent(run,me){
+  if(!run)return false;
+  const next=coachDiscoverEpoch(me);
+  return Object.keys(next).every(k=>next[k]===run.inputs[k]);
+}
 async function coachAimRun(k) {
   const me = coachMe(), others = teams.filter(t => t !== me), run = { key: k, list: null, done: 0, of: 0 };
   coachFlow().aimRun = run;
-  if (k === 'discover') run.epoch = coachCacheFor(me).judged;
+  if (k === 'discover') {
+    run.inputs=coachDiscoverEpoch(me);
+    run.heapStart=globalThis.performance?.memory?.usedJSHeapSize;
+  }
   const current = () => coachFlow().aimRun === run && coachFlow().step === 'pick';
-  const show = () => { if (current() && coachOpen()) renderCoach(); };
+  const show = () => {
+    if(current() && coachOpen() && (k!=='discover'||run.list||!coachFlow().discoverControlsOpen))renderCoach();
+  };
   const stale = () => {
     if (!current()) return true;
-    if (k === 'discover' && run.epoch !== coachCacheFor(coachMe()).judged) {
-      // Background manager history or a plan can arrive while awaiting a tick.
+    if (k === 'discover' && !coachDiscoverIsCurrent(run,coachMe())) {
+      // A projection, price or objective update can arrive while awaiting a tick.
       // Invalidate the active run AND schedule a new render. Returning without
       // this left the user on Finding trades forever until another interaction.
       coachFlow().aimRun = null;
@@ -1123,27 +1146,62 @@ async function coachAimRun(k) {
   const addPoints = ({ a, t }) => offers(a, t).forEach(o => { const gain = gainOf(t, o.give, o.get); if (gain >= 1) read(t, o.give, o.get, { lead: a.key, gain }); });
   let keep = true;
   if (k === 'discover') {
-    const profile = Vault.positionalProfile(me, teams);
-    const targets = coachDiscoveryTargets(me, others, profile.needs, Vault.teamMode(me), (a,t) => !coachTheirOff(a) && !coachAsksCornerstone(t,[a]), 5);
-    // Add at most one two-target package per partner; no cross-team bundles.
-    const paired=coachDiscoveryPairs(targets);
-    run.partners = others.length;
-    const assess = (t, o) => {
-      const r = coachWorkRead(me, { partner: t, give: o.give, get: o.get, option: 'build' });
-      const a = improvementOf(r.j.an, 'A'), b = improvementOf(r.j.an, 'B');
-      const cuts = rosterCap ? Math.max(0, projectedRosterCount(me, o.give, o.get) - rosterCap) : 0;
-      const evidence = coachDiscoveryAssessment({ analysis: r.j.an, a, b, give: o.give, get: o.get,
-        marketFair: coachPriceFair(o.give, o.get, 'build', a, b), accepts: r.yes,
-        cutsA: cuts, cutsB: r.j.drops });
-      if (!evidence.ok || !coachPiecesOK(o.give,o.get) ||
-          (Vault.teamMode(t)==='contend' && coachLeavesShort(t,o.give,o.get)) ||
-          (Vault.teamMode(me)==='contend' && coachLeavesShort(me,o.get,o.give))) return;
-      const prices=coachDiscoveryPriceRead(Vault.marketSideValues(o.give,o.get),Vault.ktcSideValues(o.give,o.get));
-      out.push({t, give:o.give, get:o.get, r, lead:o.get[0].key, evidence, prices, mutual:Math.min(a.score,b.score), scoreA:a.score, scoreB:b.score});
-    };
-    keep = await each([...targets.map(({a,t})=>({get:[a],t})),...paired], ({get,t}) => {
-      if (!coachAsksCornerstone(t,get)) coachOffers(me,t,get,{limit:4,perLead:2,option:'build'}).forEach(o=>assess(t,o));
+    const started = performance.now();
+    const settings = coachDiscoverSettings();
+    settings.needs=new Set(Vault.positionalProfile(me,teams).needs.map(p=>p.toUpperCase()));
+    const snapshot = coachDiscoverySnapshot(me, others, slots, settings, Vault);
+    const stats = run.stats = { teams: snapshot.peers.length, orphaned: snapshot.orphaned, targets: 0,
+      candidates: 0, screened: 0, evaluated: 0, duplicates: 0, dominated: 0 };
+    const checked = new Set(), baseline = [];
+    const ownMode = Vault.teamMode(me);
+    const jobs = [...snapshot.peers].map(t => {
+      const targets = snapshot.targets(t, ownMode);
+      const pair = coachDiscoveryPairs(targets);
+      stats.targets += targets.length + pair.length;
+      return { t, targets: [...targets.map(({a}) => [a]), ...pair.map(p => p.get)] };
     });
+    run.of = jobs.length;
+    for (const {t,targets} of jobs) {
+      for (const get of targets) {
+        const offers = coachOffers(me,t,get,{ discovery: { snapshot, stats, checked }, limit: 5 });
+        for (const o of offers) {
+          const {valueA,valueB} = o.market;
+          const an = computeTradeAnalysis(me,t,o.give,o.get,valueA,valueB);
+          const a = improvementOf(an,'A'), b = improvementOf(an,'B');
+          stats.evaluated++;
+          const evidence = coachDiscoveryAssessment({analysis:an,a,b,give:o.give,get:o.get,
+            marketFair:an.pndPriced,accepts:true,cutsA:0,cutsB:0});
+          const prices = coachDiscoveryPriceRead(o.market,o.ktc);
+          const row = {t,give:o.give,get:o.get,lead:o.get[0].key,evidence,prices,
+            mutual:Math.min(a.score,b.score),scoreA:a.score,scoreB:b.score,
+            measures:{a,b}, objective:ownMode, actual:true, need:o.need};
+          const supported = [a,b].every(g => g.ordinal && ['improves','neutral','mixed'].includes(g.objective));
+          const short = (team,incoming,outgoing,grade) => grade.mode==='contend' &&
+            coachLeavesShort(team,incoming,outgoing);
+          const losesDepth = (res,g) => g.mode==='contend' && res.dDepth<=-2;
+          row.passed = evidence.ok && supported && !losesDepth(an.resA,a) && !losesDepth(an.resB,b) && !short(me,o.get,o.give,a) && !short(t,o.give,o.get,b);
+          baseline.push({gap:Math.abs(prices.active),need:row.need,passed:row.passed});
+          if(row.passed)out.push(row);
+        }
+        await coachTick();
+        if(stale())return;
+        if(!coachOpen()){coachFlow().aimRun=null;return;}
+      }
+      run.done++;
+      run.preview=coachDiscoveryShortlist(out,4);
+      show();
+      await coachTick();
+      if(stale())return;
+      if(!coachOpen()){coachFlow().aimRun=null;return;}
+    }
+    const count=(key,sign)=>[...baseline].sort((a,b)=>sign*(a[key]-b[key])).slice(0,5).filter(r=>r.passed).length;
+    stats.priceBaseline = count('gap',1);
+    stats.needBaseline = count('need',-1);
+    stats.elapsed = Math.round(performance.now()-started);
+    stats.heapChange = performance.memory && run.heapStart != null ?
+      performance.memory.usedJSHeapSize-run.heapStart : null;
+    stats.qualified=out.length;
+    stats.dominated=out.length-coachDiscoveryFrontier(out).length;
   } else if (k === 'points') keep = await each(upgrades(), addPoints);
   else if (k === 'title' || k === 'playoffs') {
     keep = await each(upgrades(), addPoints);
@@ -1218,7 +1276,10 @@ async function coachAimRun(k) {
   const rank = (x, y) => coachLevelRank(x.r) - coachLevelRank(y.r)
     || (k === 'title' || k === 'playoffs' ? y.lift - x.lift : k === 'points' ? y.gain - x.gain : k === 'strength' ? (y.r.score + (y.both ? 3 : 0)) - (x.r.score + (x.both ? 3 : 0))
       : k === 'younger' ? y.drop * y.get[0].value - x.drop * x.get[0].value : k === 'consolidate' ? y.get[0].value - x.get[0].value : y.r.score - x.r.score);
-  if (k === 'discover') { run.eligible=out.length; run.baseline=coachDiscoveryBaseline(out,COACH_AIM_SHOW); run.list = coachDiscoveryShortlist(out, COACH_AIM_SHOW); show(); return; }
+  if (k === 'discover') { run.eligible=out.length; run.list=coachDiscoveryShortlist(out,5);
+    run.stats.omitted=out.length-run.stats.dominated-run.list.length;
+    run.preview=null;
+    show(); return; }
   // Two teams' 2029 2nds read the same, so a sale shows once.
   const twice = new Set(['future', 'younger', 'sellhigh']), seen = new Map(), same = new Set(), list = [];
   for (const x of out.sort(rank)) {
@@ -1233,7 +1294,13 @@ async function coachAimRun(k) {
 }
 function coachAimBuild(i) {
   const f = coachFlow(), x = f.aimRun?.list?.[i];
-  if (f.aim === 'discover' && f.aimRun?.epoch !== coachCacheFor(coachMe()).judged) { f.aimRun=null; renderCoach(); return; }
+  if (f.aim === 'discover' && !coachDiscoverIsCurrent(f.aimRun,coachMe())) { f.aimRun=null; renderCoach(); return; }
+  if(x && f.aim==='discover'){
+    coachLoadTrade({partner:x.t,give:x.give,get:x.get});
+    coachFresh();
+    coachToTrade();
+    return;
+  }
   if (x) coachBuildFrom(x.t, x.give, x.get, f.aim === 'future' || f.aim === 'sellhigh' ? 'sell' : null);
 }
 async function coachHistoryOrder(){
@@ -1260,12 +1327,57 @@ function coachOpportunityRow(x, gradeValue) {
   return {cost:prices.reduce((sum,p)=>sum+p,0),gain:after.opt-before.opt};
 }
 
+function coachDiscoverSettings(){
+  const f=coachFlow();
+  return {position:f.discoverPos||'',picks:f.discoverPicks!==false,
+    protected:new Set([...Coach.mine.keep,...(f.discoverProtected||[])]),avoid:coachTheirOff};
+}
+function coachDiscoverConfigure(form){
+  const f=coachFlow(), values=new FormData(form);
+  f.discoverPos=String(values.get('position')||'');
+  f.discoverPicks=values.has('picks');
+  f.discoverProtected=values.getAll('protected');
+  f.discoverStopped=false;
+  f.aimRun=null;
+  const mode=String(values.get('objective')||'auto');
+  if(mode!==(Vault.planOverride[coachMe().rosterId]||'auto'))coachSetPlan(mode);
+  renderCoach();
+}
+function coachDiscoverControls(me){
+  const settings=coachDiscoverSettings(), objective=Vault.planOverride[me.rosterId]||'auto';
+  const positions=[...new Set(slots.flatMap(s=>Vault.slotAllows(s)))];
+  return `<details class="mb-3 border-b border-white/10 pb-2" ontoggle="if(this.isConnected)coachFlow().discoverControlsOpen=this.open" ${coachFlow().discoverControlsOpen?'open':''}><summary class="cursor-pointer text-sm">Search preferences</summary>
+    <form class="grid sm:grid-cols-2 gap-3 mt-3 text-sm" onsubmit="event.preventDefault();coachDiscoverConfigure(this)">
+      <label>Objective <select class="bg-black/60 rounded p-2 w-full" name="objective">
+      ${Object.entries({auto:'Auto · '+Vault.MODE_LABEL[Vault.teamMode(me)],...Vault.MODE_LABEL}).map(([k,v])=>
+      `<option value="${k}" ${objective===k?'selected':''}>${coachEsc(v)}</option>`).join('')}</select></label>
+      <label>Receive at <select name="position" class="bg-black/60 rounded p-2 w-full">
+      <option value="">Any position</option>${positions.map(pos=>`<option value="${coachEsc(pos)}" ${settings.position===pos?'selected':''}>${coachEsc(pos)}</option>`).join('')}</select></label>
+      <label class="sm:col-span-2"><input type="checkbox" name="picks" ${settings.picks?'checked':''}> Include my future picks in offers</label>
+      <details class="sm:col-span-2"><summary class="cursor-pointer">Protect assets · ${settings.protected.size} selected</summary>
+        <div class="grid sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto mt-2">
+          ${me.assets.map(a=>`<label class="break-words"><input type="checkbox" name="protected" value="${coachEsc(a.key)}"
+            ${settings.protected.has(a.key)?'checked':''} ${Coach.mine.keep.includes(a.key)?'disabled':''}> ${coachEsc(a.name)}</label>`).join('')}
+        </div>
+      </details>
+      <button class="vault-btn vault-btn-muted sm:col-span-2" type="submit">Search with these preferences</button>
+    </form></details>`;
+}
+function coachDiscoverCancel(){
+  const f=coachFlow();
+  f.discoverStopped=true;
+  f.aimRun=null;
+  renderCoach();
+}
 function coachAimHtml(me) {
   const f = coachFlow(), aim = COACH_AIMS[f.aim], run = f.aimRun;
   const blurb = f.aim === 'timing' ? `${coachTimingText()} usually gain on other positions over the next three months, so these are worth buying now.`
     : f.aim === 'strength' && run?.deep ? `Your ${run.deep.join(' and ')} for their ${run.want.join(' and ')}.` : aim.blurb;
-  const head = coachAsk(aim.ask, blurb);
-  if (!run || run.key !== f.aim || (f.aim === 'discover' && run.epoch !== coachCacheFor(me).judged)) {
+  const discover=f.aim==='discover';
+  const head = coachAsk(aim.ask, blurb)+(discover?coachDiscoverControls(me):'');
+  if(discover && f.discoverStopped)return head+'<p role="status">Search stopped.</p>';
+  const progress=discover?'<button type="button" class="vault-btn vault-btn-muted mt-2" onclick="coachDiscoverCancel()">Stop search</button>':'';
+  if (!run || run.key !== f.aim || (discover && !coachDiscoverIsCurrent(run,me))) {
     const pending=coachAimRun(f.aim), active=f.aimRun;
     pending.catch(error=>{
       console.error('Trade Coach search failed',error);
@@ -1273,14 +1385,15 @@ function coachAimHtml(me) {
       active.error=true;
       if(coachOpen()&&coachFlow().step==='pick')renderCoach();
     });
-    return head + '<div class="text-[12px] text-zinc-400 py-2">Finding trades…</div>';
+    return head + '<div class="text-[12px] text-zinc-400 py-2">Finding trades…</div>'+progress;
   }
   if (run.error) return head + '<p class="text-[13px] text-amber-300">Search could not finish. No offers have been verified.</p><button onclick="coachFlow().aimRun=null;renderCoach()" class="mt-3 px-3 py-2 rounded-lg border border-white/10">Retry search</button>';
-  if (!run.list) return `${head}<div class="text-[12px] text-zinc-400 py-2">${run.phase || 'Finding trades'}${run.of ? `: ${run.done} of ${run.of}` : '…'}</div>`;
+  const findings=run.stats?`<p class="text-xs text-zinc-400 mt-2">${run.stats.teams} managed teams · ${run.stats.orphaned} vacant · ${run.stats.evaluated} exact evaluations</p>`:'';
+  if (!run.list) return `${head}<div class="text-[12px] text-zinc-400 py-2">${run.phase || 'Finding trades'}${run.of ? `: ${run.done} of ${run.of}` : '…'}</div>${findings}${run.preview?.length?`<p role="status">Early matches · ${run.preview.map(x=>coachEsc(x.get[0].name)).join(', ')}</p>`:''}${progress}`;
   if (!run.list.length) {
     const none = f.aim === 'future' && !me.assets.some(a => a.type === 'player' && a.value >= 1000 && a.age >= COACH_AIM_AGE[a.pos]) ? 'Your roster has no older players worth selling.'
       : f.aim === 'strength' && !run.deep?.length ? 'Your roster doesn\'t have a deep spot to trade from right now.' : aim.none;
-    return `${head}<div class="text-[13px] text-zinc-400 py-2">${none} Try another goal, or start from a player or position.</div>`;
+    return `${head}<div class="text-[13px] text-zinc-400 py-2">${none} Try another goal, or start from a player or position.</div>${findings}`;
   }
   const names = l => l.map(a => coachEsc(a.name)).join(' + ');
   if(f.aim==='discover'){
@@ -1289,8 +1402,8 @@ function coachAimHtml(me) {
     const youText=t=>t.replace(/^Their /,'Your ').replace(/^They /,'You ');
     const sideText=lines=>lines.map(coachEsc).join(' ');
     const order=run.historyOrder||run.list.map((_,i)=>i);
-    return head + `<div class="text-[13px] text-zinc-400 mb-3">${run.list.length} potential offers · ${run.partners} teams screened. Manager response is simulated, not confirmed.</div><div class="mb-3"><button type="button" onclick="coachHistoryOrder()" ${run.historyBusy?'disabled':''} class="vault-btn vault-btn-muted">${run.historyBusy?'Checking historical evidence…':run.historyOrder?'Restore Coach order':'Sort by historical evidence'}</button><p class="text-[12px] text-zinc-400 mt-1" role="status">${coachEsc(run.historyStatus||'Optional: compare evidence coverage without changing grades or offer eligibility.')}</p></div><div class="grid gap-3">${order.map(i=>{const x=run.list[i];
-      const p=x.prices,review=x.mutual<0;
+    return head + `<div class="text-[13px] text-zinc-400 mb-3">${run.list.length} offers · ${coachEsc(Vault.MODE_LABEL[Vault.teamMode(me)])} ${findings}</div><div class="mb-3"><button type="button" onclick="coachHistoryOrder()" ${run.historyBusy?'disabled':''} class="vault-btn vault-btn-muted">${run.historyBusy?'Checking historical evidence…':run.historyOrder?'Restore Coach order':'Sort by historical evidence'}</button><p class="text-[12px] text-zinc-400 mt-1" role="status">${coachEsc(run.historyStatus||'Optional: compare evidence coverage without changing grades or offer eligibility.')}</p></div><div class="grid gap-3">${order.map(i=>{const x=run.list[i];
+      const p=x.prices,review=x.mutual<0||[x.measures.a,x.measures.b].some(g=>g.objective==='mixed');
       const n=(value,digits=1)=>value===null?'unavailable':(value>0?'+':'')+value.toFixed(digits);
       const numbers=(label,r)=>r?`<div><strong>${label} · ${r.window}</strong><p>${n(r.starter)} starter pts/week · ${n(r.depth)} replacement depth pts · ${n(r.pickCount,0)} picks (${n(r.draft,0)} draft value)</p><p>Receive ${r.adds.join(', ')||'no players'} · Send ${r.sends.join(', ')||'no players'}</p></div>`:'';
       const alternatives=typeof VaultTradeImpact!=='undefined'?VaultTradeImpact.opportunityAlternatives(alternativeRows,i):[];
@@ -1304,7 +1417,7 @@ function coachAimHtml(me) {
         </div>
         <div class="mt-3 space-y-1.5 text-[13px] text-zinc-300"><div><strong class="text-zinc-100">For you:</strong> ${coachEsc(youText(x.evidence.a[0]))}</div><div><strong class="text-zinc-100">For them:</strong> ${coachEsc(x.evidence.b[0])}</div></div>
         ${p.disagreement?'<p class="mt-2 text-[13px] text-amber-200">Price sources disagree. Compare the values before offering.</p>':''}
-        ${review?'<p class="mt-2 text-[13px] text-amber-200">At least one team has a negative overall grade. Review the tradeoffs.</p>':''}
+        ${review?'<p class="mt-2 text-[13px] text-amber-200">At least one side has a negative grade or conflicting strategic signals.</p>':''}
         <details class="coach-offer-details mt-3 pt-2 border-t border-white/10"><summary class="cursor-pointer text-[13px] font-medium text-zinc-300 py-2">Why this trade? · grades, prices and concerns</summary>
           <div class="space-y-2 text-[13px] text-zinc-400 pb-2">
             <div>Provisional team grades: ${coachEsc(Vault.verdictTier(x.scoreA).label)} for you · ${coachEsc(Vault.verdictTier(x.scoreB).label)} for them.</div>
@@ -1314,10 +1427,14 @@ function coachAimHtml(me) {
             ${concern.length?'<div>'+sideText(concern)+'</div>':''}
             ${lines.length?'<div>'+sideText(lines)+'</div>':''}
             ${alternatives.length?`<div class="text-amber-200">Opportunity cost: offer #${order.indexOf(alternatives[0].index)+1} on this shortlist has at least as much immediate lineup gain and no greater outgoing market value, with one strictly better. Incoming asset value, future utility and willingness can differ. Compare before deciding.</div>`:''}
-            <div>${run.of} target candidates checked across the league. These are model-based ideas, not known offers.</div>
+            <p>Holding preserves projected starters, depth and draft inventory.</p>
+            ${order.some(j=>j!==i&&run.list[j].t===x.t&&run.list[j].lead===x.lead)?'<p>A different payment for this target is also on the shortlist.</p>':''}
+            <p>Draft years sent · ${x.give.filter(a=>a.type==='pick').map(a=>coachEsc(a.season)).join(', ')||'none'} · received · ${x.get.filter(a=>a.type==='pick').map(a=>coachEsc(a.season)).join(', ')||'none'}</p>
+            <p>You · ${coachEsc(x.measures.a.reason||'') }<br>Partner · ${coachEsc(x.measures.b.reason||'')}</p>
+            <p>${[x.measures.a,x.measures.b].some(g=>g.rosterPartial||g.windowPartial||g.assetPartial)?'Some roster or timeline evidence is partial.':'Both sides have usable roster and timeline estimates.'}</p>
           </div>
         </details>
-        <button type="button" onclick="coachAimBuild(${i})" class="btn-gold-solid w-full h-11 mt-2 text-[14px]">Review trade</button>
+        <button type="button" onclick="coachAimBuild(${i})" class="btn-gold-solid w-full h-11 mt-2 text-[14px]">Open in Calculator</button>
       </article>`;
     }).join('')}</div>`;
   }
@@ -1689,7 +1806,183 @@ function coachDiscoveryPriceRead(market,ktc){
   const differs=(a,b)=>a!==null&&b!==null&&Math.abs(a-b)>=14;
   return {active,raw,adjusted,disagreement:differs(active,raw)||differs(active,adjusted)};
 }
+function coachDiscoverySnapshot(me, others, slots, settings, V) {
+  const hasManager=t=>!!(t.ownerId||t.coOwners?.length);
+  const peers=others.filter(hasManager);
+  const owners=new Map(), rosters=new Map();
+  const present=(t,a)=>a.type==='player' ? t.plist.some(p=>String(p.id)===String(a.id)) :
+    a.type==='pick' && t.draftsAvailable!==false && Number.isInteger(+a.season) &&
+    +a.round>0 && Number.isInteger(+a.round) && +a.original>0 &&
+    t.picks.some(p=>+p.season===+a.season && +p.round===+a.round && +p.original===+a.original);
+  const eligible=new Set(slots.flatMap(s=>V.slotAllows(s)));
+  const key=a=>a.type==='player'?'p_'+a.id:'k_'+[a.season,a.round,a.original].map(Number).join('-');
+  for(const t of [me,...others]){
+    for(const a of t.assets){
+      const id=key(a);
+      owners.set(id,owners.has(id)?null:t.rosterId);
+    }
+    const depth=V.missedGameCost(t,slots);
+    rosters.set(t.rosterId,{line:V.seasonLineupDetail(t.plist,slots).total, depth, added:new Map(), removed:new Map(), cover:new Map()});
+  }
+  const valid=(t,a)=>!!a && a.key===key(a) && owners.get(a.key)===t.rosterId && present(t,a) &&
+    Number.isFinite(a.value) && a.value>0 && Number.isFinite(V.gradeValue(a)) && V.gradeValue(a)>0 &&
+    (a.type==='pick' ? +a.season>=+t.strategySeason :
+      a.projected!==false && Number.isFinite(a.ppg) && eligible.has(a.pos) &&
+      !t.taxiIds?.has(a.id) && !t.reserveIds?.has(a.id) &&
+      (!V._lineupWeeks.length || V.availShare(a)>0));
+  function marginal(t,a,adding){
+    if(a.type==='pick')return 0;
+    const state=rosters.get(t.rosterId), cache=adding?state.added:state.removed;
+    if(!cache.has(a.key)){
+      const pool=adding?[...t.plist,a]:t.plist.filter(p=>String(p.id)!==String(a.id));
+      const total=V.seasonLineupDetail(pool,slots).total;
+      cache.set(a.key,adding?total-state.line:state.line-total);
+    }
+    return cache.get(a.key);
+  }
+  const picksLeft=(t,give,get)=>{
+    const outgoing=give.filter(a=>a.type==='pick' && +a.round===1);
+    return V.teamMode(t)!=='rebuild' || outgoing.every(a=>
+      t.picks.filter(p=>+p.round===1 && +p.season===+a.season).length >
+      outgoing.filter(p=>+p.season===+a.season).length ||
+      get.some(p=>p.type==='pick' && +p.round===1 && +p.season===+a.season));
+  };
+  return {peers,orphaned:others.length-peers.length,valid,picksLeft,
+    canSend:a=>valid(me,a) && !settings.protected.has(a.key) && (settings.picks||a.type!=='pick'),
+    coverCost:(t,a)=>{
+      if(a.type==='pick')return 0;
+      const state=rosters.get(t.rosterId);
+      if(!state.cover.has(a.key)){
+        const without={...t,plist:t.plist.filter(p=>String(p.id)!==String(a.id))};
+        state.cover.set(a.key,V.missedGameCost(without,slots).perSeason-state.depth.perSeason);
+      }
+      return state.cover.get(a.key);
+    },
+    paymentOrder:(t,a,b)=>{
+      const mode=V.teamMode(me);
+      const lossA=marginal(me,a,false),lossB=marginal(me,b,false);
+      return (mode==='rebuild'?0:lossA-lossB) ||
+        marginal(t,b,true)-marginal(t,a,true);
+    },
+    gain:(a,t=me)=>marginal(t,a,true),
+    needCount:get=>get.filter(a=>settings.needs?.has(a.pos)).length,
+    targets(t,mode){
+      if(!hasManager(me)||me.projectionSeasonMatches===false||t.projectionSeasonMatches===false)return [];
+      const available=t.assets.filter(a=>valid(t,a) && !settings.avoid(a) &&
+        (!settings.position || a.pos===settings.position) &&
+        (a.type==='player'||mode!=='contend'));
+      const profile=V.strategicProfile(me);
+      const compare=(a,b)=>{
+        const points=marginal(me,b,true)-marginal(me,a,true);
+        const fit=x=>V.strategicAssetPriority(profile,{...x,availability:x.type==='player'?V.availShare(x):null},me.strategySeason).fit;
+        return (mode==='rebuild'?fit(b)-fit(a)||points:points||fit(b)-fit(a)) ||
+          marginal(t,a,false)-marginal(t,b,false);
+      };
+      const sorted=available.sort(compare);
+      const chosen=[], groups=new Set();
+      for(const a of sorted){
+        const group=a.type==='pick'?'PICK':a.pos;
+        if(groups.has(group))continue;
+        chosen.push(a);
+        groups.add(group);
+        if(chosen.length===3)break;
+      }
+      if(mode==='rebuild'&&!settings.position&&!chosen.some(a=>a.type==='pick')){
+        const pick=sorted.find(a=>a.type==='pick');
+        if(pick){if(chosen.length===3)chosen.pop();chosen.push(pick);}
+      }
+      if(chosen.length<3)chosen.push(...sorted.filter(a=>!chosen.includes(a)).slice(0,3-chosen.length));
+      return chosen.map(a=>({a,t}));
+    }
+  };
+}
+// The same package generator serves Discover and the manual Coach flows.
+// Discover screens all packages cheaply and grades only a few distinct forms.
+function coachDiscoveryScreen(me,partner,get,packs,{snapshot,stats,checked},limit){
+  const rows=[];
+  for(const give of packs){
+    stats.candidates++;
+    const signature=coachDiscoveryKey({t:partner,give,get});
+    if(checked.has(signature)){stats.duplicates++;continue;}
+    if(new Set([...give,...get].map(a=>a.key)).size!==give.length+get.length ||
+      !coachGroupsOK(give,get)||!coachPiecesOK(give,get)||
+      !snapshot.picksLeft(me,give,get)||!snapshot.picksLeft(partner,get,give))continue;
+    if(rosterCap && (projectedRosterCount(me,give,get)>rosterCap ||
+      projectedRosterCount(partner,get,give)>rosterCap))continue;
+    const market=Vault.marketSideValues(give,get),ktc=Vault.ktcSideValues(give,get);
+    const price=coachDiscoveryPriceRead(market,ktc);
+    if(price.active===null||price.adjusted===null||Math.abs(price.active)>=VAULT_CONFIG.FAIR_PCT||
+      Math.abs(price.adjusted)>=VAULT_CONFIG.LOPSIDED_PCT)continue;
+    stats.screened++;
+    rows.push({give,get,market,ktc,gap:Math.abs(price.active),
+      need:snapshot.needCount(get),
+      partnerNeed:give.reduce((n,a)=>n+snapshot.gain(a,partner),0),
+      form:give.length+':'+give.filter(a=>a.type==='pick').length});
+  }
+  const selected=[], forms=new Set();
+  rows.sort((a,b)=>b.partnerNeed-a.partnerNeed||a.gap-b.gap);
+  // Reserve one exact evaluation for the price-only comparator.
+  const closest=rows.reduce((a,b)=>!a||b.gap<a.gap?b:a,null);
+  if(closest)selected.push(closest);
+  const safest=[...rows].sort((a,b)=>a.give.reduce((n,p)=>n+Math.max(0,snapshot.coverCost(me,p)),0)-
+    b.give.reduce((n,p)=>n+Math.max(0,snapshot.coverCost(me,p)),0)||a.gap-b.gap)[0];
+  if(safest&&safest!==closest&&selected.length<limit)selected.push(safest);
+  for(const row of rows){
+    if(selected.length>=limit)break;
+    if(!selected.includes(row)&&!forms.has(row.form)){selected.push(row);forms.add(row.form);}
+  }
+  for(const row of rows){
+    if(selected.length>=limit)break;
+    if(!selected.includes(row))selected.push(row);
+  }
+  for(const row of selected)checked.add(coachDiscoveryKey({t:partner,...row}));
+  return selected;
+}
+function coachDiscoveryKey(x){
+  const keys=list=>list.map(a=>a.key).sort().join(',');
+  return String(x.t.rosterId)+':'+keys(x.give)+'>'+keys(x.get);
+}
+function coachDiscoveryFrontier(rows){
+  const dims=x=>[-Math.abs(x.prices.active),
+    ...['A','B'].flatMap(side=>{
+      const n=x.evidence['numbers'+side],g=x.measures[side.toLowerCase()];
+      return [n.starter,n.depth,n.pickCount,n.draft,g.rosterCredit,g.timelineCredit,
+        Number(!g.rosterPartial&&!g.windowPartial&&!g.assetPartial)];
+    })];
+  const values=new Map(rows.map(x=>[x,dims(x)]));
+  return rows.filter(x=>!rows.some(y=>{
+    if(y===x || y.t!==x.t)return false;
+    const a=values.get(x),b=values.get(y);
+    return a.every((v,i)=>Number.isFinite(v)&&Number.isFinite(b[i])&&b[i]>=v-1e-7) &&
+      a.some((v,i)=>b[i]>v+1e-7);
+  }));
+}
+function coachDiscoveryRank(rows,limit){
+  const comparable=coachDiscoveryFrontier([...new Map(rows.map(x=>[coachDiscoveryKey(x),x])).values()]);
+  const sorted=comparable.sort((a,b)=>{
+    const primary=x=>x.objective==='rebuild'?x.measures.a.rosterCredit:x.evidence.numbersA.starter;
+    const complete=x=>['a','b'].every(k=>!x.measures[k].rosterPartial&&!x.measures[k].windowPartial&&!x.measures[k].assetPartial);
+    return Number(complete(b))-Number(complete(a)) || b.mutual-a.mutual ||
+      primary(b)-primary(a)||b.evidence.numbersA.depth-a.evidence.numbersA.depth||
+      Math.abs(a.prices.active)-Math.abs(b.prices.active)||coachDiscoveryKey(a).localeCompare(coachDiscoveryKey(b));
+  });
+  const selected=[],partners=new Set(),forms=new Set();
+  const form=x=>x.give.length+':'+x.get.length+':'+x.give.filter(a=>a.type==='pick').length;
+  const top=sorted[0];
+  const alternative=top&&sorted.find(x=>x.t===top.t&&x.lead===top.lead&&form(x)!==form(top));
+  for(const diversify of [true,false])for(const x of sorted){
+    if(diversify&&alternative&&limit>=4&&selected.length===limit-1&&!selected.includes(alternative)){
+      selected.push(alternative);return selected;
+    }
+    if(selected.length===limit)return selected;
+    const shape=String(x.t.rosterId)+':'+x.lead+':'+form(x);
+    if(selected.includes(x)||forms.has(shape)||(diversify&&partners.has(x.t.rosterId)))continue;
+    selected.push(x);partners.add(x.t.rosterId);forms.add(shape);
+  }
+  return selected;
+}
 function coachDiscoveryShortlist(rows,limit){
+  if(rows[0]?.actual)return coachDiscoveryRank(rows,limit);
   const key=x=>String(x.t.rosterId)+':'+x.give.map(a=>a.key).sort().join(',')+'>'+x.get.map(a=>a.key).sort().join(',');
   const ordered=[...rows].sort((a,b)=>b.mutual-a.mutual||b.r.score-a.r.score||key(a).localeCompare(key(b)));
   const remaining=[...new Map(ordered.map(x=>[key(x),x])).values()];
@@ -1706,4 +1999,4 @@ function coachDiscoveryShortlist(rows,limit){
   }
   return picked;
 }
-if (typeof module !== 'undefined') module.exports = { coachOfferNumbers, coachRealityCheck, coachDiscoveryTargets, coachDiscoveryAssessment, coachDiscoveryShortlist, coachDiscoveryPairs, coachDiscoveryBaseline, coachDiscoveryPriceRead };
+if (typeof module !== 'undefined') module.exports = { coachOfferNumbers, coachRealityCheck, coachDiscoveryTargets, coachDiscoveryAssessment, coachDiscoveryShortlist, coachDiscoveryPairs, coachDiscoveryBaseline, coachDiscoveryPriceRead, coachDiscoverySnapshot, coachDiscoveryFrontier, coachDiscoveryRank };

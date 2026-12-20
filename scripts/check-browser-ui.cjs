@@ -161,6 +161,33 @@ async function checkConstruction(browser,origin,width){
   await page.close();
   console.log('PASS roster plan, Coach target, objective and release at '+width);
 }
+async function checkDiscoverPreferences(browser,origin,width){
+  const page=await browser.newPage({viewport:{width,height:850}});
+  const coach=fs.readFileSync(path.join(ROOT,'coach.js'),'utf8');
+  const setup=coach.slice(coach.indexOf('function coachDiscoverSettings('),coach.indexOf('function coachAimHtml('));
+  await page.route(origin+'/discover-test',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width"><link rel="stylesheet" href="tailwind.css"><main class="p-4"></main>
+    <script src="vault-core.js"></script><script>
+      const flow={discoverControlsOpen:true}, Coach={mine:{keep:[]}},
+        me={rosterId:1,assets:[{key:'p_1',name:'Starting quarterback'}]}, slots=['QB','FLEX'];
+      const coachFlow=()=>flow, coachMe=()=>me, coachTheirOff=()=>false, coachEsc=Vault.escapeHtml;
+      const coachSetPlan=mode=>{Vault.planOverride[1]=mode};
+      const renderCoach=()=>{document.querySelector('main').innerHTML=coachDiscoverControls(me)};
+      ${setup}
+      renderCoach();
+    </script>`}));
+  await page.goto(origin+'/discover-test');
+  await page.locator('[name=objective]').selectOption('rebuild');
+  await page.locator('[name=position]').selectOption('WR');
+  await page.locator('[name=picks]').uncheck();
+  await page.getByText('Protect assets').click();
+  await page.getByLabel('Starting quarterback').check();
+  await page.getByRole('button',{name:'Search with these preferences'}).click();
+  const result=await page.evaluate(()=>[Vault.planOverride[1],flow.discoverPos,flow.discoverPicks,flow.discoverProtected[0]]);
+  assert.deepEqual(result,['rebuild','WR',false,'p_1']);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.close();
+}
 async function main(){
   fs.mkdirSync(OUT,{recursive:true});
   const server=http.createServer((req,res)=>{
@@ -178,6 +205,7 @@ async function main(){
   try{
     for(const width of [320,390,768,1280]){
       await checkConstruction(browser,origin,width);
+      await checkDiscoverPreferences(browser,origin,width);
       await checkRoutes(browser,origin,width);
       const page=await browser.newPage({viewport:{width,height:850}});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
