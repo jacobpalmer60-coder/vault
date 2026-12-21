@@ -25,3 +25,7 @@ Production-engine replay using the checked-out site assets, public Sleeper leagu
 Release 1203e67b passed hosted site and browser suites. A scheduled update superseded its Pages job; successful deployment b6846700 contains identical application files. A further Managers detail groups corroborated trade initiators by individual and season within the franchise. Snapshot-only membership, accepting-side guesses and ambiguous attribution cannot receive individual credit.
 
 Draft Center also reuses the team build's roster snapshot for MPF and reads the existing league objective override. Its capital detail opens Coach Discover and Calculator for the selected roster, including when no favorite team has been saved.
+
+The trade completed December 6 at 01:57 UTC. Using the existing superflex, 0.5 TE premium history, the December 5 closing marks and December 12 follow-up were Charbonnet 3557 → 4095 (+15.13%), Rice 4174 → 4107 (−1.61%) and Gainwell 2408 → 2355 (−2.20%). Rice sold below his covered trailing high of 5038 and declined again in the first week. Charbonnet entered at his trailing high. The 30/90/365/730-day horizons were immature. These three player marks omit the two picks.
+
+Seasonal draft decision reports group pure player-for-pick exchanges, pick accumulation and consolidation, supported same-class round moves and mixed packages. Each deal enters one group with its allocated win share and coverage. Within-round move direction, future pick exercise and the result of holding those rights require additional evidence.
