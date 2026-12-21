@@ -47,6 +47,18 @@ function weeklySeries(input){
  }
  return result;
 }
+// Compare two observed results for the same score. Only paired regular weeks qualify.
+function opponentDraw(input){
+ const pairs=new Map();
+ for(const g of cleanGames(input)){
+  if(g.phase!=='regular')continue;
+  const key=g.year+'|'+g.week;
+  if(!pairs.has(key))pairs.set(key,{});
+  pairs.get(key)[g.kind]=g.actual;
+ }
+ const covered=[...pairs.values()].filter(p=>game(p.median)&&game(p['head-to-head']));
+ return covered.length?{weeks:covered.length,delta:covered.reduce((n,p)=>n+p['head-to-head']-p.median,0)}:null;
+}
 function portfolioGames(regular,playoffs){
  const out=[];
  for(const [p,phase] of [[regular,'regular'],[playoffs,'playoff']])for(const w of p?.weekly||[]){
@@ -137,7 +149,7 @@ function managerHistory(grades,activity,owner,regular,playoffs){
  }).sort((a,b)=>b.rows.at(-1).at-a.rows.at(-1).at);
  const games=portfolioGames(regular,playoffs),weekRows=weeklySeries(games);
  const years=[...new Set([...rows.map(x=>x.year),...weekRows.map(x=>x.year)].filter(y=>Number.isInteger(y)&&y>=2000))].sort((a,b)=>b-a);
- const seasons=years.map(year=>{const trades=rows.filter(x=>x.year===year),titles=[...new Set(trades.map(x=>x.result?.title).filter(Boolean))];return {year,trades,weeks:weekRows.filter(x=>x.year===year),summary:summarize(games.filter(x=>x.year===year)),title:titles.length===1?titles[0]:null};});
+ const seasons=years.map(year=>{const trades=rows.filter(x=>x.year===year),titles=[...new Set(trades.map(x=>x.result?.title).filter(Boolean))];return {year,trades,weeks:weekRows.filter(x=>x.year===year),summary:summarize(games.filter(x=>x.year===year)),draw:opponentDraw(games.filter(x=>x.year===year)),title:titles.length===1?titles[0]:null};});
  return {rows,chains,seasons,unknownSeason:rows.filter(x=>!years.includes(x.year)).length};
 }
 const tile=(label,val,cls='text-zinc-200')=>'<div class="rounded-lg bg-white/5 border border-white/10 p-2 min-w-0"><p class="text-[11px] text-zinc-400">'+escape(label)+'</p><p class="text-[20px] font-semibold mono '+cls+'" style="overflow-wrap:anywhere">'+val+'</p></div>';
@@ -277,11 +289,11 @@ function managerHtml(history,{gradeHref,activityHref}){
  const entry=r=>row(r)+(r.g?'<details class="mb-2" data-effect-id="'+escape(r.id)+'" data-side="'+r.s+'"><summary class="vault-link cursor-pointer text-[12px] py-2">Compare both sides</summary><div></div></details>':'<p class="text-[12px] text-zinc-400">Two-sided evidence unavailable.</p>');
  if(!history.seasons.length)return '<section class="mt-3 pt-3 border-t border-white/10"><h3 class="font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400">No attributable completed trades or covered games yet.</p></section>';
  return '<section aria-label="Trade benefits across seasons" class="mt-3 pt-3 border-t border-white/10"><h3 class="text-[15px] font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400 mt-1">Each week reverses the covered direct-player trades together. This is not the manager’s full-season record unless every game is covered.</p>'+
- history.seasons.map((s,i)=>'<details '+(i===0?'open ':'')+'class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold flex justify-between gap-2 flex-wrap"><span>'+s.year+' · '+s.trades.length+' recorded trades</span><span class="'+color(s.summary?.net)+' mono">'+signed(s.summary?.net)+' wins · est.</span></summary>'+summaryTiles(s.summary)+(s.title?'<p class="text-[12px] font-medium mt-2">Actual result: '+(s.title==='champion'?'Champion':s.title==='runner-up'?'Runner-up':'Did not win title')+'</p>':'')+(s.summary?'<p class="text-[12px] text-zinc-400 mt-2">'+s.summary.rescued+' wins rescued · '+s.summary.lost+' lost · '+s.summary.ties+' tie changes'+(s.summary.titleGames?' · title-game credit '+signed(s.summary.titleNet):'')+'</p>':'')+'<div class="mt-3 text-[12px]"><strong>Changed results · actual → without covered trades</strong>'+changedResults(s.summary?.weekly)+'</div><details class="mt-3"><summary class="cursor-pointer text-[13px]">All weeks · running totals</summary>'+weeklyTable(s.weeks)+'</details><h4 class="mt-3 text-[13px] font-medium">All '+s.trades.length+' recorded trades</h4>'+s.trades.map(entry).join('')+'</details>').join('')+
+ history.seasons.map((s,i)=>'<details '+(i===0?'open ':'')+'class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold flex justify-between gap-2 flex-wrap"><span>'+s.year+' · '+s.trades.length+' recorded trades</span><span class="'+color(s.summary?.net)+' mono">'+signed(s.summary?.net)+' wins · est.</span></summary>'+summaryTiles(s.summary)+(s.draw?'<p class="text-[12px] text-zinc-400 mt-2">Actual head-to-head minus median wins: '+signed(s.draw.delta)+' across '+s.draw.weeks+' paired regular weeks. This measures opponent draw for the same lineup scores.</p>':'')+(s.title?'<p class="text-[12px] font-medium mt-2">Actual result: '+(s.title==='champion'?'Champion':s.title==='runner-up'?'Runner-up':'Did not win title')+'</p>':'')+(s.summary?'<p class="text-[12px] text-zinc-400 mt-2">'+s.summary.rescued+' wins rescued · '+s.summary.lost+' lost · '+s.summary.ties+' tie changes'+(s.summary.titleGames?' · title-game credit '+signed(s.summary.titleNet):'')+'</p>':'')+'<div class="mt-3 text-[12px]"><strong>Changed results · actual → without covered trades</strong>'+changedResults(s.summary?.weekly)+'</div><details class="mt-3"><summary class="cursor-pointer text-[13px]">All weeks · running totals</summary>'+weeklyTable(s.weeks)+'</details><h4 class="mt-3 text-[13px] font-medium">All '+s.trades.length+' recorded trades</h4>'+s.trades.map(entry).join('')+'</details>').join('')+
  '<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold">Connected trade chains · '+history.chains.length+'</summary><p class="text-[12px] text-zinc-400 mt-2">Connected by recorded asset transfers, including drafted picks. Each trade appears in at most one chain; allocated win shares are counted once, not attributed in full to every ancestor.</p>'+
  (history.chains.length?history.chains.map(c=>'<details class="mt-2 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">'+c.rows.length+' linked trades · '+signed(c.share)+' allocated wins ('+c.covered+' covered)'+(c.partial?' · partial':'')+'</summary>'+c.rows.map(row).join('')+'<div class="mt-2 text-[12px] text-zinc-400">'+c.edges.map(e=>{const a=c.rows.find(r=>r.id===e.from),b=c.rows.find(r=>r.id===e.to);return '<p class="py-1"><a class="vault-link" href="'+link(a)+'">'+date(a)+'</a> → <a class="vault-link" href="'+link(b)+'">'+date(b)+'</a>'+(e.mixed?' · mixed package':'')+'</p>';}).join('')+'</div><p class="text-[11px] text-zinc-400">'+c.edges.length+' recorded connections'+(c.edges.some(e=>e.mixed)?' · includes mixed proceeds':'')+'. Linked credit is part of, not additional to, the season totals.</p></details>').join(''):'<p class="text-[12px] text-zinc-400 mt-2">No verified connections between this manager’s recorded trades.</p>')+'</details>'+(history.unknownSeason?'<p class="text-[11px] text-zinc-400">'+history.unknownSeason+' trades have unknown seasons and cannot be assigned to a season.</p>':'')+'</section>';
 }
-const api=Object.freeze({cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
+const api=Object.freeze({opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.VaultTradeOutcomes=api;
 })(typeof globalThis==='undefined'?this:globalThis);

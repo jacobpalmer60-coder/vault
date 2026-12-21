@@ -7,3 +7,8 @@ for (const order of [teams, [...teams].reverse()]) {
   assert.ok(result.rows.every(row => row.slot === null));
 }
 assert.equal(draft.orderInRound(3,0,12,'snake'),null);
+const outcomes = require('../trade-outcomes.js');
+const h = {year:2025,week:1,kind:'head-to-head',phase:'regular',actual:1,without:1};
+const m = {...h,kind:'median',actual:.5};
+assert.deepEqual(outcomes.opponentDraw([h,h,m,{...h,week:2}]),{weeks:1,delta:.5});
+assert.equal(outcomes.opponentDraw([h,m,{...m,actual:0}]),null);
