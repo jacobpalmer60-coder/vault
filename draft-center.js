@@ -6,6 +6,7 @@ const fmt=v=>v!=null&&v!==''&&Number.isFinite(+v)?(+v).toLocaleString(undefined,
 const ordinal=v=>v+((v%100>=11&&v%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[v%10]||'th'));
 const srcLabel={mpf:'MPF order', 'projected-mpf':'Projected playoff field', 'sleeper-placement':'Sleeper bracket',
  'manual-slot':'Manual override','playoff-pending':'Playoff finish TBD',pending:'Awaiting data',conflict:'Conflicting slot','elimination-band':'Elimination-round range'};
+let inventory=null;
 let league=null,teams=[],rosters=[],bracket=[],year=0,years=[],leagueId='',selected='all',settings={},model=null,bracketError='',shownPicks=0;
 const pickPageSize=()=>window.innerWidth < 640 ? 6 : 24;
 const storageKey=()=> 'vault_draft_rules_v2_'+leagueId+'_'+year;
@@ -27,7 +28,6 @@ function loadRules(){
 }
 function saveRules(){try{localStorage.setItem(storageKey(),JSON.stringify(settings))}catch{}}
 function rulesChanged(key,value){settings[key]=value;saveRules();render()}
-const allPicks=()=>teams.flatMap(t=>(t.picks||[]).filter(p=>+p.season===year).map(p=>({holder:t,asset:p})));
 const slotFormat=p=>p.roundSlot==null?'TBD':p.round+'.'+String(p.roundSlot).padStart(2,'0');
 function compute(){
  model=VaultDraftOrder.build({teams,rosters:future()?[]:rosters,bracket:future()?[]:bracket,league,settings});
@@ -35,8 +35,8 @@ function compute(){
 function render(){
  if(!league)return;
  compute();
- const picks=VaultDraftOrder.applyPicks(teams,year,model,settings.roundStyle);
- const byOriginal=new Map(picks.map(p=>[p.round+'|'+p.original,p]));
+ inventory??=VaultDraftOrder.pickInventory(teams);
+ const picks=VaultDraftOrder.applyPicks(teams,year,model,settings.roundStyle,inventory);
  const chosen=selected==='all'?null:selected;
  const summaryId=chosen||String(Vault.getMyTeamId(leagueId)||'');
  const subject=teams.find(t=>String(t.rosterId)===summaryId);
@@ -44,11 +44,19 @@ function render(){
  const exact=held.filter(p=>p.roundSlot!=null).length;
  const tile=(label,value)=>'<div class="rounded-xl border border-white/10 bg-black/20 p-3 min-w-0"><div class="text-[12px] text-zinc-400">'+esc(label)+'</div><div class="text-[24px] font-semibold mt-1">'+esc(value)+'</div></div>';
  $('draftSummary').innerHTML='<h2 class="text-[18px] font-semibold">'+esc(subject?subject.teamName+' · '+year+' picks':'League · '+year+' picks')+'</h2><p class="text-[13px] text-zinc-400 mt-1">'+(chosen?'Selected manager holdings.':subject?'Your current holdings; the tables below include every manager.':'All available league picks.')+'</p><div class="grid grid-cols-3 gap-2 mt-3">'+tile('Picks held',held.length)+tile('First-round picks',held.filter(p=>p.round===1).length)+tile('Slots modeled',exact+' / '+held.length)+'</div><p class="text-[12px] text-zinc-400 mt-3">Modeled slots may be provisional or manually assigned; they are not an official draft order.</p>';
+ if(subject){
+  const holdings=inventory.picks.filter(p=>p.holder===summaryId);
+  const classes=years.map(y=>{
+   const rights=holdings.filter(p=>p.year===y);
+   return '<li>'+esc(y)+' · '+rights.length+' known picks · '+rights.filter(p=>p.round===1).length+' firsts · '+rights.filter(p=>p.original!==summaryId).length+' from other teams</li>';
+  });
+  $('draftSummary').innerHTML+='<details class="mt-3"><summary>Multiyear draft capital</summary><ul class="mt-2 text-[13px]">'+classes.join('')+'</ul></details>';
+ }
  $('season').value=String(year);$('teamFilter').value=selected;
  $('roundStyle').value=settings.roundStyle;$('playoffCount').value=String(settings.playoffCount);
  $('draftStatus').textContent=league.name+' · '+teams.length+' managers · '+year+' picks';
  $('dataState').textContent=bracketError?'Playoff bracket unavailable; manual placements are possible.':future()?'Future draft season: current MPF and playoff finish cannot determine these slots.':model.qualifierSource==='sleeper-bracket'?'Playoff field verified against Sleeper bracket.':model.qualifierSource==='manual'?'Playoff field selected in this browser.':'Playoff field remains provisional.';
- const warnings=[...model.warnings];if(future())warnings.unshift('For '+year+', automatic slots remain unknown until the preceding season; manual estimates are clearly labeled.');
+ const warnings=[...model.warnings];if(inventory.unresolved)warnings.push(inventory.unresolved+' invalid records or disputed rights excluded across draft classes.');if(future())warnings.unshift('For '+year+', automatic slots remain unknown until the preceding season; manual estimates are clearly labeled.');
  $('warnings').innerHTML=warnings.map(w=>'<p class="vault-warning">'+esc(w)+'</p>').join('');
  const mpf=teams.map(t=>({t,value:VaultDraftOrder.mpfOf(rosters.find(r=>String(r.roster_id)===String(t.rosterId)))}))
   .sort((a,b)=>(a.value??Infinity)-(b.value??Infinity)||a.t.teamName.localeCompare(b.t.teamName));

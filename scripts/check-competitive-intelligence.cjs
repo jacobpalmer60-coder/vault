@@ -15,3 +15,7 @@ assert.equal(outcomes.opponentDraw([h,m,{...m,actual:0}]),null);
 const player = {type:'player',id:'1'};
 const mark = {id:'1',base:{value:100}};
 assert.equal(outcomes.tradeTiming({toA:[player],toB:[player],marketTiming:{A:[mark],B:[mark]}}),null);
+const first = {season:2027,round:1,original:1,value:2000};
+const second = {...first,round:2};
+const rights = draft.pickInventory([{rosterId:1,picks:[first,first,second]}, {rosterId:2,picks:[second,{...first,original:99}]}]);
+assert.deepEqual(rights,{picks:[{year:2027,round:1,original:'1',holder:'1',value:2000}],unresolved:2});

@@ -98,15 +98,34 @@ function build({teams=[],rosters=[],bracket=[],league={},settings={}}={}){
  return {rows,count,playoffCount,qualifiers:[...qualifiers],qualifierSource:source,warnings:[...new Set(warn)],
   complete:rows.every(r=>r.slot!=null)&&source!=='standings-projection'};
 }
-function applyPicks(teams,year,order,style='linear'){
- const slots=new Map(order.rows.map(r=>[r.rosterId,r]));
- return teams.flatMap(t=>(t.picks||[]).filter(p=>+p.season===+year).map(p=>{
-  const r=slots.get(id(p.original));const slot=r?.slot==null?null:orderInRound(r.slot,+p.round,order.count,style);
-  return {year:+year,round:+p.round,original:id(p.original),holder:id(t.rosterId),value:p.value,
-   baseSlot:r?.slot??null,roundSlot:slot,overall:slot==null?null:(+p.round-1)*order.count+slot,source:r?.source||'pending'};
- })).sort((a,b)=>a.round-b.round||(a.roundSlot??Infinity)-(b.roundSlot??Infinity)||a.original.localeCompare(b.original));
+// A rookie right is identified by class, round and original roster across holders.
+function pickInventory(teams){
+ const origins=new Set(teams.map(t=>id(t.rosterId))),rights=new Map();
+ let invalid=0;
+ for(const team of teams)for(const pick of team.picks||[]){
+  const year=n(pick?.season),round=n(pick?.round),original=id(pick?.original);
+  if(!Number.isInteger(year)||year<2000||!Number.isInteger(round)||round<1||!origins.has(original)){
+   invalid++;continue;
+  }
+  const key=[year,round,original].join('|'),holder=id(team.rosterId);
+  if(!rights.has(key))rights.set(key,{year,round,original,holder,value:n(pick.value)});
+  else{
+   const existing=rights.get(key);
+   if(existing.holder!==holder)existing.holder=null;
+   if(existing.value!==n(pick.value))existing.value=null;
+  }
+ }
+ const picks=[...rights.values()].filter(p=>p.holder!==null);
+ return {picks,unresolved:invalid+rights.size-picks.length};
 }
-const api={mpfOf,orderInRound,bracketInfo,build,applyPicks};
+function applyPicks(teams,year,order,style='linear',inventory=pickInventory(teams)){
+ const slots=new Map(order.rows.map(r=>[r.rosterId,r]));
+ return inventory.picks.filter(p=>p.year===+year).map(p=>{
+  const r=slots.get(p.original),slot=r?.slot==null?null:orderInRound(r.slot,p.round,order.count,style);
+  return {...p,baseSlot:r?.slot??null,roundSlot:slot,overall:slot==null?null:(p.round-1)*order.count+slot,source:r?.source||'pending'};
+ }).sort((a,b)=>a.round-b.round||(a.roundSlot??Infinity)-(b.roundSlot??Infinity)||a.original.localeCompare(b.original));
+}
+const api={mpfOf,orderInRound,bracketInfo,build,pickInventory,applyPicks};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.VaultDraftOrder=api;
 })(typeof globalThis==='undefined'?this:globalThis);
