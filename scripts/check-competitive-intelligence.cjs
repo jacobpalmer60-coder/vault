@@ -19,3 +19,6 @@ const first = {season:2027,round:1,original:1,value:2000};
 const second = {...first,round:2};
 const rights = draft.pickInventory([{rosterId:1,picks:[first,first,second]}, {rosterId:2,picks:[second,{...first,original:99}]}]);
 assert.deepEqual(rights,{picks:[{year:2027,round:1,original:'1',holder:'1',value:2000}],unresolved:2});
+const futureMark = (id,value) => ({id,base:{value:100},horizons:[{days:730,mature:true,value:{value}}]});
+const paired = outcomes.tradeTiming({toA:[player],toB:[{type:'player',id:'2'}],marketTiming:{A:[futureMark('1',150)],B:[futureMark('2',50)]}});
+assert.deepEqual(paired.horizons,[{days:730,mature:true,swing:100}]);

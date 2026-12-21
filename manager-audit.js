@@ -85,7 +85,7 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   for (const chain of history.chains) {
     lines.push(chain.edges.map(e=>e.from+' → '+e.to+(e.mixed?' (mixed)':'')).join(', ')+(chain.partial?' [partial]':''));
   }
-  lines.push('', 'Trade ledger. Player timing shows % change over the prior 30 days, then 7/30/90 days after completion.',
+  lines.push('', 'Trade ledger. Player timing shows % change over the prior 30 days, then dated returns after completion.',
     'Timing compares the last known price with its trailing 90-day range. The lower and upper quarters describe price position only. Later returns are shown separately.',
     'Usage follows direct players and draft selections at the recipient until exit. GP counts confirmed games. Unknown weeks can include byes and injuries. Starts are gross contributions, separate from modeled gains.',
     'Follow-up shows all full regular weeks after the transfer or draft in that season across owners. Only observed scores contribute. Never add these overlapping comparisons.',
@@ -107,7 +107,7 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
       });
       lines.push((side===s?'Received: ':'Sent: ')+assets.join(', '));
       for (const x of g.marketTiming?.[side] || []) {
-        lines.push('  '+(x.name || x.id || 'Player')+' %: '+[num(x.prior30),...x.horizons.map(h=>h.mature?num(h.change):'pending')].join(' / '));
+        lines.push('  '+(x.name || x.id || 'Player')+' %: '+[num(x.prior30),...x.horizons.map(h=>h.days+'d '+(h.mature?num(h.change):'pending'))].join(' / '));
       }
     }
     lines.push(`Market edge then ${num(result.initial)} | now ${num(result.current)} | change ${num(result.swing)}`);

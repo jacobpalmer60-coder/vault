@@ -6151,7 +6151,7 @@ const Vault = {
       const rank=base&&covered?high===low?50:100*(base.value-low)/(high-low):null;
       const latest=at(series,now);
       return {base,latest,change:pct(base,latest),prior30:pct(prior,base),range:covered?{low,high,days:range.length,position:rank}:null,
-        horizons:[7,30,90].map(days=>{const target=t+days*day,mature=target<=now,value=mature?at(series,target):null;return {days,mature,value:value?.at>t?value:null,change:value?.at>t?pct(base,value):null};})};
+        horizons:[7,30,90,365,730].map(days=>{const target=t+days*day,mature=target<=now,value=mature?at(series,target):null;return {days,mature,value:value?.at>t?value:null,change:value?.at>t?pct(base,value):null};})};
     };
   },
   historicalSaleEvidence(timing) {
