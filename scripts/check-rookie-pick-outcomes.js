@@ -50,3 +50,5 @@ assert.equal(r2.n,2);
 assert.equal(r2.missing,1);
 assert.equal(r2.followup.median,0,'observed zero stays in results');
 console.log('PASS rookie draft deduplication, explicit missing prices, real zeros, and non-forecast disclosure');
+assert.deepEqual(r2.positionOutcomes.find(x=>x.position==='RB'),{position:'RB',rookies:1,known:0,missing:1,median365:null});
+assert.deepEqual(r2.positionOutcomes.find(x=>x.position==='TE'),{position:'TE',rookies:1,known:1,missing:0,median365:0});

@@ -136,7 +136,7 @@ const buckets=new Map(),percentile=(v,q)=>{
 function group(fmt,year,round){
  const k=fmt+'|'+year+'|'+round;
  if(!buckets.has(k))buckets.set(k,{format:fmt,year,round,n:0,known:0,missing:0,
-  draftDayKnown:0,draftDayMissing:0,pickPriceKnown:0,followValues:[],dayValues:[],pickPrices:[],pos:{}});
+  draftDayKnown:0,draftDayMissing:0,pickPriceKnown:0,followValues:[],dayValues:[],pickPrices:[],pos:{},positionValues:{}});
  return buckets.get(k);
 }
 for(const item of data.values()){
@@ -145,9 +145,10 @@ for(const item of data.values()){
  g.n++;counts.uniqueRookies++;
  const p=players[sid];const position=p?.position||'UNKNOWN';
  g.pos[position]=(g.pos[position]||0)+1;
+ const positionValues=g.positionValues[position]??=[];
  const later=b.at(sid,follow);
  if(later==null||!Number.isFinite(Number(later)))g.missing++;
- else {g.known++;g.followValues.push(Number(later))}
+ else {g.known++;g.followValues.push(Number(later));positionValues.push(Number(later))}
  const draftDay=b.at(sid,date);
  if(draftDay==null)g.draftDayMissing++;else{g.draftDayKnown++;g.dayValues.push(Number(draftDay))}
  // Snapshot is the mid-pick price, before the actual draft. These are
@@ -163,6 +164,9 @@ const groups=[...buckets.values()].sort((a,b)=>a.year-b.year||a.format.localeCom
   followup:{p10:percentile(g.followValues,0.1),p25:percentile(g.followValues,0.25),
    median:percentile(g.followValues,0.5),p75:percentile(g.followValues,0.75),p90:percentile(g.followValues,0.9)},
   draftDayMedian:percentile(g.dayValues,0.5),preDraftPickMidMedian:percentile(g.pickPrices,0.5),
+  positionOutcomes:Object.entries(g.positionValues).map(([position,values])=>({position,
+   rookies:g.pos[position],known:values.length,missing:g.pos[position]-values.length,
+   median365:values.length>=minDrafts?percentile(values,.5):null})),
   positions:g.pos})); 
 function weightedPercentile(rows,q){
  const sorted=rows.filter(r=>r.weight>0).sort((a,b)=>a.value-b.value);
