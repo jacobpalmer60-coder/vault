@@ -90,6 +90,8 @@ function tradeTiming(g){
  // Original-player-package comparison uses the same pre-trade observations
  // and matured 7/30/90-day snapshots on both sides, not realized profits.
  if(!g||!['A','B'].every(s=>g['to'+s]?.length&&g['to'+s].every(x=>x.type==='player')))return null;
+ const assetIds=[...g.toA,...g.toB].map(x=>id(x.id));
+ if(assetIds.includes('')||new Set(assetIds).size!==assetIds.length)return null;
  const sides=['A','B'].map(s=>{
   const assets=g['to'+s],rows=g.marketTiming?.[s];if(!Array.isArray(rows)||rows.length!==assets.length)return null;
   const data=assets.map(x=>rows.find(r=>id(r.id)===id(x.id)));

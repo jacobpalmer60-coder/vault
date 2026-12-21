@@ -12,3 +12,6 @@ const h = {year:2025,week:1,kind:'head-to-head',phase:'regular',actual:1,without
 const m = {...h,kind:'median',actual:.5};
 assert.deepEqual(outcomes.opponentDraw([h,h,m,{...h,week:2}]),{weeks:1,delta:.5});
 assert.equal(outcomes.opponentDraw([h,m,{...m,actual:0}]),null);
+const player = {type:'player',id:'1'};
+const mark = {id:'1',base:{value:100}};
+assert.equal(outcomes.tradeTiming({toA:[player],toB:[player],marketTiming:{A:[mark],B:[mark]}}),null);
