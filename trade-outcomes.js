@@ -87,14 +87,21 @@ function sideResult(g,s){
  title:uncertain?null:g?.competitiveContext?.[s]?.title??null};
 }
 function tradeTiming(g){
- // Original-player-package comparison uses the same pre-trade observations
- // and matured 7/30/90-day snapshots on both sides, not realized profits.
- if(!g||!['A','B'].every(s=>g['to'+s]?.length&&g['to'+s].every(x=>x.type==='player')))return null;
- const assetIds=[...g.toA,...g.toB].map(x=>id(x.id));
- if(assetIds.includes('')||new Set(assetIds).size!==assetIds.length)return null;
+ if(!g||!['A','B'].every(s=>g['to'+s]?.length))return null;
+ const key=a=>a.type==='player'&&id(a.id)?'player:'+a.id:
+  a.type==='pick'&&[a.season,a.round,Number(a.original)].every(v=>Number.isInteger(v)&&v>0)?'pick:'+a.season+'-'+a.round+'-'+a.original:null;
+ const assets=[...g.toA,...g.toB],assetIds=assets.map(key);
+ if(assetIds.includes(null)||new Set(assetIds).size!==assetIds.length)return null;
+ const mixed=assets.some(a=>a.type==='pick');
  const sides=['A','B'].map(s=>{
-  const assets=g['to'+s],rows=g.marketTiming?.[s];if(!Array.isArray(rows)||rows.length!==assets.length)return null;
-  const data=assets.map(x=>rows.find(r=>id(r.id)===id(x.id)));
+  const rows=new Map();
+  for(const [type,marks] of [['player',g.marketTiming?.[s]],['pick',g.pickTiming?.[s]]]){
+   for(const mark of marks||[]){
+    const k=type+':'+mark.id;
+    rows.set(k,rows.has(k)?null:mark);
+   }
+  }
+  const data=g['to'+s].map(a=>rows.get(key(a)));
   if(data.some(x=>!x||!finite(x.base?.value)||x.base.value<=0))return null;return data;
  });
  if(sides.some(s=>!s))return null;
@@ -109,7 +116,7 @@ function tradeTiming(g){
   const next=sides.map(xs=>{const vs=xs.map(x=>x.horizons.find(h=>h.days===days)?.value?.value);return vs.every(v=>finite(v)&&v>=0)?sum(vs):null;});
   return {days,mature:true,swing:next.every(finite)&&next[0]+next[1]>0?gap(...next)-initial:null};
  });
- return {momentum,initial,horizons};
+ return {momentum,initial,horizons,mixed};
 }
 function managerHistory(grades,activity,owner,regular,playoffs){
  const gs=new Map(),txs=new Map(),blocked=new Set(),key=id(owner);
@@ -288,7 +295,7 @@ function comparisonHtml(g){
  [a,b].map(x=>x.direct?.net>0&&x.initial!==null&&x.initial<0?'<p class="text-[12px] text-emerald-300 mt-2">'+escape(x.name)+' gave up market value at completion but gained estimated win equivalents in covered games.</p>':x.direct?.net>0&&x.swing!==null&&x.swing<0?'<p class="text-[12px] text-emerald-300 mt-2">'+escape(x.name)+' lost relative market value afterward but gained estimated win equivalents.</p>':'').join('')+
  (a.uncertain||b.uncertain?'<p class="text-[12px] text-amber-300 mt-2">Historical manager identity is uncertain; competitive attribution withheld.</p>':'')+
  '<p class="text-[11px] text-zinc-400 mt-2">Market differences are original-package price comparisons, not realized profit. Direct reversal holds other decisions fixed. Shared wins are split across overlapping deals. Above six deals in a week the individual shares are approximate. Never add them to direct wins. Regular, median and supported playoff games are included only when verified.</p>'+
- (t?'<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">Original package timing · weekly to multiyear</summary><p class="text-[12px] text-zinc-400 mt-2">Prior 30-day return: '+escape(a.name)+' '+(t.momentum?signed(t.momentum[0])+'%':'—')+' · '+escape(b.name)+' '+(t.momentum?signed(t.momentum[1])+'%':'—')+'</p><table class="w-full table-fixed text-[12px]"><thead><tr><th></th><th class="text-right">'+escape(a.name)+'</th><th class="text-right">'+escape(b.name)+'</th></tr></thead><tbody>'+t.horizons.map(h=>row(h.days+'d relative swing',h.mature?fmt(h.swing):'Pending',h.mature?fmt(h.swing===null?null:-h.swing):'Pending')).join('')+'</tbody></table><p class="text-[11px] text-zinc-400 mt-1">Symmetric package gap change in percentage points, excluding picks. Positive means the received package improved relative to the other, not necessarily rose in absolute price.</p>'+((t.momentum&&Math.abs(t.momentum[0]-t.momentum[1])>=10)?'<p class="text-[12px] text-zinc-400 mt-2">Historical comparison: across held-out leagues in the 2024–2026 archive, the relatively weaker package subsequently improved its gap in 34.73% of 7-day, 41.25% of 30-day and 47.61% of 90-day observed comparisons (49,759 / 47,700 / 38,236 records). This is a broad market benchmark, not an individual prediction or a win probability. <a class="vault-link" href="data/market-history/relative-timing-summary.json">Research receipt</a>.</p>':'')+'</details>':'')+
+ (t?'<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">Original package timing · weekly to multiyear</summary><p class="text-[12px] text-zinc-400 mt-2">Prior 30-day return: '+escape(a.name)+' '+(t.momentum?signed(t.momentum[0])+'%':'—')+' · '+escape(b.name)+' '+(t.momentum?signed(t.momentum[1])+'%':'—')+'</p><table class="w-full table-fixed text-[12px]"><thead><tr><th></th><th class="text-right">'+escape(a.name)+'</th><th class="text-right">'+escape(b.name)+'</th></tr></thead><tbody>'+t.horizons.map(h=>row(h.days+'d relative swing',h.mature?fmt(h.swing):'Pending',h.mature?fmt(h.swing===null?null:-h.swing):'Pending')).join('')+'</tbody></table><p class="text-[11px] text-zinc-400 mt-1">Symmetric package gap change in percentage points. '+(t.mixed?'Pick marks hold the trade-date tier estimate fixed and stop before the draft year. An outstanding right has no realized player production. ':'')+' Positive means the received package improved relative to the other, not necessarily rose in absolute price.</p>'+((!t.mixed&&t.momentum&&Math.abs(t.momentum[0]-t.momentum[1])>=10)?'<p class="text-[12px] text-zinc-400 mt-2">Historical comparison: across held-out leagues in the 2024–2026 archive, the relatively weaker package subsequently improved its gap in 34.73% of 7-day, 41.25% of 30-day and 47.61% of 90-day observed comparisons (49,759 / 47,700 / 38,236 records). This is a broad market benchmark, not an individual prediction or a win probability. <a class="vault-link" href="data/market-history/relative-timing-summary.json">Research receipt</a>.</p>':'')+'</details>':'')+
  '<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">Weekly direct impact</summary>'+[a,b].map(x=>'<h4 class="font-semibold text-[13px] mt-3">'+escape(x.name)+'</h4>'+summaryTiles(x.direct)+weeklyTable(weeklySeries(x.direct?.weekly))).join('')+'</details></section></details>';
 }
 // Describe only the exchange shape supported by the recorded legs.

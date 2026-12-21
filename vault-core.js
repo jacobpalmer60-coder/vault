@@ -5316,7 +5316,7 @@ const Vault = {
     (tx.draft_picks || []).forEach(pk => {
       if (pk.owner_id !== sideRosterId) return;
       const info = pickValueByKey.get(`${pk.season}-${pk.round}-${pk.roster_id}`);
-      assets.push({ type: 'pick', name: `${Vault.pickName({ season: pk.season, round: pk.round })}${info?.became ? ` (${info.became})` : ''}`, pos: 'PICK', age: 0, season: +pk.season, round: +pk.round, ktcRound: info?.ktcRound, ktcTier: info?.ktcTier, historicalPickSlot:pk._asOfSlot||null, tier: info?.became ? '' : info?.tier, became: info?.became, value: info ? info.value : 0, volatilityPct: info ? (info.volatilityPct ?? null) : null });
+      assets.push({ type: 'pick', name: `${Vault.pickName({ season: pk.season, round: pk.round })}${info?.became ? ` (${info.became})` : ''}`, pos: 'PICK', original:pk._asOfSlot?.originalRoster, age: 0, season: +pk.season, round: +pk.round, ktcRound: info?.ktcRound, ktcTier: info?.ktcTier, historicalPickSlot:pk._asOfSlot||null, tier: info?.became ? '' : info?.tier, became: info?.became, value: info ? info.value : 0, volatilityPct: info ? (info.volatilityPct ?? null) : null });
     });
     return assets;
   },
@@ -6111,7 +6111,7 @@ const Vault = {
     }return Vault.gameLedgerSummary(games);
   },
   // Only observations dated before completion; do not use future knowledge in timing.
-  tradeTimingIndex(snapshots,grades,isSF,bonusRecTe,now=Date.now()) {
+  tradeTimingIndex(snapshots,grades,isSF,bonusRecTe,now=Date.now(),pickSnapshots=[]) {
     const day=86400000,keys=new Map(),identities=new Map();
     for(const g of grades)for(const a of [...(g.toA||[]),...(g.toB||[])])if(a.type==='player'){
       const key=Vault.normalizeName(a.name);
@@ -6124,34 +6124,48 @@ const Vault = {
     }
     // A single quote series cannot disambiguate two distinct traded players.
     for(const [key,ids] of identities)if(ids.size>1)keys.delete(key);
-    const days=new Map();
-    for(const snap of snapshots||[]){
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(snap?.date))continue;
-      if(!days.has(snap.date))days.set(snap.date,[]);
-      days.get(snap.date).push(snap);
+    const pickKeys=new Map();
+    const pickKey=a=>[a.season,a.historicalPickSlot?.round,a.historicalPickSlot?.tier].join('-');
+    for(const g of grades)for(const a of [...(g.toA||[]),...(g.toB||[])]){
+      if(a.type==='pick'&&a.historicalPickSlot)pickKeys.set(pickKey(a),[]);
     }
-    for(const date of [...days.keys()].sort()){
-      const at=Date.parse(date+'T23:59:59.999Z');
-      if(!Number.isFinite(at)||at>=now||new Date(at).toISOString().slice(0,10)!==date)continue;
-      for(const [key,series] of keys){
-        const values=new Set();
-        for(const snap of days.get(date)){
-          const value=Vault.resolveHistoricalValue(snap.players?.[key],isSF,bonusRecTe);
-          if(Number.isFinite(value)&&value>0)values.add(value);
+    function indexBook(snapshots,keys,field){
+      if(!keys.size)return;
+      const days=new Map();
+      for(const snap of snapshots||[]){
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(snap?.date))continue;
+        if(!days.has(snap.date))days.set(snap.date,[]);
+        days.get(snap.date).push(snap);
+      }
+      for(const date of [...days.keys()].sort()){
+        const at=Date.parse(date+'T23:59:59.999Z');
+        if(!Number.isFinite(at)||at>=now||new Date(at).toISOString().slice(0,10)!==date)continue;
+        for(const [key,series] of keys){
+          const values=new Set();
+          for(const snap of days.get(date)){
+            const value=Vault.resolveHistoricalValue(snap[field]?.[key],isSF,bonusRecTe);
+            if(Number.isFinite(value)&&value>0)values.add(value);
+          }
+          if(values.size===1)series.push({at,date,value:[...values][0]});
         }
-        if(values.size===1)series.push({at,date,value:[...values][0]});
       }
     }
+    indexBook(snapshots,keys,'players');
+    indexBook(pickSnapshots,pickKeys,'picks');
     const at=(series,t)=>{let a=0,b=series.length-1,k=-1;while(a<=b){const m=(a+b)>>1;if(series[m].at<t){k=m;a=m+1;}else b=m-1;}return k>=0&&t-series[k].at<=7*day?series[k]:null;};
     const pct=(a,b)=>a&&b?100*(b.value/a.value-1):null;
     return (name,t)=>{
-      const series=keys.get(Vault.normalizeName(name))||[],base=at(series,t),prior=at(series,t-30*day);
+      const pick=name?.type==='pick'?name:null;
+      const series=(pick?pickKeys.get(pickKey(pick)):keys.get(Vault.normalizeName(name)))||[];
+      // Without a verified selection timestamp, stop at the start of the draft class year.
+      const expiry=pick?Date.UTC(pick.season,0,1):Infinity;
+      const base=t<expiry?at(series,t):null,prior=at(series,t-30*day);
       const range=series.filter(x=>x.at<t&&x.at>t-90*day),low=range.reduce((n,x)=>Math.min(n,x.value),Infinity),high=range.reduce((n,x)=>Math.max(n,x.value),0);
       const covered=range.length>=45&&range.at(-1).at-range[0].at>=70*day;
       const rank=base&&covered?high===low?50:100*(base.value-low)/(high-low):null;
-      const latest=at(series,now);
+      const latest=now<expiry?at(series,now):null;
       return {base,latest,change:pct(base,latest),prior30:pct(prior,base),range:covered?{low,high,days:range.length,position:rank}:null,
-        horizons:[7,30,90,365,730].map(days=>{const target=t+days*day,mature=target<=now,value=mature?at(series,target):null;return {days,mature,value:value?.at>t?value:null,change:value?.at>t?pct(base,value):null};})};
+        horizons:[7,30,90,365,730].map(days=>{const target=t+days*day,mature=target<=now,value=mature&&target<expiry?at(series,target):null;return {days,mature,value:value?.at>t?value:null,change:value?.at>t?pct(base,value):null};})};
     };
   },
   historicalSaleEvidence(timing) {
@@ -7115,7 +7129,7 @@ const Vault = {
     const allGraded = trades.filter(tx=>!tx._ownerAttributionUncertain).map(tx => Vault.gradeTrade(tx, teamById, playersDb, valMap, pickValueByKey, teams, ppgMap, slots, replacementLevels, playerVolatility, pricer)).filter(Boolean);
     let managerPortfolio=null,managerPlayoffPortfolio=null;
     if(includeOutcomes){
-      const timing=Vault.tradeTimingIndex(playerHist.snapshots,allGraded,isSF,bonusRecTe);
+      const timing=Vault.tradeTimingIndex(playerHist.snapshots,allGraded,isSF,bonusRecTe,Date.now(),pickHist.snapshots);
       const events=[...seasonTrades.flatMap(s=>s.lineageEvents),...lineageDrafts];
       const partial=weekErrors.length>0;
       const eventsByOwner=new Map();for(const e of events){const k=String(e.owner);if(!eventsByOwner.has(k))eventsByOwner.set(k,[]);eventsByOwner.get(k).push(e);}
@@ -7133,6 +7147,9 @@ const Vault = {
       };
       for(const g of allGraded){
         g.marketTiming=Object.fromEntries(['A','B'].map(s=>[s,(g['to'+s]||[]).filter(a=>a.type==='player').map(a=>({id:a.id,name:a.name,...timing(a.name,g.created)}))]));
+        g.pickTiming=Object.fromEntries(['A','B'].map(side=>[side,(g['to'+side]||[]).filter(a=>a.type==='pick').map(a=>({
+          id:[a.season,a.round,a.original].join('-'),...timing(a,g.created)
+        }))]));
         g.marketSales=Object.fromEntries(['A','B'].map(s=>[s,(g.marketTiming[s==='A'?'B':'A']||[]).flatMap(a=>{
           const review=Vault.historicalSaleEvidence(a);
           return review?[{name:a.name,...review}]:[];

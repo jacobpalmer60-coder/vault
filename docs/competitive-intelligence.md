@@ -29,3 +29,7 @@ Draft Center also reuses the team build's roster snapshot for MPF and reads the 
 The trade completed December 6 at 01:57 UTC. Using the existing superflex, 0.5 TE premium history, the December 5 closing marks and December 12 follow-up were Charbonnet 3557 → 4095 (+15.13%), Rice 4174 → 4107 (−1.61%) and Gainwell 2408 → 2355 (−2.20%). Rice sold below his covered trailing high of 5038 and declined again in the first week. Charbonnet entered at his trailing high. The 30/90/365/730-day horizons were immature. These three player marks omit the two picks.
 
 Seasonal draft decision reports group pure player-for-pick exchanges, pick accumulation and consolidation, supported same-class round moves and mixed packages. Each deal enters one group with its allocated win share and coverage. Within-round move direction, future pick exercise and the result of holding those rights require additional evidence.
+
+## Follow-on release
+
+Baseline 3d1b6eaa. Mixed original-package timing indexes exact draft class and trade-date estimated KTC slot, using the same historical closing-price and freshness rules as players. A 100-point pick rising to 150 against an unchanged 100-point player moves the symmetric package gap by 40 percentage points. An unavailable quote on either side leaves the comparison unknown. Pick-tier proxies stop at January 1 of the draft year; verified draft conversions remain in the separate ownership lineage.
