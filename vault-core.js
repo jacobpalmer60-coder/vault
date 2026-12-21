@@ -5430,6 +5430,10 @@ const Vault = {
 
   // Retrospective estimate, not archived forecasts or proof of manager intent.
   // Use completed prior NFL weeks only; do not use same-week or future outcomes.
+  firstFullWeek(year,at) {
+    const sep1=new Date(Date.UTC(year,8,1)),kickoff=Date.UTC(year,8,1+(8-sep1.getUTCDay())%7+3);
+    return at<kickoff?1:Vault.historicalCompletedWeeks(year,at)+2;
+  },
   historicalCompletedWeeks(season,ms,leg) {
     const sep1=new Date(Date.UTC(season,8,1)),monday=1+(8-sep1.getUTCDay())%7;
     const kickoff=Date.UTC(season,8,monday+3),weekMs=7*86400000;
@@ -5773,8 +5777,7 @@ const Vault = {
         // Common regular-season follow-up regardless of subsequent owners.
         // A zero fantasy score alone proves neither participation nor absence.
         const y=Number(g.tx.season),from=Math.max(g.created,n.acquiredAt);
-        const sep1=new Date(Date.UTC(y,8,1)),kickoff=Date.UTC(y,8,1+(8-sep1.getUTCDay())%7+3);
-        const first=Math.max(Number(evidence?.settings?.start_week??1),from<kickoff?1:Vault.historicalCompletedWeeks(y,from)+2);
+        const first=Math.max(Number(evidence?.settings?.start_week??1),Vault.firstFullWeek(y,from));
         const follow=[];
         if(Number(evidence?.season)===y&&Number.isFinite(from)){
           for(let week=first;week<=evidence.through;week++){
@@ -6788,8 +6791,8 @@ const Vault = {
     await Promise.all(seasonChain.filter(s => years.includes(+s.season)).map(async s => {
       const drafts = s.seasonDrafts;
       const resolve = id => identities.byLeague.get(String(s.leagueId))?.get(Number(id))?.handle;
-      const done = (drafts || []).filter(d => String(d.season) === String(s.season) && d.status === 'complete' && d.settings?.rounds === VAULT_CONFIG.PICK_ROUNDS.length);
-      const draft = done.sort((a, b) => (b.start_time || 0) - (a.start_time || 0))[0];
+      const done = (drafts || []).filter(d => String(d.season) === String(s.season) && d.status === 'complete' && Number(d.settings?.rounds)===Number(s.settings?.draft_rounds??VAULT_CONFIG.PICK_ROUNDS.length));
+      const draft = done.length===1?done[0]:null;
       if (!draft) return;
       const [full, picks] = await Promise.all([json(`https://api.sleeper.app/v1/draft/${draft.draft_id}`), json(`https://api.sleeper.app/v1/draft/${draft.draft_id}/picks`)]);
       const slotRoster = full?.slot_to_roster_id || {};
@@ -7083,10 +7086,33 @@ const Vault = {
     // ownership-tracking + tier + value methodology buildLeagueTeams uses for the
     // live window, just not limited to it.
     const referencedYears = [...new Set(trades.flatMap(tx => (tx.draft_picks || []).map(pk => +pk.season)))];
-    const pickValueByKey = new Map(), lineageDrafts=[];
-    if (referencedYears.length) {
+    const pickValueByKey = new Map(), lineageDrafts=[],draftReports=new Map();
+    const selectionYears=includeManagerPortfolio?[...new Set([...referencedYears,...inputs.map(s=>Number(s.season))])]:referencedYears;
+    if (selectionYears.length) {
       const pickMap = Vault.buildKtcPickMap(ktcData, isSF, referencedYears, league.scoring_settings?.bonus_rec_te);
-      const drafted = await Vault.draftedPickPlayers(inputs, referencedYears, identities, playersDb);
+      const drafted = await Vault.draftedPickPlayers(inputs, selectionYears, identities, playersDb);
+      if(includeManagerPortfolio)for(const [key,pick] of drafted){
+        const [year,round]=key.split('-').map(Number);
+        const season=seasonTrades.find(s=>Number(s.season)===year),ev=season?.ownershipEvidence;
+        const roster=ev?.rosterByOwner.get(String(pick.recipient));
+        if(roster==null||!pick.at||ev.missingWeeks.length)continue;
+        const asset='player:'+pick.pid;
+        const exit=season.lineageEvents.filter(e=>e.owner===pick.recipient&&e.at>=pick.at&&e.sent.includes(asset)).reduce((at,e)=>Math.min(at,e.at),Infinity);
+        const end=Number.isFinite(exit)?Math.min(ev.through,Vault.historicalCompletedWeeks(year,exit)):ev.through;
+        // Exclude the incomplete acquisition week; preseason drafts can count week one.
+        const first=Vault.firstFullWeek(year,pick.at);
+        let covered=0,starts=0,points=0,scored=0;
+        for(let w=first;w<=end;w++){
+          const row=ev.matchups.get(w)?.find(r=>r.roster_id===roster);
+          if(!row?.players?.map(String).includes(pick.pid)||!Array.isArray(row.starters))continue;
+          covered++;
+          if(row.starters.map(String).includes(pick.pid)){
+            starts++;if(Number.isFinite(row.players_points?.[pick.pid])){points+=row.players_points[pick.pid];scored++;}
+          }
+        }
+        if(!draftReports.has(pick.recipient))draftReports.set(pick.recipient,[]);
+        draftReports.get(pick.recipient).push({year,round,name:pick.name,covered,starts,points:covered&&starts===scored?points:null});
+      }
       const alternatives=new Map();
       if(includeOutcomes)for(const input of inputs){
         const source=seasonTrades.find(t=>Number(t.season)===Number(input.season));
@@ -7238,7 +7264,7 @@ const Vault = {
     }));
     const tradeTeams=[...teams,...historicalTeams].map(t=>{
       const f=identities.franchises.get(t.rosterId);
-      return {...teamById.get(t.rosterId),ownershipHistory:f?.history.map(({players,...row})=>row)};
+      return {...teamById.get(t.rosterId),draftReport:draftReports.get(t.rosterId)||[],ownershipHistory:f?.history.map(({players,...row})=>row)};
     });
     if (load.epoch !== (Vault._tradeEpoch || 0)) throw new Error('Trade snapshot was refreshed');
     return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
