@@ -348,6 +348,29 @@ function creatorReports(rows){
  }
  return [...reports.values()];
 }
+function careerReports(grades){
+ const careers=new Map(),seen=new Set();
+ for(const g of grades||[]){
+  if(g.tx?._ownerAttributionUncertain||!g.tx?.transaction_id)continue;
+  for(const side of ['A','B']){
+   const team=g['team'+side],evidence=g.tx.attribution?.filter(a=>a.handle!=null&&id(a.handle)===id(team?.rosterId));
+   if(evidence?.length!==1)continue;
+   const {managerId,role,basis}=evidence[0];
+   if(!managerId||basis!=='creator and prior activity'||!['primary','co-owner'].includes(role))continue;
+   const key=[managerId,g.tx.transaction_id].join('|');
+   if(seen.has(key))continue;
+   seen.add(key);
+   if(!careers.has(managerId))careers.set(managerId,{seasons:new Set(),handles:new Set(),initiated:0,covered:0,wins:0,paired:0,sacrifices:0});
+   const c=careers.get(managerId),r=sideResult(g,side);
+   c.seasons.add(g.tx.season);c.handles.add(String(team.rosterId));c.initiated++;
+   if(finite(r.share.total)){
+    c.covered++;c.wins+=r.share.total;
+    if(finite(r.initial)){c.paired++;if(r.initial<0&&r.share.total>1e-8)c.sacrifices++;}
+   }
+  }
+ }
+ return careers;
+}
 function creatorHtml(rows){
  const reports=creatorReports(rows);
  if(!reports.length)return '';
@@ -366,7 +389,7 @@ function managerHtml(history,{gradeHref,activityHref}){
  '<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold">Connected trade chains · '+history.chains.length+'</summary><p class="text-[12px] text-zinc-400 mt-2">Connected by recorded asset transfers, including drafted picks. Each trade appears in at most one chain; allocated win shares are counted once, not attributed in full to every ancestor.</p>'+
  (history.chains.length?history.chains.map(c=>'<details class="mt-2 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">'+c.rows.length+' linked trades · '+signed(c.share)+' allocated wins ('+c.covered+' covered)'+(c.partial?' · partial':'')+'</summary>'+c.rows.map(row).join('')+'<div class="mt-2 text-[12px] text-zinc-400">'+c.edges.map(e=>{const a=c.rows.find(r=>r.id===e.from),b=c.rows.find(r=>r.id===e.to);return '<p class="py-1"><a class="vault-link" href="'+link(a)+'">'+date(a)+'</a> → <a class="vault-link" href="'+link(b)+'">'+date(b)+'</a>'+(e.mixed?' · mixed package':'')+'</p>';}).join('')+'</div><p class="text-[11px] text-zinc-400">'+c.edges.length+' recorded connections'+(c.edges.some(e=>e.mixed)?' · includes mixed proceeds':'')+'. Linked credit is part of, not additional to, the season totals.</p></details>').join(''):'<p class="text-[12px] text-zinc-400 mt-2">No verified connections between this manager’s recorded trades.</p>')+'</details>'+(history.unknownSeason?'<p class="text-[11px] text-zinc-400">'+history.unknownSeason+' trades have unknown seasons and cannot be assigned to a season.</p>':'')+'</section>';
 }
-const api=Object.freeze({draftExchange,creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
+const api=Object.freeze({careerReports,draftExchange,creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.VaultTradeOutcomes=api;
 })(typeof globalThis==='undefined'?this:globalThis);
