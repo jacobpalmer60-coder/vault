@@ -145,9 +145,15 @@ function managerHistory(grades,activity,owner,regular,playoffs){
  }
  const groups=new Map();
  for(const r of rows){const k=find(r.id);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
+ const edgesByRoot=new Map();
+ for(const edge of edgeMap.values()){
+  const root=find(edge.from);
+  if(!edgesByRoot.has(root))edgesByRoot.set(root,[]);
+  edgesByRoot.get(root).push(edge);
+ }
  const chains=[...groups.values()].filter(g=>g.length>1).map(g=>{
-  const ids=new Set(g.map(r=>r.id)),covered=g.filter(r=>finite(r.share.total));
-  return {rows:g,edges:[...edgeMap.values()].filter(e=>ids.has(e.from)&&ids.has(e.to)),partial:g.some(r=>!r.lineage||r.lineage.partial||r.lineage.connection?.partial),covered:covered.length,share:covered.length?covered.reduce((n,r)=>n+r.share.total,0):null};
+  const covered=g.filter(r=>finite(r.share.total));
+  return {rows:g,edges:edgesByRoot.get(find(g[0].id))||[],partial:g.some(r=>!r.lineage||r.lineage.partial||r.lineage.connection?.partial),covered:covered.length,share:covered.length?covered.reduce((n,r)=>n+r.share.total,0):null};
  }).sort((a,b)=>b.rows.at(-1).at-a.rows.at(-1).at);
  const games=portfolioGames(regular,playoffs),weekRows=weeklySeries(games);
  const years=[...new Set([...rows.map(x=>x.year),...weekRows.map(x=>x.year)].filter(y=>Number.isInteger(y)&&y>=2000))].sort((a,b)=>b-a);

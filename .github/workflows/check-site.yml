@@ -50,6 +50,7 @@ jobs:
       - run: node scripts/check-math.js
       - run: node scripts/check-provisional-pnd.js
       - run: node scripts/check-historical-strategy.cjs
+      - run: node scripts/check-competitive-intelligence.cjs
       - run: node scripts/check-trade-outcomes.js
       - run: node scripts/check-franchise-identity.cjs
       - run: node scripts/check-sitewide-grading.cjs

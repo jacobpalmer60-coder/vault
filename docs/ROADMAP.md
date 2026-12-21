@@ -1,5 +1,6 @@
 # Vault site roadmap
 
+Status and outstanding validation for Phases 12–15 are recorded in the [competitive intelligence checkpoint](competitive-intelligence.md).
 ## Phase 7 · [Actionable dynasty intelligence](phase7/README.md)
 ## Phase 6 · [Targeted development ledger](phase6/README.md)
 ## 2026-12-19 · [Phase 5 results and next actions](phase5/README.md)
