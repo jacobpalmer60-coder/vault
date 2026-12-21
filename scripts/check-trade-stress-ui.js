@@ -28,7 +28,7 @@ let timerId=0;const timers=new Map();
 const setTimer=fn=>{const id=++timerId;timers.set(id,fn);return id};
 const clearTimer=id=>timers.delete(id);
 function flush(){for(const [id,fn] of [...timers]){if(timers.delete(id))fn()}}
-const vault={escapeHtml:x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
+const vault={linkTo:page=>page+"?league_id=123",escapeHtml:x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
  pickName:p=>String(p.name),pickTierSpread:r=>r===1?{early:1.1,late:.97}:null,
  seasonLineupDetail:(p)=>({total:Math.max(0,...p.map(x=>x.ppg))})};
 const controller=vm.runInNewContext(src+'\n({renderTradeStress,stressChange,renderStressResults,renderStressControls,stressSettings})',{
@@ -50,6 +50,7 @@ controller.stressChange('missed','5');flush();
 assert.equal(controller.stressSettings.missed,'5');
 controller.stressChange('tier','early');flush();
 assert.match(el('stressResults').innerHTML,/mid → early/);
+assert.match(el("stressResults").innerHTML,/draft.html\?league_id=123#rookieEvidence/);
 assert.equal(el('diffLabel').innerHTML,'Official unchanged verdict','stress controls never rewrite official grade');
 controller.renderTradeStress(teamA,teamB,[],[],analysis);
 assert.equal(el('stressTest').classList.contains('hidden'),true,'empty deals hide the stress panel');
