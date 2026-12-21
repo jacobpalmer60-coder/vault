@@ -25,3 +25,8 @@ assert.deepEqual(paired.horizons,[{days:730,mature:true,swing:100}]);
 const credited = {year:2025,s:'A',share:{total:.5},g:{teamA:{rosterId:2},tx:{attribution:[{handle:2,managerId:'m',basis:'creator and prior activity',role:'co-owner'}]}}};
 const reports = outcomes.creatorReports([credited,{...credited,g:{...credited.g,tx:{_ownerAttributionUncertain:true,attribution:credited.g.tx.attribution}}}]);
 assert.deepEqual(reports[0].seasons.get(2025),{year:2025,trades:1,coManaged:1,covered:1,wins:.5});
+const right = round => ({season:2027,round,type:'pick'});
+assert.equal(outcomes.draftExchange([right(1)],[right(2)]),'Moved up a round');
+assert.equal(outcomes.draftExchange([right(1)],[{...right(2),season:2028}]),'Exchanged draft rights');
+assert.equal(outcomes.draftExchange([right(3),right(4)],[right(1)]),'Accumulated picks');
+assert.equal(outcomes.draftExchange([player],[right(1)]),'Picks for players');

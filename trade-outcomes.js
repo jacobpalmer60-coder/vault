@@ -291,6 +291,39 @@ function comparisonHtml(g){
  (t?'<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">Original package timing · weekly to multiyear</summary><p class="text-[12px] text-zinc-400 mt-2">Prior 30-day return: '+escape(a.name)+' '+(t.momentum?signed(t.momentum[0])+'%':'—')+' · '+escape(b.name)+' '+(t.momentum?signed(t.momentum[1])+'%':'—')+'</p><table class="w-full table-fixed text-[12px]"><thead><tr><th></th><th class="text-right">'+escape(a.name)+'</th><th class="text-right">'+escape(b.name)+'</th></tr></thead><tbody>'+t.horizons.map(h=>row(h.days+'d relative swing',h.mature?fmt(h.swing):'Pending',h.mature?fmt(h.swing===null?null:-h.swing):'Pending')).join('')+'</tbody></table><p class="text-[11px] text-zinc-400 mt-1">Symmetric package gap change in percentage points, excluding picks. Positive means the received package improved relative to the other, not necessarily rose in absolute price.</p>'+((t.momentum&&Math.abs(t.momentum[0]-t.momentum[1])>=10)?'<p class="text-[12px] text-zinc-400 mt-2">Historical comparison: across held-out leagues in the 2024–2026 archive, the relatively weaker package subsequently improved its gap in 34.73% of 7-day, 41.25% of 30-day and 47.61% of 90-day observed comparisons (49,759 / 47,700 / 38,236 records). This is a broad market benchmark, not an individual prediction or a win probability. <a class="vault-link" href="data/market-history/relative-timing-summary.json">Research receipt</a>.</p>':'')+'</details>':'')+
  '<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">Weekly direct impact</summary>'+[a,b].map(x=>'<h4 class="font-semibold text-[13px] mt-3">'+escape(x.name)+'</h4>'+summaryTiles(x.direct)+weeklyTable(weeklySeries(x.direct?.weekly))).join('')+'</details></section></details>';
 }
+// Describe only the exchange shape supported by the recorded legs.
+function draftExchange(received,sent){
+ if(!Array.isArray(received)||!received.length||!Array.isArray(sent)||!sent.length)return null;
+ const all=[...received,...sent];
+ if(all.some(a=>!['player','pick'].includes(a?.type))||!all.some(a=>a.type==='pick'))return null;
+ const picks=assets=>assets.filter(a=>a.type==='pick');
+ const incoming=picks(received),outgoing=picks(sent);
+ if(!incoming.length&&outgoing.length===sent.length)return 'Picks for players';
+ if(!outgoing.length&&incoming.length===received.length)return 'Players for picks';
+ if(all.some(a=>a.type==='player'))return 'Mixed player and pick package';
+ if(incoming.length>outgoing.length)return 'Accumulated picks';
+ if(incoming.length<outgoing.length)return 'Consolidated picks';
+ if(incoming.length===1&&incoming[0].season===outgoing[0].season&&
+    Number.isInteger(incoming[0].season)&&[incoming[0],outgoing[0]].every(a=>Number.isInteger(a.round)&&a.round>0)){
+  if(incoming[0].round<outgoing[0].round)return 'Moved up a round';
+  if(incoming[0].round>outgoing[0].round)return 'Moved down a round';
+ }
+ return 'Exchanged draft rights';
+}
+function draftDecisionHtml(rows){
+ const groups=new Map();
+ for(const row of rows){
+  if(!row.s||!row.g||row.g.tx?._ownerAttributionUncertain)continue;
+  const label=draftExchange(row.g['to'+row.s],row.g[row.s==='A'?'toB':'toA']);
+  if(!label)continue;
+  if(!groups.has(label))groups.set(label,{trades:0,covered:0,wins:0});
+  const group=groups.get(label);group.trades++;
+  if(finite(row.share?.total)){group.covered++;group.wins+=row.share.total;}
+ }
+ if(!groups.size)return '';
+ return '<details class="mt-2"><summary>Draft capital decisions</summary><p class="text-[12px] text-zinc-400">Each trade is counted once. Win shares cover modeled lineup effects while future picks can remain unresolved.</p>'+[...groups].map(([label,g])=>
+  '<p class="text-[12px] mt-1">'+label+' · '+g.trades+' trades · '+(g.covered?signed(g.wins)+' estimated wins across '+g.covered+' covered':'Win impact unavailable')+'</p>').join('')+'</details>';
+}
 function creatorReports(rows){
  const reports=new Map();
  for(const row of rows){
@@ -322,11 +355,11 @@ function managerHtml(history,{gradeHref,activityHref}){
  const entry=r=>row(r)+(r.g?'<details class="mb-2" data-effect-id="'+escape(r.id)+'" data-side="'+r.s+'"><summary class="vault-link cursor-pointer text-[12px] py-2">Compare both sides</summary><div></div></details>':'<p class="text-[12px] text-zinc-400">Two-sided evidence unavailable.</p>');
  if(!history.seasons.length)return '<section class="mt-3 pt-3 border-t border-white/10"><h3 class="font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400">No attributable completed trades or covered games yet.</p></section>';
  return '<section aria-label="Trade benefits across seasons" class="mt-3 pt-3 border-t border-white/10"><h3 class="text-[15px] font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400 mt-1">Each week reverses the covered direct-player trades together. This is not the manager’s full-season record unless every game is covered.</p>'+
- creatorHtml(history.rows)+history.seasons.map((s,i)=>'<details '+(i===0?'open ':'')+'class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold flex justify-between gap-2 flex-wrap"><span>'+s.year+' · '+s.trades.length+' recorded trades</span><span class="'+color(s.summary?.net)+' mono">'+signed(s.summary?.net)+' wins · est.</span></summary>'+summaryTiles(s.summary)+(s.draw?'<p class="text-[12px] text-zinc-400 mt-2">Actual head-to-head minus median wins: '+signed(s.draw.delta)+' across '+s.draw.weeks+' paired regular weeks. This measures opponent draw for the same lineup scores.</p>':'')+(s.title?'<p class="text-[12px] font-medium mt-2">Actual result: '+(s.title==='champion'?'Champion':s.title==='runner-up'?'Runner-up':'Did not win title')+'</p>':'')+(s.summary?'<p class="text-[12px] text-zinc-400 mt-2">'+s.summary.rescued+' wins rescued · '+s.summary.lost+' lost · '+s.summary.ties+' tie changes'+(s.summary.titleGames?' · title-game credit '+signed(s.summary.titleNet):'')+'</p>':'')+'<div class="mt-3 text-[12px]"><strong>Changed results · actual → without covered trades</strong>'+changedResults(s.summary?.weekly)+'</div><details class="mt-3"><summary class="cursor-pointer text-[13px]">All weeks · running totals</summary>'+weeklyTable(s.weeks)+'</details><h4 class="mt-3 text-[13px] font-medium">All '+s.trades.length+' recorded trades</h4>'+s.trades.map(entry).join('')+'</details>').join('')+
+ creatorHtml(history.rows)+history.seasons.map((s,i)=>'<details '+(i===0?'open ':'')+'class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold flex justify-between gap-2 flex-wrap"><span>'+s.year+' · '+s.trades.length+' recorded trades</span><span class="'+color(s.summary?.net)+' mono">'+signed(s.summary?.net)+' wins · est.</span></summary>'+summaryTiles(s.summary)+draftDecisionHtml(s.trades)+(s.draw?'<p class="text-[12px] text-zinc-400 mt-2">Actual head-to-head minus median wins: '+signed(s.draw.delta)+' across '+s.draw.weeks+' paired regular weeks. This measures opponent draw for the same lineup scores.</p>':'')+(s.title?'<p class="text-[12px] font-medium mt-2">Actual result: '+(s.title==='champion'?'Champion':s.title==='runner-up'?'Runner-up':'Did not win title')+'</p>':'')+(s.summary?'<p class="text-[12px] text-zinc-400 mt-2">'+s.summary.rescued+' wins rescued · '+s.summary.lost+' lost · '+s.summary.ties+' tie changes'+(s.summary.titleGames?' · title-game credit '+signed(s.summary.titleNet):'')+'</p>':'')+'<div class="mt-3 text-[12px]"><strong>Changed results · actual → without covered trades</strong>'+changedResults(s.summary?.weekly)+'</div><details class="mt-3"><summary class="cursor-pointer text-[13px]">All weeks · running totals</summary>'+weeklyTable(s.weeks)+'</details><h4 class="mt-3 text-[13px] font-medium">All '+s.trades.length+' recorded trades</h4>'+s.trades.map(entry).join('')+'</details>').join('')+
  '<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold">Connected trade chains · '+history.chains.length+'</summary><p class="text-[12px] text-zinc-400 mt-2">Connected by recorded asset transfers, including drafted picks. Each trade appears in at most one chain; allocated win shares are counted once, not attributed in full to every ancestor.</p>'+
  (history.chains.length?history.chains.map(c=>'<details class="mt-2 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">'+c.rows.length+' linked trades · '+signed(c.share)+' allocated wins ('+c.covered+' covered)'+(c.partial?' · partial':'')+'</summary>'+c.rows.map(row).join('')+'<div class="mt-2 text-[12px] text-zinc-400">'+c.edges.map(e=>{const a=c.rows.find(r=>r.id===e.from),b=c.rows.find(r=>r.id===e.to);return '<p class="py-1"><a class="vault-link" href="'+link(a)+'">'+date(a)+'</a> → <a class="vault-link" href="'+link(b)+'">'+date(b)+'</a>'+(e.mixed?' · mixed package':'')+'</p>';}).join('')+'</div><p class="text-[11px] text-zinc-400">'+c.edges.length+' recorded connections'+(c.edges.some(e=>e.mixed)?' · includes mixed proceeds':'')+'. Linked credit is part of, not additional to, the season totals.</p></details>').join(''):'<p class="text-[12px] text-zinc-400 mt-2">No verified connections between this manager’s recorded trades.</p>')+'</details>'+(history.unknownSeason?'<p class="text-[11px] text-zinc-400">'+history.unknownSeason+' trades have unknown seasons and cannot be assigned to a season.</p>':'')+'</section>';
 }
-const api=Object.freeze({creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
+const api=Object.freeze({draftExchange,creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.VaultTradeOutcomes=api;
 })(typeof globalThis==='undefined'?this:globalThis);
