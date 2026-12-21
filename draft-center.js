@@ -89,7 +89,27 @@ function render(){
  $('draftReady').textContent=model.complete?'All draft-order slots calculated from available inputs.':'Some slots remain projected or unresolved. No official order is claimed.';
  $('draftContent').classList.remove('hidden');
 }
+const cohortBooks=new Map();
+async function renderRookieProduction(){
+ const select=$('rookieClass'),box=$('rookieResults');
+ const cls=select.value;
+ box.textContent='Loading class outcomes…';
+ try{
+  if(!cohortBooks.has(cls))cohortBooks.set(cls,fetch('data/rookie-production/'+cls+'.json').then(r=>{
+   if(!r.ok)throw Error();return r.json();
+  }).catch(e=>{cohortBooks.delete(cls);throw e;}));
+  const book=await cohortBooks.get(cls);
+  if(select.value!==cls)return;
+  const scoring=league.scoring_settings||{},qb=league.roster_positions?.includes('SUPER_FLEX')||league.roster_positions?.filter(s=>s==='QB').length>1?2:1;
+  const rows=book.results.filter(r=>r.size===teams.length&&r.qb===qb&&r.ppr===(scoring.rec??0)&&r.tep===(scoring.bonus_rec_te??0)).sort((a,b)=>a.year-b.year||a.round-b.round);
+  box.innerHTML=rows.length?rows.map(r=>'<p class="vault-meta">'+esc(r.year)+' · round '+esc(r.round)+' · '+esc(r.ppg??'—')+' points/game · '+esc(r.useful??'—')+' useful weeks per covered selection · '+esc(r.covered)+'/'+esc(r.selections)+' selections covered</p>').join(''):'No matching completed production season with verified selections.';
+ }catch{if(select.value===cls)box.textContent='Class evidence unavailable.';}
+}
 function attach(){
+ $('rookieClass').innerHTML=[2025,2024,2023,2022,2021].map(y=>'<option>'+y+'</option>').join('');
+ $('rookieClass').value='2023';
+ $('rookieClass').onchange=renderRookieProduction;
+ $('rookieEvidence').ontoggle=()=>{if($('rookieEvidence').open)renderRookieProduction();};
  $('season').onchange=e=>{year=+e.target.value;settings=loadRules();selected='all';shownPicks=0;render()};
  $('teamFilter').onchange=e=>{selected=e.target.value;shownPicks=0;render()};
  $('roundStyle').onchange=e=>rulesChanged('roundStyle',e.target.value);

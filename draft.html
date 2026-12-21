@@ -43,6 +43,10 @@
  <label>Draft class <select id="season" class="vault-input" aria-label="Draft class"></select></label>
  <label>Manager <select id="teamFilter" class="vault-input" aria-label="Filter by manager"></select></label>
 </section>
+<details id="rookieEvidence" class="vault-panel mt-3"><summary>Historical rookie production</summary>
+<label>Rookie class <select id="rookieClass" class="vault-input"></select></label>
+<p class="vault-meta">Verified NFL draft identities from rookie-heavy drafts matching team count, QB format, receptions and TE bonus. Reference scoring uses four-point passing TDs and −2 per interception. Weeks 1–14 only. A useful week meets the positional cutoff for two RBs, two WRs, one TE and the format’s QB count per team. Ties qualify. Actual starts depend on roster and flex choices.</p>
+<div id="rookieResults" aria-live="polite"></div></details>
 <details id="draftFormatDetails" class="vault-panel mt-3"><summary class="cursor-pointer text-[14px] font-medium py-2">Draft format and playoff settings</summary><section class="vault-toolbar mt-2" aria-label="Draft model settings">
  <label>Draft format <select id="roundStyle" class="vault-input" aria-label="Draft format">
   <option value="linear">Linear</option><option value="snake">Snake</option><option value="3rr">Third-round reversal (3RR)</option>
