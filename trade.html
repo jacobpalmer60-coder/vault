@@ -3717,7 +3717,7 @@ function renderStressResults(job=++stressJob){
     <p class="text-[11px] leading-relaxed text-zinc-500 mt-3">
       What-if only: the same asset changes value for its owner before and after the deal.
       Player decline is a manually chosen market shock, not a forecast. Games missed use a simplified 17-game average with the next-best lineup (not week-by-week injury or championship odds).
-      ${stress.tierQuote?`Pick assumption: ${Vault.escapeHtml(stress.tierQuote.baseTier)} → ${Vault.escapeHtml(stress.tierQuote.tier)} at today's tier spread; no future rookie outcomes assumed.`:''}
+      ${stress.tierQuote?`Pick assumption: ${Vault.escapeHtml(stress.tierQuote.baseTier)} → ${Vault.escapeHtml(stress.tierQuote.tier)} at today's tier spread; no future rookie outcomes assumed. <a class="vault-link" href="${Vault.escapeHtml(Vault.linkTo('draft.html'))}#rookieEvidence">Historical rookie production</a>`:''}
       “Usual” means the unchanged trade's impact; scenario difference isolates only the hypothetical effect. Green/red indicates a relative value or points change, not a predicted win/loss. Official grading, Even It Out and Trade Coach are unaffected.
     </p>`;
   const updateLabel=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};

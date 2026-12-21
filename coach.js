@@ -1428,6 +1428,7 @@ function coachAimHtml(me) {
             ${lines.length?'<div>'+sideText(lines)+'</div>':''}
             ${alternatives.length?`<div class="text-amber-200">Opportunity cost: offer #${order.indexOf(alternatives[0].index)+1} on this shortlist has at least as much immediate lineup gain and no greater outgoing market value, with one strictly better. Incoming asset value, future utility and willingness can differ. Compare before deciding.</div>`:''}
             <p>Holding preserves projected starters, depth and draft inventory.</p>
+            ${[...x.give,...x.get].some(a=>a.type==='pick')?`<a class="vault-link" href="${coachEsc(Vault.linkTo('draft.html'))}#rookieEvidence">Compare historical rookie production</a>`:''}
             ${order.some(j=>j!==i&&run.list[j].t===x.t&&run.list[j].lead===x.lead)?'<p>A different payment for this target is also on the shortlist.</p>':''}
             <p>Draft years sent · ${x.give.filter(a=>a.type==='pick').map(a=>coachEsc(a.season)).join(', ')||'none'} · received · ${x.get.filter(a=>a.type==='pick').map(a=>coachEsc(a.season)).join(', ')||'none'}</p>
             <p>You · ${coachEsc(x.measures.a.reason||'') }<br>Partner · ${coachEsc(x.measures.b.reason||'')}</p>

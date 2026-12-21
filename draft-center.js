@@ -161,6 +161,7 @@ function attach(){
   if(teams.some(t=>String(t.rosterId)===String(selectedFromUrl)))selected=String(selectedFromUrl);
   $('playoffCount').innerHTML=Array.from({length:teams.length+1},(_,n)=>'<option value="'+n+'">'+n+'</option>').join('');
   attach();render();
+  if(location.hash==='#rookieEvidence')$('rookieEvidence').open=true;
  }catch(e){$('draftStatus').textContent='Could not load Draft Center: '+e.message;$('draftError').classList.remove('hidden');console.error(e)}
 })();
 })();
