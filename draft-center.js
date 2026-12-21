@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),esc=v=>Vault.escapeHtml(String(v??''));
-const fmt=v=>Number.isFinite(+v)?(+v).toLocaleString(undefined,{maximumFractionDigits:2}):'—';
+const fmt=v=>v!=null&&v!==''&&Number.isFinite(+v)?(+v).toLocaleString(undefined,{maximumFractionDigits:2}):'—';
 const ordinal=v=>v+((v%100>=11&&v%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[v%10]||'th'));
 const srcLabel={mpf:'MPF order', 'projected-mpf':'Projected playoff field', 'sleeper-placement':'Sleeper bracket',
  'manual-slot':'Manual override','playoff-pending':'Playoff finish TBD',pending:'Awaiting data',conflict:'Conflicting slot','elimination-band':'Elimination-round range'};
@@ -14,7 +14,7 @@ const href=(page,params={})=>{const u=new URL(Vault.linkTo(page),location.href);
 const teamLink=(id,label)=>'<a class="vault-link" href="'+href('team-analyzer.html',{team:id})+'">'+esc(label||name(id))+'</a>';
 const pickUrl=id=>href('trade.html',{a:Vault.getMyTeamId(leagueId)||id,b:id});
 const future=()=>year!==+league.season+1;
-function defaults(){return {playoffCount:+league.settings?.playoff_teams||Math.min(6,teams.length),roundStyle:'linear',playoffIds:[],manualSlots:{}};}
+function defaults(){return {playoffCount:Number(league.settings?.playoff_teams??Math.min(6,teams.length)),roundStyle:'linear',playoffIds:[],manualSlots:{}};}
 function loadRules(){
  const standard=defaults();try{
   const saved=JSON.parse(localStorage.getItem(storageKey())||'null');

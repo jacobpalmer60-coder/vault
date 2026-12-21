@@ -4,7 +4,7 @@
 const id=x=>String(x), n=x=>x==null||x===''?null:Number.isFinite(+x)?+x:null;
 const mpfOf=r=>{const s=r?.settings||{};return n(s.ppts)==null?null:+s.ppts+(n(s.ppts_decimal)??0)/100};
 const orderInRound=(slot,round,count,style='linear')=>{
- if(!Number.isInteger(slot)||slot<1||slot>count)return null;
+ if(!Number.isInteger(round)||round<1||!Number.isInteger(slot)||slot<1||slot>count)return null;
  const reverse=style==='snake'&&round%2===0 || style==='3rr'&&(round===2||round>=3&&round%2===1);
  return reverse?count+1-slot:slot;
 };
@@ -91,8 +91,9 @@ function build({teams=[],rosters=[],bracket=[],league={},settings={}}={}){
  for(const [slot,who] of claims){if(!who)continue;const r=byId.get(who);r.slot=slot;r.source='manual-slot';manualRows.add(who)}
  const taken=new Set([...claims.keys()]);
  for(const r of rows){if(!manualRows.has(r.rosterId)&&r.slot!=null&&taken.has(r.slot)){r.slot=null;r.source='conflict';warn.push('Manual slot displaces calculated slot for '+r.teamName+'.')}}
- const seen=new Set();
- for(const r of rows){if(r.slot!=null){if(seen.has(r.slot)){warn.push('Duplicate slot prevented for '+r.teamName);r.slot=null;r.source='conflict'}else seen.add(r.slot)}}
+ const slotCounts=new Map();
+ for(const r of rows)if(r.slot!=null)slotCounts.set(r.slot,(slotCounts.get(r.slot)||0)+1);
+ for(const r of rows){if(r.slot!=null){if(slotCounts.get(r.slot)>1){warn.push('Duplicate slot prevented for '+r.teamName);r.slot=null;r.source='conflict'}}}
  rows.sort((a,b)=>(a.slot??Infinity)-(b.slot??Infinity)||a.teamName.localeCompare(b.teamName));
  return {rows,count,playoffCount,qualifiers:[...qualifiers],qualifierSource:source,warnings:[...new Set(warn)],
   complete:rows.every(r=>r.slot!=null)&&source!=='standings-projection'};
