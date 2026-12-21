@@ -996,7 +996,7 @@ async function init() {
         openCoach(coachParam === 'discover' ? 'discover' : 'coach');
       };
       const btn = document.getElementById('loadRostersBtn');
-      if (Vault.myTeam(teams) || (coachParam==='player' && teams.some(t=>String(t.rosterId)===coachFor))) {
+      if (Vault.myTeam(teams) || (['discover','player'].includes(coachParam) && teams.some(t=>String(t.rosterId)===coachFor))) {
         // Explore any roster without changing the user's saved team selection.
         if (['discover','player'].includes(coachParam) && coachFor && teams.some(t => String(t.rosterId) === coachFor)) setupA.value = coachFor;
         btn.onclick(); coachFromLink();

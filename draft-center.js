@@ -50,7 +50,10 @@ function render(){
    const rights=holdings.filter(p=>p.year===y);
    return '<li>'+esc(y)+' · '+rights.length+' known picks · '+rights.filter(p=>p.round===1).length+' firsts · '+rights.filter(p=>p.original!==summaryId).length+' from other teams</li>';
   });
-  $('draftSummary').innerHTML+='<details class="mt-3"><summary>Multiyear draft capital</summary><ul class="mt-2 text-[13px]">'+classes.join('')+'</ul></details>';
+  const profile=Vault.strategicProfile?.(subject);
+  const plan=profile?'<p class="mt-2">'+esc(profile.description)+'</p>':'';
+  const coach=href('trade.html',{coach:'discover',coach_for:summaryId});
+  $('draftSummary').innerHTML+='<details class="mt-3"><summary>Multiyear draft capital</summary><ul class="mt-2 text-[13px]">'+classes.join('')+'</ul>'+plan+'<a class="vault-link" href="'+esc(coach)+'">Compare pick packages in Trade Coach</a></details>';
  }
  $('season').value=String(year);$('teamFilter').value=selected;
  $('roundStyle').value=settings.roundStyle;$('playoffCount').value=String(settings.playoffCount);
@@ -109,7 +112,9 @@ function attach(){
 (async()=>{
  try{
   leagueId=Vault.getLeagueId();if(!leagueId)throw Error('Choose a Sleeper league first.');
-  const [built,rosterData]=await Promise.all([Vault.buildLeagueTeams(leagueId),Vault.sleeperJson('https://api.sleeper.app/v1/league/'+encodeURIComponent(leagueId)+'/rosters',3)]);
+  const built=await Vault.buildLeagueTeams(leagueId);
+  const rosterData=built.source?.rosters??await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+encodeURIComponent(leagueId)+'/rosters',3);
+  try{Object.assign(Vault.planOverride,JSON.parse(localStorage.getItem('vault_timeline_'+leagueId)||'{}'));}catch{}
   league=built.league;teams=built.teams;rosters=rosterData;
   if(!Array.isArray(rosters)||!teams.length)throw Error('Sleeper roster data unavailable.');
   try{bracket=await Vault.sleeperJson('https://api.sleeper.app/v1/league/'+encodeURIComponent(leagueId)+'/winners_bracket',10);if(!Array.isArray(bracket))throw Error('Invalid bracket format')}
