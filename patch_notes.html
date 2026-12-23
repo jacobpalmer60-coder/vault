@@ -51,13 +51,17 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=7a7783c8"></script>
+<script src="vault-core.js?v=88923cbd"></script>
 <script src="vault-nav.js?v=40c98cb5"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
+  { date: '2026-12-23', items: [
+    { kind: 'improved', page: 'Trade Grades', text: 'Mixed player-and-pick trades now show dated value for both players and picks, avoided depreciation after selling, and unresolved or converted draft rights. Market evidence stays separate from lineup and win estimates, and grading weights are unchanged.' },
+    { kind: 'improved', page: 'Managers', text: 'Manager trade rows and the local audit include mixed-package timing, avoided depreciation and unresolved draft rights, with converted picks and later moves labeled from the shared evidence.' }
+  ] },
   { date: '2026-12-19', items: [
     { kind: 'fixed', page: 'Playoffs', text: 'Clinch counts allow for changing points totals. Unsupported rules or incomplete schedules can leave estimates unavailable.' },
     { kind: 'fixed', page: 'Managers', text: 'Late starts, median games, tied scores and commissioner scoring corrections now count more accurately in trade comparisons.' },

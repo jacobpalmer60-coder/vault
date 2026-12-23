@@ -2273,6 +2273,9 @@ const Vault = {
     picksByYear: ['Picks by year', "Each team's future picks at KTC value, year by year, with its 1sts counted. Brighter means more value that year."],
     whatIf: ['What if he\'s out?', "Your remaining schedule played out 4,000 times with him gone for the rest of the season and your best lineup rebuilt each week, on the same random games as your real odds so the difference is the player."],
     window5: ['Contention window', 'Each bar is one of the next seasons: how much value this roster is projected to have then. Green seasons are good enough for the playoffs.'],
+    mixedPackage: ['Mixed package', 'A trade with both players and draft picks. Price and timing use additive market estimates for every asset. Lineup points and win estimates reverse only directly exchanged players, so an unresolved pick stays separate.'],
+    avoidedDepreciation: ['Avoided depreciation', 'Market value a manager did not lose after selling an asset, measured at a matured post-trade checkpoint and only when the price fell. It is a market observation, not realized profit or a prediction.'],
+    unresolvedDraftRight: ['Unresolved draft right', 'A traded draft pick that has not yet become a drafted player in the available records. It has no realized player production until the conversion is recorded.'],
   },
   glossaryHtml(key) {
     const g = Vault.GLOSSARY[key];
@@ -6172,10 +6175,16 @@ const Vault = {
     };
   },
   historicalSaleEvidence(timing) {
-    const horizon=timing?.horizons?.find(row=>row.days===90);
-    if(!horizon?.mature||!Number.isFinite(horizon.change)||!timing?.base||!horizon.value)return null;
-    return {move:horizon.change,belowPriorHigh:!!timing.range&&timing.base.value<timing.range.high,
-      valueAtSale:timing.base.value,valueAfter:horizon.value.value};
+    // Use the 90-day checkpoint when observed; otherwise fall back to the
+    // longest matured horizon so recent sales are not hidden. Missing and
+    // immature horizons never become zero.
+    if(!timing?.base||!(timing.base.value>0))return null;
+    const rows=(timing.horizons||[]).filter(row=>row?.mature&&Number.isFinite(row.change)&&row.value&&Number.isFinite(row.value.value));
+    if(!rows.length)return null;
+    const horizon=[90,30,7,365,730].map(days=>rows.find(row=>row.days===days)).find(Boolean)||rows.slice().sort((a,b)=>b.days-a.days)[0];
+    return {move:horizon.change,days:horizon.days,belowPriorHigh:!!timing.range&&timing.base.value<timing.range.high,
+      valueAtSale:timing.base.value,valueAfter:horizon.value.value,
+      avoided:horizon.change<0?timing.base.value-horizon.value.value:0};
   },
   tradeMarketReturn(g) {
     if(g.valuedAt!=='trade'||g.anyMissingValue)return null;
@@ -7174,11 +7183,14 @@ const Vault = {
       for(const g of allGraded){
         g.marketTiming=Object.fromEntries(['A','B'].map(s=>[s,(g['to'+s]||[]).filter(a=>a.type==='player').map(a=>({id:a.id,name:a.name,...timing(a.name,g.created)}))]));
         g.pickTiming=Object.fromEntries(['A','B'].map(side=>[side,(g['to'+side]||[]).filter(a=>a.type==='pick').map(a=>({
-          id:[a.season,a.round,a.original].join('-'),...timing(a,g.created)
+          id:[a.season,a.round,a.original].join('-'),name:a.name,...timing(a,g.created)
         }))]));
-        g.marketSales=Object.fromEntries(['A','B'].map(s=>[s,(g.marketTiming[s==='A'?'B':'A']||[]).flatMap(a=>{
-          const review=Vault.historicalSaleEvidence(a);
-          return review?[{name:a.name,...review}]:[];
+        g.marketSales=Object.fromEntries(['A','B'].map(s=>[s,[
+          ...(g.marketTiming[s==='A'?'B':'A']||[]).map(a=>({type:'player',name:a.name,mark:a})),
+          ...(g.pickTiming[s==='A'?'B':'A']||[]).map(a=>({type:'pick',name:a.name,mark:a}))
+        ].flatMap(({type,name,mark})=>{
+          const review=Vault.historicalSaleEvidence(mark);
+          return review?[{type,name,...review,saleMark:mark}]:[];
         })]));
         g.marketReturn=Vault.tradeMarketReturn(g);
         if(g.tx._ownerAttributionUncertain)continue;

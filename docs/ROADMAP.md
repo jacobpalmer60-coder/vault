@@ -1,6 +1,17 @@
 # Vault site roadmap
 
 Status and outstanding validation for Phases 12–15 are recorded in the [competitive intelligence checkpoint](competitive-intelligence.md).
+
+## 2026-12-23 · Mixed player-and-draft-pick trade evaluation
+
+Local topic branch `feature/mixed-package-trade-evaluation` based on `9f0c9864` (Vault Values unchanged). No production grading-policy, Vault Values or collection change. Not merged, pushed or deployed.
+
+- **Decisions.** Extend the shared timing engine instead of duplicating it: `VaultTradeOutcomes.timingDetail` keeps per-asset player and pick evidence, package aggregate timing stays in the existing `tradeTiming` contract, and `sideResult`, Trade Grades and Managers consume the same detail. Pick marks keep the trade-date estimated slot price and stop before the draft year. Avoided depreciation uses matured post-trade checkpoints, preferring 90 days then falling back to 30, 7, 365 or 730 days, and counts only declines on assets sold. Unresolved draft rights, converted picks and later-trade moves come from existing ownership lineage. Historical archive relative timing now includes mixed packages and records an asset-mix dimension; missing pick prices stay missing rather than zero.
+- **Reference validation.** League of Gold (`1313454100225990656`), transaction `1435045049179045888`: 32 trades graded, no missing weeks. Skat Pack (A) received Charbonnet 3557, 2027 3rd 2453 and 2028 2nd 3200 (9210 at trade, 9882 today); Salt Factory (B) received Gainwell 2408 and Rice 4174 (6582 at trade, 6264 today). Package relative swing was +7.26 percentage points at the only matured checkpoint (7d); 30/90/365/730d remain pending. Sold-asset avoided depreciation was 120 market points for A (Gainwell 53, Rice 67; 1.82% of 6582 sold base at 7d) and 13 for B (2028 2nd pick at 7d). The two received picks remain unresolved rights with no realized player production. No completed championship result exists at this cutoff.
+- **Checks and results.** Local checks passed: `check-core-loads.js`, `check-math.js`, `check-trade-outcomes.js`, new `check-mixed-package-timing.js`, `check-competitive-intelligence.cjs`, `check-phase-six.cjs`, `check-phase-seven.cjs`, `check-phase-four.cjs`, `check-historical-strategy.cjs`, `trade-timing-evidence.js` self-test and `stamp-assets.js --check`. New regression coverage includes mixed packages, missing prices, avoided depreciation, traded and converted picks, overlapping connected transactions and the historical mixed study. Browser visual verification was not run in this workspace; mobile classes are preserved and existing page scripts parse.
+- **Unresolved risks.** Pick timing is a fixed trade-date tier proxy, not an observed slot-specific pick series; unresolved rights have no production; the reference league has only one matured 7-day horizon; the full archive study was not rerun because its source archives are not in this workspace. Local only, not validated against independent review or deployed.
+- **Next action.** Independent review, then browser verification at mobile and desktop widths with populated and missing evidence before any release. Rerun the full archive study on the frozen source to measure mixed-cohort coverage.
+
 ## Phase 7 · [Actionable dynasty intelligence](phase7/README.md)
 ## Phase 6 · [Targeted development ledger](phase6/README.md)
 ## 2026-12-19 · [Phase 5 results and next actions](phase5/README.md)
