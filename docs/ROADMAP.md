@@ -2,6 +2,14 @@
 
 Status and outstanding validation for Phases 12–15 are recorded in the [competitive intelligence checkpoint](competitive-intelligence.md).
 
+## 2026-12-23 · Dynasty Intelligence 3.0 checkpoint
+
+Topic branch `feature/dynasty-intelligence-3` from `f7f2c56b`. [Progress ledger](dynasty-intelligence-3.md). Milestones 1 and 5 complete for checked-in data; milestones 2, 3, 4 and 7 partial; milestone 6 unfinished. Not merged, not deployed; Vault Values, production grading weights and scheduled updates unchanged.
+
+- **Added.** Shared `dynasty-intelligence.js` (evidence tiers A–D, event-sourced weekly roster reconstruction with strict unknown/conflict handling, trade investment separated by measure, connected trade chains, 13-section franchise report card with no composite score). Managers renders the report card; Trade Grades shows evidence tiers. Bounded public Sleeper case receipt covers League of Gold 2026 (32 trades, 23 Skat Pack, reproducible 21–7 record, 2,408 points, benchmark lineup points and unresolved picks) plus completed 8-team superflex and 10-team one-QB seasons with turnover. Audit and descriptive research receipts cover all checked-in eligible records without causal claims.
+- **Checks and limits.** 155 new assertions plus existing core, math, HTML, asset, trade-outcome, mixed-timing, Gold benchmark, manager-parity and franchise-identity checks passed. CI wired. Browser viewport checks were not run because the preview tool was unavailable and no local browser exists; actual UI rendering is unverified. Full archive artifact `51457011238` was not accessible; raw league transactions and private databases are absent.
+- **Next.** Review the full archive artifact, wire weekly reconstruction/lineup/depth evidence, add chain visuals and validated advisor integration, then run four-width browser checks and independent review before any merge or deployment.
+
 ## 2026-12-23 · Mixed player-and-draft-pick trade evaluation
 
 Topic branch `feature/mixed-package-trade-evaluation` based on `9f0c9864` (Vault Values unchanged) merged into `main` at `d9e8eb82` and deployed to GitHub Pages. No production grading-policy, Vault Values or collection change.

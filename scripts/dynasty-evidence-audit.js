@@ -25,7 +25,7 @@ for (const [id, p] of skill) {
 const sources = [];
 
 /* 1. Archive lookup indexes. */
-let lookupTotal = { seasons: 0, sourceTrades: 0, indexedTrades: 0, omittedTrades: 0, assets: 0, resolvedAssetKeys: 0, unresolvedAssetKeys: 0, malformedExamples: 0 };
+let lookupTotal = { seasons: 0, sourceTrades: 0, indexedTrades: 0, omittedTrades: 0, pickKeyOccurrences: 0, resolvedKeyOccurrences: 0, unresolvedPlayerKeyOccurrences: 0, malformedExamples: 0 };
 for (const year of [2024, 2025, 2026, 2027]) {
   const file = 'data/market-history/archive-lookup/' + year + '.json';
   if (!fs.existsSync(path.join(ROOT, file))) continue;
@@ -38,9 +38,9 @@ for (const year of [2024, 2025, 2026, 2027]) {
   const assets = d.assets || {};
   for (const key of Object.keys(assets)) {
     const isPick = /^p20\d{2}-\d{1,2}$/.test(key);
-    if (key.startsWith('p')) lookupTotal.assets++;
-    if (isPick) lookupTotal.resolvedAssetKeys++;
-    else if (sleeperName.has(String(key))) lookupTotal.resolvedAssetKeys++; else lookupTotal.unresolvedAssetKeys++;
+    if (isPick) lookupTotal.pickKeyOccurrences++;
+    if (isPick) lookupTotal.resolvedKeyOccurrences++;
+    else if (sleeperName.has(String(key))) lookupTotal.resolvedKeyOccurrences++; else lookupTotal.unresolvedPlayerKeyOccurrences++;
     const buckets = Array.isArray(assets[key]) ? assets[key] : null;
     if (!buckets || !buckets.length) { lookupTotal.malformedExamples++; continue; }
     for (const bucket of buckets) {
@@ -55,7 +55,7 @@ for (const year of [2024, 2025, 2026, 2027]) {
   sources.push({ id: 'archive-lookup-' + year, file, kind: 'capped trade example index', season: year, builtAt: d.builtAt, digest: sha(file).slice(0, 16), sourceTrades: d.sourceTrades, indexedTrades: d.indexedTrades, omittedTrades: d.omittedTrades, dateRange: [d.firstDate, d.lastDate], indexedAssets: Object.keys(assets).length, exampleLimit: d.sampleLimit, scope: 'Lookup examples only; not full raw transactions and no league identifiers.' });
 }
 if (lookupTotal.malformedExamples) note('archive-lookup', lookupTotal.malformedExamples + ' malformed example rows');
-sources.push({ id: 'archive-lookup-total', kind: 'summary', seasons: lookupTotal.seasons, sourceTrades: lookupTotal.sourceTrades, indexedTrades: lookupTotal.indexedTrades, omittedTrades: lookupTotal.omittedTrades, assetKeys: lookupTotal.assets, resolvedAssetKeys: lookupTotal.resolvedAssetKeys, unresolvedAssetKeys: lookupTotal.unresolvedAssetKeys, malformedExamples: lookupTotal.malformedExamples });
+sources.push({ id: 'archive-lookup-total', kind: 'summary', seasons: lookupTotal.seasons, sourceTrades: lookupTotal.sourceTrades, indexedTrades: lookupTotal.indexedTrades, omittedTrades: lookupTotal.omittedTrades, pickKeyOccurrences: lookupTotal.pickKeyOccurrences, resolvedKeyOccurrences: lookupTotal.resolvedKeyOccurrences, unresolvedPlayerKeyOccurrences: lookupTotal.unresolvedPlayerKeyOccurrences, malformedExamples: lookupTotal.malformedExamples, note: 'Key counts are summed across the four season files; the same asset can appear in several seasons.' });
 
 /* 2. Comparable evidence (bounded deterministic public sample). */
 const comp = { files: 0, rows: 0, mixedRows: 0, playerOnlyRows: 0, pricedRows: 0, observedRows: 0, repeatedPackageDates: 0, auditMismatches: 0, playerAssetOccurrences: 0, resolvedPlayerNames: 0, unresolvedPlayerNames: 0, pickAssetOccurrences: 0, invalidRows: 0 };
