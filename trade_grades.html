@@ -66,7 +66,7 @@
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
 <script src="trade-outcomes.js?v=bf17c0da"></script>
-<script src="dynasty-intelligence.js?v=bbbd5437"></script>
+<script src="dynasty-intelligence.js?v=25c47d65"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -434,7 +434,49 @@ function assetLineageHtml(g){
       (p?.bySeason?.length?'<div class="text-[11px] text-zinc-400">'+p.bySeason.map(y=>esc(String(y.season))+': '+y.starts+' starts · '+y.bench+' bench weeks'+(y.pointWeeks?' · '+y.points.toFixed(1)+' starter pts':'')).join('<br>')+'</div>':'')+
       '</div>'+(n.children?.length?'<details class="ml-2 mt-1"><summary class="cursor-pointer text-zinc-300">Show resulting assets</summary><ul class="ml-2 pl-2 border-l border-white/20">'+n.children.map(row).join('')+'</ul></details>':'')+'</li>';
   };
-  return '<section class="mt-3 rounded-xl border border-white/10 p-3"><h3 class="font-semibold text-[17px]">Asset lineage · What these assets became</h3><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p>'+connection(x,s)+'<ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Ownership dates follow recorded transactions. Starter points are observed regular-season contributions during eligible ownership weeks, not net trade benefit. Mixed transfer weeks are excluded conservatively. Shared packages are linked once per side; incomplete cross-season ownership and draft mappings can limit coverage. Linked later trades contribute to the manager’s record once each; their impact is not added again to the original trade.</p></section>';
+  return '<section class="mt-3 rounded-xl border border-white/10 p-3"><h3 class="font-semibold text-[17px]">Asset lineage · What these assets became</h3><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p>'+connection(x,s)+'<ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Ownership dates follow recorded transactions. Starter points are observed regular-season contributions during eligible ownership weeks, not net trade benefit. Mixed transfer weeks are excluded conservatively. Shared packages are linked once per side; incomplete cross-season ownership and draft mappings can limit coverage. Linked later trades contribute to the manager’s record once each; their impact is not added again to the original trade.</p>'+tradeChainTimelineHtml(g)+'</section>';
+}
+
+const chainCacheByRoster = new Map();
+function tradeChainTimelineHtml(g) {
+  if (!window.DynastyIntelligence || !window.VaultTradeOutcomes || !window.DynastyIntelligence.tradeChains) return '';
+  const esc = Vault.escapeHtml;
+  const currentId = String(g.tx?.transaction_id ?? '');
+  const date = ts => Number.isFinite(Number(ts)) ? new Date(Number(ts)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'date unavailable';
+  const badges = incident => {
+    const labels = { draftConversions: 'draft conversion', nonTradeDepartures: 'waiver/release', reacquisitions: 'reacquisition', releaseOrWaiverDepartures: 'release/waiver', custodyGaps: 'custody gap', uncertainMovements: 'uncertain move', priorHoldings: 'prior holding' };
+    return Object.entries(incident || {}).filter(([, n]) => n > 0).map(([k, n]) => `<span class="rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-400">${esc((labels[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()) + (n > 1 ? ' ×' + n : ''))}</span>`).join('');
+  };
+  const columns = ['A', 'B'].map(side => {
+    const rid = g['team' + side]?.rosterId; if (rid == null) return '';
+    const key = String(rid);
+    let cached = chainCacheByRoster.get(key);
+    if (!cached || cached.grades !== allGraded) {
+      try { cached = { grades: allGraded, data: DynastyIntelligence.tradeChains(allGraded, rid, { outcomes: VaultTradeOutcomes }) }; chainCacheByRoster.set(key, cached); }
+      catch (e) { return `<div class="min-w-0"><p class="text-[13px] font-medium">${esc(g['team' + side].teamName)}</p><p class="text-[11px] text-zinc-500">Chain analysis unavailable.</p></div>`; }
+    }
+    const data = cached.data || {};
+    const chain = (data.chains || []).find(c => (c.tradeIds || []).includes(currentId));
+    const standalone = !chain ? (data.standalone || []).find(s => s.transactionId === currentId) : null;
+    let body = '';
+    if (chain) {
+      body = `<ol class="relative ml-1.5 border-l border-white/15 pl-4 space-y-2.5 mt-2">` + chain.trades.map(t => {
+        const now = t.transactionId === currentId;
+        const names = (t.received || []).join(', ') || 'assets not listed';
+        return `<li class="relative min-w-0"><span class="absolute -left-[21px] top-1.5 size-2.5 rounded-full ${now ? 'bg-amber-300 ring-2 ring-amber-300/20' : 'bg-emerald-400/80'}"></span>` +
+          `<a class="vault-link text-[12px] font-medium" href="${esc(Vault.linkTo('trade_grades.html') + '#trade-' + encodeURIComponent(t.transactionId))}" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();location.href=this.href;location.reload()}">${esc(date(t.created))}${now ? ' · this trade' : ''}</a>` +
+          `<p class="text-[11px] text-zinc-300 break-words">${esc(g['team' + side].teamName)} acquired ${esc(names)}</p>` +
+          `<p class="text-[10px] text-zinc-500">${t.graded ? (t.priced ? 'Rated · priced' : 'Rated · partial price') : 'Activity only'}${t.lineage && !t.lineage.verified ? ' · lineage unverified' : ''}</p></li>`;
+      }).join('') + `</ol>` +
+      `<div class="flex flex-wrap gap-1 mt-2">${badges(chain.incidents)}<span class="rounded border px-1.5 py-0.5 text-[10px] ${chain.verified ? 'border-emerald-400/25 text-emerald-300' : 'border-amber-400/25 text-amber-300'}">${chain.verified ? 'verified lineage chain' : 'partial or unverified chain'}</span></div>`;
+    } else if (standalone) {
+      body = `<div class="mt-2 flex items-start gap-2"><span class="mt-1 size-2.5 rounded-full bg-zinc-500 shrink-0"></span><div class="min-w-0"><p class="text-[12px] text-zinc-300">Single exchange · no linked later trade in verified lineage</p><p class="text-[10px] text-zinc-500">${standalone.verified ? 'Verified lineage · no later exchange' : 'Lineage unavailable or unverified'}${!standalone.verified && g.assetLineage?.[side]?.partial ? ' · partial evidence' : ''}</p></div></div>`;
+    } else {
+      body = `<p class="text-[11px] text-zinc-500 mt-2">Trade not present in the rated-trade chain index${data.unverifiedTrades?.includes(currentId) ? ' · lineage unverified' : ''}.</p>`;
+    }
+    return `<div class="min-w-0"><p class="text-[13px] font-medium">${esc(g['team' + side].teamName)}</p>${body}</div>`;
+  }).join('');
+  return `<div class="mt-3 pt-3 border-t border-white/10"><p class="text-[11px] uppercase tracking-wider text-zinc-400">Trade-chain timeline</p><p class="text-[11px] text-zinc-500 mt-0.5">Linked exchanges use existing verified asset lineage. Each trade appears once in a chain; waivers, releases and reacquisitions break continuous possession. Chain totals are not added to standalone trade impact.</p><div class="grid sm:grid-cols-2 gap-3 mt-2">${columns}</div></div>`;
 }
 
 function historicalRosterReplayText(g) {

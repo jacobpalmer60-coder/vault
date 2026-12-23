@@ -615,6 +615,7 @@ function coachWorkHtml(me) {
     ${assessment?VaultTradeImpact.assessmentHtml(assessment,{compact:true}):''}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,w.get,w.give,{market:Vault._gradeMarket??null}),me.teamName,w.partner.teamName,esc):''}
     ${coachSeasonHtml(w.season)}
+    ${typeof DynastyIntelligence!=='undefined'?DynastyIntelligence.renderAdvisorNotesHtml({title:'Coach evidence guardrails'}):''}
     ${tweaks}`;
 }
 

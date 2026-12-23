@@ -54,6 +54,7 @@ function render(){
   const plan=profile?'<p class="mt-2">'+esc(profile.description)+'</p>':'';
   const coach=href('trade.html',{coach:'discover',coach_for:summaryId});
   $('draftSummary').innerHTML+='<details class="mt-3"><summary>Multiyear draft capital</summary><ul class="mt-2 text-[13px]">'+classes.join('')+'</ul>'+plan+'<a class="vault-link" href="'+esc(coach)+'">Compare pick packages in Trade Coach</a></details>';
+  if(typeof DynastyIntelligence!=='undefined') $('draftSummary').innerHTML+=DynastyIntelligence.renderAdvisorNotesHtml({title:'Draft evidence guardrails'});
  }
  $('season').value=String(year);$('teamFilter').value=selected;
  $('roundStyle').value=settings.roundStyle;$('playoffCount').value=String(settings.playoffCount);
