@@ -28,6 +28,7 @@ on:
       - vault-nav.js
       - trade-evidence.js
       - trade-outcomes.js
+      - dynasty-intelligence.js
       - vault.css
       - .github/workflows/check-site.yml
       - trade_lab.html
@@ -54,6 +55,7 @@ jobs:
       - run: node scripts/check-trade-outcomes.js
       - run: node scripts/check-mixed-package-timing.js
       - run: node scripts/check-gold-benchmark-timing.js
+      - run: node scripts/check-dynasty-intelligence.js
       - run: node scripts/check-franchise-identity.cjs
       - run: node scripts/check-sitewide-grading.cjs
       - run: node scripts/check-coach-reality.cjs
@@ -141,5 +143,5 @@ jobs:
       - name: Shared league intelligence regression
         run: node scripts/check-league-intelligence.js
       - name: Every script parses
-        run: for f in vault-core.js vault-nav.js trade-evidence.js trade-outcomes.js market-data.js draft-center.js draft-rules.js activity.js activity-model.js scripts/*.js scripts/*.cjs scripts/market-history/*.js; do node --check "$f" || exit 1; done
+        run: for f in vault-core.js vault-nav.js trade-evidence.js trade-outcomes.js dynasty-intelligence.js market-data.js draft-center.js draft-rules.js activity.js activity-model.js scripts/*.js scripts/*.cjs scripts/market-history/*.js; do node --check "$f" || exit 1; done
 
