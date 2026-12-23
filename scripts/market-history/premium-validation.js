@@ -41,6 +41,17 @@ function pickAt(snaps,key,date,format){
  }
  return null;
 }
+// Exact-date variant for package timing: only a snapshot on the requested
+// calendar date qualifies, so assets from different dates are never combined.
+function pickExact(snaps,key,date,format){
+ const m=/^p(20\d{2})-([1-4])$/.exec(key);
+ if(!m||Number(m[1])<Number(date.slice(0,4)))return null;
+ const target=m[1]+'-'+m[2]+'-mid';
+ let lo=0,hi=snaps.length-1,i=-1;
+ while(lo<=hi){const mid=(lo+hi)>>1;if(snaps[mid].date<=date){i=mid;lo=mid+1}else hi=mid-1;}
+ const v=i>=0&&snaps[i].date===date?snaps[i].picks?.[target]?.[format]:null;
+ return Number.isFinite(v)&&v>0?v:null;
+}
 function pickGroups(a,b){
  const all=[...a,...b],picks=all.filter(x=>x.type==='pick');
  if(!picks.length)return [];
@@ -50,4 +61,4 @@ function pickGroups(a,b){
  if(picks.some(x=>x.yearsOut>=2))groups.push('two-plus-draft-years-out');
  return groups;
 }
-module.exports={WEIGHTS,snapshot,priceRow,summarize,pickAt,pickGroups};
+module.exports={WEIGHTS,snapshot,priceRow,summarize,pickAt,pickExact,pickGroups};

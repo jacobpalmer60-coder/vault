@@ -5,15 +5,23 @@ function strategicSide(g, side, odds) {
   const other = side === 'A' ? 'B' : 'A';
   const priceReturn = m => m?.then > 0 && m?.now > 0 ? 100*(m.now/m.then-1) : null;
   const received = priceReturn(g.marketReturn?.[side]), sent = priceReturn(g.marketReturn?.[other]);
-  const timing = [], players = [];
+  const timing = [], players = [], sales = (g.marketSales?.[side] || []).map(x => ({...x}));
   for (const s of [side, other]) {
     const buy = s === side;
-    for (const x of g.marketTiming?.[s] || []) {
-      const rank = x.range?.position;
-      const known = x.base?.at <= g.created && Number.isFinite(rank) && x.range.high > x.range.low;
-      const position = known ? rank : null;
-      const signal = !known ? 'unavailable' : rank <= 25 ? 'lower quarter' : rank >= 75 ? 'upper quarter' : 'middle half';
-      timing.push({buy,id:x.id,name:x.name||x.id||'Player',date:x.base?.date,position,signal});
+    const pickName = id => (g['to'+s] || []).find(a => a.type === 'pick' &&
+      [a.season,a.round,Number(a.original)].join('-') === String(id))?.name;
+    for (const [type, list] of [['player', g.marketTiming?.[s]], ['pick', g.pickTiming?.[s]]]) {
+      for (const x of list || []) {
+        const rank = x.range?.position;
+        const known = x.base?.at <= g.created && Number.isFinite(rank) && x.range.high > x.range.low;
+        const position = known ? rank : null;
+        const signal = !known ? 'unavailable' : rank <= 25 ? 'lower quarter' : rank >= 75 ? 'upper quarter' : 'middle half';
+        // Only pre-trade observations belong to the timing signal. Later horizon
+        // values stay in the package timing detail, never in this entry signal.
+        timing.push({buy, type, id:x.id,
+          name:x.name || (type === 'pick' ? pickName(x.id) : null) || x.id || 'Asset',
+          date:x.base?.date, position, signal});
+      }
     }
     for (const p of g.strategicUsage?.[s] || []) {
       const u=p.usage, starts=u.filter(w=>w.started);
@@ -31,7 +39,7 @@ function strategicSide(g, side, odds) {
     mode==='rebuild' ? 'prioritize future production and draft capital' :
     mode==='flexible' ? 'compare both horizons independently' : 'unavailable';
   const picks = s => (g['to'+s]||[]).filter(a=>a.type==='pick').map(a=>a.season+' R'+a.round);
-  return {received,sent,gap:received!=null&&sent!=null?received-sent:null,timing,players,
+  return {received,sent,gap:received!=null&&sent!=null?received-sent:null,timing,players,sales,
     mode,objective,now:grade?.healthyDelta,future:grade?.provisional?.future,
     picksIn:picks(side),picksOut:picks(other),odds:odds?.[side]||null};
 }
@@ -87,6 +95,7 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   }
   lines.push('', 'Trade ledger. Player timing shows % change over the prior 30 days, then dated returns after completion.',
     'Timing compares the last known price with its trailing 90-day range. The lower and upper quarters describe price position only. Later returns are shown separately.',
+    'Pick timing is price movement of one fixed trade-date slot estimate; projected slot changes are not inferred. Outgoing package lines report avoided depreciation, missed appreciation and net market return separately at each matured horizon using one complete package base and the observation dates shown. Package totals need one shared observation date across all assets; dates that differ are withheld.',
     'Usage follows direct players and draft selections at the recipient until exit. GP counts confirmed games. Unknown weeks can include byes and injuries. Starts are gross contributions, separate from modeled gains.',
     'Follow-up shows all full regular weeks after the transfer or draft in that season across owners. Only observed scores contribute. Never add these overlapping comparisons.',
     'Mixed weeks show the credited team separately. Follow the next transaction once. Do not total the same player across linked reports.',
@@ -106,11 +115,38 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
         return a.name+' ('+num(g.valuedAt==='trade'&&a.value>0?a.value:null)+' → '+num(same&&current.value>0?current.value:null)+')';
       });
       lines.push((side===s?'Received: ':'Sent: ')+assets.join(', '));
-      for (const x of g.marketTiming?.[side] || []) {
-        lines.push('  '+(x.name || x.id || 'Player')+' %: '+[num(x.prior30),...x.horizons.map(h=>h.days+'d '+(h.mature?num(h.change):'pending'))].join(' / '));
+      for (const [label, list] of [['Player', g.marketTiming?.[side]], ['Pick', g.pickTiming?.[side]]]) {
+        for (const x of list || []) {
+          lines.push('  '+label+' '+(x.name || x.id || 'asset')+' %: '+[num(x.prior30),...(x.horizons || []).map(h=>h.days+'d '+(h.mature?num(h.change):'pending'))].join(' / '));
+        }
       }
     }
     lines.push(`Market edge then ${num(result.initial)} | now ${num(result.current)} | change ${num(result.swing)}`);
+    const td = outcomes?.timingDetail ? outcomes.timingDetail(g) : null;
+    if (td) {
+      for (const [label, key] of [['Franchise', s], ['Partner', other]]) {
+        const ts = td.sides?.[key]; if (!ts) continue;
+        if (td.momentum) {
+          const i = key === 'A' ? 0 : 1;
+          lines.push(label+' package prior 30d return: received '+num(td.momentum[i])+'% | sent '+num(td.momentum[1-i])+'% | relative '+num(td.momentum[i]-td.momentum[1-i])+' pp');
+        }
+        if (ts.outgoing) {
+          if (!ts.outgoing.observed) lines.push(label+' outgoing package base unavailable'+(ts.outgoing.baseSameDate===false?' (observation dates differ)':'')+'; no partial package total shown');
+          for (const h of ts.outgoing.horizons || []) {
+            if (!h.complete) {
+              lines.push(label+' outgoing '+h.days+'d | '+(h.status === 'pending' ? 'pending' : h.status === 'observation-date-mismatch' ? 'observation dates differ; comparison withheld' : 'incomplete or missing price')+(h.targetDate?' | target '+h.targetDate:''));
+              continue;
+            }
+            lines.push(label+' outgoing '+h.days+'d | base '+num(h.base)+' → '+num(h.valueAfter)+' | net '+num(h.netChange)+' ('+num(h.netReturnPct)+'%) | avoided depreciation '+num(h.avoidedLoss)+' ('+num(h.avoidedLossPct)+'%) | missed appreciation '+num(h.missedGain)+' ('+num(h.missedGainPct)+'%) | observed '+(h.observedFrom === h.observedTo ? h.observedFrom : h.observedFrom+' to '+h.observedTo));
+          }
+        }
+        for (const p of ts.picks || []) lines.push(label+' pick '+p.name+' | '+p.label+' | '+(p.unresolved ? 'unresolved' : 'converted')+(p.fixedSlot && outcomes?.pickSlotText ? ' | '+outcomes.pickSlotText(p.fixedSlot) : ''));
+      }
+      lines.push('Package timing horizons: '+td.horizons.map(h=>h.days+'d '+(h.mature?(Number.isFinite(h.swing)?num(h.swing)+' pp swing':'unavailable'):'pending')).join(' / '));
+      if (td.unresolved.assets.length) lines.push('Missing or unusable asset prices: '+td.unresolved.assets.map(a=>a.name+' ('+a.status+')').join(', '));
+      if (td.incomplete.horizons.length) lines.push('Immature observation horizons (days): '+td.incomplete.horizons.join(', '));
+      if (td.dateMismatches?.length) lines.push('Non-comparable observation dates: '+td.dateMismatches.map(x=>x.checkpoint+' ('+x.dates.join(' vs ')+')').join(', '));
+    }
     const odds = g.titleOutlookInput && typeof Vault!=='undefined' ? Vault.tradeTitleOutlook(g) : null;
     const d = strategicSide(g,s,odds);
     lines.push('Price returns (%) received '+num(d.received)+' | sent '+num(d.sent)+' | gap (pp) '+num(d.gap));

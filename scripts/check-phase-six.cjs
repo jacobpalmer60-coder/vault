@@ -27,8 +27,14 @@ const grade={tx:{transaction_id:'trade',season:'2026'},teamA:{rosterId:1},compet
 assert.deepEqual(plain(V.managerObjectiveResults([grade,grade],1,{byTrade:{trade:{weeks:1,points:-3,head:0,median:-.5}}})),[
  {year:2026,objective:'eliminated',trades:1,modeled:1,points:-3,wins:-.5,marked:1,swing:700,bracket:null,title:'not champion'}
 ]);
-const timing={base:{value:90},range:{high:100},horizons:[{days:90,mature:true,value:{value:45},change:-50}]};
-assert.equal(V.historicalSaleEvidence(timing).move,-50);
+const timing={base:{value:90},range:{high:100},horizons:[{days:90,mature:true,value:{at:1,date:'2026-01-01',value:45},change:-50}]};
+const sale=V.historicalSaleEvidence(timing);
+assert.equal(sale.base,90);assert.equal(sale.belowPriorHigh,true);
+assert.equal(sale.horizons.length,1);assert.equal(sale.horizons[0].days,90);assert.equal(sale.horizons[0].change,-50);
+assert.equal(sale.horizons[0].avoided,45);assert.equal(sale.horizons[0].missed,0);
+const multi=V.historicalSaleEvidence({base:{value:100},horizons:[{days:90,mature:true,value:{value:50},change:-50},{days:30,mature:true,value:{value:110},change:10},{days:7,mature:true,value:{value:95},change:-5}]});
+assert.deepEqual(multi.horizons.map(h=>h.days),[90,30,7]);
+assert.deepEqual(multi.horizons.map(h=>[h.avoided,h.missed]),[[50,0],[0,10],[5,0]]);
 assert.equal(V.historicalSaleEvidence({...timing,horizons:[]}),null);
 const h={dates:['2026-12-01','2026-12-02','2026-12-03'],players:{alias:[0,100,null,-20]}};
 assert.deepEqual(quotePrior(h,'alias','2026-12-03'),{date:'2026-12-01',value:100});

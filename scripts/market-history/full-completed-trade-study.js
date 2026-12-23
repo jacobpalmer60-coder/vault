@@ -7,7 +7,7 @@ const {DATA,RAW_DIR,formatOf,readSleeperPlayers,normalizeName}=require('./ktc-bo
 const zlib=require('node:zlib');
 const archive=path.resolve(process.argv[3]||RAW_DIR);
 const {datePlus,makeSeries,hash}=require('./relative-growth');
-const {pickAt}=require('./premium-validation');
+const {pickAt,pickExact}=require('./premium-validation');
 const formats=['oneQB','oneQB_tep','oneQB_tepp','sf','sf_tep','sf_tepp'];
 const out=process.argv[2]||path.join(DATA,'market-history','full-trade-study.json');
 const read=f=>JSON.parse(fs.readFileSync(path.join(DATA,f),'utf8'));
@@ -41,7 +41,21 @@ const pieceShape=a=>Math.min(4,a.length)+(a.every(pick)?'D':a.some(pick)?'M':'P'
 const stats=new Map(),census=[],pickMemo=new Map(),days=new Map(),laterPickRatios=new Map(),timing=new Map(),timingMemo=new Map();
 const horizons=[7,30,90];
 const {createStudy}=require('./trade-timing-evidence');
-const relativeTiming=createStudy({price,latest:f=>books[f].latest});
+const relativeSnapByDate=new Map(snaps.map(s=>[s.date,s])),communitySnapByDate=new Map(community.map(s=>[s.date,s]));
+const exactPick=(list,id,d,f)=>{const m=pick(id);if(!m||+m[1]<Number(d.slice(0,4)))return null;const v=list.get(d)?.picks?.[m[1]+'-'+m[2]+'-mid']?.[f];return finite(v)&&v>0?v:null};
+// Bilateral relative timing compares packages only on the requested observation
+// date. An exact-date missing quote stays missing instead of using another day.
+function relativePrice(id,d,f){
+ if(!pick(id))return books[f].exact(names.get(id),d);
+ let v=exactPick(relativeSnapByDate,id,d,f);if(v!==null)return v;
+ v=exactPick(communitySnapByDate,id,d,f);if(v!==null)return v;
+ if(allowPickProxy&&f.includes('_tep')){const base=f.replace(/_tepp?$/,'');
+  v=exactPick(relativeSnapByDate,id,d,base);if(v!==null)return v;
+  v=exactPick(communitySnapByDate,id,d,base);if(v!==null)return v;
+ }
+ return null;
+}
+const relativeTiming=createStudy({price:relativePrice,latest:f=>books[f].latest});
 function timingEvidence(id,d,f){
  const key=f+'|'+id+'|'+d;
  if(timingMemo.has(key))return timingMemo.get(key);
@@ -111,7 +125,12 @@ for(const file of files){
   if(p){c.priced++;fc.priced++}else{c.missingPrice++;fc.missingPrice++}
   const split=hash(league)%5===0?'league-holdout':'development';
   for(const asset of [...a,...b])if(!pick(asset))recordTiming(y,f,split,asset,d,c);
-  if(!hasPicks)relativeTiming.add(a,b,d,f,split,y,league);
+  // Bilateral relative timing now includes mixed player-and-pick packages.
+  // Pick tokens use the same dated midpoint history as pricing; missing pick
+  // prices are counted as missing by asset mix instead of dropped silently.
+  // One call per archived entry, no re-use across cohort dimensions. All
+  // lookbacks and horizons use dated observations on or before their cutoff.
+  relativeTiming.add(a,b,d,f,split,y,league);
   if(a.length===1&&b.length===1){recordLaterPick(y,f,split,a[0],b[0],dates[0]);recordLaterPick(y,f,split,b[0],a[0],dates[0])}
   const futures=[null,null];
   // Round-only pick tokens cannot establish actual rookie ownership/outcome.
@@ -147,6 +166,6 @@ for(const g of stats.values()){
 rows.sort((a,b)=>JSON.stringify([a.year,a.format,a.split,a.dimension,a.cohort]).localeCompare(JSON.stringify([b.year,b.format,b.split,b.dimension,b.cohort])));
 const laterPickComparables=[...laterPickRatios].filter(([,g])=>g.n>=30).map(([k,g])=>{const [year,format,split,wait,exchangeType]=JSON.parse(k);const quantile=q=>{let n=0;for(let i=0;i<g.hist.length;i++){n+=g.hist[i];if(n>=Math.ceil(q*g.n))return i===201?'201%+':i+'–'+(i+1)+'%'}return null};return {year,format,split,wait,exchangeType,n:g.n,ratioP25:quantile(.25),ratioMedian:quantile(.5),ratioP75:quantile(.75)}});
 const timingCohorts=[...timing].filter(([,g])=>g.n>=30).map(([k,g])=>{const [year,format,split,position,trend]=JSON.parse(k);return {year,format,split,position,trend,playerLegs:g.n,priced:g.priced,horizons:g.horizons.map(h=>({days:h.days,mature:h.mature,observed:h.observed,positive:h.positive,negative:h.negative,meanReturnPct:h.observed?rnd(h.returns/h.observed):null}))};});
-const result={schema:3,relativeTiming:relativeTiming.finish(),timingCohorts,timingMethod:'Every valid player trade leg, including mixed pick deals; prior-day price and 30-day momentum (rising ≥10%, falling ≤−10%, otherwise stable); 7/30/90-day observed returns, maturity and missing coverage. Buyer return is seller forgone return for the original player, not net package profit. No sampling or causal claims.',laterPickComparables,kind:'full-completed-trade-study',builtAt:new Date().toISOString(),inputFingerprints,inputSpans,communitySourceSha:approved?sha(approved):null,allowPickProxy,proxyValidation,census,rows,suppressed,scope:'Full per-season archive scan, not a sample. 2024–2026 only; prior-day additive KTC price and player-only 90/365-day package retention. Pick prices exact year and format, mid-slot proxy, optional approved private community backfill. Optional explicit research-only premium pick proxy from matching base format; proxy coverage and same-date validation reported, no claim of observed older premium prices; pooled cohorts include proxy cases when enabled; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes. R5+ means all rounds five and later. Later-pick comparables describe the known counterasset price as a percentage of the same draft-year fourth-round midpoint price; trade-selected exchange evidence, not independently observed later-pick prices. No automatic imputation.'};
+const result={schema:4,relativeTiming:relativeTiming.finish(),timingCohorts,timingMethod:'Every valid player trade leg, including mixed pick deals; prior-day price and 30-day momentum (rising ≥10%, falling ≤−10%, otherwise stable); 7/30/90-day observed returns, maturity and missing coverage. Buyer return is seller forgone return for the original player, not net package profit. No sampling or causal claims.',laterPickComparables,kind:'full-completed-trade-study',builtAt:new Date().toISOString(),inputFingerprints,inputSpans,communitySourceSha:approved?sha(approved):null,allowPickProxy,proxyValidation,census,rows,suppressed,scope:'Full per-season archive scan, not a sample. 2024–2026 only; prior-day additive KTC price and 90/365-day package retention (player-only), while bilateral relative timing also includes mixed player-and-pick packages with an assets dimension. Each archived entry enters relative timing once; counts are per-season archived entries and are not a cross-season unique transaction census. No selection uses future outcomes; missing pick prices, including unsupported later-round tokens, remain missing and are reported by asset mix. Base and prior prices use dated observations before the trade; future lookups use dated observations on or before the horizon cutoff, and horizons after the latest observation stay immature without a lookup. Pick prices exact year and format, mid-slot proxy, optional approved private community backfill. Optional explicit research-only premium pick proxy from matching base format; proxy coverage and same-date validation reported, no claim of observed older premium prices; pooled cohorts include proxy cases when enabled; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes. R5+ means all rounds five and later. Later-pick comparables describe the known counterasset price as a percentage of the same draft-year fourth-round midpoint price; trade-selected exchange evidence, not independently observed later-pick prices. No automatic imputation.'};
 fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out+'.tmp',JSON.stringify(result,null,2));fs.renameSync(out+'.tmp',out);
 console.log('Full archive study: '+census.reduce((s,x)=>s+x.entries,0).toLocaleString()+' entries, '+census.reduce((s,x)=>s+x.priced,0).toLocaleString()+' priced, '+rows.length+' aggregate cohorts.');

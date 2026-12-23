@@ -8,6 +8,8 @@ assert.equal(cohort('2025-07-31',test),null);assert.equal(datePlus('2024-08-01',
 const book=makeSeries({dates:['2024-01-01','2024-01-02','2024-01-03','2024-01-12'],players:{a:[0,100,null,-100,200]}});
 assert.equal(book.at('a','2023-12-31'),null);assert.equal(book.at('a','2024-01-02'),100);
 assert.equal(book.at('a','2024-01-03'),0);assert.equal(book.at('a','2024-01-11'),null);assert.equal(book.at('a','2024-01-12'),200);
+assert.equal(book.exact('a','2024-01-01'),100);assert.equal(book.exact('a','2024-01-02'),null);assert.equal(book.exact('a','2024-01-03'),0);
+assert.equal(book.exact('a','2024-01-11'),null);assert.equal(book.exact('a','2024-01-12'),200);assert.equal(book.exact('a','2024-01-13'),null);
 const p={now:100,before:80,after:120},q={now:200,before:200,after:220};
 const x=example([p],[q]),y=example([q],[p]);
 assert.ok(x.target>0&&x.future<0,'relative appreciation can differ from absolute future value');

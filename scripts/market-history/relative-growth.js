@@ -31,6 +31,13 @@ function makeSeries(doc){
   while(lo<=hi){const m=(lo+hi)>>1;if(dates[m]<=d){i=m;lo=m+1}else hi=m-1;}
   for(;i>=0&&d-dates[i]<=7*DAY;i--)if(Number.isFinite(vals[i])&&vals[i]>=0)return vals[i];
   return null;
+ },exact(name,date){
+  // Exact-date observation only: package timing never mixes another day.
+  const vals=series.get(name),d=Date.parse(date);
+  if(!vals||!Number.isFinite(d))return null;
+  let lo=0,hi=dates.length-1,i=-1;
+  while(lo<=hi){const m=(lo+hi)>>1;if(dates[m]<=d){i=m;lo=m+1}else hi=m-1;}
+  return i>=0&&dates[i]===d&&Number.isFinite(vals[i])&&vals[i]>=0?vals[i]:null;
  }};
 }
 const sum=xs=>xs.reduce((s,x)=>s+x,0);
