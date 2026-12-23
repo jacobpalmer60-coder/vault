@@ -61,7 +61,8 @@ const NOTES = [
   { date: '2026-12-23', items: [
     { kind: 'improved', page: 'Trade Grades', text: 'Mixed player-and-pick trades now show dated value for both players and picks, unresolved or converted draft rights, and outgoing-package avoided depreciation, missed appreciation and net market return at every matured horizon using one complete package base and observation dates. Pick marks show price movement of one fixed trade-date slot only, not projected slot changes.' },
     { kind: 'improved', page: 'Managers', text: 'Manager trade rows and the local audit include mixed-package timing plus every matured outgoing horizon, with one complete package base, observation dates, and unresolved draft rights labeled from shared evidence.' },
-    { kind: 'fixed', page: 'Trade Grades', text: 'Package timing and outgoing-package totals now need one shared observation date across every asset. If an asset quote comes from a different date, or is missing or older than seven days, the comparison is withheld instead of combining dates.' }
+    { kind: 'fixed', page: 'Trade Grades', text: 'Package timing and outgoing-package totals now need one verified shared observation date across every asset. Entirely undated, partly undated, differing, missing or older-than-seven-day quotes withhold the comparison instead of combining or guessing dates.' },
+    { kind: 'improved', page: 'Trade Grades', text: 'The archived historical timing comparison is now labeled as player-only research from an older receipt. It covers player-only packages only and is not a result of the mixed player-and-pick methodology.' }
   ] },
   { date: '2026-12-19', items: [
     { kind: 'fixed', page: 'Playoffs', text: 'Clinch counts allow for changing points totals. Unsupported rules or incomplete schedules can leave estimates unavailable.' },

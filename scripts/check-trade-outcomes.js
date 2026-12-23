@@ -19,10 +19,13 @@ assert.equal(h.rows.length,4);assert.deepEqual(h.seasons.map(x=>x.year),[2026,20
 const h2=api.managerHistory([a,b,c,foreign],[a.tx,b.tx,c.tx,foreign.tx],'8',null,null);assert.equal(h2.rows.length,1);assert.equal(h2.chains.length,0);
 const x=api.sideResult(a,'A');assert.equal(x.initial,-100);assert.equal(x.direct.net,1);assert.equal(x.share.total,.5);assert.equal(x.swing,-200);
 assert.equal(api.sideResult({...a,tx:{...a.tx,_ownerAttributionUncertain:true}},'A').direct,null);
-a.marketTiming={A:[{id:'1',base:{value:500},prior30:-10,horizons:[{days:7,mature:true,value:{value:600}},{days:30,mature:true,value:null},{days:90,mature:false}]}],B:[{id:'2',base:{value:600},prior30:10,horizons:[{days:7,mature:true,value:{value:500}},{days:30,mature:true,value:{value:500}},{days:90,mature:false}]}]};
+a.marketTiming={A:[{id:'1',base:{value:500,date:'2026-12-05'},prior30:-10,priorDate:'2026-11-05',horizons:[{days:7,mature:true,value:{value:600,date:'2026-12-12'}},{days:30,mature:true,value:null},{days:90,mature:false}]}],B:[{id:'2',base:{value:600,date:'2026-12-05'},prior30:10,priorDate:'2026-11-05',horizons:[{days:7,mature:true,value:{value:500,date:'2026-12-12'}},{days:30,mature:true,value:{value:500,date:'2027-01-04'}},{days:90,mature:false}]}]};
 const ti=api.tradeTiming(a);assert(Math.abs(ti.momentum[0]+10)<1e-9);assert(ti.horizons[0].swing>0);assert.equal(ti.horizons[1].swing,null);assert.equal(ti.horizons[2].mature,false);
+const undated=api.tradeTiming({...a,marketTiming:{A:[{id:'1',base:{value:500},prior30:-10,horizons:[{days:7,mature:true,value:{value:600}}]}],B:[{id:'2',base:{value:600},prior30:10,horizons:[{days:7,mature:true,value:{value:500}}]}]}});
+assert.equal(undated.initial,null);assert.equal(undated.momentum,null);assert.deepEqual(undated.horizons,[{days:7,mature:true,swing:null}]);
 assert.equal(api.tradeTiming({...a,toA:[{type:'pick'}]}),null);
 const html=api.comparisonHtml(a);assert(html.includes('Skat &lt;Pack&gt;'));assert(html.includes('Actual covered record'));assert(html.includes('Pending'));assert(html.includes('gave up market value'));
+assert(html.includes('Historical player-only research'));assert(html.includes('does not include mixed player-and-pick packages'));assert(html.includes('Research receipt (player-only)'));
 const mgr=api.managerHtml(h,{gradeHref:id=>'grade#'+id,activityHref:id=>'activity?q='+id});assert(mgr.includes('2026 · 3 recorded trades'));assert(mgr.includes('grade#101'));assert(mgr.includes('activity?q=105'));assert(mgr.includes('mixed proceeds'));assert(mgr.includes('Running net'));
 for(const p of ['trade_grades.html','managers.html']){
  const html=fs.readFileSync(path.join(__dirname,'..',p),'utf8');

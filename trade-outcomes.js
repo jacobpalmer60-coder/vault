@@ -15,14 +15,18 @@ const assetKey=a=>a?.type==='player'&&id(a.id)?'player:'+id(a.id):
 const assetTitle=(a,mark)=>a?.name||mark?.name||(a?.type==='pick'?'Pick '+[a.season,a.round,a.original].filter(v=>v!=null).join(' '):'Asset');
 const dateText=p=>p?.date||(finite(p?.at)?new Date(p.at).toISOString().slice(0,10):null);
 // A package figure is comparable only when every asset observation behind it
-// shares one calendar date. Marks with no date metadata at all keep the legacy
-// behavior; mixing dated and undated observations is not comparable.
+// carries a verified calendar date and all of those dates match. Entirely
+// undated prices, partly undated prices and differing dates all withhold it.
 function sameObservationDates(dates){
- if(!dates.length)return false;
- const known=dates.filter(Boolean);
- return known.length===0||(known.length===dates.length&&new Set(known).size===1);
+ return dates.length>0&&dates.every(Boolean)&&new Set(dates).size===1;
 }
 const distinctDates=dates=>[...new Set(dates.filter(Boolean))].sort();
+function observationDateIssue(dates){
+ if(!dates.length)return null;
+ if(!dates.every(Boolean))return {issue:'missing',dates:distinctDates(dates)};
+ const unique=distinctDates(dates);
+ return unique.length===1?null:{issue:'different',dates:unique};
+}
 // A quote observation only describes what was known at each date. Missing and
 // immature horizons stay unknown; no value is inferred from an absent quote.
 function timingMark(mark){
@@ -70,7 +74,8 @@ function assetSaleHistory(mark){
 function outgoingAnalysis(g,soldRows){
  const baseComplete=soldRows.length>0&&soldRows.every(r=>r.evidence&&finite(r.evidence.base)&&r.evidence.base>0);
  const baseObservationDates=soldRows.map(r=>dateText(r.mark?.base));
- const baseSameDate=baseComplete&&sameObservationDates(baseObservationDates);
+ const baseDateIssue=baseComplete?observationDateIssue(baseObservationDates)?.issue||null:null;
+ const baseSameDate=baseComplete&&baseDateIssue===null;
  const base=baseSameDate?soldRows.reduce((n,r)=>n+r.evidence.base,0):null;
  const daySet=new Set();
  for(const r of soldRows)for(const h of r.mark?.horizons||[])if(Number.isInteger(h?.days)&&h.days>0)daySet.add(h.days);
@@ -88,12 +93,14 @@ function outgoingAnalysis(g,soldRows){
   const allObserved=assets.length>0&&assets.every(x=>x.status==='observed');
   const observationDates=assets.filter(x=>x.status==='observed').map(x=>x.observedDate);
   const dates=distinctDates(observationDates);
-  const sameDate=allObserved?sameObservationDates(observationDates):dates.length<=1;
+  const dateIssue=allObserved?observationDateIssue(observationDates):null;
+  const sameDate=allObserved?dateIssue===null:dates.length<=1;
   const allMature=soldRows.length>0&&soldRows.every(r=>{const h=r.evidence?.horizons?.find(x=>x.days===days);return !!h?.mature;});
   const missingPrice=!baseComplete||assets.some(x=>['missing-price','horizon-missing'].includes(x.status));
-  const dateMismatch=baseComplete&&(!baseSameDate||(allObserved&&!sameDate));
+  const dateMissing=baseComplete&&(baseDateIssue==='missing'||(allObserved&&dateIssue?.issue==='missing'));
+  const dateDifferent=baseComplete&&(baseDateIssue==='different'||(allObserved&&dateIssue?.issue==='different'));
   const complete=baseSameDate&&allObserved&&sameDate;
-  const status=complete?'observed':missingPrice?'missing-price':dateMismatch?'observation-date-mismatch':allMature?'missing-price':'pending';
+  const status=complete?'observed':missingPrice?'missing-price':dateMissing?'observation-date-missing':dateDifferent?'observation-date-mismatch':allMature?'missing-price':'pending';
   const valueAfter=complete?assets.reduce((n,x)=>n+x.valueAfter,0):null;
   const avoidedLoss=complete?assets.reduce((n,x)=>n+x.avoided,0):null;
   const missedGain=complete?assets.reduce((n,x)=>n+x.missed,0):null;
@@ -106,7 +113,7 @@ function outgoingAnalysis(g,soldRows){
    missedGain,missedGainPct:complete&&base>0?100*missedGain/base:null,
    netChange,netReturnPct:complete&&base>0?100*netChange/base:null,assets};
  });
- return {base,baseDates:distinctDates(baseObservationDates),baseSameDate,assetCount:soldRows.length,observed:baseSameDate,horizons};
+ return {base,baseDates:distinctDates(baseObservationDates),baseDateIssue,baseSameDate,assetCount:soldRows.length,observed:baseSameDate,horizons};
 }
 function pickOutcome(asset,node){
  if(!asset||asset.type!=='pick')return null;
@@ -179,14 +186,14 @@ function timingDetail(g){
  const pkg=tradeTiming(g);
  const dateMismatches=[];
  if(rows.every(r=>r.evidence)&&rows.length){
-  const baseDates=rows.map(r=>r.evidence.date);
-  if(!sameObservationDates(baseDates)&&distinctDates(baseDates).length)dateMismatches.push({checkpoint:'base price',dates:distinctDates(baseDates)});
-  if(rows.every(r=>finite(r.evidence.prior30))&&!sameObservationDates(rows.map(r=>r.evidence.priorDate)))dateMismatches.push({checkpoint:'prior 30-day price',dates:distinctDates(rows.map(r=>r.evidence.priorDate))});
+  const add=(checkpoint,dates)=>{const issue=observationDateIssue(dates);if(issue)dateMismatches.push({checkpoint,...issue});};
+  add('base price',rows.map(r=>r.evidence.date));
+  if(rows.every(r=>finite(r.evidence.prior30)))add('prior 30-day price',rows.map(r=>r.evidence.priorDate));
   for(const h of pkg?.horizons||[]){
    if(!h.mature)continue;
    const hs=rows.map(r=>r.evidence.horizons.find(x=>x.days===h.days));
    if(hs.some(x=>!x?.mature))continue;
-   if(!sameObservationDates(hs.map(x=>x.date))&&distinctDates(hs.map(x=>x.date)).length)dateMismatches.push({checkpoint:h.days+'d horizon',dates:distinctDates(hs.map(x=>x.date))});
+   add(h.days+'d horizon',hs.map(x=>x.date));
   }
  }
  const daysObserved=[...new Set(rows.flatMap(r=>(r.evidence?.horizons||[]).map(h=>h.days)))].filter(d=>Number.isInteger(d)&&d>0).sort((a,b)=>a-b);
@@ -310,8 +317,9 @@ function tradeTiming(g){
  });
  if(sides.some(s=>!s))return null;
  const all=sides.flat();
- // One package comparison must use one base date, one prior date and one
- // observation date per horizon across every asset on both sides.
+ // One package comparison must use one verified base date, one verified prior
+ // date and one verified observation date per horizon across every asset on
+ // both sides. An undated or partly dated package is withheld.
  const baseSame=sameObservationDates(all.map(x=>dateText(x.base)));
  const priorSame=sameObservationDates(all.map(x=>x.priorDate||dateText({at:x.priorAt})));
  const sum=a=>a.reduce((n,x)=>n+x,0),base=sides.map(xs=>sum(xs.map(x=>x.base.value)));
@@ -424,7 +432,7 @@ function outgoingLines(outgoing){
  if(!outgoing)return [];
  const rows=(outgoing.horizons||[]).map(h=>{
   if(h.complete)return h.days+'d: avoided depreciation '+signed(h.avoidedLoss,1)+' ('+signed(h.avoidedLossPct,1)+'%) · missed appreciation '+signed(h.missedGain,1)+' ('+signed(h.missedGainPct,1)+'%) · net market return '+signed(h.netChange,1)+' ('+signed(h.netReturnPct,1)+'%) · base '+num(h.base)+' → '+num(h.valueAfter)+' · observed '+(h.observedFrom===h.observedTo?h.observedFrom:(h.observedFrom||'—')+' to '+(h.observedTo||'—'));
-  return h.days+'d: '+(h.status==='pending'?'pending':h.status==='observation-date-mismatch'?'observation dates differ; comparison withheld':'incomplete or missing price')+(h.targetDate?' · target '+h.targetDate:'');
+  return h.days+'d: '+(h.status==='pending'?'pending':h.status==='observation-date-mismatch'?'observation dates differ; comparison withheld':h.status==='observation-date-missing'?'observation date missing; comparison withheld':'incomplete or missing price')+(h.targetDate?' · target '+h.targetDate:'');
  });
  if(!rows.length)return [outgoing.observed?'No horizon observations.':'Complete outgoing package base unavailable; no partial total shown.'];
  return rows;
@@ -436,7 +444,7 @@ function outgoingHtml(g){
   const out=d.sides?.[s]?.outgoing;if(!out||!out.horizons?.length)return '';
   return '<div class="mt-2 text-[12px]"><strong>'+escape(g['team'+s]?.teamName||'Team '+s)+' outgoing package'+(out.base!==null?' · '+num(out.base)+' base':'')+'</strong>'+
    outgoingLines(out).map(x=>'<p class="text-zinc-300 mt-0.5">'+escape(x)+'</p>').join('')+
-   (out.observed?'':'<p class="text-[11px] text-amber-300">'+(out.baseSameDate===false?'Outgoing package base observations fall on different dates; no package total shown.':'Complete outgoing package base unavailable; no partial package total shown.')+'</p>')+'</div>';
+   (out.observed?'':'<p class="text-[11px] text-amber-300">'+(out.baseDateIssue==='different'?'Outgoing package base observations fall on different dates; no package total shown.':out.baseDateIssue==='missing'?'Outgoing package base has no verified observation date for every asset; no package total shown.':'Complete outgoing package base unavailable; no partial package total shown.')+'</p>')+'</div>';
  }).join('');
  return blocks?'<div class="mt-2 rounded-lg bg-white/5 p-2">'+blocks+'<p class="text-[11px] text-zinc-400 mt-1">Avoided depreciation and missed appreciation are gross components on the complete outgoing package base. Net market return combines both; it is not realized profit.</p></div>':'';
 }
@@ -493,7 +501,7 @@ function effectivenessHtml(g,first='A'){
   const pkgMomentum=timingData?.momentum?line('Package prior 30-day return',pct(timingData.momentum[s==='A'?0:1])+' received · '+pct(timingData.momentum[s==='A'?1:0])+' sent · relative '+signed(timingData.momentum[s==='A'?0:1]-timingData.momentum[s==='A'?1:0],1)+' pp'):'';
   const outgoingRows=(ts?.outgoing?.horizons||[]).map(h=>line('Outgoing '+h.days+'d',h.complete?
     'avoided depreciation '+points(h.avoidedLoss)+' ('+pct(h.avoidedLossPct)+') · missed appreciation '+points(h.missedGain)+' ('+pct(h.missedGainPct)+') · net market return '+points(h.netChange)+' ('+pct(h.netReturnPct)+') · base '+points(h.base)+' → '+points(h.valueAfter)+' · observed '+escape(h.observedFrom===h.observedTo?String(h.observedFrom||'—'):(h.observedFrom||'—')+' to '+(h.observedTo||'—'))
-    :escape(h.status==='pending'?'Pending'+(h.targetDate?' · target '+h.targetDate:''):h.status==='observation-date-mismatch'?'Observation dates differ; comparison withheld'+(h.targetDate?' · target '+h.targetDate:''):'Incomplete or missing price'+(h.targetDate?' · target '+h.targetDate:'')))).join('');
+    :escape(h.status==='pending'?'Pending'+(h.targetDate?' · target '+h.targetDate:''):h.status==='observation-date-mismatch'?'Observation dates differ; comparison withheld'+(h.targetDate?' · target '+h.targetDate:''):h.status==='observation-date-missing'?'Observation date missing; comparison withheld'+(h.targetDate?' · target '+h.targetDate:''):'Incomplete or missing price'+(h.targetDate?' · target '+h.targetDate:'')))).join('');
   const outgoingBase=line('Outgoing package base',ts?.outgoing?(ts.outgoing.base!==null?points(ts.outgoing.base):'Unavailable; no partial package total shown'):'Unavailable');
   const horizonLine=timingData?.horizons?.length?line('Package gap swing',timingData.horizons.map(h=>h.days+'d '+(h.mature?(h.swing!==null?signed(h.swing,1)+' pp':'unavailable'):'pending')).join(' · ')):'';
   const timing=pkgMomentum+outgoingBase+outgoingRows+horizonLine+timingLines;
@@ -539,7 +547,7 @@ function effectivenessHtml(g,first='A'){
  return '<section aria-label="Trade effectiveness" class="rounded-xl border border-white/10 p-3 mb-3 text-[12px] text-zinc-300" style="overflow-wrap:anywhere">'+
   '<h3 class="font-semibold text-[17px] text-zinc-100">Trade effectiveness</h3><p class="text-zinc-400">Goals are inferred from each roster at the trade date. Open a measure for evidence.</p>'+columns('objective')+
   group('Price','Received minus sent at each date. Original assets and drafted-pick conversions use additive market estimates.')+
-  group('Timing','Each asset\'s position from low to high in the prior 90 days, followed by dated returns. Picks follow one fixed trade-date slot estimate; their returns show price movement of that fixed slot, not changes in the projected slot, and stop before the draft year. Outgoing package lines report avoided depreciation, missed appreciation and net market return separately for every matured horizon using one base. Missing or immature prices stay unknown.')+
+  group('Timing','Each asset\'s position from low to high in the prior 90 days, followed by dated returns. Picks follow one fixed trade-date slot estimate; their returns show price movement of that fixed slot, not changes in the projected slot, and stop before the draft year. Outgoing package lines report avoided depreciation, missed appreciation and net market return separately for every matured horizon using one base. Package comparisons need a verified shared observation date on every asset; undated, differing, missing or immature prices stay unknown.')+
   group('Production','Actual starts for each recipient, including picks after conversion. Team scoring reflects all changes. The modeled alternative reverses only directly exchanged players.')+
   group('Competition','Wins include supported median and playoff decisions. Ties count half. Never sum standalone and joint results.'+rules)+
   group('Legacy','Follow each exchange once. Shared proceeds also depend on the other assets sent.')+'</section>';
@@ -559,11 +567,11 @@ function comparisonHtml(g){
  const timingBlock=td&&td.assets.length?'<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">Package market timing · players and picks</summary>'+
   (t?'<p class="text-[12px] text-zinc-400 mt-2">Prior 30-day return: '+escape(a.name)+' '+(t.momentum?signed(t.momentum[0])+'%':'—')+' · '+escape(b.name)+' '+(t.momentum?signed(t.momentum[1])+'%':'—')+'</p><table class="w-full table-fixed text-[12px]"><thead><tr><th></th><th class="text-right">'+escape(a.name)+'</th><th class="text-right">'+escape(b.name)+'</th></tr></thead><tbody>'+t.horizons.map(h=>{const cell=v=>!h.mature?'Pending':h.swing===null||v===null?'<span class="text-zinc-400">Unavailable</span>':fmt(v);return row(h.days+'d relative swing',cell(h.swing),cell(h.swing===null?null:-h.swing));}).join('')+'</tbody></table>':
    '<p class="text-[12px] text-amber-300 mt-2">Package timing unavailable: '+escape(td.unresolved.assets.map(x=>x.name+' ('+x.status.replaceAll('-',' ')+')').join(', ')||'missing price')+'. Individual asset evidence below does not make a package comparison.</p>')+
-  (td.dateMismatches?.length?'<p class="text-[12px] text-amber-300 mt-2">Timing comparison withheld where observation dates differ: '+td.dateMismatches.map(x=>escape(x.checkpoint)+' ('+escape(x.dates.join(' vs ')||'date unavailable')+')').join(' · ')+'.</p>':'')+
-  '<p class="text-[11px] text-zinc-400 mt-1">Symmetric package gap change in percentage points. Package swings need one shared observation date across all assets. '+(td.mixed?'Pick marks follow one fixed trade-date slot estimate and stop before the draft year. They show price movement of that fixed slot only; changes in the projected slot are not inferred. An outstanding right has no realized player production. ':'')+'Positive means the received package improved relative to the other, not necessarily rose in absolute price.</p>'+
+  (td.dateMismatches?.length?'<p class="text-[12px] text-amber-300 mt-2">Timing comparison withheld: observation dates are not verified or differ: '+td.dateMismatches.map(x=>escape(x.checkpoint)+' ('+(x.issue==='missing'?'observation date missing':escape(x.dates.join(' vs ')))+')').join(' · ')+'.</p>':'')+
+  '<p class="text-[11px] text-zinc-400 mt-1">Symmetric package gap change in percentage points. Package swings need a verified shared observation date across all assets. '+(td.mixed?'Pick marks follow one fixed trade-date slot estimate and stop before the draft year. They show price movement of that fixed slot only; changes in the projected slot are not inferred. An outstanding right has no realized player production. ':'')+'Positive means the received package improved relative to the other, not necessarily rose in absolute price.</p>'+
   sideTiming(a)+sideTiming(b)+outgoingHtml(g)+assetTimingHtml(g)+
   (td.incomplete.horizons.length?'<p class="text-[11px] text-zinc-400 mt-1">Incomplete observation periods (pending): '+td.incomplete.horizons.map(d=>d+'d').join(', ')+'.</p>':'')+
-  ((!td.mixed&&t&&t.momentum&&Math.abs(t.momentum[0]-t.momentum[1])>=10)?'<p class="text-[12px] text-zinc-400 mt-2">Historical comparison: across held-out leagues in the 2024–2026 archive, the relatively weaker package subsequently improved its gap in 34.73% of 7-day, 41.25% of 30-day and 47.61% of 90-day observed comparisons (49,759 / 47,700 / 38,236 records). This is a broad market benchmark, not an individual prediction or a win probability. <a class="vault-link" href="data/market-history/relative-timing-summary.json">Research receipt</a>.</p>':'')+
+  ((!td.mixed&&t&&t.momentum&&Math.abs(t.momentum[0]-t.momentum[1])>=10)?'<p class="text-[12px] text-zinc-400 mt-2"><strong>Historical player-only research (older receipt, before mixed packages):</strong> across held-out leagues in the 2024–2026 archive, the relatively weaker player-only package subsequently improved its gap in 34.73% of 7-day, 41.25% of 30-day and 47.61% of 90-day observed comparisons (49,759 / 47,700 / 38,236 records). This benchmark covers player-only packages only; it does not include mixed player-and-pick packages. It is not an individual prediction or a win probability. <a class="vault-link" href="data/market-history/relative-timing-summary.json">Research receipt (player-only)</a>.</p>':'')+
   '</details>':'';
  const outRows=[...new Set(['A','B'].flatMap(s=>(td?.sides?.[s]?.outgoing?.horizons||[]).filter(h=>h.complete).map(h=>h.days)))].sort((x,y)=>x-y).map(days=>{
   const cell=s=>{const h=(td?.sides?.[s]?.outgoing?.horizons||[]).find(x=>x.days===days);if(!h?.complete)return '—';

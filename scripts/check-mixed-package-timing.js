@@ -303,7 +303,7 @@ near(tDateMix.initial,gap(6010,4174));assert.ok(tDateMix.momentum);
 assert.deepEqual(tDateMix.horizons,[{days:7,mature:true,swing:null}]); // mixed dates withhold the swing
 const tdDateMix=api.timingDetail(gDateMix);
 assert.equal(tdDateMix.available,true);
-assert.deepEqual(tdDateMix.dateMismatches,[{checkpoint:'7d horizon',dates:['2026-12-11','2026-12-12']}]);
+assert.deepEqual(tdDateMix.dateMismatches,[{checkpoint:'7d horizon',issue:'different',dates:['2026-12-11','2026-12-12']}]);
 const outDateMix=tdDateMix.sides.B.outgoing,outDateMix7=outDateMix.horizons.find(x=>x.days===7);
 assert.equal(outDateMix.base,6010);assert.equal(outDateMix.observed,true);assert.equal(outDateMix.baseSameDate,true);
 assert.equal(outDateMix7.complete,false);assert.equal(outDateMix7.mature,false);assert.equal(outDateMix7.status,'observation-date-mismatch');
@@ -313,7 +313,7 @@ for(const key of ['base','valueAfter','netChange','avoidedLoss','missedGain','ne
 assert.equal(tdDateMix.sides.A.outgoing.horizons.find(x=>x.days===7).complete,true); // single-asset package has one date
 const mixHtml=api.outgoingHtml(gDateMix),cmpMix=api.comparisonHtml(gDateMix);
 assert.ok(mixHtml.includes('observation dates differ; comparison withheld'));
-assert.ok(cmpMix.includes('Timing comparison withheld where observation dates differ: 7d horizon (2026-12-11 vs 2026-12-12)'));
+assert.ok(cmpMix.includes('Timing comparison withheld: observation dates are not verified or differ: 7d horizon (2026-12-11 vs 2026-12-12)'));
 assert.ok(cmpMix.includes('Unavailable'));assert.ok(!/undefined|NaN/.test(mixHtml+cmpMix));
 
 const gBaseMix=baseTrade({
@@ -326,7 +326,7 @@ const gBaseMix=baseTrade({
 const tBaseMix=api.tradeTiming(gBaseMix);
 assert.equal(tBaseMix.initial,null);assert.equal(tBaseMix.momentum,null);assert.deepEqual(tBaseMix.horizons,[{days:7,mature:true,swing:null}]);
 const tdBaseMix=api.timingDetail(gBaseMix);
-assert.deepEqual(tdBaseMix.dateMismatches,[{checkpoint:'base price',dates:['2026-12-03','2026-12-04']}]);
+assert.deepEqual(tdBaseMix.dateMismatches,[{checkpoint:'base price',issue:'different',dates:['2026-12-03','2026-12-04']}]);
 assert.equal(tdBaseMix.sides.A.base,null);assert.equal(tdBaseMix.sides.B.base,4174);assert.equal(tdBaseMix.sides.A.observed,true);
 const outBaseMix=tdBaseMix.sides.B.outgoing;
 assert.equal(outBaseMix.base,null);assert.equal(outBaseMix.observed,false);assert.equal(outBaseMix.baseSameDate,false);
@@ -335,7 +335,7 @@ const outBaseMix7=outBaseMix.horizons.find(x=>x.days===7);
 assert.equal(outBaseMix7.complete,false);assert.equal(outBaseMix7.status,'observation-date-mismatch');assert.equal(outBaseMix7.netChange,null);
 const baseHtml=api.outgoingHtml(gBaseMix);
 assert.ok(baseHtml.includes('Outgoing package base observations fall on different dates; no package total shown.'));
-assert.ok(api.comparisonHtml(gBaseMix).includes('Timing comparison withheld where observation dates differ: base price (2026-12-03 vs 2026-12-04)'));
+assert.ok(api.comparisonHtml(gBaseMix).includes('Timing comparison withheld: observation dates are not verified or differ: base price (2026-12-03 vs 2026-12-04)'));
 assert.ok(!/undefined|NaN/.test(baseHtml+api.comparisonHtml(gBaseMix)));
 
 const gPriorMix=baseTrade({
@@ -348,7 +348,7 @@ const gPriorMix=baseTrade({
 const tPriorMix=api.tradeTiming(gPriorMix);
 assert.equal(tPriorMix.momentum,null);near(tPriorMix.initial,gap(6010,4174));assert.ok(Number.isFinite(tPriorMix.horizons[0].swing));
 const tdPriorMix=api.timingDetail(gPriorMix);
-assert.deepEqual(tdPriorMix.dateMismatches,[{checkpoint:'prior 30-day price',dates:['2026-11-04','2026-11-05']}]);
+assert.deepEqual(tdPriorMix.dateMismatches,[{checkpoint:'prior 30-day price',issue:'different',dates:['2026-11-04','2026-11-05']}]);
 assert.equal(tdPriorMix.sides.A.momentum,null);
 
 // Quotes older than seven days and absent horizon quotes stay unknown through the shared index.
@@ -382,4 +382,39 @@ const gStalePrior=baseTrade({toA:[player('1','Other',100)],toB:[player('4','Late
 const tStalePrior=api.tradeTiming(gStalePrior);
 assert.equal(tStalePrior.momentum,null);near(tStalePrior.initial,gap(100,150));assert.equal(tStalePrior.horizons[0].swing,null);
 
-console.log('PASS mixed package timing: bilateral sums, missing prices, per-horizon outgoing metrics, fixed pick slots, pick outcomes, conversions, overlapping chains, historical coverage, shared index, same-observation-date withholding, stale-price guards and no-lookahead price checks.');
+// 10. Entirely or partly undated historical package prices never form a package
+// comparison. A missing observation date is withheld like a differing date.
+const rawA=mark('9753','Zach Charbonnet',3557,{prior30:10,horizons:[h(7,20,true,3557,'2026-12-12')]});
+const rawB=mark('10229','Rashee Rice',4174,{prior30:-10,horizons:[h(7,-5,true,4174,'2026-12-12')]});
+const rawP=mark('2027-3-8','2027 3rd',2453,{prior30:0,horizons:[h(7,1,true,2453,'2026-12-12')]});
+const stripDates=m=>{const c=JSON.parse(JSON.stringify(m));c.base={value:c.base.value};c.priorDate=null;c.priorAt=null;c.horizons=c.horizons.map(x=>({...x,value:x.value?{value:x.value.value}:null}));return c;};
+const gUndated=baseTrade({toA:[charb,pick27],toB:[rice],
+  marketTiming:{A:[stripDates(rawA)],B:[stripDates(rawB)]},pickTiming:{A:[stripDates(rawP)],B:[]}});
+const tUndated=api.tradeTiming(gUndated);
+assert.equal(tUndated.initial,null);assert.equal(tUndated.momentum,null);assert.deepEqual(tUndated.horizons,[{days:7,mature:true,swing:null}]);
+const tdUndated=api.timingDetail(gUndated);
+assert.deepEqual(tdUndated.dateMismatches,[
+  {checkpoint:'base price',issue:'missing',dates:[]},
+  {checkpoint:'prior 30-day price',issue:'missing',dates:[]},
+  {checkpoint:'7d horizon',issue:'missing',dates:[]}
+]);
+assert.equal(tdUndated.sides.A.base,null);assert.equal(tdUndated.sides.B.base,null);
+const outUndated=tdUndated.sides.B.outgoing,outUndated7=outUndated.horizons.find(x=>x.days===7);
+assert.equal(outUndated.base,null);assert.equal(outUndated.baseDateIssue,'missing');assert.equal(outUndated.observed,false);
+assert.equal(outUndated7.status,'observation-date-missing');assert.equal(outUndated7.netChange,null);assert.equal(outUndated7.valueAfter,null);
+const undatedHtml=api.outgoingHtml(gUndated),undatedCmp=api.comparisonHtml(gUndated);
+assert.ok(undatedHtml.includes('Outgoing package base has no verified observation date for every asset; no package total shown.'));
+assert.ok(undatedHtml.includes('observation date missing; comparison withheld'));
+assert.ok(undatedCmp.includes('Timing comparison withheld: observation dates are not verified or differ: base price (observation date missing)'));
+assert.ok(undatedCmp.includes('prior 30-day price (observation date missing)'));
+assert.ok(undatedCmp.includes('7d horizon (observation date missing)'));
+assert.ok(!/undefined|NaN/.test(undatedHtml+undatedCmp));
+// Partly undated: one dated asset cannot carry the package comparison either.
+const gPartly=baseTrade({toA:[charb,pick27],toB:[rice],
+  marketTiming:{A:[stripDates(rawA)],B:[rawB]},pickTiming:{A:[rawP],B:[]}});
+assert.equal(api.tradeTiming(gPartly).initial,null);assert.equal(api.tradeTiming(gPartly).momentum,null);
+assert.deepEqual(api.tradeTiming(gPartly).horizons,[{days:7,mature:true,swing:null}]);
+const partOut=api.timingDetail(gPartly).sides.B.outgoing.horizons.find(x=>x.days===7);
+assert.equal(partOut.status,'observation-date-missing');assert.equal(partOut.netChange,null);
+
+console.log('PASS mixed package timing: bilateral sums, missing prices, per-horizon outgoing metrics, fixed pick slots, pick outcomes, conversions, overlapping chains, historical coverage, shared index, same-observation-date and undated-date withholding, stale-price guards and no-lookahead price checks.');
