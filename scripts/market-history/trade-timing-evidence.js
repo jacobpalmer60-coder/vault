@@ -22,15 +22,18 @@ function classify(base,prior){
  return {i,spread,trend:returns[i]<=-10?'absolute-dip':returns[i]>=10?'both-rising':'relative-lag',paidGap:gap(base[i],base[1-i])};
 }
 const isPickToken=id=>typeof id==='string'&&/^p20\d{2}-\d{1,2}$/.test(id);
+const emptyMix=()=>({packages:0,missingBase:0,missingPrior:0,weakSignal:0,qualified:0});
 function createStudy({price,latest,minimum=100}){
- const groups=new Map(),counts={packages:0,playerOnly:0,mixedPackages:0,missingBase:0,missingPrior:0,weakSignal:0,qualified:0};
+ const groups=new Map(),counts={packages:0,playerOnly:0,mixedPackages:0,missingBase:0,missingPrior:0,weakSignal:0,qualified:0,byMix:{'player-only':emptyMix(),mixed:emptyMix()}};
  let memo=new Map();const get=(id,d,f)=>{const k=f+'|'+id+'|'+d;if(!memo.has(k)){if(memo.size>=250000)memo.clear();memo.set(k,price(id,d,f));}return memo.get(k);};
  function add(a,b,d,f,split,year,league){
-  const mixed=[...a,...b].some(isPickToken);
-  counts.packages++;if(mixed)counts.mixedPackages++;else counts.playerOnly++;
-  const base=totals(a,b,plus(d,-1),f,get);if(!base?.every(positive)){counts.missingBase++;return;}
-  const prior=totals(a,b,plus(d,-31),f,get);if(!prior?.every(positive)){counts.missingPrior++;return;}
-  const sig=classify(base,prior);if(!sig){counts.weakSignal++;return;}counts.qualified++;
+  const mixed=[...a,...b].some(isPickToken),mix=mixed?'mixed':'player-only',mc=counts.byMix[mix];
+  // Each archived entry enters once, regardless of how many overlapping
+  // cohort dimensions later include it. No selection on future outcomes.
+  counts.packages++;mc.packages++;if(mixed)counts.mixedPackages++;else counts.playerOnly++;
+  const base=totals(a,b,plus(d,-1),f,get);if(!base?.every(positive)){counts.missingBase++;mc.missingBase++;return;}
+  const prior=totals(a,b,plus(d,-31),f,get);if(!prior?.every(positive)){counts.missingPrior++;mc.missingPrior++;return;}
+  const sig=classify(base,prior);if(!sig){counts.weakSignal++;mc.weakSignal++;return;}counts.qualified++;mc.qualified++;
   const i=sig.i,edge=Math.abs(sig.paidGap)<14?'near-even':sig.paidGap<0?'received-less':'received-more';
   const shape=[a.length,b.length].sort((x,y)=>x-y).map(n=>n>=4?'4+':n).join('v');
   const assetMix=mixed?'mixed':'player-only';
@@ -58,7 +61,7 @@ function createStudy({price,latest,minimum=100}){
   const [year,split,dimension,format,packageShape,priceBand,trend]=JSON.parse(key);
   cohorts.push({year,split,dimension,format,packageShape,priceBand,trend,trades:g.n,distinctLeaguesAtLeast:g.leagueHashes.size,meanPriorReturnSpread:round(g.spread/g.n),horizons:g.h.map(h=>({days:h.days,mature:h.mature,observed:h.observed,observedLeaguesAtLeast:h.leagues.size,wins:h.win,losses:h.loss,ties:h.tie,meanGapSwing:(h.observed>=minimum&&h.leagues.size>=30)?round(h.sum/h.observed):null,meanAbsoluteGapSwing:(h.observed>=minimum&&h.leagues.size>=30)?round(h.absolute/h.observed):null,dipWinPct:(h.observed>=minimum&&h.leagues.size>=30)?round(100*h.win/h.observed):null}))});
  }
- return {kind:'relative-timing-full-census-v2',counts,suppressed,cohorts,method:'Player-only and mixed player-and-pick packages with complete prior-day and 30-day historical price evidence on both sides. Pick tokens use exact-year midpoint historical prices; a missing or out-of-range pick price stays unknown rather than zero. Orient once toward the package with weaker prior return; require >=10 percentage-point spread. Positive future symmetric package gap swing means relative laggard outperformed the other package, not necessarily increased in value. Compare held-out league groups, 7/30/90 calendar days, distinguish immature and missing outcomes. Prices use historical market-provider values, not independent Vault prices. Repeated players, picks and leagues create dependence; descriptive results, no calibrated significance or causal effect. Minimum 100 trades and 30 distinct league hashes per cohort; Later horizons require at least 100 observations and 30 league hashes for rates. Counts are per-season archived entries; not a cross-season unique manager census. No roster, production, manager or draft-conversion results inferred. Cohort dimensions overlap; never sum them.'};}
+ return {kind:'relative-timing-full-census-v2',counts,suppressed,cohorts,method:'All archived packages enter once per archived entry: player-only and mixed player-and-pick packages, together in pooled cohorts and separately in the assets dimension. No selection uses future outcomes. Complete prior-day and 30-day historical prices on both sides are required; pick tokens use exact-year midpoint historical prices, and a missing or out-of-range pick price (including unsupported later-round tokens) stays missing rather than zero. Missing and weak-signal counts are reported by asset mix so coverage differences are visible; no outcome-based substitution. Orient once toward the package with weaker prior return; require >=10 percentage-point spread. Positive future symmetric package gap swing means relative laggard outperformed the other package, not necessarily increased in value. Compare held-out league groups, 7/30/90 calendar days, distinguish immature and missing outcomes; horizons after the latest observation are not queried. All price lookups use dated observations on or before each cutoff with no future observation carried backward. Prices use historical market-provider values, not independent Vault prices. Repeated players, picks and leagues create dependence; descriptive results, no calibrated significance or causal effect. Minimum 100 trades and 30 distinct league hashes per cohort; later horizons require at least 100 observations and 30 league hashes for rates. Counts are per-season archived entries; not a cross-season unique manager census. No roster, production, manager or draft-conversion results inferred. Cohort dimensions overlap; never sum them.'};}
  return {add,finish,clearMemo(){memo.clear();}};
 }
 function selfTest(){
@@ -71,7 +74,14 @@ function selfTest(){
  const price2=(id,d)=>{if(id==='p2026-2')return values[d]?.['a']??null;return values[d]?.[id]??null;};
  const mix=createStudy({price:price2,latest:()=> '2026-03-10'});
  mix.add(['p2026-2'],['b'],'2026-02-01','sf','league-holdout',2026,'l0');
- assert.equal(mix.finish().counts.mixedPackages,1);assert.equal(mix.finish().counts.playerOnly,0);
+ const mr=mix.finish();assert.equal(mr.counts.packages,1);assert.equal(mr.counts.mixedPackages,1);assert.equal(mr.counts.playerOnly,0);
+ assert.equal(mr.counts.byMix.mixed.qualified,1);assert.equal(mr.counts.byMix['player-only'].qualified,0);
+ // No future observation is requested once a horizon passes the latest date.
+ const asked=[];
+ const spy=createStudy({price:(id,d)=>{asked.push(d);return values[d]?.[id]??null;},latest:()=> '2026-03-10'});
+ spy.add(['a'],['b'],'2026-02-01','sf','league-holdout',2026,'l0');
+ assert.equal(spy.finish().counts.byMix['player-only'].qualified,1);
+ assert.ok(asked.every(d=>d<='2026-03-03'),'future observation requested: '+asked.join(','));
  const g=r.cohorts.find(x=>x.dimension==='overall'&&x.trend==='all');assert.equal(g.trades,100);assert.equal(g.horizons[0].dipWinPct,100);assert.equal(g.horizons[0].meanGapSwing,80);assert.equal(g.horizons[1].dipWinPct,0);assert.equal(g.horizons[2].mature,0);
  assert.equal(JSON.stringify(r).includes('"l0"'),false);console.log('Trade timing evidence self-test passed');
 }

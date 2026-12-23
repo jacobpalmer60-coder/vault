@@ -6,6 +6,8 @@ const api=require('../trade-outcomes.js');
 const audit=require('../manager-audit.js');
 const {createStudy}=require('./market-history/trade-timing-evidence.js');
 const {loadVault}=require('./lib-market');
+const {pickAt}=require('./market-history/premium-validation');
+const {makeSeries}=require('./market-history/relative-growth');
 const V=loadVault();
 
 const near=(a,b,tol=1e-9,msg='')=>assert.ok(Math.abs(a-b)<tol,(msg||'value')+' '+a+' != '+b);
@@ -13,13 +15,13 @@ const AT=Date.UTC(2026,11,5);
 const day=86400000;
 const player=(id,name,value,extra={})=>({id,name,type:'player',value,...extra});
 const pick=(season,round,original,extra={})=>({season,round,original,type:'pick',...extra});
-const mark=(id,name,value,{prior30=0,horizons=[],latest=null,range=null,baseAt=AT-86400000}={})=>({
+const mark=(id,name,value,{prior30=0,horizons=[],latest=null,range=null,baseAt=AT-86400000,slot=null}={})=>({
   id,name,base:{at:baseAt,date:new Date(baseAt).toISOString().slice(0,10),value},prior30,
   latest:latest==null?null:{date:'2026-12-22',value:latest},
-  change:latest==null?null:100*(latest/value-1),range,horizons
+  change:latest==null?null:100*(latest/value-1),range,slot,horizons
 });
-const h=(days,change,mature=true,base=1000)=>({days,mature,
-  value:mature&&Number.isFinite(change)?{value:base*(1+change/100)}:null,
+const h=(days,change,mature=true,base=1000,date=null)=>({days,mature,
+  value:mature&&Number.isFinite(change)?{value:base*(1+change/100),...(date?{date,at:Date.parse(date+'T23:59:59.999Z')}:{})}:null,
   change:mature&&Number.isFinite(change)?change:null});
 const gap=(a,b)=>200*(a-b)/(a+b);
 const baseTrade=({id='900',created=AT,toA,toB,marketTiming={},pickTiming={},assetLineage={},marketReturn=null,marketSales=null,extra={}})=>({
@@ -35,12 +37,12 @@ const g1=baseTrade({
   toA:[charb,pick27],toB:[rice],
   marketTiming:{
     A:[mark('9753','Zach Charbonnet',3557,{prior30:10,range:{low:3000,high:3600,position:100},
-      horizons:[h(7,20,true,3557),h(30,5,false,3557),h(90,null,false,3557)]})],
+      horizons:[h(7,20,true,3557,'2026-12-12'),h(30,5,false,3557),h(90,null,false,3557)]})],
     B:[mark('10229','Rashee Rice',4174,{prior30:-10,range:{low:4174,high:5038,position:0},
-      horizons:[h(7,-5,true,4174),h(30,-8,false,4174),h(90,null,false,4174)]})]
+      horizons:[h(7,-5,true,4174,'2026-12-12'),h(30,-8,false,4174),h(90,null,false,4174)]})]
   },
   pickTiming:{A:[mark('2027-3-8','2027 3rd',2453,{prior30:0,range:{low:2382,high:2542,position:55},
-      horizons:[h(7,1,true,2453),h(30,2,false,2453),h(90,null,false,2453)]})],B:[]}
+      horizons:[h(7,1,true,2453,'2026-12-12'),h(30,2,false,2453),h(90,null,false,2453)]})],B:[]}
 });
 assert.deepEqual(api.tradeTiming(g1),{ // independent arithmetic
   momentum:[100*(6010/(3557/1.1+2453)-1),100*(4174/(4174/0.9)-1)],
@@ -53,22 +55,36 @@ const td1=api.timingDetail(g1);
 assert.equal(td1.available,true);assert.equal(td1.mixed,true);assert.equal(td1.reason,null);
 assert.equal(td1.sides.A.base,6010);assert.equal(td1.sides.B.base,4174);assert.equal(td1.sides.A.sentBase,4174);
 assert.equal(td1.assets.find(a=>a.type==='pick').name,'2027 3rd');assert.equal(td1.assets.find(a=>a.type==='pick').markStatus,'observed');
-assert.equal(td1.sides.B.boughtLower,1);assert.equal(td1.sides.B.soldHigher,1); // Rice lower, received pick upper
+assert.equal(td1.sides.B.boughtLower,1);assert.equal(td1.sides.B.soldHigher,1); // Rice lower, received Charbonnet upper
 assert.equal(td1.sides.A.boughtLower,0);
 assert.deepEqual(td1.incomplete.horizons,[30,90]);
 const a1=api.sideResult(g1,'A'),b1=api.sideResult(g1,'B');
 assert.equal(a1.marketTiming.base,6010);assert.equal(b1.marketTiming.base,4174);
-assert.deepEqual(a1.unresolvedPicks,[{name:'2027 3rd',key:'pick:2027-3-8',status:'conversion-unknown',unresolved:true,label:'Draft conversion unavailable',converted:null}]);
+assert.deepEqual(a1.unresolvedPicks,[{name:'2027 3rd',key:'pick:2027-3-8',status:'conversion-unknown',unresolved:true,label:'Draft conversion unavailable',converted:null,fixedSlot:{season:2027,round:3,tier:null,basis:null,original:8,fixed:true,slotChangesIncluded:false}}]);
+const o1a=td1.sides.A.outgoing,o1b=td1.sides.B.outgoing;
+assert.equal(o1a.base,4174);assert.equal(o1b.base,6010);
+const o1a7=o1a.horizons.find(x=>x.days===7),o1b7=o1b.horizons.find(x=>x.days===7);
+assert.equal(o1a7.complete,true);assert.equal(o1a7.status,'observed');assert.deepEqual(o1a7.observedDates,['2026-12-12']);
+near(o1a7.avoidedLoss,208.7);assert.equal(o1a7.missedGain,0);near(o1a7.netChange,-208.7);
+near(o1a7.avoidedLossPct,5);near(o1a7.missedGainPct,0);near(o1a7.netReturnPct,-5);
+assert.equal(o1b7.complete,true);assert.equal(o1b7.avoidedLoss,0);
+near(o1b7.missedGain,3557*0.2+2453*0.01,1e-9);near(o1b7.netChange,o1b7.missedGain,1e-9);
+near(o1b7.netReturnPct,100*o1b7.netChange/6010,1e-9);
+assert.equal(o1b.horizons.find(x=>x.days===30).status,'pending');
+assert.equal(o1b.horizons.find(x=>x.days===30).complete,false);
+assert.ok(!('avoidedDepreciation' in td1.sides.A));
 assert.ok(api.assetTimingHtml(g1).includes('2027 3rd'));
 assert.ok(api.assetTimingHtml(g1).includes('Pick'));
 assert.ok(api.comparisonHtml(g1).includes('Package market timing'));
 assert.ok(api.comparisonHtml(g1).includes('Pending'));
+assert.ok(api.outgoingHtml(g1).includes('observed 2026-12-12'));
+assert.ok(api.outgoingHtml(g1).includes('30d: pending'));
 
-// 2. Missing pick price: package comparison stays unknown; observed asset evidence survives.
+// 2. Missing pick price: package comparison stays unknown; observed outgoing evidence survives.
 const gMissing=baseTrade({
   toA:[charb,pick27],toB:[rice],
-  marketTiming:{A:[mark('9753','Zach Charbonnet',3557,{prior30:10,horizons:[h(7,20,true,3557),h(30,5,false,3557)]})],
-    B:[mark('10229','Rashee Rice',4174,{prior30:-10,range:{low:4174,high:5038,position:0},horizons:[h(7,-5,true,4174),h(30,-8,false,4174)]})]},
+  marketTiming:{A:[mark('9753','Zach Charbonnet',3557,{prior30:10,horizons:[h(7,20,true,3557,'2026-12-12'),h(30,5,false,3557)]})],
+    B:[mark('10229','Rashee Rice',4174,{prior30:-10,range:{low:4174,high:5038,position:0},horizons:[h(7,-5,true,4174,'2026-12-12'),h(30,-8,false,4174)]})]},
   pickTiming:{A:[mark('2027-3-8','2027 3rd',null,{horizons:[]})],B:[]}
 });
 assert.equal(api.tradeTiming(gMissing),null);
@@ -79,7 +95,10 @@ assert.equal(tdm.sides.B.base,4174);
 const mp=tdm.assets.find(a=>a.type==='pick');assert.equal(mp.status,'missing-price');assert.equal(mp.evidence,null);
 assert.deepEqual(tdm.incomplete.missingAssets,['2027 3rd']);
 const am=api.sideResult(gMissing,'A');
-assert.equal(am.marketTiming.base,null);assert.equal(am.avoidedDepreciation.assets[0].name,'Rashee Rice'); // sold asset still known
+assert.equal(am.marketTiming.base,null);
+assert.equal(am.outgoing.base,4174); // complete outgoing package (Rice) is still known
+assert.equal(am.outgoing.horizons.find(x=>x.days===7).complete,true);
+assert.ok(Math.abs(am.outgoing.horizons.find(x=>x.days===7).avoidedLoss-208.7)<1e-9);
 const gNoMark=baseTrade({toA:[charb,pick27],toB:[rice],
   marketTiming:{A:[mark('9753','Zach Charbonnet',3557,{horizons:[]})],B:[mark('10229','Rashee Rice',4174,{horizons:[]})]},pickTiming:{A:[],B:[]}});
 assert.equal(api.tradeTiming(gNoMark),null);
@@ -87,37 +106,55 @@ assert.equal(api.timingDetail(gNoMark).sides.A.assets.find(a=>a.type==='pick').s
 const gUnknown=baseTrade({toA:[{type:'player'}],toB:[rice],marketTiming:{A:[],B:[mark('10229','Rashee Rice',4174,{horizons:[]})]}});
 assert.equal(api.tradeTiming(gUnknown),null);assert.equal(api.timingDetail(gUnknown).assets[0].status,'unidentified');
 
-// 3. Sold-asset avoided depreciation: prefer 90d matured, fall back to 7d; ignore immature.
+// 3. Outgoing package reports every matured horizon with both gross components and one base.
 const young=player('10','Incoming Player',500),old=player('11','Sold Veteran',1000),soldPick=pick(2028,2,2,{name:'2028 2nd'});
 const gAvoid=baseTrade({
   toA:[young],toB:[old,soldPick],
   marketTiming:{
-    A:[mark('10','Incoming Player',500,{prior30:5,horizons:[h(7,10,true,500),h(30,null,false,500),h(90,null,false,500)]})],
+    A:[mark('10','Incoming Player',500,{prior30:5,range:{low:400,high:550,position:60},
+      horizons:[h(7,10,true,500,'2026-12-12'),h(30,null,false,500),h(90,null,false,500)]})],
     B:[mark('11','Sold Veteran',1000,{prior30:20,range:{low:800,high:1200,position:90},
-      horizons:[h(7,-10,true,1000),h(30,-20,true,1000),h(90,-30,true,1000)]})]
+      horizons:[h(7,-10,true,1000,'2026-12-12'),h(30,-20,true,1000,'2027-01-04'),h(90,-30,true,1000,'2027-03-05')]})]
   },
   pickTiming:{A:[],B:[mark('2028-2-2','2028 2nd',1000,{prior30:0,range:{low:950,high:1100,position:55},
-      horizons:[h(7,-10,true,1000),h(30,null,false,1000),h(90,null,false,1000)]})]}
+      horizons:[h(7,20,true,1000,'2026-12-12'),h(30,10,true,1000,'2027-01-04'),h(90,null,false,1000)]})]}
 });
 const tda=api.timingDetail(gAvoid);
-const va=tda.sides.A.avoidedDepreciation, vb=tda.sides.B.avoidedDepreciation;
-assert.equal(va.value,400); // 30% x 1000 (90d) + 10% x 1000 (7d), never 30d
-assert.equal(va.base,2000);near(va.pct,20);assert.deepEqual(va.horizonDays,[7,90]);
-assert.equal(va.assets.find(x=>x.name==='Sold Veteran').days,90);
-assert.equal(va.assets.find(x=>x.name==='Sold Veteran').avoided,300);
-assert.equal(va.assets.find(x=>x.name==='2028 2nd').days,7);
-assert.equal(va.assets.find(x=>x.name==='2028 2nd').avoided,100);
-assert.equal(vb,null); // what B sold (young) rose, so no avoided decline
+const va=tda.sides.A.outgoing,vb=tda.sides.B.outgoing;
+assert.ok(!('avoidedDepreciation' in tda.sides.A)); // no single preferred horizon
+assert.deepEqual(va.horizons.map(x=>x.days),[7,30,90]);
+assert.equal(va.base,2000);assert.equal(va.assetCount,2);assert.equal(va.observed,true);
+const a7=va.horizons.find(x=>x.days===7),a30=va.horizons.find(x=>x.days===30),a90=va.horizons.find(x=>x.days===90);
+assert.equal(a7.complete,true);assert.equal(a7.base,2000);assert.equal(a7.valueAfter,2100);
+assert.equal(a7.avoidedLoss,100);assert.equal(a7.missedGain,200);assert.equal(a7.netChange,100);
+near(a7.netReturnPct,5);near(a7.avoidedLossPct,5);near(a7.missedGainPct,10);
+assert.deepEqual(a7.observedDates,['2026-12-12']);assert.equal(a7.sameDate,true);
+assert.equal(a30.complete,true);assert.equal(a30.valueAfter,1900);
+assert.equal(a30.avoidedLoss,200);assert.equal(a30.missedGain,100);assert.equal(a30.netChange,-100);
+near(a30.netReturnPct,-5);near(a30.avoidedLossPct,10);near(a30.missedGainPct,5);
+assert.deepEqual(a30.observedDates,['2027-01-04']);
+assert.equal(a90.complete,false);assert.equal(a90.status,'pending');assert.equal(a90.base,null);
+assert.equal(a90.avoidedLoss,null);assert.equal(a90.missedGain,null);
+assert.equal(a90.assets.find(x=>x.name==='Sold Veteran').status,'observed');
+assert.equal(a90.assets.find(x=>x.name==='2028 2nd').status,'pending');
+// B sold only the young player. At 7d it rose, so missed appreciation is reported and avoided depreciation is zero.
+assert.deepEqual(vb.horizons.map(x=>x.days),[7,30,90]);
+const b7=vb.horizons.find(x=>x.days===7);
+assert.equal(vb.base,500);assert.equal(b7.complete,true);assert.equal(b7.avoidedLoss,0);assert.equal(b7.missedGain,50);
+assert.equal(b7.netChange,50);near(b7.netReturnPct,10);near(b7.missedGainPct,10);near(b7.avoidedLossPct,0);
+assert.equal(vb.horizons.find(x=>x.days===30).status,'pending');
 const sa=api.sideResult(gAvoid,'A'),sb=api.sideResult(gAvoid,'B');
-assert.equal(sa.avoidedDepreciation.value,400);assert.equal(sb.avoidedDepreciation,null);
+assert.equal(sa.outgoing.base,2000);assert.equal(sb.outgoing.base,500);
 assert.equal(sa.marketTiming.boughtLower,0);assert.equal(sa.marketTiming.soldHigher,1);
 assert.equal(sb.marketTiming.boughtLower,0);assert.equal(sb.marketTiming.soldHigher,0);
-assert.ok(api.comparisonHtml(gAvoid).includes('Avoided depreciation'));
-assert.ok(api.comparisonHtml(gAvoid).includes('sales before further price declines')===false||true);
-assert.ok(api.sideResult(gAvoid,'A').marketTiming.picks.length===0);
+const comparison=api.comparisonHtml(gAvoid);
+for(const expected of ['Outgoing 7d','Outgoing 30d','avoided depreciation','missed appreciation','observed 2026-12-12'])assert.ok(comparison.includes(expected),'comparison missing '+expected);
+const outHtml=api.outgoingHtml(gAvoid);
+for(const expected of ['avoided depreciation','missed appreciation','net market return','observed 2026-12-12','90d: pending'])assert.ok(outHtml.includes(expected),'outgoing html missing '+expected);
+assert.ok(!/undefined|NaN/.test(comparison+outHtml));
 
-// 4. Pick outcome states: unresolved right, converted pick with production, later-trade move.
-const p1=pick(2027,3,8,{name:'2027 3rd'}),p2=pick(2028,2,8,{name:'2028 2nd'}),p3=pick(2029,1,2,{name:'2029 1st'});
+// 4. Pick outcome states and fixed-slot metadata.
+const p1=pick(2027,3,8,{name:'2027 3rd'}),p2=pick(2028,2,8,{name:'2028 2nd',historicalPickSlot:{round:2,tier:'early',basis:'fixture slot'}}),p3=pick(2029,1,2,{name:'2029 1st'});
 const gPicks=baseTrade({
   toA:[p1,p2,p3],toB:[rice],
   pickTiming:{A:[
@@ -143,31 +180,39 @@ assert.equal(byName['2028 2nd'].pick.status,'converted');
 assert.equal(byName['2028 2nd'].pick.label,'Drafted Rookie Star');
 assert.deepEqual(byName['2028 2nd'].pick.converted,{asset:'player:99',name:'Rookie Star',production:{starts:2,points:24,covered:true}});
 assert.equal(byName['2029 1st'].pick.label,'Moved in a later trade → 2030 2nd');
+assert.deepEqual(byName['2028 2nd'].fixedSlot,{season:2028,round:2,tier:'early',basis:'fixture slot',original:8,fixed:true,slotChangesIncluded:false});
+assert.ok(byName['2028 2nd'].slotLabel.includes('Fixed trade-date slot: 2028 round 2 early tier (fixture slot)'));
+assert.ok(byName['2028 2nd'].slotLabel.includes('projected slot changes excluded'));
+assert.deepEqual(byName['2027 3rd'].fixedSlot,{season:2027,round:3,tier:null,basis:null,original:8,fixed:true,slotChangesIncluded:false});
 assert.equal(a2.unresolvedPicks.length,2);
 assert.equal(a2.convertedPicks.length,1);assert.equal(a2.convertedPicks[0].converted.name,'Rookie Star');
+assert.deepEqual(a2.convertedPicks[0].fixedSlot,{season:2028,round:2,tier:'early',basis:'fixture slot',original:8,fixed:true,slotChangesIncluded:false});
 const pickHtml=api.assetTimingHtml(gPicks);
 assert.ok(pickHtml.includes('Unresolved draft right'));
 assert.ok(pickHtml.includes('Drafted Rookie Star'));
 assert.ok(pickHtml.includes('Moved in a later trade'));
+assert.ok(pickHtml.includes('projected slot changes excluded'));
 const eff=api.effectivenessHtml(gPicks);
 assert.ok(eff.includes('Drafted Rookie Star'));
 assert.ok(eff.includes('Unresolved draft right'));
 assert.ok(eff.includes('Mixed package'));
+assert.ok(eff.includes('Fixed trade-date slot'));
+assert.ok(eff.includes('projected slot changes excluded'));
 assert.ok(!/undefined|NaN/.test(eff));
 assert.ok(!/undefined|NaN/.test(api.comparisonHtml(gPicks)));
 
 // 5. Connected and overlapping mixed trades: per-trade evidence, joint allocation, no double count.
 const chainPick=pick(2027,1,2,{name:'2027 1st'}),sentPlayer=player('20','Depth Player',800);
-const chainLinks={A:{connection:{prior:[],links:[{id:'202:9',kind:'trade'}],mixed:[{id:'202:9'}]}}};
+const chainLinks={connection:{prior:[],links:[{id:'202:9',kind:'trade'}],mixed:[{id:'202:9'}]}};
 const gT1=baseTrade({id:'201',created:AT,toA:[chainPick],toB:[sentPlayer],
-  marketTiming:{A:[],B:[mark('20','Depth Player',800,{horizons:[h(7,-10,true,800)]})]},
-  pickTiming:{A:[mark('2027-1-2','2027 1st',2000,{horizons:[h(7,2,true,2000)]})],B:[]},
-  assetLineage:{...chainLinks,A:{roots:[{asset:'pick:2027-1-2',status:'traded',children:[{asset:'pick:2028-1-3',name:'2028 1st'}]}],connection:chainLinks.A.connection}},
+  marketTiming:{A:[],B:[mark('20','Depth Player',800,{horizons:[h(7,-10,true,800,'2026-12-12')]})]},
+  pickTiming:{A:[mark('2027-1-2','2027 1st',2000,{horizons:[h(7,2,true,2000,'2026-12-12')]})],B:[]},
+  assetLineage:{B:{},A:{roots:[{asset:'pick:2027-1-2',status:'traded',children:[{asset:'pick:2028-1-3',name:'2028 1st'}]}],connection:chainLinks.connection}},
   extra:{tx:{transaction_id:'201',season:'2026',created:AT,roster_ids:['9','2']},teamA:{rosterId:'9',teamName:'Skat Pack'},
     realizedImprovement:{includesPicks:true},strategicUsage:{A:[],B:[]}}});
 const gT2=baseTrade({id:'202',created:AT+3600000,toA:[charb],toB:[chainPick,pick(2027,2,4,{name:'2027 2nd'})],
-  marketTiming:{A:[mark('9753','Zach Charbonnet',3557,{horizons:[h(7,4,true,3557)]})],B:[]},
-  pickTiming:{A:[],B:[mark('2027-1-2','2027 1st',2000,{horizons:[h(7,1,true,2000)]}),mark('2027-2-4','2027 2nd',1500,{horizons:[h(7,1,true,1500)]})]},
+  marketTiming:{A:[mark('9753','Zach Charbonnet',3557,{horizons:[h(7,4,true,3557,'2026-12-13')]})],B:[]},
+  pickTiming:{A:[],B:[mark('2027-1-2','2027 1st',2000,{horizons:[h(7,1,true,2000,'2026-12-13')]}),mark('2027-2-4','2027 2nd',1500,{horizons:[h(7,1,true,1500,'2026-12-13')]})]},
   assetLineage:{A:{connection:{prior:[{id:'201:9',kind:'trade'}],links:[],mixed:[]},roots:[{asset:'player:9753',status:'no-recorded-exit'}]}},
   extra:{tx:{transaction_id:'202',season:'2026',created:AT+3600000,roster_ids:['9','3']},teamA:{rosterId:'9',teamName:'Skat Pack'},teamB:{rosterId:'3',teamName:'Third Team'},
     realizedImprovement:{includesPicks:true},strategicUsage:{A:[],B:[]}}});
@@ -185,27 +230,33 @@ assert.equal(history.chains.length,1);assert.equal(history.chains[0].rows.length
 assert.equal(history.chains[0].share,1); // .5 + .5 from one joint result, never doubled to 2
 assert.ok(history.chains[0].edges.some(e=>e.mixed));
 const shares=history.rows.map(r=>r.share.total);assert.deepEqual(shares,[.5,.5]);
-assert.equal(history.rows[0].result.avoidedDepreciation.value,80); // T1 only its sold player
-assert.equal(history.rows[1].result.avoidedDepreciation,null);
+const h1=history.rows[0].result.outgoing.horizons.find(x=>x.days===7);
+assert.equal(h1.complete,true);near(h1.avoidedLoss,80);assert.equal(h1.missedGain,0);near(h1.netChange,-80);
+const h2=history.rows[1].result.outgoing.horizons.find(x=>x.days===7);
+assert.equal(h2.complete,true);assert.equal(h2.avoidedLoss,0);near(h2.missedGain,35);near(h2.netChange,35);
+assert.ok(history.rows.every(r=>!('avoidedDepreciation' in r.result)));
 const mgr=api.managerHtml(history,{gradeHref:id=>'grade#'+id,activityHref:id=>'activity?q='+id});
-assert.ok(mgr.includes('avoided depreciation'));assert.ok(mgr.includes('unresolved pick'));assert.ok(!/undefined|NaN/.test(mgr));
+assert.ok(mgr.includes('avoided depreciation'));assert.ok(mgr.includes('missed appreciation'));assert.ok(mgr.includes('unresolved pick'));assert.ok(!/undefined|NaN/.test(mgr));
 const text=audit({teams:[gT1.teamA],allGraded:[gT1,gT2],tradeActivity:[gT1.tx,gT2.tx],managerPortfolio:new Map([['9',regular]])},9,api);
 assert.match(text,/201 → 202 \(mixed\)/);assert.match(text,/Pick 2027 1st/);assert.match(text,/Moved in a later trade/);
+assert.match(text,/outgoing 7d/);assert.match(text,/avoided depreciation/);assert.match(text,/missed appreciation/);assert.match(text,/Fixed trade-date slot/);
 assert.doesNotMatch(text,/NaN|undefined/);
 
-// 6. Historical relative-timing study accepts mixed packages and reports missing pick prices.
+// 6. Historical relative-timing study accepts mixed packages, reports missing coverage by mix and never queries the future.
 const values={'2026-01-01':{a:100,b:100},'2026-01-31':{a:80,b:120},'2026-02-08':{a:120,b:80},'2026-03-03':{a:60,b:140}};
 const price=(id,d)=>{if(id==='p2026-2')return values[d]?.a??null;return values[d]?.[id]??null;};
 const study=createStudy({price,latest:()=> '2026-03-10'});
 study.add(['p2026-2'],['b'],'2026-02-01','sf','holdout',2026,'league-one');
-assert.equal(study.finish().counts.mixedPackages,1);
-assert.equal(study.finish().counts.playerOnly,0);
+const studyResult=study.finish();
+assert.equal(studyResult.counts.mixedPackages,1);assert.equal(studyResult.counts.playerOnly,0);
+assert.equal(studyResult.counts.byMix.mixed.qualified,1);assert.equal(studyResult.counts.byMix['player-only'].qualified,0);
 const missing=createStudy({price:(id,d)=>id==='p2026-2'?null:price(id,d),latest:()=> '2026-03-10'});
 missing.add(['p2026-2'],['b'],'2026-02-01','sf','holdout',2026,'league-one');
-assert.equal(missing.finish().counts.missingBase,1);
-assert.equal(missing.finish().counts.qualified,0);
+const missingResult=missing.finish();
+assert.equal(missingResult.counts.missingBase,1);assert.equal(missingResult.counts.qualified,0);
+assert.equal(missingResult.counts.byMix.mixed.missingBase,1);assert.equal(missingResult.counts.byMix.mixed.qualified,0);
 
-// 7. Shared tradeTimingIndex still exposes pick names and dated pick marks to both engines.
+// 7. Shared tradeTimingIndex exposes fixed estimated slot metadata and dated pick marks to both engines.
 const pk={type:'pick',season:2027,round:3,original:'7',name:'2027 3rd',historicalPickSlot:{round:2,tier:'late'}};
 const date=Date.parse('2026-12-06T01:00Z');
 const pickBook=[['2026-12-05',100],['2026-12-06',999],['2026-12-12',150]].map(([d,v])=>({date:d,picks:{'2027-2-late':{sf:v}}}));
@@ -213,9 +264,23 @@ const gIndex={toA:[pk],toB:[player('1','Other',100)]};
 const lookup=V.tradeTimingIndex([], [gIndex],true,0,date+800*day,pickBook);
 const series=lookup(pk,date);
 assert.equal(series.base.value,100);assert.equal(series.horizons[0].value.value,150);
+assert.deepEqual(JSON.parse(JSON.stringify(series.slot)),{season:2027,round:2,tier:'late',basis:null,original:'7',fixed:true,slotChangesIncluded:false});
 gIndex.marketTiming={B:[{id:'1',name:'Other',base:{at:date-86400000,date:'2026-12-05',value:100},horizons:[{days:7,mature:true,value:{value:100},change:0}]}]};
 gIndex.pickTiming={A:[{id:'2027-3-7',name:'2027 3rd',...series}]};
 assert.equal(api.tradeTiming(gIndex).horizons[0].swing,40);
-assert.equal(api.timingDetail(gIndex).assets[0].name,'2027 3rd');
+const idx=api.timingDetail(gIndex).assets[0];
+assert.equal(idx.name,'2027 3rd');
+assert.deepEqual(idx.fixedSlot,{season:2027,round:2,tier:'late',basis:null,original:'7',fixed:true,slotChangesIncluded:false});
+assert.ok(idx.slotLabel.includes('Fixed trade-date slot: 2027 round 2 late tier'));
+assert.ok(idx.slotLabel.includes('projected slot changes excluded'));
 
-console.log('PASS mixed package timing: bilateral sums, missing prices, avoided depreciation, pick outcomes, conversions, overlapping chains, historical study and shared index.');
+// 8. No-lookahead guards for the two price functions used by the historical study.
+const snapshots=[{date:'2026-01-25',picks:{'2026-2-mid':{sf:100}}},{date:'2026-02-10',picks:{'2026-2-mid':{sf:999}}}];
+assert.equal(pickAt(snapshots,'p2026-2','2026-02-01','sf').now,100); // future snapshot ignored
+assert.equal(pickAt([{date:'2026-02-10',picks:{'2026-2-mid':{sf:999}}}],'p2026-2','2026-02-01','sf'),null);
+assert.equal(pickAt(snapshots,'p2025-2','2026-02-01','sf'),null); // past draft year not priced
+const book=makeSeries({dates:['2026-01-25','2026-02-10'],players:{p:[0,100,-10]}});
+assert.equal(book.at('p','2026-02-01'),100); // later observation not carried backward
+assert.equal(book.at('p','2026-01-24'),null);
+
+console.log('PASS mixed package timing: bilateral sums, missing prices, per-horizon outgoing metrics, fixed pick slots, pick outcomes, conversions, overlapping chains, historical coverage, shared index and no-lookahead price guards.');
