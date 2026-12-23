@@ -1,20 +1,22 @@
 /* ============================================================
    Vault Dynasty Intelligence 3.0 shared engine (browser + Node).
    Pure analysis helpers. No network, no pricing-model changes and no
-   production grading weights. Unknown evidence stays unknown.
+   production grading weights. Unknown or disputed evidence stays unknown.
    ============================================================ */
 (function (root) {
   'use strict';
   const finite = Number.isFinite;
   const DAY = 86400000;
+  const TITLE_VALUES = ['champion', 'runner-up', 'not champion'];
   const TIER_LABELS = {
-    A: 'A · dated market, roster and result',
-    B: 'B · dated market and roster',
-    C: 'C · dated market only',
-    D: 'D · insufficient pricing'
+    A: 'A · verified dated market, roster and title result',
+    B: 'B · verified dated market and roster',
+    C: 'C · verified dated market only',
+    D: 'D · insufficient or unverified pricing/date evidence'
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v, d = 0) => finite(v) ? (v > 0 ? '+' : '') + v.toFixed(d) : '—';
+  const numeric = v => v === null || v === undefined || v === '' ? null : (finite(Number(v)) ? Number(v) : null);
 
   function outcomesApi(opts) {
     if (opts && opts.outcomes) return opts.outcomes;
@@ -22,198 +24,506 @@
     if (typeof require === 'function') { try { return require('./trade-outcomes.js'); } catch (e) {} }
     return null;
   }
+  function stableStringify(value) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
+  }
+  function digest(value) {
+    const s = stableStringify(value);
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16);
+  }
+  function validDate(s) {
+    return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s + 'T00:00:00Z'));
+  }
 
-  /* ---------- Evidence tiers ----------
-     A: priced at trade date + verified roster replay + verified title result.
-     B: priced at trade date + verified roster replay, without a verified result.
-     C: priced at trade date only (market comparison, no roster verification).
-     D: missing or unpriced trade/asset evidence; never promoted to C. */
-  function evidenceTier(trade) {
-    if (!trade || typeof trade !== 'object') {
-      return { tier: 'D', label: TIER_LABELS.D, priced: false, dated: false, roster: false, titleResult: false, reasons: ['Trade unavailable'] };
+  /* ---------- Asset identity ---------- */
+  function assetKey(a) {
+    if (!a || typeof a !== 'object') return null;
+    if (a.type === 'player') return a.id != null && String(a.id).trim() !== '' ? 'player:' + String(a.id) : null;
+    if (a.type === 'pick') {
+      const season = Number(a.season), round = Number(a.round), original = Number(a.original);
+      return Number.isInteger(season) && season > 2000 && Number.isInteger(round) && round > 0 && Number.isInteger(original) && original > 0
+        ? 'pick:' + season + '-' + round + '-' + original : null;
     }
+    return null;
+  }
+  function assetTitle(a) {
+    return a?.name || (a?.type === 'pick' ? 'Pick ' + [a?.season, a?.round, a?.original].filter(v => v != null).join(' ') : 'Asset');
+  }
+
+  /* ---------- Verified market evidence ----------
+     Complete means: trade-date valuation, all assets priced positively with a
+     unique identity, and one verified dated base quote per asset. Every quote
+     must be dated, fresh (<= 7 days before completion), on the same observation
+     date and match the recorded asset value. Missing/empty marks or mixed
+     dates do not qualify. */
+  function markForAsset(g, side, asset) {
+    const id = assetKey(asset);
+    if (!id) return { mark: null, issue: 'Asset identity unavailable' };
+    if (asset.type === 'player') {
+      const list = Array.isArray(g.marketTiming?.[side]) ? g.marketTiming[side] : [];
+      const hits = list.filter(m => m && String(m.id ?? '') === String(asset.id));
+      return hits.length === 1 ? { mark: hits[0] } : { mark: null, issue: 'Player quote missing or duplicated: ' + assetTitle(asset) };
+    }
+    if (asset.type === 'pick') {
+      const list = Array.isArray(g.pickTiming?.[side]) ? g.pickTiming[side] : [];
+      const want = [asset.season, asset.round, asset.original].join('-');
+      const hits = list.filter(m => m && String(m.id ?? '') === want);
+      return hits.length === 1 ? { mark: hits[0] } : { mark: null, issue: 'Pick quote missing or duplicated: ' + assetTitle(asset) };
+    }
+    return { mark: null, issue: 'Unsupported asset type' };
+  }
+  function verifiedMarketEvidence(g) {
     const reasons = [];
-    const priced = trade.valuedAt === 'trade' && !trade.anyMissingValue && finite(trade.fairness?.overallPct);
-    if (!priced) reasons.push(trade.valuedAt !== 'trade' ? 'Trade-date price unavailable' : trade.anyMissingValue ? 'At least one asset is unpriced' : 'No historical price gap');
-    const dated = !!(trade.marketTiming || trade.pickTiming || trade.marketReturn);
-    if (!dated) reasons.push('Dated market evidence unavailable');
-    const replay = trade.historicalEvidence?.replay || trade.tx?._rosterReplay?.status || null;
-    const roster = ['replayed', 'no-player-transfers', 'partial'].includes(replay);
-    if (!roster) reasons.push('Roster replay unavailable');
-    else if (replay === 'partial') reasons.push('Roster replay partial');
-    const ctx = trade.competitiveContext;
-    const titleResult = !!(ctx && ['A', 'B'].every(s => ['champion', 'runner-up', 'not champion'].includes(ctx[s]?.title)));
-    if (!titleResult) reasons.push('Verified title result unavailable');
+    if (!g || typeof g !== 'object') return { ok: false, reasons: ['Trade unavailable'], baseDate: null, assets: [] };
+    if (g.valuedAt !== 'trade') reasons.push('Trade-date valuation unavailable');
+    if (g.anyMissingValue !== false) reasons.push('At least one asset is unpriced or missing-value flag is not false');
+    if (!finite(Number(g.created)) || Number(g.created) <= 0) reasons.push('Trade timestamp missing');
+    if (!finite(g.fairness?.overallPct) || !finite(g.signedPctDiff)) reasons.push('Trade-date price gap missing');
+    const toA = Array.isArray(g.toA) ? g.toA : [], toB = Array.isArray(g.toB) ? g.toB : [];
+    if (!toA.length || !toB.length) reasons.push('Empty trade side');
+    const all = [...toA.map(a => ({ a, side: 'A' })), ...toB.map(a => ({ a, side: 'B' }))];
+    const keys = new Set(), assets = [];
+    for (const { a, side } of all) {
+      const key = assetKey(a);
+      if (!key) { reasons.push('Asset identity missing: ' + assetTitle(a)); continue; }
+      if (keys.has(key)) { reasons.push('Duplicate asset identity in package: ' + assetTitle(a)); continue; }
+      keys.add(key);
+      if (!finite(Number(a.value)) || Number(a.value) <= 0) { reasons.push('Asset value missing: ' + assetTitle(a)); continue; }
+      const hit = markForAsset(g, side, a);
+      if (!hit.mark) { reasons.push(hit.issue); continue; }
+      const base = hit.mark.base;
+      if (!base || !finite(Number(base.value)) || Number(base.value) <= 0) { reasons.push('Dated base quote missing: ' + assetTitle(a)); continue; }
+      if (!validDate(base.date)) { reasons.push('Quote observation date missing or invalid: ' + assetTitle(a)); continue; }
+      if (!finite(Number(base.at))) { reasons.push('Quote timestamp missing: ' + assetTitle(a)); continue; }
+      const created = Number(g.created), baseAt = Number(base.at);
+      if (baseAt > created) { reasons.push('Quote is after trade completion: ' + assetTitle(a)); continue; }
+      if (created - baseAt > 7 * DAY) { reasons.push('Quote is stale (more than 7 days before trade): ' + assetTitle(a)); continue; }
+      const recorded = Number(a.value), quoted = Number(base.value);
+      if (Math.abs(recorded - quoted) > Math.max(1e-6, Math.abs(recorded) * 1e-6)) { reasons.push('Recorded asset value does not match dated quote: ' + assetTitle(a)); continue; }
+      assets.push({ side, key, name: assetTitle(a), type: a.type, value: recorded, date: base.date, at: baseAt });
+    }
+    const dates = [...new Set(assets.map(x => x.date))];
+    if (assets.length && dates.length > 1) reasons.push('Package quotes mix observation dates: ' + dates.join(', '));
+    if (assets.length !== all.length && !reasons.length) reasons.push('Not every asset has verified dated evidence');
+    return { ok: reasons.length === 0, reasons: [...new Set(reasons)], baseDate: dates.length === 1 && assets.length === all.length ? dates[0] : null, assets };
+  }
+
+  /* ---------- Verified roster evidence ----------
+     A full replay must be complete and consistent. Partial replay, missing
+     counts, an empty evidence object, missing pick custody fields or an asset
+     lineage with a custody gap/partial flag cannot qualify. */
+  function verifiedRosterEvidence(trade) {
+    const reasons = [];
+    const tx = trade?.tx;
+    if (!tx || typeof tx !== 'object') return { ok: false, reasons: ['Transaction evidence unavailable'] };
+    const replay = tx._rosterReplay || null, he = trade.historicalEvidence;
+    const allowed = ['replayed', 'no-player-transfers'];
+    const replayStatus = replay?.status ?? null;
+    if (!replayStatus) reasons.push('Roster replay status unavailable');
+    else if (!allowed.includes(replayStatus)) reasons.push('Roster replay not complete: ' + replayStatus);
+    if (replay) {
+      const counts = replay.rosterCountsBefore;
+      if (!Array.isArray(counts) || counts.length !== 2 || counts.some(n => !Number.isInteger(n) || n < 0)) reasons.push('Roster replay counts missing or invalid');
+    }
+    if (he !== undefined) {
+      if (!he || typeof he !== 'object' || Array.isArray(he) || !Object.keys(he).length) reasons.push('Historical evidence object is empty or invalid');
+      else {
+        if (!allowed.includes(he.replay)) reasons.push('Historical evidence replay not complete: ' + (he.replay ?? 'missing'));
+        else if (replayStatus && he.replay !== replayStatus) reasons.push('Roster replay statuses conflict');
+        if (he.reason === 'estimate-error') reasons.push('Historical estimate failed');
+      }
+    }
+    if (!replay && he === undefined) reasons.push('Roster replay evidence unavailable');
+    for (const p of tx.draft_picks || []) {
+      const season = Number(p?.season), round = Number(p?.round);
+      if (!Number.isInteger(season) || season < 2000 || !Number.isInteger(round) || round < 1 || p.owner_id == null || p.previous_owner_id == null || p.roster_id == null) {
+        reasons.push('Pick custody fields missing');
+        break;
+      }
+    }
+    for (const side of ['A', 'B']) {
+      const tree = trade.assetLineage?.[side];
+      if (!tree) continue;
+      if (tree.partial) reasons.push('Asset lineage partial on side ' + side);
+      if (tree.connection?.partial) reasons.push('Connected lineage partial on side ' + side);
+      const stack = [...(tree.roots || [])];
+      while (stack.length) {
+        const n = stack.pop();
+        if (!n) continue;
+        if (n.custodyGap) { reasons.push('Disputed custody on side ' + side); stack.length = 0; break; }
+        if (['uncertain-transfer', 'shared-event-reference', 'trace-limit'].includes(n.status)) { reasons.push('Uncertain asset movement (' + n.status + ') on side ' + side); stack.length = 0; break; }
+        for (const c of n.children || []) stack.push(c);
+      }
+    }
+    return { ok: reasons.length === 0, reasons: [...new Set(reasons)], replay: replayStatus || 'unavailable', replayValidated: replayStatus ? allowed.includes(replayStatus) : false };
+  }
+  function verifiedTitleResult(trade) {
+    const reasons = [];
+    const ctx = trade?.competitiveContext, year = Number(trade?.tx?.season);
+    if (!ctx || typeof ctx !== 'object') return { ok: false, reasons: ['Championship context unavailable'] };
+    if (!Number.isInteger(year)) reasons.push('Trade season unavailable');
+    for (const side of ['A', 'B']) {
+      const c = ctx[side];
+      if (!c || typeof c !== 'object') { reasons.push('Championship result unavailable for side ' + side); continue; }
+      if (c.season !== undefined && Number(c.season) !== year) reasons.push('Championship context season mismatch for side ' + side);
+      if (!TITLE_VALUES.includes(c.title)) reasons.push('Verified title result unavailable for side ' + side);
+    }
+    return { ok: reasons.length === 0, reasons: [...new Set(reasons)], titles: { A: ctx.A?.title ?? null, B: ctx.B?.title ?? null } };
+  }
+  function verifiedTitleFor(g, side) {
+    return verifiedTitleResult(g).ok ? g.competitiveContext[side].title : null;
+  }
+
+  /* ---------- Evidence tiers ---------- */
+  function evidenceTier(trade) {
+    const market = verifiedMarketEvidence(trade);
+    const roster = verifiedRosterEvidence(trade);
+    const title = verifiedTitleResult(trade);
+    const reasons = [];
+    if (!market.ok) reasons.push(...market.reasons);
+    if (!roster.ok) reasons.push(...roster.reasons);
+    if (!title.ok) reasons.push(...title.reasons);
     let tier = 'D';
-    if (priced && dated && roster) tier = titleResult ? 'A' : 'B';
-    else if (priced && dated) tier = 'C';
+    if (market.ok && roster.ok && title.ok) tier = 'A';
+    else if (market.ok && roster.ok) tier = 'B';
+    else if (market.ok) tier = 'C';
     return {
-      tier, label: TIER_LABELS[tier], priced, dated, roster, titleResult,
-      replay: replay || 'unavailable',
-      rosterVerified: replay === 'replayed' || replay === 'no-player-transfers',
-      reasons
+      tier, label: TIER_LABELS[tier],
+      priced: market.ok, dated: market.ok, marketVerified: market.ok, rosterVerified: roster.ok, titleResult: title.ok,
+      roster: roster.ok, replay: roster.replay,
+      baseDate: market.baseDate, reasons: [...new Set(reasons)],
+      basis: 'Evidence coverage only. A championship result does not by itself show that a trade was effective.'
     };
   }
 
   /* ---------- Historical roster reconstruction ----------
-     Event-sourced weekly membership with explicit unknowns. Snapshots are
-     optional weekly checkpoints. Unknown membership is null, never []. */
-  function rosterMap(input) {
-    if (!input) return null;
-    let entries;
-    if (Array.isArray(input)) entries = input.map(r => [String(r.rosterId ?? r.roster_id), r.players || r.playerIds || []]);
-    else entries = Object.entries(input).map(([rid, v]) => [String(rid), Array.isArray(v) ? v : (v?.players || [])]);
-    const out = new Map();
-    for (const [rid, players] of entries) out.set(String(rid), new Set((players || []).map(String)));
-    return out;
-  }
+     Timing contract:
+     - snapshotSemantics 'end-of-week' (default): a weekly snapshot is the
+       membership AFTER all transactions effective in that week. It is
+       authoritative; week transactions are never replayed onto it. When the
+       prior week is verified and the transaction log for the week is complete,
+       transactions are replayed only to validate that they reconcile to the
+       snapshot. Mismatch marks the snapshot disputed.
+     - snapshotSemantics 'start-of-week': a snapshot is membership BEFORE that
+       week's transactions. It must match the previous verified end state; the
+       week's complete transactions are then replayed on it. Incomplete week
+       transactions leave end membership unknown.
+     - Transaction effective time: integer `week` bucket plus `created`
+       timestamp ordering. Missing week buckets, missing timestamps and
+       non-complete statuses are excluded and never guessed.
+     - completeWeeks / transactionCompleteness declare which weekly transaction
+       logs are complete. Unlisted weeks are unknown/incomplete and cannot
+       produce a verified end state without a verified snapshot.
+     Unknown or disputed snapshots are null and never valued. */
+  function cloneRosters(map) { return new Map([...map].map(([rid, set]) => [rid, new Set(set)])); }
   function rosterObject(map) {
     if (!map) return null;
     const out = {};
-    for (const [rid, set] of map) out[rid] = [...set].sort();
+    for (const rid of [...map.keys()].map(String).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) out[rid] = [...map.get(rid) || []].sort();
     return out;
   }
-  function pickKey(p) {
-    return [p.season, p.round, p.roster_id ?? p.original_roster_id ?? p.original ?? '?'].join('-');
+  function rosterString(map) {
+    const o = rosterObject(map);
+    return o ? stableStringify(o) : 'null';
   }
-
+  function parseRosterInput(input) {
+    if (!input) return { map: null, issues: [] };
+    const issues = [];
+    let entries;
+    if (Array.isArray(input)) entries = input.map(r => [String(r?.rosterId ?? r?.roster_id ?? ''), r?.players ?? r?.playerIds ?? []]);
+    else if (typeof input === 'object') entries = Object.entries(input).map(([rid, v]) => [String(rid), Array.isArray(v) ? v : (v?.players || [])]);
+    else return { map: null, issues: [{ issue: 'invalid-roster-container' }] };
+    const map = new Map();
+    for (const [rid, players] of entries) {
+      if (!rid || rid === 'undefined' || rid === 'null') { issues.push({ issue: 'missing-roster-id' }); return { map: null, issues }; }
+      if (map.has(rid)) { issues.push({ issue: 'duplicate-roster-id', rosterId: rid }); return { map: null, issues }; }
+      if (!Array.isArray(players)) { issues.push({ issue: 'invalid-roster-list', rosterId: rid }); return { map: null, issues }; }
+      const set = new Set();
+      for (const p of players) {
+        if (p == null || String(p).trim() === '') { issues.push({ issue: 'invalid-player-id', rosterId: rid }); return { map: null, issues }; }
+        if (set.has(String(p))) { issues.push({ issue: 'duplicate-player-in-roster', rosterId: rid, playerId: String(p) }); return { map: null, issues }; }
+        set.add(String(p));
+      }
+      map.set(rid, set);
+    }
+    const seen = new Map();
+    for (const [rid, set] of map) for (const pid of set) {
+      if (seen.has(pid) && seen.get(pid) !== rid) { issues.push({ issue: 'player-on-two-rosters', playerId: pid, rosters: [seen.get(pid), rid] }); return { map: null, issues }; }
+      seen.set(pid, rid);
+    }
+    return { map, issues };
+  }
+  function pickKey(p) {
+    return [Number(p.season), Number(p.round), String(p.roster_id ?? p.original_roster_id ?? p.original ?? '?')].join('-');
+  }
   function reconstructTimeline(input = {}) {
     const season = String(input.season ?? '');
-    const txs = (input.transactions || []).filter(Boolean).slice();
-    const ignored = [];
-    const complete = [];
-    for (const tx of txs) {
-      if (tx.status && tx.status !== 'complete') { ignored.push({ transaction_id: tx.transaction_id ?? null, status: tx.status }); continue; }
-      if (!finite(Number(tx.created))) { ignored.push({ transaction_id: tx.transaction_id ?? null, status: 'missing-timestamp' }); continue; }
-      complete.push(tx);
-    }
-    complete.sort((a, b) => Number(a.created) - Number(b.created) || String(a.transaction_id ?? '').localeCompare(String(b.transaction_id ?? '')));
-    const snapshots = new Map();
+    const snapshotSemantics = input.snapshotSemantics || 'end-of-week';
+    if (!['end-of-week', 'start-of-week'].includes(snapshotSemantics)) throw new Error('snapshotSemantics must be end-of-week or start-of-week');
+    const conflicts = [], ignored = [], duplicatesRemoved = [];
+    /* Snapshots. */
+    const snapshotRaw = new Map();
     for (const snap of input.rosterSnapshots || []) {
-      const week = Number(snap.week);
-      if (!Number.isInteger(week) || week < 1) continue;
-      snapshots.set(week, rosterMap(snap.rosters ?? snap.rostersByWeek ?? snap));
+      const week = Number(snap?.week);
+      if (!Number.isInteger(week) || week < 1) { conflicts.push({ issue: 'invalid-snapshot-week', week: snap?.week ?? null }); continue; }
+      const parsed = parseRosterInput(snap.rosters ?? snap.rostersByWeek ?? snap);
+      const rec = { map: parsed.map, issues: parsed.issues.map(x => ({ week, ...x })) };
+      if (parsed.issues.length) rec.invalid = true;
+      if (snapshotRaw.has(week)) {
+        const old = snapshotRaw.get(week);
+        if (!old.map || !rec.map || rosterString(old.map) !== rosterString(rec.map)) {
+          snapshotRaw.set(week, { map: null, invalid: true, issues: [...old.issues, ...rec.issues, { week, issue: 'conflicting-snapshots' }] });
+        }
+      } else snapshotRaw.set(week, rec);
     }
-    const weeks = Math.max(0, Number(input.weeks) || 0, ...snapshots.keys(), ...complete.map(t => Number(t.week) || 0));
-    let current = rosterMap(input.initialRosters);
-    let known = !!current;
-    const weekRows = [];
-    const unknownWeeks = [];
-    const conflicts = [];
-    const applied = [];
-    const pickLedger = new Map();
-    const draftResults = new Map();
-    for (const r of input.draftResults || []) if (r && pickKey(r) !== '---') draftResults.set(pickKey(r), r);
+    /* Deepest week. */
+    let weeks = Math.max(0, Number(input.weeks) || 0, ...snapshotRaw.keys());
+    for (const tx of input.transactions || []) {
+      const w = Number(tx?.week);
+      if (Number.isInteger(w) && w >= 1 && w <= 40) weeks = Math.max(weeks, w);
+    }
+    /* Transaction dedupe and validation. */
+    const byId = new Map(), noId = [];
+    for (const tx of input.transactions || []) {
+      if (!tx || typeof tx !== 'object') { ignored.push({ transaction_id: null, reason: 'invalid-transaction' }); continue; }
+      const id = String(tx.transaction_id ?? '').trim();
+      if (!id) { ignored.push({ transaction_id: null, reason: 'missing-transaction-id', week: tx.week ?? null }); continue; }
+      const canonical = stableStringify(tx);
+      if (!byId.has(id)) byId.set(id, { tx, canonical, duplicates: 0, conflict: false });
+      else {
+        const row = byId.get(id);
+        if (row.canonical === canonical) { row.duplicates++; duplicatesRemoved.push(id); }
+        else row.conflict = true;
+      }
+    }
+    const placeable = [], unorderableWeeks = new Set(), disputedTxWeeks = new Set();
+    let unplacedCount = 0, duplicateConflictCount = 0;
+    for (const [id, row] of byId) {
+      if (row.conflict) {
+        duplicateConflictCount++;
+        const w = Number(row.tx?.week);
+        if (Number.isInteger(w)) disputedTxWeeks.add(w);
+        conflicts.push({ issue: 'duplicate-transaction-conflict', transaction_id: id, week: Number.isInteger(w) ? w : null });
+        ignored.push({ transaction_id: id, reason: 'duplicate-transaction-conflict' });
+        continue;
+      }
+      const tx = row.tx;
+      if (tx.status !== 'complete') { ignored.push({ transaction_id: id, reason: 'status:' + String(tx.status ?? 'missing') }); continue; }
+      const created = Number(tx.created), week = Number(tx.week);
+      if (!finite(created) || created <= 0) {
+        ignored.push({ transaction_id: id, reason: 'missing-timestamp' });
+        if (Number.isInteger(week)) unorderableWeeks.add(week); else unplacedCount++;
+        continue;
+      }
+      if (!Number.isInteger(week) || week < 1 || week > weeks) {
+        ignored.push({ transaction_id: id, reason: 'missing-or-invalid-week' }); unplacedCount++; continue;
+      }
+      placeable.push({ id, tx, created, week });
+    }
+    placeable.sort((a, b) => a.week - b.week || a.created - b.created || a.id.localeCompare(b.id));
+    /* Completeness contract. */
+    const tc = input.transactionCompleteness && typeof input.transactionCompleteness === 'object' ? input.transactionCompleteness : null;
+    const completeWeeks = Array.isArray(input.completeWeeks) ? new Set(input.completeWeeks.map(Number).filter(n => Number.isInteger(n))) : null;
+    const logUncertain = unplacedCount > 0 || duplicateConflictCount > 0;
+    function declaredCompleteness(w) {
+      if (tc) {
+        const raw = Object.prototype.hasOwnProperty.call(tc, w) ? tc[w] : Object.prototype.hasOwnProperty.call(tc, String(w)) ? tc[String(w)] : null;
+        if (raw != null) return ['complete', 'incomplete', 'unknown'].includes(raw) ? raw : 'unknown';
+      }
+      if (completeWeeks) return completeWeeks.has(w) ? 'complete' : 'incomplete';
+      return 'unknown';
+    }
+    function effectiveCompleteness(w) {
+      let c = declaredCompleteness(w);
+      if (unorderableWeeks.has(w) || disputedTxWeeks.has(w)) c = 'incomplete';
+      if (logUncertain && c === 'complete') c = 'unknown';
+      return c;
+    }
+    /* Initial state. */
+    let state = null, stateVerified = false;
+    if (input.initialRosters) {
+      const init = parseRosterInput(input.initialRosters);
+      if (init.issues.length) conflicts.push(...init.issues.map(x => ({ week: 0, ...x })));
+      else if (init.map) { state = cloneRosters(init.map); stateVerified = true; }
+    }
+    const weekRows = [], unknownWeeks = [], disputedWeeks = [], applied = [], incorporated = [];
+    const pickLedger = new Map(), draftResults = new Map(), pickConflicts = [];
+    for (const r of input.draftResults || []) {
+      const key = [Number(r?.season), Number(r?.round), String(r?.roster_id ?? r?.original_roster_id ?? '?')].join('-');
+      if (Number.isInteger(Number(r?.season)) && Number.isInteger(Number(r?.round))) draftResults.set(key, r);
+    }
+    function touchCounts(tx) { return new Set([...Object.keys(tx.adds || {}), ...Object.keys(tx.drops || {})]); }
+    function applyWeekReplay(base, txs) {
+      const map = cloneRosters(base), local = [], done = [];
+      const timeTouches = new Map();
+      for (const t of txs) {
+        for (const pid of touchCounts(t.tx)) {
+          const key = t.created + ':' + pid;
+          if (timeTouches.has(key) && timeTouches.get(key) !== t.id) { local.push({ week: t.week, issue: 'ambiguous-same-time-transfer', playerId: pid, transaction_ids: [timeTouches.get(key), t.id] }); continue; }
+          timeTouches.set(key, t.id);
+        }
+      }
+      if (local.length) return { map: null, local, done };
+      for (const t of txs) {
+        const tx = t.tx, adds = tx.adds || {}, drops = tx.drops || {}, bad = [];
+        if (typeof adds !== 'object' || Array.isArray(adds) || typeof drops !== 'object' || Array.isArray(drops)) { local.push({ week: t.week, issue: 'malformed-transaction-moves', transaction_id: t.id }); break; }
+        const dropPids = new Set(Object.keys(drops).map(String));
+        for (const [pidRaw, ridRaw] of Object.entries(drops)) {
+          const pid = String(pidRaw), rid = String(ridRaw), set = map.get(rid);
+          if (!set) bad.push({ week: t.week, issue: 'drop-unknown-roster', transaction_id: t.id, playerId: pid, rosterId: rid });
+          else if (!set.has(pid)) bad.push({ week: t.week, issue: 'drop-player-not-held', transaction_id: t.id, playerId: pid, rosterId: rid });
+        }
+        for (const [pidRaw, ridRaw] of Object.entries(adds)) {
+          const pid = String(pidRaw), rid = String(ridRaw);
+          if (!map.has(rid)) { bad.push({ week: t.week, issue: 'add-unknown-roster', transaction_id: t.id, playerId: pid, rosterId: rid }); continue; }
+          for (const [other, set] of map) if (other !== rid && set.has(pid) && !(dropPids.has(pid) && String(drops[pid]) === other)) bad.push({ week: t.week, issue: 'add-player-not-dropped', transaction_id: t.id, playerId: pid, heldBy: other, to: rid });
+          if (dropPids.has(pid) && String(drops[pid]) === rid) bad.push({ week: t.week, issue: 'add-and-drop-same-roster', transaction_id: t.id, playerId: pid, rosterId: rid });
+        }
+        if (bad.length) { local.push(...bad); break; }
+        for (const [pidRaw, ridRaw] of Object.entries(drops)) map.get(String(ridRaw))?.delete(String(pidRaw));
+        for (const [pidRaw, ridRaw] of Object.entries(adds)) {
+          const pid = String(pidRaw), rid = String(ridRaw);
+          for (const set of map.values()) set.delete(pid);
+          map.get(rid).add(pid);
+        }
+        done.push(t.id);
+      }
+      return local.length ? { map: null, local, done: [] } : { map, local: [], done };
+    }
+    function applyPickTx(tx, week) {
+      for (const p of tx.draft_picks || []) {
+        const seasonN = Number(p?.season), roundN = Number(p?.round);
+        if (!Number.isInteger(seasonN) || seasonN < 2000 || !Number.isInteger(roundN) || roundN < 1) { pickConflicts.push({ week, issue: 'invalid-pick-data', transaction_id: tx.transaction_id }); continue; }
+        const original = p.roster_id ?? p.original_roster_id ?? p.original;
+        const owner = p.owner_id == null ? '' : String(p.owner_id), prev = p.previous_owner_id == null ? '' : String(p.previous_owner_id);
+        const key = [seasonN, roundN, String(original ?? '?')].join('-');
+        if (original == null || !owner || !prev) { pickConflicts.push({ week, issue: 'pick-transfer-missing-custody', key, transaction_id: tx.transaction_id }); continue; }
+        let rec = pickLedger.get(key);
+        if (!rec) { rec = { key, season: seasonN, round: roundN, originalRosterId: String(original), owner: prev, history: [] }; pickLedger.set(key, rec); }
+        if (rec.owner !== prev) pickConflicts.push({ week, issue: 'pick-custody-contradiction', key, expectedOwner: rec.owner, previousOwner: prev, newOwner: owner, transaction_id: tx.transaction_id });
+        rec.history.push({ week, transaction_id: tx.transaction_id ?? null, from: prev, to: owner, at: tx.created });
+        rec.owner = owner;
+      }
+    }
+    const picksProcessedWeeks = [], picksSkippedWeeks = [];
     for (let week = 1; week <= weeks; week++) {
-      const weekTxs = complete.filter(t => Number(t.week) === week);
-      const snap = snapshots.get(week) || null;
-      if (snap) {
-        // Validate each completed transaction in this week against the snapshot.
-        for (const tx of weekTxs) validateTxAgainstSnapshot(tx, snap, week, conflicts);
-        current = snap;
-        known = true;
-      } else if (known) {
-        current = new Map([...current].map(([rid, set]) => [rid, new Set(set)]));
-      }
-      if (known && current) {
-        for (const tx of weekTxs) {
-          applyRosterTx(tx, current);
-          applied.push({ transaction_id: tx.transaction_id ?? null, week, created: tx.created, type: tx.type || 'unknown' });
+      const snap = snapshotRaw.get(week) || null;
+      const weekTxs = placeable.filter(t => t.week === week);
+      let txComp = effectiveCompleteness(week);
+      const weekConflictsStart = conflicts.length;
+      let row = null, txsAppliedNow = [], txsIncorporatedNow = [];
+      if (snap && snap.invalid) {
+        conflicts.push(...snap.issues);
+        row = { week, known: false, verified: false, disputed: true, source: 'disputed-snapshot', transactionCompleteness: txComp, replayValidated: false, rosters: null };
+        state = null; stateVerified = false;
+      } else if (snapshotSemantics === 'end-of-week' && snap) {
+        let replayValidated = false, mismatch = false;
+        if (state && stateVerified && txComp === 'complete') {
+          const replay = applyWeekReplay(state, weekTxs);
+          if (replay.local.length) { conflicts.push(...replay.local); mismatch = true; }
+          else if (rosterString(replay.map) !== rosterString(snap.map)) { conflicts.push({ week, issue: 'snapshot-replay-mismatch', transaction_ids: weekTxs.map(t => t.id) }); mismatch = true; }
+          else { replayValidated = true; txsIncorporatedNow = weekTxs.map(t => ({ transaction_id: t.id, week, created: t.created, status: 'incorporated-validated' })); }
+        } else {
+          txsIncorporatedNow = weekTxs.map(t => ({ transaction_id: t.id, week, created: t.created, status: 'incorporated-unvalidated' }));
         }
-        // Pick ledger updates are kept even when roster membership was unknown.
-        for (const tx of weekTxs) applyPickTx(tx, pickLedger, conflicts, week);
+        if (mismatch) {
+          row = { week, known: false, verified: false, disputed: true, source: 'snapshot-replay-conflict', transactionCompleteness: txComp, replayValidated: false, rosters: null };
+          state = null; stateVerified = false;
+        } else {
+          row = { week, known: true, verified: true, disputed: false, source: replayValidated ? 'snapshot+replay-validated' : 'snapshot', snapshotSemantics, transactionCompleteness: txComp, replayValidated, rosters: rosterObject(snap.map) };
+          state = cloneRosters(snap.map); stateVerified = true;
+        }
       } else {
-        // Without a known starting roster, applying adds/drops cannot prove a
-        // complete roster. Record pick changes only and keep membership unknown.
-        for (const tx of weekTxs) {
-          applyPickTx(tx, pickLedger, conflicts, week);
-          applied.push({ transaction_id: tx.transaction_id ?? null, week, created: tx.created, type: tx.type || 'unknown', rosterUnknown: true });
+        // start-of-week snapshot resets state before replay; end-of-week without snapshot continues prior state.
+        let base = state, baseVerified = stateVerified, src = 'replayed';
+        if (snapshotSemantics === 'start-of-week' && snap) {
+          if (state && stateVerified && rosterString(state) !== rosterString(snap.map)) {
+            conflicts.push({ week, issue: 'start-snapshot-mismatch' });
+            base = null; baseVerified = false;
+            row = { week, known: false, verified: false, disputed: true, source: 'start-snapshot-conflict', transactionCompleteness: txComp, replayValidated: false, rosters: null };
+            state = null; stateVerified = false;
+          } else { base = cloneRosters(snap.map); baseVerified = true; src = 'start-snapshot+replay'; }
+        }
+        if (!row) {
+          if (!base || !baseVerified) {
+            row = { week, known: false, verified: false, disputed: false, source: 'missing-starting-roster', transactionCompleteness: txComp, replayValidated: false, rosters: null };
+            unknownWeeks.push(week); state = null; stateVerified = false;
+          } else if (txComp !== 'complete') {
+            row = { week, known: false, verified: false, disputed: false, source: 'incomplete-transactions', transactionCompleteness: txComp, replayValidated: false, rosters: null };
+            unknownWeeks.push(week); state = null; stateVerified = false;
+          } else {
+            const replay = applyWeekReplay(base, weekTxs);
+            if (replay.local.length) {
+              conflicts.push(...replay.local);
+              row = { week, known: false, verified: false, disputed: true, source: 'transaction-replay-conflict', transactionCompleteness: txComp, replayValidated: false, rosters: null };
+              state = null; stateVerified = false;
+            } else {
+              row = { week, known: true, verified: true, disputed: false, source: src, snapshotSemantics, transactionCompleteness: txComp, replayValidated: true, rosters: rosterObject(replay.map) };
+              state = replay.map; stateVerified = true;
+              txsAppliedNow = weekTxs.map(t => ({ transaction_id: t.id, week, created: t.created }));
+            }
+          }
         }
       }
-      // Snapshot roster conflicts: a player cannot belong to two franchises in one week.
-      if (known && current) {
-        const seen = new Map();
-        for (const [rid, set] of current) for (const pid of set) {
-          if (seen.has(pid) && seen.get(pid) !== rid) conflicts.push({ week, issue: 'player-on-two-rosters', playerId: pid, rosters: [seen.get(pid), rid] });
-          else seen.set(pid, rid);
-        }
-        weekRows.push({ week, known: true, source: snap ? 'snapshot' : 'replayed', rosters: rosterObject(current) });
-      } else {
-        unknownWeeks.push(week);
-        weekRows.push({ week, known: false, source: 'unknown', rosters: null });
+      let weekDisputed = !!row.disputed;
+      if (disputedTxWeeks.has(week) && !weekDisputed) {
+        weekDisputed = true; row.disputed = true; row.known = false; row.verified = false; row.rosters = null; row.source = 'duplicate-transaction-conflict';
+        state = null; stateVerified = false;
       }
+      if (row.disputed) disputedWeeks.push(week);
+      if (!row.known) unknownWeeks.push(week);
+      if (weekTxs.length) applied.push(...txsAppliedNow);
+      if (txsIncorporatedNow.length) incorporated.push(...txsIncorporatedNow);
+      /* Pick ledger: only complete, non-disputed weeks. */
+      const pickTxs = weekTxs.filter(t => (t.tx.draft_picks || []).length);
+      if (pickTxs.length) {
+        if (txComp === 'complete' && !weekDisputed) {
+          for (const t of pickTxs) applyPickTx(t.tx, week);
+          picksProcessedWeeks.push(week);
+        } else { picksSkippedWeeks.push(week); }
+      }
+      if (row.known && row.rosters) row.verified = row.verified === true;
+      weekRows.push(row);
     }
+    conflicts.push(...pickConflicts);
+    const pickStatus = pickConflicts.length ? 'disputed' : picksSkippedWeeks.length ? 'partial' : 'verified';
     const pickRows = [...pickLedger.values()].map(p => {
       const draft = draftResults.get(p.key);
       return { ...p, drafted: draft ? { playerId: String(draft.player_id ?? draft.playerId ?? ''), byRosterId: String(draft.by_roster_id ?? draft.roster_id ?? draft.owner_id ?? '') } : null };
     });
+    const knownRows = weekRows.filter(w => w.verified && w.known);
     return {
-      season,
-      status: unknownWeeks.length ? (weekRows.some(w => w.known) ? 'partial' : 'unknown') : 'known',
-      weeks: weekRows,
-      unknownWeeks,
-      conflicts,
-      pickLedger: pickRows,
-      transactionsApplied: applied,
-      transactionsIgnored: ignored,
+      season, snapshotSemantics,
+      status: weekRows.length === 0 ? 'unknown' : knownRows.length === weekRows.length ? 'known' : knownRows.length ? 'partial' : 'unknown',
+      weeks: weekRows, unknownWeeks: [...new Set(unknownWeeks)].sort((a, b) => a - b), disputedWeeks: [...new Set(disputedWeeks)].sort((a, b) => a - b),
+      conflicts, ignoredTransactions: ignored, ignored: ignored,
+      duplicatesRemoved: [...new Set(duplicatesRemoved)],
+      transactionsApplied: applied, transactionsIncorporated: incorporated,
+      pickLedger: pickRows, pickLedgerStatus: pickStatus, picksProcessedWeeks, picksSkippedWeeks,
+      transactionLog: { completeWeeks: weeks ? Array.from({ length: weeks }, (_, i) => i + 1).filter(w => declaredCompleteness(w) === 'complete' && !logUncertain) : [], unplacedCompleteTransactions: unplacedCount, duplicateConflicts: duplicateConflictCount },
       limitations: [
         'Weekly matchups or supplied rosters are checkpoints; missing snapshots keep membership unknown.',
-        'Pick ledger records ownership transfers only; drafted conversion requires draft results.',
-        'No franchise accomplishments or manager intent are inferred from roster membership.'
+        'End-of-week snapshots incorporate their week transactions and are never replayed onto themselves; a replay from the prior verified week only validates reconciliation.',
+        'Unknown transaction completeness cannot verify an end state without a verified snapshot.',
+        'Pick custody is updated only from complete, non-disputed weeks; snapshot membership does not prove pick custody.',
+        'No manager intent or franchise accomplishment is inferred from roster membership.'
       ]
     };
   }
-
-  function validateTxAgainstSnapshot(tx, snapshot, week, conflicts) {
-    const adds = tx.adds || {}, drops = tx.drops || {};
-    for (const [pidRaw, ridRaw] of Object.entries(adds)) {
-      const pid = String(pidRaw), rid = String(ridRaw);
-      const set = snapshot.get(rid);
-      if (!set) continue;
-      if (!set.has(pid)) conflicts.push({ week, issue: 'transaction-add-missing-from-snapshot', transaction_id: tx.transaction_id ?? null, playerId: pid, rosterId: rid });
-      for (const [other, s] of snapshot) if (other !== rid && s.has(pid)) conflicts.push({ week, issue: 'transaction-add-still-on-other-roster', transaction_id: tx.transaction_id ?? null, playerId: pid, rosters: [rid, other] });
-    }
-    for (const [pidRaw, ridRaw] of Object.entries(drops)) {
-      const pid = String(pidRaw), rid = String(ridRaw);
-      const set = snapshot.get(rid);
-      if (set && set.has(pid)) conflicts.push({ week, issue: 'transaction-drop-still-on-roster', transaction_id: tx.transaction_id ?? null, playerId: pid, rosterId: rid });
-    }
-  }
-  function applyRosterTx(tx, rosters) {
-    const adds = tx.adds || {}, drops = tx.drops || {};
-    for (const [pidRaw, ridRaw] of Object.entries(adds)) {
-      const pid = String(pidRaw), rid = String(ridRaw);
-      for (const set of rosters.values()) set.delete(pid);
-      if (!rosters.has(rid)) rosters.set(rid, new Set());
-      rosters.get(rid).add(pid);
-    }
-    for (const [pidRaw, ridRaw] of Object.entries(drops)) {
-      const pid = String(pidRaw), rid = String(ridRaw);
-      rosters.get(rid)?.delete(pid);
-    }
-  }
-  function applyPickTx(tx, ledger, conflicts, week) {
-    for (const p of tx.draft_picks || []) {
-      if (!p || !Number.isInteger(Number(p.season)) || !Number.isInteger(Number(p.round))) continue;
-      const key = pickKey(p), owner = String(p.owner_id ?? ''), prev = String(p.previous_owner_id ?? '');
-      if (!owner || !prev) { conflicts.push({ week, issue: 'pick-transfer-missing-owner', key }); continue; }
-      let rec = ledger.get(key);
-      if (!rec) {
-        rec = { key, season: Number(p.season), round: Number(p.round), originalRosterId: String(p.roster_id ?? p.original_roster_id ?? '?'), owner: prev, history: [] };
-        ledger.set(key, rec);
-      }
-      if (rec.owner !== prev) conflicts.push({ week, issue: 'pick-custody-contradiction', key, expectedOwner: rec.owner, previousOwner: prev, newOwner: owner });
-      rec.history.push({ week, transaction_id: tx.transaction_id ?? null, from: prev, to: owner, at: tx.created });
-      rec.owner = owner;
-    }
-  }
-  // A strict snapshot value: unknown membership or any missing price withholds the total.
   function rosterValue(snapshot, priceFn) {
-    if (!snapshot || snapshot.known === false || snapshot.rosters == null) return { status: 'unknown', total: null, missing: [], priced: 0 };
+    if (!snapshot || snapshot.known === false || snapshot.rosters == null || snapshot.disputed) {
+      return { status: snapshot?.disputed ? 'disputed' : 'unknown', total: null, missing: [], priced: 0 };
+    }
+    if (snapshot.verified !== true) return { status: 'unknown', total: null, missing: [], priced: 0 };
     const missing = [];
     let total = 0, priced = 0;
     for (const [rid, players] of Object.entries(snapshot.rosters)) {
-      for (const pid of players || []) {
+      if (!Array.isArray(players)) return { status: 'partial', total: null, missing: ['invalid-roster:' + rid], priced };
+      for (const pid of players) {
         const v = priceFn ? priceFn(pid, rid) : null;
         if (!finite(v) || v < 0) missing.push(String(pid));
         else { total += v; priced++; }
@@ -221,6 +531,24 @@
     }
     if (missing.length) return { status: 'partial', total: null, missing, priced };
     return { status: 'known', total, missing: [], priced };
+  }
+  /* Reusable memoized snapshot cache keyed by season and spec digest. */
+  function buildReconstructionCache(options = {}) {
+    const store = new Map();
+    let builds = 0, hits = 0;
+    function get(spec) {
+      if (typeof spec === 'string' || typeof spec === 'number') return store.get('season:' + String(spec)) || null;
+      if (!spec || typeof spec !== 'object') return null;
+      const key = String(spec.season ?? '') + ':' + digest(spec);
+      if (store.has(key)) { hits++; return store.get(key); }
+      const timeline = reconstructTimeline(spec); builds++; store.set(key, timeline);
+      if (spec.season != null && !store.has('season:' + String(spec.season))) store.set('season:' + String(spec.season), timeline);
+      return timeline;
+    }
+    return {
+      get, clear() { store.clear(); hits = 0; builds = 0; },
+      stats: () => ({ builds, hits, size: store.size, snapshotSemantics: options.snapshotSemantics || 'end-of-week' })
+    };
   }
 
   /* ---------- Trade investment ledger (side view) ---------- */
@@ -230,12 +558,7 @@
     if (String(g.teamB?.rosterId) === String(rosterId)) return 'B';
     return null;
   }
-  function assetKey(a) {
-    if (!a) return null;
-    if (a.type === 'player' || a.id != null) return 'player:' + String(a.id ?? a.name);
-    if (a.type === 'pick' || a.season != null) return 'pick:' + [a.season, a.round, a.original].join('-');
-    return null;
-  }
+  function rosterIdOf(g, side) { return g?.team?.[side]?.rosterId ?? g?.['team' + side]?.rosterId ?? null; }
   function tradeInvestment(g, side, opts = {}) {
     const out = outcomesApi(opts);
     if (!g || !['A', 'B'].includes(side) || !out) {
@@ -245,14 +568,20 @@
     const td = out.timingDetail ? out.timingDetail(g) : null;
     const tt = out.tradeTiming ? out.tradeTiming(g) : null;
     const own = sr.marketTiming || null;
-    const ti = td?.sides?.[side] || null;
     const prod = g.realizedImprovement?.[side] || null;
     const observed = g._observedImprovement?.[side] || null;
     const comp = g.competitiveContext?.[side] || null;
     const roots = g.assetLineage?.[side]?.roots || [];
     const coverage = evidenceTier(g);
+    const sign = side === 'A' ? 1 : -1;
+    const momentum = own?.momentum && finite(own.momentum.received) && finite(own.momentum.sent)
+      ? { received: own.momentum.received, sent: own.momentum.sent, relative: finite(own.momentum.relative) ? own.momentum.relative : own.momentum.received - own.momentum.sent }
+      : (tt?.momentum && finite(tt.momentum[0]) && finite(tt.momentum[1])
+        ? { received: side === 'A' ? tt.momentum[0] : tt.momentum[1], sent: side === 'A' ? tt.momentum[1] : tt.momentum[0], relative: side === 'A' ? tt.momentum[0] - tt.momentum[1] : tt.momentum[1] - tt.momentum[0] }
+        : null);
+    const title = verifiedTitleFor(g, side);
     const investment = {
-      status: coverage.tier === 'D' && sr.initial === null ? 'unavailable' : 'available',
+      status: 'available',
       transactionId: g.tx?.transaction_id ?? null,
       season: g.tx?.season ?? null,
       created: g.created ?? null,
@@ -266,19 +595,19 @@
         receivedNow: finite(sr.receivedNow) ? sr.receivedNow : null,
         sentAtTrade: finite(sr.sentValue) ? sr.sentValue : null,
         sentNow: finite(sr.sentNow) ? sr.sentNow : null,
-        basis: 'Additive asset marks. Not realized profit.'
+        basis: 'Additive asset marks from the selected side. Not realized profit.'
       },
       timing: {
-        prior30ReceivedPct: finite(own?.momentum?.received) ? own.momentum.received : null,
-        prior30SentPct: finite(own?.momentum?.sent) ? own.momentum.sent : null,
-        prior30RelativePct: finite(own?.momentum?.relative) ? own.momentum.relative : null,
-        packageInitialGap: finite(tt?.initial) ? tt.initial : null,
-        packageMomentum: tt?.momentum ? { received: tt.momentum[0], sent: tt.momentum[1] } : null,
-        horizons: (tt?.horizons || []).map(h => ({ days: h.days, mature: !!h.mature, swing: finite(h.swing) ? h.swing : null })),
+        prior30ReceivedPct: momentum ? momentum.received : null,
+        prior30SentPct: momentum ? momentum.sent : null,
+        prior30RelativePct: momentum ? momentum.relative : null,
+        packageInitialGap: finite(tt?.initial) ? tt.initial * sign : null,
+        packageMomentum: momentum ? { received: momentum.received, sent: momentum.sent } : null,
+        horizons: (tt?.horizons || []).map(h => ({ days: h.days, mature: !!h.mature, swing: finite(h.swing) ? h.swing * sign : null })),
         boughtLowerQuarter: finite(own?.boughtLower) ? own.boughtLower : null,
         soldUpperQuarter: finite(own?.soldHigher) ? own.soldHigher : null,
         dateMismatches: td?.dateMismatches ? td.dateMismatches.length : null,
-        basis: 'Relative market timing on one verified observation date per checkpoint; missing or differing dates are withheld.'
+        basis: 'Side-perspective relative timing: received minus sent. Initial gap and each horizon swing flip sign for side B. Package dates must match; missing dates are withheld.'
       },
       outgoing: {
         base: finite(sr.outgoing?.base) ? sr.outgoing.base : null,
@@ -297,12 +626,12 @@
         basis: 'Observed starter-window change, including other roster decisions. Not isolated trade causation.'
       },
       competition: {
-        directWinsNet: finite(sr.direct?.net) ? sr.direct.net : null,
+        standaloneDirectWinsNet: finite(sr.direct?.net) ? sr.direct.net : null,
         allocatedWins: finite(sr.share?.total) ? sr.share.total : null,
         allocatedApproximate: !!sr.share?.approximate,
-        title: sr.title ?? null,
+        title,
         bracket: comp?.bracket ?? null,
-        basis: 'Direct reversal and allocated share are separate measures. Never add them.'
+        basis: 'Standalone reversal and allocated share are separate per-trade measures. They are never summed into total wins.'
       },
       picks: {
         unresolved: sr.unresolvedPicks || [],
@@ -311,48 +640,221 @@
       legacy: {
         roots: roots.length,
         disputed: roots.filter(n => n.custodyGap).length,
+        partial: !!(g.assetLineage?.[side]?.partial || g.assetLineage?.[side]?.connection?.partial),
         assets: roots.map(n => n.asset).filter(Boolean)
       },
       limitations: [
         ...coverage.reasons,
         'Unresolved draft rights have no realized player production.',
-        'Direct and allocated competitive effects double-count if summed.'
+        'Standalone direct reversal, allocated share and joint portfolio effects must not be summed together.'
       ]
     };
     return investment;
   }
-  function rosterIdOf(g, side) { return g?.team?.[side]?.rosterId ?? g?.['team' + side]?.rosterId ?? null; }
 
-  /* ---------- Connected asset chains ---------- */
-  function tradeChains(grades, rosterId) {
-    const rows = (grades || []).filter(g => g && !g.tx?._ownerAttributionUncertain && sideOf(g, rosterId))
-      .slice().sort((a, b) => Number(a.created || 0) - Number(b.created || 0));
-    const held = new Map(); // asset key -> {tradeId, name, since}
-    const edges = [];
-    const nodes = new Map();
-    for (const g of rows) {
-      const side = sideOf(g, rosterId), other = side === 'A' ? 'B' : 'A';
-      const id = String(g.tx?.transaction_id ?? '');
-      if (id) nodes.set(id, { id, created: g.created, season: g.tx?.season ?? null, received: (g['to' + side] || []).map(a => a.name || assetKey(a)), sent: (g['to' + other] || []).map(a => a.name || assetKey(a)) });
-      for (const a of g['to' + other] || []) {
-        const k = assetKey(a);
-        if (k && held.has(k)) {
-          const prior = held.get(k);
-          if (prior.tradeId !== id) edges.push({ asset: k, name: a.name || k, fromTrade: prior.tradeId, toTrade: id, since: prior.since, at: g.created });
-          held.delete(k);
-        }
-      }
-      for (const a of g['to' + side] || []) {
-        const k = assetKey(a);
-        if (k && !held.has(k)) held.set(k, { tradeId: id, name: a.name || k, since: g.created });
-      }
+  /* ---------- Connected chains using the existing verified lineage engine ---------- */
+  function lineageNodeStats(roots) {
+    const out = { roots: 0, drafted: 0, draftCustodyGaps: 0, traded: 0, departed: 0, open: 0, uncertain: 0, custodyGaps: 0 };
+    const stack = [...(roots || [])];
+    while (stack.length) {
+      const n = stack.pop(); if (!n) continue;
+      out.roots++;
+      if (n.custodyGap) out.custodyGaps++;
+      if (n.status === 'drafted') { out.drafted++; if (n.custodyGap || (n.children || []).some(c => c.status === 'custody-gap')) out.draftCustodyGaps++; }
+      else if (n.status === 'traded') out.traded++;
+      else if (n.status === 'departed') out.departed++;
+      else if (n.status === 'no-recorded-exit') out.open++;
+      else if (['uncertain-transfer', 'shared-event-reference', 'trace-limit'].includes(n.status)) out.uncertain++;
+      for (const c of n.children || []) stack.push(c);
     }
-    return { nodes: [...nodes.values()], edges, openAssets: [...held.values()].map(x => ({ ...x })), transactions: rows.length };
+    return out;
+  }
+  function tradeChains(grades, rosterId, opts = {}) {
+    const out = outcomesApi(opts);
+    if (!out || typeof out.managerHistory !== 'function') {
+      return { source: 'unavailable', verified: false, chainCount: 0, chains: [], standalone: [], unverifiedTrades: [], incidents: {}, accounting: { trades: 0, uniqueTrades: 0, duplicateTrades: [] }, limitations: ['Existing lineage/outcomes engine unavailable.'] };
+    }
+    const rowsIn = (grades || []).filter(g => g && !g.tx?._ownerAttributionUncertain && sideOf(g, rosterId));
+    // Activity lets the existing managerHistory retain rows without a grade; verified lineage comes only from assetLineage.
+    const activity = Array.isArray(opts.activity) ? opts.activity : rowsIn.map(g => g.tx).filter(Boolean);
+    const history = out.managerHistory(grades || [], activity, rosterId, opts.portfolio || null, opts.playoffs || null);
+    const gradeById = new Map(rowsIn.map(g => [String(g.tx?.transaction_id), g]));
+    const lineageByTrade = new Map(), allIncidents = new Map();
+    const releasedBefore = new Map(); // asset -> {tradeId, created}
+    const ordered = history.rows.slice().sort((a, b) => (a.at || 0) - (b.at || 0) || String(a.id).localeCompare(String(b.id)));
+    for (const r of ordered) {
+      const g = r.g || gradeById.get(String(r.id)), side = r.s || (g ? sideOf(g, rosterId) : null);
+      const tree = g && side ? g.assetLineage?.[side] : null;
+      const conn = tree?.connection || null;
+      const stats = lineageNodeStats(tree?.roots || []);
+      const evidence = {
+        transactionId: String(r.id), created: r.at || null, season: r.year ?? null, side,
+        lineageAvailable: !!tree, lineagePartial: !tree || !!tree.partial || !!conn?.partial,
+        verified: !!tree && !tree.partial && !conn?.partial,
+        stats, prior: conn?.prior || [], links: conn?.links || [], mixed: conn?.mixed || [], retained: conn?.retained || [],
+        account: conn?.account || null, reacquisitions: [], nonTradeDepartures: []
+      };
+      const roots = tree?.roots || [];
+      const stack = roots.slice();
+      while (stack.length) {
+        const n = stack.pop(); if (!n) continue;
+        if (n.status === 'departed') {
+          evidence.nonTradeDepartures.push({ asset: n.asset, name: n.name || n.asset, at: n.departedAt ?? n.at ?? null });
+          if (n.asset && !releasedBefore.has(n.asset)) releasedBefore.set(n.asset, { tradeId: String(r.id), at: n.departedAt ?? n.at ?? r.at ?? 0 });
+        }
+        if (n.asset && releasedBefore.has(n.asset) && releasedBefore.get(n.asset).tradeId !== String(r.id)) {
+          const prev = releasedBefore.get(n.asset);
+          if (r.at == null || prev.at == null || r.at >= prev.at) {
+            evidence.reacquisitions.push({ asset: n.asset, name: n.name || n.asset, releasedByTrade: prev.tradeId, reacquiredInTrade: String(r.id), at: r.at ?? null });
+            releasedBefore.delete(n.asset);
+          }
+        }
+        for (const c of n.children || []) stack.push(c);
+      }
+      lineageByTrade.set(String(r.id), evidence);
+      const addIncident = (type, asset) => {
+        const key = type + ':' + String(r.id) + ':' + String(asset || '');
+        if (!allIncidents.has(key)) allIncidents.set(key, { type, tradeId: String(r.id), asset: asset || null });
+      };
+      if (stats.draftCustodyGaps) addIncident('draft-custody-gap', null);
+      if (stats.custodyGaps) addIncident('custody-gap', null);
+      if (stats.uncertain) addIncident('uncertain-movement', null);
+      for (let i = 0; i < stats.drafted; i++) addIncident('draft-conversion', null);
+      for (let i = 0; i < stats.departed; i++) addIncident('non-trade-departure', null);
+      for (const p of evidence.prior) addIncident('prior-holding', p.asset);
+      for (const a of evidence.reacquisitions) addIncident('reacquisition', a.asset);
+      for (const a of evidence.nonTradeDepartures) addIncident('release-or-waiver-departure', a.asset);
+    }
+    const summarizeRow = r => {
+      const id = String(r.id);
+      return {
+        transactionId: id, created: r.at || null, season: r.year ?? null, side: r.s || null,
+        received: r.lineage?.roots?.map(n => n.name || n.asset) || [], lineage: lineageByTrade.get(id) || null,
+        graded: !!r.g, priced: !!r.priced
+      };
+    };
+    const chains = (history.chains || []).map((c, idx) => {
+      const tradeIds = c.rows.map(r => String(r.id));
+      const incidents = {};
+      for (const id of tradeIds) {
+        const ev = lineageByTrade.get(id); if (!ev) continue;
+        const st = ev.stats;
+        if (st.drafted) incidents.draftConversions = (incidents.draftConversions || 0) + st.drafted;
+        if (st.departed) incidents.nonTradeDepartures = (incidents.nonTradeDepartures || 0) + st.departed;
+        if (st.uncertain) incidents.uncertainMovements = (incidents.uncertainMovements || 0) + st.uncertain;
+        if (st.custodyGaps) incidents.custodyGaps = (incidents.custodyGaps || 0) + st.custodyGaps;
+        if (ev.reacquisitions.length) incidents.reacquisitions = (incidents.reacquisitions || 0) + ev.reacquisitions.length;
+        if (ev.nonTradeDepartures.length) incidents.releaseOrWaiverDepartures = (incidents.releaseOrWaiverDepartures || 0) + ev.nonTradeDepartures.length;
+        if (ev.prior.length) incidents.priorHoldings = (incidents.priorHoldings || 0) + ev.prior.length;
+      }
+      return {
+        chainId: 'chain-' + (idx + 1), tradeIds, trades: c.rows.map(summarizeRow), edges: c.edges,
+        partial: !!c.partial, covered: c.covered, share: finite(c.share) ? c.share : null,
+        verified: !c.partial && c.rows.every(r => lineageByTrade.get(String(r.id))?.verified === true),
+        incidents,
+        evidence: c.rows.map(r => lineageByTrade.get(String(r.id)) || null)
+      };
+    });
+    const chained = new Set(chains.flatMap(c => c.tradeIds));
+    const standalone = history.rows.filter(r => !chained.has(String(r.id))).map(r => ({
+      transactionId: String(r.id), created: r.at || null, season: r.year ?? null, side: r.s || null,
+      lineageAvailable: !!lineageByTrade.get(String(r.id))?.lineageAvailable,
+      verified: lineageByTrade.get(String(r.id))?.verified === true,
+      lineage: lineageByTrade.get(String(r.id)) || null
+    }));
+    const allIds = history.rows.map(r => String(r.id));
+    const placedIds = [...chains.flatMap(c => c.tradeIds), ...standalone.map(s => s.transactionId)];
+    const duplicateTrades = placedIds.filter((id, i) => placedIds.indexOf(id) !== i);
+    const incidentsList = [...allIncidents.values()];
+    const incidentCounts = {};
+    for (const i of incidentsList) incidentCounts[i.type] = (incidentCounts[i.type] || 0) + 1;
+    const unverifiedTrades = allIds.filter(id => { const ev = lineageByTrade.get(id); return !ev || !ev.verified; });
+    return {
+      source: 'Existing Vault assetLineage via VaultTradeOutcomes.managerHistory',
+      verified: allIds.length > 0 && unverifiedTrades.length === 0 && chains.every(c => c.verified),
+      chainCount: chains.length, chains, standalone,
+      edges: chains.flatMap(c => c.edges.map(e => ({ ...e, chainId: c.chainId }))),
+      unverifiedTrades, incidents: incidentCounts, incidentDetails: incidentsList,
+      accounting: {
+        trades: history.rows.length, placedTrades: placedIds.length, uniquePlacedTrades: new Set(placedIds).size,
+        duplicateTrades: [...new Set(duplicateTrades)], everyTradeOnce: placedIds.length === allIds.length && duplicateTrades.length === 0,
+        note: 'Each trade appears in at most one chain or standalone row. Linked asset moves come from existing lineage; no parallel movement replay.'
+      },
+      limitations: [
+        'Chains use existing Vault lineage output. Trades without lineage remain unverified and are never guessed.',
+        'A non-trade departure (waiver/release or other movement) ends continuous possession; a later same-asset acquisition is flagged as a reacquisition, not a continuous chain link.',
+        'Draft conversions and custody gaps come from existing lineage custody checks.',
+        'Linked allocated shares belong to one joint portfolio and are not added to standalone reversal totals.'
+      ]
+    };
   }
 
   /* ---------- Manager / franchise report card ---------- */
   function mean(xs) { return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; }
   function sumFinite(xs) { const v = xs.filter(finite); return v.length ? v.reduce((a, b) => a + b, 0) : null; }
+  function outgoingCohorts(rows) {
+    const days = [7, 30, 90, 365, 730];
+    const outgoingTrades = rows.filter(r => (r.g['to' + (r.side === 'A' ? 'B' : 'A')] || []).length > 0 && r.inv.outgoing);
+    return days.map(d => {
+      const complete = [], incomplete = [];
+      for (const r of outgoingTrades) {
+        const h = (r.inv.outgoing.horizons || []).find(x => x.days === d);
+        if (h && finite(h.netChange) && finite(h.base) && h.base > 0) complete.push({ ...h, tradeId: r.g.tx?.transaction_id ?? null });
+        else incomplete.push(r);
+      }
+      const base = sumFinite(complete.map(h => h.base));
+      const net = sumFinite(complete.map(h => h.netChange));
+      const avoided = sumFinite(complete.map(h => h.avoidedLoss));
+      const missed = sumFinite(complete.map(h => h.missedGain));
+      return {
+        days: d, eligibleTrades: outgoingTrades.length, completeTrades: complete.length,
+        missingOrPending: outgoingTrades.length - complete.length,
+        base, netChange: net, netReturnPct: base != null && base > 0 && net != null ? 100 * net / base : null,
+        avoidedLoss: avoided, missedGain: missed, tradeIds: complete.map(h => h.tradeId)
+      };
+    });
+  }
+  function acquiredLineupUsage(rows) {
+    const seen = new Map();
+    let partial = false, startedMissingPoints = 0, benchMissingPoints = 0;
+    for (const r of rows) {
+      const g = r.g, side = r.side;
+      let usageRows = Array.isArray(g.strategicUsage?.[side]) ? g.strategicUsage[side] : null;
+      if (!usageRows) {
+        usageRows = [];
+        const stack = [...(g.assetLineage?.[side]?.roots || [])];
+        while (stack.length) {
+          const n = stack.pop(); if (!n) continue;
+          if (n.asset?.startsWith('player:') && n.production) usageRows.push({ id: n.asset.slice(7), usage: n.production.usage || [], partial: !!(n.production.partial || g.assetLineage?.[side]?.partial) });
+          for (const c of n.children || []) stack.push(c);
+        }
+      }
+      for (const u of usageRows) {
+        if (u.partial) partial = true;
+        for (const w of u.usage || []) {
+          if (!Number.isInteger(w.season) || !Number.isInteger(w.week)) { partial = true; continue; }
+          const key = [String(u.id ?? u.name), w.season, w.week].join(':');
+          if (seen.has(key)) continue;
+          const entry = { season: w.season, week: w.week, started: w.started === true, points: finite(w.points) ? w.points : null };
+          seen.set(key, entry);
+        }
+      }
+    }
+    let starts = 0, bench = 0, starterPoints = 0, benchPoints = 0, starterPtsKnown = true, benchPtsKnown = true;
+    for (const w of seen.values()) {
+      if (w.started) { starts++; if (w.points == null) { starterPtsKnown = false; startedMissingPoints++; } else starterPoints += w.points; }
+      else { bench++; if (w.points == null) { benchPtsKnown = false; benchMissingPoints++; } else benchPoints += w.points; }
+    }
+    const covered = seen.size;
+    return {
+      covered, starts, bench,
+      starterPoints: starts === 0 ? null : starterPtsKnown ? starterPoints : null,
+      benchPoints: bench === 0 ? null : benchPtsKnown ? benchPoints : null,
+      benchPointsPerCoveredWeek: covered && benchPtsKnown ? benchPoints / covered : null,
+      missingStartedPoints: startedMissingPoints, missingBenchPoints: benchMissingPoints, partial,
+      source: 'existing assetLineage / strategicUsage actual starters and bench entries for players acquired in rated trades'
+    };
+  }
   function managerScorecard(state, rosterId, opts = {}) {
     const out = outcomesApi(opts);
     const teams = state?.teams || [];
@@ -361,147 +863,203 @@
     const rows = grades.map(g => { const side = sideOf(g, rosterId); return { g, side, inv: tradeInvestment(g, side, { outcomes: out }) }; });
     const tiers = { A: 0, B: 0, C: 0, D: 0 };
     for (const r of rows) tiers[r.inv.coverage.tier]++;
-    const priced = rows.filter(r => r.inv.coverage.priced);
-    const atTradeEdges = priced.map(r => r.inv.market.edgeAtTrade).filter(finite);
-    const swings = priced.map(r => r.inv.market.relativeSwing).filter(finite);
+    const marketVerified = rows.filter(r => r.inv.coverage.marketVerified);
+    const atTradeEdges = marketVerified.map(r => r.inv.market.edgeAtTrade).filter(finite);
+    const swings = marketVerified.map(r => r.inv.market.relativeSwing).filter(finite);
     const timingRows = rows.filter(r => r.inv.timing && finite(r.inv.timing.prior30RelativePct));
+    const meanPriorRelative = mean(timingRows.map(r => r.inv.timing.prior30RelativePct));
     const bought = sumFinite(rows.map(r => r.inv.timing?.boughtLowerQuarter));
     const sold = sumFinite(rows.map(r => r.inv.timing?.soldUpperQuarter));
-    const outgoingComplete = rows.flatMap(r => r.inv.outgoing?.horizons || []);
+    const cohorts = outgoingCohorts(rows);
+    const outgoingCompleteCount = cohorts.reduce((n, c) => n + c.completeTrades, 0);
     const prodRows = rows.filter(r => finite(r.inv.production?.deltaPpg));
-    const directWins = sumFinite(rows.map(r => r.inv.competition?.directWinsNet));
+    const usage = acquiredLineupUsage(rows);
+    const lineup = state?.lineupEvidence || opts.lineupEvidence || null;
+    const fullLuck = state?.scheduleLuck || opts.scheduleLuck || null;
     const portfolio = state?.managerPortfolio?.get?.(String(rosterId)) || null;
     const playoffs = state?.managerPlayoffPortfolio?.get?.(String(rosterId)) || null;
-    const regAllocated = portfolio && finite(portfolio.head) && finite(portfolio.median) ? portfolio.head + portfolio.median : null;
-    const postAllocated = playoffs?.weekly?.length ? playoffs.weekly.reduce((n, w) => n + (finite(w.head) ? w.head : 0), 0) : null;
-    const titles = rows.map(r => r.inv.competition?.title).filter(Boolean);
-    let netPicks = 0, netFirsts = 0, pickTrades = 0;
+    const regNet = portfolio && portfolio.weeks > 0 && finite(portfolio.head) && finite(portfolio.median) ? portfolio.head + portfolio.median : null;
+    const postNet = playoffs && playoffs.weeks > 0 && finite(playoffs.head) ? playoffs.head : null;
+    const titleGameNet = playoffs && playoffs.championshipWeeks > 0 && finite(playoffs.championshipImpact) ? playoffs.championshipImpact : null;
+    const withEq = portfolio && finite(portfolio.withHead) && finite(portfolio.withMedian) ? portfolio.withHead + portfolio.withMedian : null;
+    const withoutEq = portfolio && finite(portfolio.withoutHead) && finite(portfolio.withoutMedian) ? portfolio.withoutHead + portfolio.withoutMedian : null;
+    const standalone = rows.map(r => r.inv.competition?.standaloneDirectWinsNet).filter(finite);
+    const standaloneSummary = standalone.length ? {
+      trades: standalone.length, positive: standalone.filter(v => v > 0.000001).length,
+      negative: standalone.filter(v => v < -0.000001).length, neutral: standalone.filter(v => Math.abs(v) <= 0.000001).length,
+      min: Math.min(...standalone), max: Math.max(...standalone), sumNotUsed: true
+    } : null;
+    let draw = null;
+    if (out && typeof out.portfolioGames === 'function' && typeof out.opponentDraw === 'function') {
+      try { const games = out.portfolioGames(portfolio, playoffs); draw = games?.length ? out.opponentDraw(games) : null; } catch (e) { draw = null; }
+    }
+    const titlesBySeason = new Map(), bracketBySeason = new Map(), placeBySeason = new Map();
+    for (const r of rows) {
+      const seasonKey = String(r.g.tx?.season ?? '');
+      const t = r.inv.competition?.title;
+      if (t) titlesBySeason.set(seasonKey, t === 'champion' ? 'champion' : t === 'runner-up' ? 'runner-up' : 'not champion');
+      const ctx = r.g.competitiveContext?.[r.side];
+      if (ctx?.bracket) bracketBySeason.set(seasonKey, ctx.bracket);
+      if (Number.isInteger(ctx?.finalPlace) && ctx.finalPlace > 0) placeBySeason.set(seasonKey, ctx.finalPlace);
+    }
+    const championSeasons = [...titlesBySeason.values()].filter(t => t === 'champion').length;
+    const titleList = [...new Set(titlesBySeason.values())];
+    const bracketList = [...new Set(bracketBySeason.values())];
+    const placeList = [...placeBySeason.values()].sort((a, b) => a - b);
+    let netPicks = 0, netFirsts = 0, pickTrades = 0, pickDataIncomplete = 0;
     for (const r of rows) {
       const picks = r.g.tx?.draft_picks || [];
       if (!picks.length) continue;
+      if (picks.some(p => p.owner_id == null || p.previous_owner_id == null || !Number.isInteger(Number(p.round)) || !Number.isInteger(Number(p.season)))) { pickDataIncomplete++; continue; }
       pickTrades++;
       for (const p of picks) {
-        const owner = String(p.owner_id ?? ''), prev = String(p.previous_owner_id ?? '');
+        const owner = String(p.owner_id), prev = String(p.previous_owner_id);
         if (owner === String(rosterId) && prev !== String(rosterId)) { netPicks++; if (Number(p.round) === 1) netFirsts++; }
         else if (prev === String(rosterId) && owner !== String(rosterId)) { netPicks--; if (Number(p.round) === 1) netFirsts--; }
       }
     }
     const unresolved = rows.reduce((n, r) => n + (r.inv.picks?.unresolved?.length || 0), 0);
     const converted = rows.reduce((n, r) => n + (r.inv.picks?.converted?.length || 0), 0);
-    const draftReport = team?.draftReport || [];
-    const draftStarts = sumFinite(draftReport.map(d => Number(d.starts)));
-    const draftPoints = sumFinite(draftReport.map(d => Number(d.points)));
+    const draftReport = Array.isArray(team?.draftReport) ? team.draftReport : [];
+    const startRows = draftReport.filter(d => finite(d?.starts));
+    const pointRows = draftReport.filter(d => finite(d?.points));
+    const coveredRows = draftReport.filter(d => finite(d?.covered));
+    const draftStarts = startRows.length ? startRows.reduce((n, d) => n + d.starts, 0) : null;
+    const draftPoints = pointRows.length ? pointRows.reduce((n, d) => n + d.points, 0) : null;
+    const draftCovered = coveredRows.length ? coveredRows.reduce((n, d) => n + d.covered, 0) : null;
     const activity = (state?.tradeActivity || []).filter(tx => !tx._ownerAttributionUncertain && (tx.roster_ids || []).some(r => String(r) === String(rosterId)));
     const pending = (state?.pendingTrades || []).filter(tx => (tx.roster_ids || []).some(r => String(r) === String(rosterId)));
-    const outgoingRows = rows.flatMap(r => (r.inv.outgoing?.horizons || []).map(h => h));
-    const outNet = sumFinite(outgoingRows.map(h => h.netChange));
-    const outAvoided = sumFinite(outgoingRows.map(h => h.avoidedLoss));
-    const outMissed = sumFinite(outgoingRows.map(h => h.missedGain));
-    const receivedCount = rows.reduce((n, r) => n + ((r.g['to' + r.side] || []).length), 0);
-    const withEq = portfolio && finite(portfolio.withHead) && finite(portfolio.withMedian) ? portfolio.withHead + portfolio.withMedian : null;
-    const withoutEq = portfolio && finite(portfolio.withoutHead) && finite(portfolio.withoutMedian) ? portfolio.withoutHead + portfolio.withoutMedian : null;
-    const titleSeasons = new Set();
-    for (const r of rows) {
-      const t = r.inv.competition?.title;
-      if (t) titleSeasons.add(String(r.g.tx?.season ?? '') + ':' + t);
-    }
-    const championSeasons = new Set([...titleSeasons].filter(x => x.endsWith(':champion')).map(x => x.split(':')[0]));
-    const lineup = state?.lineupEvidence || opts.lineupEvidence || null;
-    const depth = state?.depthEvidence || opts.depthEvidence || null;
-    const luck = state?.scheduleLuck || opts.scheduleLuck || null;
-    const rosterSize = finite(team?.players?.length) ? team.players.length : finite(opts.rosterSize) ? opts.rosterSize : null;
-    const playoffWeeks = plays => Array.isArray(plays) ? plays.length : 0;
-    const playoffHead = plays => sumFinite((plays || []).map(w => w.head));
-    const missingNote = 'Not available from the loaded trade evidence; unknown is not zero.';
+    const lineupExplicit = lineup && [lineup.actual, lineup.optimal, lineup.weeks].some(finite);
+    const lineupActual = numeric(lineup?.actual), lineupOptimal = numeric(lineup?.optimal), lineupWeeks = numeric(lineup?.weeks), benchLeft = numeric(lineup?.benchPointsLeft);
+    const rosterPlayers = Array.isArray(team?.rosterPlayers) ? team.rosterPlayers : null;
+    const rosterSize = rosterPlayers ? rosterPlayers.length : null;
+    const pos = k => numeric(team?.[k]);
+    const currentPicks = Array.isArray(team?.picks) ? team.picks.length : null;
+    const currentTotal = numeric(team?.total);
+    const ownership = Array.isArray(team?.ownershipHistory) ? team.ownershipHistory : [];
+    const years = ownership.map(h => Number(h?.year ?? h?.season)).filter(Number.isInteger).sort((a, b) => a - b);
+    const knownPrimaries = new Set(ownership.map(h => h?.primary).filter(v => v != null && String(v).trim() !== '').map(String));
+    const vacantSeasons = ownership.filter(h => h?.primary == null).length;
+    const coOwnerSeasons = ownership.filter(h => Array.isArray(h?.coOwners) && h.coOwners.length > 0).length;
+    const latest = ownership.slice().sort((a, b) => (Number(b?.year ?? b?.season) || 0) - (Number(a?.year ?? a?.season) || 0))[0] || null;
+    const rec = latest?.record || {};
+    const latestRecord = {
+      wins: numeric(rec.wins), losses: numeric(rec.losses), ties: numeric(rec.ties),
+      points: finite(Number(rec.fpts)) ? Number(rec.fpts) + (finite(Number(rec.fpts_decimal)) ? Number(rec.fpts_decimal) / 100 : 0) : null
+    };
+    const hasLatestRecord = [latestRecord.wins, latestRecord.losses, latestRecord.points].some(finite);
     const card = {
-      schema: 'vault-dynasty-report-card-v1',
+      schema: 'vault-dynasty-report-card-v2',
       rosterId: String(rosterId),
       teamName: team?.teamName || 'Franchise',
       identity: {
         attribution: 'Franchise totals. No personal credit is inferred from a roster snapshot or a current owner label.',
         ownerLabel: team?.archived ? 'Historical roster · renewal unresolved' : !team?.ownerId ? 'No current primary owner' : 'Current primary owner recorded',
-        tradesIncluded: rows.length, tradesExcludedUncertain: (state?.allGraded || []).filter(g => g.tx?._ownerAttributionUncertain && ((String(g.teamA?.rosterId) === String(rosterId)) || (String(g.teamB?.rosterId) === String(rosterId)))).length,
+        tradesIncluded: rows.length,
+        tradesExcludedUncertain: (state?.allGraded || []).filter(g => g.tx?._ownerAttributionUncertain && (String(g.teamA?.rosterId) === String(rosterId) || String(g.teamB?.rosterId) === String(rosterId))).length,
         activityCount: activity.length, pendingCount: pending.length
       },
       sections: [
         { key: 'trading', title: 'Trading effectiveness', measures: [
           { label: 'Verified trades included', value: String(rows.length) },
-          { label: 'Priced at trade date', value: priced.length + ' of ' + rows.length },
-          { label: 'Mean at-trade market edge', value: num(mean(atTradeEdges), 0), detail: atTradeEdges.length + ' trades with finite edge' },
-          { label: 'Mean relative market swing', value: num(mean(swings), 0), detail: swings.length + ' trades with finite swing' }
-        ], note: 'Market edges and later swings use additive marks. They are not realized lineup profit.' },
+          { label: 'Market-verified at trade date', value: marketVerified.length + ' of ' + rows.length },
+          { label: 'Mean at-trade market edge', value: num(mean(atTradeEdges), 0), detail: atTradeEdges.length + ' trades with verified edge' },
+          { label: 'Mean relative market swing', value: num(mean(swings), 0), detail: swings.length + ' trades with verified swing' }
+        ], note: 'Additive asset marks from the selected side. Market edge and later swing are not realized lineup profit.' },
         { key: 'timing', title: 'Market timing', measures: [
           { label: 'Trades with dated prior-return evidence', value: String(timingRows.length) },
+          { label: 'Mean prior-30-day relative return', value: meanPriorRelative == null ? '—' : num(meanPriorRelative, 2), detail: timingRows.length ? 'Received minus sent, ' + timingRows.length + ' dated packages' : 'No dated prior momentum' },
           { label: 'Assets bought in lower quarter', value: bought == null ? '—' : String(bought) },
           { label: 'Assets sold from upper quarter', value: sold == null ? '—' : String(sold) },
-          { label: 'Complete outgoing horizons observed', value: String(outgoingComplete.length) }
-        ], note: 'Timing uses prior dated returns and verified shared observation dates. Missing or differing dates are withheld.' },
-        { key: 'preservation', title: 'Asset preservation', measures: [
-          { label: 'Complete outgoing horizon observations', value: String(outgoingComplete.length) },
-          { label: 'Net change on complete outgoing horizons', value: num(outNet, 2), detail: 'Sum across 7/30/90/365/730-day horizons; not realized profit.' },
-          { label: 'Avoided depreciation', value: num(outAvoided, 2), detail: 'Sold assets that fell' },
-          { label: 'Missed appreciation', value: num(outMissed, 2), detail: 'Sold assets that rose' },
+          { label: 'Trades with mismatched quote dates', value: String(rows.filter(r => (r.inv.timing?.dateMismatches || 0) > 0).length) }
+        ], note: 'Prior 30-day returns and range ranks use one dated observation per asset. Missing or differing dates are withheld; no zero substitute.' },
+        { key: 'preservation', title: 'Asset preservation by matched horizon', cohorts, measures: [
+          ...cohorts.filter(c => c.eligibleTrades > 0).map(c => ({
+            label: c.days + '-day complete outgoing cohort',
+            value: c.completeTrades ? num(c.netChange, 2) + (c.netReturnPct == null ? '' : ' (' + num(c.netReturnPct, 2) + '%)') : '—',
+            detail: c.completeTrades + ' of ' + c.eligibleTrades + ' trades complete' + (c.base != null ? ' · base ' + c.base.toFixed(0) + ' · avoided ' + (c.avoidedLoss ?? 0).toFixed(0) + ' · missed ' + (c.missedGain ?? 0).toFixed(0) : '') + ' · not summed across horizons'
+          })),
+          ...(rows.some(r => (r.inv.outgoing?.horizons || []).length) ? [] : [{ label: 'Traded-away packages', value: 'None rated' }]),
           { label: 'Unresolved draft rights', value: String(unresolved) }
-        ], note: 'Outgoing package changes are gross additive marks on complete horizons only. Unresolved rights carry no realized value.' },
-        { key: 'production', title: 'Lineup and production', measures: [
+        ], note: 'Each horizon is a matched cohort: one observation per trade. Cumulative horizons are never added into a total return. Net % uses the summed complete bases in that cohort.' },
+        { key: 'production', title: 'Trade-window production', measures: [
           { label: 'Trades with observed starter-window PPG change', value: String(prodRows.length) },
           { label: 'Mean starter-window PPG change', value: num(mean(prodRows.map(r => r.inv.production.deltaPpg)), 2), detail: 'Observed window includes other roster decisions.' },
-          { label: 'Mean observed PPG change', value: num(mean(prodRows.map(r => r.inv.production.observedPpgDelta).filter(finite)), 2) }
-        ], note: 'Gross and observed production; not a causal isolation of one trade or one manager.' },
+          { label: 'Mean observed PPG change', value: num(mean(rows.map(r => r.inv.production?.observedPpgDelta).filter(finite)), 2) }
+        ], note: 'Gross and observed production in each trade ownership window; not a causal isolation of one trade or one manager.' },
         { key: 'draft', title: 'Draft effectiveness', measures: [
           { label: 'Drafted player report rows', value: String(draftReport.length) },
-          { label: 'Verified starter starts', value: draftStarts == null ? '—' : String(draftStarts), detail: draftStarts == null ? 'No draft report' : 'First recorded departure coverage' },
-          { label: 'Verified starter points', value: num(draftPoints, 2) },
-          { label: 'Net picks in recorded trade details', value: num(netPicks, 0), detail: pickTrades + ' trades with pick fields' },
+          { label: 'Rows with verified starts', value: String(startRows.length), detail: startRows.length ? draftCovered == null ? 'Coverage unavailable' : draftCovered + ' covered weeks' : 'No verified start rows' },
+          { label: 'Verified starter starts', value: draftStarts == null ? '—' : String(draftStarts) },
+          { label: 'Verified starter points', value: draftPoints == null ? '—' : num(draftPoints, 2) },
+          { label: 'Net picks in complete pick records', value: pickDataIncomplete ? num(netPicks, 0) + ' (partial)' : num(netPicks, 0), detail: pickTrades + ' trades with complete pick fields' + (pickDataIncomplete ? ' · ' + pickDataIncomplete + ' incomplete' : '') },
           { label: 'Net first-round picks', value: num(netFirsts, 0) },
           { label: 'Converted rights with recorded player', value: String(converted) }
-        ], note: 'Draft report covers verified starts before first departure. It does not establish who made each selection.' },
+        ], note: 'Draft report covers verified full regular-week starts on the selecting franchise before first departure. Null points/coverage stay missing, never zero.' },
         { key: 'roster', title: 'Roster construction', measures: [
-          { label: 'Current roster size', value: rosterSize == null ? '—' : String(rosterSize), detail: rosterSize == null ? missingNote : 'Current snapshot only' },
-          { label: 'Assets received in rated trades', value: String(receivedCount), detail: 'Players and picks received' },
-          { label: 'Trades with pick capital movement', value: String(pickTrades) },
-          { label: 'Inherited vs acquired quality', value: 'Not separated', detail: missingNote }
-        ], note: 'Roster membership and capital movement are descriptive. Inherited quality requires a dated starting roster.' },
+          { label: 'Current roster size', value: rosterSize == null ? '—' : String(rosterSize), detail: rosterSize == null ? 'Roster snapshot field unavailable' : 'Current snapshot only' },
+          { label: 'Current QB / RB / WR / TE', value: [pos('qb'), pos('rb'), pos('wr'), pos('te')].every(v => v != null) ? [pos('qb'), pos('rb'), pos('wr'), pos('te')].join(' / ') : '—' },
+          { label: 'Current owned picks', value: currentPicks == null ? '—' : String(currentPicks), detail: 'Current pick list only' },
+          { label: 'Current snapshot market value', value: currentTotal == null ? '—' : currentTotal.toFixed(0) },
+          { label: 'Inherited vs acquired quality', value: 'Not separated', detail: 'Requires a dated starting roster; not inferred from the current snapshot.' }
+        ], note: 'Roster size, positional counts and current picks read the existing team snapshot contract (rosterPlayers, qb/rb/wr/te, picks). Missing fields stay unknown.' },
         { key: 'lineup', title: 'Starting lineup decisions', measures: [
-          { label: 'Lineup weeks evaluated', value: lineup && finite(lineup.weeks) ? String(lineup.weeks) : '—', detail: lineup ? 'Supplied lineup evidence' : missingNote },
-          { label: 'Points left on bench', value: lineup && finite(lineup.benchPointsLeft) ? num(lineup.benchPointsLeft, 2) : '—' },
-          { label: 'Actual minus optimal points', value: lineup && finite(lineup.actual) && finite(lineup.optimal) ? num(lineup.actual - lineup.optimal, 2) : '—' }
-        ], note: 'Actual lineup efficiency is not inferred from trade outcomes. Missing lineup evidence stays unknown.' },
+          ...(lineupExplicit ? [
+            { label: 'Lineup weeks supplied', value: lineupWeeks == null ? '—' : String(lineupWeeks) },
+            { label: 'Actual minus optimal points', value: lineupActual != null && lineupOptimal != null ? num(lineupActual - lineupOptimal, 2) : '—' },
+            { label: 'Points left on bench', value: benchLeft == null ? '—' : num(benchLeft, 2) }
+          ] : []),
+          { label: 'Acquired-player covered player-weeks', value: usage.covered ? String(usage.covered) : '—', detail: usage.covered ? (usage.partial ? 'Partial coverage' : 'Verified lineup entries') : 'No covered acquired-player weeks' },
+          { label: 'Acquired-player starts', value: usage.covered ? String(usage.starts) : '—' },
+          { label: 'Starter points from acquired players', value: usage.starterPoints == null ? '—' : usage.starterPoints.toFixed(1), detail: usage.missingStartedPoints ? usage.missingStartedPoints + ' started weeks missing points' : 'Gross starter points' }
+        ], note: 'Acquired-player usage reads existing strategicUsage / lineage production. It is not team-wide optimal-lineup efficiency; missing shares stay unknown. Full optimal lineup efficiency is shown only when supplied as lineupEvidence.' },
         { key: 'depth', title: 'Bench and depth management', measures: [
-          { label: 'Depth weeks evaluated', value: depth && finite(depth.weeks) ? String(depth.weeks) : '—', detail: depth ? 'Supplied depth evidence' : missingNote },
-          { label: 'Usable bench points per week', value: depth && finite(depth.usableBenchPointsPerWeek) ? num(depth.usableBenchPointsPerWeek, 2) : '—' },
-          { label: 'Replacement starts covered', value: depth && finite(depth.replacementStarts) ? String(depth.replacementStarts) : '—' }
-        ], note: 'Bench and replacement-level contribution needs weekly healthy available production, which is not part of this trade payload.' },
-        { key: 'competition', title: 'Competitive improvement', measures: [
-          { label: 'Direct reversal net win equivalents', value: num(directWins, 2), detail: 'Separate from allocated share' },
-          { label: 'Allocated regular wins', value: num(regAllocated, 2), detail: portfolio ? (portfolio.weeks || 0) + ' covered weeks' : 'No verified portfolio' },
-          { label: 'Win equivalents with covered trades', value: num(withEq, 2) },
-          { label: 'Counterfactual without covered trades', value: num(withoutEq, 2) }
-        ], note: 'Direct reversal, joint allocation and counterfactual portfolio are different measures. Never add them together.' },
-        { key: 'playoffs', title: 'Playoff performance', measures: [
-          { label: 'Covered playoff matchup weeks', value: String(playoffWeeks(playoffs?.weekly)) },
-          { label: 'Playoff win equivalents', value: num(postAllocated, 2) },
-          { label: 'Championship-game win equivalents', value: playoffs && finite(playoffs.championshipImpact) && playoffs.championshipWeeks ? num(playoffs.championshipImpact, 2) : '—', detail: playoffs && playoffs.championshipWeeks ? playoffs.championshipWeeks + ' title game(s) covered' : 'No verified title game coverage' }
-        ], note: 'Playoff credit holds actual opponents fixed and does not replay qualification, seeding or later rounds.' },
-        { key: 'championship', title: 'Championship outcomes', measures: [
-          { label: 'Verified title results on rated trades', value: titles.length ? titles.map(t => t === 'champion' ? 'Champion' : t === 'runner-up' ? 'Runner-up' : 'Did not win').join(', ') : 'None verified' },
-          { label: 'Distinct champion seasons observed', value: String(championSeasons.size), detail: team?.archived ? 'Historical roster ownership unresolved' : 'Credited to franchise only' }
-        ], note: 'A title is credited to the franchise, not assigned to the current manager or to one trade.' },
+          { label: 'Acquired-player bench appearances', value: usage.covered ? String(usage.bench) : '—' },
+          { label: 'Bench points from acquired players', value: usage.benchPoints == null ? '—' : usage.benchPoints.toFixed(1), detail: usage.missingBenchPoints ? usage.missingBenchPoints + ' bench weeks missing points' : 'Gross bench points, not replacement value' },
+          { label: 'Bench points per covered player-week', value: usage.benchPointsPerCoveredWeek == null ? '—' : num(usage.benchPointsPerCoveredWeek, 2) }
+        ], note: 'Bench appearances and points of players acquired in rated trades, deduplicated by player-season-week. Not full roster depth or replacement-level lineup value.' },
+        { key: 'competition', title: 'Competitive improvement (joint portfolio)', measures: [
+          { label: 'Joint regular net win equivalents', value: num(regNet, 2), detail: portfolio && portfolio.weeks ? portfolio.weeks + ' covered weeks · ' + (portfolio.exactWeeks || 0) + ' exact · ' + (portfolio.approxWeeks || 0) + ' approximate · ' + (portfolio.skipped || 0) + ' skipped' : 'No jointly scoreable regular portfolio' },
+          { label: 'With covered trades (win equivalents)', value: num(withEq, 2) },
+          { label: 'Counterfactual without covered trades', value: num(withoutEq, 2) },
+          { label: 'Standalone direct reversal coverage', value: standaloneSummary ? String(standaloneSummary.trades) + ' trades (not summed)' : '—', detail: standaloneSummary ? '+' + standaloneSummary.positive + ' / −' + standaloneSummary.negative + ' / 0 ' + standaloneSummary.neutral + ' · range ' + num(standaloneSummary.min, 2) + ' to ' + num(standaloneSummary.max, 2) : 'No standalone reversal evidence' }
+        ], note: 'Combined impact comes only from the existing joint manager portfolio allocation, which handles overlapping trades each covered week. Standalone reversals are shown separately and are never added together or to the joint total.' },
+        { key: 'playoffs', title: 'Playoff and championship outcomes', measures: [
+          { label: 'Covered playoff matchup weeks', value: playoffs && finite(playoffs.weeks) ? String(playoffs.weeks) : '—', detail: playoffs ? (playoffs.skipped || 0) + ' skipped' : 'No joint playoff portfolio' },
+          { label: 'Playoff win equivalents', value: num(postNet, 2) },
+          { label: 'Championship-game win equivalents', value: num(titleGameNet, 2), detail: playoffs && playoffs.championshipWeeks ? playoffs.championshipWeeks + ' title game(s) covered' : 'No verified title game coverage' },
+          { label: 'Verified title results', value: titleList.length ? titleList.map(t => t === 'champion' ? 'Champion' : t === 'runner-up' ? 'Runner-up' : 'Did not win').join(', ') : 'None verified' },
+          { label: 'Distinct champion seasons observed', value: String(championSeasons), detail: team?.archived ? 'Historical roster ownership unresolved' : 'Credited to franchise only' },
+          { label: 'Verified bracket position', value: bracketList.length ? bracketList.join(', ') : '—' },
+          { label: 'Final regular placement', value: placeList.length ? placeList.join(', ') : '—', detail: 'From verified full-season standings when available' }
+        ], note: 'Joint playoff portfolio holds actual opponents fixed. Titles require verified complete bracket results and credit the franchise, not an inferred manager or one trade.' },
         { key: 'luck', title: 'Schedule luck', measures: [
-          { label: 'Actual wins minus expected wins', value: luck && finite(luck.luck) ? num(luck.luck, 2) : '—', detail: luck ? 'Supplied schedule evidence' : missingNote },
-          { label: 'Actual vs median-based win pace', value: portfolio && finite(withEq) ? num(withEq, 2) : '—', detail: 'Covered counterfactual only' }
-        ], note: 'Schedule luck requires the full schedule and independent scoring evidence. It is not inferred from the trade payload.' },
+          { label: 'Covered-week opponent draw', value: draw && finite(draw.delta) ? num(draw.delta, 2) : '—', detail: draw && draw.weeks ? draw.weeks + ' paired regular weeks · head-to-head wins minus median wins' : 'Requires paired head-to-head and median portfolio games' },
+          ...(fullLuck && finite(fullLuck.luck) ? [
+            { label: 'Full-season actual minus expected wins', value: num(fullLuck.luck, 2), detail: fullLuck.weeks ? fullLuck.weeks + ' weeks supplied' : 'Supplied schedule evidence' },
+            ...(finite(fullLuck.actualWins) && finite(fullLuck.expectedWins) ? [{ label: 'Actual vs expected wins', value: fullLuck.actualWins.toFixed(1) + ' vs ' + fullLuck.expectedWins.toFixed(1) }] : [])
+          ] : [])
+        ], note: 'Opponent draw is computed only on covered joint-portfolio weeks from actual head-to-head vs median results. Full-season expected wins are shown only when supplied; missing evidence stays unknown.' },
+        { key: 'franchise', title: 'Franchise management history', measures: [
+          { label: 'Observed roster-seasons', value: ownership.length ? String(ownership.length) : '—', detail: years.length ? years[0] + '–' + years[years.length - 1] : 'No ownership history' },
+          { label: 'Distinct primary managers observed', value: ownership.length ? String(knownPrimaries.size) : '—' },
+          { label: 'Vacant roster-seasons', value: ownership.length ? String(vacantSeasons) : '—' },
+          { label: 'Seasons with co-owners', value: ownership.length ? String(coOwnerSeasons) : '—' },
+          { label: 'Latest observed roster record', value: hasLatestRecord ? [latestRecord.wins, latestRecord.losses, latestRecord.ties].every(v => v != null) ? latestRecord.wins + '–' + latestRecord.losses + '–' + latestRecord.ties : '—' : '—', detail: hasLatestRecord && latestRecord.points != null ? latestRecord.points.toFixed(2) + ' points' : 'Record unavailable' },
+          { label: 'Manager tenure attribution', value: 'Franchise only', detail: 'Do not assign prior-seat results to the current manager without corroborated tenure evidence.' }
+        ], note: 'Reads existing team.ownershipHistory roster-season rows. Manager identity and vacancy changes are shown as evidence, not used to credit one person with another’s results.' },
         { key: 'evidence', title: 'Evidence coverage', measures: [
-          { label: 'Tier A · market, roster and result', value: String(tiers.A) },
-          { label: 'Tier B · market and roster', value: String(tiers.B) },
-          { label: 'Tier C · market only', value: String(tiers.C) },
-          { label: 'Tier D · insufficient pricing', value: String(tiers.D) }
-        ], note: 'Tiers describe evidence, not manager quality. No composite score is produced.' }
+          { label: 'Tier A · verified market, roster and title result', value: String(tiers.A) },
+          { label: 'Tier B · verified market and roster', value: String(tiers.B) },
+          { label: 'Tier C · verified market only', value: String(tiers.C) },
+          { label: 'Tier D · insufficient/unverified evidence', value: String(tiers.D) }
+        ], note: 'Tiers describe evidence coverage, not manager quality. Partial replay, disputed custody, missing dates and empty evidence do not qualify. No composite score is produced.' }
       ],
       limitations: [
         'Franchise history can span several people. Personal attribution requires separate corroborated evidence.',
-        'Observed scoring windows and modeled reversals are not proof that a trade caused a win or title.',
-        'Schedule luck and inherited roster quality are not separated into a single rating.',
+        'Observed scoring windows, standalone reversals and joint allocations are different measures. They are never summed into total wins caused by trading.',
+        'Lineup usage and bench points cover acquired players in rated trades, not every roster decision on the team.',
+        'Schedule luck from the joint portfolio covers only covered weeks unless full-season evidence is supplied.',
         'This report card presents separate measures only. It does not create an overall score.'
       ]
     };
@@ -511,20 +1069,39 @@
   function renderScorecardHtml(card) {
     if (!card || !Array.isArray(card.sections)) return '';
     const section = s => '<div class="rounded-lg bg-white/5 p-2 min-w-0"><h4 class="text-[13px] font-semibold text-zinc-100">' + esc(s.title) + '</h4>' +
-      '<dl class="mt-1 space-y-1">' + s.measures.map(m => '<div class="flex justify-between gap-2 text-[12px]"><dt class="text-zinc-400">' + esc(m.label) + '</dt><dd class="mono text-zinc-100 text-right">' + esc(m.value) + (m.detail ? '<span class="block text-[10px] text-zinc-500 font-sans">' + esc(m.detail) + '</span>' : '') + '</dd></div>').join('') + '</dl>' +
+      '<dl class="mt-1 space-y-1">' + s.measures.map(m => '<div class="flex justify-between gap-2 text-[12px]"><dt class="text-zinc-400 min-w-0 break-words">' + esc(m.label) + '</dt><dd class="mono text-zinc-100 text-right min-w-0 break-words">' + esc(m.value) + (m.detail ? '<span class="block text-[10px] text-zinc-500 font-sans">' + esc(m.detail) + '</span>' : '') + '</dd></div>').join('') + '</dl>' +
       (s.note ? '<p class="text-[11px] text-zinc-400 mt-1">' + esc(s.note) + '</p>' : '') + '</div>';
     return '<section class="card rounded-vault-sm px-4 py-3 mt-3" aria-label="Franchise intelligence report" data-dynasty-report="' + esc(card.rosterId) + '">' +
       '<div class="flex items-center justify-between gap-2 flex-wrap"><h3 class="text-[15px] font-semibold text-zinc-100">Franchise intelligence report</h3><span class="text-[11px] text-zinc-400">' + esc(card.teamName) + ' · ' + esc(card.identity.tradesIncluded) + ' verified trades</span></div>' +
-      '<p class="text-[12px] text-zinc-400 mt-1">Separate evidence for trading, timing, production, competition and draft capital. No composite score.</p>' +
+      '<p class="text-[12px] text-zinc-400 mt-1">Separate evidence for trading, timing, preservation, production, draft, roster, lineup/depth, competition, playoffs, luck and franchise history. No composite score.</p>' +
       '<div class="grid sm:grid-cols-2 gap-2 mt-2">' + card.sections.map(section).join('') + '</div>' +
       '<details class="mt-2 text-[12px] text-zinc-400"><summary class="cursor-pointer">Limits and attribution</summary><p class="mt-1">' + esc(card.identity.attribution) + ' ' + esc(card.identity.ownerLabel) + '. ' + esc(card.identity.pendingCount) + ' pending trade(s). ' + esc(card.identity.tradesExcludedUncertain) + ' uncertain-ownership trade(s) excluded.</p><ul class="list-disc pl-4 mt-1">' + card.limitations.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>' +
       '</section>';
   }
 
+  /* ---------- Shared advisor guardrails (no predictive model) ---------- */
+  function advisorNotes(context = {}) {
+    const notes = [
+      'Only complete dated market evidence and a complete roster replay qualify as verified. Partial replay, disputed custody and missing dates stay unknown.',
+      'Judge traded-away assets by matched horizon cohorts. Never add cumulative 7/30/90/365/730-day returns into one total.',
+      'Direct reversal, allocated share and joint portfolio impact answer different questions. They are never summed into total wins caused by trading.',
+      'Observed scoring changes include other lineup and roster decisions; they do not prove that one trade caused wins or a championship.',
+      'Research results are descriptive. No experimental strategy model is validated for live recommendations.'
+    ];
+    if (context && context.tier) notes.unshift('Trade evidence tier ' + context.tier + '. ' + (TIER_LABELS[context.tier] || ''));
+    return notes;
+  }
+  function renderAdvisorNotesHtml(context = {}) {
+    const notes = advisorNotes(context), title = context.title || 'Evidence guardrails';
+    return '<details class="mt-3 rounded-lg border border-white/10 p-2 text-[11px] text-zinc-400"><summary class="cursor-pointer text-[12px] text-zinc-300">' + esc(title) + '</summary><ul class="list-disc pl-4 mt-1 space-y-1">' + notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></details>';
+  }
+
   const api = Object.freeze({
-    SCHEMA: 'vault-dynasty-intelligence-v1',
-    TIER_LABELS, evidenceTier, reconstructTimeline, rosterValue, tradeInvestment,
-    tradeChains, managerScorecard, renderScorecardHtml, sideOf, assetKey
+    SCHEMA: 'vault-dynasty-intelligence-v2',
+    TIER_LABELS, evidenceTier, verifiedMarketEvidence, verifiedRosterEvidence, verifiedTitleResult,
+    reconstructTimeline, rosterValue, buildReconstructionCache,
+    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, advisorNotes, renderAdvisorNotesHtml,
+    outgoingCohorts, acquiredLineupUsage, sideOf, assetKey, assetTitle
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DynastyIntelligence = api;

@@ -8,6 +8,8 @@ const ROOT = path.join(__dirname, '../..');
 const BASE = 'https://api.sleeper.app/v1';
 const OUT = path.join(ROOT, 'data/market-history/dynasty-intelligence-gold.json');
 const players = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sleeper-players.json'), 'utf8'));
+const { loadVault } = require('../lib-market.js');
+const Vault = loadVault();
 const round = (x, d = 2) => Number.isFinite(x) ? Math.round(x * 10 ** d) / 10 ** d : null;
 const iso = ms => Number.isFinite(Number(ms)) ? new Date(Number(ms)).toISOString() : null;
 let requests = 0, failures = [];
@@ -63,17 +65,14 @@ async function buildSeason(cfg) {
   const starterPositions = (lg.roster_positions || []).filter(p => p !== 'BN' && p !== 'IR' && p !== 'TAXI');
   const rosterPositions = (lg.roster_positions || []).reduce((acc, p) => { acc[p] = (acc[p] || 0) + 1; return acc; }, {});
   const medianGames = !!(Number(settings.league_average_match) === 1 || settings.league_average_match === true);
-  const h2h = {}, med = {}, teamWeekly = {};
+  const teamWeekly = {};
   const tradeRows = [], txCounts = { all: 0, completeTrades: 0, pendingTrades: 0, failedTrades: 0, waiver: 0, freeAgent: 0, commissioner: 0 }, seenTx = new Set(), duplicateTx = [], tradeIds = new Set();
   const addRecords = {};
   const completedWeeks = [];
   const playerWeek = {}; // week -> { rosterId -> { points, starters, playersPoints } }
   for (const w of weekNums) {
     const rows = matchups[w] || [];
-    const byMatch = new Map();
     for (const r of rows) {
-      if (!byMatch.has(r.matchup_id)) byMatch.set(r.matchup_id, []);
-      byMatch.get(r.matchup_id).push(r);
       playerWeek[w] = playerWeek[w] || {};
       playerWeek[w][Number(r.roster_id)] = { points: Number(r.points), starters: r.starters || [], playersPoints: r.players_points || {} };
     }
@@ -83,20 +82,6 @@ async function buildSeason(cfg) {
       for (const r of rows) {
         const rid = Number(r.roster_id);
         teamWeekly[rid] = (teamWeekly[rid] || 0) + Number(r.points || 0);
-        for (const opp of byMatch.get(r.matchup_id) || []) {
-          if (Number(opp.roster_id) === rid) continue;
-          h2h[rid] = h2h[rid] || { w: 0, l: 0, t: 0 };
-          const a = Number(r.points), b = Number(opp.points);
-          if (a > b) h2h[rid].w++; else if (a < b) h2h[rid].l++; else h2h[rid].t++;
-        }
-      }
-      const pts = rows.map(r => Number(r.points));
-      const medVal = median(pts);
-      for (const r of rows) {
-        const rid = Number(r.roster_id), p = Number(r.points);
-        med[rid] = med[rid] || { w: 0, l: 0, t: 0 };
-        if (!medianGames) continue;
-        if (p > medVal) med[rid].w++; else if (p < medVal) med[rid].l++; else med[rid].t++;
       }
     }
     for (const tx of transactionWeeks[w] || []) {
@@ -142,22 +127,37 @@ async function buildSeason(cfg) {
   const tradeCount = tradeIds.size;
   const mixedTradeCount = tradeRows.filter(t => t.mixed).length;
   const pickTradeCount = tradeRows.filter(t => t.sides.some(s => s.picksReceived.length || s.picksSent.length)).length;
+  /* Standings, H2H, median games and points read the existing verified Vault engine.
+     Combined minus H2H isolates the median game record without a parallel replay. */
+  const ids = (rosters || []).map(r => String(r.roster_id));
+  const matchMap = new Map(weekNums.map(w => [w, matchups[w]]));
+  const combinedRows = completedWeeks.length && completedWeeks.length === regularWeeks ? Vault.historicalStandings(ids, matchMap, regularWeeks, standardsBase(settings, medianGames)) : null;
+  function standardsBase(s, median) { return { ...s, playoff_teams: Number(s.playoff_teams), playoff_week_start: Number(s.playoff_week_start || 15), start_week: Number(s.start_week ?? 1), league_average_match: median ? 1 : 0 }; }
+  const h2hRows = completedWeeks.length && completedWeeks.length === regularWeeks ? Vault.historicalStandings(ids, matchMap, regularWeeks, standardsBase(settings, false)) : null;
+  if (!combinedRows || !h2hRows) failures.push({ endpoint: '/league/' + cfg.leagueId + '/standings', error: 'Vault.historicalStandings unavailable or incomplete regular weeks' });
+  const recOf = (rows, rid) => { const r = rows?.get(String(rid)); return r ? { w: r.wins, l: r.losses, t: r.ties } : null; };
   const standings = (rosters || []).map(r => {
     const rid = Number(r.roster_id), s = r.settings || {};
-    const h = h2h[rid] || { w: 0, l: 0, t: 0 }, m = med[rid] || { w: 0, l: 0, t: 0 };
+    const h = recOf(h2hRows, rid) || { w: 0, l: 0, t: 0 };
+    const cRows = combinedRows?.get(String(rid));
+    const c = cRows ? { w: cRows.wins, l: cRows.losses, t: cRows.ties } : null;
+    const m = c ? { w: c.w - h.w, l: c.l - h.l, t: c.t - h.t } : null;
     const recorded = { wins: Number(s.wins || 0), losses: Number(s.losses || 0), ties: Number(s.ties || 0) };
-    const computed = medianGames ? { wins: h.w + m.w, losses: h.l + m.l, ties: h.t + m.t } : { wins: h.w, losses: h.l, ties: h.t };
     const rosterPoints = Number(s.fpts || r.fpts || 0) + Number(s.fpts_decimal ?? r.fpts_decimal ?? 0) / 100;
+    const enginePoints = cRows ? round(cRows.points, 2) : null;
     return {
       rosterId: rid, team: rosterLabel.get(rid) || ('Roster ' + rid), ownerRecorded: ownerByRoster.get(rid) != null,
       wins: recorded.wins, losses: recorded.losses, ties: recorded.ties,
-      computedRecord: { h2h: h, median: medianGames ? m : null, combined: computed },
-      recordMatchesSettings: recorded.wins === computed.wins && recorded.losses === computed.losses && recorded.ties === computed.ties,
-      regularPoints: round(teamWeekly[rid], 2), rosterPoints: round(rosterPoints, 2), pointsMatch: Math.abs((teamWeekly[rid] || 0) - rosterPoints) <= 0.06,
+      computedRecord: c ? { h2h: h, median: medianGames ? m : null, combined: c } : null,
+      recordMatchesSettings: !!c && recorded.wins === c.w && recorded.losses === c.l && recorded.ties === c.t,
+      regularPoints: enginePoints, rosterPoints: round(rosterPoints, 2), pointsMatch: enginePoints != null && Math.abs(enginePoints - rosterPoints) <= 0.06,
+      engineRank: cRows?.rank ?? null,
       rosterSize: (r.players || []).length, coOwners: (r.co_owners || []).length
     };
-  }).sort((a, b) => b.wins - a.wins || b.regularPoints - a.regularPoints);
+  }).sort((a, b) => (b.wins - a.wins) || ((b.regularPoints ?? -Infinity) - (a.regularPoints ?? -Infinity)));
   standings.forEach((s, i) => { s.regularRank = i + 1; });
+  const h2hByRid = Object.fromEntries((rosters || []).map(r => { const rid = Number(r.roster_id); return [rid, recOf(h2hRows, rid) || { w: 0, l: 0, t: 0 }]; }));
+  const combinedByRid = Object.fromEntries((rosters || []).map(r => { const rid = Number(r.roster_id); return [rid, recOf(combinedRows, rid)]; }));
   let champion = null, runnerUp = null, titleVerified = false;
   for (const b of bracketData || []) {
     if (Number(b.p) === 1 && b.w != null) { champion = rosterLabel.get(Number(b.w)) || ('Roster ' + b.w); runnerUp = b.l != null ? (rosterLabel.get(Number(b.l)) || ('Roster ' + b.l)) : null; titleVerified = true; }
@@ -169,10 +169,11 @@ async function buildSeason(cfg) {
     if (target) {
       const rid = target.rosterId;
       const focusTrades = tradeRows.filter(t => t.rosterIds.includes(rid));
-      const h = h2h[rid] || { w: 0, l: 0, t: 0 }, m = med[rid] || { w: 0, l: 0, t: 0 };
+      const h = h2hByRid[rid] || { w: 0, l: 0, t: 0 }, comb = combinedByRid[rid];
+      const m = comb ? { w: comb.w - h.w, l: comb.l - h.l, t: comb.t - h.t } : { w: 0, l: 0, t: 0 };
       focus = {
         rosterId: rid, team: target.team, h2h: h, median: m, regularWeeks: completedWeeks.length,
-        combinedRecord: medianGames ? { wins: h.w + m.w, losses: h.l + m.l, ties: h.t + m.t } : { wins: h.w, losses: h.l, ties: h.t },
+        combinedRecord: comb ? { wins: comb.w, losses: comb.l, ties: comb.t } : { wins: h.w, losses: h.l, ties: h.t },
         regularPoints: target.regularPoints, regularRank: target.regularRank, tradesCount: focusTrades.length,
         tradeIds: focusTrades.map(t => t.transactionId), mixedTrades: focusTrades.filter(t => t.mixed).length,
         tradesByWeek: [...new Set(focusTrades.map(t => t.week))].sort((a, b) => a - b),
@@ -254,7 +255,7 @@ async function buildSeason(cfg) {
       pointsMismatches: standings.filter(s => !s.pointsMatch).map(s => s.rosterId),
       duplicateTransactions: duplicateTx.length,
       weeklyMedianRounding: 'League median is the average of the two middle scores when team count is even; odd team counts use the middle score.',
-      arithmeticMethod: 'H2H grouped by matchup_id on completed regular weeks; median game compared with the weekly league median; total is not an official Sleeper field.'
+      arithmeticMethod: 'Vault.historicalStandings replay on completed regular weeks: combined and H2H-only calls; median game record is combined minus H2H. Total is not an official Sleeper field.'
     },
     focus: focus,
     tradedPicks: tradedPickSummary ? { rows: tradedPickSummary.rows, acquiredByFocus: tradedPickSummary.acquiredByFocus, soldByFocus: tradedPickSummary.soldByFocus } : null,
@@ -326,7 +327,7 @@ function turnover(before, after) {
     runtimeMs: Date.now() - started, requests, fetchFailures: failures,
     methodology: {
       rosterTimeline: 'Current roster snapshot plus transaction adds/drops as reported by Sleeper. A weekly event replay is supplied by dynasty-intelligence.js reconstructTimeline when matchups and transactions are passed; this receipt keeps per-season aggregate membership and trade sides to stay compact.',
-      records: 'Independent H2H and league-median replay on completed regular-season weeks. Confirm against Sleeper roster settings.',
+      records: 'Vault.historicalStandings replay on completed regular-season weeks: combined and H2H-only calls; median game record is combined minus H2H.',
       picks: 'Traded-pick ownership rows reflect current Sleeper custody. Future drafted players are unknown; no future production or title credit is assigned.',
       market: 'The Rice/Gainwell/Charbonnet benchmark uses dated historical books through scripts/check-gold-benchmark-timing.js; this receipt records the API trade, resolved lineup points, and unresolved picks.',
       limitations: ['Selected leagues are case studies, not a representative sample.', 'Current roster snapshots cannot reconstruct mid-season rosters without additional daily snapshots; transaction sides and known weeks provide partial history.', 'Sleeper may return multiple drafts or mocks; no draft conversion is claimed here.', 'Gross lineup points are not causal win attribution.']

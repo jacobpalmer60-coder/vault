@@ -79,8 +79,8 @@ for (const season of [2024, 2025, 2026]) {
 }
 function compHorizon(daysIndex, days) {
   const bySeason = new Map(), byFormat = new Map(), byGapBand = new Map();
-  let n = 0, decisive = 0, favHeld = 0, laggard = 0, tied = 0, sumFutureAbsErr = 0, sumZeroErr = 0, sumAbsGap = 0, sumAdverse = 0;
-  const push = (map, key, rec) => { if (!map.has(key)) map.set(key, { n: 0, decisive: 0, favHeld: 0, laggard: 0, sumAbsGap: 0, sumErr: 0, sumZero: 0 }); const g = map.get(key); g.n++; if (rec.decisive) { g.decisive++; if (rec.favHeld) g.favHeld++; if (rec.laggard) g.laggard++; } g.sumAbsGap += rec.absInitial; g.sumErr += rec.absFuture; g.sumZero += rec.absFutureMinusInitial; };
+  let n = 0, decisive = 0, favHeld = 0, favNarrow = 0, favReversed = 0, closed = 0, lagNarrow = 0, lagReversed = 0, sumFutureAbsErr = 0, sumZeroErr = 0, sumAbsGap = 0;
+  const push = (map, key, rec) => { if (!map.has(key)) map.set(key, { n: 0, decisive: 0, favHeld: 0, favNarrow: 0, favReversed: 0, closed: 0, lagNarrow: 0, lagReversed: 0, sumAbsGap: 0, sumErr: 0, sumZero: 0 }); const g = map.get(key); g.n++; if (rec.decisive) { g.decisive++; if (rec.favHeld) g.favHeld++; if (rec.favNarrow) g.favNarrow++; if (rec.favReversed) g.favReversed++; if (rec.closed) g.closed++; if (rec.lagNarrow) g.lagNarrow++; if (rec.lagReversed) g.lagReversed++; } g.sumAbsGap += rec.absInitial; g.sumErr += rec.absFuture; g.sumZero += rec.absFutureMinusInitial; };
   for (const r of compRows) {
     const o = r.outcomes[daysIndex];
     if (!Array.isArray(o) || o.length !== 3 || !o.every(finite)) continue;
@@ -88,29 +88,45 @@ function compHorizon(daysIndex, days) {
     if (!finite(initial) || !finite(future)) continue;
     const diff = future - initial;
     n++; sumAbsGap += Math.abs(initial); sumFutureAbsErr += Math.abs(future); sumZeroErr += Math.abs(diff);
-    const rec = { n: 1, absInitial: Math.abs(initial), absFuture: Math.abs(future), absFutureMinusInitial: Math.abs(diff), decisive: false, favHeld: false, laggard: false };
-    if (Math.abs(initial) > 0.05 && Math.abs(future) > 0.05) {
+    const rec = { n: 1, absInitial: Math.abs(initial), absFuture: Math.abs(future), absFutureMinusInitial: Math.abs(diff), decisive: false, favHeld: false, favNarrow: false, favReversed: false, closed: false, lagNarrow: false, lagReversed: false };
+    const aI = Math.abs(initial), aF = Math.abs(future), deadband = 0.05;
+    if (aI > deadband) {
       decisive++; rec.decisive = true;
-      if (Math.sign(future) === Math.sign(initial)) { favHeld++; rec.favHeld = true; } else { laggard++; rec.laggard = true; }
-      if (Math.sign(future) !== Math.sign(initial)) sumAdverse += future * Math.sign(initial);
-    } else if (Math.abs(future) <= 0.05 && Math.abs(initial) > 0.05) tied++;
+      if (aF <= deadband) { closed++; rec.closed = true; }
+      else if (Math.sign(future) === Math.sign(initial)) {
+        favHeld++; rec.favHeld = true;
+        if (aF < aI) { favNarrow++; rec.favNarrow = true; lagNarrow++; rec.lagNarrow = true; }
+      } else {
+        favReversed++; rec.favReversed = true; lagReversed++; rec.lagReversed = true;
+      }
+    }
     push(bySeason, r.season, rec); push(byFormat, r.format, rec);
     const band = Math.abs(initial) <= 14 ? 'near-even' : Math.abs(initial) <= 40 ? 'moderate' : 'wide';
     push(byGapBand, band, rec);
   }
   const finish = (map, keyName) => [...map.entries()].map(([key, g]) => ({
     [keyName]: key, n: g.n, decisive: g.decisive,
+    decisiveInitialGap: g.decisive,
     favoriteHeldPct: g.decisive ? round(100 * g.favHeld / g.decisive, 2) : null,
-    laggardImprovedPct: g.decisive ? round(100 * g.laggard / g.decisive, 2) : null,
+    favoriteGapNarrowedNoReversalPct: g.decisive ? round(100 * g.favNarrow / g.decisive, 2) : null,
+    favoriteReversedPct: g.decisive ? round(100 * g.favReversed / g.decisive, 2) : null,
+    laggardClosedGapToNearEvenPct: g.decisive ? round(100 * g.closed / g.decisive, 2) : null,
+    laggardNarrowedNoReversalPct: g.decisive ? round(100 * g.lagNarrow / g.decisive, 2) : null,
+    laggardReversedPct: g.decisive ? round(100 * g.lagReversed / g.decisive, 2) : null,
     meanAbsInitialGap: round(g.sumAbsGap / g.n, 2),
     meanAbsFutureGap: round(g.sumErr / g.n, 2),
     baselineInitialGapMeanAbsError: round(g.sumZero / g.n, 2),
     baselineZeroGapMeanAbsError: round(g.sumErr / g.n, 2)
   }));
   return {
-    days, observed: n, decisive, nearEvenOrTiedFuture: tied,
+    days, observed: n, decisive, nearEvenOrTiedFuture: closed,
+    definition: 'Decisive means trade-date gap |initial| > 0.05 percentage points; future |gap| <= 0.05 is closed/near-even. Narrowing (same favorite, smaller gap without reversing) is separate from reversing which package is ahead. Percentages use decisive as the denominator.',
     favoriteHeldPct: decisive ? round(100 * favHeld / decisive, 2) : null,
-    laggardImprovedPct: decisive ? round(100 * laggard / decisive, 2) : null,
+    favoriteGapNarrowedNoReversalPct: decisive ? round(100 * favNarrow / decisive, 2) : null,
+    favoriteReversedPct: decisive ? round(100 * favReversed / decisive, 2) : null,
+    laggardClosedGapToNearEvenPct: decisive ? round(100 * closed / decisive, 2) : null,
+    laggardNarrowedNoReversalPct: decisive ? round(100 * lagNarrow / decisive, 2) : null,
+    laggardReversedPct: decisive ? round(100 * lagReversed / decisive, 2) : null,
     meanAbsInitialGap: n ? round(sumAbsGap / n, 2) : null,
     meanAbsFutureGap: n ? round(sumFutureAbsErr / n, 2) : null,
     baselineInitialGapMeanAbsError: n ? round(sumZeroErr / n, 2) : null,
@@ -123,7 +139,7 @@ const comparablesStudy = {
   scope: 'All checked-in comparable rows for 2024-2026; deterministic bottom-k sample per season and format, not the full archive. Player-only outcomes only; mixed rows have no published future outcome in this file.',
   rowsTotal: compMixedRows + compPlayerOnlyRows, mixedRowsNoOutcome: compMixedRows, playerOnlyRows: compPlayerOnlyRows, playerOnlyPricedRows: compPricedRows,
   horizons: [compHorizon(0, 90), compHorizon(1, 365)],
-  limitations: ['Sampled rows are selected without future outcomes, but repeated players, leagues and dates create dependence.', 'Favorites holding a lead is a descriptive continuation rate, not evidence that buying low or selling high causes wins.', 'No prior-return field is in comparables, so a prior-return buy-low cutoff cannot be tested from these public rows.']
+  limitations: ['Sampled rows are selected without future outcomes, but repeated players, leagues and dates create dependence.', 'Favorites holding a lead is a descriptive continuation rate, not evidence that buying low or selling high causes wins. Laggard gap narrowing and lead reversal are reported separately and are not pooled as improvement.', 'No prior-return field is in comparables, so a prior-return buy-low cutoff cannot be tested from these public rows.']
 };
 
 /* ----- D. Older player-only relative timing receipt (explicitly labeled) ----- */
@@ -169,5 +185,5 @@ const output = {
 const dest = path.join(ROOT, 'data/market-history/dynasty-intelligence-research.json');
 fs.writeFileSync(dest + '.tmp', JSON.stringify(output)); fs.renameSync(dest + '.tmp', dest);
 console.log('Dynasty strategy research: team cohorts ' + validTeam.length + '/' + team.rows.length + '; paths ' + paths.length + '; comparable priced rows ' + compPricedRows + '; observed 90d/365d ' + comparablesStudy.horizons.map(h => h.observed).join('/') + '.');
-for (const h of comparablesStudy.horizons) console.log(' ' + h.days + 'd observed=' + h.observed + ' decisive=' + h.decisive + ' favoriteHeld=' + h.favoriteHeldPct + '% laggardImproved=' + h.laggardImprovedPct + '% gapMAE=' + h.baselineInitialGapMeanAbsError + ' vs zeroGapMAE=' + h.baselineZeroGapMeanAbsError);
+for (const h of comparablesStudy.horizons) console.log(' ' + h.days + 'd observed=' + h.observed + ' decisive=' + h.decisive + ' favoriteHeld=' + h.favoriteHeldPct + '% laggardNarrowed=' + h.laggardNarrowedNoReversalPct + '% closed=' + h.laggardClosedGapToNearEvenPct + '% reversed=' + h.laggardReversedPct + '% gapMAE=' + h.baselineInitialGapMeanAbsError + ' vs zeroGapMAE=' + h.baselineZeroGapMeanAbsError);
 for (const h of teamOverall) console.log(' team ' + h.horizonWeeks + 'w sides=' + h.sides + ' deltaPPG=' + h.deltaPPG + ' deltaWinRatePct=' + h.deltaWinRatePct);
