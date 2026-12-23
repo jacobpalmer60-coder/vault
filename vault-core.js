@@ -2274,7 +2274,7 @@ const Vault = {
     whatIf: ['What if he\'s out?', "Your remaining schedule played out 4,000 times with him gone for the rest of the season and your best lineup rebuilt each week, on the same random games as your real odds so the difference is the player."],
     window5: ['Contention window', 'Each bar is one of the next seasons: how much value this roster is projected to have then. Green seasons are good enough for the playoffs.'],
     mixedPackage: ['Mixed package', 'A trade with both players and draft picks. Price and timing use additive market estimates for every asset. Lineup points and win estimates reverse only directly exchanged players, so an unresolved pick stays separate.'],
-    avoidedDepreciation: ['Avoided depreciation', 'Gross market value a manager did not lose at a matured post-trade horizon when a sold asset fell. Reported separately at every matured horizon on the complete outgoing package base. It is a market observation, not realized profit or a prediction.'],
+    avoidedDepreciation: ['Avoided depreciation', 'Gross market value a manager did not lose at a matured post-trade horizon when a sold asset fell. Reported separately at every matured horizon on the complete outgoing package base. Package totals need one shared observation date for every asset; differing dates are withheld. It is a market observation, not realized profit or a prediction.'],
     missedAppreciation: ['Missed appreciation', 'Gross market value a manager did not gain at a matured post-trade horizon when a sold asset rose. Reported separately from avoided depreciation; net market return combines both.'],
     fixedPickSlot: ['Fixed pick slot', 'A pick timing mark follows one estimated draft slot set at the trade date and stops before the draft year. Its return is price movement for that fixed slot only; changes in the projected slot are not inferred.'],
     unresolvedDraftRight: ['Unresolved draft right', 'A traded draft pick that has not yet become a drafted player in the available records. It has no realized player production until the conversion is recorded.'],
@@ -6172,7 +6172,7 @@ const Vault = {
       const covered=range.length>=45&&range.at(-1).at-range[0].at>=70*day;
       const rank=base&&covered?high===low?50:100*(base.value-low)/(high-low):null;
       const latest=now<expiry?at(series,now):null;
-      return {base,latest,change:pct(base,latest),prior30:pct(prior,base),range:covered?{low,high,days:range.length,position:rank}:null,
+      return {base,latest,change:pct(base,latest),prior30:pct(prior,base),priorDate:prior?.date??null,priorAt:prior?.at??null,range:covered?{low,high,days:range.length,position:rank}:null,
         // A pick mark follows one fixed trade-date slot key for its whole
         // history. Slot changes after the trade are never inferred or added.
         slot:pick?{season:Number(pick.season),round:pick.historicalPickSlot?.round??null,tier:pick.historicalPickSlot?.tier??null,

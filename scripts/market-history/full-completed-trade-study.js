@@ -7,7 +7,7 @@ const {DATA,RAW_DIR,formatOf,readSleeperPlayers,normalizeName}=require('./ktc-bo
 const zlib=require('node:zlib');
 const archive=path.resolve(process.argv[3]||RAW_DIR);
 const {datePlus,makeSeries,hash}=require('./relative-growth');
-const {pickAt}=require('./premium-validation');
+const {pickAt,pickExact}=require('./premium-validation');
 const formats=['oneQB','oneQB_tep','oneQB_tepp','sf','sf_tep','sf_tepp'];
 const out=process.argv[2]||path.join(DATA,'market-history','full-trade-study.json');
 const read=f=>JSON.parse(fs.readFileSync(path.join(DATA,f),'utf8'));
@@ -41,7 +41,21 @@ const pieceShape=a=>Math.min(4,a.length)+(a.every(pick)?'D':a.some(pick)?'M':'P'
 const stats=new Map(),census=[],pickMemo=new Map(),days=new Map(),laterPickRatios=new Map(),timing=new Map(),timingMemo=new Map();
 const horizons=[7,30,90];
 const {createStudy}=require('./trade-timing-evidence');
-const relativeTiming=createStudy({price,latest:f=>books[f].latest});
+const relativeSnapByDate=new Map(snaps.map(s=>[s.date,s])),communitySnapByDate=new Map(community.map(s=>[s.date,s]));
+const exactPick=(list,id,d,f)=>{const m=pick(id);if(!m||+m[1]<Number(d.slice(0,4)))return null;const v=list.get(d)?.picks?.[m[1]+'-'+m[2]+'-mid']?.[f];return finite(v)&&v>0?v:null};
+// Bilateral relative timing compares packages only on the requested observation
+// date. An exact-date missing quote stays missing instead of using another day.
+function relativePrice(id,d,f){
+ if(!pick(id))return books[f].exact(names.get(id),d);
+ let v=exactPick(relativeSnapByDate,id,d,f);if(v!==null)return v;
+ v=exactPick(communitySnapByDate,id,d,f);if(v!==null)return v;
+ if(allowPickProxy&&f.includes('_tep')){const base=f.replace(/_tepp?$/,'');
+  v=exactPick(relativeSnapByDate,id,d,base);if(v!==null)return v;
+  v=exactPick(communitySnapByDate,id,d,base);if(v!==null)return v;
+ }
+ return null;
+}
+const relativeTiming=createStudy({price:relativePrice,latest:f=>books[f].latest});
 function timingEvidence(id,d,f){
  const key=f+'|'+id+'|'+d;
  if(timingMemo.has(key))return timingMemo.get(key);

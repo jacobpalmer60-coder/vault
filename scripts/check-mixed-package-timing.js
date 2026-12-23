@@ -6,7 +6,7 @@ const api=require('../trade-outcomes.js');
 const audit=require('../manager-audit.js');
 const {createStudy}=require('./market-history/trade-timing-evidence.js');
 const {loadVault}=require('./lib-market');
-const {pickAt}=require('./market-history/premium-validation');
+const {pickAt,pickExact}=require('./market-history/premium-validation');
 const {makeSeries}=require('./market-history/relative-growth');
 const V=loadVault();
 
@@ -15,8 +15,9 @@ const AT=Date.UTC(2026,11,5);
 const day=86400000;
 const player=(id,name,value,extra={})=>({id,name,type:'player',value,...extra});
 const pick=(season,round,original,extra={})=>({season,round,original,type:'pick',...extra});
-const mark=(id,name,value,{prior30=0,horizons=[],latest=null,range=null,baseAt=AT-86400000,slot=null}={})=>({
+const mark=(id,name,value,{prior30=0,horizons=[],latest=null,range=null,baseAt=AT-86400000,priorDate='2026-11-05',slot=null}={})=>({
   id,name,base:{at:baseAt,date:new Date(baseAt).toISOString().slice(0,10),value},prior30,
+  priorDate,priorAt:Date.parse(priorDate+'T23:59:59.999Z'),
   latest:latest==null?null:{date:'2026-12-22',value:latest},
   change:latest==null?null:100*(latest/value-1),range,slot,horizons
 });
@@ -265,7 +266,7 @@ const lookup=V.tradeTimingIndex([], [gIndex],true,0,date+800*day,pickBook);
 const series=lookup(pk,date);
 assert.equal(series.base.value,100);assert.equal(series.horizons[0].value.value,150);
 assert.deepEqual(JSON.parse(JSON.stringify(series.slot)),{season:2027,round:2,tier:'late',basis:null,original:'7',fixed:true,slotChangesIncluded:false});
-gIndex.marketTiming={B:[{id:'1',name:'Other',base:{at:date-86400000,date:'2026-12-05',value:100},horizons:[{days:7,mature:true,value:{value:100},change:0}]}]};
+gIndex.marketTiming={B:[{id:'1',name:'Other',base:{at:date-86400000,date:'2026-12-05',value:100},horizons:[{days:7,mature:true,value:{value:100,date:'2026-12-12',at:Date.parse('2026-12-12T23:59:59.999Z')},change:0}]}]};
 gIndex.pickTiming={A:[{id:'2027-3-7',name:'2027 3rd',...series}]};
 assert.equal(api.tradeTiming(gIndex).horizons[0].swing,40);
 const idx=api.timingDetail(gIndex).assets[0];
@@ -279,8 +280,106 @@ const snapshots=[{date:'2026-01-25',picks:{'2026-2-mid':{sf:100}}},{date:'2026-0
 assert.equal(pickAt(snapshots,'p2026-2','2026-02-01','sf').now,100); // future snapshot ignored
 assert.equal(pickAt([{date:'2026-02-10',picks:{'2026-2-mid':{sf:999}}}],'p2026-2','2026-02-01','sf'),null);
 assert.equal(pickAt(snapshots,'p2025-2','2026-02-01','sf'),null); // past draft year not priced
+assert.equal(pickExact(snapshots,'p2026-2','2026-01-25','sf'),100);
+assert.equal(pickExact(snapshots,'p2026-2','2026-02-01','sf'),null); // a 7-day-old snapshot is not an exact-date quote
+assert.equal(pickExact(snapshots,'p2026-2','2026-02-10','sf'),999);
+assert.equal(pickExact(snapshots,'p2025-2','2026-02-01','sf'),null);
+assert.equal(pickExact(snapshots,'p2026-2','2026-01-25','sf_tep'),null);
 const book=makeSeries({dates:['2026-01-25','2026-02-10'],players:{p:[0,100,-10]}});
 assert.equal(book.at('p','2026-02-01'),100); // later observation not carried backward
 assert.equal(book.at('p','2026-01-24'),null);
 
-console.log('PASS mixed package timing: bilateral sums, missing prices, per-horizon outgoing metrics, fixed pick slots, pick outcomes, conversions, overlapping chains, historical coverage, shared index and no-lookahead price guards.');
+// 9. Package comparisons require one shared observation date. A quote from a
+// different day or older than the seven-day window stays unknown, not zero.
+const gDateMix=baseTrade({
+  toA:[charb,pick27],toB:[rice],
+  marketTiming:{
+    A:[mark('9753','Zach Charbonnet',3557,{prior30:10,horizons:[h(7,20,true,3557,'2026-12-12')]})],
+    B:[mark('10229','Rashee Rice',4174,{prior30:-10,horizons:[h(7,-5,true,4174,'2026-12-12')]})]},
+  pickTiming:{A:[mark('2027-3-8','2027 3rd',2453,{prior30:0,horizons:[h(7,1,true,2453,'2026-12-11')]})],B:[]}
+});
+const tDateMix=api.tradeTiming(gDateMix);
+near(tDateMix.initial,gap(6010,4174));assert.ok(tDateMix.momentum);
+assert.deepEqual(tDateMix.horizons,[{days:7,mature:true,swing:null}]); // mixed dates withhold the swing
+const tdDateMix=api.timingDetail(gDateMix);
+assert.equal(tdDateMix.available,true);
+assert.deepEqual(tdDateMix.dateMismatches,[{checkpoint:'7d horizon',dates:['2026-12-11','2026-12-12']}]);
+const outDateMix=tdDateMix.sides.B.outgoing,outDateMix7=outDateMix.horizons.find(x=>x.days===7);
+assert.equal(outDateMix.base,6010);assert.equal(outDateMix.observed,true);assert.equal(outDateMix.baseSameDate,true);
+assert.equal(outDateMix7.complete,false);assert.equal(outDateMix7.mature,false);assert.equal(outDateMix7.status,'observation-date-mismatch');
+assert.deepEqual(outDateMix7.observedDates,['2026-12-11','2026-12-12']);
+assert.equal(outDateMix7.observedFrom,'2026-12-11');assert.equal(outDateMix7.observedTo,'2026-12-12');assert.equal(outDateMix7.sameDate,false);
+for(const key of ['base','valueAfter','netChange','avoidedLoss','missedGain','netReturnPct','avoidedLossPct','missedGainPct'])assert.equal(outDateMix7[key],null,key+' must stay null');
+assert.equal(tdDateMix.sides.A.outgoing.horizons.find(x=>x.days===7).complete,true); // single-asset package has one date
+const mixHtml=api.outgoingHtml(gDateMix),cmpMix=api.comparisonHtml(gDateMix);
+assert.ok(mixHtml.includes('observation dates differ; comparison withheld'));
+assert.ok(cmpMix.includes('Timing comparison withheld where observation dates differ: 7d horizon (2026-12-11 vs 2026-12-12)'));
+assert.ok(cmpMix.includes('Unavailable'));assert.ok(!/undefined|NaN/.test(mixHtml+cmpMix));
+
+const gBaseMix=baseTrade({
+  toA:[charb,pick27],toB:[rice],
+  marketTiming:{
+    A:[mark('9753','Zach Charbonnet',3557,{prior30:10,horizons:[h(7,20,true,3557,'2026-12-12')]})],
+    B:[mark('10229','Rashee Rice',4174,{prior30:-10,horizons:[h(7,-5,true,4174,'2026-12-12')]})]},
+  pickTiming:{A:[mark('2027-3-8','2027 3rd',2453,{prior30:0,baseAt:Date.parse('2026-12-03T23:59:59.999Z'),horizons:[h(7,1,true,2453,'2026-12-12')]})],B:[]}
+});
+const tBaseMix=api.tradeTiming(gBaseMix);
+assert.equal(tBaseMix.initial,null);assert.equal(tBaseMix.momentum,null);assert.deepEqual(tBaseMix.horizons,[{days:7,mature:true,swing:null}]);
+const tdBaseMix=api.timingDetail(gBaseMix);
+assert.deepEqual(tdBaseMix.dateMismatches,[{checkpoint:'base price',dates:['2026-12-03','2026-12-04']}]);
+assert.equal(tdBaseMix.sides.A.base,null);assert.equal(tdBaseMix.sides.B.base,4174);assert.equal(tdBaseMix.sides.A.observed,true);
+const outBaseMix=tdBaseMix.sides.B.outgoing;
+assert.equal(outBaseMix.base,null);assert.equal(outBaseMix.observed,false);assert.equal(outBaseMix.baseSameDate,false);
+assert.deepEqual(outBaseMix.baseDates,['2026-12-03','2026-12-04']);
+const outBaseMix7=outBaseMix.horizons.find(x=>x.days===7);
+assert.equal(outBaseMix7.complete,false);assert.equal(outBaseMix7.status,'observation-date-mismatch');assert.equal(outBaseMix7.netChange,null);
+const baseHtml=api.outgoingHtml(gBaseMix);
+assert.ok(baseHtml.includes('Outgoing package base observations fall on different dates; no package total shown.'));
+assert.ok(api.comparisonHtml(gBaseMix).includes('Timing comparison withheld where observation dates differ: base price (2026-12-03 vs 2026-12-04)'));
+assert.ok(!/undefined|NaN/.test(baseHtml+api.comparisonHtml(gBaseMix)));
+
+const gPriorMix=baseTrade({
+  toA:[charb,pick27],toB:[rice],
+  marketTiming:{
+    A:[mark('9753','Zach Charbonnet',3557,{prior30:10,horizons:[h(7,20,true,3557,'2026-12-12')]})],
+    B:[mark('10229','Rashee Rice',4174,{prior30:-10,horizons:[h(7,-5,true,4174,'2026-12-12')]})]},
+  pickTiming:{A:[mark('2027-3-8','2027 3rd',2453,{prior30:0,priorDate:'2026-11-04',horizons:[h(7,1,true,2453,'2026-12-12')]})],B:[]}
+});
+const tPriorMix=api.tradeTiming(gPriorMix);
+assert.equal(tPriorMix.momentum,null);near(tPriorMix.initial,gap(6010,4174));assert.ok(Number.isFinite(tPriorMix.horizons[0].swing));
+const tdPriorMix=api.timingDetail(gPriorMix);
+assert.deepEqual(tdPriorMix.dateMismatches,[{checkpoint:'prior 30-day price',dates:['2026-11-04','2026-11-05']}]);
+assert.equal(tdPriorMix.sides.A.momentum,null);
+
+// Quotes older than seven days and absent horizon quotes stay unknown through the shared index.
+const created=Date.parse('2026-12-06T01:00:00Z'),cutoff=Date.parse('2026-12-23T23:59:59Z');
+const staleSnaps=[
+  {date:'2026-11-05',players:{other:{sf:100},veteran:{sf:200}}},
+  {date:'2026-12-05',players:{other:{sf:100},veteran:{sf:200}}},
+  {date:'2026-12-12',players:{other:{sf:110}}}
+];
+const staleGrades=[{toA:[player('1','Other',100)],toB:[player('2','Veteran',200)]}];
+const staleLookup=V.tradeTimingIndex(staleSnaps,staleGrades,true,0,cutoff);
+const otherMark={id:'1',name:'Other',...staleLookup('Other',created)},veteranMark={id:'2',name:'Veteran',...staleLookup('Veteran',created)};
+assert.equal(otherMark.base.value,100);assert.equal(otherMark.base.date,'2026-12-05');
+assert.equal(otherMark.horizons[0].value.value,110);assert.equal(otherMark.horizons[0].value.date,'2026-12-12');assert.equal(otherMark.priorDate,'2026-11-05');
+assert.equal(veteranMark.base.value,200);assert.equal(veteranMark.horizons[0].mature,true);assert.equal(veteranMark.horizons[0].value,null);assert.equal(veteranMark.horizons[0].change,null);
+const gStale=baseTrade({toA:[player('1','Other',100)],toB:[player('2','Veteran',200)],
+  marketTiming:{A:[otherMark],B:[veteranMark]},pickTiming:{A:[],B:[]}});
+assert.deepEqual(api.tradeTiming(gStale).horizons.find(h=>h.days===7),{days:7,mature:true,swing:null});
+const staleOut=api.timingDetail(gStale).sides.A.outgoing.horizons.find(x=>x.days===7);
+assert.equal(staleOut.complete,false);assert.equal(staleOut.status,'missing-price');assert.equal(staleOut.netChange,null);
+assert.equal(staleOut.assets[0].status,'missing-price');assert.equal(staleOut.assets[0].valueAfter,null);
+// A quote nine days before completion cannot become the base.
+const oldSnaps=[{date:'2026-11-27',players:{old:{sf:100}}}],oldGrades=[{toA:[player('3','Old',100)],toB:[player('1','Other',100)]}];
+const oldMark=V.tradeTimingIndex(oldSnaps,oldGrades,true,0,cutoff)('Old',created);
+assert.equal(oldMark.base,null);assert.equal(oldMark.prior30,null);assert.equal(oldMark.horizons[0].value,null);
+const priorSnaps=[{date:'2026-10-20',players:{late:{sf:100}}},{date:'2026-12-05',players:{late:{sf:150}}}];
+const lateMark=V.tradeTimingIndex(priorSnaps,[{toA:[player('4','Late',100)],toB:[player('1','Other',100)]}],true,0,cutoff)('Late',created);
+assert.equal(lateMark.prior30,null);assert.equal(lateMark.priorDate,null);assert.equal(lateMark.base.value,150);
+const gStalePrior=baseTrade({toA:[player('1','Other',100)],toB:[player('4','Late',100)],
+  marketTiming:{A:[otherMark],B:[{id:'4',name:'Late',...lateMark}]},pickTiming:{A:[],B:[]}});
+const tStalePrior=api.tradeTiming(gStalePrior);
+assert.equal(tStalePrior.momentum,null);near(tStalePrior.initial,gap(100,150));assert.equal(tStalePrior.horizons[0].swing,null);
+
+console.log('PASS mixed package timing: bilateral sums, missing prices, per-horizon outgoing metrics, fixed pick slots, pick outcomes, conversions, overlapping chains, historical coverage, shared index, same-observation-date withholding, stale-price guards and no-lookahead price checks.');

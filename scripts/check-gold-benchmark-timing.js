@@ -116,7 +116,7 @@ function markFor(a){
     return {days,mature,value,change:value?changePct(base.value,value.value):null};
   });
   return {id:a.type==='player'?a.id:[a.season,a.round,a.original].join('-'),name:a.name,
-    base,latest:null,change:null,prior30,range,horizons,
+    base,latest:null,change:null,prior30,priorDate:a.prior?.date??null,priorAt:a.prior?.at??null,range,horizons,
     ...(a.type==='pick'?{slot:{season:a.season,round:a.round,tier:a.tier,basis:null,original:a.original,fixed:true,slotChangesIncluded:false}}:{})};
 }
 const asset=(a)=>a.type==='player'?{type:'player',id:a.id,name:a.name}:
@@ -135,7 +135,8 @@ const g={
   ]},B:{roots:[{asset:'player:10229',status:'no-recorded-exit'},{asset:'player:7567',status:'no-recorded-exit'}]}}
 };
 const td=api.timingDetail(g);
-assert.equal(td.available,true);assert.equal(td.mixed,true);
+assert.equal(td.available,true);assert.equal(td.mixed,true);assert.deepEqual(td.dateMismatches,[]);
+for(const side of ['A','B']){assert.equal(td.sides[side].outgoing.baseSameDate,true);assert.ok(td.sides[side].outgoing.horizons.every(h=>h.status==='observation-date-mismatch'||h.assets.every(a=>a.status!=='observed'||a.observedDate==='2026-12-12')))}
 near(td.initial,initial,1e-9,'engine initial gap');
 near(td.momentum[0],momentumA,1e-9,'engine A momentum');
 near(td.momentum[1],momentumB,1e-9,'engine B momentum');

@@ -41,7 +41,7 @@ const series=lookup(pk,date);
 assert.equal(series.base.value,100);
 assert.equal(series.horizons[0].value.value,150);
 assert.equal(series.horizons.at(-1).value,null);
-g.marketTiming={B:[{id:player.id,base:{value:100},horizons:[{days:7,mature:true,value:{value:100}}]}]};
+g.marketTiming={B:[{id:player.id,base:{value:100,date:'2026-12-05'},horizons:[{days:7,mature:true,value:{value:100,date:'2026-12-12'}}]}]};
 g.pickTiming={A:[{id:'2027-3-7',...series}]};
 assert.equal(outcomes.tradeTiming(g).horizons[0].swing,40);
 assert.equal(outcomes.tradeTiming({...g,toA:[pk,pk]}),null);

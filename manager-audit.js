@@ -95,7 +95,7 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   }
   lines.push('', 'Trade ledger. Player timing shows % change over the prior 30 days, then dated returns after completion.',
     'Timing compares the last known price with its trailing 90-day range. The lower and upper quarters describe price position only. Later returns are shown separately.',
-    'Pick timing is price movement of one fixed trade-date slot estimate; projected slot changes are not inferred. Outgoing package lines report avoided depreciation, missed appreciation and net market return separately at each matured horizon using one complete package base and the observation dates shown.',
+    'Pick timing is price movement of one fixed trade-date slot estimate; projected slot changes are not inferred. Outgoing package lines report avoided depreciation, missed appreciation and net market return separately at each matured horizon using one complete package base and the observation dates shown. Package totals need one shared observation date across all assets; dates that differ are withheld.',
     'Usage follows direct players and draft selections at the recipient until exit. GP counts confirmed games. Unknown weeks can include byes and injuries. Starts are gross contributions, separate from modeled gains.',
     'Follow-up shows all full regular weeks after the transfer or draft in that season across owners. Only observed scores contribute. Never add these overlapping comparisons.',
     'Mixed weeks show the credited team separately. Follow the next transaction once. Do not total the same player across linked reports.',
@@ -131,10 +131,10 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
           lines.push(label+' package prior 30d return: received '+num(td.momentum[i])+'% | sent '+num(td.momentum[1-i])+'% | relative '+num(td.momentum[i]-td.momentum[1-i])+' pp');
         }
         if (ts.outgoing) {
-          if (!ts.outgoing.observed) lines.push(label+' outgoing package base unavailable; no partial package total shown');
+          if (!ts.outgoing.observed) lines.push(label+' outgoing package base unavailable'+(ts.outgoing.baseSameDate===false?' (observation dates differ)':'')+'; no partial package total shown');
           for (const h of ts.outgoing.horizons || []) {
             if (!h.complete) {
-              lines.push(label+' outgoing '+h.days+'d | '+(h.status === 'pending' ? 'pending' : 'incomplete or missing price')+(h.targetDate?' | target '+h.targetDate:''));
+              lines.push(label+' outgoing '+h.days+'d | '+(h.status === 'pending' ? 'pending' : h.status === 'observation-date-mismatch' ? 'observation dates differ; comparison withheld' : 'incomplete or missing price')+(h.targetDate?' | target '+h.targetDate:''));
               continue;
             }
             lines.push(label+' outgoing '+h.days+'d | base '+num(h.base)+' → '+num(h.valueAfter)+' | net '+num(h.netChange)+' ('+num(h.netReturnPct)+'%) | avoided depreciation '+num(h.avoidedLoss)+' ('+num(h.avoidedLossPct)+'%) | missed appreciation '+num(h.missedGain)+' ('+num(h.missedGainPct)+'%) | observed '+(h.observedFrom === h.observedTo ? h.observedFrom : h.observedFrom+' to '+h.observedTo));
@@ -145,6 +145,7 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
       lines.push('Package timing horizons: '+td.horizons.map(h=>h.days+'d '+(h.mature?(Number.isFinite(h.swing)?num(h.swing)+' pp swing':'unavailable'):'pending')).join(' / '));
       if (td.unresolved.assets.length) lines.push('Missing or unusable asset prices: '+td.unresolved.assets.map(a=>a.name+' ('+a.status+')').join(', '));
       if (td.incomplete.horizons.length) lines.push('Immature observation horizons (days): '+td.incomplete.horizons.join(', '));
+      if (td.dateMismatches?.length) lines.push('Non-comparable observation dates: '+td.dateMismatches.map(x=>x.checkpoint+' ('+x.dates.join(' vs ')+')').join(', '));
     }
     const odds = g.titleOutlookInput && typeof Vault!=='undefined' ? Vault.tradeTitleOutlook(g) : null;
     const d = strategicSide(g,s,odds);

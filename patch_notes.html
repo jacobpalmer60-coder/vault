@@ -51,7 +51,7 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=cd5f39df"></script>
+<script src="vault-core.js?v=23159299"></script>
 <script src="vault-nav.js?v=40c98cb5"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
@@ -60,7 +60,8 @@
 const NOTES = [
   { date: '2026-12-23', items: [
     { kind: 'improved', page: 'Trade Grades', text: 'Mixed player-and-pick trades now show dated value for both players and picks, unresolved or converted draft rights, and outgoing-package avoided depreciation, missed appreciation and net market return at every matured horizon using one complete package base and observation dates. Pick marks show price movement of one fixed trade-date slot only, not projected slot changes.' },
-    { kind: 'improved', page: 'Managers', text: 'Manager trade rows and the local audit include mixed-package timing plus every matured outgoing horizon, with one complete package base, observation dates, and unresolved draft rights labeled from shared evidence.' }
+    { kind: 'improved', page: 'Managers', text: 'Manager trade rows and the local audit include mixed-package timing plus every matured outgoing horizon, with one complete package base, observation dates, and unresolved draft rights labeled from shared evidence.' },
+    { kind: 'fixed', page: 'Trade Grades', text: 'Package timing and outgoing-package totals now need one shared observation date across every asset. If an asset quote comes from a different date, or is missing or older than seven days, the comparison is withheld instead of combining dates.' }
   ] },
   { date: '2026-12-19', items: [
     { kind: 'fixed', page: 'Playoffs', text: 'Clinch counts allow for changing points totals. Unsupported rules or incomplete schedules can leave estimates unavailable.' },
