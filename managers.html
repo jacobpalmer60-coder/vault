@@ -109,7 +109,7 @@
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
 </div>
 
-<script src="vault-core.js?v=23159299"></script>
+<script src="vault-core.js?v=c3feca7d"></script>
 <script src="league-intelligence.js?v=9d8ac4ce"></script>
 <script src="vault-nav.js?v=40c98cb5"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
@@ -117,7 +117,7 @@
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
 <script src="trade-outcomes.js?v=bf17c0da"></script>
-<script src="dynasty-intelligence.js?v=25c47d65"></script>
+<script src="dynasty-intelligence.js?v=a4862c69"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -567,9 +567,9 @@ function renderManagerRecord(rosterId){
  const box=document.getElementById('yourRecord');if(!box)return;
  box.innerHTML=managerRecordHtml(rosterId);box.classList.toggle('hidden',!box.innerHTML||openManagers.size>0);
 }
-function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors) {
+function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors, extras = {}) {
   if (!teams?.length) return;
-  managerRecordState = { careers:VaultTradeOutcomes.careerReports(allGraded), allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors };
+  managerRecordState = { careers:VaultTradeOutcomes.careerReports(allGraded), allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors, ...extras };
   const requested=new URLSearchParams(location.search).get('team');
   const chosen=(requested==="mine"?Vault.myTeam(teams):teams.find(t=>String(t.rosterId)===requested))||Vault.myTeam(teams)||teams[0];
   renderManagerRecord(chosen.rosterId);
@@ -583,7 +583,7 @@ async function init() {
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, allGraded, tradeActivity, pendingTrades, weekErrors, managerPortfolio, managerPlayoffPortfolio } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes:true, includeManagerPortfolio:true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    const { league, isSF, teams, allGraded, tradeActivity, pendingTrades, weekErrors, managerPortfolio, managerPlayoffPortfolio, history, seasonMetricsByFranchise, historyPricer, replacementLevels } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes:true, includeManagerPortfolio:true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     observedManagerEvidence=new Map(VaultLeagueIntelligence.managerEvidence(teams,allGraded,tradeActivity,Date.now(),weekErrors||[]).map(e=>[String(e.rosterId),e]));
     const stats = Vault.buildManagerStats(allGraded, teams, tradeActivity, 'franchise');
     personalProfiles=new Map(Vault.buildManagerStats(allGraded,teams,tradeActivity).map(row=>[row.rosterId,row]));
@@ -598,9 +598,10 @@ async function init() {
       (weekErrors?.length ? ` Some transaction weeks failed to load (${weekErrors.map(s => `${s.season}: ${s.weeks.join(', ')}`).join(' · ')}); trade counts may be incomplete.` : '');
     coverage.className = 'text-[12px] mt-1 ' + (weekErrors?.length || ungradedCount || pendingTrades?.length ? 'text-amber-300' : 'text-zinc-400');
 
-    status.textContent = `${stats.length} manager${stats.length === 1 ? '' : 's'} • ${activityCount} completed trade${activityCount === 1 ? '' : 's'} found • ${league.name} • ${isSF ? 'Superflex' : '1QB'}`;
+    const metricSeasons = seasonMetricsByFranchise?.size || 0;
+    status.textContent = `${stats.length} manager${stats.length === 1 ? '' : 's'} • ${activityCount} completed trade${activityCount === 1 ? '' : 's'} found • ${league.name} • ${isSF ? 'Superflex' : '1QB'}${metricSeasons ? ` • full-season lineup and schedule metrics for ${metricSeasons} franchise${metricSeasons === 1 ? '' : 's'}` : ''}`;
     status.className = 'text-[13px] text-zinc-400 mt-1';
-    initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors);
+    initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors, { league, leagueId, history, seasonMetricsByFranchise, historyPricer, replacementLevels });
     render(stats, teams);
     renderPaysUp(stats, evidence.reliableGrades, league);
   } catch (e) {

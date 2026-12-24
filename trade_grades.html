@@ -57,7 +57,7 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=23159299"></script>
+<script src="vault-core.js?v=c3feca7d"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="vault-nav.js?v=40c98cb5"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
@@ -66,7 +66,7 @@
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
 <script src="trade-outcomes.js?v=bf17c0da"></script>
-<script src="dynasty-intelligence.js?v=25c47d65"></script>
+<script src="dynasty-intelligence.js?v=a4862c69"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -84,7 +84,7 @@ const SORTS = { recent: 'Most Recent', impact: 'Win impact', lopsided: 'Most Lop
 const gradePageSize = () => window.innerWidth < 640 ? 12 : 30;
 let allGraded = [], outcomeEvidenceById=new Map(), rawLeagueTrades=[], leagueTradeView="all", recordedTradeCount = 0, visibleLimit = gradePageSize();
 // For the This season lines: today's league and remaining schedule.
-let ctx = null, recordedMarket = [];
+let ctx = null, recordedMarket = [], liveHistoryState = null;
 let fairFilter = 'All';
 let sortKey = 'recent';
 
@@ -474,7 +474,37 @@ function tradeChainTimelineHtml(g) {
     } else {
       body = `<p class="text-[11px] text-zinc-500 mt-2">Trade not present in the rated-trade chain index${data.unverifiedTrades?.includes(currentId) ? ' · lineage unverified' : ''}.</p>`;
     }
-    return `<div class="min-w-0"><p class="text-[13px] font-medium">${esc(g['team' + side].teamName)}</p>${body}</div>`;
+    let investment = null;
+    if (DynastyIntelligence.tradeInvestment) {
+      try { investment = DynastyIntelligence.tradeInvestment(g, side, { outcomes: VaultTradeOutcomes }); } catch (e) { investment = null; }
+    }
+    const invLine = investment ? `<p class="text-[10px] text-zinc-500 mt-1.5">Evidence tier ${esc(investment.coverage?.tier || '—')} · market edge at trade ${Number.isFinite(investment.market?.edgeAtTrade) ? investment.market.edgeAtTrade.toFixed(1) : '—'} · relative market swing ${Number.isFinite(investment.market?.relativeSwing) ? investment.market.relativeSwing.toFixed(1) : '—'} · observed production Δ ${Number.isFinite(investment.production?.deltaPpg) ? investment.production.deltaPpg.toFixed(2) + ' PPG' : '—'} · standalone reversal ${Number.isFinite(investment.competition?.standaloneDirectWinsNet) ? (investment.competition.standaloneDirectWinsNet >= 0 ? '+' : '') + investment.competition.standaloneDirectWinsNet.toFixed(2) : '—'} (separate; never added to the joint portfolio).</p>` : '';
+    let context = '';
+    if (liveHistoryState && DynastyIntelligence.historyForFranchise) {
+      try {
+        const hist = DynastyIntelligence.historyForFranchise(liveHistoryState, rid);
+        const seasonNum = Number(g.tx?.season);
+        const hs = hist.seasons.find(s => Number(s.season) === seasonNum);
+        const metrics = liveHistoryState.seasonMetricsByFranchise instanceof Map ? liveHistoryState.seasonMetricsByFranchise.get(String(rid)) || liveHistoryState.seasonMetricsByFranchise.get(rid) || [] : [];
+        const metric = metrics.find(r => Number(r.season) === seasonNum);
+        const portfolio = liveHistoryState.managerPortfolio && typeof liveHistoryState.managerPortfolio.get === 'function' ? liveHistoryState.managerPortfolio.get(String(rid)) : null;
+        const bits = [];
+        if (hs) {
+          const q = hs.quality, evo = hs.evolution || {};
+          bits.push(`<p>Weekly roster history: ${q.counts.verified} verified · ${q.counts.partial} partial · ${q.counts.disputed} disputed · ${q.counts.unavailable} unavailable weeks (${esc(q.historyStatus)}) · pick ledger ${esc(q.pickLedgerStatus)}.</p>`);
+          bits.push(`<p>Dated roster value: ${evo.valuedWeeks || 0} of ${(evo.weeks || []).length} verified weeks priced${evo.latest ? ' · latest ' + Math.round(evo.latest.value).toLocaleString() : ''}. Market value, actual production and competitive impact stay separate.</p>`);
+        }
+        if (metric) bits.push(`<p>Season ${esc(String(metric.season))}: ${metric.record.w}–${metric.record.l} record · ${metric.expectedWins.toFixed(1)} expected wins · lineup efficiency ${metric.lineup.efficiencyPct == null ? 'unavailable' : metric.lineup.efficiencyPct.toFixed(1) + '%'} · usable bench ${metric.lineup.benchUsable == null ? 'unavailable' : metric.lineup.benchUsable.toFixed(1)}.</p>`);
+        if (portfolio && portfolio.weeks) {
+          const withEq = Number.isFinite(portfolio.withHead) && Number.isFinite(portfolio.withMedian) ? portfolio.withHead + portfolio.withMedian : null;
+          const withoutEq = Number.isFinite(portfolio.withoutHead) && Number.isFinite(portfolio.withoutMedian) ? portfolio.withoutHead + portfolio.withoutMedian : null;
+          const net = Number.isFinite(portfolio.head) && Number.isFinite(portfolio.median) ? portfolio.head + portfolio.median : null;
+          if (net !== null) bits.push(`<p>Collective joint portfolio (${portfolio.weeks} covered weeks): ${net >= 0 ? '+' : ''}${net.toFixed(2)} regular win equivalents${withEq !== null ? ' · with covered trades ' + withEq.toFixed(2) : ''}${withoutEq !== null ? ' · counterfactual without covered trades ' + withoutEq.toFixed(2) : ''}. Other decisions stay as recorded; not this trade alone.</p>`);
+        }
+        if (bits.length) context = `<details class="mt-2 text-[10px] text-zinc-500"><summary class="cursor-pointer">Verified roster and season context</summary><div class="mt-1 space-y-0.5">${bits.join('')}</div></details>`;
+      } catch (e) { context = ''; }
+    }
+    return `<div class="min-w-0"><p class="text-[13px] font-medium">${esc(g['team' + side].teamName)}</p>${body}${invLine}${context}</div>`;
   }).join('');
   return `<div class="mt-3 pt-3 border-t border-white/10"><p class="text-[11px] uppercase tracking-wider text-zinc-400">Trade-chain timeline</p><p class="text-[11px] text-zinc-500 mt-0.5">Linked exchanges use existing verified asset lineage. Each trade appears once in a chain; waivers, releases and reacquisitions break continuous possession. Chain totals are not added to standalone trade impact.</p><div class="grid sm:grid-cols-2 gap-3 mt-2">${columns}</div></div>`;
 }
@@ -758,7 +788,8 @@ async function init() {
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors, history, seasonMetricsByFranchise, historyPricer, managerPortfolio } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    liveHistoryState = { league, leagueId, history, seasonMetricsByFranchise, historyPricer, managerPortfolio };
     const evidence = VaultTradeEvidence.summarize({tradeActivity,allGraded:graded,weekErrors});
     allGraded = evidence.reliableGrades;
     outcomeEvidenceById=new Map((graded||[]).filter(g=>g?.tx?.transaction_id!=null&&!g.tx._ownerAttributionUncertain).map(g=>[String(g.tx.transaction_id),g]));
