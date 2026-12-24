@@ -498,6 +498,9 @@
     const knownRows = weekRows.filter(w => w.verified && w.known);
     return {
       season, snapshotSemantics,
+      leagueId: input.leagueId != null ? String(input.leagueId) : null,
+      sourceRevision: input.sourceRevision != null ? String(input.sourceRevision) : null,
+      franchiseMap: input.franchiseMap && typeof input.franchiseMap === 'object' ? { ...input.franchiseMap } : null,
       status: weekRows.length === 0 ? 'unknown' : knownRows.length === weekRows.length ? 'known' : knownRows.length ? 'partial' : 'unknown',
       weeks: weekRows, unknownWeeks: [...new Set(unknownWeeks)].sort((a, b) => a - b), disputedWeeks: [...new Set(disputedWeeks)].sort((a, b) => a - b),
       conflicts, ignoredTransactions: ignored, ignored: ignored,
@@ -532,22 +535,120 @@
     if (missing.length) return { status: 'partial', total: null, missing, priced };
     return { status: 'known', total, missing: [], priced };
   }
-  /* Reusable memoized snapshot cache keyed by season and spec digest. */
+  /* Reusable memoized snapshot cache keyed by league, season, source revision
+     and spec digest. A newer source revision or a different league never
+     reuses another snapshot; a plain season alias is scoped to the same
+     league/revision namespace so older callers still work. */
   function buildReconstructionCache(options = {}) {
     const store = new Map();
     let builds = 0, hits = 0;
+    const base = {
+      leagueId: options.leagueId != null ? String(options.leagueId) : null,
+      sourceRevision: options.sourceRevision != null ? String(options.sourceRevision) : null
+    };
+    function namespaceOf(spec) {
+      return {
+        leagueId: spec.leagueId != null ? String(spec.leagueId) : base.leagueId,
+        season: spec.season != null ? String(spec.season) : '',
+        sourceRevision: spec.sourceRevision != null ? String(spec.sourceRevision) : base.sourceRevision
+      };
+    }
+    function prefix(n) { return (n.leagueId || '') + '|' + (n.season || '') + '|' + (n.sourceRevision || ''); }
     function get(spec) {
-      if (typeof spec === 'string' || typeof spec === 'number') return store.get('season:' + String(spec)) || null;
+      if (typeof spec === 'string' || typeof spec === 'number') {
+        const alias = 'alias|' + prefix({ leagueId: base.leagueId, season: String(spec), sourceRevision: base.sourceRevision });
+        if (store.has(alias)) { hits++; return store.get(alias); }
+        return null;
+      }
       if (!spec || typeof spec !== 'object') return null;
-      const key = String(spec.season ?? '') + ':' + digest(spec);
+      const n = namespaceOf(spec), key = 'spec|' + prefix(n) + '|' + digest(spec);
       if (store.has(key)) { hits++; return store.get(key); }
       const timeline = reconstructTimeline(spec); builds++; store.set(key, timeline);
-      if (spec.season != null && !store.has('season:' + String(spec.season))) store.set('season:' + String(spec.season), timeline);
+      if (spec.season != null) {
+        const alias = 'alias|' + prefix(n);
+        if (!store.has(alias)) store.set(alias, timeline);
+      }
       return timeline;
     }
     return {
-      get, clear() { store.clear(); hits = 0; builds = 0; },
-      stats: () => ({ builds, hits, size: store.size, snapshotSemantics: options.snapshotSemantics || 'end-of-week' })
+      get,
+      clear() { store.clear(); hits = 0; builds = 0; },
+      stats: () => ({ builds, hits, size: store.size, snapshotSemantics: options.snapshotSemantics || 'end-of-week', namespace: { ...base } })
+    };
+  }
+
+  /* ---------- Historical evidence quality and roster evolution ----------
+     Weekly membership and transaction replay are separate evidence layers.
+     A valid weekly snapshot proves that week's roster even when transaction
+     replay is unvalidated. Disputed snapshots and missing weeks never get a
+     valuation. */
+  function historyQuality(timeline) {
+    const weeks = Array.isArray(timeline?.weeks) ? timeline.weeks : [];
+    const rows = weeks.map(w => {
+      let quality;
+      if (w.disputed) quality = 'disputed';
+      else if (!w.known || !w.verified || w.rosters == null) quality = 'unavailable';
+      else if (w.replayValidated === true) quality = 'verified';
+      else quality = 'partial';
+      return { week: w.week, quality };
+    });
+    const counts = { verified: 0, partial: 0, disputed: 0, unavailable: 0 };
+    for (const r of rows) counts[r.quality]++;
+    let historyStatus;
+    if (!rows.length || counts.unavailable === rows.length) historyStatus = 'unavailable';
+    else if (counts.disputed === rows.length) historyStatus = 'disputed';
+    else if (counts.verified === rows.length && counts.partial === 0) historyStatus = 'verified';
+    else historyStatus = 'partial';
+    const membershipStatus = counts.verified + counts.partial === rows.length && rows.length ? 'verified' : counts.verified + counts.partial > 0 ? 'partial' : counts.disputed ? 'disputed' : 'unavailable';
+    return {
+      historyStatus, membershipStatus, counts, weeks: rows,
+      pickLedgerStatus: timeline?.pickLedgerStatus || 'unavailable',
+      transactionCompleteWeeks: timeline?.transactionLog?.completeWeeks?.length || 0,
+      conflictCount: timeline?.conflicts?.length || 0,
+      sourceRevision: timeline?.sourceRevision || null, leagueId: timeline?.leagueId || null, season: timeline?.season || null
+    };
+  }
+  function historyEvolution(timeline, opts = {}) {
+    const franchiseId = opts.franchiseId != null ? String(opts.franchiseId) : null;
+    const priceFn = typeof opts.priceFn === 'function' ? opts.priceFn : null;
+    const weekDates = opts.weekDates || {};
+    const map = timeline?.franchiseMap || {};
+    const mapKeys = Object.keys(map);
+    // Callers that know the roster key pass rosterId directly; franchiseId is
+    // resolved through the timeline map only when rosterId is absent.
+    const rosterId = opts.rosterId != null ? String(opts.rosterId) :
+      (franchiseId == null ? null : mapKeys.includes(franchiseId) && String(map[franchiseId]) === franchiseId ? franchiseId :
+        mapKeys.find(rid => String(map[rid]) === franchiseId) || (!mapKeys.length ? franchiseId : null));
+    const rows = (timeline?.weeks || []).map(w => {
+      const date = weekDates[w.week] || weekDates[String(w.week)] || null;
+      if (w.disputed) return { week: w.week, status: 'disputed', value: null, rosterCount: null, priced: 0, missing: 0, priceDate: date };
+      if (!w.known || !w.verified || !w.rosters || !rosterId) return { week: w.week, status: 'unavailable', value: null, rosterCount: null, priced: 0, missing: 0, priceDate: date };
+      const players = Array.isArray(w.rosters[rosterId]) ? w.rosters[rosterId] : null;
+      if (!players) return { week: w.week, status: 'unavailable', value: null, rosterCount: null, priced: 0, missing: 0, priceDate: date };
+      const observations = players.map(pid => priceFn ? priceFn(pid, date) : null);
+      const priced = observations.filter(v => finite(v) && v >= 0).length;
+      const missing = players.length - priced;
+      if (!date || !priceFn) return { week: w.week, status: 'unavailable', value: null, rosterCount: players.length, priced, missing, priceDate: date };
+      if (missing > 0) return { week: w.week, status: 'partial', value: null, rosterCount: players.length, priced, missing, priceDate: date };
+      return { week: w.week, status: w.replayValidated === true ? 'verified' : 'partial', value: observations.reduce((a, b) => a + b, 0), rosterCount: players.length, priced, missing: 0, priceDate: date, evidence: w.replayValidated === true ? 'snapshot+replay' : 'snapshot' };
+    });
+    const known = rows.filter(r => r.value != null);
+    const verified = rosterId ? (timeline?.weeks || []).filter(w => w.known && w.verified && !w.disputed && w.rosters && Array.isArray(w.rosters[rosterId])) : [];
+    const firstRoster = verified[0] ? new Set(verified[0].rosters[rosterId].map(String)) : null;
+    const lastRoster = verified.length ? new Set(verified[verified.length - 1].rosters[rosterId].map(String)) : null;
+    const overlap = firstRoster && lastRoster ? {
+      firstWeek: verified[0].week, lastWeek: verified[verified.length - 1].week,
+      retained: [...firstRoster].filter(p => lastRoster.has(p)).sort(),
+      added: [...lastRoster].filter(p => !firstRoster.has(p)).sort(),
+      removed: [...firstRoster].filter(p => !lastRoster.has(p)).sort()
+    } : null;
+    return {
+      leagueId: timeline?.leagueId || null, season: timeline?.season || null, franchiseId, rosterId,
+      weeks: rows, valuedWeeks: known.length, missingWeeks: rows.length - known.length,
+      first: known[0] || null, latest: known[known.length - 1] || null,
+      change: known.length >= 2 ? known[known.length - 1].value - known[0].value : null,
+      overlap, quality: historyQuality(timeline),
+      basis: 'Player-only market value at the NFL week-end quote date. Picks are not part of weekly matchup membership. Any missing player price withholds the week total.'
     };
   }
 
@@ -789,6 +890,84 @@
     };
   }
 
+  /* ---------- Live history cache for one loaded league snapshot ---------- */
+  const historyCaches = new WeakMap();
+  function historyCacheFor(state) {
+    if (!state || typeof state !== 'object') return null;
+    if (!historyCaches.has(state)) {
+      historyCaches.set(state, buildReconstructionCache({ leagueId: state.leagueId || state.league?.league_id || null }));
+    }
+    return historyCaches.get(state);
+  }
+  function historyIntelligence(state) {
+    const cache = historyCacheFor(state);
+    if (!cache || !Array.isArray(state?.history) || !state.history.length) {
+      return { status: 'unavailable', seasons: [], cache: cache ? cache.stats() : null, limitations: ['No historical weekly evidence was loaded for this league snapshot.'] };
+    }
+    const seasons = state.history.map(entry => {
+      const timeline = cache.get(entry);
+      const quality = historyQuality(timeline);
+      return { leagueId: entry.leagueId, season: entry.season, sourceRevision: entry.sourceRevision, quality, timeline, weekEndDates: entry.weekEndDates || {}, transactionBoundary: entry.transactionBoundary || null };
+    });
+    const status = seasons.every(s => s.quality.historyStatus === 'verified') ? 'verified'
+      : seasons.some(s => s.quality.counts.verified + s.quality.counts.partial > 0) ? 'partial'
+      : seasons.some(s => s.quality.historyStatus === 'disputed') ? 'disputed' : 'unavailable';
+    return { status, seasons, cache: cache.stats(), limitations: separateLimitations('history') };
+  }
+  function historyForFranchise(state, rosterId) {
+    const intelligence = historyIntelligence(state);
+    const priceFn = state?.historyPricer && typeof state.historyPricer.playerValue === 'function'
+      ? (pid, date) => state.historyPricer.playerValue(pid, date) : null;
+    const seasons = intelligence.seasons.map(s => ({
+      season: s.season, leagueId: s.leagueId, quality: s.quality, transactionBoundary: s.transactionBoundary,
+      evolution: historyEvolution(s.timeline, { rosterId, franchiseId: s.timeline?.franchiseMap?.[String(rosterId)] ?? String(rosterId), priceFn, weekDates: s.weekEndDates })
+    })).sort((a, b) => (b.season || 0) - (a.season || 0));
+    return { status: intelligence.status, seasons, latest: seasons[0] || null, cache: intelligence.cache, limitations: intelligence.limitations };
+  }
+  function separateLimitations(kind) {
+    if (kind === 'history') return [
+      'Weekly roster membership comes from weekly matchup rosters. Valid snapshots are verified even when transaction replay is not validated.',
+      'Sleeper transaction buckets are offset from weekly matchup snapshots. Transaction replay validation is withheld instead of marking valid rosters disputed.',
+      'Roster market values use one dated player quote per verified week. Missing prices withhold the week total; picks are not part of weekly roster membership.'
+    ];
+    return [];
+  }
+  function seasonMetricRows(state, rosterId) {
+    const map = state?.seasonMetricsByFranchise;
+    if (!map) return [];
+    const rows = map instanceof Map ? (map.get(String(rosterId)) || map.get(rosterId)) : (map[String(rosterId)] || map[rosterId]);
+    return Array.isArray(rows) ? rows.slice().sort((a, b) => b.season - a.season) : [];
+  }
+  function tenureEvidence(team, history) {
+    const ownership = Array.isArray(team?.ownershipHistory) ? team.ownershipHistory.slice() : [];
+    const byYear = ownership.filter(r => r && Number.isFinite(Number(r.year))).sort((a, b) => Number(b.year) - Number(a.year));
+    const latest = byYear[0] || null;
+    const latestPrimary = latest?.primary != null ? String(latest.primary) : null;
+    let consecutive = 0, changes = 0, vacant = 0;
+    for (let i = 0; i < byYear.length; i++) {
+      const p = byYear[i].primary != null ? String(byYear[i].primary) : null;
+      if (!p) vacant++;
+      if (i > 0) {
+        const prev = byYear[i - 1].primary != null ? String(byYear[i - 1].primary) : null;
+        if (p && prev && p !== prev) changes++;
+      }
+    }
+    if (latestPrimary) for (const row of byYear) { if (row.primary == null || String(row.primary) !== latestPrimary) break; consecutive++; }
+    const latestEvolution = history?.latest?.evolution || null;
+    const first = latestEvolution?.first || null, end = latestEvolution?.latest || null;
+    const overlap = latestEvolution?.overlap || null;
+    return {
+      observedSeasons: byYear.length, latestSeason: latest ? Number(latest.year) : null, latestPrimary,
+      consecutiveSeasons: consecutive || null, managerChanges: byYear.length > 1 ? changes : null, vacantSeasons: byYear.length ? vacant : null,
+      firstVerifiedWeek: overlap ? overlap.firstWeek : null, latestVerifiedWeek: overlap ? overlap.lastWeek : null,
+      firstValue: first ? first.value : null, latestValue: end ? end.value : null,
+      valueChange: first && end ? end.value - first.value : null,
+      retained: overlap ? overlap.retained.length : null, added: overlap ? overlap.added.length : null, removed: overlap ? overlap.removed.length : null,
+      retainedAssets: overlap ? overlap.retained : [],
+      weeklyValued: (latestEvolution?.weeks || []).filter(x => x.value != null).length, weeklyTotal: (latestEvolution?.weeks || []).length
+    };
+  }
+
   /* ---------- Manager / franchise report card ---------- */
   function mean(xs) { return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; }
   function sumFinite(xs) { const v = xs.filter(finite); return v.length ? v.reduce((a, b) => a + b, 0) : null; }
@@ -874,8 +1053,14 @@
     const outgoingCompleteCount = cohorts.reduce((n, c) => n + c.completeTrades, 0);
     const prodRows = rows.filter(r => finite(r.inv.production?.deltaPpg));
     const usage = acquiredLineupUsage(rows);
+    const seasonRows = seasonMetricRows(state, rosterId);
+    const season = seasonRows[0] || null;
+    const historyData = historyForFranchise(state, rosterId);
+    const tenure = tenureEvidence(team, historyData);
     const lineup = state?.lineupEvidence || opts.lineupEvidence || null;
     const fullLuck = state?.scheduleLuck || opts.scheduleLuck || null;
+    const seasonLineup = season?.lineup || null;
+    const seasonLuck = season || null;
     const portfolio = state?.managerPortfolio?.get?.(String(rosterId)) || null;
     const playoffs = state?.managerPlayoffPortfolio?.get?.(String(rosterId)) || null;
     const regNet = portfolio && portfolio.weeks > 0 && finite(portfolio.head) && finite(portfolio.median) ? portfolio.head + portfolio.median : null;
@@ -948,7 +1133,27 @@
       points: finite(Number(rec.fpts)) ? Number(rec.fpts) + (finite(Number(rec.fpts_decimal)) ? Number(rec.fpts_decimal) / 100 : 0) : null
     };
     const hasLatestRecord = [latestRecord.wins, latestRecord.losses, latestRecord.points].some(finite);
+    const highlights = [];
+    if (season) {
+      const recTxt = [season.record.w, season.record.l, season.record.t ? season.record.t : null].filter(v => v != null).join('–');
+      const fmt = v => finite(v) ? v.toFixed(1) : '—';
+      const parts = ['Record ' + recTxt, 'H2H ' + season.h2h.w + '–' + season.h2h.l, season.format.median ? 'median ' + season.med.w + '–' + season.med.l : 'no median games', 'all-play ' + season.allPlay.w + '–' + season.allPlay.l];
+      highlights.push({ key: 'record', text: parts.join(' · '), detail: 'Expected ' + fmt(season.expectedWins) + ' wins; schedule luck ' + (season.luck >= 0 ? '+' : '') + fmt(season.luck) + ' across ' + season.weeksCovered + ' weeks.' });
+      if (season.lineup.status !== 'unavailable' && season.lineup.status !== 'not-applicable') {
+        highlights.push({ key: 'lineup', text: 'Legal lineup efficiency ' + fmt(season.lineup.efficiencyPct) + '%', detail: fmt(season.lineup.benchUsable) + ' usable bench points over ' + season.lineup.weeks + ' weeks (actual starters vs legal optimal lineup).' });
+      }
+    }
+    if (portfolio && portfolio.weeks) {
+      highlights.push({ key: 'trades', text: rows.length + ' verified trades · joint portfolio ' + (finite(regNet) ? num(regNet, 2) : '—') + ' regular win equivalents', detail: 'Standalone reversals are separate and never added to the joint total.' });
+    }
+    if (historyData.seasons.length) {
+      const hq = historyData.seasons[0].quality;
+      const c = hq.counts;
+      highlights.push({ key: 'history', text: 'History: ' + c.verified + ' verified, ' + c.partial + ' partial, ' + c.disputed + ' disputed, ' + c.unavailable + ' unavailable weeks', detail: hq.historyStatus === 'partial' ? 'Weekly roster membership can be verified from snapshots; transaction replay validation is partial.' : 'See reconstruction detail.' });
+    }
+    if (!highlights.length) highlights.push({ key: 'empty', text: 'No season or trade evidence loaded yet.', detail: 'Load a league to populate the report card.' });
     const card = {
+      highlights,
       schema: 'vault-dynasty-report-card-v2',
       rosterId: String(rosterId),
       teamName: team?.teamName || 'Franchise',
@@ -1001,10 +1206,26 @@
           { label: 'Current QB / RB / WR / TE', value: [pos('qb'), pos('rb'), pos('wr'), pos('te')].every(v => v != null) ? [pos('qb'), pos('rb'), pos('wr'), pos('te')].join(' / ') : '—' },
           { label: 'Current owned picks', value: currentPicks == null ? '—' : String(currentPicks), detail: 'Current pick list only' },
           { label: 'Current snapshot market value', value: currentTotal == null ? '—' : currentTotal.toFixed(0) },
-          { label: 'Inherited vs acquired quality', value: 'Not separated', detail: 'Requires a dated starting roster; not inferred from the current snapshot.' }
-        ], note: 'Roster size, positional counts and current picks read the existing team snapshot contract (rosterPlayers, qb/rb/wr/te, picks). Missing fields stay unknown.' },
+          ...(historyData.latest ? [
+            { label: 'Weekly membership evidence', value: historyData.latest.quality.counts.verified + ' verified / ' + historyData.latest.quality.counts.partial + ' partial / ' + historyData.latest.quality.counts.disputed + ' disputed / ' + historyData.latest.quality.counts.unavailable + ' unavailable weeks', detail: 'History status ' + historyData.latest.quality.historyStatus + ' · pick ledger ' + historyData.latest.quality.pickLedgerStatus },
+            { label: 'First verified roster value', value: tenure.firstValue == null ? '—' : tenure.firstValue.toFixed(0), detail: tenure.firstVerifiedWeek ? 'Week ' + tenure.firstVerifiedWeek + ' · one dated player quote per player' : 'No priced verified week' },
+            { label: 'Latest verified roster value', value: tenure.latestValue == null ? '—' : tenure.latestValue.toFixed(0), detail: tenure.latestVerifiedWeek ? 'Week ' + tenure.latestVerifiedWeek + ' · player-only value' : 'No priced verified week' },
+            { label: 'Verified snapshot market change', value: tenure.valueChange == null ? '—' : tenure.valueChange.toFixed(0), detail: 'Market movement and roster moves combined; not a causal management result' },
+            { label: 'Players kept from first verified snapshot', value: tenure.retained == null ? '—' : tenure.retained + ' retained · ' + tenure.added + ' added · ' + tenure.removed + ' removed', detail: tenure.firstVerifiedWeek && tenure.latestVerifiedWeek ? 'Weeks ' + tenure.firstVerifiedWeek + ' to ' + tenure.latestVerifiedWeek + ' · membership evidence only' : 'Needs two verified weeks' }
+          ] : []),
+          { label: 'Inherited vs acquired quality', value: 'Not causally separated', detail: 'The verified baseline and turnover show what changed, not which manager acquired each player or why. No causal split is inferred.' }
+        ], note: 'Roster size, positional counts and current picks read the existing team snapshot contract. History values use the existing dated player pricer only on verified weekly snapshots; missing prices stay unknown.' },
         { key: 'lineup', title: 'Starting lineup decisions', measures: [
-          ...(lineupExplicit ? [
+          ...(seasonLineup && seasonLineup.status !== 'unavailable' && seasonLineup.status !== 'not-applicable' ? [
+            { label: 'Full-season lineup measurement', value: (season.season || 'Season') + ' · ' + seasonLineup.weeks + ' weeks', detail: season.complete ? 'Full regular season' : 'Through week ' + season.throughWeek + ' · incomplete season' },
+            { label: 'Legal lineup efficiency', value: seasonLineup.efficiencyPct == null ? '—' : seasonLineup.efficiencyPct.toFixed(1) + '%', detail: seasonLineup.started != null && seasonLineup.optimal != null ? 'Started ' + seasonLineup.started.toFixed(1) + ' / optimal ' + seasonLineup.optimal.toFixed(1) : 'Optimal lineup unavailable' },
+            { label: 'Usable bench production', value: seasonLineup.benchUsable == null ? '—' : seasonLineup.benchUsable.toFixed(1), detail: 'Actual starters vs legal optimal lineup; points left on bench' },
+            { label: 'Actual minus optimal points', value: seasonLineup.benchUsable == null ? '—' : num(-seasonLineup.benchUsable, 2) },
+            ...(season.replacement && season.replacement.status === 'known' ? [
+              { label: 'Replacement-level contribution', value: season.replacement.started.toFixed(1) + ' started / ' + season.replacement.optimal.toFixed(1) + ' optimal', detail: 'Actual QB/RB/WR/TE points over positional replacement; bench gain ' + season.replacement.benchUsable.toFixed(1) }
+            ] : [{ label: 'Replacement-level contribution', value: '—', detail: season.replacement ? 'Status: ' + season.replacement.status : 'Replacement levels unavailable' }])
+          ] : []),
+          ...(!seasonLineup && lineupExplicit ? [
             { label: 'Lineup weeks supplied', value: lineupWeeks == null ? '—' : String(lineupWeeks) },
             { label: 'Actual minus optimal points', value: lineupActual != null && lineupOptimal != null ? num(lineupActual - lineupOptimal, 2) : '—' },
             { label: 'Points left on bench', value: benchLeft == null ? '—' : num(benchLeft, 2) }
@@ -1012,7 +1233,7 @@
           { label: 'Acquired-player covered player-weeks', value: usage.covered ? String(usage.covered) : '—', detail: usage.covered ? (usage.partial ? 'Partial coverage' : 'Verified lineup entries') : 'No covered acquired-player weeks' },
           { label: 'Acquired-player starts', value: usage.covered ? String(usage.starts) : '—' },
           { label: 'Starter points from acquired players', value: usage.starterPoints == null ? '—' : usage.starterPoints.toFixed(1), detail: usage.missingStartedPoints ? usage.missingStartedPoints + ' started weeks missing points' : 'Gross starter points' }
-        ], note: 'Acquired-player usage reads existing strategicUsage / lineage production. It is not team-wide optimal-lineup efficiency; missing shares stay unknown. Full optimal lineup efficiency is shown only when supplied as lineupEvidence.' },
+        ], note: 'Full-season efficiency uses actual starters and the legal optimal lineup from weekly matchup rosters (existing optimal-slot math). Non-starters on the season-end taxi/IR lists are excluded because weekly designation is unavailable; actual starters always count. Acquired-player usage is separate and never added to team totals.' },
         { key: 'depth', title: 'Bench and depth management', measures: [
           { label: 'Acquired-player bench appearances', value: usage.covered ? String(usage.bench) : '—' },
           { label: 'Bench points from acquired players', value: usage.benchPoints == null ? '—' : usage.benchPoints.toFixed(1), detail: usage.missingBenchPoints ? usage.missingBenchPoints + ' bench weeks missing points' : 'Gross bench points, not replacement value' },
@@ -1034,20 +1255,28 @@
           { label: 'Final regular placement', value: placeList.length ? placeList.join(', ') : '—', detail: 'From verified full-season standings when available' }
         ], note: 'Joint playoff portfolio holds actual opponents fixed. Titles require verified complete bracket results and credit the franchise, not an inferred manager or one trade.' },
         { key: 'luck', title: 'Schedule luck', measures: [
+          ...(seasonLuck ? [
+            { label: 'Full-season record', value: seasonLuck.record.w + '–' + seasonLuck.record.l + (seasonLuck.record.t ? '–' + seasonLuck.record.t : ''), detail: 'H2H ' + seasonLuck.h2h.w + '–' + seasonLuck.h2h.l + (seasonLuck.format.median ? ' · median ' + seasonLuck.med.w + '–' + seasonLuck.med.l : ' · no median games') },
+            { label: 'All-play record', value: seasonLuck.allPlay.w + '–' + seasonLuck.allPlay.l + (seasonLuck.allPlay.t ? '–' + seasonLuck.allPlay.t : ''), detail: 'Each week against all ' + (seasonLuck.format.teamCount - 1) + ' other teams · ' + seasonLuck.weeksCovered + ' weeks' },
+            { label: 'Actual vs expected wins', value: seasonLuck.actualWins.toFixed(1) + ' vs ' + seasonLuck.expectedWins.toFixed(1), detail: seasonLuck.format.median ? 'Expected = H2H all-play win share + median game results' : 'Expected = H2H all-play win share; no median games' },
+            { label: 'Schedule luck', value: num(seasonLuck.luck, 2), detail: seasonLuck.luckSd.toFixed(2) + ' SD · ' + seasonLuck.weeksCovered + ' weeks' }
+          ] : []),
           { label: 'Covered-week opponent draw', value: draw && finite(draw.delta) ? num(draw.delta, 2) : '—', detail: draw && draw.weeks ? draw.weeks + ' paired regular weeks · head-to-head wins minus median wins' : 'Requires paired head-to-head and median portfolio games' },
-          ...(fullLuck && finite(fullLuck.luck) ? [
+          ...(!seasonLuck && fullLuck && finite(fullLuck.luck) ? [
             { label: 'Full-season actual minus expected wins', value: num(fullLuck.luck, 2), detail: fullLuck.weeks ? fullLuck.weeks + ' weeks supplied' : 'Supplied schedule evidence' },
             ...(finite(fullLuck.actualWins) && finite(fullLuck.expectedWins) ? [{ label: 'Actual vs expected wins', value: fullLuck.actualWins.toFixed(1) + ' vs ' + fullLuck.expectedWins.toFixed(1) }] : [])
           ] : [])
-        ], note: 'Opponent draw is computed only on covered joint-portfolio weeks from actual head-to-head vs median results. Full-season expected wins are shown only when supplied; missing evidence stays unknown.' },
+        ], note: 'Full-season expected wins use each week\'s all-play win share for head-to-head games. Median games are deterministic against the weekly median and shown separately when the league uses them. Leftover opponent draw is separate and covers only the joint portfolio\'s paired weeks.' },
         { key: 'franchise', title: 'Franchise management history', measures: [
           { label: 'Observed roster-seasons', value: ownership.length ? String(ownership.length) : '—', detail: years.length ? years[0] + '–' + years[years.length - 1] : 'No ownership history' },
           { label: 'Distinct primary managers observed', value: ownership.length ? String(knownPrimaries.size) : '—' },
           { label: 'Vacant roster-seasons', value: ownership.length ? String(vacantSeasons) : '—' },
           { label: 'Seasons with co-owners', value: ownership.length ? String(coOwnerSeasons) : '—' },
           { label: 'Latest observed roster record', value: hasLatestRecord ? [latestRecord.wins, latestRecord.losses, latestRecord.ties].every(v => v != null) ? latestRecord.wins + '–' + latestRecord.losses + '–' + latestRecord.ties : '—' : '—', detail: hasLatestRecord && latestRecord.points != null ? latestRecord.points.toFixed(2) + ' points' : 'Record unavailable' },
-          { label: 'Manager tenure attribution', value: 'Franchise only', detail: 'Do not assign prior-seat results to the current manager without corroborated tenure evidence.' }
-        ], note: 'Reads existing team.ownershipHistory roster-season rows. Manager identity and vacancy changes are shown as evidence, not used to credit one person with another’s results.' },
+          { label: 'Latest primary account tenure', value: tenure.consecutiveSeasons ? tenure.consecutiveSeasons + ' consecutive season' + (tenure.consecutiveSeasons === 1 ? '' : 's') : '—', detail: tenure.latestPrimary ? 'Same primary account across latest observed roster-seasons' : 'Latest observed roster is vacant' },
+          { label: 'Primary-manager changes observed', value: tenure.managerChanges == null ? '—' : String(tenure.managerChanges), detail: tenure.latestSeason ? 'Latest observed season ' + tenure.latestSeason : 'No dated ownership rows' },
+          { label: 'Manager tenure attribution', value: 'Franchise only', detail: 'Account continuity is shown. No personal credit for prior-seat trades is inferred without corroborated actor evidence.' }
+        ], note: 'Reads existing team.ownershipHistory roster-season rows. Account continuity, vacancy and manager changes are shown as evidence, not used to credit one person with another’s results.' },
         { key: 'evidence', title: 'Evidence coverage', measures: [
           { label: 'Tier A · verified market, roster and title result', value: String(tiers.A) },
           { label: 'Tier B · verified market and roster', value: String(tiers.B) },
@@ -1058,8 +1287,10 @@
       limitations: [
         'Franchise history can span several people. Personal attribution requires separate corroborated evidence.',
         'Observed scoring windows, standalone reversals and joint allocations are different measures. They are never summed into total wins caused by trading.',
-        'Lineup usage and bench points cover acquired players in rated trades, not every roster decision on the team.',
-        'Schedule luck from the joint portfolio covers only covered weeks unless full-season evidence is supplied.',
+        'Acquired-player usage covers players acquired in rated trades; full-season lineup efficiency is separate and covers the whole roster.',
+        'Weekly roster membership can be verified from matchup snapshots while transaction replay validation stays partial. Disputed or missing weeks are never valued.',
+        'Full-season lineup efficiency excludes non-starters on each season-end taxi/IR list because weekly taxi/IR designations are not published; actual starters always count.',
+        'Verified snapshot market value changes include market movement and every roster move. They do not isolate management decisions.',
         'This report card presents separate measures only. It does not create an overall score.'
       ]
     };
@@ -1071,12 +1302,154 @@
     const section = s => '<div class="rounded-lg bg-white/5 p-2 min-w-0"><h4 class="text-[13px] font-semibold text-zinc-100">' + esc(s.title) + '</h4>' +
       '<dl class="mt-1 space-y-1">' + s.measures.map(m => '<div class="flex justify-between gap-2 text-[12px]"><dt class="text-zinc-400 min-w-0 break-words">' + esc(m.label) + '</dt><dd class="mono text-zinc-100 text-right min-w-0 break-words">' + esc(m.value) + (m.detail ? '<span class="block text-[10px] text-zinc-500 font-sans">' + esc(m.detail) + '</span>' : '') + '</dd></div>').join('') + '</dl>' +
       (s.note ? '<p class="text-[11px] text-zinc-400 mt-1">' + esc(s.note) + '</p>' : '') + '</div>';
+    const highlights = Array.isArray(card.highlights) ? card.highlights.map(h => '<div class="rounded-lg border border-white/10 px-2.5 py-2 min-w-0"><p class="text-[12px] text-zinc-100 leading-snug">' + esc(h.text) + '</p><p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">' + esc(h.detail) + '</p></div>').join('') : '';
     return '<section class="card rounded-vault-sm px-4 py-3 mt-3" aria-label="Franchise intelligence report" data-dynasty-report="' + esc(card.rosterId) + '">' +
       '<div class="flex items-center justify-between gap-2 flex-wrap"><h3 class="text-[15px] font-semibold text-zinc-100">Franchise intelligence report</h3><span class="text-[11px] text-zinc-400">' + esc(card.teamName) + ' · ' + esc(card.identity.tradesIncluded) + ' verified trades</span></div>' +
-      '<p class="text-[12px] text-zinc-400 mt-1">Separate evidence for trading, timing, preservation, production, draft, roster, lineup/depth, competition, playoffs, luck and franchise history. No composite score.</p>' +
-      '<div class="grid sm:grid-cols-2 gap-2 mt-2">' + card.sections.map(section).join('') + '</div>' +
+      (highlights ? '<div class="grid gap-1.5 mt-2">' + highlights + '</div>' : '') +
+      '<details class="mt-2 text-[12px] text-zinc-400" data-dynasty-details><summary class="cursor-pointer text-[13px] text-zinc-200">Full evidence sections · separate measures, no composite score</summary>' +
+      '<div class="grid sm:grid-cols-2 gap-2 mt-2">' + card.sections.map(section).join('') + '</div></details>' +
       '<details class="mt-2 text-[12px] text-zinc-400"><summary class="cursor-pointer">Limits and attribution</summary><p class="mt-1">' + esc(card.identity.attribution) + ' ' + esc(card.identity.ownerLabel) + '. ' + esc(card.identity.pendingCount) + ' pending trade(s). ' + esc(card.identity.tradesExcludedUncertain) + ' uncertain-ownership trade(s) excluded.</p><ul class="list-disc pl-4 mt-1">' + card.limitations.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>' +
       '</section>';
+  }
+
+  /* ---------- Actionable roster brief (calculated, not predictive) ----------
+     Uses only loaded roster/projection/market/pick fields and the existing
+     legal lineup. It explains measured weaknesses, expendable bench value and
+     draft options. It does not create a new projection or predictive model. */
+  function advisorBrief(team, opts = {}) {
+    const unavailable = reason => ({
+      status: 'unavailable', teamName: team?.teamName || 'Roster', actionItems: [], weaknesses: [], strengths: [], expendable: [], draft: null, strategy: null,
+      summary: reason || 'Roster data unavailable.', method: 'No calculation possible without roster data.', limitations: ['Missing roster evidence stays unknown.']
+    });
+    if (!team || !Array.isArray(team.plist) || !team.plist.length) return unavailable('Roster player list unavailable.');
+    const lineup = Array.isArray(team.lineup) ? team.lineup : [];
+    if (!lineup.length) return unavailable('Legal starting lineup unavailable; bench and opportunity-cost calculations need the current optimal lineup.');
+    const starterIds = new Set(lineup.filter(s => s && s.id != null && String(s.id).trim() !== '' && (!s.id || String(s.id) !== '0')).map(s => String(s.id)));
+    const skill = new Set(['QB', 'RB', 'WR', 'TE']);
+    const weaknesses = [], strengths = [];
+    for (const s of lineup) {
+      if (!s) continue;
+      if (!s.id || String(s.id) === '0') { weaknesses.push({ type: 'empty-slot', slot: s.slot || 'Slot', text: 'Empty ' + (s.slot || 'starting') + ' slot in the projected optimal lineup.' }); continue; }
+      if (!skill.has(s.pos)) continue;
+      if (finite(s.vorp) && s.vorp <= 0) {
+        const level = finite(s.ppg) && finite(s.vorp) ? s.ppg - s.vorp : null;
+        weaknesses.push({ type: 'below-replacement', slot: s.slot || 'Slot', id: String(s.id), name: s.name || 'Player', pos: s.pos, vorp: s.vorp, ppg: finite(s.ppg) ? s.ppg : null, text: (s.slot || 'Slot') + ': ' + (s.name || 'Player') + ' (' + s.pos + ') projects ' + (finite(s.ppg) ? s.ppg.toFixed(1) : '—') + ' PPG' + (level != null ? ', ' + Math.abs(s.vorp).toFixed(1) + ' below replacement (' + level.toFixed(1) + ' PPG)' : ', at or below replacement') + '.' });
+      } else if (finite(s.vorp) && s.vorp > 0) {
+        strengths.push({ slot: s.slot || 'Slot', id: String(s.id), name: s.name || 'Player', pos: s.pos, vorp: s.vorp, text: (s.slot || 'Slot') + ': ' + (s.name || 'Player') + ' (' + s.pos + ') is +' + s.vorp.toFixed(1) + ' PPG over replacement.' });
+      }
+    }
+    weaknesses.sort((a, b) => (a.vorp ?? -999) - (b.vorp ?? -999));
+    strengths.sort((a, b) => (b.vorp ?? 0) - (a.vorp ?? 0));
+    const bench = team.plist.filter(p => p && !starterIds.has(String(p.id)) && finite(p.value) && p.value > 0)
+      .sort((a, b) => b.value - a.value);
+    const benchValue = bench.reduce((n, p) => n + p.value, 0);
+    const totalValue = finite(team.total) ? team.total : null;
+    const benchSharePct = totalValue && totalValue > 0 ? 100 * benchValue / totalValue : null;
+    const startable = team.startable && typeof team.startable === 'object' ? team.startable : null;
+    const posCount = team.posCount && typeof team.posCount === 'object' ? team.posCount : null;
+    const expendable = bench.slice(0, 5).map(p => {
+      const key = String(p.pos || '').toLowerCase();
+      const surplus = !!(startable && posCount && finite(startable[key]) && finite(posCount[key]) && posCount[key] > startable[key]);
+      return { id: p.id != null ? String(p.id) : null, name: p.name || 'Player', pos: p.pos || '', value: p.value, ppg: finite(p.ppg) ? p.ppg : null, age: finite(p.age) ? p.age : null, vorp: finite(p.vorp) ? p.vorp : null, surplus, text: (p.name || 'Player') + ' (' + (p.pos || '?') + ', ' + p.value.toLocaleString('en-US') + ' market value)' + (surplus ? ' · position has surplus bodies' : '') };
+    });
+    const picks = Array.isArray(team.picks) ? team.picks.filter(p => p && Number.isFinite(Number(p.value)) && Number(p.value) > 0) : [];
+    const byYear = new Map();
+    for (const p of picks) { const y = Number(p.season); if (!Number.isInteger(y)) continue; if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(p); }
+    const years = [...byYear.keys()].sort((a, b) => a - b);
+    const firsts = picks.filter(p => Number(p.round) === 1);
+    const picksValue = picks.reduce((n, p) => n + Number(p.value), 0);
+    const draft = picks.length ? {
+      count: picks.length, firsts: firsts.length, value: picksValue,
+      years: years.map(y => ({ year: y, count: byYear.get(y).length, firsts: byYear.get(y).filter(p => Number(p.round) === 1).length })),
+      best: picks.slice().sort((a, b) => b.value - a.value).slice(0, 3).map(p => ({ season: p.season, round: p.round, value: p.value, text: p.season + ' R' + p.round + ' · ' + Number(p.value).toLocaleString('en-US') + ' market value' }))
+    } : { count: 0, firsts: 0, value: 0, years: [], best: [] };
+    let profile = null;
+    try { profile = root.Vault && typeof root.Vault.strategicProfile === 'function' ? root.Vault.strategicProfile(team) : null; } catch (e) { profile = null; }
+    if (opts.mode && profile) profile = { ...profile, mode: opts.mode };
+    const strategy = profile ? { mode: profile.mode || null, description: profile.description || null, out: !!profile.out, windowStart: profile.windowStart ?? null, windowEnd: profile.windowEnd ?? null } : null;
+    // Historical evidence is optional and only used when the caller already
+    // loaded it. Current roster evidence is never silently replaced by it.
+    let historical = null;
+    {
+      const bits = [];
+      const h = opts.history && Array.isArray(opts.history.seasons) ? opts.history.seasons[0] : null;
+      const q = h && h.quality ? h.quality : null;
+      const evo = h && h.evolution ? h.evolution : null;
+      const m = opts.metrics || null;
+      if (q && q.counts) bits.push('Weekly roster evidence: ' + q.counts.verified + ' verified, ' + q.counts.partial + ' partial, ' + q.counts.disputed + ' disputed, ' + q.counts.unavailable + ' unavailable weeks (' + q.historyStatus + ').');
+      if (evo) {
+        if (evo.valueChange != null) bits.push('Verified player market value changed by ' + (evo.valueChange >= 0 ? '+' : '') + evo.valueChange.toFixed(0) + ' from week ' + evo.overlap.firstWeek + ' to week ' + evo.overlap.lastWeek + '; this combines market movement and roster moves.');
+        if (evo.overlap) bits.push('Roster turnover at the verified boundaries: ' + evo.overlap.retained.length + ' kept, ' + evo.overlap.added.length + ' added, ' + evo.overlap.removed.length + ' removed.');
+      }
+      let lineupEfficiencyPct = null, luck = null;
+      if (m) {
+        if (m.lineup && m.lineup.efficiencyPct != null) { lineupEfficiencyPct = m.lineup.efficiencyPct; bits.push('Full-season legal lineup efficiency: ' + m.lineup.efficiencyPct.toFixed(1) + '% (' + m.lineup.weeks + ' weeks).'); }
+        if (finite(m.luck)) { luck = m.luck; bits.push('Schedule luck: ' + (m.luck >= 0 ? '+' : '') + m.luck.toFixed(2) + ' wins versus all-play/median expectation across ' + m.weeksCovered + ' weeks.'); }
+      }
+      const ownership = Array.isArray(team.ownershipHistory) ? team.ownershipHistory : [];
+      if (ownership.length) {
+        const years = ownership.map(x => Number(x?.year ?? x?.season)).filter(Number.isInteger).sort((a, b) => a - b);
+        const primaries = new Set(ownership.map(x => x?.primary).filter(v => v != null && String(v).trim() !== '').map(String));
+        bits.push('Franchise history: ' + ownership.length + ' observed roster-season' + (ownership.length === 1 ? '' : 's') + (years.length ? ' (' + years[0] + '–' + years[years.length - 1] + ')' : '') + ' and ' + primaries.size + ' distinct primary account' + (primaries.size === 1 ? '' : 's') + '.');
+      }
+      const draftReport = Array.isArray(team.draftReport) ? team.draftReport : [];
+      if (draftReport.length) {
+        const covered = draftReport.filter(d => finite(d?.starts));
+        const starts = covered.reduce((n, d) => n + d.starts, 0);
+        bits.push('Draft report: ' + draftReport.length + ' drafted player row' + (draftReport.length === 1 ? '' : 's') + (covered.length ? ', ' + starts + ' verified starter starts on the selecting franchise' : ', starts not yet verified') + '.');
+      }
+      if (bits.length) historical = { summary: bits.join(' '), bits, lineupEfficiencyPct, luck };
+    }
+    const weaknessGain = weaknesses.reduce((n, w) => n + (finite(w.vorp) && w.vorp < 0 ? -w.vorp : 0), 0);
+    const actionItems = [];
+    if (weaknesses.length) {
+      const names = weaknesses.slice(0, 3).map(w => w.slot + (w.name ? ' (' + w.name + ')' : ''));
+      actionItems.push('Upgrade the weakest projected starting slot' + (weaknesses.length === 1 ? '' : 's') + ': ' + names.join(', ') + '.' + (weaknessGain > 0 ? ' Current shortfall is ' + weaknessGain.toFixed(1) + ' projected PPG below replacement across those slots.' : ''));
+    } else if (lineup.length) {
+      actionItems.push('No projected starting slot is below replacement. Keep the starting core and protect depth.');
+    }
+    if (bench.length) {
+      actionItems.push('Expendable bench value: ' + benchValue.toLocaleString('en-US') + (benchSharePct == null ? '' : ' (' + benchSharePct.toFixed(1) + '% of player market value)') + ' sits outside the current optimal lineup. The top chip is ' + expendable[0].name + ' (' + expendable[0].value.toLocaleString('en-US') + '); moving him does not reduce the projected starting lineup.');
+    } else {
+      actionItems.push('No bench player has positive market value outside the projected lineup; depth upgrades must come from picks or a starter reshuffle.');
+    }
+    if (picks.length) {
+      actionItems.push('Draft capital: ' + draft.firsts + ' first-round pick' + (draft.firsts === 1 ? '' : 's') + ' and ' + draft.count + ' total tradable pick' + (draft.count === 1 ? '' : 's') + (years.length ? ' across ' + years.join(', ') : '') + '. Use pick capital on the weak starting slot' + (weaknesses.length ? 's above' : 's only if it upgrades the lineup') + '; check the player added to the lineup before paying a first.');
+    } else {
+      actionItems.push('No positive-value tradable picks are loaded. Fill weak slots with bench assets or later-round rights, or hold the current lineup.');
+    }
+    if (strategy && strategy.description) actionItems.push('Window: ' + strategy.description);
+    if (historical && historical.lineupEfficiencyPct != null && historical.lineupEfficiencyPct < 95) actionItems.push('Historical legal lineup efficiency was ' + historical.lineupEfficiencyPct.toFixed(1) + '%. Check weekly start/sit decisions; a stronger projected lineup alone does not close a lineup-management gap.');
+    if (historical && historical.luck != null) actionItems.push('Schedule luck was ' + (historical.luck >= 0 ? '+' : '') + historical.luck.toFixed(2) + ' wins versus expected. Treat record-based buy/sell urgency separately from roster quality.');
+    const summary = (weaknesses.length ? weaknesses.length + ' weak or empty projected starting slot' + (weaknesses.length === 1 ? '' : 's') : 'No projected starting slot below replacement')
+      + ' · ' + bench.length + ' positive-value bench asset' + (bench.length === 1 ? '' : 's') + ' · ' + draft.count + ' tradable pick' + (draft.count === 1 ? '' : 's') + '.';
+    return {
+      status: 'actionable', teamName: team.teamName || 'Roster', summary,
+      weaknesses: weaknesses.slice(0, 5), strengths: strengths.slice(0, 3),
+      expendable, benchValue, benchSharePct, opportunityCost: benchValue,
+      draft, strategy, historical, actionItems,
+      record: team.record ? { wins: numeric(team.record.wins), losses: numeric(team.record.losses), ties: numeric(team.record.ties) } : null,
+      method: 'Calculated from the current roster, existing projected PPG, legal starting slots, current market values and loaded pick inventory. No prospective model is fitted or promoted.',
+      limitations: [
+        'Projected PPG is the existing saved projection, not a new forecast. Missing projections stay zero or unknown and never prove a player is worthless.',
+        'Bench market value is trade-chip pricing, not expected lineup production. Removing one bench player leaves the projected optimal lineup unchanged only if he is outside it.',
+        'Draft pick values use the existing pick market. Future rookie outcomes and lineup outcomes are unknown.',
+        'This brief is a calculation of current evidence, not a validated predictive recommendation.'
+      ]
+    };
+  }
+  function renderAdvisorBriefHtml(brief, opts = {}) {
+    if (!brief) return '';
+    if (brief.status !== 'actionable') return '<details class="mt-2 rounded-lg border border-white/10 p-2 text-[11px] text-zinc-400" data-advisor-brief="unavailable"><summary class="cursor-pointer text-[12px] text-zinc-300">' + esc(opts.title || 'Actionable roster read') + '</summary><p class="mt-1">' + esc(brief.summary || 'Roster evidence unavailable.') + '</p></details>';
+    const item = x => '<li class="leading-snug">' + esc(x) + '</li>';
+    const weak = brief.weaknesses.length ? '<details class="mt-1"><summary class="cursor-pointer">Weak projected slots (' + brief.weaknesses.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.weaknesses.map(w => item(w.text)).join('') + '</ul></details>' : '';
+    const bench = brief.expendable.length ? '<details class="mt-1"><summary class="cursor-pointer">Expendable bench assets (' + brief.expendable.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.expendable.map(p => item(p.text + (finite(p.ppg) ? ' · ' + p.ppg.toFixed(1) + ' projected PPG' : ''))).join('') + '</ul></details>' : '';
+    const picks = brief.draft && brief.draft.count ? '<details class="mt-1"><summary class="cursor-pointer">Draft capital (' + brief.draft.count + ' picks, ' + brief.draft.firsts + ' firsts)</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.draft.years.map(y => item(y.year + ' · ' + y.count + ' pick' + (y.count === 1 ? '' : 's') + ' · ' + y.firsts + ' first' + (y.firsts === 1 ? '' : 's'))).join('') + (brief.draft.best.length ? '<li>Top values: ' + esc(brief.draft.best.map(p => p.text).join(' · ')) + '</li>' : '') + '</ul></details>' : '';
+    return '<details class="mt-2 rounded-lg border border-white/10 p-2 text-[12px] text-zinc-200" data-advisor-brief="' + esc(brief.status) + '"' + (opts.open ? ' open' : '') + '><summary class="cursor-pointer text-[12px] text-zinc-100">' + esc(opts.title || (brief.teamName + ' · actionable roster read')) + '</summary>' +
+      '<p class="text-[11px] text-zinc-400 mt-1">' + esc(brief.summary) + '</p>' +
+      (brief.historical && brief.historical.summary ? '<p class="text-[10px] text-zinc-400 mt-1.5" data-advisor-history="1">' + esc(brief.historical.summary) + '</p>' : '') +
+      '<ul class="list-disc pl-4 mt-1.5 space-y-1">' + brief.actionItems.map(item).join('') + '</ul>' + weak + bench + picks +
+      '<p class="text-[10px] text-zinc-500 mt-1.5">' + esc(brief.method) + '</p></details>';
   }
 
   /* ---------- Shared advisor guardrails (no predictive model) ---------- */
@@ -1099,8 +1472,8 @@
   const api = Object.freeze({
     SCHEMA: 'vault-dynasty-intelligence-v2',
     TIER_LABELS, evidenceTier, verifiedMarketEvidence, verifiedRosterEvidence, verifiedTitleResult,
-    reconstructTimeline, rosterValue, buildReconstructionCache,
-    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, advisorNotes, renderAdvisorNotesHtml,
+    reconstructTimeline, rosterValue, buildReconstructionCache, historyQuality, historyEvolution, historyIntelligence, historyForFranchise,
+    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, advisorBrief, renderAdvisorBriefHtml, advisorNotes, renderAdvisorNotesHtml,
     outgoingCohorts, acquiredLineupUsage, sideOf, assetKey, assetTitle
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

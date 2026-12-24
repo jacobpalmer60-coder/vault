@@ -442,6 +442,155 @@ ok(html.includes('data-dynasty-report="1"') && html.includes('Franchise intellig
 ok(!html.includes('<script>') && html.includes('&lt;script&gt;'), 'team name must be escaped');
 ok(!html.includes('undefined') && !html.includes('NaN'), 'HTML must not leak undefined/NaN');
 
+/* ---- 5b. Cache isolation, history quality, lineup/luck and advisor brief ---- */
+const Vault = require('./lib-market.js').loadVault();
+const isoSpec = { leagueId: 'L1', season: 2026, sourceRevision: 'rev1', weeks: 1, initialRosters: { 1: ['p1'], 2: ['p2'] }, completeWeeks: [1], transactions: [tx1] };
+const isoCache = DI.buildReconstructionCache({ leagueId: 'L1', sourceRevision: 'rev1' });
+const iso1 = isoCache.get(isoSpec);
+eq(isoCache.get({ ...isoSpec }), iso1, 'same league/season/revision/spec hits cache');
+eq(isoCache.stats().builds, 1); eq(isoCache.stats().hits, 1);
+eq(isoCache.get('2026'), iso1, 'season alias is scoped to the same league/revision');
+ok(isoCache.get({ ...isoSpec, leagueId: 'L2' }) !== iso1, 'different league isolates cache'); eq(isoCache.stats().builds, 2);
+ok(isoCache.get({ ...isoSpec, sourceRevision: 'rev2' }) !== iso1, 'different source revision isolates cache'); eq(isoCache.stats().builds, 3);
+ok(isoCache.get({ ...isoSpec, season: 2025 }) !== iso1, 'different season isolates cache'); eq(isoCache.stats().builds, 4);
+eq(isoCache.get('2026'), iso1, 'alias still returns the original namespace after other namespaces build');
+const isoOther = DI.buildReconstructionCache({ leagueId: 'L2', sourceRevision: 'rev1' });
+eq(isoOther.get('2026'), null, 'a new cache never reuses another league alias');
+eq(isoOther.stats().namespaces || isoOther.stats().namespace, { leagueId: 'L2', sourceRevision: 'rev1' });
+const isoSeasonSpec = { ...isoSpec, leagueId: 'L1', season: 2026, sourceRevision: 'rev1' };
+const isoNew = DI.buildReconstructionCache();
+ok(isoNew.get(isoSeasonSpec) !== isoSeasonSpec); eq(isoNew.stats().builds, 1);
+
+const hqVerified = DI.historyQuality(endRecon);
+eq(hqVerified.historyStatus, 'verified'); eq(hqVerified.membershipStatus, 'verified'); eq(hqVerified.counts, { verified: 1, partial: 0, disputed: 0, unavailable: 0 }); eq(hqVerified.pickLedgerStatus, 'verified');
+eq(hqVerified.transactionCompleteWeeks, 1);
+const hqPartial = DI.historyQuality(endNoLog);
+eq(hqPartial.historyStatus, 'partial'); eq(hqPartial.membershipStatus, 'verified'); eq(hqPartial.counts, { verified: 0, partial: 1, disputed: 0, unavailable: 0 }); eq(hqPartial.transactionCompleteWeeks, 0);
+const hqDisputed = DI.historyQuality(badRecon);
+eq(hqDisputed.historyStatus, 'disputed'); eq(hqDisputed.membershipStatus, 'disputed'); eq(hqDisputed.counts, { verified: 0, partial: 0, disputed: 1, unavailable: 0 });
+const hqMissing = DI.historyQuality(noStart);
+eq(hqMissing.historyStatus, 'unavailable'); eq(hqMissing.membershipStatus, 'unavailable'); eq(hqMissing.counts, { verified: 0, partial: 0, disputed: 0, unavailable: 2 });
+const hqMixed = DI.historyQuality(incomplete);
+eq(hqMixed.historyStatus, 'partial'); eq(hqMixed.membershipStatus, 'partial'); ok(hqMixed.counts.verified === 1 && hqMixed.counts.unavailable === 1);
+
+const evoPrice = pid => pid === 'p2' ? 100 : pid === 'p3' ? 50 : null;
+const evoOne = DI.historyEvolution(endRecon, { rosterId: '1', franchiseId: 'f1', priceFn: evoPrice, weekDates: { 1: '2026-09-10' } });
+eq(evoOne.weeks.length, 1); eq(evoOne.weeks[0], { week: 1, status: 'verified', value: 150, rosterCount: 2, priced: 2, missing: 0, priceDate: '2026-09-10', evidence: 'snapshot+replay' });
+eq(evoOne.valuedWeeks, 1); eq(evoOne.missingWeeks, 0); eq(evoOne.first.value, 150); eq(evoOne.latest.value, 150); eq(evoOne.change, null);
+eq(evoOne.overlap, { firstWeek: 1, lastWeek: 1, retained: ['p2', 'p3'], added: [], removed: [] });
+const evoMissingPrice = DI.historyEvolution(endRecon, { rosterId: '1', priceFn: pid => pid === 'p2' ? 100 : null, weekDates: { 1: '2026-09-10' } });
+eq(evoMissingPrice.weeks[0].status, 'partial'); eq(evoMissingPrice.weeks[0].value, null); eq(evoMissingPrice.weeks[0].missing, 1); eq(evoMissingPrice.valuedWeeks, 0);
+const evoNoDate = DI.historyEvolution(endRecon, { rosterId: '1', priceFn: evoPrice });
+eq(evoNoDate.weeks[0].status, 'unavailable'); eq(evoNoDate.weeks[0].value, null);
+const evoDisputed = DI.historyEvolution(badRecon, { rosterId: '1', priceFn: () => 10, weekDates: { 1: '2026-09-10' } });
+eq(evoDisputed.weeks[0].status, 'disputed'); eq(evoDisputed.weeks[0].value, null); eq(evoDisputed.valuedWeeks, 0);
+const turnoverTimeline = DI.reconstructTimeline({
+  season: 2026, weeks: 2, leagueId: 'L1', sourceRevision: 'r1',
+  rosterSnapshots: [{ week: 1, rosters: { 1: ['p1', 'p2'], 2: ['p3', 'p4'] } }, { week: 2, rosters: { 1: ['p2', 'p4'], 2: ['p1', 'p3'] } }]
+});
+const evoTurnover = DI.historyEvolution(turnoverTimeline, { rosterId: '1', franchiseId: 'f1', priceFn: () => 10, weekDates: { 1: '2026-09-10', 2: '2026-09-17' } });
+eq(evoTurnover.valuedWeeks, 2); eq(evoTurnover.change, 0); eq(evoTurnover.overlap, { firstWeek: 1, lastWeek: 2, retained: ['p2'], added: ['p4'], removed: ['p1'] }); eq(evoTurnover.weeks.map(w => w.status), ['partial', 'partial']);
+
+const historyEntry = { leagueId: 'L1', season: 2026, sourceRevision: 'r1', weeks: 1, initialRosters: { 1: ['p1', 'p2'], 2: ['p3', 'p4'] }, completeWeeks: [], transactions: [], rosterSnapshots: [{ week: 1, rosters: { 1: ['p1', 'p2'], 2: ['p3', 'p4'] } }], franchiseMap: { 1: 'f1', 2: 'f2' }, weekEndDates: { 1: '2026-09-10' } };
+const histState = { leagueId: 'L1', history: [historyEntry], historyPricer: { playerValue: pid => pid === 'p1' ? 100 : pid === 'p2' ? 200 : 50 } };
+const hi1 = DI.historyIntelligence(histState), hi2 = DI.historyIntelligence(histState);
+eq(hi1.status, 'partial'); eq(hi1.seasons.length, 1); eq(hi2.cache.builds, 1); eq(hi2.cache.hits, 1); ok(hi1.seasons[0].timeline === hi2.seasons[0].timeline, 'history cache rebuilds never duplicate');
+eq(hi1.seasons[0].quality.historyStatus, 'partial'); eq(hi1.seasons[0].quality.membershipStatus, 'verified');
+eq(DI.historyIntelligence({ leagueId: 'L1', history: [] }).status, 'unavailable');
+const hf = DI.historyForFranchise(histState, '1');
+eq(hf.status, 'partial'); eq(hf.latest.season, 2026); eq(hf.latest.evolution.weeks[0].value, 300); eq(hf.latest.evolution.weeks[0].status, 'partial'); eq(hf.latest.evolution.overlap.retained, ['p1', 'p2']);
+
+const qbSlots = ['QB', 'RB', 'WR', 'TE', 'FLEX'];
+const playersDb = {};
+for (const id of ['q1', 'q2', 'q3', 'q4']) playersDb[id] = { position: 'QB' };
+for (const id of ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8']) playersDb[id] = { position: 'RB' };
+for (const id of ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'tx1']) playersDb[id] = { position: 'WR' };
+for (const id of ['t1', 't2', 't3', 't4']) playersDb[id] = { position: 'TE' };
+const rosterIds = { 1: ['q1', 'r1', 'r2', 'w1', 'w2', 't1', 'tx1'], 2: ['q2', 'r3', 'r4', 'w3', 'w4', 't2'], 3: ['q3', 'r5', 'r6', 'w5', 'w6', 't3'], 4: ['q4', 'r7', 'r8', 'w7', 'w8', 't4'] };
+const startersBy = { 1: ['q1', 'r1', 'w1', 't1', 'w2'], 2: ['q2', 'r3', 'w3', 't2', 'w4'], 3: ['q3', 'r5', 'w5', 't3', 'w6'], 4: ['q4', 'r7', 'w7', 't4', 'w8'] };
+const mrow = (rid, mid, points, ptsMap) => ({ roster_id: rid, matchup_id: mid, points, starters: startersBy[rid], players: rosterIds[rid], players_points: ptsMap });
+const fillPts = (rid, v) => Object.fromEntries(rosterIds[rid].map(pid => [pid, v]));
+const t1w1 = { q1: 20, r1: 15, r2: 10, w1: 12, w2: 8, t1: 5, tx1: 50 };
+const t1w2 = { q1: 10, r1: 5, r2: 20, w1: 15, w2: 12, t1: 8, tx1: 50 };
+const matchups = new Map([
+  [1, [mrow(1, 1, 60, t1w1), mrow(2, 1, 70, fillPts(2, 14)), mrow(3, 2, 50, fillPts(3, 10)), mrow(4, 2, 40, fillPts(4, 8))]],
+  [2, [mrow(1, 1, 50, t1w2), mrow(2, 1, 45, fillPts(2, 9)), mrow(3, 2, 80, fillPts(3, 16)), mrow(4, 2, 30, fillPts(4, 6))]]
+]);
+const seasonRosters = Object.keys(rosterIds).map(rid => ({ roster_id: Number(rid), taxi: rid === '1' ? ['tx1'] : [], reserve: rid === '1' ? ['w1'] : [] }));
+const smInput = { season: 2026, leagueId: 'L1', settings: { start_week: 1, playoff_week_start: 3, league_average_match: 1 }, slots: qbSlots, matchups, seasonRosters, franchiseMap: { 1: 'f1', 2: 'f2', 3: 'f3', 4: 'f4' }, observedThrough: 2, replacementLevels: { QB: 12, RB: 8, WR: 7, TE: 4 }, playersDb };
+const plain = o => JSON.parse(JSON.stringify(o));
+const sm = Vault.seasonMetrics(smInput);
+ok(sm.supported && sm.complete && sm.rows.length === 4);
+const t1 = sm.rows.find(r => r.rosterId === '1');
+eq(t1.franchiseId, 'f1'); eq(plain(t1.format), { median: true, bestBall: false, slots: qbSlots, teamCount: 4 }); eq(t1.weeksCovered, 2); eq(plain(t1.missingWeeks), []);
+eq(plain(t1.h2h), { w: 1, l: 1, t: 0 }); eq(plain(t1.med), { w: 2, l: 0, t: 0 }); eq(plain(t1.record), { w: 3, l: 1, t: 0 }); eq(plain(t1.allPlay), { w: 4, l: 2, t: 0 });
+close(t1.expectedH2HWins, 4 / 3, 1e-9, 'independent all-play win share'); eq(t1.expectedMedianWins, 2); eq(t1.actualWins, 3); close(t1.expectedWins, 4 / 3 + 2, 1e-9); close(t1.luck, -1 / 3, 1e-9, 'schedule luck uses all-play expectation');
+close(t1.luckSd, Math.sqrt(2 * (2 / 3) * (1 / 3)), 1e-9, 'luck SD under independent weekly H2H shares');
+close(t1.pf, 110, 1e-9); close(t1.pa, 115, 1e-9); close(t1.pfPerWeek, 55, 1e-9);
+eq(t1.lineup.status, 'known'); eq(t1.lineup.weeks, 2); eq(plain(t1.lineup.missingWeeks), []); eq(t1.lineup.started, 110); eq(t1.lineup.optimal, 127); eq(t1.lineup.benchUsable, 17); close(t1.lineup.efficiencyPct, 100 * 110 / 127, 1e-9);
+eq(t1.replacement.status, 'known'); eq(t1.replacement.started, 34); eq(t1.replacement.optimal, 50); eq(t1.replacement.benchUsable, 16); eq(t1.replacement.eligibleSlots, 10); eq(t1.replacement.missingWeeks, 0);
+const smNoMedian = Vault.seasonMetrics({ ...smInput, settings: { ...smInput.settings, league_average_match: 0 } });
+const t1nm = smNoMedian.rows.find(r => r.rosterId === '1');
+eq(plain(t1nm.med), { w: 0, l: 0, t: 0 }); eq(plain(t1nm.record), { w: 1, l: 1, t: 0 }); eq(t1nm.actualWins, 1); close(t1nm.expectedWins, 4 / 3, 1e-9); close(t1nm.luck, -1 / 3, 1e-9, 'without median, expected wins equals H2H share only'); eq(plain(t1nm.allPlay), { w: 4, l: 2, t: 0 });
+const smMissing = Vault.seasonMetrics({ ...smInput, matchups: new Map([[1, matchups.get(1)]]) });
+const t1m = smMissing.rows.find(r => r.rosterId === '1');
+ok(!smMissing.complete); eq(plain(t1m.missingWeeks), [2]); eq(t1m.weeksCovered, 1); eq(t1m.lineup.status, 'partial'); eq(t1m.lineup.weeks, 1); eq(t1m.replacement.status, 'partial'); eq(plain(t1m.record), { w: 1, l: 1, t: 0 }); close(t1m.expectedWins, 2 / 3 + 1, 1e-9);
+eq(Vault.seasonMetrics({ ...smInput, slots: ['QB', 'IDP_FLEX'] }).supported, false);
+const smBestBall = Vault.seasonMetrics({ ...smInput, settings: { ...smInput.settings, best_ball: 1 } });
+eq(smBestBall.rows.find(r => r.rosterId === '1').lineup.status, 'not-applicable'); eq(smBestBall.rows.find(r => r.rosterId === '1').replacement.status, 'not-applicable');
+
+const cardState = { ...state, history: [historyEntry], historyPricer: histState.historyPricer, seasonMetricsByFranchise: new Map([['1', [t1]]]) };
+const liveCard = DI.managerScorecard(cardState, '1');
+const liveSec = k => liveCard.sections.find(s => s.key === k);
+const liveMeas = (k, label) => liveSec(k).measures.find(m => m.label === label);
+eq(liveMeas('lineup', 'Full-season lineup measurement').value, '2026 · 2 weeks'); eq(liveMeas('lineup', 'Legal lineup efficiency').value, '86.6%'); eq(liveMeas('lineup', 'Usable bench production').value, '17.0'); eq(liveMeas('lineup', 'Actual minus optimal points').value, '-17.00');
+eq(liveMeas('lineup', 'Replacement-level contribution').value, '34.0 started / 50.0 optimal'); ok(liveMeas('lineup', 'Replacement-level contribution').detail.includes('bench gain 16.0'));
+eq(liveMeas('luck', 'Full-season record').value, '3–1'); eq(liveMeas('luck', 'All-play record').value, '4–2'); eq(liveMeas('luck', 'Actual vs expected wins').value, '3.0 vs 3.3'); eq(liveMeas('luck', 'Schedule luck').value, '-0.33');
+eq(liveMeas('roster', 'Weekly membership evidence').value, '0 verified / 1 partial / 0 disputed / 0 unavailable weeks'); eq(liveMeas('roster', 'Latest verified roster value').value, '300'); eq(liveMeas('roster', 'Players kept from first verified snapshot').value, '2 retained · 0 added · 0 removed'); eq(liveMeas('roster', 'Inherited vs acquired quality').value, 'Not causally separated');
+eq(liveMeas('franchise', 'Latest primary account tenure').value, '—'); eq(liveMeas('franchise', 'Primary-manager changes observed').value, '0');
+ok(liveCard.highlights.some(h => h.key === 'lineup' && h.text.includes('86.6%'))); ok(liveCard.highlights.some(h => h.key === 'history' && h.text.includes('0 verified, 1 partial')));
+const liveHtml = DI.renderScorecardHtml(liveCard);
+ok(liveHtml.includes('data-dynasty-details') && liveHtml.includes('Usable bench production') && liveHtml.includes('Full evidence sections'));
+ok(!liveHtml.includes('undefined') && !liveHtml.includes('NaN'));
+
+const briefTeam = {
+  teamName: 'Alpha <Roster>', total: 8400, startable: { qb: 1, rb: 1, wr: 2, te: 1 }, posCount: { qb: 2, rb: 2, wr: 3, te: 0 },
+  plist: [
+    { id: 'q1', name: 'QB One', pos: 'QB', value: 2000, ppg: 20, vorp: 8 },
+    { id: 'r1', name: 'RB One', pos: 'RB', value: 1800, ppg: 15, vorp: 5 },
+    { id: 'r2', name: 'RB Two', pos: 'RB', value: 900, ppg: 11, vorp: 1 },
+    { id: 'w1', name: 'WR One', pos: 'WR', value: 1600, ppg: 12, vorp: 2 },
+    { id: 'w2', name: 'WR Two', pos: 'WR', value: 700, ppg: 8, vorp: -2 },
+    { id: 'b1', name: 'Bench Chip', pos: 'WR', value: 800, ppg: 7, vorp: -3 },
+    { id: 'b2', name: 'Bench QB', pos: 'QB', value: 600, ppg: 14, vorp: 1 }
+  ],
+  lineup: [
+    { slot: 'QB', id: 'q1', name: 'QB One', pos: 'QB', ppg: 20, vorp: 8 },
+    { slot: 'RB', id: 'r1', name: 'RB One', pos: 'RB', ppg: 15, vorp: 5 },
+    { slot: 'WR', id: 'w1', name: 'WR One', pos: 'WR', ppg: 12, vorp: 2 },
+    { slot: 'TE', id: '0', pos: '', ppg: 0 },
+    { slot: 'FLEX', id: 'w2', name: 'WR Two', pos: 'WR', ppg: 8, vorp: -2 }
+  ],
+  picks: [{ season: 2027, round: 1, value: 1200 }, { season: 2027, round: 2, value: 500 }, { season: 2028, round: 1, value: 1000 }],
+  record: { wins: 3, losses: 1, ties: 0 }, ownershipHistory: [{ year: 2025, primary: 'u1' }, { year: 2026, primary: 'u2' }],
+  draftReport: [{ year: 2026, round: 1, name: 'Rookie', covered: 14, starts: 3, points: 21.5 }]
+};
+const brief = DI.advisorBrief(briefTeam, { history: hf, metrics: t1 });
+eq(brief.status, 'actionable'); eq(brief.teamName, 'Alpha <Roster>'); eq(brief.weaknesses.length, 2); eq(brief.weaknesses[0].type, 'empty-slot'); eq(brief.weaknesses[1].name, 'WR Two');
+eq(brief.strengths.length, 3); eq(brief.strengths[0].name, 'QB One'); eq(brief.expendable.map(p => p.name), ['RB Two', 'Bench Chip', 'Bench QB']); eq(brief.expendable[0].surplus, true); eq(brief.benchValue, 2300); close(brief.benchSharePct, 100 * 2300 / 8400, 1e-9); eq(brief.opportunityCost, 2300);
+eq(brief.draft.count, 3); eq(brief.draft.firsts, 2); eq(brief.draft.value, 2700); eq(brief.draft.years, [{ year: 2027, count: 2, firsts: 1 }, { year: 2028, count: 1, firsts: 1 }]); eq(brief.draft.best.map(p => p.text), ['2027 R1 · 1,200 market value', '2028 R1 · 1,000 market value', '2027 R2 · 500 market value']);
+ok(brief.actionItems.some(x => x.includes('Upgrade the weakest projected starting slots') && x.includes('Current shortfall is 2.0 projected PPG'))); ok(brief.actionItems.some(x => x.includes('Expendable bench value: 2,300') && x.includes('27.4% of player market value'))); ok(brief.actionItems.some(x => x.includes('Draft capital: 2 first-round picks and 3 total tradable picks')));
+ok(brief.historical && brief.historical.summary.includes('Weekly roster evidence: 0 verified, 1 partial') && brief.historical.summary.includes('Full-season legal lineup efficiency: 86.6%') && brief.historical.summary.includes('Schedule luck: -0.33 wins'));
+ok(brief.actionItems.some(x => x.includes('Historical legal lineup efficiency was 86.6%'))); ok(brief.actionItems.some(x => x.includes('Schedule luck was -0.33 wins')));
+const briefHtml = DI.renderAdvisorBriefHtml(brief, { title: 'Brief <test>' });
+ok(briefHtml.includes('data-advisor-brief="actionable"') && briefHtml.includes('Brief &lt;test&gt;') && briefHtml.includes('data-advisor-history="1"')); ok(briefHtml.includes('Weak projected slots (2)') && briefHtml.includes('Expendable bench assets (3)') && briefHtml.includes('Draft capital (3 picks, 2 firsts)'));
+ok(!briefHtml.includes('undefined') && !briefHtml.includes('NaN')); ok(!DI.renderAdvisorBriefHtml(brief).includes('Alpha <Roster>') && DI.renderAdvisorBriefHtml(brief).includes('Alpha &lt;Roster&gt;'));
+eq(DI.advisorBrief({ plist: [{ id: 'x' }], lineup: [] }).status, 'unavailable');
+eq(DI.advisorBrief(null).status, 'unavailable');
+const briefUnavailableHtml = DI.renderAdvisorBriefHtml(DI.advisorBrief(null), { title: 'Empty' });
+ok(briefUnavailableHtml.includes('data-advisor-brief="unavailable"') && briefUnavailableHtml.includes('Empty'));
+ok(DI.advisorBrief({ ...briefTeam, lineup: [], plist: [] }).status === 'unavailable');
+
 /* ---- 6. Real research artefacts and independent arithmetic ---- */
 const audit = read('data/market-history/dynasty-intelligence-audit.json');
 eq(audit.checks.issueCount, audit.checks.issues.length); ok(audit.checks.externalCalls === 0);
@@ -451,6 +600,37 @@ const compAud = audit.sources.find(s => s.id === 'comparables-total');
 eq(compAud.rows, 36000); eq(compAud.files, 3);
 ok(audit.sources.find(s => s.id === 'relative-timing-summary').playerOnly === true);
 ok(audit.sources.find(s => s.id === 'relative-timing-summary').mixedPackagesIncluded === false);
+const fullAudit = audit.sources.find(s => s.id === 'full-completed-trade-study-summary');
+ok(fullAudit && fullAudit.validationPassed === true && fullAudit.rawArchiveRowsCommitted === false);
+eq(fullAudit.sourceRun, 51457011238); eq(fullAudit.artifactId, 17714643022); eq(fullAudit.packages, 6079976); eq(fullAudit.qualified, 616652); eq(fullAudit.mixedPackages, 5220161); eq(fullAudit.mixedQualified, 361903);
+const fullStudy = read('data/market-history/dynasty-intelligence-full-study.json');
+ok(fullStudy.validation.passed === true && fullStudy.validation.errorCount === 0);
+eq(fullStudy.provenance.workflowRunId, 51457011238); eq(fullStudy.provenance.artifactId, 17714643022);
+eq(fullStudy.provenance.rawOutcomeCohortRows, 6251); eq(fullStudy.provenance.allowPickProxy, false);
+eq(fullStudy.relativeTimingCounts.packages, 6079976); eq(fullStudy.relativeTimingCounts.qualified, 616652); eq(fullStudy.relativeTimingCounts.mixedPackages, 5220161);
+eq(fullStudy.relativeTimingCounts.byMix['player-only'].qualified, 254749); eq(fullStudy.relativeTimingCounts.byMix.mixed.qualified, 361903);
+eq(fullStudy.relativeTimingCounts.byMix['player-only'].packages + fullStudy.relativeTimingCounts.byMix.mixed.packages, fullStudy.relativeTimingCounts.packages);
+eq(fullStudy.relativeTimingCounts.mixedQualificationRatePct, 6.93); eq(fullStudy.relativeTimingCounts.playerOnlyQualificationRatePct, 29.63);
+eq(fullStudy.overallTiming.leagueHoldout.length, 3); eq(fullStudy.overallTiming.leagueHoldout.map(r => r.year), [2024, 2025, 2026]);
+for (const row of fullStudy.overallTiming.leagueHoldout) {
+  for (const h of row.horizons) {
+    eq(h.wins + h.losses + h.ties, h.observed);
+    close(h.dipWinPct, 100 * h.wins / h.observed, 0.011, 'holdout dip win percent independent');
+    ok(h.observed <= h.mature && h.mature <= row.trades);
+    if (h.days <= 30) ok(h.dipWinPct < 50, 'no relative-laggard edge at 7/30 days in holdout');
+  }
+}
+for (const row of fullStudy.overallTiming.leagueHoldout) ok(row.horizons.find(h => h.days === 90).dipWinPct < 50);
+ok(fullStudy.overallTiming.leagueHoldout.find(r => r.year === 2026).horizons.find(h => h.days === 90).observed < fullStudy.overallTiming.leagueHoldout.find(r => r.year === 2026).trades, '2026 90-day coverage is partly immature');
+for (const shape of ['playerOnly', 'mixed']) {
+  const rows = fullStudy.assetsTiming.formats.sf[shape];
+  eq(rows.length, 3);
+  for (const row of rows) {
+    for (const h of row.horizons) close(h.dipWinPct, 100 * h.wins / h.observed, 0.011, 'sf mixed/player-only holdout rate independent');
+    ok(row.horizons.find(h => h.days === 7).dipWinPct < 50 && row.horizons.find(h => h.days === 30).dipWinPct < 50, 'outside edge at 7/30 days in sf asset cohorts');
+  }
+}
+ok(fullStudy.findings.actionablePromotion.includes('None')); ok(fullStudy.findings.coverageLimit.includes('not the complete population'));
 const lookup = audit.sources.find(s => s.id === 'archive-lookup-total');
 ok(lookup.sourceTrades >= lookup.indexedTrades && lookup.malformedExamples === 0, 'lookup totals valid');
 
@@ -468,6 +648,9 @@ eq(research.findings.strategicPaths.byRecord.length, 3);
 ok(research.findings.strategicPaths.byRecord.every(r => r.paths.length === 4), '3 record groups x 4 paths');
 ok(research.findings.relativeTimingPlayerOnly.label.includes('PLAYER-ONLY'));
 ok(research.findings.relativeTimingPlayerOnly.mixedPackagesIncluded === false);
+ok(research.findings.fullArchiveStudy.validation.passed === true && research.findings.fullArchiveStudy.provenance.workflowRunId === 51457011238);
+ok(research.findings.fullArchiveStudy.findings.mixedPackageRelativeTiming.includes('does not show a reliable'));
+ok(research.limitations.some(x => x.includes('616,652 of 6,079,976')));
 for (const h of research.findings.comparables.horizons) {
   ok(h.observed > 0 && h.decisive <= h.observed);
   ok(h.meanAbsFutureGap > 0 && h.baselineZeroGapMeanAbsError === h.meanAbsFutureGap);
@@ -539,5 +722,29 @@ eq(gs.tradesDetailed.find(t => t.transactionId === '1435045049179045888').sides.
 eq(gold.seasons.find(s => s.key === 'montana2025').title.champion, 'Mean Machine');
 eq(gold.seasons.find(s => s.key === 'gold8_2024').title.champion, 'Two Girls One Corndawg');
 ok(gold.methodology.limitations.some(x => x.includes('not a representative sample')));
+
+/* ---- 8. Live production validation receipt (Gold + four historical league-seasons) ---- */
+const live = read('data/market-history/dynasty-intelligence-live-validation.json');
+ok(live.passed === true && Object.values(live.checks).every(Boolean), 'live validation receipt checks all pass');
+eq(live.gold.leagueId, '1313454100225990656'); eq(live.gold.focus.team, 'Skat Pack'); eq(live.gold.focus.rosterId, '1');
+eq(live.gold.pipeline.requests, { remote: 43, local: 11, total: 54 }); eq(live.gold.history.derivedRequests, { remote: 0, local: 0 });
+eq(live.gold.pipeline.history[0].snapshots, 14); eq(live.gold.pipeline.history[0].transactions, 196); eq(live.gold.pipeline.history[0].draftResults, 40); eq(live.gold.history.verifiedMembershipWeeks, 14); eq(live.gold.history.disputedWeeks, 0);
+eq(live.gold.season.record, { w: 21, l: 7, t: 0 }); eq(live.gold.season.h2h, { w: 10, l: 4, t: 0 }); eq(live.gold.season.med, { w: 11, l: 3, t: 0 }); eq(live.gold.season.allPlay, { w: 93, l: 33, t: 0 });
+close(live.gold.season.expectedWins, 64 / 3, 1e-9); close(live.gold.season.luck, -1 / 3, 1e-9);
+ok(live.gold.season.complete === true && live.gold.season.lineup.status === 'known' && live.gold.season.replacement.status === 'known');
+eq(live.gold.season.lineup.weeks, 14); eq(live.gold.season.lineup.started, 2408); eq(live.gold.season.lineup.optimal, 2807.72); close(live.gold.season.lineup.efficiencyPct, 100 * 2408 / 2807.72, 1e-6);
+eq(live.gold.history.valuedWeeks || live.gold.history.seasons[0].valuedWeeks, 9); eq(live.gold.history.seasons[0].missingWeeks, 5); ok(live.gold.history.spotCheck.matches === true && live.gold.history.spotCheck.engineValue === 131490);
+eq(live.gold.market.focusTrades, 23); eq(live.gold.market.pricedAtTrade, 23); eq(live.gold.market.marketVerified, 19); eq(live.gold.market.unresolvedRights, 11); eq(live.gold.chains.accounting.trades, 23); eq(live.gold.chains.accounting.everyTradeOnce, true); eq(live.gold.chains.chainCount, 3);
+eq(live.gold.portfolio.weeks, 14); eq(live.gold.portfolio.head, -1); eq(live.gold.portfolio.median, 1); eq(live.gold.portfolio.withHead, 10); eq(live.gold.portfolio.withMedian, 11); eq(live.gold.portfolio.withoutHead, 11); eq(live.gold.portfolio.withoutMedian, 10);
+eq(live.gold.draft.picksOwned, 11); eq(live.gold.draft.firsts, 2); eq(live.gold.advisor.status, 'actionable'); ok(live.gold.advisor.actionItems.length >= 3); ok(live.gold.advisor.actionItems.some(x => x.includes('11 total tradable picks')));
+ok(live.gold.verification.rawScoreRecompute.mismatches.length === 0); ok(live.gold.verification.lineup.matches === true); ok(live.gold.verification.lineup.weeks === 14); eq(live.gold.verification.lineup.started, 2408); eq(live.gold.verification.lineup.optimal, 2807.72);
+eq(live.historical.leagues.length, 4); ok(live.historical.leagues.every(r => r.checks.zeroMismatches && r.checks.complete && r.checks.supported && r.checks.zeroMissingWeeks)); ok(live.historical.leagues.every(r => r.independent.mismatches.length === 0));
+ok(live.historical.leagues.some(r => r.key === 'gold8_2025' && r.config.teams === 8 && r.config.superflex === true && r.config.medianGames === true));
+ok(live.historical.leagues.some(r => r.key === 'montana2025' && r.config.teams === 10 && r.config.superflex === false && r.config.medianGames === false));
+eq(live.historical.leagues.find(r => r.key === 'gold8_2025').engine.focusSample.record, { w: 21, l: 7, t: 0 });
+eq(live.historical.leagues.find(r => r.key === 'montana2025').engine.focusSample.med, { w: 0, l: 0, t: 0 });
+eq(live.historical.turnovers.length, 2); ok(live.historical.turnovers.some(t => t.retained === 7 && t.departed === 1 && t.vacantAfter === 1)); ok(live.historical.turnovers.some(t => t.retained === 9 && t.newManagers === 1 && t.departed === 1));
+ok(live.requests.goldPipeline.remote === 43 && live.requests.goldPipeline.local === 11); ok(live.performance.peakRssMB > 0 && live.performance.peakRssMB < 2000);
+ok(live.limitations.some(x => x.includes('not a representative league')) && live.limitations.some(x => x.includes('snapshot-verified')));
 
 console.log('Dynasty intelligence checks passed (' + checks + ' assertions; cache build+2 lookups ' + cacheMs.toFixed(3) + ' ms).');
