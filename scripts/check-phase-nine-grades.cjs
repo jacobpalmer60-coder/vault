@@ -41,7 +41,7 @@ assert.match(summary(g,'B'),/Market value at trade<[^>]+><strong[^>]*>-10<\/stro
 assert.match(summary(g,'B'),/Market value today<[^>]+><strong[^>]*>—<\/strong>/);
 assert.match(summary({...g,dValueAdjA:null},'B'),/Market value at trade<[^>]+><strong[^>]*>—<\/strong>/);
 assert.match(summary({...g,toAToday:g.toA,toBToday:g.toB},'A'),/Market value today<[^>]+><strong[^>]*>\+90<\/strong>/);
-const modal={...context,outcomeEvidenceById:new Map([['t',{...g,tx:{transaction_id:'t'},valuedAt:'today'}]]),
+const modal={...context,window:{},outcomeEvidenceById:new Map([['t',{...g,tx:{transaction_id:'t'},valuedAt:'today'}]]),
   VaultTradeOutcomes:{comparisonHtml:()=>''},projectedImprovementHtml:()=>'<p>Outcomes</p>',
   assetLineageHtml:()=>'',gradeHash:()=>'',history:{replaceState(){}}};
 Vault.popup=o=>{modal.content=o.html};

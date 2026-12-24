@@ -330,7 +330,8 @@ function verifyMain() {
   eq(p6A1.owner, 'A'); eq(p6A1.dispositionType, 'waiver-drop'); eq(p6A1.production.starts, 1); close(p6A1.production.points, 5); close(p6A1.production.replacementAdjusted.total, -3);
   eq(p6B.owner, 'B'); eq(p6B.acquisitionType, 'waiver'); eq(p6B.acquisitionFromHandle, null, 'waiver add does not pair to a drop');
   eq(p6B.previousSpellId, p6A1.spellId, 'continuity points at prior spell');
-  eq(p6B.production.starts, 1); eq(p6B.production.bench, 1); close(p6B.production.points, 10); close(p6B.production.benchPoints, 6); close(p6B.production.replacementAdjusted.total, 0, 1e-9, 'P6 B RA'); eq(p6B.production.bench, 1);
+  // B added P6 after week 1 completed but before week 2 kickoff, so week 2 is fully owned.
+  eq(p6B.production.starts, 1); eq(p6B.production.bench, 2); close(p6B.production.points, 10); close(p6B.production.benchPoints, 20); close(p6B.production.replacementAdjusted.total, 6, 1e-9, 'P6 B RA'); eq(p6B.production.bench, 2);
   eq(p6A2.owner, 'A'); eq(p6A2.acquisitionType, 'free_agent'); eq(p6A2.previousSpellId, p6B.spellId); eq(p6A2.status, 'open');
   ok(p6A2.production.status === 'no-observed-weeks' || p6A2.production.points == null, 'no production invented after reacquisition');
   for (const id of ['tx:W1', 'tx:W2', 'tx:DROP_P6', 'tx:ADD_P6']) eq(model.graph.edges.filter(e => e.eventId === id).length, 0, id + ' has no consideration edges');
@@ -374,8 +375,11 @@ function verifyMain() {
   const dcKeys = A.draftCapital.currentDescendantsFromSelections.assetKeys;
   eq(dcKeys.length, new Set(dcKeys).size, 'descendant selection keys deduped');
   ok(dcKeys.includes('player:P4'), 'P4 is a descendant of A selections'); ok(dcKeys.includes('player:P13'), 'P13 is a descendant of A selections through acquired pick');
-  close(A.draftCapital.currentDescendantsFromSelections.totalCurrentValueAllOwners, 645, 1e-9, 'A selection descendant value union deduped across all owners');
-  close(A.draftCapital.currentDescendantsFromSelections.totalCurrentValueHeldByFranchise, 295, 1e-9, 'A selection descendants still held by A');
+  // Only reachable open assets through trade/draft edges from each selection spell count.
+  // P6 was dropped to waivers and reacquired later; that continuity branch is not a draft descendant.
+  ok(!dcKeys.includes('player:P6'), 'later waiver reacquisition is not a draft-selection descendant');
+  close(A.draftCapital.currentDescendantsFromSelections.totalCurrentValueAllOwners, 225, 1e-9, 'A selection descendant value union deduped across all owners');
+  close(A.draftCapital.currentDescendantsFromSelections.totalCurrentValueHeldByFranchise, 225, 1e-9, 'A selection descendants still held by A');
   ok(A.unresolvedFutureInvestments.some(x => x.assetKey === 'pick:2028-2-A' && x.displayValue === 333), 'snapshot-only pick unresolved future investment');
   eq(A.seasons.length, 2, 'A has two seasons'); eq(A.seasons[1].season, 2026); ok(A.seasons[1].managerChangedFromPriorSeason, 'manager change season flag');
   close(A.seasons[0].expectedWins, 9.5); close(A.seasons[0].luck, 0.5); eq(A.seasons[1].lineupEfficiencyPct, 91);
@@ -383,7 +387,7 @@ function verifyMain() {
   const p10Spell = spellOf(model, 'player:P10', s => s.owner === 'B');
   eq(p10Spell.managerCategory, 'origin-uncertain'); eq(p10Spell.originUnobserved, true); eq(p10Spell.acquisitionCost.known, false); eq(p10Spell.acquiredAt, null);
   eq(B.originUncertain.spellsCount, 1); eq(p10Spell.production.status, 'unavailable');
-  eq(B.production.all.starts, 8); close(B.production.all.starterPointsReported, 75); close(B.production.all.benchPointsReported, 38); close(B.production.all.replacementAdjusted.total, 17, 1e-9, 'B RA total');
+  eq(B.production.all.starts, 8); close(B.production.all.starterPointsReported, 75); close(B.production.all.benchPointsReported, 52); close(B.production.all.replacementAdjusted.total, 23, 1e-9, 'B RA total');
   eq(D.unresolvedFutureInvestments.length, 1); eq(D.unresolvedFutureInvestments[0].assetKey, 'pick:2027-1-B'); close(D.unresolvedFutureInvestments[0].value, 450);
   eq(C.currentHoldings.length, 2, 'C holds P3 and P9');
 
@@ -535,11 +539,91 @@ function verifyReceipt() {
   eq(r.benchmark.counts.draftSelections, 340, 'startup+rookie selections');
 }
 
+
+function verifyCorrectnessFixes() {
+  // Week boundary + partial replacement-adjusted evidence.
+  const kickoff = Date.UTC(2025, 8, 4);
+  const opt = { replacementLevels: { WR: 10 }, playersDb: { PW: { position: 'WR', first_name: 'Test', last_name: 'Wideout' } }, posOf: () => 'WR' };
+  const row = (pts) => ({ roster_id: 1, players: ['PW'], starters: ['PW'], players_points: { PW: pts } });
+  const evBase = { season: 2025, through: 2, playoffThrough: 0, settings: { start_week: 1 }, rosterByOwner: new Map([['A', 1]]), missingWeeks: [] };
+  const acquiredBeforeWeek2Kickoff = Date.UTC(2025, 8, 10, 13); // after week 1 Tuesday cutoff, before week 2 kickoff
+  const pBoundary = V.ownershipProduction({ asset: 'player:PW', acquiredAt: acquiredBeforeWeek2Kickoff, status: 'open' }, 'A',
+    [{ ...evBase, matchups: new Map([[1, [row(99)]], [2, [row(12)]]]) }], Date.UTC(2025, 11, 31), opt);
+  eq(pBoundary.starts, 1, 'week 2 is fully owned after the prior cutoff and before kickoff');
+  close(pBoundary.points, 12); close(pBoundary.replacementAdjusted.total, 2); eq(pBoundary.replacementAdjusted.status, 'known');
+  const pPartial = V.ownershipProduction({ asset: 'player:PW', acquiredAt: acquiredBeforeWeek2Kickoff, status: 'open' }, 'A',
+    [{ ...evBase, through: 3, matchups: new Map([[1, [row(99)]], [3, [row(15)]]]) }], Date.UTC(2025, 11, 31), opt);
+  eq(pPartial.partial, true); eq(pPartial.missing, 1); eq(pPartial.covered, 1);
+  eq(pPartial.replacementAdjusted.status, 'partial', 'whole missing week makes RA partial');
+  eq(pPartial.replacementAdjusted.partial, true); close(pPartial.replacementAdjusted.total, 5);
+  const pNoLevel = V.ownershipProduction({ asset: 'player:PW', acquiredAt: acquiredBeforeWeek2Kickoff, status: 'open' }, 'A',
+    [{ ...evBase, matchups: new Map([[2, [row(12)]]]) }], Date.UTC(2025, 11, 31), { ...opt, replacementLevels: { WR: null } });
+  eq(pNoLevel.replacementAdjusted.status, 'unavailable', 'null positional level must not become zero');
+  eq(pNoLevel.replacementAdjusted.total, null); eq(pNoLevel.replacementAdjusted.replacementLevel, null);
+
+  // Draft-owner reconciliation must not rewrite a correct owner from adds-only custody.
+  const ls = {
+    leagueId: 'LR', season: 2026,
+    owners: { A: { localRosterId: 1 }, B: { localRosterId: 2 }, C: { localRosterId: 3 } },
+    transactions: [
+      { transactionId: 'TX_ADD_ONLY', type: 'trade', at: 1000, rosterIds: ['A', 'B'], adds: [{ playerId: 'p1', toHandle: 'B', fromHandle: 'A' }], drops: [] },
+      { transactionId: 'TX_NO_DROP', type: 'trade', at: 1001, rosterIds: ['B', 'C'], adds: [{ playerId: 'p2', toHandle: 'C', fromHandle: null }], drops: [] },
+      { transactionId: 'TX_REAL_DROP', type: 'free_agent', at: 1002, rosterIds: ['B'], adds: [], drops: [{ playerId: 'p3', fromHandle: 'B' }] }
+    ],
+    finalRosters: { A: [], B: ['p1'], C: ['p2', 'p3'] }
+  };
+  const sels = [
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 1, playerId: 'p1', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 },
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 2, playerId: 'p2', originalHandle: 'B', selectingHandle: 'B', selectingLocal: 2 },
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 3, playerId: 'p3', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 }
+  ];
+  const audit = V.reconcileDraftSelectionOwners(ls, sels);
+  eq(sels[0].selectingHandle, 'A', 'adds-only departure keeps the reported draft owner');
+  eq(sels[1].selectingHandle, 'B', 'two-team trade without a drop row keeps the reported sender');
+  eq(sels[2].selectingHandle, 'B', 'observed drop still reconciles a mismatched selecting owner');
+  eq(sels[2].originalHandle, 'A', 'rookie pick provenance stays original');
+  eq(audit.length, 1); eq(audit[0].basis, 'earliest observed drop from owner');
+
+  // Partial descendant totals must never masquerade as a complete total.
+  const partialState = buildMainFixture();
+  const originalQuote = partialState.lifecycle.playerQuote;
+  partialState.lifecycle.playerQuote = (pid, ms) => pid === 'P13' ? null : originalQuote(pid, ms);
+  const pm = AL.buildLifecycle(partialState, { vault: V, asOf: ASOF });
+  const dcPartial = pm.franchises.A.draftCapital.currentDescendantsFromSelections;
+  eq(dcPartial.partial, true); eq(dcPartial.totalCurrentValueAllOwners, null); eq(dcPartial.unpricedCount, 1);
+  close(dcPartial.pricedValueAllOwners, 95, 1e-9, 'priced subtotal remains explicit');
+  eq(pm.assets['player:P13'].currentDescendants.partial, true);
+  eq(pm.assets['player:P13'].currentDescendants.totalCurrentValue, null);
+
+  // Cache revision must react to content edits, not only row counts.
+  const cA = buildMainFixture(), cB = buildMainFixture(), cC = buildMainFixture();
+  const baseRev = AL.lifecycleRevision(cA.lifecycle);
+  cB.lifecycle.seasons[0].transactions[1].adds[0].toHandle = 'D';
+  ok(AL.lifecycleRevision(cB.lifecycle) !== baseRev, 'transaction owner edit changes revision without count change');
+  cC.lifecycle.seasons[0].evidence.matchups.get(1)[0].starters = ['P4'];
+  ok(AL.lifecycleRevision(cC.lifecycle) !== baseRev, 'evidence content edit changes revision without count change');
+  const contentCache = AL.createLifecycleCache();
+  const cachedA = contentCache.get(cA, { asOf: ASOF });
+  ok(contentCache.get(cB, { asOf: ASOF }) !== cachedA, 'cache does not reuse a model after an owner edit');
+  eq(contentCache.stats().builds, 2);
+
+  // Relative value sacrifice always uses the received package as denominator.
+  const tradeState = buildInvalidDuplicateFixture();
+  const tradeModel = AL.buildLifecycle(tradeState, { vault: V, asOf: ASOF });
+  const dup = tradeModel.events.find(e => e.id === 'tx:dup1');
+  const sideA = dup.timing.sides.A;
+  close(sideA.atTime.packageMarket.edge, -20);
+  close(sideA.eventual.marketValueSacrificedAtTrade, 20);
+  close(sideA.eventual.relativeSacrificePct, 25, 1e-9, '20 sacrifice / 80 received');
+  eq(sideA.eventual.relativeSacrificeBasis, 'received package value');
+}
+
 try {
   verifyMain();
   verifyDuplicatesAndMissing();
   verifyCache();
   verifyManagerChange();
+  verifyCorrectnessFixes();
   verifyReceipt();
   console.log(`asset lifecycle checks passed: ${checks}`);
 } catch (e) {

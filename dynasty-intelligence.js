@@ -615,17 +615,30 @@
       sourceRevision: timeline?.sourceRevision || null, leagueId: timeline?.leagueId || null, season: timeline?.season || null
     };
   }
+  // Resolve one seasonal local roster key from either an explicit local key or
+  // a franchise handle. Never fall back to an unrelated local key when a
+  // franchise handle is absent from that season: that silently valued another
+  // team's roster after a league renewal relabelled roster ids.
+  function resolveSeasonRosterId(timeline, opts = {}) {
+    const map = timeline?.franchiseMap || {};
+    const mapKeys = Object.keys(map);
+    const requested = opts.rosterId != null ? String(opts.rosterId) : null;
+    const franchiseKey = opts.franchiseId != null ? String(opts.franchiseId) : null;
+    if (!mapKeys.length) return requested ?? franchiseKey ?? null;
+    if (requested != null && mapKeys.includes(requested)) {
+      if (franchiseKey == null || String(map[requested]) === franchiseKey) return requested;
+    }
+    const target = franchiseKey ?? requested;
+    if (target == null) return null;
+    const matches = mapKeys.filter(k => String(map[k]) === target);
+    return matches.length === 1 ? matches[0] : null;
+  }
   function historyEvolution(timeline, opts = {}) {
     const franchiseId = opts.franchiseId != null ? String(opts.franchiseId) : null;
     const priceFn = typeof opts.priceFn === 'function' ? opts.priceFn : null;
     const weekDates = opts.weekDates || {};
     const map = timeline?.franchiseMap || {};
-    const mapKeys = Object.keys(map);
-    // Callers that know the roster key pass rosterId directly; franchiseId is
-    // resolved through the timeline map only when rosterId is absent.
-    const rosterId = opts.rosterId != null ? String(opts.rosterId) :
-      (franchiseId == null ? null : mapKeys.includes(franchiseId) && String(map[franchiseId]) === franchiseId ? franchiseId :
-        mapKeys.find(rid => String(map[rid]) === franchiseId) || (!mapKeys.length ? franchiseId : null));
+    const rosterId = resolveSeasonRosterId(timeline, { rosterId: opts.rosterId, franchiseId });
     const rows = (timeline?.weeks || []).map(w => {
       const date = weekDates[w.week] || weekDates[String(w.week)] || null;
       if (w.disputed) return { week: w.week, status: 'disputed', value: null, rosterCount: null, priced: 0, missing: 0, priceDate: date };
@@ -927,10 +940,16 @@
     const intelligence = historyIntelligence(state);
     const priceFn = state?.historyPricer && typeof state.historyPricer.playerValue === 'function'
       ? (pid, date) => state.historyPricer.playerValue(pid, date) : null;
-    const seasons = intelligence.seasons.map(s => ({
-      season: s.season, leagueId: s.leagueId, quality: s.quality, transactionBoundary: s.transactionBoundary,
-      evolution: historyEvolution(s.timeline, { rosterId, franchiseId: s.timeline?.franchiseMap?.[String(rosterId)] ?? String(rosterId), priceFn, weekDates: s.weekEndDates })
-    })).sort((a, b) => (b.season || 0) - (a.season || 0));
+    const key = String(rosterId);
+    const franchiseHandles = new Set();
+    for (const s of intelligence.seasons) for (const h of Object.values(s.timeline?.franchiseMap || {})) franchiseHandles.add(String(h));
+    const callerIsFranchise = franchiseHandles.has(key);
+    const seasons = intelligence.seasons.map(s => {
+      const evolution = callerIsFranchise
+        ? historyEvolution(s.timeline, { franchiseId: key, priceFn, weekDates: s.weekEndDates })
+        : historyEvolution(s.timeline, { rosterId: key, priceFn, weekDates: s.weekEndDates });
+      return { season: s.season, leagueId: s.leagueId, quality: s.quality, transactionBoundary: s.transactionBoundary, evolution };
+    }).sort((a, b) => (b.season || 0) - (a.season || 0));
     return { status: intelligence.status, seasons, latest: seasons[0] || null, cache: intelligence.cache, limitations: intelligence.limitations };
   }
   function separateLimitations(kind) {

@@ -997,19 +997,23 @@
       spellDescCache.set(spellId, out);
       return out;
     }
-    function assetDescendantSummary(assetKey) {
-      const asset = assets.get(assetKey); if (!asset) return { assetKeys: [], count: 0, totalCurrentValue: null, pricedCount: 0, unpricedCount: 0, note: null };
+    function assetDescendantSummary(assetKey, originSpellId = null) {
+      const asset = assets.get(assetKey); if (!asset) return { assetKeys: [], spellIds: [], count: 0, totalCurrentValue: null, pricedValue: null, partial: false, complete: false, pricedCount: 0, unpricedCount: 0, note: null };
       const keys = new Set(), spellIds = new Set();
-      for (const sp of asset.spells) for (const id of reachableOpenSpells(sp.spellId)) { keys.add(spells.get(id).assetKey); spellIds.add(id); }
+      const origins = originSpellId != null ? [originSpellId] : asset.spells.map(sp => sp.spellId);
+      for (const id0 of origins) for (const id of reachableOpenSpells(id0)) { keys.add(spells.get(id).assetKey); spellIds.add(id); }
       let total = 0, priced = 0, unpriced = 0;
       for (const id of spellIds) {
         const sp = spells.get(id); const q = sp.currentMarketValue;
         if (usableQuote(q)) { total += q.value; priced++; } else unpriced++;
       }
       return {
-        assetKeys: [...keys].sort(), spellIds: [...spellIds], count: keys.size, totalCurrentValue: priced && unpriced === 0 ? total : (priced ? total : null),
+        assetKeys: [...keys].sort(), spellIds: [...spellIds], count: keys.size,
+        totalCurrentValue: priced && unpriced === 0 ? total : null,
+        pricedValue: priced ? total : null,
+        partial: unpriced > 0, complete: priced > 0 && unpriced === 0,
         pricedCount: priced, unpricedCount: unpriced,
-        note: 'Current assets reachable through shared trade packages and draft conversions. Shared/converged assets are counted once here; these values are never added to another counterfactual or portfolio total.'
+        note: 'Current assets reachable through shared trade packages and draft conversions. Shared/converged assets are counted once here; values are withheld as a total when any reachable asset is unpriced. These values are never added to another counterfactual or portfolio total.'
       };
     }
 
@@ -1127,7 +1131,7 @@
       return { value: dated && missing === 0 ? sum : null, partialValue: dated ? sum : null, dated, missing, complete: missing === 0 };
     }
     for (const ev of events) {
-      if (ev.kind !== 'transaction' || ev.eventType !== 'trade') continue;
+      if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || !ev.applied) continue;
       const g = gradedByTx.get(ev.transactionId);
       ev.gradeContext = g ? gradeContextFor(ev.transactionId) : null;
       const sideLetters = g ? { A: String(g.teamA?.rosterId), B: String(g.teamB?.rosterId) } : {};
@@ -1145,7 +1149,7 @@
         const sentSum = packageSum(sentQuotes), recvSum = packageSum(recvQuotes);
         const lifecycleEdge = sentSum.value != null && recvSum.value != null ? recvSum.value - sentSum.value : null;
         const atEdge = mret && finite(mret.edge) ? mret.edge : lifecycleEdge;
-        const packageAvg = mret ? (finite(mret.then) ? Math.abs(mret.then) : null) : (sentSum.value != null && recvSum.value != null ? Math.abs((sentSum.value + recvSum.value) / 2) : null);
+        const receivedBase = mret ? (finite(mret.then) ? Math.abs(mret.then) : null) : (recvSum.value != null ? Math.abs(recvSum.value) : null);
         const benefit = allocReg && finite(allocReg.head) && finite(allocReg.median) ? allocReg.head + allocReg.median : null;
         const sacrifice = finite(atEdge) && atEdge < 0;
         const classification = !sacrifice ? 'no-market-value-sacrifice' : benefit == null ? 'value-sacrificed-outcome-unknown' : benefit > 0 ? 'value-sacrificed-for-competitive-gain' : 'value-sacrificed-without-competitive-benefit';
@@ -1162,7 +1166,7 @@
           allocatedPlayoff: allocPlay ? { head: numOrNull(allocPlay.head), median: numOrNull(allocPlay.median), points: numOrNull(allocPlay.points), weeks: numOrNull(allocPlay.weeks) } : null,
           realizedImprovement: letter && g?.realizedImprovement ? summarizeRealized(g.realizedImprovement[letter]) : null,
           allocatedRegularWins: benefit, competitiveBenefitKnown: benefit != null,
-          marketValueSacrificedAtTrade: sacrifice ? Math.abs(atEdge) : 0, relativeSacrificePct: sacrifice && packageAvg > 0 ? round(100 * Math.abs(atEdge) / packageAvg, 2) : null,
+          marketValueSacrificedAtTrade: sacrifice ? Math.abs(atEdge) : 0, relativeSacrificePct: sacrifice && receivedBase > 0 ? round(100 * Math.abs(atEdge) / receivedBase, 2) : null, relativeSacrificeBasis: 'received package value',
           classification, basis: 'Eventual outcomes come from existing joint portfolio allocation and market returns. Portfolio allocation is for the whole package; it is not split per asset.'
         };
         timingSides[owner] = {
@@ -1233,8 +1237,8 @@
         if (finite(p.covered)) out.covered += p.covered;
         if (finite(p.missing)) out.missingWeeks += p.missing;
         const ra = p.replacementAdjusted;
-        if (ra && ra.status === 'known') { raKnown++; out.replacementAdjusted.starter += ra.starter; out.replacementAdjusted.bench += ra.bench; out.replacementAdjusted.total += ra.total; }
-        else if (ra && ra.status === 'partial') { raPartial++; out.replacementAdjusted.starter += ra.starter || 0; out.replacementAdjusted.bench += ra.bench || 0; out.replacementAdjusted.total += ra.total || 0; }
+        if (ra && ra.status === 'known' && !ra.partial && p.status !== 'partial' && !p.partial) { raKnown++; out.replacementAdjusted.starter += ra.starter; out.replacementAdjusted.bench += ra.bench; out.replacementAdjusted.total += ra.total; }
+        else if (ra && (ra.status === 'known' || ra.status === 'partial')) { raPartial++; out.replacementAdjusted.starter += ra.starter || 0; out.replacementAdjusted.bench += ra.bench || 0; out.replacementAdjusted.total += ra.total || 0; }
         else { raMissing++; }
       }
       out.replacementAdjusted.knownSpells = raKnown; out.replacementAdjusted.partialSpells = raPartial; out.replacementAdjusted.unavailableSpells = raMissing;
@@ -1243,10 +1247,12 @@
       return out;
     }
 
-    function productionForManager(handle, list, managerId, category = null) {
+    function productionForManager(handle, list, managerId, category = null, fromSeason = null) {
       // Slice usage rows to seasons in which this primary manager ran the
-      // franchise. Inherited assets are included only when category allows.
-      const out = { managerId: managerId ?? null, category: category || 'all', playerSpells: 0, spellsWithUsage: 0, unavailableSpells: 0, starts: 0, bench: 0, starterPointsReported: 0, benchPointsReported: 0, starterPointsComplete: true, benchPointsComplete: true, pointWeeks: 0, benchPointWeeks: 0, coveredWeeks: 0, replacementAdjusted: { status: 'unavailable', starter: 0, bench: 0, total: 0, eligibleStarts: 0, eligibleBench: 0, missing: 0 } };
+      // franchise during the current continuous tenure. Inherited assets are
+      // included only when category allows; earlier tenures of a returning
+      // manager are not folded into the current tenure.
+      const out = { managerId: managerId ?? null, category: category || 'all', fromSeason: fromSeason == null ? null : Number(fromSeason), playerSpells: 0, spellsWithUsage: 0, unavailableSpells: 0, starts: 0, bench: 0, starterPointsReported: 0, benchPointsReported: 0, starterPointsComplete: true, benchPointsComplete: true, pointWeeks: 0, benchPointWeeks: 0, coveredWeeks: 0, replacementAdjusted: { status: 'unavailable', starter: 0, bench: 0, total: 0, eligibleStarts: 0, eligibleBench: 0, missing: 0 } };
       if (managerId == null) return out;
       let raOk = 0, raMissing = 0, raPartial = 0;
       for (const sp of list) {
@@ -1255,14 +1261,16 @@
         out.playerSpells++;
         const p = sp.production;
         if (!p || !Array.isArray(p.usage) || p.status === 'unavailable' || p.status === 'no-observed-weeks') { out.unavailableSpells++; out.starterPointsComplete = false; out.benchPointsComplete = false; raMissing++; continue; }
-        const usage = p.usage.filter(u => managerAtSeason(lc, handle, u.season) === String(managerId));
+        if (p.status === 'partial' || p.partial) { out.starterPointsComplete = false; out.benchPointsComplete = false; }
+        const usage = p.usage.filter(u => managerAtSeason(lc, handle, u.season) === String(managerId) && (fromSeason == null || Number(u.season) >= Number(fromSeason)));
         if (!usage.length) { if (p.status === 'unavailable') { out.unavailableSpells++; out.starterPointsComplete = false; out.benchPointsComplete = false; raMissing++; } continue; }
         out.spellsWithUsage++;
         const info = playerInfo[sp.assetKey.slice(7)] || {};
         const pos = info.fantasyPos || info.position || null;
-        const level = pos && replacementLevels ? Number(replacementLevels[pos]) : NaN;
+        const rawLevel = pos && replacementLevels ? replacementLevels[pos] : null;
+        const level = rawLevel != null && rawLevel !== '' && Number.isFinite(Number(rawLevel)) ? Number(rawLevel) : NaN;
         let fStarts = 0, fBench = 0, fPts = 0, fPen = 0, fPw = 0, fBw = 0, fCovered = 0, fPointMissing = false, fBenchMissing = false;
-        let fStarterSurplus = 0, fBenchSurplus = 0, fEligibleStarts = 0, fEligibleBench = 0, fRaMissing = 0, fRaPartial = false;
+        let fStarterSurplus = 0, fBenchSurplus = 0, fEligibleStarts = 0, fEligibleBench = 0, fRaMissing = 0, fRaPartial = !!(p.status === 'partial' || p.partial || (finite(p.missing) && p.missing > 0));
         for (const u of usage) {
           fCovered++;
           if (u.started) { fStarts++; if (finite(u.points)) { fPts += u.points; fPw++; } else { fPointMissing = true; } }
@@ -1418,8 +1426,8 @@
         productionByAcquisitionType[key].push(sp);
       }
       for (const k of Object.keys(productionByAcquisitionType)) productionByAcquisitionType[k] = sumProductionSpells(productionByAcquisitionType[k]);
-      const currentManagerProduction = productionForManager(handle, ownerSpells, currentManagerId);
-      const currentManagerAcquisitionsProduction = productionForManager(handle, ownerSpells, currentManagerId, 'current-manager');
+      const currentManagerProduction = productionForManager(handle, ownerSpells, currentManagerId, null, tenureStartSeason);
+      const currentManagerAcquisitionsProduction = productionForManager(handle, ownerSpells, currentManagerId, 'current-manager', tenureStartSeason);
 
       // Market summaries.
       const marketAll = sumMarketSpells(ownerSpells);
@@ -1465,7 +1473,7 @@
       });
       let pickRightsIn = 0, pickRightsOut = 0, round1In = 0, round1Out = 0;
       for (const ev of events) {
-        if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || !ev.tx) continue;
+        if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || !ev.applied || !ev.tx) continue;
         for (const pk of ev.tx.draftPicks || []) {
           if (String(pk.ownerHandle) === handle) { pickRightsIn++; if (Number(pk.round) === 1) round1In++; }
           if (String(pk.previousOwnerHandle) === handle) { pickRightsOut++; if (Number(pk.round) === 1) round1Out++; }
@@ -1474,14 +1482,16 @@
       const descendantAssetKeys = new Set();
       for (const row of selectionRows) {
         if (!row.currentAsset) continue;
-        const ad = assets.get(row.currentAsset)?.currentDescendants;
-        if (ad) for (const k of ad.assetKeys || []) descendantAssetKeys.add(k);
+        const ad = assetDescendantSummary(row.currentAsset, row.playerSpellId);
+        for (const k of ad.assetKeys || []) descendantAssetKeys.add(k);
       }
       // Also include selections whose player spell was not linked by event id.
+      // Descendants start from that selection's spell, never from a later
+      // reacquisition of the same player.
       for (const sp of ownerSpells) {
         if (!['startup-draft', 'rookie-draft'].includes(sp.acquisitionType)) continue;
-        const ad = assets.get(sp.assetKey)?.currentDescendants;
-        if (ad) for (const k of ad.assetKeys || []) descendantAssetKeys.add(k);
+        const ad = assetDescendantSummary(sp.assetKey, sp.spellId);
+        for (const k of ad.assetKeys || []) descendantAssetKeys.add(k);
       }
       let descendantValueAll = 0, descendantValueHeld = 0, descendantPriced = 0, descendantUnpriced = 0;
       for (const k of descendantAssetKeys) {
@@ -1502,8 +1512,11 @@
         selectionRows,
         currentDescendantsFromSelections: {
           assetKeys: [...descendantAssetKeys].sort(), count: descendantAssetKeys.size,
-          totalCurrentValueAllOwners: descendantPriced && descendantUnpriced === 0 ? descendantValueAll : (descendantPriced ? descendantValueAll : null),
-          totalCurrentValueHeldByFranchise: descendantValueHeld, pricedCount: descendantPriced, unpricedCount: descendantUnpriced,
+          totalCurrentValueAllOwners: descendantPriced && descendantUnpriced === 0 ? descendantValueAll : null,
+          pricedValueAllOwners: descendantPriced ? descendantValueAll : null,
+          totalCurrentValueHeldByFranchise: descendantValueHeld,
+          partial: descendantUnpriced > 0, complete: descendantPriced > 0 && descendantUnpriced === 0,
+          pricedCount: descendantPriced, unpricedCount: descendantUnpriced,
           note: 'Union of current assets reachable from every selection made by this franchise through shared trade packages and draft conversions. Shared/converged assets are included once; never added to another counterfactual.'
         },
         approximateTimingCount: selectionRows.filter(r => r.approximateTiming).length
@@ -1519,7 +1532,7 @@
         const owner = seasons.find(s => Number(s.season) === o.season)?.owners?.[handle];
         let allocatedWins = null, allocatedWeeks = 0, tradeCount = 0, realizedTrades = 0;
         for (const ev of events) {
-          if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || Number(ev.season) !== o.season) continue;
+          if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || !ev.applied || Number(ev.season) !== o.season) continue;
           const ts = ev.timing?.sides?.[handle]; if (!ts) continue;
           tradeCount++;
           const ar = ts.eventual?.allocatedRegular;
@@ -1538,7 +1551,7 @@
       });
 
       // Buying and selling effectiveness (separate).
-      const tradeEvents = events.filter(ev => ev.kind === 'transaction' && ev.eventType === 'trade' && ev.timing?.sides?.[handle]);
+      const tradeEvents = events.filter(ev => ev.kind === 'transaction' && ev.eventType === 'trade' && ev.applied && ev.timing?.sides?.[handle]);
       const buying = {
         trades: tradeEvents.length, tradesWithExistingGrade: 0, multiTeamTrades: 0, existingAtTradeEdgeSum: 0, existingAtTradeEdgeCount: 0, existingAtTradeEdgeMean: null,
         lifecycleQuoteEdgeSum: 0, lifecycleQuoteEdgeCount: 0, lifecycleQuoteEdgeMean: null,
@@ -1758,10 +1771,60 @@
   /* ============================================================
      CACHE
      ============================================================ */
+  function stableSignature(value) {
+    let h1 = 0x811c9dc5, h2 = 0x9e3779b9, count = 0;
+    const mix = s => {
+      const str = String(s);
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 16777619);
+        h2 = Math.imul(h2 ^ c, 2246822519) ^ (h2 >>> 13);
+      }
+      count += str.length;
+    };
+    const seen = new WeakSet();
+    const walk = (v, depth) => {
+      if (v === null || v === undefined) { mix(v === null ? 'n' : 'u'); return; }
+      const t = typeof v;
+      if (t === 'number') { mix('d' + (Number.isFinite(v) ? v : String(v))); return; }
+      if (t === 'string') { mix('s' + v.length + ':'); mix(v); return; }
+      if (t === 'boolean') { mix(v ? 'b1' : 'b0'); return; }
+      if (t === 'bigint') { mix('i' + String(v)); return; }
+      if (t === 'function' || t === 'symbol') { mix(t); return; }
+      if (depth > 8) { mix('deep'); return; }
+      if (seen.has(v)) { mix('cycle'); return; }
+      seen.add(v);
+      if (v instanceof Date) mix('t' + v.getTime());
+      else if (v instanceof Map) {
+        const rows = [...v.entries()].map(([k, val]) => [String(k), val]).sort((a, b) => a[0].localeCompare(b[0]));
+        mix('M' + rows.length + '{');
+        for (const [k, val] of rows) { mix('k' + k + ':'); walk(val, depth + 1); }
+        mix('}');
+      } else if (v instanceof Set) {
+        const rows = [...v].map(x => JSON.stringify(x)).sort();
+        mix('S' + rows.length + '{');
+        for (const x of rows) mix(x);
+        mix('}');
+      } else if (Array.isArray(v)) {
+        mix('A' + v.length + '[');
+        for (let i = 0; i < v.length; i++) walk(v[i], depth + 1);
+        mix(']');
+      } else {
+        const keys = Object.keys(v).sort();
+        mix('O' + keys.length + '{');
+        for (const k of keys) { if (typeof v[k] === 'function') continue; mix('k' + k + ':'); walk(v[k], depth + 1); }
+        mix('}');
+      }
+      seen.delete(v);
+    };
+    walk(value, 0);
+    return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0') + ':' + count;
+  }
+  // Hash the complete structural input (including transaction owners, evidence
+  // maps and timestamps), not just row counts. Editing a transaction owner or a
+  // weekly evidence row without changing counts must never reuse a stale model.
   function lifecycleRevision(lc) {
-    const seasons = (lc.seasons || []).map(s => [s.leagueId, s.season, (s.transactions || []).length, (s.selections || []).length, (s.drafts || []).length, s.integrity?.conflicts || 0].join(':')).sort().join('|');
-    const picks = (lc.currentPicks || []).map(p => [p.assetKey, p.ownerHandle, p.value].join(':')).sort().join('|');
-    return [String(lc.leagueId || ''), String(lc.currentSeason || ''), seasons, picks, String(lc.builtAt || '')].join('||');
+    return [String(lc.leagueId || ''), String(lc.currentSeason || ''), stableSignature(lc)].join('||');
   }
   function cacheKeyFor(state, opts = {}) {
     const lc = state?.lifecycle?.schema === INPUT_SCHEMA ? state.lifecycle : (state?.schema === INPUT_SCHEMA ? state : null);
@@ -2050,7 +2113,7 @@
         ${valueTile('Starter points while owned', starterLabel)}
         ${valueTile('Bench points while owned', benchLabel)}
       </div>
-      <p class="text-[11px] text-zinc-400 mt-1">Market preservation ${pct(market.preservationPct)} · ${esc(String(market.pricedSpells ?? 0))} priced spell(s), ${esc(String(market.unpricedSpells ?? 0))} unpriced · ${esc(String(prod.starts ?? 0))} starts / ${esc(String(prod.bench ?? 0))} bench weeks · replacement-adjusted ${f.production?.all?.replacementAdjusted?.total == null ? 'unavailable' : signed(f.production.all.replacementAdjusted.total, 1)}. ${prod.starterPointsComplete === false || prod.benchPointsComplete === false ? '* contains incomplete observed weeks; missing points are never zero.' : ''} Realized and unrealized changes are separate; points never include time before acquisition or after departure.</p>
+      <p class="text-[11px] text-zinc-400 mt-1">Market preservation ${pct(market.preservationPct)} · ${esc(String(market.pricedSpells ?? 0))} priced spell(s), ${esc(String(market.unpricedSpells ?? 0))} unpriced · ${esc(String(prod.starts ?? 0))} starts / ${esc(String(prod.bench ?? 0))} bench weeks · replacement-adjusted ${f.production?.all?.replacementAdjusted?.total == null ? 'unavailable' : signed(f.production.all.replacementAdjusted.total, 1) + (f.production.all.replacementAdjusted.status === 'partial' ? ' (partial)' : '')}. ${prod.starterPointsComplete === false || prod.benchPointsComplete === false ? '* contains incomplete observed weeks; missing points are never zero.' : ''} Realized and unrealized changes are separate; points never include time before acquisition or after departure.</p>
       <p class="text-[11px] text-zinc-400 mt-1">Competitive recognition: ${comp.titles?.length ? 'titles ' + comp.titles.map(esc).join(', ') : 'no verified title'}${comp.aggregateMetrics?.runnerUps?.length ? ' · runner-up ' + comp.aggregateMetrics.runnerUps.map(esc).join(', ') : ''}. Value sacrificed for competitive gain: ${esc(String(f.valueSacrifice?.valueSacrificedForCompetitiveGain ?? 0))}; without benefit: ${esc(String(f.valueSacrifice?.valueSacrificedWithoutCompetitiveBenefit ?? 0))}; outcome unknown: ${esc(String(f.valueSacrifice?.valueSacrificedOutcomeUnknown ?? 0))}. Trading and lineup/drafting evidence stay separate: at-trade mean edge ${f.buying?.existingAtTradeEdgeMean == null ? '—' : signed(f.buying.existingAtTradeEdgeMean, 0)} · lineup efficiency ${comp.aggregateMetrics?.lineupEfficiencyMeanPct == null ? '—' : fmt(comp.aggregateMetrics.lineupEfficiencyMeanPct, 1) + '%'} · schedule luck ${signed(comp.aggregateMetrics?.scheduleLuck, 1)}.</p>
       <details class="mt-2 text-[12px]" ${opts.open === true ? 'open' : ''}><summary class="cursor-pointer font-medium">Best, worst and current holdings</summary>
         <div class="grid sm:grid-cols-2 gap-2 mt-2"><div><p class="text-[11px] uppercase text-zinc-400">Best market investments</p><ul>${best.map(x => investmentItemHtml(x, model)).join('') || '<li class="text-zinc-500">None priced yet</li>'}</ul></div><div><p class="text-[11px] uppercase text-zinc-400">Worst market investments</p><ul>${worst.map(x => investmentItemHtml(x, model)).join('') || '<li class="text-zinc-500">None priced yet</li>'}</ul></div></div>
@@ -2059,7 +2122,7 @@
         <p class="text-[11px] text-zinc-500">Showing up to 8 current holdings; current descendant values are deduplicated unions and never added to portfolio win totals.</p>
       </details>
       <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Draft capital transformed and unresolved future investments</summary>
-        <p class="mt-1 text-zinc-400">${esc(String(dc.selections ?? 0))} selections (${esc(String(dc.startupSelections ?? 0))} startup, ${esc(String(dc.rookieSelections ?? 0))} rookie) · ${esc(String(dc.rookieSelectionsUsingAcquiredPick ?? 0))} rookie selections using acquired picks · pick rights in ${esc(String(dc.pickRightsAcquiredInTrades ?? 0))}, out ${esc(String(dc.pickRightsTradedAway ?? 0))}, net ${signed(dc.netPickRights)} · ${esc(String(dc.firstRoundPicksIn ?? 0))} first(s) in, ${esc(String(dc.firstRoundPicksOut ?? 0))} out. Current descendants from selections: ${fmt(dc.currentDescendantsFromSelections?.totalCurrentValueAllOwners)} (${esc(String(dc.currentDescendantsFromSelections?.count ?? 0))} assets, union; held by this franchise ${fmt(dc.currentDescendantsFromSelections?.totalCurrentValueHeldByFranchise)}).</p>
+        <p class="mt-1 text-zinc-400">${esc(String(dc.selections ?? 0))} selections (${esc(String(dc.startupSelections ?? 0))} startup, ${esc(String(dc.rookieSelections ?? 0))} rookie) · ${esc(String(dc.rookieSelectionsUsingAcquiredPick ?? 0))} rookie selections using acquired picks · pick rights in ${esc(String(dc.pickRightsAcquiredInTrades ?? 0))}, out ${esc(String(dc.pickRightsTradedAway ?? 0))}, net ${signed(dc.netPickRights)} · ${esc(String(dc.firstRoundPicksIn ?? 0))} first(s) in, ${esc(String(dc.firstRoundPicksOut ?? 0))} out. Current descendants from selections: ${dc.currentDescendantsFromSelections?.totalCurrentValueAllOwners != null ? fmt(dc.currentDescendantsFromSelections.totalCurrentValueAllOwners) : (dc.currentDescendantsFromSelections?.partial ? 'incomplete — ' + esc(String(dc.currentDescendantsFromSelections.unpricedCount ?? 0)) + ' unpriced, priced subtotal ' + fmt(dc.currentDescendantsFromSelections.pricedValueAllOwners) : '—')} (${esc(String(dc.currentDescendantsFromSelections?.count ?? 0))} assets, union; held by this franchise ${fmt(dc.currentDescendantsFromSelections?.totalCurrentValueHeldByFranchise)}).</p>
         ${selected.length ? '<p class="text-[11px] uppercase text-zinc-400 mt-2">Selections made with acquired picks</p><ul>' + selected.map(r => `<li class="py-1 border-t border-white/5">${esc(String(r.season))} R${esc(String(r.round))} · ${esc(r.playerName || r.playerId || 'Player')} · ${esc(r.pickAcquisitionType || 'acquired')} pick${r.approximateTiming ? ' · approximate draft time' : ''} ${inspectBtn(r.spellId, 'History')}</li>`).join('') + '</ul>' : ''}
         <p class="text-[11px] uppercase text-zinc-400 mt-2">Unresolved future investments</p><ul>${unresolvedHtml || '<li class="text-zinc-500">No unresolved future picks</li>'}</ul>
       </details>
@@ -2126,7 +2189,7 @@
       const a = model.assets?.[key], sp = ensureInternalSpellIndex(model).get(liveSpellId(model, key));
       const pickKey = r.draftKind === 'rookie' && r.originalHandle != null ? `pick:${r.season}-${r.round}-${r.originalHandle}` : null;
       const usedPick = pickKey ? model.assets?.[pickKey]?.spells?.some(spell => spell.dispositionEventId === `draft:${r.draftId}:${r.overall}:${r.playerId}` && spell.acquisitionType !== 'original-own-pick') : false;
-      return `<li class="py-1.5 border-t border-white/5 first:border-t-0 text-[12px]"><span class="font-medium text-zinc-200">${esc(r.playerName || r.playerId || 'Player')}</span> <span class="text-zinc-500">${esc(String(r.season))} ${esc(r.draftKind || 'draft')} R${esc(String(r.round ?? '—'))}.${esc(String(r.slot ?? '—'))} · ${esc(r.position || '')}</span> ${inspectBtn(sp?.spellId, 'History')}<span class="block text-zinc-400">Selected by ${esc(model.franchiseNames?.[String(r.selectingHandle)] || 'Team ' + r.selectingHandle)}${r.ownerReconciliation ? ' (reconciled from reported team ' + esc(r.ownerReconciliation.reportedHandle || '—') + ' by ' + esc(r.ownerReconciliation.basis) + ')' : ''}${pickKey ? ' · pick right ' + esc(pickKey) + (usedPick ? ' (acquired in trade)' : '') : ''} · now ${a ? esc(a.currentOwner != null ? (model.franchiseNames?.[String(a.currentOwner)] || 'Team ' + a.currentOwner) : 'unowned') + (a.currentDescendants?.count ? ' · descendants ' + a.currentDescendants.count + ' / ' + fmt(a.currentDescendants.totalCurrentValue) : '') : 'not tracked'}${r.atBasis && /approximate/.test(r.atBasis) ? ' · draft timestamp approximate' : ''}</span></li>`;
+      return `<li class="py-1.5 border-t border-white/5 first:border-t-0 text-[12px]"><span class="font-medium text-zinc-200">${esc(r.playerName || r.playerId || 'Player')}</span> <span class="text-zinc-500">${esc(String(r.season))} ${esc(r.draftKind || 'draft')} R${esc(String(r.round ?? '—'))}.${esc(String(r.slot ?? '—'))} · ${esc(r.position || '')}</span> ${inspectBtn(sp?.spellId, 'History')}<span class="block text-zinc-400">Selected by ${esc(model.franchiseNames?.[String(r.selectingHandle)] || 'Team ' + r.selectingHandle)}${r.ownerReconciliation ? ' (reconciled from reported team ' + esc(r.ownerReconciliation.reportedHandle || '—') + ' by ' + esc(r.ownerReconciliation.basis) + ')' : ''}${pickKey ? ' · pick right ' + esc(pickKey) + (usedPick ? ' (acquired in trade)' : '') : ''} · now ${a ? esc(a.currentOwner != null ? (model.franchiseNames?.[String(a.currentOwner)] || 'Team ' + a.currentOwner) : 'unowned') + (a.currentDescendants?.count ? ' · descendants ' + a.currentDescendants.count + ' / ' + (a.currentDescendants.totalCurrentValue != null ? fmt(a.currentDescendants.totalCurrentValue) : (a.currentDescendants.partial ? 'incomplete value' : '—')) : '') : 'not tracked'}${r.atBasis && /approximate/.test(r.atBasis) ? ' · draft timestamp approximate' : ''}</span></li>`;
     };
     const sorted = rows.slice().sort((a, b) => (Number(a.season) - Number(b.season)) || ((a.draftKind === 'startup' ? 0 : 1) - (b.draftKind === 'startup' ? 0 : 1)) || ((a.overall ?? 0) - (b.overall ?? 0)));
     const shown = sorted.slice(0, limit).map(rowHtml).join('');
@@ -2194,7 +2257,7 @@
       <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Forward branches · what this position became</summary><p class="text-[11px] text-zinc-500 mt-1">Every edge is a shared package link or draft conversion, never a one-to-one allocation. Repeated nodes show convergence without double counting.</p>${forwardTreeHtml([fwd], model) || '<p class="text-zinc-500">No forward branches.</p>'}</details>
       <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Backward provenance · how this position was acquired</summary>${backwardTreeHtml([back], model) || '<p class="text-zinc-500">No traced prior branch.</p>'}</details>
       <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Detailed evidence and 7/30/90/365/730-day horizons</summary><p class="mt-1 text-zinc-400">Acquisition market quote: ${esc(quoteText(sp.acquisitionMarketValue))}. ${sp.status === 'open' ? 'Current' : 'Disposition'} market quote: ${esc(quoteText(sp.status === 'open' ? sp.currentMarketValue : sp.dispositionMarketValue))}. ${sp.displayCurrentValue && sp.displayCurrentValue.status === 'snapshot-only' ? 'Current value is a latest-snapshot fallback, not a dated event quote.' : ''}</p>${horizonTable(sp)}<p class="text-[11px] text-zinc-400 mt-1">Acquisition at-time reasonableness: ${esc(sp.classifications?.acquisition?.note || (sp.classifications?.acquisition ? 'classified from trade-date evidence only' : 'unavailable'))}. Sale at-time reasonableness: ${esc(sp.classifications?.disposition?.note || (sp.classifications?.disposition ? 'classified from sale-date evidence only' : 'unavailable'))}.</p><p class="text-[11px] text-zinc-500 mt-1">Source event ${esc(sp.acquisitionEventId || '—')} / disposition ${esc(sp.dispositionEventId || '—')} · spell ${esc(sp.spellId)}${sp.viaPickRightSpellId ? ' · converted from pick spell ' + esc(sp.viaPickRightSpellId) : ''}${sp.previousSpellId ? ' · continuity from ' + esc(sp.previousSpellId) : ''}.</p>${sp.production?.bySeason?.length ? '<p class="text-[11px] text-zinc-400 mt-1">' + sp.production.bySeason.map(y => esc(String(y.season)) + ': ' + y.starts + ' starts / ' + y.bench + ' bench · ' + fmt(y.points, 1) + ' starter pts').join(' · ') + '</p>' : ''}</details>
-      ${asset ? `<p class="text-[11px] text-zinc-500 mt-2">Asset status: ${esc(asset.currentStatus || 'unknown')}${asset.currentOwner != null ? ' · current owner ' + esc(asset.currentOwner) : ''} · current descendants ${esc(String(asset.currentDescendants?.count ?? 0))} · union value ${fmt(asset.currentDescendants?.totalCurrentValue)}</p>` : ''}
+      ${asset ? `<p class="text-[11px] text-zinc-500 mt-2">Asset status: ${esc(asset.currentStatus || 'unknown')}${asset.currentOwner != null ? ' · current owner ' + esc(asset.currentOwner) : ''} · current descendants ${esc(String(asset.currentDescendants?.count ?? 0))} · union value ${asset.currentDescendants?.totalCurrentValue != null ? fmt(asset.currentDescendants.totalCurrentValue) : (asset.currentDescendants?.partial ? 'incomplete (' + esc(String(asset.currentDescendants.unpricedCount ?? 0)) + ' unpriced)' : '—')}</p>` : ''}
     </div>`;
   }
   function closeInspector() {

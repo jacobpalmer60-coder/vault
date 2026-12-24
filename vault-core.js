@@ -5446,8 +5446,12 @@ const Vault = {
   // Retrospective estimate, not archived forecasts or proof of manager intent.
   // Use completed prior NFL weeks only; do not use same-week or future outcomes.
   firstFullWeek(year,at) {
-    const sep1=new Date(Date.UTC(year,8,1)),kickoff=Date.UTC(year,8,1+(8-sep1.getUTCDay())%7+3);
-    return at<kickoff?1:Vault.historicalCompletedWeeks(year,at)+2;
+    if(!Number.isFinite(at))return 1;
+    const sep1=new Date(Date.UTC(year,8,1)),kickoff=Date.UTC(year,8,1+(8-sep1.getUTCDay())%7+3),weekMs=7*86400000;
+    // A week is fully owned when acquisition happened before its kickoff. A
+    // trade after the prior week's Tuesday cutoff but before the next kickoff
+    // therefore still owns the next week; do not skip it.
+    return at<kickoff?1:Math.min(19,Math.floor((at-kickoff)/weekMs)+2);
   },
   historicalCompletedWeeks(season,ms,leg) {
     const sep1=new Date(Date.UTC(season,8,1)),monday=1+(8-sep1.getUTCDay())%7;
@@ -5919,9 +5923,11 @@ const Vault = {
       if(until<=kickoff||from>=Date.UTC(y+1,1,1))continue;
       const through=Math.min(s.through,Vault.historicalCompletedWeeks(y,until));
       if(!Number.isInteger(through)||through<1)continue;
-      const before=from<kickoff?0:Vault.historicalCompletedWeeks(y,from);
-      const first=Math.max(Number(s.settings?.start_week??1),from<kickoff?1:before+2);
-      if(from>=kickoff&&before+1>=Number(s.settings?.start_week??1)&&before+1<=through)excluded++;
+      const startWeek=Number(s.settings?.start_week??1);
+      const fromWeek=from<kickoff?null:Math.floor((from-kickoff)/(7*86400000))+1;
+      const fromWeekComplete=fromWeek==null?null:kickoff+(fromWeek-1)*7*86400000+5*86400000+12*3600000;
+      const first=Math.max(startWeek,Vault.firstFullWeek(y,from));
+      if(fromWeek!=null&&from<fromWeekComplete&&fromWeek>=startWeek&&fromWeek<=through)excluded++;
       if(first>through)continue;
       const rid=s.rosterByOwner.get(String(owner));
       if(s.missingWeeks?.length||rid==null){partial=true;missing+=through-first+1;continue;}
@@ -5953,7 +5959,8 @@ const Vault = {
       let rStarts=0,rBench=0,eligibleStarts=0,eligibleBench=0,rMissing=0,rPartial=partial;
       const p=playersDb[String(id)]||{};
       const pos=typeof options.posOf==='function'?options.posOf(String(id),p):Vault.fantasyPos(p.position||'',`${p.first_name||''} ${p.last_name||''}`.trim());
-      const level=Number(levels[pos]);
+      const rawLevel=levels[pos];
+      const level=rawLevel!=null&&rawLevel!==''&&Number.isFinite(Number(rawLevel))?Number(rawLevel):NaN;
       for(const u of usage){
         if(!Number.isFinite(level)){rMissing++;continue;}
         if(u.points===null||!Number.isFinite(u.points)){rMissing++;rPartial=true;continue;}
@@ -5961,7 +5968,9 @@ const Vault = {
         if(u.started){eligibleStarts++;rStarts+=surplus;}
         else{eligibleBench++;rBench+=surplus;}
       }
-      replacementAdjusted={status:rMissing?(eligibleStarts+eligibleBench?'partial':'unavailable'):'known',starter:eligibleStarts?rStarts:0,bench:eligibleBench?rBench:0,total:rStarts+rBench,eligibleStarts,eligibleBench,missing:rMissing,partial:!!rPartial,position:pos||null,replacementLevel:Number.isFinite(level)?level:null,basis:'observed points minus positional replacement level; only fully observed usage weeks included'};
+      const raStatus=(eligibleStarts+eligibleBench)===0?'unavailable':((rMissing||partial)?'partial':'known');
+      const raAvailable=raStatus!=='unavailable';
+      replacementAdjusted={status:raStatus,starter:raAvailable&&eligibleStarts?rStarts:(raAvailable?0:null),bench:raAvailable&&eligibleBench?rBench:(raAvailable?0:null),total:raAvailable?rStarts+rBench:null,eligibleStarts,eligibleBench,missing:rMissing,partial:!!rPartial||!!partial,position:pos||null,replacementLevel:Number.isFinite(level)?level:null,basis:'observed points minus positional replacement level; only fully observed usage weeks included'};
     }
     return {starts,bench,points:pointWeeks||(!starts&&covered)?points:null,benchPoints:benchMissing?null:benchPoints,pointWeeks,benchPointWeeks,benchPartial:benchMissing>0,covered,missing,excluded,partial,bySeason,usage,from,until:node.departedAt??null,replacementAdjusted};
   },
@@ -6187,7 +6196,7 @@ const Vault = {
     if(evidence.missingWeeks?.length)return unavailable('missing-transaction-weeks');
     const exit=(events||[]).filter(e=>Number.isFinite(e.at)&&e.at>at&&ids.some((r,i)=>String(e.owner)===r&&((e.sent||[]).some(a=>a.startsWith('player:')&&incoming[i].includes(a.slice(7)))||(e.received||[]).some(a=>a.startsWith('player:')&&incoming[1-i].includes(a.slice(7)))))).reduce((first,e)=>Math.min(first,e.at),Infinity);
     const sep1=new Date(Date.UTC(y,8,1)),kickoff=Date.UTC(y,8,1+(8-sep1.getUTCDay())%7+3);
-    const start=Math.max(evidence.fromWeek||1,Number(evidence.settings?.start_week??1),at<kickoff?1:Vault.historicalCompletedWeeks(y,at)+2);
+    const start=Math.max(evidence.fromWeek||1,Number(evidence.settings?.start_week??1),Vault.firstFullWeek(y,at));
     const end=Math.min(evidence.through,Number.isFinite(exit)?Vault.historicalCompletedWeeks(y,exit):evidence.through);
     const context={start,end,exit:Number.isFinite(exit)?exit:null,includesPicks:!!tx.draft_picks?.length};
     if(!Number.isInteger(end)||start>end)return unavailable('no-complete-ownership-weeks',context);
@@ -7007,7 +7016,7 @@ const Vault = {
   },
 
   async draftedPickPlayers(seasonChain, years, identities, playersDb, rawDraftResults = null, load = null) {
-    const out = new Map(), json = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const out = new Map(), json = u => Vault.sleeperJson(u, 240).catch(() => null);
     const ambiguous = new Set();
     const draftRoundsOf = s => {
       const n = Number(s.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length);
@@ -7120,12 +7129,30 @@ const Vault = {
     if (!rows.length) return audit;
     const localFor = h => ls.owners?.[String(h)]?.localRosterId ?? null;
     const txSorted = [...(ls.transactions || [])].sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || String(a.transactionId).localeCompare(String(b.transactionId)));
-    const firstDrop = new Map();
+    // Record the earliest observed exit for each player. Drops name the prior
+    // owner directly; a two-team trade add without a drop row proves the other
+    // roster sent the player. A later add must never be used to overwrite the
+    // original draft owner when no departure from that owner is observed.
+    const firstDeparture = new Map();
     for (const tx of txSorted) {
+      const record = (playerId, fromHandle, transactionId, at, basis) => {
+        if (playerId == null || fromHandle == null) return;
+        const pid = String(playerId);
+        if (!firstDeparture.has(pid)) firstDeparture.set(pid, { handle: String(fromHandle), transactionId, at, basis });
+      };
       for (const d of tx.drops || []) {
-        if (d && d.playerId != null && d.fromHandle != null && !firstDrop.has(String(d.playerId))) {
-          firstDrop.set(String(d.playerId), { handle: String(d.fromHandle), transactionId: tx.transactionId, at: tx.at });
+        if (d && d.playerId != null && d.fromHandle != null) record(d.playerId, d.fromHandle, tx.transactionId, tx.at, 'earliest observed drop from owner');
+      }
+      const tradeRosters = (tx.rosterIds || []).filter(x => x != null).map(String);
+      for (const a of tx.adds || []) {
+        if (!a || a.playerId == null) continue;
+        let from = a.fromHandle != null ? String(a.fromHandle) : null;
+        let basis = 'earliest observed departure from owner';
+        if (from == null && tx.type === 'trade' && a.toHandle != null && tradeRosters.length === 2) {
+          const other = tradeRosters.find(h => h !== String(a.toHandle));
+          if (other) { from = other; basis = 'earliest observed trade departure from owner'; }
         }
+        if (from != null && String(a.toHandle) !== from) record(a.playerId, from, tx.transactionId, tx.at, basis);
       }
     }
     const finalOwner = new Map();
@@ -7135,10 +7162,10 @@ const Vault = {
     for (const r of rows) {
       const reported = r.selectingHandle != null ? String(r.selectingHandle) : null;
       const pid = String(r.playerId);
-      const fd = firstDrop.get(pid);
+      const fd = firstDeparture.get(pid);
       const evidenceOwner = fd?.handle ?? finalOwner.get(pid) ?? null;
       if (reported == null || evidenceOwner == null || String(evidenceOwner) === reported) continue;
-      const basis = fd ? 'earliest observed drop from owner' : 'current roster custody (no observed departure)';
+      const basis = fd ? fd.basis : 'current roster custody (no observed departure)';
       r.reportedSelectingHandle = reported;
       r.reportedSelectingLocal = r.selectingLocal;
       r.selectingHandle = String(evidenceOwner);
@@ -7167,12 +7194,17 @@ const Vault = {
     if (prevId === '0') prevId = null;
     let guard = 0;
     const visited=new Set([String(league.league_id)]);
+    seasons.fetchErrors = [];
     while (prevId && guard < 25 && !visited.has(String(prevId))) {
       visited.add(String(prevId));
       guard++;
       let lg;
-      try { lg = await fetch(`https://api.sleeper.app/v1/league/${prevId}`).then(r => r.json()); } catch { break; }
-      if (!lg || lg.error) break;
+      try { lg = await Vault.sleeperJson(`https://api.sleeper.app/v1/league/${prevId}`, 240); } catch (e) {
+        seasons.fetchErrors.push({ leagueId: String(prevId), message: String(e?.message || e) });
+        console.warn('Season chain lookup unavailable', prevId, e);
+        break;
+      }
+      if (!lg || lg.error) { seasons.fetchErrors.push({ leagueId: String(prevId), message: lg?.error || 'invalid league response' }); break; }
       seasons.push({ leagueId: prevId, previousLeagueId:lg.previous_league_id, season: lg.season, draftId:lg.draft_id ?? null, settings:lg.settings, scoring:lg.scoring_settings, slots:(lg.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) });
       prevId = lg.previous_league_id === '0' ? null : lg.previous_league_id;
     }
@@ -7277,7 +7309,7 @@ const Vault = {
     for (const [key, rows] of await liveWeeks) tradeWeeks.set(key, rows);
     const inputs = await Promise.all(seasonChain.map(async s => {
       const [seasonRosters, seasonDrafts, seasonTraded] = await Promise.all([
-        s.leagueId === leagueId ? Promise.resolve(rosters) : fetch(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`).then(r => r.json()).catch(() => []),
+        s.leagueId === leagueId ? Promise.resolve(rosters) : Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`, 240).catch(e => { console.warn('Historical roster lookup unavailable', s.leagueId, e); return []; }),
         s.leagueId === leagueId && built.draftsAvailable ? source.drafts :
           Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(() => null),
         s.leagueId===leagueId?Promise.resolve(traded):Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/traded_picks`,4).catch(()=>null)
@@ -8129,10 +8161,10 @@ const Vault = {
       let lg, rosters;
       try {
         [lg, rosters] = await Promise.all([
-          fetch(`https://api.sleeper.app/v1/league/${prevId}`).then(r => r.json()),
-          fetch(`https://api.sleeper.app/v1/league/${prevId}/rosters`).then(r => r.json())
+          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${prevId}`, 240),
+          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${prevId}/rosters`, 240)
         ]);
-      } catch { break; }
+      } catch (e) { console.warn('League history lookup unavailable', prevId, e); break; }
       if (!lg || lg.error) break;
       seasons.push({leagueId:prevId,previousLeagueId:lg.previous_league_id, season: lg.season, rosters: rosters || [] });
       prevId = lg.previous_league_id === '0' ? null : lg.previous_league_id;
@@ -8179,7 +8211,7 @@ const Vault = {
     const wk = remainingWeeks && remainingWeeks[0];
     if (!wk || !wk.entries || !wk.entries.length) return;
     let stats;
-    try { stats = await fetch(`https://api.sleeper.app/v1/stats/nfl/regular/${league.season}/${wk.week}`).then(r => (r.ok ? r.json() : null)); } catch { stats = null; }
+    try { stats = await Vault.sleeperJson(`https://api.sleeper.app/v1/stats/nfl/regular/${league.season}/${wk.week}`, 240); } catch { stats = null; }
     if (!stats || typeof stats !== 'object') return;
     const played = new Set(Object.keys(stats).map(id => players[id]?.team).filter(Boolean));
     if (!played.size) return;
@@ -8221,7 +8253,7 @@ const Vault = {
     for (let w = startWeek; w < playoffStart; w++) weeks.push(w);
     if (!weeks.length) return [];
     const results = await Promise.all(weeks.map(w =>
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${w}`).then(r => r.json()).catch(() => [])
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${w}`, 4).catch(() => [])
     ));
     // Sleeper has no schedule until after the draft, and with no games every team would keep its
     // place in a 0-0 tie: 100% or 0% (found 2026-11-05). Until it does, each week plays a round robin.

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "dynasty-intelligence-live-validation",
-  "builtAt": "2026-12-24T02:22:36.785Z",
+  "builtAt": "2026-12-24T06:42:40.016Z",
   "source": "Sleeper public API v1, bounded reads for one Gold pipeline plus four historical league-seasons and direct raw-score verification. No private database, no paid service.",
   "checks": {
     "goldPipelineCompleted": true,
@@ -47,8 +47,8 @@
         "total": 62
       },
       "bytesMB": 9,
-      "runtimeMs": 6710,
-      "rssMB": 363,
+      "runtimeMs": 7048,
+      "rssMB": 384,
       "history": [
         {
           "season": 2026,
@@ -56,7 +56,7 @@
           "snapshots": 14,
           "transactions": 196,
           "draftResults": 340,
-          "sourceRevision": "f1e6791e",
+          "sourceRevision": "762d16a",
           "transactionsCompleteWeeks": 0
         }
       ],
@@ -139,7 +139,7 @@
             "pickLedgerStatus": "partial",
             "transactionCompleteWeeks": 0,
             "conflictCount": 0,
-            "sourceRevision": "f1e6791e",
+            "sourceRevision": "762d16a",
             "leagueId": "1313454100225990656",
             "season": "2026"
           },
@@ -445,16 +445,16 @@
           "id": "7564",
           "name": "Ja'Marr Chase",
           "pos": "WR",
-          "vorp": 9.741499999999998,
-          "text": "WR: Ja'Marr Chase (WR) is +9.7 PPG over replacement."
+          "vorp": 9.8245,
+          "text": "WR: Ja'Marr Chase (WR) is +9.8 PPG over replacement."
         },
         {
           "slot": "QB",
           "id": "6770",
           "name": "Joe Burrow",
           "pos": "QB",
-          "vorp": 6.9056,
-          "text": "QB: Joe Burrow (QB) is +6.9 PPG over replacement."
+          "vorp": 7.069199999999999,
+          "text": "QB: Joe Burrow (QB) is +7.1 PPG over replacement."
         }
       ],
       "expendableTop": [
@@ -485,9 +485,9 @@
           "name": "Cam Skattebo",
           "pos": "RB",
           "value": 3883,
-          "ppg": 11.927999999999999,
+          "ppg": 11.922999999999998,
           "age": 24.8,
-          "vorp": 1.927999999999999,
+          "vorp": 1.9229999999999983,
           "surplus": true,
           "text": "Cam Skattebo (RB, 3,883 market value) · position has surplus bodies"
         }
@@ -1034,10 +1034,10 @@
     "totalBytesMB": 9.55
   },
   "performance": {
-    "goldPipelineMs": 6710,
-    "processWallMs": 8361,
-    "peakRssMB": 370,
-    "rssAfterGoldMB": 363,
+    "goldPipelineMs": 7048,
+    "processWallMs": 8698,
+    "peakRssMB": 391.1,
+    "rssAfterGoldMB": 384,
     "historyCacheMsBenchmark": 0.39,
     "priorBuilderReceipt": {
       "file": "data/market-history/dynasty-intelligence-gold.json",

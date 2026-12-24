@@ -610,6 +610,7 @@ function historicalPricePanel(g) {
     ${strategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Draft picks have strategic opportunity value. Future rookie production is unknown, so player-only future totals do not grade pick trades.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">List grades require trade-date prices. Later results are shown separately.</p></section>`;
 }
 function tradeLifecycleHtml(g){
+  if (typeof window === 'undefined') return '';
   const m = window._assetLifecycleModel;
   if(!window.AssetLifecycle || !m || !g || !g.tx) return '';
   try { return AssetLifecycle.renderTradeLifecycleHtml(m, String(g.tx.transaction_id ?? '')); } catch(e) { console.warn('Asset lifecycle trade detail unavailable', e); return ''; }

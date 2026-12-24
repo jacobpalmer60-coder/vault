@@ -500,6 +500,30 @@ eq(DI.historyIntelligence({ leagueId: 'L1', history: [] }).status, 'unavailable'
 const hf = DI.historyForFranchise(histState, '1');
 eq(hf.status, 'partial'); eq(hf.latest.season, 2026); eq(hf.latest.evolution.weeks[0].value, 300); eq(hf.latest.evolution.weeks[0].status, 'partial'); eq(hf.latest.evolution.overlap.retained, ['p1', 'p2']);
 
+// Multi-season roster relabelling: same franchise handle maps to each season's local roster id.
+const relabelEntries = [
+  { leagueId: 'L25', season: 2025, sourceRevision: 'r1', weeks: 1, completeWeeks: [], transactions: [], rosterSnapshots: [{ week: 1, rosters: { 4: ['pA'], 3: ['pB'] } }], franchiseMap: { 4: '1', 3: '2' }, weekEndDates: { 1: '2025-09-11' } },
+  { leagueId: 'L26', season: 2026, sourceRevision: 'r2', weeks: 1, completeWeeks: [], transactions: [], rosterSnapshots: [{ week: 1, rosters: { 1: ['pC'], 2: ['pD'] } }], franchiseMap: { 1: '1', 2: '2' }, weekEndDates: { 1: '2026-09-10' } }
+];
+const relabelPrices = { pA: 100, pB: 200, pC: 300, pD: 400 };
+const relabelState = { leagueId: 'L26', history: relabelEntries, historyPricer: { playerValue: pid => relabelPrices[pid] ?? null } };
+const rf = DI.historyForFranchise(relabelState, '1');
+eq(rf.seasons.map(s => s.season), [2026, 2025]);
+eq(rf.seasons[0].evolution.rosterId, '1'); eq(rf.seasons[0].evolution.weeks[0].value, 300);
+eq(rf.seasons[1].evolution.rosterId, '4', 'older season resolves the relabelled local roster id');
+eq(rf.seasons[1].evolution.weeks[0].value, 100, 'older season values the franchise roster, not another seat');
+// A local key with the same number as a franchise handle must not be borrowed when the franchise is absent.
+const absentState = { leagueId: 'L26', history: [
+  { leagueId: 'L25', season: 2025, sourceRevision: 'r1', weeks: 1, completeWeeks: [], transactions: [], rosterSnapshots: [{ week: 1, rosters: { 1: ['pB'], 3: ['pA'] } }], franchiseMap: { 1: '2', 3: '3' }, weekEndDates: { 1: '2025-09-11' } },
+  relabelEntries[1]
+], historyPricer: { playerValue: pid => relabelPrices[pid] ?? null } };
+const absent = DI.historyForFranchise(absentState, '1');
+eq(absent.seasons[1].evolution.rosterId, null, 'absent franchise has no seasonal roster key');
+eq(absent.seasons[1].evolution.weeks[0].status, 'unavailable');
+eq(absent.seasons[1].evolution.weeks[0].value, null);
+// Direct local-roster callers still resolve through the explicit key.
+eq(DI.historyEvolution(DI.reconstructTimeline(relabelEntries[0]), { rosterId: '4', franchiseId: '1', priceFn: pid => relabelPrices[pid] ?? null, weekDates: { 1: '2025-09-11' } }).weeks[0].value, 100);
+
 const qbSlots = ['QB', 'RB', 'WR', 'TE', 'FLEX'];
 const playersDb = {};
 for (const id of ['q1', 'q2', 'q3', 'q4']) playersDb[id] = { position: 'QB' };
