@@ -89,3 +89,13 @@ assert.equal(stale.teams.A.rosterFit,'unknown');
 const unavailable=side({...A,projectionSeasonMatches:false},after.A,giveB,giveA);
 assert.equal(unavailable.change.lineupPpg,null);
 assert.ok(explain(unavailable).some(s=>s.includes('unavailable')));
+// Missing snapshot totals must stay unknown, never become zero or a phantom delta.
+const missingTotals=side({rosterId:1,teamName:'Alpha',plist:[],picks:[]},{rosterId:1,teamName:'Alpha',plist:[],picks:[]},[],[]);
+for(const k of ['playerValue','pickValue','overall']) assert.equal(missingTotals.change[k],null,'missing '+k+' stays unknown');
+assert.equal(missingTotals.before.playerValue,null);
+assert.equal(missingTotals.after.overall,null);
+assert.ok(explain(missingTotals).some(s=>s.includes('some market totals are unavailable')));
+const partialTotals=side({rosterId:1,teamName:'Alpha',plist:[],picks:[],total:500},{rosterId:1,teamName:'Alpha',plist:[],picks:[]},[],[]);
+assert.equal(partialTotals.change.playerValue,null);
+assert.equal(partialTotals.change.overall,null);
+console.log('PASS missing snapshot totals stay unknown instead of zero');

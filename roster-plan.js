@@ -88,8 +88,8 @@
         if(x.points==null)return null;
         if(!y)return x.points;
         const pool=x.known.filter(p=>p.ppg>0);
-        if(!pool.every(p=>age(p)&&decay[p.pos]))return null;
-        return V.bestSlotAssignment(pool,slots,p=>p.ppg*V.researchProductionFactor(p.pos,p.age,y,year)).total;
+        if(!pool.every(p=>!decay[p.pos]||age(p)))return null;
+        return V.bestSlotAssignment(pool,slots,p=>decay[p.pos]?p.ppg*V.researchProductionFactor(p.pos,p.age,y,year):p.ppg).total;
       };
       const points=score(s),others=field.filter(x=>!same(x.t,s.t)).map(score);
       const rank=points!=null&&others.length&&others.every(Number.isFinite)?1+others.filter(v=>v>points+1e-7).length:null;

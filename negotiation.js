@@ -209,10 +209,12 @@ function negJudge(aAssets, bAssets, R, ctx) {
 // manager: actual trades sometimes have this shape. Flag the disagreement
 // explicitly rather than treating an advisory grade as a hard prohibition.
 function negJudgeFor(teamO, oAssets, teamR, rAssets, ctx) {
-  const { valueA, valueB } = Vault.marketSideValues(oAssets, rAssets);
+  const sideValues = Vault.marketSideValues(oAssets, rAssets);
+  const { valueA, valueB } = sideValues;
   const an = computeTradeAnalysis(teamO, teamR, oAssets, rAssets, valueA, valueB);
+  const priced = sideValues.priced !== false && an.pndPriced !== false;
   const fair = an.fairness; // positive favors the receiving team (side B here)
-  const edge = Number.isFinite(fair.value)?fair.value:NaN;
+  const edge = priced && Number.isFinite(fair.value)?fair.value:NaN;
   const fit = { roster: VAULT_CONFIG.ROSTER_FIT_SCALE * an.rosterFit.B, timeline: VAULT_CONFIG.TIMELINE_FIT_SCALE * an.timelineFit.B }; // theirs only
   const own = edge; // price edge only; current strategic grade and explicit concerns are separate
   const drops = rosterCap ? Math.max(0, projectedRosterCount(teamR, rAssets, oAssets) - rosterCap) : 0;
@@ -235,14 +237,14 @@ function negJudgeFor(teamO, oAssets, teamR, rAssets, ctx) {
   const receivingVerdict = improvementOf(an, 'B');
   const siteSaysNo = receivingVerdict.level === 'bad';
   if (siteSaysNo) concerns.push({ w: -NEG.SITE_NO_PENALTY, text: 'Graded from their side, it reads as a bad trade for them.' });
-  const will = own + concerns.reduce((t, c) => t + c.w, 0);
+  const will = priced ? own + concerns.reduce((t, c) => t + c.w, 0) : NaN;
   // No trade history of their own: how far behind managers in this spot (the trade's
   // shape from their side) typically go in trades they accept.
-  const ask = ctx.basis === 'market' ? -Vault.acceptTolerance(oAssets, rAssets) : ctx.ask;
+  const ask = priced ? (ctx.basis === 'market' ? -Vault.acceptTolerance(oAssets, rAssets) : ctx.ask) : NaN;
   const evidence = VaultTradePolicy.evidence(ctx);
-  const decision = VaultTradePolicy.receiverDecision({will, ask, drops, level: receivingVerdict.level, available: receivingVerdict.model!=='unavailable'&&an.pndPriced!==false});
+  const decision = VaultTradePolicy.receiverDecision({will, ask, drops, level: receivingVerdict.level, available: priced && receivingVerdict.model!=='unavailable'});
   const { accepts, gradeConflict } = decision;
-  return { an, edge, own, will, ask, drops, stashed, concerns, accepts, gradeConflict, siteSaysNo, receivingVerdict, evidence, fair, fit, headO: an.heads.A };
+  return { an, priced, edge, own, will, ask, drops, stashed, concerns, accepts, gradeConflict, siteSaysNo, receivingVerdict, evidence, fair, fit, headO: an.heads.A };
 }
 
 // The manager's reply in their own words: what bothers them most, then what
@@ -253,6 +255,7 @@ function negReply(j, oGive, rGive, c, ctx) {
   const [yourMain] = byVal(oGive), [theirMain, ...theirRest] = byVal(rGive);
   const worst = j.concerns.filter(x => x.w < 0 && x.say).sort((x, y) => x.w - y.w)[0];
   const plus = j.concerns.find(x => x.w > 0 && x.say);
+  if (j.priced === false || !Number.isFinite(j.fair?.value) || !Number.isFinite(j.will)) return `I can't judge this one without a usable price for every asset. Add a priced piece or remove the unpriced asset.`;
   if (j.accepts) return worst ? `Deal. ${worst.say} But the value makes it worth it.` : plus ? `Deal. ${plus.say}` : 'Deal. That works for me.';
   let lead;
   if (theirRest.length && yourMain && theirMain && yourMain.value > theirMain.value) lead = `I don't think the difference between ${nm(yourMain)} and ${nm(theirMain)} is worth ${negNames(theirRest)}.`;

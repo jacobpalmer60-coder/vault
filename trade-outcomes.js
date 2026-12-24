@@ -277,6 +277,18 @@ function allocated(regular,playoff){
  const post=playoff?.weeks>0&&finite(playoff.head)?playoff.head:null;
  return {approximate:!!(regular?.approxWeeks||playoff?.approxWeeks),regular:reg,playoff:post,total:reg===null&&post===null?null:(reg??0)+(post??0),title:playoff?.titleWeeks>0&&finite(playoff.titleHead)?playoff.titleHead:null};
 }
+const TITLE_VALUES=['champion','runner-up','not champion'];
+function verifiedTitle(g,side){
+ const ctx=g?.competitiveContext,year=Number(g?.tx?.season);
+ if(!ctx||typeof ctx!=='object'||!Number.isInteger(year))return null;
+ for(const s of ['A','B']){
+  const c=ctx[s];
+  if(!c||typeof c!=='object')return null;
+  if(c.season!==undefined&&Number(c.season)!==year)return null;
+  if(!TITLE_VALUES.includes(c.title))return null;
+ }
+ return ctx[side]?.title??null;
+}
 function sideResult(g,s){
  const uncertain=!!g?.tx?._ownerAttributionUncertain;
  const other=s==='A'?'B':'A';
@@ -297,7 +309,7 @@ function sideResult(g,s){
  marketTiming:ts,outgoing:ts?.outgoing??null,
  unresolvedPicks:ts?.picks?.filter(p=>p.unresolved)??[],convertedPicks:ts?.picks?.filter(p=>p.converted)??[],
  direct,share,allocatedWeekly,ppg:finite(r?.deltaPpg)?r.deltaPpg:null,uncertain,
- title:uncertain?null:g?.competitiveContext?.[s]?.title??null};
+ title:uncertain?null:verifiedTitle(g,s)};
 }
 function tradeTiming(g){
  if(!g||!['A','B'].every(s=>g['to'+s]?.length))return null;

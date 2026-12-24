@@ -1907,7 +1907,8 @@ const Vault = {
   slotAllows(slot) {
     return { FLEX: ['RB', 'WR', 'TE'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'], WRRB_FLEX: ['RB', 'WR'], REC_FLEX: ['WR', 'TE'] }[slot] || [slot];
   },
-  bestSlotAssignment(plist, slots, scoreOf = p => p.ppg || 0) {
+  bestSlotAssignment(plist, slots, scoreOf = null) {
+    const scorer = scoreOf || (p => p?.projected === false ? NaN : (Number.isFinite(p?.ppg) ? p.ppg : NaN));
     // Exact assignment: restricted slots first, then optimize the overlapping
     // flex slots. Choosing the top N of a fixed position cannot hurt an optimum:
     // interchangeable players of that position can be swapped between its slots.
@@ -1916,9 +1917,9 @@ const Vault = {
     const positionIndex = new Map(positions.map((p, i) => [p, i]));
     const lists = positions.map(() => []);
     plist.forEach((p, i) => {
-      const pi = positionIndex.get(p.pos);
+      const pi = p ? positionIndex.get(p.pos) : null;
       if (pi == null) return;
-      const value = scoreOf(p, i);
+      const value = scorer(p, i);
       if (Number.isFinite(value)) lists[pi].push({ p, i, value });
     });
     lists.forEach(list => list.sort((a, b) => b.value - a.value || a.i - b.i));
@@ -1983,11 +1984,12 @@ const Vault = {
     });
     return { total: selected.reduce((sum, x) => sum + (x?.value || 0), 0),
       vorpTotal: selected.reduce((sum, x) => sum + (Number.isFinite(x?.p?.vorp) ? x.p.vorp : 0), 0),
-      starters };
+      starters, unfilledSlots: selected.filter(x => !x).length,
+      missingProjections: scoreOf ? 0 : plist.filter(p => p && (p.projected === false || !Number.isFinite(p.ppg))).length };
   },
   optimalLineupDetail(plist, slots) {
     const result = Vault.bestSlotAssignment(plist, slots);
-    return { total: result.total, vorpTotal: result.vorpTotal, starters: result.starters.map(({ playerIndex, projectedPoints, ...s }) => s) };
+    return { total: result.total, vorpTotal: result.vorpTotal, starters: result.starters.map(({ playerIndex, projectedPoints, ...s }) => s), unfilledSlots: result.unfilledSlots, missingProjections: result.missingProjections };
   },
 
   optimalLineup(plist, slots) {
@@ -2087,10 +2089,15 @@ const Vault = {
   _weekPpgCache: new WeakMap(),
   weekPpgs(p, weeks) {
     const hit = Vault._weekPpgCache.get(p);
-    if (hit && hit.weeks === weeks && hit.ppg === p.ppg) return hit.out;
+    if (hit && hit.weeks === weeks && hit.ppg === p.ppg && hit.projected === p.projected) return hit.out;
+    if (p.projected === false) {
+      const out = weeks.map(() => null);
+      Vault._weekPpgCache.set(p, { weeks, ppg: p.ppg, projected: p.projected, out });
+      return out;
+    }
     const f = Vault.matchupFactors(p, weeks);
     const out = weeks.map((w, i) => (Vault.availableIn(p, w) ? (f ? p.ppg * f[i] : p.ppg) : null));
-    Vault._weekPpgCache.set(p, { weeks, ppg: p.ppg, out });
+    Vault._weekPpgCache.set(p, { weeks, ppg: p.ppg, projected: p.projected, out });
     return out;
   },
   // Explicit opt-in research adapter: never use current projections for historical
@@ -2545,6 +2552,9 @@ const Vault = {
       const sumV = vAge.reduce((s, p) => s + p.value, 0);
       const age = sumV ? vAge.reduce((s, p) => s + p.value * p.age, 0) / sumV : 0;
       const { total: opt, vorpTotal, starters: lineup, byWeek: optByWeek } = Vault.seasonLineupDetail(plist, slots);
+      const pricedPlayers = plist.filter(p => p.value > 0).length;
+      const unpricedPlayers = plist.length - pricedPlayers;
+      const unprojectedPlayers = plist.filter(p => p.projected === false).length;
       // Real season standings (Sleeper's own scoreboard record), not a value or
       // trade-derived stat — wins/losses/ties are tracked directly on the roster.
       const rs = r.settings || {};
@@ -2560,7 +2570,7 @@ const Vault = {
       // there apart from plist.length alone. String ids, matching plist's own p.id.
       const taxiIds = new Set((r.taxi || []).map(String));
       const reserveIds = new Set((r.reserve || []).map(String));
-      return { draftsAvailable, playoffTeams: league.settings?.playoff_teams, rosterId: r.roster_id, ownerId: r.owner_id, coOwners:r.co_owners||[], rosterPlayers:r.players||[], teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
+      return { draftsAvailable, playoffTeams: league.settings?.playoff_teams, rosterId: r.roster_id, ownerId: r.owner_id, coOwners:r.co_owners||[], rosterPlayers:r.players||[], teamName: tn, username: un, total, qb, rb, wr, te, age, opt, optByWeek, vorpTotal, lineup, plist, posCount, posPpg, startable, pricesComplete: unpricedPlayers === 0, pricedPlayers, unpricedPlayers, unprojectedPlayers, picks: own.get(r.roster_id) || [], record, taxiIds, reserveIds };
     });
 
     /* ---------- Per-player value/production divergence ----------
@@ -3477,10 +3487,15 @@ const Vault = {
   // changes trades built piece by piece, and costs up to ~10x per trade.
   tradeSideValues(assetsA, assetsB, { market = true, neverLess = true, recalibrated = false } = {}) {
     const table = market === true ? Vault._gradeMarket : market || null;
-    const val = a => { const v = Number(table ? Vault.gradeValue(a, table) : a.value); return Number.isFinite(v) && v > 0 ? v : 0; };
-    const valsA = assetsA.map(val).filter(v => v > 0), valsB = assetsB.map(val).filter(v => v > 0);
+    const observe = a => Number(table ? Vault.gradeValue(a, table) : a?.value);
+    const valuesA = (assetsA || []).map(observe), valuesB = (assetsB || []).map(observe);
+    const usable = v => Number.isFinite(v) && v > 0;
+    const pricedA = (assetsA || []).length > 0 && valuesA.every(usable);
+    const pricedB = (assetsB || []).length > 0 && valuesB.every(usable);
+    const priceMeta = { pricedA, pricedB, priced: pricedA && pricedB, missingA: valuesA.filter(v => !usable(v)).length, missingB: valuesB.filter(v => !usable(v)).length };
+    const valsA = valuesA.filter(usable), valsB = valuesB.filter(usable);
     const rawA = valsA.reduce((s, v) => s + v, 0), rawB = valsB.reduce((s, v) => s + v, 0);
-    const none = { rawA, rawB, valueA: rawA, valueB: rawB, bonusA: 0, bonusB: 0, display: false };
+    const none = { rawA, rawB, valueA: rawA, valueB: rawB, bonusA: 0, bonusB: 0, display: false, ...priceMeta };
     if (!rawA || !rawB || (valsA.length <= 1 && valsB.length <= 1)) return none;
     const ratio = Vault.tradeValueRatio(valsA, valsB, { neverLess, recalibrated }); // A's worth / B's worth
     // Reported the way KTC reports its adjustment: the side that comes out
@@ -3490,7 +3505,7 @@ const Vault = {
     const valueA = aIsBase ? rawA : ratio * rawB, valueB = aIsBase ? rawA / ratio : rawB;
     const bonusA = valueA - rawA, bonusB = valueB - rawB;
     const display = Math.max(bonusA, bonusB) >= 0.033 * (rawA + rawB);
-    return { rawA, rawB, valueA, valueB, bonusA, bonusB, display };
+    return { rawA, rawB, valueA, valueB, bonusA, bonusB, display, ...priceMeta };
   },
 
   // Splits a side's already-computed total (real two-sided consolidation value, not
