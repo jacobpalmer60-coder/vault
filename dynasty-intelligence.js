@@ -1340,6 +1340,54 @@
       '</section>';
   }
 
+  /* ---------- Roster construction profile (descriptive, priced inputs) ----------
+     Reports position value shares, starter/bench split, pick share, top-3
+     concentration and value-weighted age. No composite score or prediction. */
+  function rosterConstruction(team, league) {
+    const base = { status: 'unavailable', teamName: team?.teamName || 'Roster', positions: [], playerValue: null, pickValue: null, totalValue: null, top3SharePct: null, benchSharePct: null, pickSharePct: null, weightedAge: null, pricedPlayers: 0, totalPlayers: 0, pricedPicks: 0, pickCount: 0 };
+    if (!team || !Array.isArray(team.plist) || !team.plist.length) return { ...base, reason: 'Roster player list unavailable.' };
+    const val = p => finite(p?.value) && p.value > 0 ? p.value : 0;
+    const players = team.plist.filter(Boolean);
+    const priced = players.filter(p => val(p) > 0).sort((a, b) => val(b) - val(a));
+    const playerValue = priced.reduce((n, p) => n + val(p), 0);
+    const picks = Array.isArray(team.picks) ? team.picks.filter(Boolean) : [];
+    const pricedPicks = picks.filter(p => finite(p.value) && p.value > 0);
+    const pickValue = pricedPicks.reduce((n, p) => n + p.value, 0);
+    const totalValue = playerValue + pickValue;
+    const bucket = p => ['QB', 'RB', 'WR', 'TE'].includes(String(p.pos || '').toUpperCase()) ? String(p.pos).toUpperCase() : 'OTHER';
+    const groups = new Map();
+    for (const p of priced) { const k = bucket(p); const g = groups.get(k) || { pos: k, value: 0, count: 0 }; g.value += val(p); g.count++; groups.set(k, g); }
+    const positions = [...groups.values()].map(g => ({ ...g, sharePct: playerValue > 0 ? 100 * g.value / playerValue : null })).sort((a, b) => b.value - a.value || a.pos.localeCompare(b.pos));
+    const top3Value = priced.slice(0, 3).reduce((n, p) => n + val(p), 0);
+    const lineup = Array.isArray(team.lineup) ? team.lineup.filter(s => s && s.id != null && String(s.id) !== '0' && String(s.id) !== '') : [];
+    const starterIds = new Set(lineup.map(s => String(s.id)));
+    const bench = lineup.length ? priced.filter(p => p.id != null && !starterIds.has(String(p.id))) : null;
+    const benchSharePct = bench ? (playerValue > 0 ? 100 * bench.reduce((n, p) => n + val(p), 0) / playerValue : null) : null;
+    const aged = priced.filter(p => finite(p.age) && p.age > 0);
+    const weightedAge = aged.length && playerValue > 0 ? aged.reduce((n, p) => n + p.age * val(p), 0) / aged.reduce((n, p) => n + val(p), 0) : null;
+    return { ...base, status: 'ok', teamName: team.teamName || 'Roster', playerValue, pickValue, totalValue,
+      pickSharePct: totalValue > 0 ? 100 * pickValue / totalValue : null,
+      top3SharePct: playerValue > 0 ? 100 * top3Value / playerValue : null,
+      benchSharePct, weightedAge, positions, pricedPlayers: priced.length, totalPlayers: players.length,
+      pricedPicks: pricedPicks.length, pickCount: picks.length,
+      leagueSeason: league?.season || null };
+  }
+  function renderConstructionProfileHtml(c) {
+    if (!c || c.status === 'unavailable') return '<section class="vault-panel" data-construction-profile="unavailable"><h2 class="vault-panel-heading" style="display:block"><span class="vault-kicker">ROSTER CONSTRUCTION</span><br>Construction profile</h2><p class="vault-meta mt-2">' + esc(c?.reason || 'Roster data unavailable.') + '</p></section>';
+    const n = v => finite(v) ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-US') : (+v).toFixed(1)) : '—';
+    const p = v => finite(v) ? (+v).toFixed(1) + '%' : '—';
+    const tile = (label, value, note) => '<div style="min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.14)"><div class="text-[11px] text-zinc-400">' + esc(label) + '</div><div class="text-[20px] font-semibold mt-1" style="font-variant-numeric:tabular-nums">' + esc(value) + '</div><div class="text-[11px] text-zinc-400 mt-1">' + esc(note) + '</div></div>';
+    const rows = c.positions.map(x => '<tr><td data-label="Position">' + esc(x.pos) + '</td><td class="value" data-label="Priced players">' + esc(String(x.count)) + '</td><td class="value" data-label="Player value">' + esc(n(x.value)) + '</td><td class="value" data-label="Share of player value">' + esc(p(x.sharePct)) + '</td></tr>').join('');
+    return '<section class="vault-panel" data-construction-profile="ok" aria-label="Roster construction profile"><div class="vault-panel-heading"><div><div class="vault-kicker">ROSTER CONSTRUCTION</div><h2>Construction profile</h2></div></div>' +
+      '<p class="vault-meta mt-2">Priced players only: ' + esc(String(c.pricedPlayers)) + ' of ' + esc(String(c.totalPlayers)) + ' players and ' + esc(String(c.pricedPicks)) + ' of ' + esc(String(c.pickCount)) + ' picks have modeled values. Missing prices are excluded, not counted as zero.</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:12px">' +
+      tile('Player value', n(c.playerValue), 'Priced roster assets') + tile('Draft capital share', p(c.pickSharePct), n(c.pickValue) + ' modeled pick value') +
+      tile('Top-3 concentration', p(c.top3SharePct), 'Share of player value in top 3') + tile('Starter/bench split', c.benchSharePct == null ? '—' : p(100 - c.benchSharePct) + ' starters', c.benchSharePct == null ? 'Lineup unavailable' : p(c.benchSharePct) + ' of player value on bench') +
+      tile('Value-weighted age', c.weightedAge == null ? '—' : c.weightedAge.toFixed(1), 'Priced players with age') + '</div>' +
+      '<div class="vault-table-wrap mt-3"><table class="vault-table" aria-label="Position value shares"><thead><tr><th>Position</th><th class="value">Priced</th><th class="value">Value</th><th class="value">Share</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="muted">No positive player prices available.</td></tr>') + '</tbody></table></div>' +
+      '<p class="vault-meta mt-2">Descriptive construction measures from the current priced roster. They are not a projection, a grade, or a recommendation.</p></section>';
+  }
+
   /* ---------- Actionable roster brief (calculated, not predictive) ----------
      Uses only loaded roster/projection/market/pick fields and the existing
      legal lineup. It explains measured weaknesses, expendable bench value and
@@ -1501,7 +1549,7 @@
     SCHEMA: 'vault-dynasty-intelligence-v2',
     TIER_LABELS, evidenceTier, verifiedMarketEvidence, verifiedRosterEvidence, verifiedTitleResult,
     reconstructTimeline, rosterValue, buildReconstructionCache, historyQuality, historyEvolution, historyIntelligence, historyForFranchise,
-    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, advisorBrief, renderAdvisorBriefHtml, advisorNotes, renderAdvisorNotesHtml,
+    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, rosterConstruction, renderConstructionProfileHtml, advisorBrief, renderAdvisorBriefHtml, advisorNotes, renderAdvisorNotesHtml,
     outgoingCohorts, acquiredLineupUsage, sideOf, assetKey, assetTitle
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

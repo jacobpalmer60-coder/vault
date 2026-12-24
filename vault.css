@@ -850,3 +850,14 @@ body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-su
 @media(prefers-reduced-motion:reduce){
   .vault-skeleton,.vault-dashboard .dash-loading>div,.vault-loading-row{animation:none!important;background:var(--surface-2)}
 }
+
+/* Vault 4.1: Draft panel disclosure, desktop Trade Grades grid and dense touch links. */
+.vault-grades-grid{display:grid;gap:10px;align-items:start}
+@media(min-width:1200px){.vault-grades-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.draft-panel-mobile>summary{list-style:none;cursor:pointer}
+.draft-panel-mobile>summary::-webkit-details-marker{display:none}
+.draft-panel-summary{display:flex;flex-direction:column;gap:4px}
+.draft-panel-title{font-size:19px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
+@media(min-width:640px){.draft-panel-mobile>summary{cursor:default}}
+@media(pointer:coarse){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:32px;padding-block:4px;margin-block:-4px}}
+@media(max-width:639px){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:32px;padding-block:4px;margin-block:-4px}}

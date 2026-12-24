@@ -84,13 +84,13 @@ assert.equal(sim().get(1).projWins,2);
 assert.equal(sim().get(1).championshipPct,100);
 (async()=>{
  for(const second of [[],[...weeks.get(4).slice(0,2)],table([1,2,3,4]).map(x=>({...x,roster_id:1}))]){
-  const mock=loadVault(async url=>({json:async()=>url.endsWith('/3')?weeks.get(3):second}));
-  await assert.rejects(mock.fetchRemainingSchedule('1',league,2),/schedule/);
+  const mock=loadVault(async url=>({ok:true,status:200,text:async()=>JSON.stringify(url.endsWith('/3')?weeks.get(3):second)}));
+  await assert.rejects(mock.fetchRemainingSchedule('1',league,2),/schedule/i);
  }
- await assert.rejects(V.fetchRemainingSchedule('1',league,2),/Schedule/);
+ await assert.rejects(V.fetchRemainingSchedule('1',league,2),/schedule/i);
  const pre=await V.fetchRemainingSchedule('1',{...league,status:'pre_draft'},2);
  assert.equal(pre.length,2);assert(pre.every(x=>x.guessed&&x.pairs.length===2));
- const mock=loadVault(async url=>({json:async()=>weeks.get(+url.split('/').pop())}));
+ const mock=loadVault(async url=>({ok:true,status:200,text:async()=>JSON.stringify(weeks.get(+url.split('/').pop()))}));
  assert.equal((await mock.fetchRemainingSchedule('1',league,2)).length,2);
  console.log('PASS reference lineups, packages, projections, picks, race, decisions and schedule failures');
 })().catch(e=>{console.error(e);process.exitCode=1});

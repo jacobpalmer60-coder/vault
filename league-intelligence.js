@@ -115,5 +115,14 @@
     if(best)out.push({title:'Explore '+best.teamName,detail:'Roster fit signal; no offer or acceptance is confirmed.'});
     return out.slice(0,4);
   }
-  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions};
+  function leagueSummary(evidence, teams){
+    const rows=Array.isArray(evidence)?evidence:[], list=Array.isArray(teams)?teams:[];
+    const teamName = id => list.find(t=>String(t.rosterId)===String(id))?.teamName || ('Roster '+id);
+    const top = key => rows.filter(r=>finite(r[key])).slice().sort((a,b)=>b[key]-a[key])[0] || null;
+    const leader = key => { const r=top(key); return r ? {rosterId:r.rosterId,teamName:teamName(r.rosterId),value:r[key]} : null; };
+    return {teamCount:rows.length, pricedTeamCount:rows.filter(r=>finite(r.playerValue)&&r.playerValue>0).length,
+      leaders:{lineup:leader('lineup'),draftCapital:leader('pickValue'),age:leader('age')},
+      note:'Descriptive leaders from priced roster evidence; missing prices are excluded, not counted as zero.'};
+  }
+  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary};
 });

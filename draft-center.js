@@ -9,7 +9,7 @@ const srcLabel={mpf:'MPF order', 'projected-mpf':'Projected playoff field', 'sle
 let inventory=null;
 let draftLifecycleModel=null,draftLifecycleState='idle',draftLifecycleError='';
 let league=null,teams=[],rosters=[],bracket=[],year=0,years=[],leagueId='',selected='all',settings={},model=null,bracketError='',shownPicks=0;
-const pickPageSize=()=>window.innerWidth < 640 ? 6 : 24;
+const pickPageSize=()=>window.innerWidth < 640 ? 6 : 12;
 const storageKey=()=> 'vault_draft_rules_v2_'+leagueId+'_'+year;
 const name=id=>teams.find(t=>String(t.rosterId)===String(id))?.teamName||'Roster '+id;
 const href=(page,params={})=>{const u=new URL(Vault.linkTo(page),location.href);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));return u.pathname.split('/').pop()+u.search;};
@@ -28,7 +28,37 @@ function loadRules(){
  }catch{return standard}
 }
 function saveRules(){try{localStorage.setItem(storageKey(),JSON.stringify(settings))}catch{}}
-function rulesChanged(key,value){settings[key]=value;saveRules();render()}
+const mobilePanel=()=>window.matchMedia('(max-width:639px)').matches;
+function applyDraftPanelMode(){['draftOrderPanel','mpfPanel','capitalPanel'].forEach(id=>{const el=$(id);if(el)el.open=!mobilePanel();});}
+function normaliseRules(parsed,base){
+ if(!parsed||typeof parsed!=='object')return base;
+ return {playoffCount:Number.isInteger(+parsed.playoffCount)&&+parsed.playoffCount<=teams.length?+parsed.playoffCount:base.playoffCount,
+  roundStyle:['linear','snake','3rr'].includes(parsed.roundStyle)?parsed.roundStyle:base.roundStyle,
+  playoffIds:Array.isArray(parsed.playoffIds)?parsed.playoffIds.map(String).filter(v=>teams.some(t=>String(t.rosterId)===v)):[],
+  manualSlots:parsed.manualSlots&&typeof parsed.manualSlots==='object'?parsed.manualSlots:{}};
+}
+function sharedRules(){
+ const raw=new URLSearchParams(location.search).get('rules'); if(!raw||raw.length>=4000)return null;
+ try{return normaliseRules(JSON.parse(raw),defaults())}catch(e){console.warn('Shared draft rule link could not be read',e);return null}
+}
+function syncDraftUrl(mode='replace'){
+ if(!league)return;
+ const u=new URL(location.href);
+ u.searchParams.set('season',String(year));
+ if(selected&&selected!=='all')u.searchParams.set('team',selected);else u.searchParams.delete('team');
+ u.searchParams.set('rules',JSON.stringify(settings));
+ if(u.href!==location.href)history[mode==='push'?'pushState':'replaceState'](null,'',u);
+}
+function applyDraftUrlState(){
+ if(!league||!years.length)return;
+ const p=new URLSearchParams(location.search),requested=+p.get('season');
+ if(years.includes(requested))year=requested;
+ const team=p.get('team');selected=teams.some(t=>String(t.rosterId)===String(team))?String(team):'all';
+ settings=sharedRules()||loadRules();shownPicks=0;
+ $('season').value=String(year);$('teamFilter').value=selected;
+ render();
+}
+function rulesChanged(key,value){settings[key]=value;saveRules();syncDraftUrl('push');render()}
 const slotFormat=p=>p.roundSlot==null?'TBD':p.round+'.'+String(p.roundSlot).padStart(2,'0');
 function compute(){
  model=VaultDraftOrder.build({teams,rosters:future()?[]:rosters,bracket:future()?[]:bracket,league,settings});
@@ -45,6 +75,11 @@ function render(){
  const exact=held.filter(p=>p.roundSlot!=null).length;
  const tile=(label,value)=>'<div class="rounded-xl border border-white/10 bg-black/20 p-3 min-w-0"><div class="text-[12px] text-zinc-400">'+esc(label)+'</div><div class="text-[24px] font-semibold mt-1">'+esc(value)+'</div></div>';
  $('draftSummary').innerHTML='<h2 class="text-[18px] font-semibold">'+esc(subject?subject.teamName+' · '+year+' picks':'League · '+year+' picks')+'</h2><p class="text-[13px] text-zinc-400 mt-1">'+(chosen?'Selected manager holdings.':subject?'Your current holdings; the tables below include every manager.':'All available league picks.')+'</p><div class="grid grid-cols-3 gap-2 mt-3">'+tile('Picks held',held.length)+tile('First-round picks',held.filter(p=>p.round===1).length)+tile('Slots modeled',exact+' / '+held.length)+'</div><p class="text-[12px] text-zinc-400 mt-3">Modeled slots may be provisional or manually assigned; they are not an official draft order.</p>';
+ const capByHolder=new Map();picks.forEach(p=>capByHolder.set(String(p.holder),(capByHolder.get(String(p.holder))||0)+(+p.value||0)));
+ const capTotal=[...capByHolder.values()].reduce((a,b)=>a+b,0);
+ const topCap=[...capByHolder.entries()].sort((a,b)=>b[1]-a[1])[0];
+ const capHhi=capTotal>0?[...capByHolder.values()].reduce((sum,v)=>sum+Math.pow(v/capTotal,2),0):null;
+ if(capTotal>0&&topCap)$('draftSummary').innerHTML+='<p class="vault-meta mt-3" id="draftCapitalIntel">League draft-capital concentration: '+esc(name(topCap[0]))+' controls '+((100*topCap[1]/capTotal).toFixed(1))+'% of '+fmt(capTotal)+' modeled pick value across '+picks.length+' tradable picks (HHI '+capHhi.toFixed(2)+'). Values are live pick estimates, not realized outcomes.</p>';
  if(subject){
   const holdings=inventory.picks.filter(p=>p.holder===summaryId);
   const classes=years.map(y=>{
@@ -136,16 +171,18 @@ async function loadDraftLifecycle(){
  renderDraftLifecycle();
 }
 function attach(){
+ ['draftOrderPanel','mpfPanel','capitalPanel'].forEach(id=>{const el=$(id);if(el)el.addEventListener('toggle',()=>{if(!mobilePanel()&&!el.open)el.open=true;});});
+ addEventListener('popstate',applyDraftUrlState);
  $('loadDraftLifecycle').onclick=loadDraftLifecycle;
  $('rookieClass').innerHTML=[2025,2024,2023,2022,2021].map(y=>'<option>'+y+'</option>').join('');
  $('rookieClass').value='2023';
  $('rookieClass').onchange=renderRookieProduction;
  $('rookieEvidence').ontoggle=()=>{if($('rookieEvidence').open)renderRookieProduction();};
- $('season').onchange=e=>{year=+e.target.value;settings=loadRules();selected='all';shownPicks=0;render()};
- $('teamFilter').onchange=e=>{selected=e.target.value;shownPicks=0;render()};
+ $('season').onchange=e=>{year=+e.target.value;settings=loadRules();selected='all';shownPicks=0;syncDraftUrl('push');render()};
+ $('teamFilter').onchange=e=>{selected=e.target.value;shownPicks=0;syncDraftUrl('push');render()};
  $('roundStyle').onchange=e=>rulesChanged('roundStyle',e.target.value);
- $('playoffCount').onchange=e=>{settings.playoffCount=+e.target.value;settings.playoffIds=[];saveRules();render()};
- $('resetRules').onclick=()=>{settings=defaults();saveRules();render()};
+ $('playoffCount').onchange=e=>{settings.playoffCount=+e.target.value;settings.playoffIds=[];saveRules();syncDraftUrl('push');render()};
+ $('resetRules').onclick=()=>{settings=defaults();saveRules();syncDraftUrl('push');render()};
  $('morePicks').onclick=()=>{shownPicks=(shownPicks||pickPageSize())+pickPageSize();render()};
  $('shareRules').onclick=async()=>{
   const u=new URL(location.href);u.searchParams.set('season',String(year));u.searchParams.set('rules',JSON.stringify(settings));
@@ -156,7 +193,7 @@ function attach(){
   const play=e.target.dataset.playoff,slot=e.target.dataset.slot;
   if(play){const set=new Set((settings.playoffIds||[]).map(String));e.target.checked?set.add(play):set.delete(play);settings.playoffIds=[...set];}
   if(slot){settings.manualSlots={...settings.manualSlots};if(e.target.value)settings.manualSlots[slot]=+e.target.value;else delete settings.manualSlots[slot];}
-  saveRules();render();
+  saveRules();syncDraftUrl('push');render();
  };
  $('refreshDraft').onclick=()=>location.reload();
 }
@@ -173,25 +210,13 @@ function attach(){
   years=[...new Set(teams.flatMap(t=>(t.picks||[]).map(p=>+p.season)))].filter(Number.isFinite).sort((a,b)=>a-b);
   if(!years.length)throw Error('No current tradable future picks exist for this league.');
   const requested=+new URLSearchParams(location.search).get('season');
-  year=years.includes(requested)?requested:years[0];settings=loadRules();
-  const shared=new URLSearchParams(location.search).get('rules');
-  if(shared&&shared.length<4000){
-   try{
-    const parsed=JSON.parse(shared);
-    if(parsed&&typeof parsed==='object'){
-      settings={playoffCount:Number.isInteger(+parsed.playoffCount)&&+parsed.playoffCount<=teams.length?+parsed.playoffCount:settings.playoffCount,
-        roundStyle:['linear','snake','3rr'].includes(parsed.roundStyle)?parsed.roundStyle:settings.roundStyle,
-        playoffIds:Array.isArray(parsed.playoffIds)?parsed.playoffIds.map(String).filter(v=>teams.some(t=>String(t.rosterId)===v)):[],
-        manualSlots:parsed.manualSlots&&typeof parsed.manualSlots==='object'?parsed.manualSlots:{}};
-    }
-   }catch(e){console.warn('Shared draft rule link could not be read',e)}
-  }
+  year=years.includes(requested)?requested:years[0];settings=sharedRules()||loadRules();
   $('season').innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
   $('teamFilter').innerHTML='<option value="all">All managers</option>'+teams.slice().sort((a,b)=>a.teamName.localeCompare(b.teamName)).map(t=>'<option value="'+esc(t.rosterId)+'">'+esc(t.teamName)+'</option>').join('');
   const selectedFromUrl=new URLSearchParams(location.search).get('team');
   if(teams.some(t=>String(t.rosterId)===String(selectedFromUrl)))selected=String(selectedFromUrl);
   $('playoffCount').innerHTML=Array.from({length:teams.length+1},(_,n)=>'<option value="'+n+'">'+n+'</option>').join('');
-  attach();render();
+  attach();render();applyDraftPanelMode();syncDraftUrl('replace');
   if(location.hash==='#rookieEvidence')$('rookieEvidence').open=true;
  }catch(e){$('draftStatus').textContent='Could not load Draft Center: '+e.message;$('draftError').classList.remove('hidden');console.error(e)}
 })();

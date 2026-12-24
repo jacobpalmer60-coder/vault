@@ -4,3 +4,4 @@ data/sleeper-trades/
 # Rebuilt by update-data.yml; the pages read the small files made from them.
 data/ktc-trades.json
 data/player-value-history.json
+node_modules/

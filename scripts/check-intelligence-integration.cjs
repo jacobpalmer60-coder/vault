@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),{liveEvidence,managerEvidence,evidenceLines,rosterActions}=require('../league-intelligence');
+const assert=require('node:assert/strict'),{liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary}=require('../league-intelligence');
 const now=Date.UTC(2026,10,24),day=864e5,team=(rosterId)=>({rosterId,teamName:'Team '+rosterId,plist:[{pos:'RB',value:1000*rosterId,age:24}],picks:[],lineup:[{id:'x',ppg:10}],opt:10*rosterId});
 const teams=[1,2,3,4].map(team);
 const ev=liveEvidence(teams);assert.equal(ev[3].ranks.lineup,1);assert.equal(ev[0].pickValue,0);assert.equal(ev[0].ranks.pickValue,.5);
@@ -14,4 +14,9 @@ assert.ok(rosterActions(teams[0],teams,{needs:['rb'],surpluses:['wr']},[{...team
 const {validate}=require('./check-research-report');const weights=Object.fromEntries(['0','0.1','0.25','0.5','0.75','1'].map(k=>[k,{right:1,wrong:0,tie:0,accuracyPct:100}]));
 const report={kind:'research-price-separation',horizonDays:365,sampleMod:100,filters:{format:'sf',playerOnlyOneForTwo:true},counts:{sampled:2,priced:2,mature:2,complete:1,missing:1},all:{eligible:1,decisive:1,zeroSignal:0,weights}};
 assert.match(validate(report),/not sealed holdout/);assert.throws(()=>validate({...report,counts:{...report.counts,missing:0}}));
-console.log('PASS live evidence, missing values, as-of windows, owner attribution, duplicate and future records, price evidence and research report checks');
+const sum=leagueSummary(ev,teams);
+assert.equal(sum.teamCount,4); assert.equal(sum.leaders.lineup.teamName,'Team 4'); assert.equal(sum.leaders.age.teamName,'Team 1'); assert.equal(sum.leaders.draftCapital.teamName,'Team 1'); assert.equal(sum.leaders.draftCapital.value,0);
+const sumMissing=leagueSummary(liveEvidence(teams.map((t,i)=>i?{...t,plist:[]}:t)),teams);
+assert.equal(sumMissing.leaders.age.teamName,'Team 1'); assert.equal(sumMissing.pricedTeamCount,1);
+assert.ok(leagueSummary([],teams).leaders.draftCapital===null && leagueSummary([],teams).leaders.lineup===null);
+console.log('PASS live evidence, missing values, as-of windows, owner attribution, duplicate and future records, price evidence, league construction leaders and research report checks');

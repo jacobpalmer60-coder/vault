@@ -4,6 +4,12 @@
 // deterministic Sleeper fixture. Physical iOS/Android still require device QA.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
+const AXE_PATH=require.resolve('axe-core/axe.min.js');
+async function runAxe(page,label){
+  await page.addScriptTag({path:AXE_PATH});
+  const res=await page.evaluate(async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}}));
+  assert.equal(res.violations.length,0,label+' axe violations: '+res.violations.map(v=>v.id+': '+v.help+' ['+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join('; ')+']').join(' | '));
+}
 const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'browser-smoke-artifacts');
 const core=fs.readFileSync(path.join(ROOT,'vault-core.js'),'utf8');
 const sharedBars=core.slice(core.indexOf('  strategicDisplay('),core.indexOf('  fairnessPanelHtml('));
@@ -210,7 +216,7 @@ async function main(){
       const page=await browser.newPage({viewport:{width,height:850}});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
-      await page.route('**/vault-nav.js*',r=>r.fulfill({body:"document.getElementById('vault-nav').textContent='The Vault';",contentType:'text/javascript'}));
+      await page.route('**/vault-nav.js*',r=>r.fulfill({body:"document.getElementById('vault-nav').innerHTML='<nav aria-label=\"Primary\">The Vault</nav>';",contentType:'text/javascript'}));
       await page.route('**/market-data.js*',r=>r.fulfill({body:'',contentType:'text/javascript'}));
       await page.route('**/player-card.js*',r=>r.fulfill({body:'',contentType:'text/javascript'}));
       await page.route('**/season-report.js*',r=>r.fulfill({body:'',contentType:'text/javascript'}));
@@ -316,7 +322,7 @@ async function main(){
       await page.reload({waitUntil:'domcontentloaded'});
       await page.locator('#body:not(.hidden)').waitFor();
       await page.screenshot({path:path.join(OUT,'dashboard-'+width+'.png'),fullPage:true});
-      await page.route('**/vault-nav.js*',r=>r.fulfill({body:"document.getElementById('vault-nav').textContent='The Vault';",contentType:'text/javascript'}));
+      await page.route('**/vault-nav.js*',r=>r.fulfill({body:"document.getElementById('vault-nav').innerHTML='<nav aria-label=\"Primary\">The Vault</nav>';",contentType:'text/javascript'}));
       await page.unroute('**/vault-core.js*');
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture,contentType:'text/javascript'}));
       await page.goto(origin+'/draft.html?league_id=123',{waitUntil:'domcontentloaded'});
@@ -336,12 +342,31 @@ async function main(){
         assert.equal(await page.locator('#pickRows tr').count(),12,'Draft pick pagination at '+width);
       }
       assert.ok((await page.locator('#draftSummary').innerText()).includes('Team 1'));
+      assert.ok((await page.locator('#draftCapitalIntel').innerText()).includes('League draft-capital concentration'));
+      if(width<640){
+        assert.equal(await page.locator('#draftOrderPanel').evaluate(el=>el.open),false,'Draft order board collapsed on phones');
+        assert.equal(await page.locator('#mpfPanel').evaluate(el=>el.open),false,'MPF board collapsed on phones');
+        assert.equal(await page.locator('#capitalPanel').evaluate(el=>el.open),false,'Draft capital board collapsed on phones');
+        await page.locator('#draftOrderPanel > summary').click();
+        assert.equal(await page.locator('#draftOrderPanel').evaluate(el=>el.open),true,'Draft order board expands on phones');
+        const pickLink=await page.locator('#pickRows a.vault-link').first().boundingBox();
+        assert.ok(pickLink&&pickLink.height>=30,'Draft dense link touch target '+width+': '+(pickLink&&pickLink.height));
+      } else {
+        assert.equal(await page.locator('#draftOrderPanel').evaluate(el=>el.open),true,'Draft boards stay open on desktop');
+      }
       await page.locator('#teamFilter').selectOption('2');
       assert.ok((await page.locator('#draftSummary').innerText()).includes('Team 2'));
+      assert.equal(new URL(page.url()).searchParams.get('team'),'2','Draft team filter is reflected in the URL');
+      await page.goBack();
+      await page.waitForFunction(()=>document.querySelector('#teamFilter')?.value==='all');
+      assert.ok((await page.locator('#draftSummary').innerText()).includes('Team 1'),'Draft Back restores the previous team filter');
       await page.locator('#teamFilter').selectOption('all');
       await page.locator('#draftFormatDetails > summary').click();
       await page.locator('#roundStyle').selectOption('3rr');
+      assert.equal(new URL(page.url()).searchParams.get('roundStyle'),null);
+      assert.ok(new URL(page.url()).searchParams.get('rules')?.includes('3rr'),'Draft rule changes are deep-linkable');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Draft overflow '+width);
+      await runAxe(page,'Draft '+width);
       await page.screenshot({path:path.join(OUT,'draft-'+width+'.png'),fullPage:true});
       await page.goto(origin+'/activity.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#activityBody:not(.hidden)').waitFor();
@@ -355,8 +380,16 @@ async function main(){
       assert.equal(await page.locator('.vault-event-card').count(),3);
       await page.locator('#activityTeam').selectOption('2');
       assert.equal(await page.locator('.vault-event-card').count(),1);
+      assert.equal(new URL(page.url()).searchParams.get('team'),'2','Activity manager filter is reflected in the URL');
+      await page.goBack();
+      await page.waitForFunction(()=>document.querySelector('#activityTeam')?.value==='all');
+      assert.equal(await page.locator('.vault-event-card').count(),3,'Activity Back restores the previous manager filter');
       await page.locator('#activityTeam').selectOption('4');
       assert.equal(await page.locator('.vault-event-card').count(),1);
+      if(width<640){
+        const eventLink=await page.locator('.vault-event-card a.vault-link').first().boundingBox();
+        assert.ok(eventLink&&eventLink.height>=30,'Activity dense link touch target '+width+': '+(eventLink&&eventLink.height));
+      }
       // A failed historical season must not hide the selector needed to recover.
       await page.locator('#activitySeason').selectOption('122');
       await page.locator('#loadError:not(.hidden)').waitFor();
@@ -371,6 +404,7 @@ async function main(){
       assert.ok(teamHref.includes('league_id=122'),'Historical team points at wrong season: '+teamHref);
       assert.ok(gradeHref.includes('league_id=123'),'Historical grade should search current dynasty chain: '+gradeHref);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Activity overflow '+width);
+      await runAxe(page,'Activity '+width);
       await page.screenshot({path:path.join(OUT,'activity-'+width+'.png'),fullPage:true});
       // Managers must show raw and priced trades distinctly, with keyboard
       // expand/collapse and no invented zero for unpriced manager performance.
@@ -422,6 +456,7 @@ async function main(){
         assert.equal(await page.locator(sortPrefix+'netValueToday').evaluate(el=>el.closest('th').getAttribute('aria-sort')),'descending');
       }
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Managers overflow '+width);
+      await runAxe(page,'Managers '+width);
       await page.screenshot({path:path.join(OUT,'managers-'+width+'.png'),fullPage:true});
       await page.locator('#managerView-outcomes').click();
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Manager outcomes overflow '+width);
@@ -478,6 +513,7 @@ async function main(){
       await page.locator('#moreGrades').click();
       assert.equal(await page.locator('#list > button').count(),Math.min(31,gradeSize*2),'Show more must expose next page '+width);
       await page.locator('#teamFilterBar select').selectOption('4');
+      assert.equal(new URL(page.url()).searchParams.get('team'),'4','Trade Grades team filter is reflected in the URL');
       assert.equal(await page.locator('#list > button').count(),0,'Unpriced manager should not receive fake grades '+width);
       assert.equal(await page.locator('#list [data-ungraded-trade="UNPRICED"]').count(),1,'All trades must retain ungraded records');
       await page.locator('#leagueTradesGraded').click();
@@ -487,7 +523,20 @@ async function main(){
       await page.locator('#leagueTradesGraded').click();
       await page.locator('#teamFilterBar select').selectOption('');
       assert.equal(await page.locator('#list > button').count(),gradeSize,'Changing filter resets pagination '+width);
+      if(width>=1200){
+        const cols=await page.locator('#list').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length);
+        assert.equal(cols,2,'Desktop Trade Grades uses two columns at '+width);
+      }else{
+        const cols=await page.locator('#list').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length);
+        assert.equal(cols,1,'Trade Grades stays single-column below 1200px at '+width);
+      }
+      await page.locator('#sortToggle button',{hasText:'Win impact'}).click();
+      assert.equal(new URL(page.url()).searchParams.get('sort'),'impact','Trade Grades sort is reflected in the URL');
+      await page.goBack();
+      await page.waitForFunction(()=>new URL(location.href).searchParams.get('sort')===null);
+      assert.equal(await page.locator('#sortToggle button[aria-pressed="true"]').innerText(),'Most Recent','Trade Grades Back restores sort');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Grades overflow '+width);
+      await runAxe(page,'Trade Grades '+width);
       await page.screenshot({path:path.join(OUT,'grades-'+width+'.png'),fullPage:true});
       assert.deepEqual(errors,[],'Browser JavaScript errors '+width);
       await page.close();console.log('PASS Chromium at '+width+'px: draft, activity, evidence parity, keyboard managers, paginated grades and no overflow');

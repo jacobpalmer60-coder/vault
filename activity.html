@@ -7,7 +7,7 @@
 <meta property="og:url" content="https://jacobpalmer60-coder.github.io/vault/activity.html">
 <link rel="icon" href="brand/vault-dial-32.png" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=2a16fb67"><link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<link rel="stylesheet" href="vault.css?v=98b63720"><link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head><body class="text-zinc-100 antialiased"><div class="vault-bg"></div><div id="vault-nav"></div>
 <main id="main" class="vault-page max-w-[1120px] mx-auto px-4 sm:px-6 py-5 lg:py-8">
 <header class="vault-hero">
@@ -17,6 +17,13 @@
   </div>
   <button type="button" id="retryActivity" class="vault-btn vault-btn-muted">Refresh feed</button>
 </header>
+<nav class="vault-view-tabs" aria-label="League workspace shortcuts">
+ <a data-vault-page="trade.html">Trade Calculator ↗</a>
+ <a href="trade.html?coach=discover" data-vault-coach>Trade Coach ↗</a>
+ <a data-vault-page="trade_grades.html">Trade Grades ↗</a>
+ <a data-vault-page="managers.html">Managers ↗</a>
+ <a data-vault-page="draft.html">Draft Center ↗</a>
+</nav>
 <div id="activityStatusText" role="status" aria-live="polite" class="vault-meta mt-4">Connecting to Sleeper…</div>
 <div id="loadError" class="vault-warning hidden mt-4"></div>
 <section class="vault-toolbar mt-5" aria-label="Historical season selector">
@@ -46,6 +53,6 @@
 <p class="vault-meta mt-4">League Activity reflects the public Sleeper log for the selected season. Missing API weeks are disclosed rather than interpreted as a lack of activity. Historical teams are labeled from that season. Team links open the original season's league rather than silently selecting a different manager in the current season.</p>
 </div>
 </main>
-<script src="vault-core.js?v=5fdb3b4a"></script><script src="vault-nav.js?v=a555b5f3"></script>
-<script src="activity-model.js?v=3b3133c2"></script><script src="activity.js?v=ed61818d"></script>
+<script src="vault-core.js?v=a5daf5cb"></script><script src="vault-nav.js?v=66a6fc31"></script>
+<script src="activity-model.js?v=3b3133c2"></script><script src="activity.js?v=14f29d77"></script>
 </body></html>

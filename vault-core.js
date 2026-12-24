@@ -7277,6 +7277,7 @@ const Vault = {
     const { liveWeeks, built } = load;
     const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = built;
     const seasonChain = await Vault.fetchSeasonChain(leagueId, league);
+    const seasonErrors = [...(seasonChain.fetchErrors || [])];
     const prior = seasonChain.filter(s => String(s.leagueId) !== String(leagueId));
     const progress = onProgress && (p => onProgress({ ...p, done: p.done + 19, total: p.total + 19 }));
     const weekLoad = Vault.fetchLeagueTradeWeeks(prior, leagueId, progress);
@@ -7309,10 +7310,10 @@ const Vault = {
     for (const [key, rows] of await liveWeeks) tradeWeeks.set(key, rows);
     const inputs = await Promise.all(seasonChain.map(async s => {
       const [seasonRosters, seasonDrafts, seasonTraded] = await Promise.all([
-        s.leagueId === leagueId ? Promise.resolve(rosters) : Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`, 240).catch(e => { console.warn('Historical roster lookup unavailable', s.leagueId, e); return []; }),
+        s.leagueId === leagueId ? Promise.resolve(rosters) : Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`, 240).catch(e => { seasonErrors.push({leagueId:String(s.leagueId),season:s.season,resource:'rosters',message:String(e?.message||e)}); console.warn('Historical roster lookup unavailable', s.leagueId, e); return []; }),
         s.leagueId === leagueId && built.draftsAvailable ? source.drafts :
-          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(() => null),
-        s.leagueId===leagueId?Promise.resolve(traded):Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/traded_picks`,4).catch(()=>null)
+          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(e => { seasonErrors.push({leagueId:String(s.leagueId),season:s.season,resource:'drafts',message:String(e?.message||e)}); return null; }),
+        s.leagueId===leagueId?Promise.resolve(traded):Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/traded_picks`,4).catch(e=>{ seasonErrors.push({leagueId:String(s.leagueId),season:s.season,resource:'traded_picks',message:String(e?.message||e)}); return null; })
       ]);
       return {...s,rosters:Array.isArray(seasonRosters)?seasonRosters:[],seasonDrafts,seasonTraded};
     }));
@@ -7874,7 +7875,7 @@ const Vault = {
       };
     }
     if (load.epoch !== (Vault._tradeEpoch || 0)) throw new Error('Trade snapshot was refreshed');
-    return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [], history, seasonMetricsByFranchise, historyPricer, replacementLevels, leagueId: String(leagueId), lifecycle };
+    return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, seasonErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [], history, seasonMetricsByFranchise, historyPricer, replacementLevels, leagueId: String(leagueId), lifecycle };
   },
 
   /* ---------- Manager tendencies ----------

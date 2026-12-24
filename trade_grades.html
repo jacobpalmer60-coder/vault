@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=2a16fb67">
+<link rel="stylesheet" href="vault.css?v=98b63720">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .impact-hero{display:grid;gap:9px;margin-bottom:10px}.impact-grid,.impact-record{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.impact-stat,.impact-record>div{background:var(--surface-2,#202733);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:8px;padding:10px;min-width:0}.impact-stat p,.impact-record small{display:block;font-size:11px;color:var(--text-2,#a1a1aa)}.impact-stat strong,.impact-record strong{font-size:22px;display:block;font-variant-numeric:tabular-nums;line-height:1.25;overflow-wrap:anywhere}.impact-record strong{font-size:18px}.impact-week-list{display:grid;gap:4px;margin-top:6px}.impact-week{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:center;gap:7px;padding:7px 5px;border-top:1px solid rgba(255,255,255,.09);font-size:12px;overflow-wrap:anywhere}.impact-week small,.impact-week span{display:block;font-size:11px;color:var(--text-2,#a1a1aa)}@media(max-width:420px){.impact-stat strong{font-size:19px}.impact-week{gap:4px;font-size:11px}}
@@ -40,6 +40,13 @@
     <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
   </div>
 
+  <nav class="vault-view-tabs" aria-label="Trade workspace shortcuts">
+    <a data-vault-page="trade.html">Trade Calculator ↗</a>
+    <a href="trade.html?coach=discover" data-vault-coach>Trade Coach ↗</a>
+    <a data-vault-page="managers.html">Managers ↗</a>
+    <a data-vault-page="draft.html">Draft Center ↗</a>
+    <a data-vault-page="activity.html">Activity ↗</a>
+  </nav>
   <div class="vault-view-tabs" aria-label="League trade views"><button id="leagueTradesAll" type="button" aria-pressed="true" onclick="setLeagueTradeView('all')">All trades</button><button id="leagueTradesGraded" type="button" aria-pressed="false" onclick="setLeagueTradeView('graded')">Reliable grades</button><button id="leagueTradesMissing" type="button" aria-pressed="false" onclick="setLeagueTradeView('missing')">Needs evidence</button><a data-vault-page="activity.html">All transactions ↗</a></div>
   <div class="vault-page-tools mb-3"><label class="flex items-center gap-2 text-[12px] text-zinc-400">Search <input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Team, graded player or trade ID" oninput="setTradeSearch(this.value)"></label></div>
   <div id="leagueGradeFilters" class="flex items-center justify-between gap-3 flex-wrap mb-5">
@@ -52,22 +59,22 @@
 
   <div id="teamFilterBar" class="hidden mb-4"></div>
   <p id="gradeListCount" class="text-[12px] text-zinc-400 mb-2" role="status" aria-live="polite"></p>
-  <div id="list" class="space-y-2"></div>
+  <div id="list" class="vault-grades-grid"></div>
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=5fdb3b4a"></script>
+<script src="vault-core.js?v=a5daf5cb"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
-<script src="vault-nav.js?v=a555b5f3"></script>
+<script src="vault-nav.js?v=66a6fc31"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="season-report.js?v=3015cf67"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
 <script src="trade-outcomes.js?v=4646f184"></script>
-<script src="dynasty-intelligence.js?v=06c1600d"></script>
-<script src="asset-lifecycle.js?v=0f449370"></script>
+<script src="dynasty-intelligence.js?v=46a87b9f"></script>
+<script src="asset-lifecycle.js?v=f12e2a83"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -700,7 +707,7 @@ function renderFilters() {
   ).join('');
 }
 
-function setFairFilter(f) { fairFilter = f; visibleLimit = gradePageSize(); renderFilters(); renderList(); }
+function setFairFilter(f) { if(!FAIR_FILTERS.includes(f)) return; fairFilter = f; visibleLimit = gradePageSize(); syncGradeUrl('push'); renderFilters(); renderList(); }
 
 // One team's trades only (2026-10-23): the Team picker, '' (all), 'mine' or a
 // rosterId. A ?team=<rosterId> link (the Managers page) opens on that team;
@@ -708,12 +715,37 @@ function setFairFilter(f) { fairFilter = f; visibleLimit = gradePageSize(); rend
 const gradeTeamStorageKey = () => 'vault_grades_team_' + (Vault.getLeagueId() || 'none');
 const gradeParams=new URLSearchParams(location.search);
 let teamFilter = gradeParams.has('team')?gradeParams.get('team')||'':gradeParams.has('q')?'': (() => { try { return localStorage.getItem(gradeTeamStorageKey()) || ''; } catch { return ''; } })();
+fairFilter=FAIR_FILTERS.includes(gradeParams.get('bucket'))?gradeParams.get('bucket'):'All';
+sortKey=Object.prototype.hasOwnProperty.call(SORTS,gradeParams.get('sort'))?gradeParams.get('sort'):'recent';
+leagueTradeView=['all','graded','missing'].includes(gradeParams.get('view'))?gradeParams.get('view'):'all';
 const teamFilterId = () => (teamFilter === 'mine' ? String(Vault.getMyTeamId(Vault.getLeagueId()) || '') : String(teamFilter || ''));
-function setTradeSearch(q){const u=new URL(location.href);if(q.trim())u.searchParams.set('q',q.slice(0,120));else u.searchParams.delete('q');history.replaceState(history.state,'',u);visibleLimit=gradePageSize();renderList();}
+function syncGradeUrl(mode='replace'){
+  const u = new URL(location.href);
+  if(teamFilter) u.searchParams.set('team',teamFilter); else u.searchParams.delete('team');
+  const q=(document.getElementById('leagueTradesSearch')?.value||'').trim();
+  if(q) u.searchParams.set('q',q.slice(0,120)); else u.searchParams.delete('q');
+  if(fairFilter!=='All') u.searchParams.set('bucket',fairFilter); else u.searchParams.delete('bucket');
+  if(sortKey!=='recent') u.searchParams.set('sort',sortKey); else u.searchParams.delete('sort');
+  if(leagueTradeView!=='all') u.searchParams.set('view',leagueTradeView); else u.searchParams.delete('view');
+  if(u.href!==location.href) history[mode==='push'?'pushState':'replaceState'](null,'',u);
+}
+function applyGradeUrlState(){
+  if(!ctx) return;
+  const p=new URLSearchParams(location.search);
+  let t=p.has('team')?p.get('team')||'':(() => { try { return localStorage.getItem(gradeTeamStorageKey()) || ''; } catch { return ''; } })();
+  if(t && t!=='mine' && !ctx.teams.some(x=>String(x.rosterId)===String(t))) t='';
+  teamFilter=t;
+  const search=document.getElementById('leagueTradesSearch'); if(search) search.value=(p.get('q')||'').slice(0,120);
+  const b=p.get('bucket'); fairFilter=FAIR_FILTERS.includes(b)?b:'All';
+  const sk=p.get('sort'); sortKey=Object.prototype.hasOwnProperty.call(SORTS,sk)?sk:'recent';
+  const v=p.get('view'); leagueTradeView=['all','graded','missing'].includes(v)?v:'all';
+  visibleLimit=gradePageSize(); renderFilters(); renderList();
+}
+function setTradeSearch(q){visibleLimit=gradePageSize();syncGradeUrl('replace');renderList();}
 function setTeamFilter(v) {
   teamFilter = v; visibleLimit = gradePageSize();
   try { localStorage.setItem(gradeTeamStorageKey(), v); } catch {}
-  const u = new URL(location.href); u.searchParams.set('team',v||''); history.replaceState(history.state, '', u);
+  syncGradeUrl('push');
   renderList();
 }
 function renderTeamPicker() {
@@ -733,12 +765,12 @@ function renderTeamPicker() {
       </select></label>`;
   box.classList.remove('hidden');
 }
-function setSort(k) { sortKey = k; visibleLimit = gradePageSize(); renderFilters(); renderList(); }
+function setSort(k) { if(!Object.prototype.hasOwnProperty.call(SORTS,k)) return; sortKey = k; visibleLimit = gradePageSize(); syncGradeUrl('push'); renderFilters(); renderList(); }
 
 function showMoreGrades() { visibleLimit += gradePageSize(); renderList(); }
 function setLeagueTradeView(view){
  leagueTradeView=['all','graded','missing'].includes(view)?view:'all';
- fairFilter='All';sortKey='recent';visibleLimit=gradePageSize();renderFilters();renderList();
+ fairFilter='All';sortKey='recent';visibleLimit=gradePageSize();syncGradeUrl('push');renderFilters();renderList();
 }
 function showUnpricedOutcome(id){
  const g=outcomeEvidenceById.get(String(id));if(!g||g.tx._ownerAttributionUncertain)return;
@@ -796,7 +828,7 @@ async function init() {
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors, history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, managerPlayoffPortfolio, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors, seasonErrors = [], history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, managerPlayoffPortfolio, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     liveHistoryState = { league, leagueId, history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, lifecycle };
     try {
       window._assetLifecycleModel = window.AssetLifecycle ? AssetLifecycle.buildLifecycle({ lifecycle, allGraded: graded, managerPortfolio, managerPlayoffPortfolio, seasonMetricsByFranchise }, { vault: Vault, asOf: Date.now() }) : null;
@@ -815,7 +847,8 @@ async function init() {
 
     status.textContent = `${evidence.graded} reliably graded of ${evidence.total} completed Sleeper trades • ${league.name} • ${isSF ? 'Superflex' : '1QB'}`+
       (evidence.ungraded ? ` · ${evidence.ungraded} need evidence` : '')+
-      (evidence.missingWeeks ? ` · ${evidence.missingWeeks} missing transaction weeks` : '');
+      (evidence.missingWeeks ? ` · ${evidence.missingWeeks} missing transaction weeks` : '') +
+      (seasonErrors.length ? ` · ${seasonErrors.length} history source warning${seasonErrors.length === 1 ? '' : 's'} (coverage may be incomplete)` : '');
     status.className = 'text-[13px] text-zinc-400 mt-1';
     document.getElementById('leagueTradesSearch').value=(gradeParams.get('q')||'').slice(0,120);
     renderFilters();
@@ -823,7 +856,7 @@ async function init() {
     const linked = location.hash.match(/^#trade-(.+)$/);
     const target = linked && allGraded.find(g => String(g.tx.transaction_id) === linked[1]);
     if (target) { teamFilter = '';document.getElementById('leagueTradesSearch').value='';leagueTradeView='graded'; history.replaceState(null, '', location.pathname + location.search); }
-    renderList();
+    renderList(); syncGradeUrl('replace');
     document.getElementById('tradeEvidence').classList.remove('hidden');
     if (target) showGrade(shown.indexOf(target));
     else if(linked&&outcomeEvidenceById.has(linked[1])) showUnpricedOutcome(linked[1]);
@@ -837,6 +870,7 @@ async function init() {
     status.className = 'text-[13px] text-rose-400 mt-1';
   }
 }
+addEventListener('popstate',applyGradeUrlState);
 init();
 </script>
 </body>

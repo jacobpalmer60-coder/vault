@@ -771,4 +771,28 @@ eq(live.historical.turnovers.length, 2); ok(live.historical.turnovers.some(t => 
 ok(live.requests.goldPipeline.remote === 51 && live.requests.goldPipeline.local === 11); ok(live.performance.peakRssMB > 0 && live.performance.peakRssMB < 2000);
 ok(live.limitations.some(x => x.includes('not a representative league')) && live.limitations.some(x => x.includes('snapshot-verified')));
 
+/* ---- 9. Roster construction profile (priced inputs only, no composite score) ---- */
+const rcTeam={teamName:'Construction Test',plist:[
+  {id:'1',name:'QB One',pos:'QB',value:4000,age:30},
+  {id:'2',name:'RB One',pos:'RB',value:3000,age:26},
+  {id:'3',name:'WR One',pos:'WR',value:2000,age:24},
+  {id:'4',name:'WR Two',pos:'WR',value:1000,age:22},
+  {id:'5',name:'Bench RB',pos:'RB',value:1000,age:23},
+  {id:'6',name:'Unpriced TE',pos:'TE',value:null,age:28},
+  {id:'7',name:'Kicker',pos:'K',value:500,age:31},
+  {id:'8',name:'No age',pos:'WR',value:500}
+],lineup:[{id:'1'},{id:'2'},{id:'3'}],picks:[{season:2027,round:1,value:2000,original:1},{season:2028,round:2,value:null,original:1}]};
+const rc=DI.rosterConstruction(rcTeam,{season:'2026'});
+eq(rc.status,'ok'); eq(rc.playerValue,12000); eq(rc.pickValue,2000); eq(rc.totalValue,14000); eq(rc.pricedPlayers,7); eq(rc.totalPlayers,8); eq(rc.pricedPicks,1); eq(rc.pickCount,2);
+close(rc.top3SharePct,100*9000/12000,1e-9); close(rc.benchSharePct,100*3000/12000,1e-9); close(rc.pickSharePct,100*2000/14000,1e-9);
+eq(rc.positions.map(x=>x.pos),['QB','RB','WR','OTHER']); eq(rc.positions.find(x=>x.pos==='WR').value,3500); close(rc.positions.find(x=>x.pos==='WR').sharePct,100*3500/12000,1e-9);
+const expectedAge=(4000*30+3000*26+2000*24+1000*22+1000*23+500*31+500*0)/(12000+0); // last WR has no age -> excluded from both numerator and denominator
+const agedValue=4000+3000+2000+1000+1000+500;
+close(rc.weightedAge,(4000*30+3000*26+2000*24+1000*22+1000*23+500*31)/agedValue,1e-9);
+const rcNoLineup=DI.rosterConstruction({...rcTeam,lineup:[]},{});
+ok(rcNoLineup.benchSharePct===null && rcNoLineup.status==='ok');
+eq(DI.rosterConstruction(null,{}).status,'unavailable');
+const rcHtml=DI.renderConstructionProfileHtml(rc); ok(rcHtml.includes('data-construction-profile="ok"') && rcHtml.includes('Top-3 concentration') && rcHtml.includes('75.0%'));
+ok(DI.renderConstructionProfileHtml(null).includes('unavailable'));
+
 console.log('Dynasty intelligence checks passed (' + checks + ' assertions; cache build+2 lookups ' + cacheMs.toFixed(3) + ' ms).');
