@@ -51,13 +51,22 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=a9e042f0"></script>
+<script src="vault-core.js?v=feb10022"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
+  { date: '2026-12-24', items: [
+    { kind: 'new', page: 'Managers', text: 'Vault 4.3 adds waiver and free-agent activity evidence, rebuilding/renewal evidence and an expandable season-by-season trade ledger to each manager report. Waiver rows join loaded transactions to the current roster snapshot (recorded FAAB, retained adds, current starters, priced value); missing bids, roster fields or prices stay unknown. The season ledger reuses the same trade evidence and joint allocated shares; no composite grade or causal manager credit is added.' },
+    { kind: 'improved', page: 'Trade Calculator', text: 'Trade actions now show four decision layers (fair market price, strategic usefulness, expected competitive impact, long-term investment consequences), replacement-level VORP change, incoming/outgoing risk concentration and a retain-vs-spend pick line with share of the current modeled pick budget. Trade Coach uses the same shared comparison. Missing prices keep concentration unavailable; no grading weights, pricing formulas or acceptance probabilities changed.' },
+    { kind: 'improved', page: 'Team Analyzer', text: 'The roster construction profile now shows injury-flagged starters with flagged market value, bench-only priced assets, the top bench asset and availability/status coverage. Unflagged players with no availability data stay unknown.' },
+    { kind: 'improved', page: 'Your Team Today', text: 'League construction expands to strongest total priced roster, bench value share, league leaders by category and expandable evidence with competitive-balance measures (lineup range and value HHI). Missing prices and incomplete lineups are excluded, never counted as zero.' },
+    { kind: 'new', page: 'Draft Center', text: 'The loaded draft lifecycle adds league draft-capital flow (pick rights acquired/traded away and acquired picks used) and a manager-filtered draft capital decisions summary including acquired-pick usage and current selection descendants. Market pick prices stay separate from realized outcomes.' },
+    { kind: 'fixed', page: 'Shared analysis', text: 'Corrected shared analytical consistency: missing projections and prices stay unknown in lineups, Advisor, Team Impact, Coach and Negotiation; K/DEF future outlook uses a neutral factor; verified titles require both sides and matching seasons; pick-origin and draft-custody conflicts are flagged rather than labeled verified; advisor briefs disclose unknown replacement/projection evidence.' },
+    { kind: 'fixed', page: 'Managers', text: 'Gold validation now checks final roster snapshot holders, all 23 Skat Pack raw trade sides, six raw-history spot checks and an independent JT/Nico raw recount against raw matchups and scoring. The regenerated receipt is 1,239,720 bytes with 20/20 checks and no failed independent checks; 12 custody cases, 1 unobserved prior pick transfer and 26 missing-mark components remain approximate.' }
+  ] },
   { date: '2026-12-24', items: [
     { kind: 'new', page: 'Managers', text: 'Vault 4.2 adds a reconciled lifetime investment ledger. It separates original capital, additional capital from connected packages, holding-period appreciation, trade execution gains and losses, draft conversion impact, waiver acquisitions and zero-proceeds release write-offs, current verified descendants and net lifetime return. Verified results exclude disputed custody, inferred transfers, unresolved provenance and missing marks; those approximate components stay separate and never enter verified totals. The old market block is labeled ownership-period market change.' },
     { kind: 'new', page: 'Managers', text: 'Every asset inspector now shows a complete investment summary: original draft-day or acquisition value, capital roots, intermediate transactions, market gains and losses, fantasy production, current descendants, reconciliation residual and net lifetime return. Approximate components list the issues that exclude them.' },
