@@ -10,7 +10,7 @@
   const TABS=[
     {key:'today',label:'My Team',href:'today.html'},
     {key:'overview',label:'League',href:'app.html'},
-    {key:'analyzer',label:'Team profile',href:'team-analyzer.html'},
+    {key:'analyzer',label:'Team Analyzer',href:'team-analyzer.html'},
     {key:'activity',label:'League Activity',href:'activity.html'},
     {key:'playoffs',label:'Playoff Race',href:'playoffs.html'},
     {key:'recap',label:'Weekly Recap',href:'weekly_recap.html'},
@@ -83,8 +83,8 @@
           ['today','Dashboard','my team'],['recap','Weekly recap','weekly results matchups']]}
       ]},
       {name:'League',workspaces:[
-        {key:'overview',name:'Teams',aliases:'league overview standings dynasty value roster rankings teams',views:[
-          ['overview','Team rankings','standings'],['analyzer','Team profile','team analyzer my team rosters roster analysis']]},
+        {key:'overview',name:'Team rankings',aliases:'league overview standings dynasty value roster rankings teams power rankings',views:[
+          ['overview','Team rankings','standings team rankings power rankings'],['analyzer','Team Analyzer','team analyzer profile my team rosters roster analysis']]},
         {key:'managers',name:'Managers',aliases:'manager center manager performance strategy effectiveness scouting'},
         {key:'activity',name:'Transactions',aliases:'league activity waivers adds drops transaction timeline',views:[
           ['activity','Activity','transactions'],['grades','Trade Grades','trade grades completed trades then vs now trade outcomes asset lineage']]},
@@ -96,7 +96,7 @@
         {key:'trade',name:'Trade Calculator',aliases:'trade center coach discover build offer negotiation counteroffers'}
       ]},
       {name:'Market',workspaces:[
-        {key:'market',name:'Players',aliases:'player center player market values',views:[
+        {key:'market',name:'Player Market',aliases:'players player center player market values profiles',views:[
           ['market','Market & profiles','player market values profiles'],['rankings','Rankings','player rankings projections'],['compare','Compare players','player comparison head to head']]},
         {key:'database',name:'Trade Database',aliases:'trade search historical trades trade archive comparable exchanges'},
         {key:'lab',name:'Trade Lab',aliases:'market research trade lab evidence'}
@@ -131,12 +131,13 @@
     const tabsHtml=primary.map(g=>`<a href="${Vault.escapeHtml(Vault.linkTo(pageByKey(g.workspaces[0].key).href,leagueId))}" ${g===currentCategory?'aria-current="page"':''} class="relative px-3 py-1.5 rounded-lg text-[14px] font-medium whitespace-nowrap shrink-0 ${g===currentCategory?'text-white bg-white/[0.07]':'text-zinc-400 hover:text-white'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ICONS[g.name]}</svg><span>${g.name}</span></a>`).join('');
     const navLink=w=>`<a data-workspace-key="${w.key}" data-nav-search="${Vault.escapeHtml(w.aliases||'')}" class="v2-destination" href="${Vault.escapeHtml(hrefFor(w.key))}" ${w===currentWorkspace?'aria-current="page"':''}>${Vault.escapeHtml(w.name)}</a>`;
     const destinationSections=categories.map(c=>`<section class="v2-nav-section" aria-label="${c.name}"><h2>${c.name}</h2>${c.workspaces.map(navLink).join('')}</section>`).join('');
-    const categoryViews=(currentCategory?.workspaces||[]).map(w=>[w.key,w.name]);
+    const categoryViews=(currentCategory?.workspaces||[]).map(w=>[w.key,w.key==='overview'?'Teams':w.name]);
     const workspaceViews=currentWorkspace?.views||[];
     const links=(views,kind)=>views.map(([key,label])=>`<a data-workspace-view="${key}" href="${Vault.escapeHtml(hrefFor(key,true))}" ${(kind==='category'?(key===active||key===currentWorkspace?.key):active===key)?'aria-current="page"':''}>${Vault.escapeHtml(label)}</a>`).join('');
-    const workspaceHtml=(categoryViews.length>1?`<div class="vn-workspace vn-category"><nav class="vn-workspace-tabs" aria-label="${Vault.escapeHtml(currentCategory.name)} tools">${links(categoryViews,'category')}</nav></div>`:'')+(workspaceViews.length>1?`<div class="vn-workspace vn-local-views"><div class="vn-workspace-label">${Vault.escapeHtml(currentWorkspace.name)}</div><nav class="vn-workspace-tabs" aria-label="${Vault.escapeHtml(currentWorkspace.name)} views">${links(workspaceViews,'local')}</nav></div>`:'');
+    const workspaceInner=(categoryViews.length>1?`<div class="vn-workspace vn-category"><nav class="vn-workspace-tabs" aria-label="${Vault.escapeHtml(currentCategory.name)} tools">${links(categoryViews,'category')}</nav></div>`:'')+(workspaceViews.length>1?`<div class="vn-workspace vn-local-views"><div class="vn-workspace-label">${Vault.escapeHtml(currentWorkspace.name)}</div><nav class="vn-workspace-tabs" aria-label="${Vault.escapeHtml(currentWorkspace.name)} views">${links(workspaceViews,'local')}</nav></div>`:'');
+    const workspaceHtml=workspaceInner?`<div class="vn-workspace-scope" role="navigation" aria-label="Workspace views">${workspaceInner}</div>`:'';
     const sidebarHtml=shell?`<aside class="vn-sidebar v2-sidebar" aria-label="Desktop workspaces"><a class="v2-brand" href="${Vault.linkTo('today.html',leagueId)}"><img src="brand/vault-dial-128.png" alt="" width="32" height="32"><span><strong>The Vault</strong><small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Workspaces">${destinationSections}</nav><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></aside>`:'';
-    const directoryHtml=shell?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle" tabindex="-1">More</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, teams, or ‘trades player’…" autocomplete="off"><div class="flex gap-3 items-center"><button class="btn-ghost" id="vnSettings" type="button">Settings</button><a class="vault-link" href="offline.html">Offline access</a></div><div id="v2DirectoryResults">${destinationSections}</div><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a><div id="v3EntityResults" aria-live="polite"></div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p></dialog>`:'';
+    const directoryHtml=shell?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle" tabindex="-1">More</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, teams, or ‘trades player’…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p><div class="vn-help-note" aria-label="Quick tips"><strong>Quick tips</strong><span>Click or tap any player or team name for its card. Dotted words and a small ? explain terms. Press <kbd>Alt</kbd>+<kbd>K</kbd> for tools and search.</span></div><div class="flex gap-3 items-center"><button class="btn-ghost" id="vnSettings" type="button">Settings</button><a class="vault-link" href="offline.html">Offline access</a></div><div id="v3EntityResults" aria-live="polite"></div><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></dialog>`:'';
     document.body.classList.toggle('vn-app-shell',shell);
     document.body.classList.toggle('vault-v2',shell);
     const barHtml = `<nav class="vn-bar" aria-label="Pages">${primary.map(g => {
@@ -310,8 +311,10 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
       document.addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();show(matchMedia('(max-width:767px)').matches&&mobileMenu?mobileMenu:openDirectory);}});
     }
     // Between phone and full desktop the row can still overflow: start it at the current tab.
-    const row = mount.querySelector('.vn-tabs'), cur = row.querySelector('[aria-current]');
-    if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - row.offsetLeft - 24);
+    for (const row of mount.querySelectorAll('.vn-tabs,.vn-workspace-tabs')) {
+      const cur = row.querySelector('[aria-current="page"]');
+      if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, cur.offsetLeft - row.offsetLeft - 16);
+    }
     const sub = mount.querySelector('header [role="group"]'), subCur = sub?.querySelector('[aria-current]');
     if (subCur && sub.scrollWidth > sub.clientWidth) sub.scrollLeft = Math.max(0, subCur.offsetLeft - sub.offsetLeft - 24);
     // The more menu opens and closes on its button, Escape, or a tap outside.
@@ -380,15 +383,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     const days = iso => (iso ? (Date.now() - new Date(iso).getTime()) / 864e5 : 0);
     const old = [['KTC values', days(ktc?.updated)], ['Projections', days(proj?.updated)]].filter(([, d]) => d > 2);
     if (old.length) box.insertAdjacentHTML('beforeend', notice(`<span>${old.map(([what, d]) => `${what} are ${Math.floor(d)} days old`).join(', ')}: the daily update is behind, so numbers here may be out of date.</span><a href="status.html" class="text-amber-200 hover:text-amber-100 underline underline-offset-2 decoration-amber-200/30">Data status</a>`));
-  }
-  function firstVisitTips() {
-    const box = document.getElementById('vnNotices'), key = 'vault_tips_seen';
-    let seen = true;
-    try { seen = !!localStorage.getItem(key); } catch {}
-    if (!box || seen || !isTool) return;
-    const act = matchMedia('(hover: none)').matches ? 'Tap' : 'Click';
-    box.insertAdjacentHTML('beforeend', notice(`<span>${act} any player or team name for its card. Dotted words and a small ? explain themselves. The magnifying glass finds anyone.</span><button id="vnTipsOk" class="text-amber-200 hover:text-amber-100 underline underline-offset-2 decoration-amber-200/30">Got it</button>`, 'vnTips'));
-    document.getElementById('vnTipsOk').onclick = () => { try { localStorage.setItem(key, '1'); } catch {} document.getElementById('vnTips')?.remove(); };
   }
   async function leagueNotices(league, users) {
     const box = document.getElementById('vnNotices');
@@ -535,5 +529,5 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
 
 
   // The age check waits its turn: it reads files the page is already fetching, and those win.
-  document.addEventListener('DOMContentLoaded', () => { render(); mountMyTeamPicker(); enhance(); setTimeout(dataAgeNotice, 6000); firstVisitTips(); });
+  document.addEventListener('DOMContentLoaded', () => { render(); mountMyTeamPicker(); enhance(); setTimeout(dataAgeNotice, 6000); });
 })();

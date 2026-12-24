@@ -528,6 +528,10 @@ body.vn-app-shell #main{max-width:var(--page-max);min-width:0}
 body.vn-app-shell.trade-page #main{max-width:none;width:100%}
 body.vn-app-shell #main h1{color:var(--text);font-family:Inter,system-ui,sans-serif;letter-spacing:-.035em}
 body.vn-app-shell :is(.card,.vault-panel,.vault-evidence,.vault-event-card,.manager-inspector){border-color:var(--line);border-radius:var(--radius-panel)}
+@media(min-width:1280px){body.vn-app-shell .manager-workspace{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(min-width:1200px){#events.vault-event-list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+#teamOutcomeAudit.card{padding:0;border:0;background:none;box-shadow:none}
+#teamOutcomeAudit>details{margin-top:0!important;padding:14px 16px!important;border:1px solid var(--line)!important;border-radius:var(--radius-panel);background:var(--surface-2)}
 body.vn-app-shell :is(.vault-panel,.vault-evidence,.manager-inspector){background:var(--surface)}
 body.vn-app-shell :is(.vault-toolbar,.vault-input,.vault-btn,.vault-filter-chip){border-radius:var(--radius-control)}
 body.vn-app-shell :is(.vault-input,select:not(.vs-native)){color:var(--text);color-scheme:dark}
@@ -670,3 +674,179 @@ html.vault-navigating #vault-nav{animation:vault-nav-pulse .7s ease-in-out alter
 .effect-measure > summary:focus-visible { outline:2px solid var(--gold-hi,#e5bd71); outline-offset:2px }
 [data-effect-id] > summary { min-height:44px; padding-block:12px }
 @media print { .effect-measure > summary .effect-preview {display:none} .effect-measure > :not(summary) {display:block!important} }
+
+/* ============================================================
+   VAULT 4.0 — ONE DESIGN SYSTEM
+   Canonical tokens and shared components. Earlier blocks above are
+   kept for history; this block is the source of truth for new UI.
+   Palette: graphite surfaces, one warm gold accent, semantic green,
+   red and blue. Type: Inter only; a 6-step size scale from 11 to 30.
+   ============================================================ */
+:root{
+  --v-bg:#10141b;--v-surface:#181f29;--v-surface-2:#232d39;--v-surface-3:#2c3847;
+  --v-border:rgba(188,205,225,.14);--v-border-strong:rgba(188,205,225,.26);
+  --v-text:#edf1f6;--v-text-2:#b8c3d2;--v-text-3:#94a1b3;
+  --v-gold:#ddb66a;--v-gold-hi:#f0d28e;--v-gold-ink:#1c1406;--v-gold-soft:rgba(221,182,106,.11);
+  --v-info:#75b9e9;--v-positive:#40c99a;--v-negative:#f07885;--v-warning:#f2cb8d;
+  --v-space-1:4px;--v-space-2:8px;--v-space-3:12px;--v-space-4:16px;--v-space-5:20px;--v-space-6:24px;--v-space-8:32px;
+  --v-radius-xs:6px;--v-radius-sm:8px;--v-radius-md:12px;--v-radius-lg:14px;--v-radius-xl:18px;--v-radius-pill:999px;
+  --v-shadow-1:0 1px 2px rgba(0,0,0,.22);--v-shadow-2:0 8px 24px -18px rgba(0,0,0,.65);--v-shadow-3:0 24px 64px rgba(0,0,0,.5);
+  --v-control:40px;--v-control-touch:44px;--v-header:58px;--v-navbar:58px;
+  --v-ease:cubic-bezier(.2,.7,.2,1);--v-fast:.14s;
+  /* Existing theme aliases now read from the canonical values. */
+  --bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-surface-2);--surface-raised:var(--v-surface-3);
+  --line:var(--v-border);--line-strong:var(--v-border-strong);--line-visible:var(--v-border-strong);
+  --text:var(--v-text);--text-2:var(--v-text-2);--gold:var(--v-gold);--gold-hi:var(--v-gold-hi);--gold-ink:var(--v-gold-ink);
+  --data:var(--v-info);--positive:var(--v-positive);--negative:var(--v-negative);--focus-ring:var(--v-gold-hi);
+  --radius-control:var(--v-radius-sm);--radius-panel:var(--v-radius-lg);--page-max:1720px;
+}
+html{background:var(--v-bg);scroll-padding-top:84px}
+body{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;text-rendering:optimizeLegibility}
+:where(.display,.num,.mono,.font-mono,.stat-tile .stat-value,.vault-evidence-metrics dd,.vault-panel-heading h2){font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif!important}
+body.vn-app-shell #main h1,.vault-welcome h1{letter-spacing:-.035em;text-wrap:balance}
+body.vn-app-shell #main h1{font-size:clamp(1.6rem,2.35vw,2.05rem);line-height:1.15;font-weight:700}
+#main :is(h2,h3,h4){text-wrap:balance}
+#main [id]{scroll-margin-top:88px}
+
+/* Surfaces: one radius, one border, one quiet shadow. Coloured variants stay opt-in. */
+#main :is(.card,.vault-panel,.vault-evidence,.glass,.vault-event-card){border-color:var(--v-border);border-radius:var(--v-radius-lg);box-shadow:var(--v-shadow-1)}
+#main .vault-table th{white-space:normal;line-height:1.3;vertical-align:bottom}
+#main .vault-table td{overflow-wrap:anywhere}
+#main :is(.vault-panel,.vault-evidence){background:var(--v-surface)}
+#main .vault-panel{padding:clamp(14px,1.6vw,20px)}
+.vault-panel-heading h2{font-size:19px;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin-top:4px}
+.vault-kicker{font-size:11px;font-weight:650;letter-spacing:.09em;color:var(--v-gold-hi)}
+.vault-page-intro,.vault-lead{color:var(--v-text-2);max-width:72ch}
+.vault-meta,.vault-body{color:var(--v-text-2)}
+
+/* Controls: predictable 40px desktop height, 44px on touch, 8px radius. */
+#main :is(.vault-btn,.btn-gold,.btn-gold-solid,.vault-view-tabs a,.vault-view-tabs button){border-radius:var(--v-radius-sm);font-weight:600;transition:background var(--v-fast) var(--v-ease),border-color var(--v-fast) var(--v-ease),color var(--v-fast) var(--v-ease),transform var(--v-fast) var(--v-ease)}
+#main :is(.vault-btn,.btn-gold,.btn-gold-solid){min-height:var(--v-control);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;font-size:13px;line-height:1.25;text-decoration:none}
+#main .btn-gold{cursor:pointer}
+#main .btn-gold-solid:disabled,#main :is(button,select):disabled{opacity:.5;cursor:not-allowed}
+#main :is(.vault-input,input[type="text"]:not(.vs-input),input[type="search"],input[type="date"],input[type="number"],select:not(.vs-native),textarea){border-radius:var(--v-radius-sm);border-color:var(--v-border-strong);background-color:#0d1219;color:var(--v-text);transition:border-color var(--v-fast) var(--v-ease),box-shadow var(--v-fast) var(--v-ease)}
+#main :is(input,textarea)::placeholder{color:#8492a5;opacity:1}
+#main :is(input[type="text"],input[type="search"],select:not(.vs-native)){min-height:38px}
+#main .vault-input{min-height:var(--v-control);padding:8px 11px}
+#main :is(a,button,summary,select,input,textarea):focus-visible{outline:2px solid var(--v-gold-hi);outline-offset:2px}
+#main a.vault-link{color:var(--v-text);text-decoration-color:rgba(221,182,106,.55)}
+#main a.vault-link:hover{color:var(--v-gold-hi)}
+#main .vault-warning{border-radius:var(--v-radius-sm);background:rgba(221,182,106,.08);border-color:rgba(221,182,106,.28);color:#f0d5a4}
+#main .vault-empty{border:1px dashed var(--v-border-strong);border-radius:var(--v-radius-md);background:rgba(255,255,255,.015);color:var(--v-text-2);padding:30px 18px}
+#main .vault-error{color:#ffc2c9;background:rgba(240,120,133,.10);border:1px solid rgba(240,120,133,.32);border-radius:var(--v-radius-sm);padding:10px 12px;font-size:13px;line-height:1.5}
+#main details>summary{cursor:pointer;transition:color var(--v-fast) var(--v-ease)}
+#main details>summary:hover{color:var(--v-text)}
+#main summary:focus-visible{outline:2px solid var(--v-gold-hi);outline-offset:3px;border-radius:4px}
+
+/* Tabs and view switches read as one segmented control everywhere. */
+.vault-view-tabs{gap:4px;padding:4px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:rgba(0,0,0,.14);margin:12px 0 16px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.vault-view-tabs::-webkit-scrollbar{display:none}
+.vault-view-tabs :is(a,button){min-height:36px;padding:7px 12px;border-radius:var(--v-radius-sm);font-size:13px;white-space:nowrap;flex:0 0 auto}
+.vault-view-tabs :is([aria-current="page"],[aria-pressed="true"]){background:var(--v-gold-soft);color:var(--v-gold-hi);box-shadow:inset 0 0 0 1px rgba(221,182,106,.36)}
+.vault-view-tabs:has(> :only-child){border:0;background:none;padding:0;margin:4px 0 14px;overflow:visible}
+.vault-view-tabs:has(> :only-child) :is(a,button){border:1px solid var(--v-border);background:var(--surface);padding:7px 12px}
+.vault-view-tabs:has(> :only-child) :is(a,button):hover{border-color:var(--border-strong,var(--v-border-strong));background:var(--surface-2)}
+.vault-dashboard .dash-section-title{font-size:15px;letter-spacing:-.015em}
+.vault-toolbar{gap:12px;padding:12px 14px;border-radius:var(--v-radius-md);background:var(--v-surface);border-color:var(--v-border)}
+
+/* Loading: stable skeleton geometry, no layout jump. */
+@keyframes vault-shimmer{from{background-position:180% 0}to{background-position:-40% 0}}
+.vault-skeleton,.vault-dashboard .dash-loading>div,.vault-loading-row{background:linear-gradient(90deg,var(--surface-2) 20%,var(--surface-3) 45%,var(--surface-2) 70%);background-size:220% 100%;animation:vault-shimmer 1.5s linear infinite;border-radius:var(--v-radius-md)}
+.vault-loading-row{height:12px;max-width:80%;border-radius:6px}
+
+/* Shell header and workspace navigation. */
+body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-surface-2);--page-max:1720px}
+.vault-v2 #vault-nav .v2-header{background:rgba(16,20,27,.96);border-bottom-color:var(--v-border);backdrop-filter:saturate(120%) blur(10px)}
+.vault-v2 #vault-nav .v2-header>div:first-child{min-height:var(--v-header);padding:9px 18px;gap:10px}
+.v2-current strong{font-size:14px;font-weight:650;letter-spacing:-.01em;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v2-current span{font-size:11.5px;color:var(--v-text-2);line-height:1.25}
+.v2-go{min-height:36px;border-radius:var(--v-radius-sm);background:var(--v-surface);border-color:var(--v-border-strong);font-weight:550;transition:background var(--v-fast) var(--v-ease),border-color var(--v-fast) var(--v-ease)}
+.v2-go:hover{background:var(--v-surface-2);border-color:rgba(188,205,225,.36)}
+.vault-v2 #vault-nav .v2-header .btn-ghost{min-width:36px;min-height:36px;border-radius:var(--v-radius-sm);display:inline-grid;place-items:center}
+.vault-v2 #vault-nav .v2-header .btn-ghost:hover{background:var(--v-surface-2)}
+.vn-workspace{max-width:var(--page-max,1600px);padding:12px 18px 2px;gap:10px 14px;align-items:center}
+.vn-workspace+.vn-workspace{padding-top:8px}
+.vn-workspace-label{font-size:12px;font-weight:600;color:var(--v-text-2);letter-spacing:.01em}
+#vault-nav .vn-workspace-tabs{gap:4px;align-items:center}
+#vault-nav .vn-workspace-tabs a{min-height:36px;padding:7px 12px;border-radius:var(--v-radius-sm);border-color:transparent;background:transparent;color:var(--v-text-2);font-size:13px;font-weight:550;transition:background var(--v-fast) var(--v-ease),color var(--v-fast) var(--v-ease),border-color var(--v-fast) var(--v-ease)}
+#vault-nav .vn-workspace-tabs a:hover{background:var(--v-surface-2);color:var(--v-text)}
+#vault-nav .vn-workspace-tabs a[aria-current="page"]{background:var(--v-gold-soft);border-color:rgba(221,182,106,.42);color:var(--v-gold-hi);font-weight:650}
+#vault-nav .vn-workspace.vn-category .vn-workspace-tabs{gap:4px;padding:3px;background:rgba(0,0,0,.16);border:1px solid var(--v-border);border-radius:var(--v-radius-md);width:fit-content;max-width:100%}
+#vault-nav .vn-workspace.vn-local-views{gap:8px}
+.vn-help-note{display:grid;gap:5px;margin:0 0 12px;padding:11px 12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface-2);font-size:12px;line-height:1.55;color:var(--v-text-2)}
+.vn-help-note strong{font-size:12px;color:var(--v-text);letter-spacing:.01em}
+.vn-help-note kbd{font:11px Inter,system-ui,sans-serif;color:var(--v-text);background:var(--v-bg);border:1px solid var(--v-border);border-radius:4px;padding:1px 5px}
+#v2Directory{border-radius:var(--v-radius-lg);box-shadow:var(--v-shadow-3)}
+#v2Directory .v2-destination{border-radius:var(--v-radius-sm)}
+#vnMoreMenu{border-radius:var(--v-radius-md);border-color:var(--v-border-strong);background:var(--v-surface);box-shadow:var(--v-shadow-3);padding:6px}
+#vnMoreMenu :is(a,button){border-radius:var(--v-radius-sm)}
+#vnMoreMenu :is(a,button):hover{background:var(--v-surface-2)}
+.vn-preferences{border-top-color:var(--v-border)}
+
+/* Desktop sidebar refinements. */
+@media(min-width:1280px){
+  .v2-brand{min-height:64px;padding:10px 10px;margin-bottom:6px}
+  .v2-brand strong{font-size:15px;letter-spacing:-.01em}
+  .v2-brand small{font-size:9.5px;color:var(--v-text-3)}
+  .v2-nav-section{padding:5px 0;margin-bottom:1px}
+  .v2-nav-section h2{padding:5px 10px;font-size:10px;letter-spacing:.085em;color:var(--v-text-3)}
+  .v2-destination{min-height:34px;border-radius:var(--v-radius-sm);font-size:13px;padding:6px 10px}
+  .v2-destination[aria-current=page]{background:var(--v-gold-soft);border-left-color:var(--v-gold);color:var(--v-gold-hi)}
+  .v2-switch{min-height:42px;align-items:center;border-top-color:var(--v-border);color:var(--v-text-2)}
+}
+
+/* Phones: compact navigation, clear touch targets, no wasted rows. */
+@media(max-width:767px){
+  :root{--v-header:56px;--v-navbar:58px}
+  .vault-v2 #vault-nav .v2-header>div:first-child{padding:8px 12px;gap:6px;min-height:var(--v-header)}
+  .vault-v2 #vault-nav .v2-header .btn-ghost{min-width:40px;min-height:40px}
+  .vault-v2 #vault-nav #myTeamPick{max-width:104px;min-height:36px;font-size:12px!important}
+  .vault-v2 #vault-nav .v2-header .vs-wrap{max-width:112px!important;min-height:38px;padding-block:5px}
+  .vault-v2 #vault-nav .v2-header .vs-wrap .vs-input{min-height:26px}
+  .vault-v2 #vault-nav .v2-go{min-height:40px}
+  .vn-workspace{padding:8px 12px 2px}
+  .vn-workspace+.vn-workspace{padding-top:4px}
+  #vault-nav .vn-workspace-label{display:none}
+  #vault-nav .vn-workspace.vn-category{display:block}
+  #vault-nav .vn-workspace.vn-category .vn-workspace-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;width:auto;max-width:none;margin:0 -12px;padding:6px 12px;gap:6px;background:transparent;border:0;border-radius:0;scrollbar-width:none;scroll-snap-type:x proximity}
+  #vault-nav .vn-workspace.vn-category .vn-workspace-tabs::-webkit-scrollbar{display:none}
+  #vault-nav .vn-workspace.vn-category .vn-workspace-tabs a{flex:0 0 auto;min-height:38px;padding:7px 13px;border:1px solid var(--v-border);border-radius:var(--v-radius-pill);background:var(--v-surface);font-size:12.5px;white-space:nowrap;scroll-snap-align:start}
+  #vault-nav .vn-workspace.vn-category .vn-workspace-tabs a[aria-current="page"]{border-color:rgba(221,182,106,.5);background:var(--v-gold-soft)}
+  #vault-nav .vn-workspace.vn-local-views{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-top:2px;scrollbar-width:none}
+  #vault-nav .vn-workspace.vn-local-views::-webkit-scrollbar{display:none}
+  #vault-nav .vn-workspace.vn-local-views .vn-workspace-tabs{display:flex;flex:1 1 auto;flex-wrap:nowrap;gap:6px;min-width:0}
+  #vault-nav .vn-workspace.vn-local-views .vn-workspace-tabs a{flex:1 1 0;min-width:max-content;min-height:38px;padding:7px 11px;border:1px solid transparent;background:transparent;border-radius:var(--v-radius-sm);font-size:12.5px;white-space:nowrap}
+  #vault-nav .vn-workspace.vn-local-views .vn-workspace-tabs a[aria-current="page"]{border-color:var(--v-border);background:var(--v-surface-2)}
+  #vault-nav .vn-bar{background:rgba(16,20,27,.97);border-top-color:var(--v-border);min-height:var(--v-navbar);backdrop-filter:saturate(120%) blur(10px)}
+  #vault-nav .vn-bar a,#vault-nav .vn-bar button{font-size:10.5px;font-weight:600;letter-spacing:.01em}
+  body.vn-app-shell #main{padding-inline:12px}
+  .vault-dashboard .dash-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .vault-dashboard .dash-quick-grid .dash-action{min-height:64px;padding:10px 24px 10px 40px;justify-content:center}
+  .vault-dashboard .dash-quick-grid .dash-action>svg:first-child{left:11px;top:50%;transform:translateY(-50%);width:18px;height:18px}
+  .vault-dashboard .dash-quick-grid .dash-arrow{right:7px;top:50%;transform:translateY(-50%)}
+  .vault-dashboard .dash-quick-grid .dash-action strong{font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+  .vault-dashboard .dash-quick-grid .dash-action p{display:none}
+  #main .stat-tile{padding:8px 8px!important}
+  #main .stat-tile .stat-value{font-size:clamp(16px,4.6vw,23px);line-height:1.15;letter-spacing:-.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vault-view-tabs{padding:3px;margin-bottom:14px;border-radius:var(--v-radius-md)}
+  .vault-view-tabs :is(a,button){min-height:40px}
+  #main :is(#marketTabs,#dbTabs,#labTabs){flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:100%;padding-bottom:4px}
+  #main :is(#marketTabs,#dbTabs,#labTabs)::-webkit-scrollbar{display:none}
+  #main :is(#marketTabs,#dbTabs,#labTabs) button{flex:0 0 auto;white-space:nowrap;min-height:40px;border-radius:var(--v-radius-sm)}
+  #main :is(#marketTabs,#dbTabs,#labTabs) button[aria-selected="true"],#main :is(#marketTabs,#dbTabs,#labTabs) button[aria-pressed="true"]{background:var(--v-gold-soft);border-color:rgba(221,182,106,.4);color:var(--v-gold-hi)}
+  #main .vault-event-detail{display:inline-flex;align-items:center;min-height:36px}
+  #main [class~="text-[10px]"]{font-size:11px!important;line-height:1.35}
+}
+@media(max-width:380px){
+  .vault-v2 #vault-nav #myTeamPick{max-width:78px}
+  .vault-v2 #vault-nav .v2-header .vs-wrap{max-width:86px!important}
+  .vault-v2 #vault-nav .v2-current strong{font-size:13px}
+}
+@media(pointer:coarse){
+  #main :is(.vault-btn,.btn-gold,.btn-gold-solid,.vault-input,.vault-view-tabs a,.vault-view-tabs button,.vault-filter-chip){min-height:var(--v-control-touch)}
+  #main :is(input[type="text"],input[type="search"],select:not(.vs-native)){min-height:var(--v-control-touch)}
+  #main .vs-wrap{min-height:var(--v-control-touch)}
+}
+@media(prefers-reduced-motion:reduce){
+  .vault-skeleton,.vault-dashboard .dash-loading>div,.vault-loading-row{animation:none!important;background:var(--surface-2)}
+}
