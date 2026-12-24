@@ -2,6 +2,16 @@
 
 Status and outstanding validation for Phases 12–15 are recorded in the [competitive intelligence checkpoint](competitive-intelligence.md).
 
+## 2026-12-24 · Crawler lifecycle readiness audit
+
+Topic branch `feature/asset-lifecycle-intelligence` (HEAD `307b237e` before local edits). [Audit and recovery plan](crawler-lifecycle-readiness.md). Local only; not committed, merged or deployed. Vault Values ([vaultvalues](https://github.com/jacobpalmer60-coder/vaultvalues)) is unchanged; its importer/DB field check is part of the pending recovery review. Pricing, grading weights and API ceilings unchanged.
+
+- **Week 0 finding.** Two bounded live checks found 0 transactions at week 0 and all offseason rows at week 1 (Gold 2026: 96 week-1 rows from 2026-02-10 to 2026-09-16; Gold 8-team 2025: 31 rows from 2024-07-12 to 2024-09-11). No Week 0 request was added; it would add about 116,956 calls to the frozen 2024–2025 repair plan without demonstrated rows. Reported `leg: 0` is now preserved when present via `??`.
+- **Confirmed gaps fixed.** Private current collection no longer exits during the offseason; it gets daily offseason passes and alternating turns after repair, using the existing time budget. Drafts and picks now refresh after a first full snapshot made before draft completion via a hash-only `pendingDrafts` state flag (additive payload flags `drafts_complete` and `draft_refresh_required`). Week-0 cursor and new-season start bugs are corrected. Current payloads now add per-request `endpoint_captured_at` and endpoint coverage flags; repair payloads add requested-endpoint coverage.
+- **Field coverage and boundaries.** Private sealed pulls retain startup and rookie drafts, raw `created`/`status_updated`/`picked_at`, draft slot and selecting fields, all transaction types, all three pick-owner ids, weekly matchups (weeks 1–17) with `players`, `starters` and `players_points`, renewal/owner links, both brackets and capture metadata. The public compact trade archive stays unchanged and is not lifecycle evidence. Week 18 matchups, historical owner snapshots not captured at the time, and private importer/DB field survival remain unverified limits. Collected responses are distinguished from verified reconstruction.
+- **Checks.** New `scripts/check-crawler-lifecycle.cjs` passes with mocked Sleeper and a temporary RSA key, proving field survival through collection and encryption, draft refresh, repair metadata, legacy state compatibility and untouched existing archive bytes. `check-unified-sleeper.js`, `check-sleeper-paced-reader.cjs` (with week-0 cursor assertions) and `check-crawl-guard.cjs` pass. The new test is added to the check-site workflow.
+- **Next action.** Review the targeted recovery plan in `crawler-lifecycle-readiness.md`; first verify private importer/DB field mapping with a local synthetic and existing-shard test, then approve a small draft-recovery pilot using existing repair fields. No backfill was started.
+
 ## 2026-12-24 · Dynasty Intelligence 3.0 live integration checkpoint
 
 Topic branch `feature/dynasty-intelligence-3` from `389d0af9`, with latest `main` (`a40fd4f6`) merged at `1455da90`. [Completion ledger](dynasty-intelligence-3.md). All seven milestones are complete locally; not merged, not deployed; Vault Values, production grading weights, pricing and scheduled updates unchanged.

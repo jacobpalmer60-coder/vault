@@ -104,6 +104,8 @@ jobs:
         run: node scripts/check-ktc-refresh.js
       - name: Unified Sleeper ingestion integration test (mocked API)
         run: node scripts/check-unified-sleeper.js
+      - name: Crawler lifecycle readiness and sealed-field regression (mocked API)
+        run: node scripts/check-crawler-lifecycle.cjs
       - name: Historical Sleeper request pacing and rate-limit regression
         run: node scripts/check-sleeper-paced-reader.cjs
       - name: Audit every static page and research freshness labels

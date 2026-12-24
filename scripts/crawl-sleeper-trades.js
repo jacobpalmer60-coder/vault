@@ -178,6 +178,8 @@ async function crawlLeague(state, id, nfl) {
   }
   seasonDoc(season).leagues[hash(id)] = format(league);
   // No trades after a league's trade deadline (99 = none), so those weeks are skipped.
+  // Sleeper stores offseason trades in week 1 (week 0 was empty in audited leagues),
+  // so the first requested bucket is 1 even while NFL state reports week 0.
   const deadline = +league.settings?.trade_deadline || 99;
   const lastWeek = Math.min(deadline, season < nfl.season ? 18 : Math.max(1, Math.min(18, nfl.week)));
   if (!(await fetchWeeks(id, season, 1, lastWeek))) {
@@ -214,6 +216,10 @@ async function fetchRookieDrafts(id, season) {
 }
 
 // One league's trades for weeks from..to; false if a call failed partway.
+// This archive keeps only completed two-team trades and rookie-draft prices.
+// Full lifecycle evidence (all transaction types, exact timestamps, draft slots,
+// pick owners, weekly scoring, brackets and renewal users) lives in sealed
+// whole-league pulls from pull-league-deltas.js, not in this compact archive.
 async function fetchWeeks(id, season, from, to) {
   const doc = seasonDoc(season), lh = hash(id);
   for (let week = from; week <= to; week++) {

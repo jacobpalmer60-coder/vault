@@ -15,8 +15,14 @@
    apply-league-pulls.js). Logs carry counts only, never an id.
 
    Reads .crawl/sleeper-state.json (the crawl's list, restored from its cache) and
-   data/sleeper-trades/<season>.json.gz (to put leagues with trades first). Progress is hashes
-   only, in .league-pull/state.json (its own cache).
+   data/sleeper-trades/<season>.json.gz (to put leagues with trades first). Progress
+   is hashes only, in .league-pull/state.json (its own cache).
+
+   Sleeper stores offseason transactions in week 1, not week 0: direct checks
+   of two existing leagues on 2026-12-24 returned no week-0 rows and week-1
+   rows dated from the prior February through September. Requests therefore
+   start at week 1 even while NFL state reports week 0. Keep the reported leg
+   value exactly, including zero when a source reports it.
      node scripts/pull-league-deltas.js                  one run (RUN_MINUTES)
      LEAGUE_LIST=ids.json OUT_FILE=x.bin ...             a test on a few leagues
    ============================================================ */
@@ -116,11 +122,14 @@ async function readWeeks(read,id,kind,weeks){
 }
 
 // A global cycle rollover must not skip an unfinished league's pages.
+// Week 0 is an NFL offseason state, but the first Sleeper transaction and
+// matchup bucket is week 1. Cursors therefore stay in 1..18.
 function resumeFrom(cursors,h,fallback,week){
  const prior=cursors[h];
- if(prior===undefined)return Math.min(week,fallback);
- if(!Number.isInteger(prior)||prior<1||prior>week)throw Error('Invalid league week cursor');
- return Math.min(fallback,Math.max(1,prior-1));
+ const last=Math.max(1,week), base=Math.max(1,fallback);
+ if(prior===undefined)return Math.min(last,base);
+ if(!Number.isInteger(prior)||prior<0||prior>week)throw Error('Invalid league week cursor');
+ return Math.min(base,Math.max(1,prior-1));
 }
 function regularRows(rows,ids){
  if(rows.length!==ids.size||new Set(rows.map(x=>x?.roster_id)).size!==ids.size)return false;
@@ -133,21 +142,40 @@ function regularRows(rows,ids){
  }
  return [...pairs.values()].every(n=>n===2);
 }
+// All league drafts and selections. Pending drafts stay flagged so a later
+// current pull refreshes them after the draft runs. Older archives keep the
+// same drafts / draft_picks structure; the flags are additive metadata.
+async function readDrafts(read,id,league){
+ const drafts=await read(`/league/${id}/drafts`);
+ if(!Array.isArray(drafts))return null;
+ const draft_picks={};
+ for(const d of drafts){
+  if(!d.draft_id)return null;
+  const p=await read(`/draft/${d.draft_id}/picks`);
+  if(!Array.isArray(p))return null;
+  draft_picks[d.draft_id]=p;
+ }
+ const pending=drafts.some(d=>d.status!=='complete')||(!drafts.length&&['pre_draft','drafting'].includes(league?.status));
+ return {drafts,draft_picks,pending};
+}
 // Null unless every part of the league arrived, so a half-read league is tried again next run.
-async function pullLeague(id, from, week, full, expectedSeason = null, read = get) {
-  const league = await read(`/league/${id}`);
+async function pullLeague(id, from, week, full, expectedSeason = null, read = get, includeDrafts = false) {
+  const endpointCapturedAt={};
+  const readTimed=async p=>{const v=await read(p);if(v!==null&&v!==undefined)endpointCapturedAt[p]=Date.now();return v;};
+  const league = await readTimed(`/league/${id}`);
   if (!league) return null;
   if (league.settings?.type !== 2) return { skip: true };
   if(expectedSeason!==null && String(league.season)!==String(expectedSeason))return {skip:true};
-  const rosters = await read(`/league/${id}/rosters`);
-  const traded = await read(`/league/${id}/traded_picks`);
+  const rosters = await readTimed(`/league/${id}/rosters`);
+  const traded = await readTimed(`/league/${id}/traded_picks`);
   if (!Array.isArray(rosters) || !rosters.length || !Array.isArray(traded)) return null;
-  const start = full ? 1 : from, transactions = [], matchups = {};
-  const weeks=end=>Array.from({length:Math.max(0,Math.min(end,week)-start+1)},(_,i)=>start+i);
-  const txRows=await readWeeks(read,id,'transactions',weeks(18));
+  const throughWeek=Math.max(1,Math.min(18,week));
+  const start = full ? 1 : Math.max(1,from), transactions = [], matchups = {};
+  const weeks=end=>Array.from({length:Math.max(0,Math.min(end,throughWeek)-start+1)},(_,i)=>start+i);
+  const txRows=await readWeeks(readTimed,id,'transactions',weeks(18));
   if(!txRows)return null;
-  for(const [w,t] of txRows)t.forEach(x=>transactions.push({...x,leg:x.leg||w}));
-  const matchRows=await readWeeks(read,id,'matchups',weeks(17));
+  for(const [w,t] of txRows)t.forEach(x=>transactions.push({...x,leg:x.leg??w}));
+  const matchRows=await readWeeks(readTimed,id,'matchups',weeks(17));
   if(!matchRows)return null;
   const ids=new Set(rosters.map(r=>r.roster_id));
   if(ids.size!==rosters.length||league.total_rosters&&ids.size!==league.total_rosters)return null;
@@ -156,21 +184,26 @@ async function pullLeague(id, from, week, full, expectedSeason = null, read = ge
     matchups[w]=m;
   }
   const out = { h: hash(id), full, from: start, league, rosters, traded_picks: traded, transactions, matchups };
-  if (full || league.status === 'post_season' || league.status === 'complete') {
-    const winners = await read(`/league/${id}/winners_bracket`), losers = await read(`/league/${id}/losers_bracket`);
+  const brackets=full||league.status==='post_season'||league.status==='complete';
+  if (brackets) {
+    const winners = await readTimed(`/league/${id}/winners_bracket`), losers = await readTimed(`/league/${id}/losers_bracket`);
     if(!Array.isArray(winners)||!Array.isArray(losers))return null;
     out.winners_bracket=winners;out.losers_bracket=losers;
   }
   if (full) {
-    const users = await read(`/league/${id}/users`), drafts = await read(`/league/${id}/drafts`);
-    if (!Array.isArray(users) || !Array.isArray(drafts)) return null;
+    const users = await readTimed(`/league/${id}/users`);
+    if (!Array.isArray(users)) return null;
     out.users = users.map(u => ({ user_id: u.user_id, is_owner: u.is_owner }));
-    out.drafts = drafts;
-    out.draft_picks = {};
-    for (const d of drafts) { if(!d.draft_id)return null;const p = await read(`/draft/${d.draft_id}/picks`); if (!Array.isArray(p))return null;out.draft_picks[d.draft_id] = p; }
+  }
+  if (full || includeDrafts) {
+    const d = await readDrafts(readTimed,id,league);
+    if (!d) return null;
+    out.drafts=d.drafts;out.draft_picks=d.draft_picks;
+    out.drafts_complete=!d.pending;out.draft_refresh_required=!!d.pending;
   }
   out.captured_at=new Date().toISOString();
-  out.endpoint_coverage={transactions:[start,Math.min(18,week)],matchups:[start,Math.min(17,week)],drafts:full,brackets:full||league.status==='post_season'||league.status==='complete'};
+  out.endpoint_captured_at=endpointCapturedAt;
+  out.endpoint_coverage={transactions:[start,Math.min(18,throughWeek)],matchups:[start,Math.min(17,throughWeek)],drafts:full||includeDrafts,draft_picks:full||includeDrafts,users:full,rosters:true,traded_picks:true,brackets};
   return stopped ? null : out;
 }
 
@@ -209,8 +242,14 @@ async function pullRepair(id,y,task,read=get){
   out.drafts=drafts;
   if(fields&F.draft_picks){out.draft_picks={};for(const d of drafts){if(!d.draft_id)return null;const v=await read('/draft/'+d.draft_id+'/picks');if(!Array.isArray(v))return null;out.draft_picks[d.draft_id]=v;}}
  }
- if(txMask){out.transactions=[];out.transaction_weeks=[];const rows=await readWeeks(read,id,'transactions',weekList(txMask));if(!rows)return null;for(const [w,v] of rows){out.transactions.push(...v.map(t=>({...t,leg:t.leg||w})));out.transaction_weeks.push(w);}}
+ if(txMask){out.transactions=[];out.transaction_weeks=[];const rows=await readWeeks(read,id,'transactions',weekList(txMask));if(!rows)return null;for(const [w,v] of rows){out.transactions.push(...v.map(t=>({...t,leg:t.leg??w})));out.transaction_weeks.push(w);}}
  if(matchMask){out.matchups={};const rows=await readWeeks(read,id,'matchups',weekList(matchMask));if(!rows)return null;for(const [w,v] of rows)out.matchups[w]=v;}
+ out.endpoint_coverage={
+  league:!!(fields&F.league),rosters:!!(fields&F.rosters),traded_picks:!!(fields&F.traded_picks),
+  drafts:!!(fields&(F.drafts|F.draft_picks)),draft_picks:!!(fields&F.draft_picks),
+  winners_bracket:!!(fields&F.winners_bracket),losers_bracket:!!(fields&F.losers_bracket),
+  transactions:txMask?weekList(txMask):[],matchups:matchMask?weekList(matchMask):[]
+ };
  return stopped?null:out;
 }
 async function historical(state,currentSeason,known){
@@ -301,17 +340,26 @@ async function historical(state,currentSeason,known){
   const offseason=!(week>=1)||nfl.season_type==='off';
   const test = process.env.LEAGUE_LIST ? loadJson(process.env.LEAGUE_LIST, []) : null;
   const state = test ? { done: [], known: [] } : loadJson(STATE, { done: [], known: [] });
+  state.pendingDrafts ||= {};
   const cycle = `${season}-w${week}`;
+  // Sleeper keeps one offseason state for months. A new pass on each UTC day
+  // during the offseason lets current rosters, drafts and pick ledgers refresh;
+  // in season a pass still changes only when the NFL week changes.
+  const pass = offseason ? `${cycle}:${new Date().toISOString().slice(0,10)}` : cycle;
   // A new NFL week starts a new pass, from the week before the last one ended (it may have been partial).
-  if (state.cycle !== cycle) Object.assign(state, { from: Math.max(1, state.week ? state.week - 1 : FIRST_WEEK), cycle, week, done: [], currentRetry: {} });
-  if(state.cursorSeason!==season){state.cursorSeason=season;state.lastSuccessfulWeek={}}
+  if (state.cycle !== cycle) Object.assign(state, { from: Math.max(1, state.week != null ? state.week - 1 : FIRST_WEEK), cycle, week, done: [], currentRetry: {} });
+  if(state.cursorSeason!==season){state.cursorSeason=season;state.lastSuccessfulWeek={};state.from=1}
+  if (state.pass === undefined) state.pass = state.cycle === cycle && !offseason ? cycle : pass;
+  if (state.pass !== pass) Object.assign(state, { pass, done: [], currentRetry: {} });
   const done = new Set(state.done);
   const known = new Set(state.known);
   if (fs.existsSync(KNOWN)) zlib.gunzipSync(fs.readFileSync(KNOWN)).toString('utf8').split('\n').filter(Boolean).forEach(h => known.add(h));
 
   if(!test){
     // Preserve the historical checkpoint while giving current league histories a turn.
-    const currentTurn=!offseason&&state.lastCollectionPhase==='historical';
+    // Offseason current collection also needs turns so drafts, renewals and
+    // roster/owner snapshots do not wait until Week 1.
+    const currentTurn=state.lastCollectionPhase==='historical';
     const backfill=currentTurn?null:await historical(state,season,known);
     if(backfill?.completed){
       // A separate sequential process gets the reserved discovery window.
@@ -328,10 +376,6 @@ async function historical(state,currentSeason,known){
     DEADLINE=Math.min(DEADLINE,STARTED+30*60000);
     console.log(currentTurn?'Reserved current-season context turn':backfill?.complete?'Historical archive target met; current maintenance':'No ready historical work; current maintenance (coverage may remain incomplete)');
   }
-  if(offseason){
-    if(!test&&!stopped&&process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'discovery=yes\ndiscovery_minutes=29\ndiscovery_mode=normal\n');
-    return console.log('Offseason: no available historical queue');
-  }
   let ids = test;
   if (!ids) {
     const crawl = loadJson(path.join(ROOT, '.crawl', 'sleeper-state.json'), null);
@@ -344,17 +388,25 @@ async function historical(state,currentSeason,known){
     // Revisit excludes leagues after their trade deadline. Include trade-bearing
     // current-season leagues even after that deadline so standings and playoffs
     // can be tracked. Never request every seen historical ID for current updates.
+    const pendingHashes=new Set(Object.entries(state.pendingDrafts||{}).filter(([,y])=>y===season).map(([h])=>h));
+    const crawlIds=[...new Set([
+      ...Object.keys(crawl.seenLeagues||{}),...Object.keys(crawl.currentLeagues||{}),
+      ...Object.keys(crawl.revisit||{}),...(crawl.leagues||[])
+    ])];
+    const pendingIds=pendingHashes.size?crawlIds.filter(id=>pendingHashes.has(hash(id))):[];
     const all = [...new Set([
+      ...pendingIds,
       ...Object.keys(crawl.revisit || {}),
       ...Object.keys(crawl.currentLeagues || {}).filter(id => traded.has(hash(id)) || !known.has(hash(id))),
       ...Object.keys(crawl.seenLeagues || {}).filter(id => traded.has(hash(id)) && !known.has(hash(id))),
       ...(crawl.leagues || []).filter(id => !known.has(hash(id)) && traded.has(hash(id)))
     ])];
     // Missing full snapshots first, then live updates. Already-known
-    // nontrading current leagues are not repeatedly requested.
+    // nontrading current leagues are not repeatedly requested, except a
+    // league whose draft was not complete at its last check.
     // Prioritize trade-rich leagues within each evidence class.
-    ids=all.map(id=>{const h=hash(id),n=tradeCounts.get(h)||0,k=known.has(h);return {id,h,n,group:n?(k?1:0):(k?3:2)};})
-      .filter(x=>x.group!==3)
+    ids=all.map(id=>{const h=hash(id),n=tradeCounts.get(h)||0,k=known.has(h),p=pendingHashes.has(h);return {id,h,n,pending:p,group:p?0:(n?(k?1:0):(k?3:2))};})
+      .filter(x=>x.group!==3||x.pending)
       .sort((a,b)=>a.group-b.group||b.n-a.n||a.h.localeCompare(b.h)).map(x=>x.id);
   }
   ids=[...new Set(ids)];
@@ -365,7 +417,8 @@ async function historical(state,currentSeason,known){
   let fulls = 0;
   for (const id of todo) {
     if (outOfTime()) break;
-    const h = hash(id), r = await pullLeague(id, resumeFrom(state.lastSuccessfulWeek,h,state.from,week), week, !known.has(h), season);
+    const h = hash(id), refreshDraft=state.pendingDrafts[h]===season;
+    const r = await pullLeague(id, resumeFrom(state.lastSuccessfulWeek,h,state.from,week), week, !known.has(h), season, get, refreshDraft);
     if (!r) {
       if(outOfTime())break;
       const attempts=(currentRetry[h]?.attempts||0)+1;
@@ -374,9 +427,11 @@ async function historical(state,currentSeason,known){
     }
     delete currentRetry[h];
     done.add(h);
-    if (r.skip) continue;
+    if (r.skip) { delete state.pendingDrafts[h]; continue; }
     state.lastSuccessfulWeek[h]=week;
     known.add(h);
+    if (r.draft_refresh_required) state.pendingDrafts[h]=season;
+    else if (r.drafts_complete) delete state.pendingDrafts[h];
     if (r.full) fulls++;
     pulled.push(r);
   }
