@@ -351,8 +351,8 @@ vault.css?v=2a16fb67 and vault-nav.js?v=a555b5f3.
 7. A few baseline screenshots came from the pre-Vault-4 worktree; Managers,
    Grades, Draft and Trade were re-captured on main. Not every supporting
    page had separate 320-1920 before captures.
-8. The post-release docs/patch-notes commit triggers one final docs Pages
-   build; code on the live site is already verified from a1ded8be.
+8. A final docs-only receipt commit follows the documentation/patch-notes
+   commit; code on the live site is already verified from a1ded8be.
 
 
 10. BRANCH AND COMMIT SHAS
@@ -368,9 +368,10 @@ vault.css?v=2a16fb67 and vault-nav.js?v=a555b5f3.
   release: 68686a7b, a1ded8be (data only), deployed live.
 - Rollback reference: pre-change code f7f2c56b; revert only the Vault 4.0
   code commits 1a87b7e5 and fe8e06db (keep scheduled data commits).
-- Post-release documentation/patch-notes commit: applied on main after this
-  report is written; run `git log -1 -- docs/audit/vault4/VAULT4_HANDOFF.txt`
-  for its SHA. It contains docs, roadmap and patch-note text only.
+- Documentation/patch-notes commit: 100fc139, merged into main at acbc6f3c
+  (pushed to origin). It contains docs, screenshots, roadmap and patch-note
+  text only; no app code. A docs-only receipt commit follows it; run
+  `git log -1 -- docs/audit/vault4/VAULT4_HANDOFF.txt` for that SHA.
 - Excluded: feature/asset-lifecycle-intelligence (not merged; unreviewed).
 
 
@@ -410,7 +411,11 @@ Checked https://jacobpalmer60-coder.github.io/vault/ in cloud Chromium on
   docs/audit/vault4/after/live-managers-1280.png
 - The live CSS and nav stamps match the local Vault 4.0 files, and live
   pages show Vault 4.0 markup and responsive tables.
-- Docs/patch-notes commit: normal Pages build follows; code verification is
+- Documentation/patch-notes commit 100fc139 was merged at acbc6f3c:
+  Check site code run 51523027878 success, Browser UI smoke run 51523027952
+  success, Pages run 4613 (id 51523171992) success on descendant a0b24c9c.
+  Live patch_notes.html contains the 2026-12-24 Vault 4.0 entry and
+  docs/audit/vault4/VAULT4_AUDIT.md returns HTTP 200. Code verification is
   unchanged and complete on a1ded8be.
 
 

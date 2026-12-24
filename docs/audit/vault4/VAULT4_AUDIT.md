@@ -148,7 +148,7 @@ No before performance baseline exists; comparisons are page-height/density measu
   - League History 390: 9 head-to-head rows, height 4,298, 0 overflow.
   - Managers 1280: comparison table fits (scroll width <= client width), height 3,949, 0 overflow.
   - No page errors; screenshots saved as `docs/audit/vault4/after/live-today-390.png` and `live-managers-1280.png`.
-- Post-release docs/patch-notes commit will be deployed by the normal Pages path after this file is committed; no code edits are included.
+- Documentation/patch-notes commit `100fc139` was merged into `main` at `acbc6f3c` and pushed. Check site code run `51523027878` and Browser UI smoke run `51523027952` succeeded on `acbc6f3c`. Pages build and deployment run 4613 (id `51523171992`) completed successfully on descendant `a0b24c9c`; live `patch_notes.html` contains the 2026-12-24 Vault 4.0 entry and `docs/audit/vault4/VAULT4_AUDIT.md` returns HTTP 200. A short docs-only receipt commit follows this line; no code edits are included.
 
 ## 10. Remaining limitations
 
