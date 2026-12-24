@@ -4,7 +4,7 @@ const core=fs.readFileSync(path.join(__dirname,'..','vault-core.js'),'utf8');
 const cut=(a,b)=>core.slice(core.indexOf(a),core.indexOf(b,core.indexOf(a)));
 const Vault={slotAllows:s=>[s],scoreStats:(s,w)=>Object.keys(w).reduce((n,k)=>n+(s[k]||0)*w[k],0),bestSlotAssignment:(p,s,fn)=>{const x=p.slice().sort((a,b)=>fn(b)-fn(a))[0];return {total:x?fn(x):0,starters:[{id:x?.id}]};},verdictTier:x=>({label:x>=6?'Good':'Fair',level:x>=6?'good':'tossup',key:'good'}),tradeCompletedAt:x=>x.created,ktcPickSlot:n=>({round:Math.ceil(n/12),tier:(n-1)%12<4?'early':(n-1)%12<8?'mid':'late'})};
 const VAULT_CONFIG={ARCH_AGE_BANDS:{WR:{young:24,veteran:27}},VBA_REFERENCE:5500};
-Object.assign(Vault,vm.runInNewContext('({'+cut('  historicalCompletedWeeks(','  async draftedPickPlayers(')+cut('  provisionalTradeScore(','  tradeImprovement(')+cut('  playoffRace(','  teamMode(')+'})',{Vault,VAULT_CONFIG}));
+Object.assign(Vault,vm.runInNewContext('({'+cut('  firstFullWeek(','  historicalCompletedWeeks(')+cut('  historicalCompletedWeeks(','  async draftedPickPlayers(')+cut('  provisionalTradeScore(','  tradeImprovement(')+cut('  playoffRace(','  teamMode(')+'})',{Vault,VAULT_CONFIG}));
 const ms=Date.UTC(2026,10,20),tx={status:'complete',type:'trade',created:ms,transaction_id:'t',roster_ids:[1,2],adds:{x:2,y:1},drops:{x:1,y:2},season:2026,leg:10};
 tx._rosterReplay=Vault.replayTradeRosters([{roster_id:1,players:['y']},{roster_id:2,players:['x']}],[tx],{includeMembers:true}).get('t');
 const week={season:'2026',keys:['rec'],players:{x:{p:'WR',w:{1:['A','B',0,5],18:['A','B',0,999]}},y:{p:'WR',w:{1:['B','A',0,10]}}}};

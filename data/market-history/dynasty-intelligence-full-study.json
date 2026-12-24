@@ -1,0 +1,1592 @@
+{
+  "schema": 1,
+  "kind": "dynasty-intelligence-full-study-summary",
+  "generatedAt": "2026-12-24T00:22:34.510Z",
+  "provenance": {
+    "workflowRunId": 51457011238,
+    "artifactId": 17714643022,
+    "artifactName": "full-completed-trade-study",
+    "artifactDigest": "sha256:e3809ebaf7ab7a89deb42fe01593ccec36cd26d6a834ca630a68f0175a746f2e",
+    "sourceSha": "d9e8eb824cabbb08997e70244a7aa040d20d4ca9",
+    "builtAt": "2026-12-23T22:53:11.244Z",
+    "extractedJsonSha256": "fbac16c2ec1de989840899cdf4448dd722bfd48ef1ebb48e549228ddec596de4",
+    "artifactSchema": 4,
+    "rawOutcomeCohortRows": 6251,
+    "suppressedSmallCohorts": 2311,
+    "comparisonProxyValidation": {
+      "2026|oneQB_tep": {
+        "n": 1152,
+        "identical": 1152,
+        "sumAbs": 0
+      },
+      "2026|oneQB_tepp": {
+        "n": 1152,
+        "identical": 1152,
+        "sumAbs": 0
+      },
+      "2026|sf_tep": {
+        "n": 1152,
+        "identical": 1152,
+        "sumAbs": 0
+      },
+      "2026|sf_tepp": {
+        "n": 1152,
+        "identical": 1152,
+        "sumAbs": 0
+      }
+    },
+    "allowPickProxy": false,
+    "inputFingerprints": {
+      "sleeper-players.json": "b1c2850df181cb9979f3b2a20e0d5446120798406001c5d6572d69851e55bf83",
+      "pick-value-history.json": "3c3eef3ed3914a21b7314a0139938c90e5aaef1e3ef5f3cec667cfb38cadce2d",
+      "history/players-oneQB.json": "5f4dd75a25f41b6306beeaf4f9c8bf8e3712c76e74edbbb590debe85f09c3ef7",
+      "history/players-oneQB_tep.json": "24bd97c731596512306ec739031de3f259df67e77be7cfebbde0df4f7b19dd9e",
+      "history/players-oneQB_tepp.json": "220b9f83ba9a995dedbc78973eb2b4395664a9f85070eec441ea7aadfc9de0ba",
+      "history/players-sf.json": "05c35eb6434daaf2e6efb3cb7f32103ac6635b71c1a7c0246de0a51774f45fc5",
+      "history/players-sf_tep.json": "722a6534eff4c60ce14830365002aea1b452bff25c89314fa058ac0be1c95e70",
+      "history/players-sf_tepp.json": "ed8150f6d2765444fefc78be468f700d36f4bc68ea2d43dd8bbdf6bd76c876a3"
+    }
+  },
+  "method": {
+    "archiveScope": "Full per-season archive scan, not a sample. 2024–2026 only; prior-day additive KTC price and 90/365-day package retention (player-only), while bilateral relative timing also includes mixed player-and-pick packages with an assets dimension. Each archived entry enters relative timing once; counts are per-season archived entries and are not a cross-season unique transaction census. No selection uses future outcomes; missing pick prices, including unsupported later-round tokens, remain missing and are reported by asset mix. Base and prior prices use dated observations before the trade; future lookups use dated observations on or before the horizon cutoff, and horizons after the latest observation stay immature without a lookup. Pick prices exact year and format, mid-slot proxy, optional approved private community backfill. Optional explicit research-only premium pick proxy from matching base format; proxy coverage and same-date validation reported, no claim of observed older premium prices; pooled cohorts include proxy cases when enabled; no pick outcomes, causal effects, age-at-trade, roster or timeline grades inferred. League-hash split is for diagnostic separation, not proof of temporal or cross-season independence. Small cohorts suppressed; no model changes. R5+ means all rounds five and later. Later-pick comparables describe the known counterasset price as a percentage of the same draft-year fourth-round midpoint price; trade-selected exchange evidence, not independently observed later-pick prices. No automatic imputation.",
+    "relativeTiming": "All archived packages enter once per archived entry: player-only and mixed player-and-pick packages, together in pooled cohorts and separately in the assets dimension. No selection uses future outcomes. Complete prior-day and 30-day historical prices on both sides are required; pick tokens use exact-year midpoint historical prices, and a missing or out-of-range pick price (including unsupported later-round tokens) stays missing rather than zero. Missing and weak-signal counts are reported by asset mix so coverage differences are visible; no outcome-based substitution. Orient once toward the package with weaker prior return; require >=10 percentage-point spread. Positive future symmetric package gap swing means relative laggard outperformed the other package, not necessarily increased in value. Compare held-out league groups, 7/30/90 calendar days, distinguish immature and missing outcomes; horizons after the latest observation are not queried. All price lookups use dated observations on or before each cutoff with no future observation carried backward. Prices use historical market-provider values, not independent Vault prices. Repeated players, picks and leagues create dependence; descriptive results, no calibrated significance or causal effect. Minimum 100 trades and 30 distinct league hashes per cohort; later horizons require at least 100 observations and 30 league hashes for rates. Counts are per-season archived entries; not a cross-season unique manager census. No roster, production, manager or draft-conversion results inferred. Cohort dimensions overlap; never sum them.",
+    "timing": "Every valid player trade leg, including mixed pick deals; prior-day price and 30-day momentum (rising ≥10%, falling ≤−10%, otherwise stable); 7/30/90-day observed returns, maturity and missing coverage. Buyer return is seller forgone return for the original player, not net package profit. No sampling or causal claims.",
+    "sourceReceipt": "data/market-history/dynasty-intelligence-research.json",
+    "note": "Aggregate validation only. Raw archive rows are not committed. Relative-timing cohorts overlap across dimensions and are never summed. League-hash holdout is diagnostic separation, not proof of cross-season independence."
+  },
+  "census": [
+    {
+      "year": 2024,
+      "sourceSha": "b5dc9431b56e1eff41cb0113b8c1d6c0a3aea621b6dd93c9610f2dd8260f7089",
+      "entries": 1840354,
+      "valid": 1833594,
+      "invalid": 6760,
+      "priced": 296046,
+      "missingPrice": 1537548,
+      "pricedPct": 16.15,
+      "playerOnly": 264202,
+      "containsPicks": 1569392,
+      "playerLegs": 3604427,
+      "playerLegsMissingBaseline": 338131,
+      "playerLegsUnknownTrend": 342437
+    },
+    {
+      "year": 2025,
+      "sourceSha": "fc5f5d5de3489b7115602b5b8f79db79e04d3f433fc333f3e45c06f4f0853f40",
+      "entries": 2308479,
+      "valid": 2300227,
+      "invalid": 8252,
+      "priced": 852875,
+      "missingPrice": 1447352,
+      "pricedPct": 37.08,
+      "playerOnly": 308816,
+      "containsPicks": 1991411,
+      "playerLegs": 4491118,
+      "playerLegsMissingBaseline": 196480,
+      "playerLegsUnknownTrend": 203666
+    },
+    {
+      "year": 2026,
+      "sourceSha": "ee620dad95cfa9a5a3c6e0b4ba98b1b04d2effb1d103c82088a21d896e01d577",
+      "entries": 2056718,
+      "valid": 1946155,
+      "invalid": 110563,
+      "priced": 1216893,
+      "missingPrice": 729262,
+      "pricedPct": 62.53,
+      "playerOnly": 286797,
+      "containsPicks": 1659358,
+      "playerLegs": 3992180,
+      "playerLegsMissingBaseline": 156347,
+      "playerLegsUnknownTrend": 162583
+    }
+  ],
+  "relativeTimingCounts": {
+    "packages": 6079976,
+    "playerOnly": 859815,
+    "mixedPackages": 5220161,
+    "missingBase": 3725447,
+    "missingPrior": 173117,
+    "weakSignal": 1564760,
+    "qualified": 616652,
+    "suppressed": 814,
+    "byMix": {
+      "player-only": {
+        "packages": 859815,
+        "missingBase": 127853,
+        "missingPrior": 6488,
+        "weakSignal": 470725,
+        "qualified": 254749
+      },
+      "mixed": {
+        "packages": 5220161,
+        "missingBase": 3597594,
+        "missingPrior": 166629,
+        "weakSignal": 1094035,
+        "qualified": 361903
+      }
+    },
+    "mixedShareOfPackagesPct": 85.86,
+    "missingBaseMixedPct": 68.92,
+    "qualifiedMixedSharePct": 58.69,
+    "mixedQualificationRatePct": 6.93,
+    "playerOnlyQualificationRatePct": 29.63
+  },
+  "overallTiming": {
+    "leagueHoldout": [
+      {
+        "year": 2024,
+        "trades": 24049,
+        "distinctLeaguesAtLeast": 100,
+        "meanPriorReturnSpread": 40.99,
+        "horizons": [
+          {
+            "days": 7,
+            "mature": 24049,
+            "observed": 24049,
+            "wins": 9945,
+            "losses": 13956,
+            "ties": 148,
+            "dipWinPct": 41.35,
+            "meanGapSwing": -2.19,
+            "meanAbsoluteGapSwing": 7.58
+          },
+          {
+            "days": 30,
+            "mature": 24049,
+            "observed": 24049,
+            "wins": 11326,
+            "losses": 12620,
+            "ties": 103,
+            "dipWinPct": 47.1,
+            "meanGapSwing": -1.52,
+            "meanAbsoluteGapSwing": 14.27
+          },
+          {
+            "days": 90,
+            "mature": 24049,
+            "observed": 24049,
+            "wins": 12020,
+            "losses": 11982,
+            "ties": 47,
+            "dipWinPct": 49.98,
+            "meanGapSwing": 0.42,
+            "meanAbsoluteGapSwing": 19.6
+          }
+        ]
+      },
+      {
+        "year": 2025,
+        "trades": 50512,
+        "distinctLeaguesAtLeast": 100,
+        "meanPriorReturnSpread": 30.21,
+        "horizons": [
+          {
+            "days": 7,
+            "mature": 50512,
+            "observed": 50412,
+            "wins": 15920,
+            "losses": 34004,
+            "ties": 488,
+            "dipWinPct": 31.58,
+            "meanGapSwing": -2.73,
+            "meanAbsoluteGapSwing": 5.53
+          },
+          {
+            "days": 30,
+            "mature": 50512,
+            "observed": 50480,
+            "wins": 19329,
+            "losses": 30960,
+            "ties": 191,
+            "dipWinPct": 38.29,
+            "meanGapSwing": -3.42,
+            "meanAbsoluteGapSwing": 12.09
+          },
+          {
+            "days": 90,
+            "mature": 50512,
+            "observed": 50384,
+            "wins": 23789,
+            "losses": 26464,
+            "ties": 131,
+            "dipWinPct": 47.22,
+            "meanGapSwing": -0.69,
+            "meanAbsoluteGapSwing": 17.59
+          }
+        ]
+      },
+      {
+        "year": 2026,
+        "trades": 48414,
+        "distinctLeaguesAtLeast": 100,
+        "meanPriorReturnSpread": 76.26,
+        "horizons": [
+          {
+            "days": 7,
+            "mature": 48142,
+            "observed": 47535,
+            "wins": 14383,
+            "losses": 32734,
+            "ties": 418,
+            "dipWinPct": 30.26,
+            "meanGapSwing": -2.76,
+            "meanAbsoluteGapSwing": 4.9
+          },
+          {
+            "days": 30,
+            "mature": 42839,
+            "observed": 41650,
+            "wins": 15784,
+            "losses": 25712,
+            "ties": 154,
+            "dipWinPct": 37.9,
+            "meanGapSwing": -3.23,
+            "meanAbsoluteGapSwing": 9.62
+          },
+          {
+            "days": 90,
+            "mature": 8766,
+            "observed": 8333,
+            "wins": 3106,
+            "losses": 5197,
+            "ties": 30,
+            "dipWinPct": 37.27,
+            "meanGapSwing": -5.86,
+            "meanAbsoluteGapSwing": 15.91
+          }
+        ]
+      }
+    ],
+    "development": [
+      {
+        "year": 2024,
+        "trades": 95823,
+        "distinctLeaguesAtLeast": 100,
+        "meanPriorReturnSpread": 45.69,
+        "horizons": [
+          {
+            "days": 7,
+            "mature": 95823,
+            "observed": 95823,
+            "wins": 39622,
+            "losses": 55615,
+            "ties": 586,
+            "dipWinPct": 41.35,
+            "meanGapSwing": -2.19,
+            "meanAbsoluteGapSwing": 7.67
+          },
+          {
+            "days": 30,
+            "mature": 95823,
+            "observed": 95823,
+            "wins": 45263,
+            "losses": 50282,
+            "ties": 278,
+            "dipWinPct": 47.24,
+            "meanGapSwing": -1.5,
+            "meanAbsoluteGapSwing": 14.42
+          },
+          {
+            "days": 90,
+            "mature": 95822,
+            "observed": 95822,
+            "wins": 48105,
+            "losses": 47562,
+            "ties": 155,
+            "dipWinPct": 50.2,
+            "meanGapSwing": 0.58,
+            "meanAbsoluteGapSwing": 19.92
+          }
+        ]
+      },
+      {
+        "year": 2025,
+        "trades": 203316,
+        "distinctLeaguesAtLeast": 100,
+        "meanPriorReturnSpread": 30.6,
+        "horizons": [
+          {
+            "days": 7,
+            "mature": 203316,
+            "observed": 203016,
+            "wins": 64156,
+            "losses": 136852,
+            "ties": 2008,
+            "dipWinPct": 31.6,
+            "meanGapSwing": -2.74,
+            "meanAbsoluteGapSwing": 5.55
+          },
+          {
+            "days": 30,
+            "mature": 203316,
+            "observed": 203175,
+            "wins": 77491,
+            "losses": 124953,
+            "ties": 731,
+            "dipWinPct": 38.14,
+            "meanGapSwing": -3.54,
+            "meanAbsoluteGapSwing": 12.06
+          },
+          {
+            "days": 90,
+            "mature": 203315,
+            "observed": 202737,
+            "wins": 95079,
+            "losses": 107112,
+            "ties": 546,
+            "dipWinPct": 46.9,
+            "meanGapSwing": -0.75,
+            "meanAbsoluteGapSwing": 17.54
+          }
+        ]
+      },
+      {
+        "year": 2026,
+        "trades": 194538,
+        "distinctLeaguesAtLeast": 100,
+        "meanPriorReturnSpread": 55.72,
+        "horizons": [
+          {
+            "days": 7,
+            "mature": 193488,
+            "observed": 190935,
+            "wins": 58133,
+            "losses": 130984,
+            "ties": 1818,
+            "dipWinPct": 30.45,
+            "meanGapSwing": -2.72,
+            "meanAbsoluteGapSwing": 4.84
+          },
+          {
+            "days": 30,
+            "mature": 171796,
+            "observed": 166725,
+            "wins": 63843,
+            "losses": 102211,
+            "ties": 671,
+            "dipWinPct": 38.29,
+            "meanGapSwing": -3.1,
+            "meanAbsoluteGapSwing": 9.56
+          },
+          {
+            "days": 90,
+            "mature": 35259,
+            "observed": 33621,
+            "wins": 13096,
+            "losses": 20415,
+            "ties": 110,
+            "dipWinPct": 38.95,
+            "meanGapSwing": -5.21,
+            "meanAbsoluteGapSwing": 15.72
+          }
+        ]
+      }
+    ]
+  },
+  "assetsTiming": {
+    "split": "league-holdout",
+    "formats": {
+      "oneQB": {
+        "playerOnly": [
+          {
+            "year": 2024,
+            "trades": 3939,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 45.22,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 3939,
+                "observed": 3939,
+                "wins": 1522,
+                "losses": 2394,
+                "ties": 23,
+                "dipWinPct": 38.64,
+                "meanGapSwing": -2.84,
+                "meanAbsoluteGapSwing": 7.35
+              },
+              {
+                "days": 30,
+                "mature": 3939,
+                "observed": 3939,
+                "wins": 1760,
+                "losses": 2162,
+                "ties": 17,
+                "dipWinPct": 44.68,
+                "meanGapSwing": -3.1,
+                "meanAbsoluteGapSwing": 14.46
+              },
+              {
+                "days": 90,
+                "mature": 3939,
+                "observed": 3939,
+                "wins": 1850,
+                "losses": 2079,
+                "ties": 10,
+                "dipWinPct": 46.97,
+                "meanGapSwing": -1.94,
+                "meanAbsoluteGapSwing": 20.24
+              }
+            ]
+          },
+          {
+            "year": 2025,
+            "trades": 3721,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 28.27,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 3721,
+                "observed": 3713,
+                "wins": 1032,
+                "losses": 2645,
+                "ties": 36,
+                "dipWinPct": 27.79,
+                "meanGapSwing": -3.22,
+                "meanAbsoluteGapSwing": 5.72
+              },
+              {
+                "days": 30,
+                "mature": 3721,
+                "observed": 3719,
+                "wins": 1256,
+                "losses": 2444,
+                "ties": 19,
+                "dipWinPct": 33.77,
+                "meanGapSwing": -5.12,
+                "meanAbsoluteGapSwing": 12.75
+              },
+              {
+                "days": 90,
+                "mature": 3721,
+                "observed": 3713,
+                "wins": 1613,
+                "losses": 2086,
+                "ties": 14,
+                "dipWinPct": 43.44,
+                "meanGapSwing": -2.98,
+                "meanAbsoluteGapSwing": 18.88
+              }
+            ]
+          },
+          {
+            "year": 2026,
+            "trades": 2797,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 38.34,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 2792,
+                "observed": 2775,
+                "wins": 775,
+                "losses": 1978,
+                "ties": 22,
+                "dipWinPct": 27.93,
+                "meanGapSwing": -3.25,
+                "meanAbsoluteGapSwing": 5.01
+              },
+              {
+                "days": 30,
+                "mature": 2639,
+                "observed": 2592,
+                "wins": 902,
+                "losses": 1681,
+                "ties": 9,
+                "dipWinPct": 34.8,
+                "meanGapSwing": -5.12,
+                "meanAbsoluteGapSwing": 10.59
+              },
+              {
+                "days": 90,
+                "mature": 704,
+                "observed": 670,
+                "wins": 233,
+                "losses": 436,
+                "ties": 1,
+                "dipWinPct": 34.78,
+                "meanGapSwing": -9.43,
+                "meanAbsoluteGapSwing": 20.34
+              }
+            ]
+          }
+        ],
+        "mixed": [
+          {
+            "year": 2024,
+            "trades": 3105,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 40.09,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 3105,
+                "observed": 3105,
+                "wins": 1146,
+                "losses": 1942,
+                "ties": 17,
+                "dipWinPct": 36.91,
+                "meanGapSwing": -2.34,
+                "meanAbsoluteGapSwing": 6.15
+              },
+              {
+                "days": 30,
+                "mature": 3105,
+                "observed": 3105,
+                "wins": 1378,
+                "losses": 1711,
+                "ties": 16,
+                "dipWinPct": 44.38,
+                "meanGapSwing": -2.17,
+                "meanAbsoluteGapSwing": 11.62
+              },
+              {
+                "days": 90,
+                "mature": 3105,
+                "observed": 3105,
+                "wins": 1418,
+                "losses": 1683,
+                "ties": 4,
+                "dipWinPct": 45.67,
+                "meanGapSwing": -1.28,
+                "meanAbsoluteGapSwing": 16.05
+              }
+            ]
+          },
+          {
+            "year": 2025,
+            "trades": 11623,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 26.77,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 11623,
+                "observed": 11599,
+                "wins": 3052,
+                "losses": 8415,
+                "ties": 132,
+                "dipWinPct": 26.31,
+                "meanGapSwing": -2.75,
+                "meanAbsoluteGapSwing": 4.48
+              },
+              {
+                "days": 30,
+                "mature": 11623,
+                "observed": 11618,
+                "wins": 3907,
+                "losses": 7659,
+                "ties": 52,
+                "dipWinPct": 33.63,
+                "meanGapSwing": -4.13,
+                "meanAbsoluteGapSwing": 9.9
+              },
+              {
+                "days": 90,
+                "mature": 11623,
+                "observed": 11612,
+                "wins": 5068,
+                "losses": 6498,
+                "ties": 46,
+                "dipWinPct": 43.64,
+                "meanGapSwing": -1.95,
+                "meanAbsoluteGapSwing": 14.13
+              }
+            ]
+          },
+          {
+            "year": 2026,
+            "trades": 7657,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 25.13,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 7637,
+                "observed": 7565,
+                "wins": 2002,
+                "losses": 5486,
+                "ties": 77,
+                "dipWinPct": 26.46,
+                "meanGapSwing": -2.67,
+                "meanAbsoluteGapSwing": 3.99
+              },
+              {
+                "days": 30,
+                "mature": 7084,
+                "observed": 6915,
+                "wins": 2293,
+                "losses": 4595,
+                "ties": 27,
+                "dipWinPct": 33.16,
+                "meanGapSwing": -4.11,
+                "meanAbsoluteGapSwing": 7.98
+              },
+              {
+                "days": 90,
+                "mature": 1514,
+                "observed": 1406,
+                "wins": 475,
+                "losses": 926,
+                "ties": 5,
+                "dipWinPct": 33.78,
+                "meanGapSwing": -5.47,
+                "meanAbsoluteGapSwing": 13.82
+              }
+            ]
+          }
+        ]
+      },
+      "oneQB_tep": {
+        "playerOnly": [
+          {
+            "year": 2024,
+            "trades": 319,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 38.48,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 319,
+                "observed": 319,
+                "wins": 120,
+                "losses": 196,
+                "ties": 3,
+                "dipWinPct": 37.62,
+                "meanGapSwing": -2.43,
+                "meanAbsoluteGapSwing": 7.43
+              },
+              {
+                "days": 30,
+                "mature": 319,
+                "observed": 319,
+                "wins": 141,
+                "losses": 177,
+                "ties": 1,
+                "dipWinPct": 44.2,
+                "meanGapSwing": -2.83,
+                "meanAbsoluteGapSwing": 14.24
+              },
+              {
+                "days": 90,
+                "mature": 319,
+                "observed": 319,
+                "wins": 143,
+                "losses": 174,
+                "ties": 2,
+                "dipWinPct": 44.83,
+                "meanGapSwing": -4.04,
+                "meanAbsoluteGapSwing": 19.6
+              }
+            ]
+          },
+          {
+            "year": 2025,
+            "trades": 376,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 32.9,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 376,
+                "observed": 375,
+                "wins": 106,
+                "losses": 264,
+                "ties": 5,
+                "dipWinPct": 28.27,
+                "meanGapSwing": -3.17,
+                "meanAbsoluteGapSwing": 5.81
+              },
+              {
+                "days": 30,
+                "mature": 376,
+                "observed": 376,
+                "wins": 129,
+                "losses": 247,
+                "ties": 0,
+                "dipWinPct": 34.31,
+                "meanGapSwing": -4.63,
+                "meanAbsoluteGapSwing": 12.79
+              },
+              {
+                "days": 90,
+                "mature": 376,
+                "observed": 375,
+                "wins": 158,
+                "losses": 216,
+                "ties": 1,
+                "dipWinPct": 42.13,
+                "meanGapSwing": -3.59,
+                "meanAbsoluteGapSwing": 18.5
+              }
+            ]
+          },
+          {
+            "year": 2026,
+            "trades": 325,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 47.47,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 324,
+                "observed": 322,
+                "wins": 88,
+                "losses": 232,
+                "ties": 2,
+                "dipWinPct": 27.33,
+                "meanGapSwing": -3.2,
+                "meanAbsoluteGapSwing": 5.34
+              },
+              {
+                "days": 30,
+                "mature": 308,
+                "observed": 300,
+                "wins": 100,
+                "losses": 200,
+                "ties": 0,
+                "dipWinPct": 33.33,
+                "meanGapSwing": -5.08,
+                "meanAbsoluteGapSwing": 10.45
+              },
+              {
+                "days": 90,
+                "mature": 99,
+                "observed": 97,
+                "wins": 32,
+                "losses": 65,
+                "ties": 0,
+                "dipWinPct": null,
+                "meanGapSwing": null,
+                "meanAbsoluteGapSwing": null
+              }
+            ]
+          }
+        ],
+        "mixed": [
+          {
+            "year": 2026,
+            "trades": 412,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 22.82,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 411,
+                "observed": 404,
+                "wins": 106,
+                "losses": 294,
+                "ties": 4,
+                "dipWinPct": 26.24,
+                "meanGapSwing": -2.83,
+                "meanAbsoluteGapSwing": 4.19
+              },
+              {
+                "days": 30,
+                "mature": 360,
+                "observed": 341,
+                "wins": 105,
+                "losses": 235,
+                "ties": 1,
+                "dipWinPct": 30.79,
+                "meanGapSwing": -4.84,
+                "meanAbsoluteGapSwing": 7.2
+              },
+              {
+                "days": 90,
+                "mature": 0,
+                "observed": 0,
+                "wins": 0,
+                "losses": 0,
+                "ties": 0,
+                "dipWinPct": null,
+                "meanGapSwing": null,
+                "meanAbsoluteGapSwing": null
+              }
+            ]
+          }
+        ]
+      },
+      "oneQB_tepp": {
+        "playerOnly": [
+          {
+            "year": 2026,
+            "trades": 127,
+            "distinctLeaguesAtLeast": 76,
+            "meanPriorReturnSpread": 30.52,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 127,
+                "observed": 127,
+                "wins": 32,
+                "losses": 95,
+                "ties": 0,
+                "dipWinPct": 25.2,
+                "meanGapSwing": -2.67,
+                "meanAbsoluteGapSwing": 5.65
+              },
+              {
+                "days": 30,
+                "mature": 122,
+                "observed": 122,
+                "wins": 41,
+                "losses": 81,
+                "ties": 0,
+                "dipWinPct": 33.61,
+                "meanGapSwing": -5.14,
+                "meanAbsoluteGapSwing": 11.82
+              },
+              {
+                "days": 90,
+                "mature": 41,
+                "observed": 40,
+                "wins": 11,
+                "losses": 29,
+                "ties": 0,
+                "dipWinPct": null,
+                "meanGapSwing": null,
+                "meanAbsoluteGapSwing": null
+              }
+            ]
+          }
+        ],
+        "mixed": [
+          {
+            "year": 2026,
+            "trades": 169,
+            "distinctLeaguesAtLeast": 98,
+            "meanPriorReturnSpread": 27.84,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 169,
+                "observed": 163,
+                "wins": 43,
+                "losses": 119,
+                "ties": 1,
+                "dipWinPct": 26.38,
+                "meanGapSwing": -3.27,
+                "meanAbsoluteGapSwing": 5.31
+              },
+              {
+                "days": 30,
+                "mature": 139,
+                "observed": 133,
+                "wins": 33,
+                "losses": 99,
+                "ties": 1,
+                "dipWinPct": 24.81,
+                "meanGapSwing": -6.1,
+                "meanAbsoluteGapSwing": 8.99
+              },
+              {
+                "days": 90,
+                "mature": 0,
+                "observed": 0,
+                "wins": 0,
+                "losses": 0,
+                "ties": 0,
+                "dipWinPct": null,
+                "meanGapSwing": null,
+                "meanAbsoluteGapSwing": null
+              }
+            ]
+          }
+        ]
+      },
+      "sf": {
+        "playerOnly": [
+          {
+            "year": 2024,
+            "trades": 5427,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 38.29,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 5427,
+                "observed": 5427,
+                "wins": 2383,
+                "losses": 3019,
+                "ties": 25,
+                "dipWinPct": 43.91,
+                "meanGapSwing": -1.88,
+                "meanAbsoluteGapSwing": 8.15
+              },
+              {
+                "days": 30,
+                "mature": 5427,
+                "observed": 5427,
+                "wins": 2660,
+                "losses": 2747,
+                "ties": 20,
+                "dipWinPct": 49.01,
+                "meanGapSwing": -0.88,
+                "meanAbsoluteGapSwing": 15.32
+              },
+              {
+                "days": 90,
+                "mature": 5427,
+                "observed": 5427,
+                "wins": 2846,
+                "losses": 2572,
+                "ties": 9,
+                "dipWinPct": 52.44,
+                "meanGapSwing": 1.43,
+                "meanAbsoluteGapSwing": 21.35
+              }
+            ]
+          },
+          {
+            "year": 2025,
+            "trades": 5967,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 33.62,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 5967,
+                "observed": 5951,
+                "wins": 2049,
+                "losses": 3849,
+                "ties": 53,
+                "dipWinPct": 34.43,
+                "meanGapSwing": -2.94,
+                "meanAbsoluteGapSwing": 6.53
+              },
+              {
+                "days": 30,
+                "mature": 5967,
+                "observed": 5962,
+                "wins": 2441,
+                "losses": 3505,
+                "ties": 16,
+                "dipWinPct": 40.94,
+                "meanGapSwing": -3.39,
+                "meanAbsoluteGapSwing": 14.46
+              },
+              {
+                "days": 90,
+                "mature": 5967,
+                "observed": 5951,
+                "wins": 2912,
+                "losses": 3029,
+                "ties": 10,
+                "dipWinPct": 48.93,
+                "meanGapSwing": -0.03,
+                "meanAbsoluteGapSwing": 20.95
+              }
+            ]
+          },
+          {
+            "year": 2026,
+            "trades": 4931,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 37.26,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 4918,
+                "observed": 4873,
+                "wins": 1588,
+                "losses": 3250,
+                "ties": 35,
+                "dipWinPct": 32.59,
+                "meanGapSwing": -2.98,
+                "meanAbsoluteGapSwing": 5.81
+              },
+              {
+                "days": 30,
+                "mature": 4553,
+                "observed": 4479,
+                "wins": 1745,
+                "losses": 2723,
+                "ties": 11,
+                "dipWinPct": 38.96,
+                "meanGapSwing": -3.39,
+                "meanAbsoluteGapSwing": 11.6
+              },
+              {
+                "days": 90,
+                "mature": 1388,
+                "observed": 1329,
+                "wins": 495,
+                "losses": 831,
+                "ties": 3,
+                "dipWinPct": 37.25,
+                "meanGapSwing": -6.36,
+                "meanAbsoluteGapSwing": 19.13
+              }
+            ]
+          }
+        ],
+        "mixed": [
+          {
+            "year": 2024,
+            "trades": 4310,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 45.21,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 4310,
+                "observed": 4310,
+                "wins": 1868,
+                "losses": 2408,
+                "ties": 34,
+                "dipWinPct": 43.34,
+                "meanGapSwing": -1.8,
+                "meanAbsoluteGapSwing": 7.44
+              },
+              {
+                "days": 30,
+                "mature": 4310,
+                "observed": 4310,
+                "wins": 2117,
+                "losses": 2174,
+                "ties": 19,
+                "dipWinPct": 49.12,
+                "meanGapSwing": -0.36,
+                "meanAbsoluteGapSwing": 13.57
+              },
+              {
+                "days": 90,
+                "mature": 4310,
+                "observed": 4310,
+                "wins": 2255,
+                "losses": 2046,
+                "ties": 9,
+                "dipWinPct": 52.32,
+                "meanGapSwing": 2.89,
+                "meanAbsoluteGapSwing": 18.41
+              }
+            ]
+          },
+          {
+            "year": 2025,
+            "trades": 20146,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 30.07,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 20146,
+                "observed": 20118,
+                "wins": 6827,
+                "losses": 13112,
+                "ties": 179,
+                "dipWinPct": 33.93,
+                "meanGapSwing": -2.47,
+                "meanAbsoluteGapSwing": 5.4
+              },
+              {
+                "days": 30,
+                "mature": 20146,
+                "observed": 20136,
+                "wins": 8144,
+                "losses": 11919,
+                "ties": 73,
+                "dipWinPct": 40.44,
+                "meanGapSwing": -2.65,
+                "meanAbsoluteGapSwing": 11.72
+              },
+              {
+                "days": 90,
+                "mature": 20146,
+                "observed": 20089,
+                "wins": 9874,
+                "losses": 10175,
+                "ties": 40,
+                "dipWinPct": 49.15,
+                "meanGapSwing": 0.02,
+                "meanAbsoluteGapSwing": 17.12
+              }
+            ]
+          },
+          {
+            "year": 2026,
+            "trades": 14371,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 41.21,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 14324,
+                "observed": 14171,
+                "wins": 4451,
+                "losses": 9584,
+                "ties": 136,
+                "dipWinPct": 31.41,
+                "meanGapSwing": -2.48,
+                "meanAbsoluteGapSwing": 4.57
+              },
+              {
+                "days": 30,
+                "mature": 13126,
+                "observed": 12803,
+                "wins": 4994,
+                "losses": 7749,
+                "ties": 60,
+                "dipWinPct": 39.01,
+                "meanGapSwing": -2.62,
+                "meanAbsoluteGapSwing": 8.87
+              },
+              {
+                "days": 90,
+                "mature": 3074,
+                "observed": 2929,
+                "wins": 1186,
+                "losses": 1725,
+                "ties": 18,
+                "dipWinPct": 40.49,
+                "meanGapSwing": -3.9,
+                "meanAbsoluteGapSwing": 12.97
+              }
+            ]
+          }
+        ]
+      },
+      "sf_tep": {
+        "playerOnly": [
+          {
+            "year": 2024,
+            "trades": 4428,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 41.12,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 4428,
+                "observed": 4428,
+                "wins": 1854,
+                "losses": 2542,
+                "ties": 32,
+                "dipWinPct": 41.87,
+                "meanGapSwing": -2.31,
+                "meanAbsoluteGapSwing": 8.1
+              },
+              {
+                "days": 30,
+                "mature": 4428,
+                "observed": 4428,
+                "wins": 2087,
+                "losses": 2324,
+                "ties": 17,
+                "dipWinPct": 47.13,
+                "meanGapSwing": -1.54,
+                "meanAbsoluteGapSwing": 15.18
+              },
+              {
+                "days": 90,
+                "mature": 4428,
+                "observed": 4428,
+                "wins": 2208,
+                "losses": 2214,
+                "ties": 6,
+                "dipWinPct": 49.86,
+                "meanGapSwing": 0.21,
+                "meanAbsoluteGapSwing": 20.51
+              }
+            ]
+          },
+          {
+            "year": 2025,
+            "trades": 5270,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 33.76,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 5270,
+                "observed": 5253,
+                "wins": 1747,
+                "losses": 3462,
+                "ties": 44,
+                "dipWinPct": 33.26,
+                "meanGapSwing": -2.96,
+                "meanAbsoluteGapSwing": 6.51
+              },
+              {
+                "days": 30,
+                "mature": 5270,
+                "observed": 5268,
+                "wins": 2098,
+                "losses": 3152,
+                "ties": 18,
+                "dipWinPct": 39.83,
+                "meanGapSwing": -3.67,
+                "meanAbsoluteGapSwing": 14.11
+              },
+              {
+                "days": 90,
+                "mature": 5270,
+                "observed": 5253,
+                "wins": 2546,
+                "losses": 2693,
+                "ties": 14,
+                "dipWinPct": 48.47,
+                "meanGapSwing": -0.33,
+                "meanAbsoluteGapSwing": 20.56
+              }
+            ]
+          },
+          {
+            "year": 2026,
+            "trades": 4391,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 146.24,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 4369,
+                "observed": 4322,
+                "wins": 1285,
+                "losses": 3009,
+                "ties": 28,
+                "dipWinPct": 29.73,
+                "meanGapSwing": -3.21,
+                "meanAbsoluteGapSwing": 5.95
+              },
+              {
+                "days": 30,
+                "mature": 3974,
+                "observed": 3892,
+                "wins": 1478,
+                "losses": 2400,
+                "ties": 14,
+                "dipWinPct": 37.98,
+                "meanGapSwing": -3.93,
+                "meanAbsoluteGapSwing": 11.58
+              },
+              {
+                "days": 90,
+                "mature": 1177,
+                "observed": 1125,
+                "wins": 399,
+                "losses": 723,
+                "ties": 3,
+                "dipWinPct": 35.47,
+                "meanGapSwing": -7.35,
+                "meanAbsoluteGapSwing": 17.58
+              }
+            ]
+          }
+        ],
+        "mixed": [
+          {
+            "year": 2026,
+            "trades": 6543,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 159.65,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 6474,
+                "observed": 6337,
+                "wins": 2036,
+                "losses": 4248,
+                "ties": 53,
+                "dipWinPct": 32.13,
+                "meanGapSwing": -2.58,
+                "meanAbsoluteGapSwing": 4.72
+              },
+              {
+                "days": 30,
+                "mature": 5094,
+                "observed": 4828,
+                "wins": 2022,
+                "losses": 2789,
+                "ties": 17,
+                "dipWinPct": 41.88,
+                "meanGapSwing": -1.97,
+                "meanAbsoluteGapSwing": 9.11
+              },
+              {
+                "days": 90,
+                "mature": 0,
+                "observed": 0,
+                "wins": 0,
+                "losses": 0,
+                "ties": 0,
+                "dipWinPct": null,
+                "meanGapSwing": null,
+                "meanAbsoluteGapSwing": null
+              }
+            ]
+          }
+        ]
+      },
+      "sf_tepp": {
+        "playerOnly": [
+          {
+            "year": 2024,
+            "trades": 2438,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 34.28,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 2438,
+                "observed": 2438,
+                "wins": 1018,
+                "losses": 1406,
+                "ties": 14,
+                "dipWinPct": 41.76,
+                "meanGapSwing": -2.07,
+                "meanAbsoluteGapSwing": 7.86
+              },
+              {
+                "days": 30,
+                "mature": 2438,
+                "observed": 2438,
+                "wins": 1146,
+                "losses": 1279,
+                "ties": 13,
+                "dipWinPct": 47.01,
+                "meanGapSwing": -1.37,
+                "meanAbsoluteGapSwing": 14.64
+              },
+              {
+                "days": 90,
+                "mature": 2438,
+                "observed": 2438,
+                "wins": 1253,
+                "losses": 1178,
+                "ties": 7,
+                "dipWinPct": 51.39,
+                "meanGapSwing": 0.75,
+                "meanAbsoluteGapSwing": 19.6
+              }
+            ]
+          },
+          {
+            "year": 2025,
+            "trades": 3315,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 33.15,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 3315,
+                "observed": 3310,
+                "wins": 1086,
+                "losses": 2187,
+                "ties": 37,
+                "dipWinPct": 32.81,
+                "meanGapSwing": -2.84,
+                "meanAbsoluteGapSwing": 6.37
+              },
+              {
+                "days": 30,
+                "mature": 3315,
+                "observed": 3307,
+                "wins": 1318,
+                "losses": 1976,
+                "ties": 13,
+                "dipWinPct": 39.85,
+                "meanGapSwing": -3.19,
+                "meanAbsoluteGapSwing": 13.72
+              },
+              {
+                "days": 90,
+                "mature": 3315,
+                "observed": 3297,
+                "wins": 1574,
+                "losses": 1717,
+                "ties": 6,
+                "dipWinPct": 47.74,
+                "meanGapSwing": 0.46,
+                "meanAbsoluteGapSwing": 20.36
+              }
+            ]
+          },
+          {
+            "year": 2026,
+            "trades": 2891,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 89.48,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 2865,
+                "observed": 2829,
+                "wins": 827,
+                "losses": 1983,
+                "ties": 19,
+                "dipWinPct": 29.23,
+                "meanGapSwing": -3.29,
+                "meanAbsoluteGapSwing": 5.9
+              },
+              {
+                "days": 30,
+                "mature": 2565,
+                "observed": 2514,
+                "wins": 963,
+                "losses": 1546,
+                "ties": 5,
+                "dipWinPct": 38.31,
+                "meanGapSwing": -3.82,
+                "meanAbsoluteGapSwing": 11.47
+              },
+              {
+                "days": 90,
+                "mature": 769,
+                "observed": 737,
+                "wins": 275,
+                "losses": 462,
+                "ties": 0,
+                "dipWinPct": 37.31,
+                "meanGapSwing": -6.98,
+                "meanAbsoluteGapSwing": 18.56
+              }
+            ]
+          }
+        ],
+        "mixed": [
+          {
+            "year": 2026,
+            "trades": 3800,
+            "distinctLeaguesAtLeast": 100,
+            "meanPriorReturnSpread": 167.76,
+            "horizons": [
+              {
+                "days": 7,
+                "mature": 3732,
+                "observed": 3647,
+                "wins": 1150,
+                "losses": 2456,
+                "ties": 41,
+                "dipWinPct": 31.53,
+                "meanGapSwing": -2.67,
+                "meanAbsoluteGapSwing": 5.13
+              },
+              {
+                "days": 30,
+                "mature": 2875,
+                "observed": 2731,
+                "wins": 1108,
+                "losses": 1614,
+                "ties": 9,
+                "dipWinPct": 40.57,
+                "meanGapSwing": -1.94,
+                "meanAbsoluteGapSwing": 9.62
+              },
+              {
+                "days": 90,
+                "mature": 0,
+                "observed": 0,
+                "wins": 0,
+                "losses": 0,
+                "ties": 0,
+                "dipWinPct": null,
+                "meanGapSwing": null,
+                "meanAbsoluteGapSwing": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "coverage": {
+      "oneQB": {
+        "playerOnlyYears": [
+          2024,
+          2025,
+          2026
+        ],
+        "mixedYears": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      "oneQB_tep": {
+        "playerOnlyYears": [
+          2024,
+          2025,
+          2026
+        ],
+        "mixedYears": [
+          2026
+        ]
+      },
+      "oneQB_tepp": {
+        "playerOnlyYears": [
+          2026
+        ],
+        "mixedYears": [
+          2026
+        ]
+      },
+      "sf": {
+        "playerOnlyYears": [
+          2024,
+          2025,
+          2026
+        ],
+        "mixedYears": [
+          2024,
+          2025,
+          2026
+        ]
+      },
+      "sf_tep": {
+        "playerOnlyYears": [
+          2024,
+          2025,
+          2026
+        ],
+        "mixedYears": [
+          2026
+        ]
+      },
+      "sf_tepp": {
+        "playerOnlyYears": [
+          2024,
+          2025,
+          2026
+        ],
+        "mixedYears": [
+          2026
+        ]
+      }
+    }
+  },
+  "laterPickComparables": {
+    "rows": 47,
+    "adopted": false,
+    "reason": "Trade-selected exchange evidence, not independently observed later-pick prices; no automatic imputation."
+  },
+  "findings": {
+    "mixedPackageRelativeTiming": "Full-archive relative-timing evidence (pooled packages and separate mixed player-and-pick asset cohorts) does not show a reliable relative-laggard outperformance edge across 7, 30 and 90 days in league-holdout cohorts. Pooled holdout win rates are below 50% at 7 and 30 days in every year and near or below 50% at 90 days; mixed sf cohorts show the same pattern. 2026 90-day coverage is partly immature. This is descriptive and is not promoted to an actionable signal.",
+    "coverageLimit": "The archive is fully scanned, but complete two-sided dated pricing covers only 616,652 of 6,079,976 archived package entries; 3,597,594 mixed entries lack a base price. Priced outcome cohorts are a coverage subset, not the complete population.",
+    "pickComparables": "Known counterasset price later picks remain research-only; the pricing model is unchanged.",
+    "actionablePromotion": "None. No predictive timing or strategy signal is promoted."
+  },
+  "limitations": [
+    "Counts are per-season archived entries, not a cross-season unique transaction or manager census.",
+    "Price qualification is asymmetric: mixed packages have much lower complete-price coverage than player-only packages.",
+    "Cohorts overlap and trades share players, picks and leagues; no calibrated significance or causal effect is claimed.",
+    "2026 90-day horizons are partly immature; later-horizon results use observed dated prices only.",
+    "The study uses historical market-provider prices, not independent Vault prices and not roster, production or manager outcomes."
+  ],
+  "validation": {
+    "passed": true,
+    "errors": [],
+    "errorCount": 0,
+    "relativeTimingHorizonsChecked": 3765,
+    "timingHorizonsChecked": 3651,
+    "checks": [
+      "Schema and kind",
+      "No pick proxy or community backfill",
+      "byMix counts reconcile to totals",
+      "Cohort observed <= mature <= trades; wins+losses+ties=observed; dipWinPct=100*wins/observed",
+      "Player-leg observed <= mature <= playerLegs and positive+negative <= observed",
+      "Census priced+missingPrice=valid; valid+invalid=entries; format sums=valid",
+      "Selected overall and per-format holdout rows present for all three years"
+    ]
+  }
+}

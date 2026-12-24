@@ -233,6 +233,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
 
     // Preserve the active league when contextual links connect the tools.
     document.querySelectorAll('a[data-vault-page]').forEach(a => { a.href = Vault.linkTo(a.dataset.vaultPage, leagueId); });
+    document.querySelectorAll('a[data-vault-coach]').forEach(a => { a.href = Vault.linkTo('trade.html', leagueId) + '&coach=discover'; });
     mount.innerHTML = `
       ${main ? `<a href="#${main.id}" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-amber-400 focus:text-black focus:font-semibold">Skip to content</a>` : ''}
       <header class="v2-header z-40 border-b border-white/[0.07] bg-[#0c0d10]/95">

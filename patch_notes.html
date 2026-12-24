@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=2a16fb67">
+<link rel="stylesheet" href="vault.css?v=98b63720">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -51,14 +51,20 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=23159299"></script>
-<script src="vault-nav.js?v=a555b5f3"></script>
+<script src="vault-core.js?v=a5daf5cb"></script>
+<script src="vault-nav.js?v=66a6fc31"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
   { date: '2026-12-24', items: [
+    { kind: 'new', page: 'Team Analyzer', text: 'Vault 4.1 adds a roster construction profile: priced position value shares, top-3 concentration, starter versus bench split, draft-capital share and value-weighted age. Missing prices stay excluded rather than counting as zero.' },
+    { kind: 'new', page: 'Your Team Today', text: 'The league dashboard now shows league construction leaders for projected lineup, modeled draft capital and oldest value-weighted roster, using evidence the page already loaded.' },
+    { kind: 'improved', page: 'Draft Center', text: 'Draft order, MPF and draft-capital boards start collapsed on phones and stay open on desktop, the rookie lifecycle panel uses the full width, and desktop shows 12 picks first. Season, manager and rule choices are linkable and Back restores them. A new line shows league draft-capital concentration.' },
+    { kind: 'improved', page: 'League Activity', text: 'Phones show 15 events first and desktop 35, with Show more for the rest. Season, manager, type, status and search choices stay in the URL so Back and shared links work. Activity now starts reliably.' },
+    { kind: 'improved', page: 'Trade Grades', text: 'Desktop uses two columns at wide widths while phones stay single-column. Team, search, bucket, sort and view choices are linkable and Back restores them. Historical source warnings appear in the status line.' },
+    { kind: 'improved', page: 'Everywhere', text: 'Vault 4.1 adds shared workspace shortcuts across Draft, Activity, Grades, Managers, Calculator and Coach, larger tap areas for dense links on phones, and preserves Coach parameters when a trade link is shared. Lifecycle and historical calculations now surface missing source warnings and handle partial or null evidence conservatively.' },
     { kind: 'improved', page: 'Everywhere', text: 'Vault 4.0 brings one graphite-and-gold design system to every page: consistent type, spacing, cards, buttons, tabs, loading states and table styling. Workspace tabs are compact on phones, tool names are clearer, and the first-visit banner is now a short tip list inside More.' },
     { kind: 'fixed', page: 'Your Team Today', text: 'The mobile header shows the full league name again, and dashboard quick actions sit in a 2 by 2 grid with larger tap targets.' },
     { kind: 'improved', page: 'Player Rankings', text: 'Rankings show 30 players first instead of a fixed-height scroll box. Phones get compact rows with the key numbers, a local sort row and a More player stats toggle. Show next 30 adds more players.' },

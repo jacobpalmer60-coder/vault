@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=2a16fb67">
+<link rel="stylesheet" href="vault.css?v=98b63720">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
@@ -445,6 +445,15 @@
     <button id="pasteLauncher" type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="hidden trade-paste shrink-0" aria-label="Paste a trade">Paste a trade</button>
   </div>
 
+  <nav class="vault-view-tabs" aria-label="Trade workspace shortcuts">
+    <a href="trade.html" aria-current="page">Trade Calculator</a>
+    <a href="trade.html?coach=discover" data-vault-coach>Trade Coach</a>
+    <a data-vault-page="trade_grades.html">Trade Grades ↗</a>
+    <a data-vault-page="managers.html">Managers ↗</a>
+    <a data-vault-page="draft.html">Draft Center ↗</a>
+    <a data-vault-page="activity.html">Activity ↗</a>
+  </nav>
+
   <!-- Setup: just your team. The partner is picked on the page, or filled in
        by a trade option, so tools never switch your side out from under you. -->
   <div id="setup" class="hidden min-h-[60vh] flex items-center justify-center">
@@ -685,7 +694,7 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=23159299"></script>
+<script src="vault-core.js?v=a5daf5cb"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -694,8 +703,8 @@
 <script src="vault-performance.js?v=a67368d1"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="roster-plan.js?v=5040f346"></script>
-<script src="league-intelligence.js?v=9d8ac4ce"></script>
-<script src="vault-nav.js?v=a555b5f3"></script>
+<script src="league-intelligence.js?v=8b8b0713"></script>
+<script src="vault-nav.js?v=66a6fc31"></script>
 <script src="trade-policy.js?v=5d311484"></script>
 <script src="trade-price-audit-ui.js?v=3ed634e4"></script>
 <script src="team-impact.js?v=f15ec38c"></script>
@@ -711,6 +720,12 @@ let selectedB = new Set();
 // 'coach' (the Trade Coach pop-up is open) or 'builder'. The Trade Builder is always the
 // page underneath.
 let view = 'builder';
+function syncCoachParams(open) {
+  const u = new URL(location.href);
+  if (open) { if (!u.searchParams.get('coach')) u.searchParams.set('coach', 'coach'); }
+  else { for (const k of ['coach','coach_for','with','player']) u.searchParams.delete(k); }
+  if (u.href !== location.href) history.replaceState(history.state || null, '', u);
+}
 function setView(v) {
   if (v !== 'coach') v = 'builder';
   const was = view, open = v === 'coach';
@@ -719,8 +734,8 @@ function setView(v) {
   document.getElementById('coach').classList.toggle('hidden', !open);
   const me = teamOf('A');
   if (typeof renderVerdictDock === 'function') renderVerdictDock();
-  if (open && was !== v) { coachEntryAdd(); document.getElementById('coachPanel').focus({ preventScroll: true }); }
-  if (!open && was !== v) { coachEntryDrop(); Coach.shownStep = null; document.getElementById('coachLauncher').focus({ preventScroll: true }); }
+  if (open && was !== v) { syncCoachParams(true); coachEntryAdd(); document.getElementById('coachPanel').focus({ preventScroll: true }); }
+  if (!open && was !== v) { syncCoachParams(false); coachEntryDrop(); Coach.shownStep = null; document.getElementById('coachLauncher').focus({ preventScroll: true }); }
 }
 // Roster sections (QB, RB, WR, TE, Picks, All) open on each side; all start closed.
 const openSections = { A: new Set(), B: new Set() };
@@ -1025,13 +1040,15 @@ function otherSide(side) { return side === 'A' ? 'B' : 'A'; }
    link rebuilds the same trade and verdict for whoever clicks it. */
 function syncTradeUrl() {
   if (document.getElementById('workspace').classList.contains('hidden')) return;
+  const current = new URLSearchParams(location.search);
   const p = new URLSearchParams({ league_id: Vault.getLeagueId(), a: document.getElementById('teamA').value });
   if (document.getElementById('teamB').value) p.set('b', document.getElementById('teamB').value);
   if (selectedA.size) p.set('give_a', [...selectedA].join(','));
   if (selectedB.size) p.set('give_b', [...selectedB].join(','));
   if (offeredBy) p.set('by', offeredBy);
-  const url = `${location.pathname}?${p.toString().replace(/%2C/g, ',')}`;
-  if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+  for (const k of ['coach', 'coach_for', 'with', 'player']) if (current.get(k)) p.set(k, current.get(k));
+  const url = `${location.pathname}?${p.toString().replace(/%2C/g, ',')}${location.hash || ''}`;
+  if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state || null, '', url);
 }
 
 function applyTradeFromUrl() {
@@ -3123,7 +3140,8 @@ function updateTradeNow() {
   }
   const scenarioSaved=activeTradeScenario?queueScenarioSave(activeTradeScenario):false;
   const scenarioNote=activeTradeScenario?'<div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"><span>Live projections · current rosters and selected plans</span><span id="scenarioSaveStatus" role="status">'+(scenarioSaved?'Saving evaluation on this browser…':'No saved evaluation')+'</span><button type="button" onclick="VaultScenarioArchive.toggle()" class="rounded border border-white/15 px-2 py-1 text-zinc-200">Connect / disconnect GitHub backup</button><span id="tradeArchiveStatus" role="status"></span></div>':'';
-  const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:scenarioGradeA,gradeB:scenarioGradeB})}${scenarioNote}</div>` : '';
+  const advisorBriefs = window.DynastyIntelligence && window.DynastyIntelligence.advisorBrief ? [teamA, teamB].filter(Boolean).map(t => { try { return DynastyIntelligence.renderAdvisorBriefHtml(DynastyIntelligence.advisorBrief(t), { title: t.teamName + ' · actionable roster read' }); } catch (e) { return ''; } }).join('') : '';
+  const strategicSummary = aAssets.length && bAssets.length ? `<div class="trade-grade-bars mt-4 pt-3 border-t border-white/5 max-w-[640px]">${Vault.strategicBarsHtml({nameA:teamA.teamName,nameB:teamB.teamName,priceSigned:analysis.pndPriced?analysis.signedPctDiff:null,band:diffBandPct,accept,gradeA:scenarioGradeA,gradeB:scenarioGradeB})}${scenarioNote}${advisorBriefs}${window.DynastyIntelligence?DynastyIntelligence.renderAdvisorNotesHtml({title:'Calculator evidence guardrails'}):''}</div>` : '';
   // Keep the verdict and all four bars together, before secondary detail.
   const extrasOpen=document.getElementById("tradeOverviewExtras")?.open??false;
   const gradeEvidenceOpen=document.getElementById("tradeGradeEvidence")?.open??false;
@@ -3802,6 +3820,7 @@ addEventListener('DOMContentLoaded', init, {once:true});
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="market.js?v=6bd43527"></script>
-<script src="coach.js?v=74451463"></script>
+<script src="dynasty-intelligence.js?v=46a87b9f"></script>
+<script src="coach.js?v=03e4206b"></script>
 </body>
 </html>

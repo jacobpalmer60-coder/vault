@@ -1,0 +1,1145 @@
+{
+  "generatedAt": "2026-12-24T07:06:48.651Z",
+  "node": "v24.22.1",
+  "baselineRef": "main",
+  "note": "Lab measurements; single-run and machine-dependent. Page payload is uncompressed local bytes, not network transfer. Live pipeline values come from bounded validation receipts and include network variance.",
+  "pagePayload": {
+    "draft.html": {
+      "before": {
+        "htmlBytes": 9315,
+        "assetCount": 6,
+        "assetBytes": 766719,
+        "totalBytes": 776034,
+        "missingAssets": []
+      },
+      "after": {
+        "htmlBytes": 10654,
+        "assetCount": 8,
+        "assetBytes": 1137894,
+        "totalBytes": 1148548,
+        "missingAssets": []
+      }
+    },
+    "activity.html": {
+      "before": {
+        "htmlBytes": 4486,
+        "assetCount": 6,
+        "assetBytes": 757890,
+        "totalBytes": 762376,
+        "missingAssets": []
+      },
+      "after": {
+        "htmlBytes": 4863,
+        "assetCount": 6,
+        "assetBytes": 808377,
+        "totalBytes": 813240,
+        "missingAssets": []
+      }
+    },
+    "trade_grades.html": {
+      "before": {
+        "htmlBytes": 82448,
+        "assetCount": 11,
+        "assetBytes": 987522,
+        "totalBytes": 1069970,
+        "missingAssets": []
+      },
+      "after": {
+        "htmlBytes": 95297,
+        "assetCount": 13,
+        "assetBytes": 1353469,
+        "totalBytes": 1448766,
+        "missingAssets": []
+      }
+    },
+    "managers.html": {
+      "before": {
+        "htmlBytes": 72066,
+        "assetCount": 10,
+        "assetBytes": 944612,
+        "totalBytes": 1016678,
+        "missingAssets": []
+      },
+      "after": {
+        "htmlBytes": 73980,
+        "assetCount": 12,
+        "assetBytes": 1311364,
+        "totalBytes": 1385344,
+        "missingAssets": []
+      }
+    },
+    "trade.html": {
+      "before": {
+        "htmlBytes": 302882,
+        "assetCount": 23,
+        "assetBytes": 1192541,
+        "totalBytes": 1495423,
+        "missingAssets": []
+      },
+      "after": {
+        "htmlBytes": 304457,
+        "assetCount": 24,
+        "assetBytes": 1366497,
+        "totalBytes": 1670954,
+        "missingAssets": []
+      }
+    },
+    "today.html": {
+      "before": {
+        "htmlBytes": 33443,
+        "assetCount": 8,
+        "assetBytes": 863793,
+        "totalBytes": 897236,
+        "missingAssets": []
+      },
+      "after": {
+        "htmlBytes": 34576,
+        "assetCount": 8,
+        "assetBytes": 913169,
+        "totalBytes": 947745,
+        "missingAssets": []
+      }
+    },
+    "team-analyzer.html": {
+      "before": {
+        "htmlBytes": 48601,
+        "assetCount": 10,
+        "assetBytes": 970549,
+        "totalBytes": 1019150,
+        "missingAssets": []
+      },
+      "after": {
+        "htmlBytes": 49023,
+        "assetCount": 11,
+        "assetBytes": 1143615,
+        "totalBytes": 1192638,
+        "missingAssets": []
+      }
+    }
+  },
+  "compile": {
+    "vault-core.js": {
+      "bytesBefore": 578629,
+      "bytesAfter": 626086,
+      "compileMsBefore": 1.116,
+      "compileMsAfter": 1.134
+    },
+    "draft-center.js": {
+      "bytesBefore": 15636,
+      "bytesAfter": 20864,
+      "compileMsBefore": 0.021,
+      "compileMsAfter": 0.015
+    },
+    "activity.js": {
+      "bytesBefore": 9819,
+      "bytesAfter": 11735,
+      "compileMsBefore": 0.021,
+      "compileMsAfter": 0.025
+    },
+    "dynasty-intelligence.js": {
+      "bytesBefore": null,
+      "bytesAfter": 123690,
+      "compileMsBefore": null,
+      "compileMsAfter": 0.112
+    },
+    "asset-lifecycle.js": {
+      "bytesBefore": null,
+      "bytesAfter": 193686,
+      "compileMsBefore": null,
+      "compileMsAfter": 0.203
+    }
+  },
+  "parse": {
+    "data/market-history/asset-lifecycle-gold.json": {
+      "bytes": 307454,
+      "parseMs": 0.802
+    },
+    "data/market-history/dynasty-intelligence-live-validation.json": {
+      "bytes": 29791,
+      "parseMs": 0.074
+    },
+    "data/rookie-production/2023.json": {
+      "bytes": 588412,
+      "parseMs": 2.345
+    }
+  },
+  "synthetic32Team": {
+    "teams": 32,
+    "picks": 128,
+    "events": 776,
+    "pricedTeams": 32,
+    "draftBuildMs": 0.079,
+    "applyPicksMs": 0.052,
+    "activityBuildMs": 1.237,
+    "activityFilterMs": 0.015,
+    "leagueSummaryMs": 0.011,
+    "leagueProfileMs": 0.247,
+    "rosterConstructionMs": 0.02,
+    "rosterConstructionRenderMs": 0.016,
+    "advisorRenderMs": 0.008,
+    "constructionHtmlBytes": 3565,
+    "advisorHtmlBytes": 2594,
+    "rssBeforeMB": 103.6,
+    "rssAfterMB": 121.1,
+    "heapUsedAfterMB": 37.7
+  },
+  "liveReceipts": {
+    "assetLifecycle": {
+      "passed": true,
+      "requests": {
+        "goldPipeline": {
+          "remote": 51,
+          "local": 11,
+          "total": 62,
+          "bytesMB": 9.06
+        },
+        "goldIndependentVerification": {
+          "remote": 5,
+          "local": 0,
+          "total": 5,
+          "bytesMB": 0.18
+        },
+        "modelDerivedAfterPipeline": {
+          "remote": 0,
+          "local": 0
+        },
+        "otherLeagues": [
+          {
+            "key": "gold8_2025_2024",
+            "requests": {
+              "remote": 89,
+              "local": 13,
+              "total": 102
+            }
+          },
+          {
+            "key": "montana_2025_2023",
+            "requests": {
+              "remote": 133,
+              "local": 15,
+              "total": 148
+            }
+          }
+        ],
+        "totalRemote": 278,
+        "totalLocal": 39,
+        "totalBytesMB": 9.25
+      },
+      "performance": {
+        "processWallMs": 15327,
+        "gold": {
+          "pipelineMs": 6277,
+          "modelBuildMs": 118,
+          "rssAfterPipelineMB": 382.8,
+          "rssAfterModelMB": 384.8,
+          "heapUsedAfterModelMB": 422.5,
+          "cache": {
+            "buildMs": 140.962,
+            "hitMs": 14.2976,
+            "stats": {
+              "builds": 1,
+              "hits": 1,
+              "size": 1
+            },
+            "sameObjectOnHit": true
+          },
+          "requests": {
+            "pipeline": {
+              "remote": 51,
+              "local": 11,
+              "total": 62,
+              "bytesMB": 9.06
+            },
+            "independentVerification": {
+              "remote": 5,
+              "local": 0,
+              "total": 5,
+              "bytesMB": 0.18
+            },
+            "modelDerived": {
+              "remote": 0,
+              "local": 0
+            }
+          }
+        },
+        "otherLeagues": [
+          {
+            "key": "gold8_2025_2024",
+            "runtimeMs": 4466,
+            "requests": {
+              "remote": 89,
+              "local": 13,
+              "total": 102
+            },
+            "rssMB": 534.3
+          },
+          {
+            "key": "montana_2025_2023",
+            "runtimeMs": 4198,
+            "requests": {
+              "remote": 133,
+              "local": 15,
+              "total": 148
+            },
+            "rssMB": 612.6
+          }
+        ]
+      },
+      "otherLeagues": [
+        {
+          "key": "gold8_2025_2024",
+          "name": "The League of Gold 2025-2024 chain",
+          "requestedLeagueId": "1181006214422151168",
+          "expectedSeasons": [
+            "1181006214422151168",
+            "1094711595344695296"
+          ],
+          "expectedSeasonCount": 2,
+          "format": "8-team, superflex, median games, TE premium 0.5, 9 starters (QB RB RB WR WR TE FLEX FLEX SUPER_FLEX)",
+          "cutoffAt": 1771113600000,
+          "cutoffDate": "2026-02-15",
+          "pipeline": {
+            "requests": {
+              "remote": 89,
+              "local": 13,
+              "total": 102
+            },
+            "bytesMB": 10.48,
+            "runtimeMs": 4353,
+            "rssMB": 534.3,
+            "weekErrors": 0,
+            "gradedTrades": 23,
+            "metricsFranchises": 12
+          },
+          "coverage": {
+            "seasons": 2,
+            "transactions": 266,
+            "trades": 23,
+            "multiTeamTrades": 0,
+            "drafts": 2,
+            "selections": 288,
+            "startupSelections": 256,
+            "rookieSelections": 32,
+            "spells": 655,
+            "playersTracked": 388,
+            "picksTracked": 131,
+            "convertedPicks": 32,
+            "franchises": 12,
+            "currentRosterPlaceholders": 0,
+            "market": {
+              "acquisitionDated": 462,
+              "acquisitionUnavailable": 193,
+              "acquisitionStale": 0,
+              "acquisitionFuture": 0,
+              "dispositionDated": 212,
+              "dispositionUnavailable": 86,
+              "currentDated": 350,
+              "currentUnavailable": 7,
+              "currentStale": 0,
+              "currentSnapshotOnly": 0,
+              "marketChangeKnown": 462,
+              "marketChangeUnavailable": 193
+            },
+            "production": {
+              "playerSpells": 495,
+              "known": 312,
+              "partial": 131,
+              "unavailable": 0,
+              "noObservedWeeks": 52,
+              "notApplicable": 0
+            }
+          },
+          "integrity": {
+            "status": "warnings-or-notes",
+            "counts": {
+              "transaction-inside-draft-window": 1,
+              "draft-pick-timestamp-approximate": 288,
+              "drop-owner-mismatch": 78,
+              "draft-pick-right-transfer-unobserved": 2,
+              "open-spell-owner-not-in-current-league": 52,
+              "current-roster-mismatch": 52,
+              "unobserved-prior-pick-transfer": 1,
+              "open-picks-missing-from-snapshot": 1
+            },
+            "errorIssueCount": 0,
+            "errorIssueCodes": [],
+            "conflictTransactionIds": []
+          },
+          "checks": {
+            "pipelineCompleted": true,
+            "allExpectedSeasonsLoaded": true,
+            "modelBuilt": true,
+            "rawCompleteTradesMatchLifecycleTrades": true,
+            "noErrorIssues": true,
+            "zeroDuplicateTransactions": true
+          },
+          "supported": true,
+          "error": null,
+          "caveats": [
+            "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+            "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
+            "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production.",
+            "1 open historical pick rights are absent from the period pick ledger."
+          ],
+          "seasonsLoaded": [
+            {
+              "season": 2025,
+              "leagueId": "1181006214422151168",
+              "transactions": 177,
+              "selections": 32,
+              "drafts": 1,
+              "finalRosters": 8,
+              "owners": 8
+            },
+            {
+              "season": 2024,
+              "leagueId": "1094711595344695296",
+              "transactions": 89,
+              "selections": 256,
+              "drafts": 1,
+              "finalRosters": 8,
+              "owners": 8
+            }
+          ],
+          "rawSeasonRecords": [
+            {
+              "season": 2025,
+              "leagueId": "1181006214422151168",
+              "completeTrades": 18,
+              "transactions": 171,
+              "draftResults": 32,
+              "rosterSnapshots": 14
+            },
+            {
+              "season": 2024,
+              "leagueId": "1094711595344695296",
+              "completeTrades": 5,
+              "transactions": 82,
+              "draftResults": 256,
+              "rosterSnapshots": 14
+            }
+          ],
+          "franchiseCount": 12,
+          "sampleFranchises": [
+            {
+              "handle": "1",
+              "teamName": null,
+              "currentManagerId": "860279876333199360",
+              "tenureStartSeason": 2025,
+              "managerChanged": true,
+              "seasonsObserved": 2,
+              "trades": 10,
+              "spells": 54,
+              "openHoldings": 32,
+              "unresolvedFutureInvestments": 10,
+              "currentHoldingsValue": 115568,
+              "production": {
+                "starts": 89,
+                "bench": 288,
+                "starterPointsReported": 1635.8399999999997,
+                "benchPointsReported": 1561.5999999999997,
+                "raStatus": "known",
+                "raTotal": -2145.7007499999995,
+                "starterPointsComplete": false
+              },
+              "market": {
+                "pricedSpells": 30,
+                "unpricedSpells": 24,
+                "acquisitionValue": 97928,
+                "totalChange": 4129,
+                "realizedChange": -579,
+                "unrealizedChange": 4708,
+                "preservationPct": 4.22
+              },
+              "draft": {
+                "selections": 7,
+                "startupSelections": 0,
+                "rookieSelections": 7,
+                "acquiredPickSelections": 5,
+                "pickRightsIn": 6,
+                "pickRightsOut": 4,
+                "firstRoundPicksIn": 0,
+                "firstRoundPicksOut": 0,
+                "selectionDescendantsUnionValue": 22232
+              },
+              "inherited": {
+                "spellsCount": 3,
+                "openCount": 0,
+                "openValue": 0
+              },
+              "originUncertainSpells": 1
+            },
+            {
+              "handle": "2",
+              "teamName": null,
+              "currentManagerId": "902814293115166720",
+              "tenureStartSeason": 2025,
+              "managerChanged": true,
+              "seasonsObserved": 2,
+              "trades": 4,
+              "spells": 35,
+              "openHoldings": 29,
+              "unresolvedFutureInvestments": 12,
+              "currentHoldingsValue": 90538,
+              "production": {
+                "starts": 49,
+                "bench": 203,
+                "starterPointsReported": 720.04,
+                "benchPointsReported": 901.1400000000001,
+                "raStatus": "known",
+                "raTotal": -1987.2027500000002,
+                "starterPointsComplete": true
+              },
+              "market": {
+                "pricedSpells": 16,
+                "unpricedSpells": 19,
+                "acquisitionValue": 50599,
+                "totalChange": -5988,
+                "realizedChange": -40,
+                "unrealizedChange": -5948,
+                "preservationPct": -11.83
+              },
+              "draft": {
+                "selections": 3,
+                "startupSelections": 0,
+                "rookieSelections": 3,
+                "acquiredPickSelections": 1,
+                "pickRightsIn": 1,
+                "pickRightsOut": 2,
+                "firstRoundPicksIn": 1,
+                "firstRoundPicksOut": 1,
+                "selectionDescendantsUnionValue": 11396
+              },
+              "inherited": {
+                "spellsCount": 4,
+                "openCount": 0,
+                "openValue": 0
+              },
+              "originUncertainSpells": 0
+            },
+            {
+              "handle": "3",
+              "teamName": null,
+              "currentManagerId": "1094872388216532992",
+              "tenureStartSeason": 2025,
+              "managerChanged": true,
+              "seasonsObserved": 2,
+              "trades": 5,
+              "spells": 66,
+              "openHoldings": 33,
+              "unresolvedFutureInvestments": 15,
+              "currentHoldingsValue": 123576,
+              "production": {
+                "starts": 75,
+                "bench": 221,
+                "starterPointsReported": 978.3200000000002,
+                "benchPointsReported": 1520.7400000000002,
+                "raStatus": "partial",
+                "raTotal": -1611.7117499999997,
+                "starterPointsComplete": false
+              },
+              "market": {
+                "pricedSpells": 45,
+                "unpricedSpells": 21,
+                "acquisitionValue": 116011,
+                "totalChange": 16553,
+                "realizedChange": 7901,
+                "unrealizedChange": 8652,
+                "preservationPct": 14.27
+              },
+              "draft": {
+                "selections": 4,
+                "startupSelections": 0,
+                "rookieSelections": 4,
+                "acquiredPickSelections": 1,
+                "pickRightsIn": 7,
+                "pickRightsOut": 4,
+                "firstRoundPicksIn": 3,
+                "firstRoundPicksOut": 0,
+                "selectionDescendantsUnionValue": 23606
+              },
+              "inherited": {
+                "spellsCount": 4,
+                "openCount": 0,
+                "openValue": 0
+              },
+              "originUncertainSpells": 0
+            }
+          ],
+          "runtimeMs": 4466
+        },
+        {
+          "key": "montana_2025_2023",
+          "name": "Montana Dynasty 2025-2023 chain",
+          "requestedLeagueId": "1214088500836564993",
+          "expectedSeasons": [
+            "1214088500836564993",
+            "1048334879261343744",
+            "915741380545290240"
+          ],
+          "expectedSeasonCount": 3,
+          "format": "10-team, 1QB, no median games, K/DEF, 10 starters (QB RB RB WR WR TE FLEX FLEX K DEF)",
+          "cutoffAt": 1771113600000,
+          "cutoffDate": "2026-02-15",
+          "pipeline": {
+            "requests": {
+              "remote": 133,
+              "local": 15,
+              "total": 148
+            },
+            "bytesMB": 11.96,
+            "runtimeMs": 3213,
+            "rssMB": 612.6,
+            "weekErrors": 0,
+            "gradedTrades": 23,
+            "metricsFranchises": 14
+          },
+          "coverage": {
+            "seasons": 3,
+            "transactions": 710,
+            "trades": 23,
+            "multiTeamTrades": 0,
+            "drafts": 3,
+            "selections": 290,
+            "startupSelections": 230,
+            "rookieSelections": 60,
+            "spells": 1032,
+            "playersTracked": 458,
+            "picksTracked": 191,
+            "convertedPicks": 60,
+            "franchises": 14,
+            "currentRosterPlaceholders": 0,
+            "market": {
+              "acquisitionDated": 523,
+              "acquisitionUnavailable": 509,
+              "acquisitionStale": 0,
+              "acquisitionFuture": 0,
+              "dispositionDated": 318,
+              "dispositionUnavailable": 350,
+              "currentDated": 325,
+              "currentUnavailable": 39,
+              "currentStale": 0,
+              "currentSnapshotOnly": 10,
+              "marketChangeKnown": 523,
+              "marketChangeUnavailable": 509
+            },
+            "production": {
+              "playerSpells": 817,
+              "known": 645,
+              "partial": 96,
+              "unavailable": 0,
+              "noObservedWeeks": 76,
+              "notApplicable": 0
+            }
+          },
+          "integrity": {
+            "status": "warnings-or-notes",
+            "counts": {
+              "transaction-inside-draft-window": 4,
+              "draft-pick-timestamp-approximate": 290,
+              "drop-owner-mismatch": 61,
+              "draft-pick-right-transfer-unobserved": 2,
+              "pick-transfer-sender-mismatch": 1,
+              "open-spell-owner-not-in-current-league": 29,
+              "open-spell-not-on-current-roster": 1,
+              "current-roster-mismatch": 30,
+              "current-pick-not-open": 30
+            },
+            "errorIssueCount": 0,
+            "errorIssueCodes": [],
+            "conflictTransactionIds": []
+          },
+          "checks": {
+            "pipelineCompleted": true,
+            "allExpectedSeasonsLoaded": true,
+            "modelBuilt": true,
+            "rawCompleteTradesMatchLifecycleTrades": true,
+            "noErrorIssues": true,
+            "zeroDuplicateTransactions": true
+          },
+          "supported": true,
+          "error": null,
+          "caveats": [
+            "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+            "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
+            "30 current pick ledger entries are already converted/closed in the loaded historical events.",
+            "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production."
+          ],
+          "seasonsLoaded": [
+            {
+              "season": 2025,
+              "leagueId": "1214088500836564993",
+              "transactions": 239,
+              "selections": 30,
+              "drafts": 1,
+              "finalRosters": 10,
+              "owners": 10
+            },
+            {
+              "season": 2024,
+              "leagueId": "1048334879261343744",
+              "transactions": 245,
+              "selections": 30,
+              "drafts": 1,
+              "finalRosters": 10,
+              "owners": 10
+            },
+            {
+              "season": 2023,
+              "leagueId": "915741380545290240",
+              "transactions": 226,
+              "selections": 230,
+              "drafts": 1,
+              "finalRosters": 10,
+              "owners": 10
+            }
+          ],
+          "rawSeasonRecords": [
+            {
+              "season": 2025,
+              "leagueId": "1214088500836564993",
+              "completeTrades": 9,
+              "transactions": 227,
+              "draftResults": 30,
+              "rosterSnapshots": 14
+            },
+            {
+              "season": 2024,
+              "leagueId": "1048334879261343744",
+              "completeTrades": 6,
+              "transactions": 226,
+              "draftResults": 30,
+              "rosterSnapshots": 14
+            },
+            {
+              "season": 2023,
+              "leagueId": "915741380545290240",
+              "completeTrades": 8,
+              "transactions": 214,
+              "draftResults": 230,
+              "rosterSnapshots": 14
+            }
+          ],
+          "franchiseCount": 14,
+          "sampleFranchises": [
+            {
+              "handle": "1",
+              "teamName": null,
+              "currentManagerId": "76616135646527488",
+              "tenureStartSeason": 2023,
+              "managerChanged": false,
+              "seasonsObserved": 3,
+              "trades": 6,
+              "spells": 111,
+              "openHoldings": 36,
+              "unresolvedFutureInvestments": 13,
+              "currentHoldingsValue": 129996,
+              "production": {
+                "starts": 498,
+                "bench": 671,
+                "starterPointsReported": 6287.74,
+                "benchPointsReported": 3594.1400000000003,
+                "raStatus": "partial",
+                "raTotal": -2092.0104,
+                "starterPointsComplete": false
+              },
+              "market": {
+                "pricedSpells": 55,
+                "unpricedSpells": 56,
+                "acquisitionValue": 187681,
+                "totalChange": -409,
+                "realizedChange": 2340,
+                "unrealizedChange": -2749,
+                "preservationPct": -0.22
+              },
+              "draft": {
+                "selections": 28,
+                "startupSelections": 23,
+                "rookieSelections": 5,
+                "acquiredPickSelections": 2,
+                "pickRightsIn": 3,
+                "pickRightsOut": 4,
+                "firstRoundPicksIn": 1,
+                "firstRoundPicksOut": 2,
+                "selectionDescendantsUnionValue": 69050
+              },
+              "inherited": {
+                "spellsCount": 7,
+                "openCount": 1,
+                "openValue": 0
+              },
+              "originUncertainSpells": 0
+            },
+            {
+              "handle": "2",
+              "teamName": null,
+              "currentManagerId": "519932924722331648",
+              "tenureStartSeason": 2024,
+              "managerChanged": true,
+              "seasonsObserved": 3,
+              "trades": 7,
+              "spells": 76,
+              "openHoldings": 29,
+              "unresolvedFutureInvestments": 12,
+              "currentHoldingsValue": 109440,
+              "production": {
+                "starts": 204,
+                "bench": 287,
+                "starterPointsReported": 2148.9200000000005,
+                "benchPointsReported": 1530.7600000000002,
+                "raStatus": "partial",
+                "raTotal": -1451.6401000000005,
+                "starterPointsComplete": false
+              },
+              "market": {
+                "pricedSpells": 40,
+                "unpricedSpells": 36,
+                "acquisitionValue": 131669,
+                "totalChange": 5593,
+                "realizedChange": 4473,
+                "unrealizedChange": 1120,
+                "preservationPct": 4.25
+              },
+              "draft": {
+                "selections": 4,
+                "startupSelections": 0,
+                "rookieSelections": 4,
+                "acquiredPickSelections": 1,
+                "pickRightsIn": 2,
+                "pickRightsOut": 5,
+                "firstRoundPicksIn": 0,
+                "firstRoundPicksOut": 2,
+                "selectionDescendantsUnionValue": 22550
+              },
+              "inherited": {
+                "spellsCount": 6,
+                "openCount": 1,
+                "openValue": 0
+              },
+              "originUncertainSpells": 0
+            },
+            {
+              "handle": "3",
+              "teamName": null,
+              "currentManagerId": "902814293115166720",
+              "tenureStartSeason": 2023,
+              "managerChanged": false,
+              "seasonsObserved": 3,
+              "trades": 3,
+              "spells": 102,
+              "openHoldings": 37,
+              "unresolvedFutureInvestments": 13,
+              "currentHoldingsValue": 117186,
+              "production": {
+                "starts": 497,
+                "bench": 597,
+                "starterPointsReported": 5737.540000000001,
+                "benchPointsReported": 3004.64,
+                "raStatus": "partial",
+                "raTotal": -2544.0463999999993,
+                "starterPointsComplete": false
+              },
+              "market": {
+                "pricedSpells": 53,
+                "unpricedSpells": 49,
+                "acquisitionValue": 166723,
+                "totalChange": -20341,
+                "realizedChange": -1420,
+                "unrealizedChange": -18921,
+                "preservationPct": -12.2
+              },
+              "draft": {
+                "selections": 30,
+                "startupSelections": 23,
+                "rookieSelections": 7,
+                "acquiredPickSelections": 2,
+                "pickRightsIn": 2,
+                "pickRightsOut": 1,
+                "firstRoundPicksIn": 1,
+                "firstRoundPicksOut": 1,
+                "selectionDescendantsUnionValue": 51965
+              },
+              "inherited": {
+                "spellsCount": 7,
+                "openCount": 1,
+                "openValue": 0
+              },
+              "originUncertainSpells": 0
+            }
+          ],
+          "runtimeMs": 4198
+        }
+      ]
+    },
+    "dynastyLive": {
+      "passed": true,
+      "requests": {
+        "goldPipeline": {
+          "remote": 51,
+          "local": 11,
+          "total": 62
+        },
+        "goldIndependentVerification": 16,
+        "historicalLeagues": {
+          "remote": 68,
+          "local": 0,
+          "bytes": 433877,
+          "leagues": 4
+        },
+        "totalRemote": 135,
+        "totalLocal": 11,
+        "totalBytesMB": 9.55
+      },
+      "performance": {
+        "goldPipelineMs": 7048,
+        "processWallMs": 8698,
+        "peakRssMB": 391.1,
+        "rssAfterGoldMB": 384,
+        "historyCacheMsBenchmark": 0.39,
+        "priorBuilderReceipt": {
+          "file": "data/market-history/dynasty-intelligence-gold.json",
+          "leagueSeasons": 5,
+          "requests": 189,
+          "runtimeMs": 15211
+        },
+        "comparisonNote": "The prior receipt covers five league-seasons through the older case builder; the new Gold pipeline covers one league-season with full trade/history/portfolio evidence. Historical seasons are validated with direct bounded seasonMetrics reads. Compare totals with workload differences in mind."
+      },
+      "historical": [
+        {
+          "key": "gold8_2025",
+          "config": {
+            "teams": 8,
+            "slots": [
+              "QB",
+              "RB",
+              "RB",
+              "WR",
+              "WR",
+              "TE",
+              "FLEX",
+              "FLEX",
+              "SUPER_FLEX"
+            ],
+            "superflex": true,
+            "medianGames": true,
+            "tePremium": 0,
+            "regularWeeks": 14,
+            "starters": 9
+          },
+          "engine": {
+            "supported": true,
+            "complete": true,
+            "rows": 8,
+            "unsupportedSlots": [],
+            "focusSample": {
+              "rosterId": "1",
+              "record": {
+                "w": 21,
+                "l": 7,
+                "t": 0
+              },
+              "h2h": {
+                "w": 9,
+                "l": 5,
+                "t": 0
+              },
+              "med": {
+                "w": 12,
+                "l": 2,
+                "t": 0
+              },
+              "allPlay": {
+                "w": 71,
+                "l": 27,
+                "t": 0
+              },
+              "expectedWins": 22.1429,
+              "luck": -1.1429,
+              "lineupStatus": "known",
+              "lineupWeeks": 14,
+              "efficiencyPct": 86.8297,
+              "benchUsable": 318.84,
+              "replacementStatus": "unavailable"
+            }
+          }
+        },
+        {
+          "key": "gold8_2024",
+          "config": {
+            "teams": 8,
+            "slots": [
+              "QB",
+              "RB",
+              "RB",
+              "WR",
+              "WR",
+              "TE",
+              "FLEX",
+              "FLEX",
+              "SUPER_FLEX"
+            ],
+            "superflex": true,
+            "medianGames": true,
+            "tePremium": 0,
+            "regularWeeks": 14,
+            "starters": 9
+          },
+          "engine": {
+            "supported": true,
+            "complete": true,
+            "rows": 8,
+            "unsupportedSlots": [],
+            "focusSample": {
+              "rosterId": "1",
+              "record": {
+                "w": 18,
+                "l": 10,
+                "t": 0
+              },
+              "h2h": {
+                "w": 8,
+                "l": 6,
+                "t": 0
+              },
+              "med": {
+                "w": 10,
+                "l": 4,
+                "t": 0
+              },
+              "allPlay": {
+                "w": 66,
+                "l": 32,
+                "t": 0
+              },
+              "expectedWins": 19.4286,
+              "luck": -1.4286,
+              "lineupStatus": "known",
+              "lineupWeeks": 14,
+              "efficiencyPct": 80.5742,
+              "benchUsable": 506.02,
+              "replacementStatus": "unavailable"
+            }
+          }
+        },
+        {
+          "key": "montana2025",
+          "config": {
+            "teams": 10,
+            "slots": [
+              "QB",
+              "RB",
+              "RB",
+              "WR",
+              "WR",
+              "TE",
+              "FLEX",
+              "FLEX",
+              "K",
+              "DEF"
+            ],
+            "superflex": false,
+            "medianGames": false,
+            "tePremium": 0,
+            "regularWeeks": 14,
+            "starters": 10
+          },
+          "engine": {
+            "supported": true,
+            "complete": true,
+            "rows": 10,
+            "unsupportedSlots": [],
+            "focusSample": {
+              "rosterId": "1",
+              "record": {
+                "w": 8,
+                "l": 6,
+                "t": 0
+              },
+              "h2h": {
+                "w": 8,
+                "l": 6,
+                "t": 0
+              },
+              "med": {
+                "w": 0,
+                "l": 0,
+                "t": 0
+              },
+              "allPlay": {
+                "w": 65,
+                "l": 61,
+                "t": 0
+              },
+              "expectedWins": 7.2222,
+              "luck": 0.7778,
+              "lineupStatus": "known",
+              "lineupWeeks": 14,
+              "efficiencyPct": 82.979,
+              "benchUsable": 343.46,
+              "replacementStatus": "unavailable"
+            }
+          }
+        },
+        {
+          "key": "montana2024",
+          "config": {
+            "teams": 10,
+            "slots": [
+              "QB",
+              "RB",
+              "RB",
+              "WR",
+              "WR",
+              "TE",
+              "FLEX",
+              "FLEX",
+              "K",
+              "DEF"
+            ],
+            "superflex": false,
+            "medianGames": false,
+            "tePremium": 0,
+            "regularWeeks": 14,
+            "starters": 10
+          },
+          "engine": {
+            "supported": true,
+            "complete": true,
+            "rows": 10,
+            "unsupportedSlots": [],
+            "focusSample": {
+              "rosterId": "1",
+              "record": {
+                "w": 8,
+                "l": 6,
+                "t": 0
+              },
+              "h2h": {
+                "w": 8,
+                "l": 6,
+                "t": 0
+              },
+              "med": {
+                "w": 0,
+                "l": 0,
+                "t": 0
+              },
+              "allPlay": {
+                "w": 72,
+                "l": 54,
+                "t": 0
+              },
+              "expectedWins": 8,
+              "luck": 0,
+              "lineupStatus": "known",
+              "lineupWeeks": 14,
+              "efficiencyPct": 84.6495,
+              "benchUsable": 313.14,
+              "replacementStatus": "unavailable"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

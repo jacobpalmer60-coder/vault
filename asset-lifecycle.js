@@ -1,0 +1,2296 @@
+/* ============================================================
+   VAULT ASSET LIFECYCLE
+   Universal dynasty asset history and manager investment intelligence.
+   Shared by Managers, Trade Grades and Draft Center.
+
+   The engine consumes the normalized lifecycle projection produced by
+   Vault.fetchAndGradeAllTrades (state.lifecycle) plus the existing graded
+   trades, manager portfolio, season metrics and dated price series. It reuses
+   Vault.ownershipProduction, Vault.tradeTimingIndex marks, Vault.managerTradePortfolio
+   and Vault.seasonMetrics outputs instead of grading trades or setting prices
+   again. No Sleeper request is made here.
+   ============================================================ */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.AssetLifecycle = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+  'use strict';
+
+  const SCHEMA = 'vault-asset-lifecycle-model-v1';
+  const INPUT_SCHEMA = 'vault-asset-lifecycle-input-v1';
+  const DAY = 86400000;
+  const HORIZONS = [7, 30, 90, 365, 730];
+  const PICK_RE = /^pick:(\d+)-(\d+)-(.+)$/;
+  const PLAYER_RE = /^player:(.+)$/;
+
+  const finite = v => typeof v === 'number' && Number.isFinite(v);
+  const numOrNull = v => finite(v) ? v : (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  const round = (v, d = 2) => finite(v) ? Math.round(v * 10 ** d) / 10 ** d : null;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (v, d = 0) => {
+    if (!finite(v)) return '—';
+    const neg = v < 0, s = Math.abs(v).toFixed(d), [a, b] = s.split('.');
+    const withCommas = a.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + withCommas + (b ? '.' + b : '');
+  };
+  const signed = (v, d = 0) => !finite(v) ? '—' : (v > 0 ? '+' : '') + fmt(v, d);
+  const pct = v => !finite(v) ? '—' : (v > 0 ? '+' : '') + fmt(v, 1) + '%';
+  const isoDate = ms => finite(ms) ? new Date(ms).toISOString().slice(0, 10) : '—';
+  const dateMs = ms => finite(ms) ? new Date(ms).toISOString() : null;
+  const uid = () => 'x';
+
+  function summarizeList(items, limit = 5) {
+    return Array.isArray(items) ? items.slice(0, limit) : [];
+  }
+
+  function stableStringify(value) {
+    if (value == null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
+  }
+
+  function txSignature(tx) {
+    const adds = Object.entries(tx.adds || {}).map(([pid, rid]) => [String(pid), rid == null ? null : String(rid)]).sort();
+    const drops = Object.entries(tx.drops || {}).map(([pid, rid]) => [String(pid), rid == null ? null : String(rid)]).sort();
+    const picks = (tx.draftPicks || []).map(p => [p.season, p.round, p.originalHandle, p.previousOwnerHandle, p.ownerHandle]).sort();
+    return stableStringify({
+      transactionId: tx.transactionId, type: tx.type, at: tx.at, rosterIds: [...(tx.rosterIds || [])].sort(),
+      adds, drops, picks, waiverBudget: tx.waiverBudget ?? null
+    });
+  }
+
+  /* ---------- Quote helpers ----------
+     Every price comes from the dated Vault price series already loaded for the
+     league. A quote is usable only when dated at or before the event and no
+     older than the configured freshness window. Missing/stale/future quotes are
+     disclosed and never turned into zero. */
+  function classifyQuote(q, ms, freshDays, extra) {
+    if (!q || !finite(Number(q.value)) || Number(q.value) <= 0) {
+      return { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, ...extra };
+    }
+    const value = Number(q.value);
+    const quoteAt = finite(Number(q.at)) ? Number(q.at) : null;
+    const ageDays = quoteAt != null && finite(ms) ? (ms - quoteAt) / DAY : null;
+    let status = 'dated';
+    if (ageDays == null) status = 'undated';
+    else if (ageDays < -1e-9) status = 'future-quote';
+    else if (ageDays > freshDays) status = 'stale';
+    return {
+      status, value, date: q.date || (quoteAt != null ? isoDate(quoteAt) : null),
+      quoteAt: quoteAt != null ? Math.round(quoteAt) : null,
+      ageDays: ageDays != null ? Math.round(ageDays * 100) / 100 : null,
+      basis: q.basis || null, ...extra
+    };
+  }
+  function quoteAt(lc, assetKey, ms, slotMeta, freshDays) {
+    if (!finite(ms)) return { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, reason: 'no dated event time' };
+    const pm = PLAYER_RE.exec(assetKey);
+    if (pm) {
+      const q = typeof lc.playerQuote === 'function' ? lc.playerQuote(pm[1], ms) : null;
+      return classifyQuote(q, ms, freshDays, {});
+    }
+    const km = PICK_RE.exec(assetKey);
+    if (km) {
+      const q = typeof lc.pickQuote === 'function' ? lc.pickQuote(+km[1], +km[2], km[3], ms, slotMeta || null) : null;
+      return classifyQuote(q, ms, freshDays, { ktcRound: q?.ktcRound ?? null, ktcTier: q?.tier ?? null, slotBasis: q?.basis ?? null });
+    }
+    return { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, reason: 'unknown asset type' };
+  }
+  const usableQuote = q => !!q && q.status === 'dated' && finite(q.value) && q.value > 0;
+
+  function marketChangeOf(acq, end, realized) {
+    const acqOk = usableQuote(acq), endOk = usableQuote(end);
+    const out = {
+      status: acqOk && endOk ? 'known' : 'unavailable', realized: !!realized,
+      acquisitionValue: acq?.value ?? null, acquisitionStatus: acq?.status || 'unavailable', acquisitionDate: acq?.date || null,
+      endValue: end?.value ?? null, endStatus: end?.status || 'unavailable', endDate: end?.date || null,
+      change: null, changePct: null,
+      missing: [...(!acqOk ? ['acquisition-' + (acq?.status || 'unavailable')] : []), ...(!endOk ? [(realized ? 'disposition-' : 'current-') + (end?.status || 'unavailable')] : [])]
+    };
+    if (acqOk && endOk) {
+      out.change = end.value - acq.value;
+      out.changePct = acq.value > 0 ? 100 * out.change / acq.value : null;
+    }
+    return out;
+  }
+
+  function horizonRow(days, base, targetQuote, baseMs, asOf, extra = {}) {
+    if (!usableQuote(base)) return { days, mature: false, status: 'unavailable-base', value: null, quoteDate: null, quoteAt: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null, ...extra };
+    const targetMs = finite(baseMs) ? baseMs + days * DAY : null;
+    if (targetMs == null) return { days, mature: false, status: 'unavailable-event-time', value: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null, ...extra };
+    if (targetMs > asOf) return { days, mature: false, status: 'immature', targetDate: isoDate(targetMs), value: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null, ...extra };
+    if (targetQuote && targetQuote.usable === false) {
+      return { days, mature: false, status: targetQuote.reason || 'not-applicable', targetDate: isoDate(targetMs), value: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null, ...extra };
+    }
+    const q = targetQuote || { status: 'unavailable' };
+    if (!usableQuote(q)) return { days, mature: true, status: q.status || 'unavailable', targetDate: isoDate(targetMs), quoteDate: q.date || null, quoteAt: q.quoteAt ?? null, ageDays: q.ageDays ?? null, value: q.status === 'stale' ? q.value : null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null, ...extra };
+    const change = q.value - base.value;
+    const cp = base.value > 0 ? 100 * change / base.value : null;
+    return {
+      days, mature: true, status: 'dated', targetDate: isoDate(targetMs), quoteDate: q.date, quoteAt: q.quoteAt ?? null, ageDays: q.ageDays ?? null,
+      value: q.value, change, changePct: round(cp, 2),
+      avoidedDepreciation: change < 0 ? -change : 0, missedAppreciation: change > 0 ? change : 0, ...extra
+    };
+  }
+
+  function computeHorizonSet(lc, assetKey, baseQuote, baseMs, asOf, freshDays, slotMeta, opts = {}) {
+    const pick = PICK_RE.exec(assetKey);
+    const expiry = pick ? Date.UTC(Number(pick[1]), 0, 1) : Infinity;
+    const convertedAt = finite(opts.convertedAt) ? opts.convertedAt : null;
+    const rows = HORIZONS.map(days => {
+      const target = finite(baseMs) ? baseMs + days * DAY : null;
+      if (pick && target != null && target >= expiry) return horizonRow(days, baseQuote, { usable: false, reason: 'pick-expired-before-horizon' }, baseMs, asOf);
+      if (convertedAt != null && target != null && target >= convertedAt) return horizonRow(days, baseQuote, { usable: false, reason: 'pick-converted-before-horizon' }, baseMs, asOf);
+      const q = target != null ? quoteAt(lc, assetKey, target, slotMeta, freshDays) : null;
+      return horizonRow(days, baseQuote, q, baseMs, asOf);
+    });
+    return {
+      status: usableQuote(baseQuote) ? 'known' : 'unavailable', source: 'lifecycle dated Vault price series',
+      baseValue: usableQuote(baseQuote) ? baseQuote.value : null, baseQuoteDate: baseQuote?.date || null, baseMs: finite(baseMs) ? baseMs : null,
+      horizons: rows
+    };
+  }
+
+  function normalizeExistingTiming(mark) {
+    if (!mark || !mark.base || !finite(Number(mark.base.value)) || Number(mark.base.value) <= 0) return null;
+    const baseValue = Number(mark.base.value), baseMs = finite(Number(mark.base.at)) ? Number(mark.base.at) : null;
+    const rows = HORIZONS.map(days => {
+      const h = (mark.horizons || []).find(x => Number(x.days) === days);
+      if (!h) return { days, mature: false, status: 'unavailable', value: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null };
+      const valObj = h.mature && h.value && finite(Number(h.value.value)) ? h.value : null;
+      if (!valObj) return { days, mature: !!h.mature, status: h.mature ? 'missing-quote' : 'immature', value: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null };
+      const val = Number(valObj.value), change = val - baseValue;
+      return {
+        days, mature: true, status: 'dated', value: val, quoteDate: valObj.date || null, quoteAt: valObj.at ?? null,
+        change, changePct: finite(Number(h.change)) ? round(Number(h.change), 2) : (baseValue > 0 ? round(100 * change / baseValue, 2) : null),
+        avoidedDepreciation: change < 0 ? -change : 0, missedAppreciation: change > 0 ? change : 0
+      };
+    });
+    return {
+      status: 'known', source: 'existing trade timing mark (Vault.tradeTimingIndex)', baseValue, baseMs,
+      baseQuoteDate: mark.base.date || null, prior30: numOrNull(mark.prior30), priorDate: mark.priorDate || null,
+      range: mark.range && finite(Number(mark.range.low)) && finite(Number(mark.range.high)) ? { low: Number(mark.range.low), high: Number(mark.range.high), days: mark.range.days ?? null, position: numOrNull(mark.range.position) } : null,
+      horizons: rows
+    };
+  }
+
+  function horizonsByDay(set, days) {
+    return set && Array.isArray(set.horizons) ? set.horizons.find(h => Number(h.days) === days) || null : null;
+  }
+
+  function managerAtSeason(lc, handle, season) {
+    if (handle == null || season == null) return null;
+    const s = (lc.seasons || []).find(x => Number(x.season) === Number(season));
+    const row = s && s.owners && s.owners[String(handle)];
+    return row && row.primary ? String(row.primary) : null;
+  }
+
+  function availableModel(state, opts = {}) {
+    const asOf = finite(opts.asOf) ? opts.asOf : Date.now();
+    return {
+      schema: SCHEMA, status: 'unavailable', leagueId: state?.lifecycle?.leagueId || state?.leagueId || null,
+      currentSeason: state?.lifecycle?.currentSeason ?? null, asOf, builtAt: asOf,
+      coverage: { seasons: [], transactions: 0, events: 0, playersTracked: 0, picksTracked: 0, unresolvedPicks: 0 },
+      integrity: { issues: [{ code: 'lifecycle-input-unavailable', severity: 'warning', message: 'No normalized lifecycle input was loaded.' }], counts: { 'lifecycle-input-unavailable': 1 } },
+      events: [], assets: {}, franchises: {}, tradeIndex: {},
+      limitations: ['Asset lifecycle history needs the league transaction, draft, roster and lineup evidence from Vault.fetchAndGradeAllTrades with includeOutcomes enabled.']
+    };
+  }
+
+  /* ============================================================
+     BUILD
+     ============================================================ */
+  function buildLifecycle(state, opts = {}) {
+    const lc = state && state.lifecycle && state.lifecycle.schema === INPUT_SCHEMA ? state.lifecycle
+      : (state && state.schema === INPUT_SCHEMA ? state : null);
+    if (!lc) return availableModel(state, opts);
+    const Vault = opts.vault || root?.Vault || null;
+    const asOf = finite(opts.asOf) ? opts.asOf : (finite(lc.builtAt) ? lc.builtAt : Date.now());
+    const freshDays = finite(opts.quoteFreshnessDays) ? opts.quoteFreshnessDays : (Number(lc.pricingMeta?.quoteFreshnessDays) || 7);
+    const seasons = (lc.seasons || []).slice().sort((a, b) => Number(a.season) - Number(b.season));
+    const franchiseNames = { ...(lc.franchiseNames || {}) };
+    const teamName = h => franchiseNames[String(h)] || `Team ${h}`;
+    const playerInfo = lc.playerInfo || {};
+    const playerName = pid => playerInfo[String(pid)]?.name || `Player ${pid}`;
+    const draftRounds = Number(lc.draftRounds) || 4;
+    const replacementLevels = lc.replacementLevels || state?.replacementLevels || null;
+
+    const issues = [], issueCounts = {};
+    const issueKeys = new Set();
+    let errorCount = 0;
+    function addIssue(code, severity = 'warning', detail = {}, dedupeKey = null) {
+      issueCounts[code] = (issueCounts[code] || 0) + 1;
+      if (severity === 'error') errorCount++;
+      const key = dedupeKey || (code + '|' + stableStringify(detail));
+      if (issues.length < 250 && !issueKeys.has(key)) { issueKeys.add(key); issues.push({ code, severity, ...detail }); }
+    }
+
+    const assets = new Map(), spells = new Map();
+    let spellSeq = 0, eventSeq = 0;
+    const openByAsset = new Map();
+    const edges = [], edgeKeys = new Set();
+
+    function ensureAsset(assetKey, meta = {}) {
+      let a = assets.get(assetKey);
+      if (a) { if (meta.slotMeta && !a.meta.lastSlotMeta) a.meta.lastSlotMeta = meta.slotMeta; return a; }
+      let type = 'player', name = null, position = null, pick = null;
+      const pm = PLAYER_RE.exec(assetKey);
+      const km = PICK_RE.exec(assetKey);
+      if (pm) {
+        const pid = pm[1], info = playerInfo[pid] || {};
+        type = 'player'; name = meta.name || info.name || `Player ${pid}`; position = info.fantasyPos || info.position || null;
+      } else if (km) {
+        type = 'pick'; pick = { season: +km[1], round: +km[2], originalHandle: km[3] };
+        name = `Round ${pick.round} pick (${pick.season}, ${teamName(pick.originalHandle)})`; position = 'PICK';
+      }
+      a = { assetKey, type, name, position, pick, spells: [], spellIds: [], timeline: [], meta: { ...(meta.slotMeta ? { lastSlotMeta: meta.slotMeta } : {}) }, origin: null };
+      assets.set(assetKey, a);
+      return a;
+    }
+
+    function addEventMove(ev, owner, dir, spell) {
+      if (!ev || owner == null || !spell) return;
+      const key = String(owner);
+      if (!ev.sides[key]) ev.sides[key] = { sent: [], received: [], sentSpells: [], receivedSpells: [] };
+      const side = ev.sides[key];
+      const arr = dir === 'sent' ? side.sent : side.received, ids = dir === 'sent' ? side.sentSpells : side.receivedSpells;
+      if (!arr.includes(spell.assetKey)) arr.push(spell.assetKey);
+      if (!ids.includes(spell.spellId)) ids.push(spell.spellId);
+    }
+    function addEdge(fromSpell, toSpell, eventId, owner, kind, shared) {
+      if (!fromSpell || !toSpell || fromSpell.spellId === toSpell.spellId) return;
+      const key = fromSpell.spellId + '>' + toSpell.spellId + '|' + eventId + '|' + kind;
+      if (edgeKeys.has(key)) return; edgeKeys.add(key);
+      edges.push({ from: fromSpell.spellId, to: toSpell.spellId, eventId, owner: String(owner), kind, shared: !!shared });
+    }
+    function createSpell(asset, owner, ev, info = {}) {
+      const own = owner != null ? String(owner) : null;
+      const seq = ++spellSeq;
+      const acqSeason = info.acquisitionSeason !== undefined ? info.acquisitionSeason : (ev ? Number(ev.season) : null);
+      const s = {
+        spellId: `spell:${asset.assetKey}:${own || 'unknown'}:${seq}`, seq, assetKey: asset.assetKey, assetType: asset.type,
+        assetName: asset.name, position: asset.position, owner: own, ownerName: own != null ? teamName(own) : 'Unknown team',
+        acquiredAt: info.acquiredAt !== undefined ? info.acquiredAt : (ev && finite(ev.at) ? ev.at : null),
+        acquisitionEventId: info.acquisitionEventId !== undefined ? info.acquisitionEventId : (ev ? ev.id : null),
+        acquisitionTxId: info.acquisitionTxId !== undefined ? info.acquisitionTxId : (ev && ev.transactionId ? ev.transactionId : null),
+        acquisitionType: info.acquisitionType || 'unknown', acquisitionSeason: acqSeason,
+        acquisitionManagerId: info.acquisitionManagerId !== undefined ? info.acquisitionManagerId : managerAtSeason(lc, own, acqSeason),
+        acquisitionFromHandle: info.acquisitionFromHandle != null ? String(info.acquisitionFromHandle) : null,
+        acquisitionCost: info.acquisitionCost || null, acquisitionBasis: info.acquisitionBasis || null,
+        viaDraft: info.viaDraft || null, viaPickRightSpellId: info.viaPickRightSpellId || null,
+        previousSpellId: info.previousSpellId || null, continuity: info.continuity || null,
+        provenanceIncomplete: !!info.provenanceIncomplete, originUnobserved: !!info.originUnobserved,
+        originHeldAtObservationStart: !!info.originHeldAtObservationStart,
+        slotMeta: info.slotMeta || null, dispositionSlotMeta: null,
+        acquisitionQuote: info.acquisitionQuote,
+        acquisitionMarketValue: null, dispositionMarketValue: null, currentMarketValue: null, displayCurrentValue: null,
+        status: 'open', departedAt: null, dispositionEventId: null, dispositionTxId: null, dispositionType: null,
+        dispositionToHandle: null, dispositionQuote: undefined, closureInferred: false,
+        custodyUnverifiedAtCutoff: false, custodyMismatch: false, snapshotVerified: null,
+        production: null, acquisitionHorizons: null, dispositionHorizons: null, prior30: null, acquisitionRange: null, salePrior30: null, saleRange: null,
+        market: null, classifications: { acquisition: null, disposition: null }, linkedTiming: {},
+        managerCategory: null
+      };
+      spells.set(s.spellId, s);
+      asset.spellIds.push(s.spellId); asset.spells.push(s);
+      if (ev) addEventMove(ev, own, 'received', s);
+      if (own != null) openByAsset.set(asset.assetKey, s);
+      return s;
+    }
+    function lastSpell(asset) { return asset.spells.length ? asset.spells[asset.spells.length - 1] : null; }
+    function closeSpell(spell, ev, info = {}) {
+      if (!spell || spell.status !== 'open') return false;
+      spell.status = 'closed';
+      spell.departedAt = ev && finite(ev.at) ? ev.at : null;
+      spell.dispositionEventId = ev ? ev.id : null;
+      spell.dispositionTxId = ev && ev.transactionId ? ev.transactionId : null;
+      spell.dispositionType = info.dispositionType || ev?.eventType || 'unknown';
+      spell.dispositionToHandle = info.toHandle != null ? String(info.toHandle) : null;
+      spell.closureInferred = !!info.inferred;
+      if (info.dispositionSlotMeta) spell.dispositionSlotMeta = info.dispositionSlotMeta;
+      if (info.dispositionQuote !== undefined) spell.dispositionQuote = info.dispositionQuote;
+      if (info.note) { spell.issues = spell.issues || []; spell.issues.push(info.note); }
+      if (openByAsset.get(spell.assetKey) === spell) openByAsset.delete(spell.assetKey);
+      if (ev && spell.owner != null) addEventMove(ev, spell.owner, 'sent', spell);
+      return true;
+    }
+    function openSpellOfAsset(assetKey) { return openByAsset.get(assetKey) || null; }
+
+    function acquisitionCostFor(ev, kind) {
+      const tx = ev.tx || {};
+      if (ev.eventType === 'trade') return { type: 'trade-package', known: false, transactionId: ev.transactionId, eventId: ev.id, basis: 'Joint trade package: cost is not allocated to individual incoming assets' };
+      if (ev.eventType === 'waiver') {
+        const bid = tx.waiverBudget;
+        return { type: 'waiver-faab', known: finite(bid), faab: finite(bid) ? bid : null, eventLevel: true, sharedAcrossAdds: (tx.adds || []).length > 1, transactionId: ev.transactionId, basis: 'FAAB bid is transaction-level; never split across multiple adds' };
+      }
+      if (ev.eventType === 'free_agent') return { type: 'free-agent', known: true, faab: 0, draftCapital: 0, transactionId: ev.transactionId, basis: 'No FAAB or draft capital recorded for a free-agent add' };
+      if (ev.eventType === 'commissioner') return { type: 'commissioner', known: false, transactionId: ev.transactionId, basis: 'Commissioner roster move; no market cost recorded' };
+      return { type: ev.eventType || 'other', known: false, transactionId: ev.transactionId };
+    }
+    function draftCost(sel) {
+      return {
+        type: sel.draftKind === 'startup' ? 'startup-draft-slot' : 'rookie-draft-slot', known: true,
+        draftId: sel.draftId, draftKind: sel.draftKind, season: sel.season, round: sel.round, slot: sel.slot, overall: sel.overall,
+        originalHandle: sel.originalHandle, selectingHandle: sel.selectingHandle,
+        pickKey: sel.draftKind === 'rookie' && sel.originalHandle ? `pick:${sel.season}-${sel.round}-${sel.originalHandle}` : null,
+        basis: 'Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost.'
+      };
+    }
+    function acquisitionCostForPickTransfer(ev) { return acquisitionCostFor(ev, 'pick'); }
+
+    /* Acquire or transfer a player/pick into an owner's record at an event. */
+    function acquireAsset(assetKey, owner, ev, info = {}) {
+      if (owner == null) { addIssue('missing-owner-for-add', 'warning', { assetKey, eventId: ev?.id || null }); return null; }
+      const own = String(owner);
+      const asset = ensureAsset(assetKey, { slotMeta: info.slotMeta || null });
+      const existing = openByAsset.get(assetKey);
+      let forcedIncomplete = !!info.provenanceIncomplete, impliedExit = false;
+      if (existing) {
+        if (existing.owner === own) {
+          addIssue('duplicate-add-same-owner', 'warning', { assetKey, eventId: ev?.id || null, owner: own });
+          if (ev) { ev.issues.push('duplicate-add-same-owner'); (ev.ignored ||= []).push({ assetKey, owner: own, reason: 'asset already open on this owner' }); }
+          return existing;
+        }
+        closeSpell(existing, ev, {
+          dispositionType: info.impliedExitType || 'implied-exit-missing-drop', toHandle: own, inferred: true,
+          note: 'add-while-open-elsewhere', dispositionSlotMeta: existing.slotMeta || asset.meta.lastSlotMeta || null
+        });
+        addIssue('add-while-open-elsewhere', 'warning', { assetKey, eventId: ev?.id || null, from: existing.owner, to: own });
+        if (ev) ev.issues.push('add-while-open-elsewhere');
+        forcedIncomplete = true; impliedExit = true;
+      }
+      const prev = lastSpell(asset);
+      const sp = createSpell(asset, own, ev, {
+        ...info,
+        acquisitionFromHandle: info.acquisitionFromHandle != null ? info.acquisitionFromHandle : (impliedExit ? existing.owner : null),
+        acquisitionCost: info.acquisitionCost || acquisitionCostFor(ev || {}, info.acquisitionType),
+        provenanceIncomplete: forcedIncomplete,
+        previousSpellId: info.previousSpellId !== undefined ? info.previousSpellId : (prev ? prev.spellId : null),
+        continuity: info.continuity || (prev ? (impliedExit ? 'asset-continuity-after-implied-exit' : 'asset-continuity') : null)
+      });
+      return sp;
+    }
+
+    /* ---------- Event normalization ---------- */
+    const rawTx = [], rawSelections = [];
+    const draftsById = new Map((lc.drafts || []).map(d => [String(d.draftId), d]));
+    const draftWindows = (lc.drafts || []).filter(d => finite(Number(d.startTime)) && finite(Number(d.lastPicked))).map(d => ({ draftId: String(d.draftId), kind: d.kind, season: Number(d.season), startTime: Number(d.startTime), lastPicked: Number(d.lastPicked) }));
+    for (const s of seasons) {
+      const seasonNum = Number(s.season);
+      for (const tx of s.transactions || []) rawTx.push({ season: seasonNum, leagueId: String(s.leagueId), tx });
+      for (const sel of s.selections || []) rawSelections.push({ season: seasonNum, leagueId: String(s.leagueId), sel });
+    }
+    // Deduplicate complete transactions across seasons before applying.
+    const txGroups = new Map();
+    for (const row of rawTx) {
+      const id = String(row.tx.transactionId);
+      if (!id || id === 'undefined' || id === 'null') { addIssue('transaction-missing-id', 'error', { season: row.season, leagueId: row.leagueId }); continue; }
+      if (!txGroups.has(id)) txGroups.set(id, []);
+      txGroups.get(id).push(row);
+    }
+    const conflictingTx = new Set(), dedupedTxIds = new Set();
+    let exactDuplicateTransactions = 0, conflictingDuplicateTransactions = 0;
+    for (const [id, rows] of txGroups) {
+      if (rows.length === 1) continue;
+      const sigs = new Set(rows.map(r => txSignature(r.tx)));
+      if (sigs.size === 1) { exactDuplicateTransactions += rows.length - 1; dedupedTxIds.add(id); }
+      else {
+        conflictingTx.add(id); conflictingDuplicateTransactions++;
+        addIssue('conflicting-duplicate-transaction', 'error', { transactionId: id, seasons: rows.map(r => r.season), copies: rows.length });
+      }
+    }
+    const events = [];
+    const txEventsById = new Map();
+    for (const row of rawTx) {
+      const tx = row.tx, id = String(tx.transactionId);
+      if (!id || conflictingTx.has(id)) continue;
+      if (txEventsById.has(id)) continue; // exact duplicate already represented once
+      const type = String(tx.type || 'other');
+      const rosterIds = Array.isArray(tx.rosterIds) ? tx.rosterIds.map(x => x == null ? null : String(x)) : [];
+      const supportedType = ['trade', 'waiver', 'free_agent', 'commissioner'].includes(type) || (tx.adds && tx.adds.length) || (tx.drops && tx.drops.length) || (tx.draftPicks && tx.draftPicks.length);
+      if (!supportedType) { addIssue('unsupported-transaction-type', 'info', { transactionId: id, type }); continue; }
+      const ev = {
+        id: 'tx:' + id, eventId: 'tx:' + id, kind: 'transaction', eventType: type, transactionId: id,
+        label: null, at: finite(tx.at) ? tx.at : null, season: Number(row.season), leagueId: row.leagueId,
+        sides: {}, issues: [], ignored: [], applied: false, skipped: false,
+        tx, txSummary: {
+          transactionId: id, type, rosterIds, rosterCount: rosterIds.length, multiTeam: type === 'trade' && rosterIds.length > 2,
+          waiverBudget: tx.waiverBudget ?? null, faab: tx.waiverBudget ?? null, creator: tx.creator || null, commissioner: !!tx.commissioner,
+          attribution: tx.attribution || null, uncertain: !!tx.uncertain, addsCount: (tx.adds || []).length, dropsCount: (tx.drops || []).length, draftPicksCount: (tx.draftPicks || []).length
+        },
+        insideDraftWindow: draftWindows.some(w => evAtInWindow(tx.at, w)), draftWindow: draftWindows.filter(w => evAtInWindow(tx.at, w)).map(w => ({ draftId: w.draftId, kind: w.kind, season: w.season })).slice(0, 4) || []
+      };
+      ev.label = type === 'trade' ? 'Trade' : type === 'waiver' ? 'Waiver claim' : type === 'free_agent' ? 'Free-agent add' : type === 'commissioner' ? 'Commissioner move' : 'Transaction';
+      if (ev.at == null) { addIssue('undated-transaction', 'error', { transactionId: id, season: row.season }); ev.skipped = true; ev.issues.push('undated-transaction'); }
+      if (ev.insideDraftWindow) addIssue('transaction-inside-draft-window', 'info', { transactionId: id, season: row.season, draftWindow: ev.draftWindow });
+      events.push(ev); txEventsById.set(id, ev);
+    }
+    function evAtInWindow(at, w) { return finite(at) && finite(w.startTime) && finite(w.lastPicked) && at >= w.startTime && at <= w.lastPicked; }
+
+    // Draft selections become first-class events. Duplicate selections never
+    // create duplicate player spells; conflicting picks are withheld.
+    const seenSel = new Map();
+    for (const row of rawSelections) {
+      const sel = row.sel;
+      if (!sel || !sel.playerId) { addIssue('incomplete-draft-selection', 'warning', { season: row.season, leagueId: row.leagueId, reason: 'missing player' }); continue; }
+      const idKey = `${sel.draftId || 'draft'}:${sel.overall ?? sel.round + '-' + sel.slot}:${sel.playerId}`;
+      if (seenSel.has(idKey)) { addIssue('duplicate-draft-selection', 'info', { selectionKey: idKey }); continue; }
+      seenSel.set(idKey, sel);
+      const at = finite(sel.at) ? sel.at : null;
+      const evId = `draft:${sel.draftId || 'unknown'}:${sel.overall ?? '?'}:${sel.playerId}`;
+      if (at == null || sel.selectingHandle == null) { addIssue('incomplete-draft-selection', 'warning', { eventId: evId, season: row.season, leagueId: row.leagueId, hasTime: at != null, hasSelectingOwner: sel.selectingHandle != null }); continue; }
+      const ev = {
+        id: evId, eventId: evId, kind: 'draft', eventType: sel.draftKind === 'startup' ? 'startup_draft' : 'rookie_draft',
+        label: sel.draftKind === 'startup' ? 'Startup draft selection' : 'Rookie draft selection',
+        at, season: Number(row.season), leagueId: row.leagueId, draftId: sel.draftId, draftKind: sel.draftKind,
+        transactionId: null, sides: {}, issues: [], ignored: [], applied: false, skipped: false, sel,
+        approximateTiming: !sel.pickedAt, atBasis: sel.atBasis || (sel.pickedAt ? 'pick timestamp' : 'draft end timestamp used because pick timestamp is missing'),
+        draftWindow: { draftId: sel.draftId, kind: sel.draftKind, season: Number(row.season), startTime: sel.draftStart ?? null, lastPicked: sel.draftLastPicked ?? null },
+        txSummary: { draftId: sel.draftId, draftKind: sel.draftKind, round: sel.round, slot: sel.slot, overall: sel.overall, playerId: sel.playerId, originalHandle: sel.originalHandle, selectingHandle: sel.selectingHandle, approximateTiming: !sel.pickedAt, atBasis: sel.atBasis || null }
+      };
+      if (ev.approximateTiming) addIssue('draft-pick-timestamp-approximate', 'info', { draftId: sel.draftId, draftKind: sel.draftKind, selectionKey: sel.overall ?? null, atBasis: ev.atBasis }, 'draft-approx|' + sel.draftId);
+      events.push(ev);
+    }
+    // Chronological order: transactions before drafts at the same timestamp so
+    // an observed pick-right trade is applied before the conversion event; ties
+    // remain flagged when they touch the same asset at the same instant.
+    events.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || ((a.kind === 'transaction' ? 0 : 1) - (b.kind === 'transaction' ? 0 : 1)) || String(a.id).localeCompare(String(b.id)));
+    events.forEach((ev, i) => { ev.order = i; eventSeq = i + 1; });
+
+    /* ---------- Existing grade / timing index (reuse, never re-grade) ---------- */
+    const gradedByTx = new Map();
+    for (const g of state?.allGraded || []) if (g?.tx?.transaction_id != null) gradedByTx.set(String(g.tx.transaction_id), g);
+    const existingTimingIndex = new Map();
+    for (const g of state?.allGraded || []) {
+      const txid = String(g?.tx?.transaction_id ?? ''); if (!txid) continue;
+      const sides = { A: g.teamA, B: g.teamB };
+      const marksBySide = {
+        A: { players: g.marketTiming?.A || [], picks: g.pickTiming?.A || [] },
+        B: { players: g.marketTiming?.B || [], picks: g.pickTiming?.B || [] }
+      };
+      for (const [letter, team] of Object.entries(sides)) {
+        const handle = team?.rosterId; if (handle == null) continue;
+        const other = letter === 'A' ? 'B' : 'A';
+        for (const m of marksBySide[letter].players) {
+          const assetKey = 'player:' + m.id;
+          existingTimingIndex.set(`${txid}|${handle}|buy|${assetKey}`, m);
+        }
+        for (const m of marksBySide[letter].picks) {
+          const assetKey = 'pick:' + m.id;
+          existingTimingIndex.set(`${txid}|${handle}|buy|${assetKey}`, m);
+        }
+        // What this manager sent is what the other side received.
+        for (const m of marksBySide[other].players) existingTimingIndex.set(`${txid}|${handle}|sale|player:${m.id}`, m);
+        for (const m of marksBySide[other].picks) existingTimingIndex.set(`${txid}|${handle}|sale|pick:${m.id}`, m);
+      }
+    }
+    function gradeContextFor(txid) {
+      const g = gradedByTx.get(String(txid)); if (!g) return null;
+      return {
+        exists: true, transactionId: String(txid), bucket: g.bucket ?? null, grade: g.grade ?? null,
+        fairness: g.fairness || null, valuedAt: g.valuedAt || null, anyMissingValue: !!g.anyMissingValue,
+        marketReturn: g.marketReturn || null,
+        strategy: g.historicalStrategy ? { A: summarizeStrategy(g.historicalStrategy.A), B: summarizeStrategy(g.historicalStrategy.B) } : null,
+        competitiveContext: g.competitiveContext ? { A: summarizeContext(g.competitiveContext.A), B: summarizeContext(g.competitiveContext.B) } : null,
+        realizedImprovement: g.realizedImprovement || null,
+        allocatedOutcome: g.allocatedOutcome || null,
+        sides: { A: g.teamA ? { handle: String(g.teamA.rosterId), teamName: g.teamA.teamName || null } : null, B: g.teamB ? { handle: String(g.teamB.rosterId), teamName: g.teamB.teamName || null } : null }
+      };
+    }
+
+    /* ---------- Apply events ---------- */
+    let appliedEvents = 0, skippedEvents = 0, draftEventsApplied = 0, txEventsApplied = 0;
+    const txTouchAt = new Map(); // assetKey -> [{at, transactionId}] for same-instant ambiguity detection
+    function noteTouch(assetKey, ev) {
+      if (!finite(ev.at)) return;
+      const key = assetKey;
+      const prev = txTouchAt.get(key);
+      if (prev && prev.at === ev.at && prev.eventId !== ev.id) {
+        addIssue('ambiguous-same-time-transfer', 'warning', { assetKey, firstEventId: prev.eventId, secondEventId: ev.id, at: ev.at });
+        ev.issues.push('ambiguous-same-time-transfer');
+      }
+      txTouchAt.set(key, { at: ev.at, eventId: ev.id });
+    }
+
+    function applyDraft(ev) {
+      const sel = ev.sel;
+      const selecting = String(sel.selectingHandle);
+      let pickSpell = null, pickAsset = null;
+      if (sel.draftKind === 'rookie' && sel.originalHandle != null) {
+        const pickKey = `pick:${sel.season}-${sel.round}-${sel.originalHandle}`;
+        pickAsset = ensureAsset(pickKey);
+        let open = openSpellOfAsset(pickKey);
+        if (!open) {
+          if (pickAsset.spells.length === 0) {
+            const own = String(sel.originalHandle) === selecting;
+            open = createSpell(pickAsset, selecting, null, {
+              acquiredAt: null, acquisitionType: own ? 'original-own-pick' : 'prior-transfer-unobserved', acquisitionSeason: null,
+              acquisitionCost: own ? { type: 'own-draft-capital', draftSeason: pickAsset.pick?.season, draftRound: pickAsset.pick?.round, known: true, basis: 'Original own future pick right held before observed events' } : { type: 'unobserved-prior-acquisition', known: false },
+              provenanceIncomplete: !own, slotMeta: pickAsset.meta.lastSlotMeta || null, originHeldAtObservationStart: true
+            });
+            if (!own) addIssue('draft-pick-right-transfer-unobserved', 'warning', { assetKey: pickKey, eventId: ev.id, selectingHandle: selecting, originalHandle: String(sel.originalHandle) });
+          } else {
+            addIssue('draft-pick-custody-reopened', 'warning', { assetKey: pickKey, eventId: ev.id, selectingHandle: selecting });
+            ev.issues.push('draft-pick-custody-reopened');
+            open = createSpell(pickAsset, selecting, null, {
+              acquiredAt: null, acquisitionType: 'custody-reopened-unverified', acquisitionSeason: null, acquisitionCost: { type: 'unknown', known: false },
+              provenanceIncomplete: true, slotMeta: pickAsset.meta.lastSlotMeta || null, originHeldAtObservationStart: true
+            });
+          }
+        }
+        if (open && open.owner !== selecting) {
+          addIssue('draft-pick-custody-mismatch', 'warning', { assetKey: pickKey, eventId: ev.id, holder: open.owner, selectingHandle: selecting });
+          ev.issues.push('draft-pick-custody-mismatch');
+          closeSpell(open, ev, { dispositionType: 'draft-conversion', toHandle: selecting, inferred: true, note: 'draft-custody-mismatch', dispositionSlotMeta: open.slotMeta || pickAsset.meta.lastSlotMeta || null });
+        } else if (open) {
+          closeSpell(open, ev, { dispositionType: 'draft-conversion', toHandle: selecting, inferred: false, dispositionSlotMeta: open.slotMeta || pickAsset.meta.lastSlotMeta || null });
+        }
+        pickSpell = open;
+        noteTouch(pickKey, ev);
+      }
+      const playerKey = 'player:' + sel.playerId;
+      const sp = acquireAsset(playerKey, selecting, ev, {
+        acquisitionType: sel.draftKind === 'startup' ? 'startup-draft' : 'rookie-draft',
+        acquisitionCost: draftCost(sel), acquisitionFromHandle: null,
+        viaDraft: { draftId: sel.draftId, draftKind: sel.draftKind, season: sel.season, round: sel.round, slot: sel.slot, overall: sel.overall, originalHandle: sel.originalHandle, selectingHandle: selecting, atBasis: sel.atBasis || null },
+        provenanceIncomplete: false, continuity: null, slotMeta: null,
+        previousSpellId: pickSpell ? undefined : undefined
+      });
+      if (pickSpell && sp) addEdge(pickSpell, sp, ev.id, selecting, 'draft-conversion', false);
+      if (sp && pickSpell) { sp.viaPickRightSpellId = pickSpell.spellId; sp.previousSpellId = null; sp.continuity = null; }
+      if (pickAsset) {
+        pickAsset.meta.convertedToPlayerId = sel.playerId; pickAsset.meta.convertedAt = ev.at; pickAsset.meta.conversionEventId = ev.id; pickAsset.meta.conversionPickSpellId = pickSpell?.spellId || null;
+        if (pickSpell) pickSpell.convertedToPlayerId = sel.playerId;
+      }
+      noteTouch(playerKey, ev);
+      draftEventsApplied++;
+    }
+
+    function applyTransaction(ev) {
+      const tx = ev.tx, type = ev.eventType;
+      // 1. Player drops close existing spells. Drops and adds are never paired.
+      for (const d of tx.drops || []) {
+        const assetKey = 'player:' + d.playerId, from = d.fromHandle != null ? String(d.fromHandle) : null;
+        if (from == null) { addIssue('drop-missing-owner', 'warning', { assetKey, eventId: ev.id }); ev.issues.push('drop-missing-owner'); continue; }
+        const open = openSpellOfAsset(assetKey);
+        if (!open) { addIssue('drop-no-open-spell', 'warning', { assetKey, eventId: ev.id, owner: from, dispositionType: type }); ev.issues.push('drop-no-open-spell'); continue; }
+        const mismatched = open.owner !== from;
+        if (mismatched) {
+          addIssue('drop-owner-mismatch', 'warning', { assetKey, eventId: ev.id, recordedFrom: from, openOwner: open.owner });
+          ev.issues.push('drop-owner-mismatch');
+        }
+        const dispositionType = type === 'trade' ? 'trade' : type === 'waiver' ? 'waiver-drop' : type === 'free_agent' ? 'free-agent-drop' : type === 'commissioner' ? 'commissioner' : 'drop';
+        const addFor = type === 'trade' ? (tx.adds || []).find(a => String(a.playerId) === String(d.playerId)) : null;
+        const dest = addFor && addFor.toHandle != null ? String(addFor.toHandle) : null;
+        closeSpell(open, ev, { dispositionType, toHandle: dest && dest !== from ? dest : null, inferred: mismatched, note: mismatched ? 'drop-owner-mismatch' : null, dispositionSlotMeta: open.slotMeta || null });
+        noteTouch(assetKey, ev);
+      }
+      // 2. Player adds open new ownership periods. A trade package is shared;
+      // no outgoing asset is assigned to a specific incoming asset.
+      for (const a of tx.adds || []) {
+        const assetKey = 'player:' + a.playerId, to = a.toHandle != null ? String(a.toHandle) : null;
+        if (to == null) { addIssue('add-missing-owner', 'warning', { assetKey, eventId: ev.id }); ev.issues.push('add-missing-owner'); continue; }
+        if (type === 'trade' && a.fromHandle == null) { addIssue('trade-add-missing-from-owner', 'warning', { assetKey, eventId: ev.id, to }); ev.issues.push('trade-add-missing-from-owner'); }
+        const open = openSpellOfAsset(assetKey);
+        let priorClosedThisEvent = null;
+        if (open) {
+          if (open.owner === to) {
+            addIssue('duplicate-add-same-owner', 'warning', { assetKey, eventId: ev.id, owner: to }); ev.issues.push('duplicate-add-same-owner');
+            continue;
+          }
+          priorClosedThisEvent = open;
+          closeSpell(open, ev, { dispositionType: 'implied-exit-missing-drop', toHandle: to, inferred: true, note: 'add-while-open-elsewhere', dispositionSlotMeta: open.slotMeta || null });
+          addIssue('add-while-open-elsewhere', 'warning', { assetKey, eventId: ev.id, from: open.owner, to }); ev.issues.push('add-while-open-elsewhere');
+        } else {
+          const asset = ensureAsset(assetKey);
+          priorClosedThisEvent = [...asset.spells].reverse().find(sp => sp.status === 'closed' && sp.dispositionEventId === ev.id) || null;
+        }
+        const sp = acquireAsset(assetKey, to, ev, {
+          acquisitionType: type === 'trade' ? 'trade' : type === 'waiver' ? 'waiver' : type === 'free_agent' ? 'free_agent' : type === 'commissioner' ? 'commissioner' : type,
+          acquisitionFromHandle: a.fromHandle, acquisitionCost: acquisitionCostFor(ev, 'player'),
+          provenanceIncomplete: type === 'trade' && !priorClosedThisEvent, continuity: 'asset-continuity'
+        });
+        if (type === 'trade' && !priorClosedThisEvent) {
+          addIssue('trade-add-without-open-spell', 'warning', { assetKey, eventId: ev.id, to });
+          ev.issues.push('trade-add-without-open-spell');
+        }
+        noteTouch(assetKey, ev);
+      }
+      // 3. Pick rights move as their own assets. Their original owner is fixed;
+      // only observed custody changes hands.
+      for (const pk of tx.draftPicks || []) {
+        if (!pk.key) { addIssue('incomplete-pick-transfer', 'error', { transactionId: ev.transactionId, pick: { season: pk.season, round: pk.round, original: pk.originalHandle, previous: pk.previousOwnerHandle, owner: pk.ownerHandle } }); ev.issues.push('incomplete-pick-transfer'); continue; }
+        const assetKey = pk.key, receiver = pk.ownerHandle != null ? String(pk.ownerHandle) : null, sender = pk.previousOwnerHandle != null ? String(pk.previousOwnerHandle) : null;
+        if (receiver == null) { addIssue('pick-transfer-missing-receiver', 'warning', { assetKey, eventId: ev.id }); ev.issues.push('pick-transfer-missing-receiver'); continue; }
+        if (sender != null && sender === receiver) { addIssue('self-pick-transfer', 'info', { assetKey, eventId: ev.id, owner: sender }); continue; }
+        const asset = ensureAsset(assetKey, { slotMeta: pk.slot || null });
+        const slotMeta = pk.slot || asset.meta.lastSlotMeta || null;
+        let open = openSpellOfAsset(assetKey);
+        if (!open) {
+          const original = asset.pick?.originalHandle != null ? String(asset.pick.originalHandle) : null;
+          if (asset.spells.length === 0) {
+            const startsOwn = sender != null && sender === original;
+            open = createSpell(asset, sender || receiver, null, {
+              acquiredAt: null, acquisitionType: startsOwn ? 'original-own-pick' : 'prior-transfer-unobserved', acquisitionSeason: null,
+              acquisitionCost: startsOwn ? { type: 'own-draft-capital', draftSeason: asset.pick?.season, draftRound: asset.pick?.round, known: true, basis: 'Original own future pick right held before observed events' } : { type: 'unobserved-prior-acquisition', known: false },
+              provenanceIncomplete: !startsOwn, slotMeta, originHeldAtObservationStart: true
+            });
+            if (!startsOwn) addIssue('pick-right-prior-transfer-unobserved', 'info', { assetKey, eventId: ev.id, holder: open.owner });
+          } else {
+            const holder = sender || receiver;
+            open = createSpell(asset, holder, null, {
+              acquiredAt: null, acquisitionType: 'custody-reopened-unverified', acquisitionSeason: null, acquisitionCost: { type: 'unknown', known: false },
+              provenanceIncomplete: true, slotMeta, originHeldAtObservationStart: true
+            });
+            addIssue('pick-transfer-without-open-spell', 'warning', { assetKey, eventId: ev.id, holder });
+          }
+        }
+        if (!open) { addIssue('pick-transfer-no-holder', 'error', { assetKey, eventId: ev.id }); ev.issues.push('pick-transfer-no-holder'); continue; }
+        const mismatch = sender != null && open.owner !== sender;
+        if (mismatch) {
+          addIssue('pick-transfer-sender-mismatch', 'warning', { assetKey, eventId: ev.id, recordedSender: sender, openOwner: open.owner });
+          ev.issues.push('pick-transfer-sender-mismatch');
+        }
+        const actualSender = open.owner;
+        closeSpell(open, ev, { dispositionType: type === 'trade' ? 'trade' : 'pick-transfer', toHandle: receiver, inferred: mismatch, note: mismatch ? 'pick-transfer-sender-mismatch' : null, dispositionSlotMeta: slotMeta });
+        const recvSpell = acquireAsset(assetKey, receiver, ev, {
+          acquisitionType: type === 'trade' ? 'trade' : type,
+          acquisitionFromHandle: actualSender, acquisitionCost: acquisitionCostForPickTransfer(ev), provenanceIncomplete: mismatch || !sender, slotMeta, continuity: 'asset-continuity'
+        });
+        if (recvSpell && slotMeta) { recvSpell.slotMeta = slotMeta; }
+        asset.meta.lastSlotMeta = slotMeta || asset.meta.lastSlotMeta || null;
+        if (recvSpell) recvSpell.acquisitionFromHandle = actualSender;
+        noteTouch(assetKey, ev);
+      }
+      // 4. Trade consideration edges: every outgoing asset of a manager in the
+      // event shares the whole incoming package of that manager. This is a
+      // many-to-many relation, never a one-to-one pairing.
+      if (type === 'trade') {
+        for (const [owner, side] of Object.entries(ev.sides)) {
+          const sent = side.sentSpells || [], recv = side.receivedSpells || [];
+          if (!sent.length || !recv.length) continue;
+          const shared = sent.length > 1 || recv.length > 1;
+          for (const a of sent) for (const b of recv) {
+            const sa = spells.get(a), sb = spells.get(b);
+            if (sa && sb) addEdge(sa, sb, ev.id, owner, 'trade-consideration', shared);
+          }
+        }
+      }
+      txEventsApplied++;
+    }
+
+    for (const ev of events) {
+      if (ev.skipped) { skippedEvents++; continue; }
+      if (ev.kind === 'draft') applyDraft(ev); else applyTransaction(ev);
+      ev.applied = true; appliedEvents++;
+    }
+
+    /* ---------- Cutoff roster and current-pick verification / placeholders ---------- */
+    const currentTeams = Array.isArray(lc.currentTeams) ? lc.currentTeams : [];
+    const currentRosterByTeam = new Map();
+    for (const t of currentTeams) if (t?.handle != null) currentRosterByTeam.set(String(t.handle), new Set((t.rosterPlayers || []).map(String)));
+    const latestSeason = seasons.length ? seasons[seasons.length - 1] : null;
+    const latestSeasonNum = latestSeason ? Number(latestSeason.season) : Number(lc.currentSeason) || null;
+    // Verify open player spells against the current roster snapshot (latest league).
+    for (const sp of [...spells.values()]) {
+      if (sp.assetType !== 'player' || sp.status !== 'open') continue;
+      const pid = sp.assetKey.slice(7);
+      if (sp.owner == null) continue;
+      if (currentRosterByTeam.size === 0) { sp.custodyUnverifiedAtCutoff = true; continue; }
+      const roster = currentRosterByTeam.get(sp.owner);
+      if (!roster) { sp.custodyUnverifiedAtCutoff = true; addIssue('open-spell-owner-not-in-current-league', 'info', { spellId: sp.spellId, assetKey: sp.assetKey, owner: sp.owner }); }
+      else if (!roster.has(pid)) { sp.custodyUnverifiedAtCutoff = true; addIssue('open-spell-not-on-current-roster', 'warning', { spellId: sp.spellId, assetKey: sp.assetKey, owner: sp.owner }); }
+      else sp.snapshotVerified = true;
+    }
+    // Current roster players whose acquisition transaction was not observed get
+    // an explicitly marked unobserved-origin holding. No acquisition time,
+    // cost or pre-observation production is invented.
+    if (currentTeams.length) {
+      for (const t of currentTeams) {
+        const handle = String(t.handle);
+        for (const pid of t.rosterPlayers || []) {
+          const key = 'player:' + pid;
+          const open = openSpellOfAsset(key);
+          if (open) {
+            if (open.owner !== handle && !open.custodyMismatch) {
+              open.custodyMismatch = true; open.custodyUnverifiedAtCutoff = true;
+              addIssue('current-roster-mismatch', 'warning', { assetKey: key, openOwner: open.owner, rosterOwner: handle });
+            }
+            continue;
+          }
+          const asset = ensureAsset(key);
+          const prev = lastSpell(asset);
+          if (prev && prev.status === 'closed') addIssue('current-roster-reacquisition-unobserved', 'warning', { assetKey: key, owner: handle, previousDisposition: prev.dispositionType });
+          const sp = createSpell(asset, handle, null, {
+            acquiredAt: null, acquisitionType: 'unobserved-origin', acquisitionSeason: null,
+            acquisitionCost: { type: 'unobserved-origin', known: false, basis: 'Player is on the current roster but no acquisition event was observed in the loaded history' },
+            provenanceIncomplete: true, originUnobserved: true, previousSpellId: prev ? prev.spellId : null, continuity: prev ? 'asset-continuity-reacquisition' : null
+          });
+          sp.originHeldAtObservationStart = true; sp.snapshotVerified = true;
+          addIssue('current-player-origin-unobserved', 'info', { assetKey: key, owner: handle });
+        }
+      }
+    }
+    // Current/future picks from the league pick ledger cross-check custody and
+    // seed own or prior-transfer rights that never appeared in a trade event.
+    let pickSnapshotMissing = 0;
+    const snapshotPickKeys = new Set();
+    for (const cp of lc.currentPicks || []) {
+      const key = cp.assetKey || `pick:${cp.season}-${cp.round}-${cp.originalHandle}`;
+      snapshotPickKeys.add(key);
+      const asset = ensureAsset(key);
+      const owner = String(cp.ownerHandle), original = String(cp.originalHandle);
+      asset.meta.currentSnapshotValue = finite(cp.value) ? cp.value : null;
+      asset.meta.currentSnapshotOwner = owner;
+      asset.meta.currentSnapshotOriginal = original;
+      let open = openSpellOfAsset(key);
+      if (open) {
+        if (open.owner !== owner) { open.custodyMismatch = true; addIssue('pick-custody-mismatch', 'warning', { assetKey: key, openOwner: open.owner, snapshotOwner: owner }); }
+        else open.snapshotVerified = true;
+      } else if (asset.spells.length === 0) {
+        const own = owner === original;
+        const sp = createSpell(asset, owner, null, {
+          acquiredAt: null, acquisitionType: own ? 'original-own-pick' : 'prior-transfer-unobserved', acquisitionSeason: null,
+          acquisitionCost: own ? { type: 'own-draft-capital', draftSeason: asset.pick?.season, draftRound: asset.pick?.round, known: true, basis: 'Original own future pick right held before observed events' } : { type: 'unobserved-prior-acquisition', known: false },
+          provenanceIncomplete: !own, originHeldAtObservationStart: true
+        });
+        sp.snapshotVerified = true;
+        if (!own) addIssue('unobserved-prior-pick-transfer', 'info', { assetKey: key, owner, original });
+      } else {
+        addIssue('current-pick-not-open', 'warning', { assetKey: key, owner, snapshotStatus: 'converted/closed in events' });
+      }
+    }
+    for (const asset of assets.values()) {
+      if (asset.type !== 'pick') continue;
+      const open = openSpellOfAsset(asset.assetKey);
+      if (open && !snapshotPickKeys.has(asset.assetKey) && asset.pick && asset.pick.season >= (Number(lc.currentSeason) || Number(latestSeasonNum) || 0)) pickSnapshotMissing++;
+    }
+    if (pickSnapshotMissing > 0) addIssue('open-picks-missing-from-snapshot', 'info', { count: pickSnapshotMissing });
+
+    /* ---------- Price, production, horizons and spell classification ---------- */
+    const evidence = seasons.map(s => s.evidence).filter(Boolean).map(ev => ({
+      ...ev, through: Math.max(Number(ev.through) || 0, Number(ev.playoffThrough) || 0)
+    }));
+    const allSpells = [...spells.values()].sort((a, b) => (a.acquiredAt ?? Infinity) - (b.acquiredAt ?? Infinity) || a.seq - b.seq);
+
+    function existingMarkFor(txId, owner, role, assetKey) {
+      if (!txId || owner == null) return null;
+      const mark = existingTimingIndex.get(`${txId}|${owner}|${role}|${assetKey}`);
+      return mark ? { mark, normalized: normalizeExistingTiming(mark) } : null;
+    }
+
+    function computePrior30FromQuotes(assetKey, baseQuote, baseMs, slotMeta, asset) {
+      if (!usableQuote(baseQuote) || !finite(baseMs)) return null;
+      const priorAt = baseMs - 30 * DAY;
+      const pq = quoteAt(lc, assetKey, priorAt, slotMeta, freshDays);
+      if (!usableQuote(pq)) return { prior30ChangePct: null, priorDate: pq.date || null, source: 'lifecycle dated quotes (prior quote unavailable)' };
+      return { prior30ChangePct: round(100 * (baseQuote.value - pq.value) / pq.value, 2), priorValue: pq.value, priorDate: pq.date, source: 'lifecycle dated quotes' };
+    }
+
+    function productionForSpell(sp) {
+      if (sp.assetType !== 'player') return { status: 'not-applicable', reason: 'Draft picks do not score fantasy points; player production starts after conversion', starts: 0, bench: 0, points: 0, benchPoints: 0, pointWeeks: 0, benchPointWeeks: 0, covered: 0, missing: 0, excluded: 0, partial: false, benchPartial: false, bySeason: [], usage: [], replacementAdjusted: null, from: null, until: null };
+      if (sp.originUnobserved || sp.acquiredAt == null) return { status: 'unavailable', reason: 'Acquisition time was not observed; production is not attributed to any manager', starts: null, bench: null, points: null, benchPoints: null, pointWeeks: null, benchPointWeeks: null, covered: null, missing: null, excluded: null, partial: true, benchPartial: true, bySeason: [], usage: [], replacementAdjusted: null, from: null, until: null };
+      if (!Vault || typeof Vault.ownershipProduction !== 'function' || !evidence.length) return { status: 'unavailable', reason: 'Ownership production evidence is unavailable', starts: null, bench: null, points: null, benchPoints: null, pointWeeks: null, benchPointWeeks: null, covered: null, missing: null, excluded: null, partial: true, benchPartial: true, bySeason: [], usage: [], replacementAdjusted: null, from: null, until: null };
+      const node = { asset: sp.assetKey, acquiredAt: sp.acquiredAt, departedAt: sp.status === 'closed' ? sp.departedAt : undefined, status: sp.closureInferred ? 'uncertain-transfer' : undefined };
+      const p = Vault.ownershipProduction(node, sp.owner, evidence, asOf, {
+        replacementLevels, playersDb: playerInfo,
+        posOf: pid => playerInfo[String(pid)]?.fantasyPos || playerInfo[String(pid)]?.position || null
+      });
+      if (!p) return { status: 'unavailable', reason: 'Ownership production returned unavailable', starts: null, bench: null, points: null, benchPoints: null, pointWeeks: null, benchPointWeeks: null, covered: null, missing: null, excluded: null, partial: true, benchPartial: true, bySeason: [], usage: [], replacementAdjusted: null, from: null, until: null };
+      const status = p.covered === 0 ? 'no-observed-weeks' : p.partial ? 'partial' : 'known';
+      const ra = p.covered === 0 ? null : p.replacementAdjusted ? {
+        status: p.replacementAdjusted.status, starter: p.replacementAdjusted.starter, bench: p.replacementAdjusted.bench, total: p.replacementAdjusted.total,
+        eligibleStarts: p.replacementAdjusted.eligibleStarts, eligibleBench: p.replacementAdjusted.eligibleBench, missing: p.replacementAdjusted.missing,
+        partial: !!p.replacementAdjusted.partial, position: p.replacementAdjusted.position, replacementLevel: p.replacementAdjusted.replacementLevel,
+        basis: p.replacementAdjusted.basis
+      } : null;
+      return {
+        status, starts: p.starts, bench: p.bench, points: p.points, starterPoints: p.points, benchPoints: p.benchPoints,
+        pointWeeks: p.pointWeeks, benchPointWeeks: p.benchPointWeeks, covered: p.covered, missing: p.missing, excluded: p.excluded,
+        partial: !!p.partial, benchPartial: !!p.benchPartial, bySeason: p.bySeason || [], usage: p.usage || [],
+        replacementAdjusted: ra, from: p.from, until: p.until ?? (sp.status === 'closed' ? sp.departedAt : asOf),
+        note: p.partial ? 'Missing or mixed weeks are withheld; starter points are null when any starter scoring week is unknown.' : null
+      };
+    }
+
+    function postSaleScoringFor(sp) {
+      if (sp.assetType !== 'player' || sp.status !== 'closed' || !finite(sp.departedAt)) return null;
+      const pid = sp.assetKey.slice(7);
+      const ownedUsage = sp.production?.usage || [];
+      let ownedPts = 0, ownedWeeks = 0;
+      for (const u of ownedUsage) if (finite(u.points)) { ownedPts += u.points; ownedWeeks++; }
+      let postPts = 0, postWeeks = 0;
+      for (const ev of evidence) {
+        const season = Number(ev.season); if (!Number.isFinite(season)) continue;
+        const sep1 = new Date(Date.UTC(season, 8, 1));
+        const kickoff = Date.UTC(season, 8, 1 + (8 - sep1.getUTCDay()) % 7 + 3);
+        let completedAtSale = 0;
+        if (sp.departedAt >= kickoff) {
+          const days = Math.floor((sp.departedAt - kickoff) / DAY);
+          // Approximate completed Sleeper scoring weeks at the transfer date.
+          completedAtSale = Math.max(0, Math.min(Number(ev.through) || 0, Math.floor(days / 7) + 1));
+        }
+        const through = Number(ev.through) || 0;
+        for (let w = completedAtSale + 1; w <= through; w++) {
+          const rows = ev.matchups?.get?.(w) || (ev.matchups && ev.matchups[w]);
+          if (!Array.isArray(rows)) continue;
+          const rowsWith = rows.filter(r => Array.isArray(r?.players) && r.players.map(String).includes(pid) && finite(r.players_points?.[pid]));
+          if (rowsWith.length !== 1) continue;
+          postPts += Number(rowsWith[0].players_points[pid]); postWeeks++;
+        }
+      }
+      if (postWeeks < 2 || ownedWeeks < 2) return { status: 'insufficient', ownedWeeks, postWeeks, ownedAvg: ownedWeeks ? round(ownedPts / ownedWeeks, 2) : null, postAvg: postWeeks ? round(postPts / postWeeks, 2) : null, declinePct: null };
+      const ownedAvg = ownedPts / ownedWeeks, postAvg = postPts / postWeeks;
+      return { status: 'known', ownedWeeks, postWeeks, ownedAvg: round(ownedAvg, 2), postAvg: round(postAvg, 2), declinePct: ownedAvg > 0 ? round(100 * (postAvg - ownedAvg) / ownedAvg, 2) : null, basis: 'observed weekly scoring in loaded matchups after the sale; not a projection' };
+    }
+
+    function classifyAcquisition(sp) {
+      const hz = sp.acquisitionHorizons;
+      const h90 = horizonsByDay(hz, 90), h30 = horizonsByDay(hz, 30);
+      const mature90 = h90 && h90.mature && h90.status === 'dated' && finite(h90.changePct);
+      const mature30 = h30 && h30.mature && h30.status === 'dated' && finite(h30.changePct);
+      let boughtBeforeAppreciation = false, appHorizon = null;
+      if (mature90 && h90.changePct >= 10) { boughtBeforeAppreciation = true; appHorizon = 90; }
+      else if (mature30 && h30.changePct >= 10) { boughtBeforeAppreciation = true; appHorizon = 30; }
+      const prior30 = sp.prior30?.prior30ChangePct;
+      const rangePos = sp.acquisitionRange?.position ?? hz?.range?.position ?? null;
+      const boughtAtDiscount = (finite(prior30) && prior30 <= -5) || (finite(rangePos) && rangePos < 40);
+      const prod = sp.production;
+      const productive = sp.assetType === 'player' && prod && ['known', 'partial'].includes(prod.status) && (
+        (finite(prod.starts) && prod.starts > 0 && (finite(prod.starterPoints) && prod.starterPoints > 0 || finite(prod.replacementAdjusted?.starter) && prod.replacementAdjusted.starter > 0))
+      );
+      return {
+        boughtBeforeAppreciation, appreciationHorizonDays: appHorizon,
+        boughtAtDiscount, discountBasis: finite(prior30) && prior30 <= -5 ? 'prior-30-day price decline' : (finite(rangePos) && rangePos < 40 ? 'below prior 90-day range' : null),
+        productiveAssetAtDiscount: !!(boughtAtDiscount && productive),
+        prior30ChangePct: numOrNull(prior30), rangePosition: numOrNull(rangePos),
+        horizonChangePct: Object.fromEntries(HORIZONS.map(d => { const h = horizonsByDay(hz, d); return [d, h && h.mature && h.status === 'dated' && finite(h.changePct) ? h.changePct : null]; })),
+        status: hz?.status || 'unavailable', source: hz?.source || null
+      };
+    }
+
+    function classifyDisposition(sp) {
+      if (sp.status !== 'closed') return null;
+      const hz = sp.dispositionHorizons;
+      const byDay = d => horizonsByDay(hz, d);
+      const isDown = d => { const h = byDay(d); return h && h.mature && h.status === 'dated' && finite(h.changePct) && h.changePct <= -5; };
+      const h90 = byDay(90), h30 = byDay(30), h7 = byDay(7);
+      const saleBase = sp.dispositionMarketValue, acq = sp.acquisitionMarketValue;
+      const saleAtLoss = usableQuote(saleBase) && usableQuote(acq) && saleBase.value < acq.value;
+      const prior30 = sp.salePrior30?.prior30ChangePct;
+      const rangePos = sp.saleRange?.position ?? null;
+      const saleHigh = (finite(rangePos) && rangePos >= 70) || (finite(prior30) && prior30 >= 5) || (usableQuote(saleBase) && usableQuote(acq) && saleBase.value >= acq.value * 1.2);
+      const saleLow = (finite(rangePos) && rangePos < 50) || (finite(prior30) && prior30 < 0) || saleAtLoss;
+      const post = postSaleScoringFor(sp);
+      const soldBeforeDepreciation = isDown(90) || isDown(30);
+      const avoidedHorizons = {}, missedHorizons = {}, evaluations = {};
+      for (const d of HORIZONS) {
+        const h = byDay(d);
+        if (h && h.mature && h.status === 'dated' && finite(h.value) && usableQuote(saleBase)) {
+          avoidedHorizons[d] = h.change < 0 ? -h.change : 0;
+          missedHorizons[d] = h.change > 0 ? h.change : 0;
+          evaluations[d] = { value: h.value, change: h.change, changePct: h.changePct, quoteDate: h.quoteDate };
+        } else { avoidedHorizons[d] = null; missedHorizons[d] = null; evaluations[d] = null; }
+      }
+      const anyDown = isDown(90) || isDown(30) || isDown(7);
+      return {
+        soldBeforeDepreciation, soldBeforeDeclineHorizons: Object.fromEntries(HORIZONS.map(d => [d, isDown(d)])),
+        soldAtLoss: saleAtLoss, saleBelowPrior30: finite(prior30) && prior30 < 0, saleRangePosition: numOrNull(rangePos),
+        soldLowButAvoidedLoss: !!(saleLow && (isDown(90) || isDown(30) || isDown(7))),
+        soldHighBeforeDecline: !!(saleHigh && (anyDown || (post?.status === 'known' && finite(post.declinePct) && post.declinePct <= -15))),
+        soldHighBeforeDecliningProduction: !!(saleHigh && post?.status === 'known' && finite(post.declinePct) && post.declinePct <= -15),
+        avoidedDepreciationByHorizon: avoidedHorizons, missedAppreciationByHorizon: missedHorizons,
+        horizonEvaluations: evaluations, postSaleScoring: post, horizonSource: hz?.source || null,
+        horizonStatus: hz?.status || 'unavailable'
+      };
+    }
+
+    for (const sp of allSpells) {
+      const asset = assets.get(sp.assetKey);
+      const slotMeta = sp.slotMeta || asset.meta.lastSlotMeta || null;
+      if (sp.acquisitionSeason == null && sp.acquiredAt != null) {
+        const ev = events.find(e => e.id === sp.acquisitionEventId);
+        if (ev) sp.acquisitionSeason = Number(ev.season);
+      }
+      sp.acquisitionManagerId = managerAtSeason(lc, sp.owner, sp.acquisitionSeason);
+      // Acquisition quote and market value.
+      if (sp.acquisitionQuote === undefined) {
+        sp.acquisitionMarketValue = sp.acquiredAt == null
+          ? { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, reason: sp.acquisitionType === 'original-own-pick' ? 'Original own pick right existed before observed events; acquisition market value is not dated' : 'Acquisition time is not observed' }
+          : quoteAt(lc, sp.assetKey, sp.acquiredAt, slotMeta, freshDays);
+      } else {
+        sp.acquisitionMarketValue = sp.acquisitionQuote;
+      }
+      // Disposition or current quote.
+      if (sp.status === 'closed') {
+        if (sp.dispositionQuote === undefined) sp.dispositionMarketValue = sp.departedAt == null ? { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, reason: 'disposition time unavailable' } : quoteAt(lc, sp.assetKey, sp.departedAt, sp.dispositionSlotMeta || slotMeta, freshDays);
+        else sp.dispositionMarketValue = sp.dispositionQuote;
+        sp.currentMarketValue = null;
+      } else {
+        const q = quoteAt(lc, sp.assetKey, asOf, slotMeta, freshDays);
+        if (sp.assetType === 'pick' && !usableQuote(q) && finite(asset.meta.currentSnapshotValue)) {
+          const snap = asset.meta.currentSnapshotValue;
+          sp.displayCurrentValue = { value: snap, status: 'snapshot-only', date: isoDate(asOf), basis: 'Vault current team pick value (not a dated history quote)', quoteAt: null, ageDays: null, reason: q?.status || 'dated quote unavailable' };
+        } else sp.displayCurrentValue = q;
+        sp.currentMarketValue = q;
+      }
+      sp.market = marketChangeOf(sp.acquisitionMarketValue, sp.status === 'closed' ? sp.dispositionMarketValue : sp.currentMarketValue, sp.status === 'closed');
+      // Production and replacement-adjusted contribution.
+      sp.production = productionForSpell(sp);
+
+      // Acquisition timing: reuse existing trade timing marks when present.
+      const buyExisting = existingMarkFor(sp.acquisitionTxId, sp.owner, 'buy', sp.assetKey);
+      const assetConvertedAt = asset.type === 'pick' ? (asset.meta.convertedAt ?? null) : null;
+      if (buyExisting?.normalized) {
+        sp.acquisitionHorizons = { ...buyExisting.normalized, prior30: buyExisting.normalized.prior30, range: buyExisting.normalized.range };
+        sp.linkedTiming.buy = { source: 'existing Vault trade timing mark', transactionId: sp.acquisitionTxId, baseDate: buyExisting.mark.base?.date || null };
+        sp.prior30 = { prior30ChangePct: numOrNull(buyExisting.mark.prior30), priorDate: buyExisting.mark.priorDate || null, source: 'existing trade timing mark' };
+        sp.acquisitionRange = buyExisting.normalized.range || null;
+      } else {
+        sp.acquisitionHorizons = computeHorizonSet(lc, sp.assetKey, sp.acquisitionMarketValue, sp.acquiredAt, asOf, freshDays, slotMeta, { convertedAt: assetConvertedAt });
+        sp.prior30 = computePrior30FromQuotes(sp.assetKey, sp.acquisitionMarketValue, sp.acquiredAt, slotMeta, asset);
+        sp.acquisitionRange = null;
+      }
+      // Disposition timing: reuse existing sale timing mark when present.
+      if (sp.status === 'closed') {
+        const saleExisting = existingMarkFor(sp.dispositionTxId, sp.owner, 'sale', sp.assetKey);
+        if (saleExisting?.normalized) {
+          sp.dispositionHorizons = saleExisting.normalized;
+          sp.linkedTiming.sale = { source: 'existing Vault trade timing mark', transactionId: sp.dispositionTxId, baseDate: saleExisting.mark.base?.date || null };
+          sp.salePrior30 = { prior30ChangePct: numOrNull(saleExisting.mark.prior30), priorDate: saleExisting.mark.priorDate || null, source: 'existing sale timing mark' };
+          sp.saleRange = saleExisting.normalized.range || null;
+        } else {
+          sp.dispositionHorizons = computeHorizonSet(lc, sp.assetKey, sp.dispositionMarketValue, sp.departedAt, asOf, freshDays, sp.dispositionSlotMeta || slotMeta, { convertedAt: asset.type === 'pick' && asset.meta.conversionPickSpellId === sp.spellId ? asset.meta.convertedAt : null });
+          sp.salePrior30 = computePrior30FromQuotes(sp.assetKey, sp.dispositionMarketValue, sp.departedAt, sp.dispositionSlotMeta || slotMeta, asset);
+          sp.saleRange = null;
+        }
+      }
+      sp.classifications.acquisition = classifyAcquisition(sp);
+      sp.classifications.disposition = classifyDisposition(sp);
+    }
+
+    /* ---------- Graph indices, descendant sets, asset histories ---------- */
+    const edgesByFrom = new Map(), edgesByTo = new Map();
+    for (const e of edges) {
+      if (!edgesByFrom.has(e.from)) edgesByFrom.set(e.from, []);
+      if (!edgesByTo.has(e.to)) edgesByTo.set(e.to, []);
+      edgesByFrom.get(e.from).push(e); edgesByTo.get(e.to).push(e);
+    }
+    const spellDescCache = new Map();
+    function reachableOpenSpells(spellId, stack = new Set()) {
+      if (spellDescCache.has(spellId)) return spellDescCache.get(spellId);
+      const sp = spells.get(spellId); if (!sp) return new Set();
+      if (stack.has(spellId)) return new Set();
+      stack.add(spellId);
+      const out = new Set();
+      const outEdges = edgesByFrom.get(spellId) || [];
+      if (!outEdges.length) {
+        if (sp.status === 'open') out.add(spellId);
+      } else {
+        for (const e of outEdges) {
+          if (!spells.has(e.to)) continue;
+          for (const id of reachableOpenSpells(e.to, stack)) out.add(id);
+        }
+      }
+      stack.delete(spellId);
+      spellDescCache.set(spellId, out);
+      return out;
+    }
+    function assetDescendantSummary(assetKey, originSpellId = null) {
+      const asset = assets.get(assetKey); if (!asset) return { assetKeys: [], spellIds: [], count: 0, totalCurrentValue: null, pricedValue: null, partial: false, complete: false, pricedCount: 0, unpricedCount: 0, note: null };
+      const keys = new Set(), spellIds = new Set();
+      const origins = originSpellId != null ? [originSpellId] : asset.spells.map(sp => sp.spellId);
+      for (const id0 of origins) for (const id of reachableOpenSpells(id0)) { keys.add(spells.get(id).assetKey); spellIds.add(id); }
+      let total = 0, priced = 0, unpriced = 0;
+      for (const id of spellIds) {
+        const sp = spells.get(id); const q = sp.currentMarketValue;
+        if (usableQuote(q)) { total += q.value; priced++; } else unpriced++;
+      }
+      return {
+        assetKeys: [...keys].sort(), spellIds: [...spellIds], count: keys.size,
+        totalCurrentValue: priced && unpriced === 0 ? total : null,
+        pricedValue: priced ? total : null,
+        partial: unpriced > 0, complete: priced > 0 && unpriced === 0,
+        pricedCount: priced, unpricedCount: unpriced,
+        note: 'Current assets reachable through shared trade packages and draft conversions. Shared/converged assets are counted once here; values are withheld as a total when any reachable asset is unpriced. These values are never added to another counterfactual or portfolio total.'
+      };
+    }
+
+    function assetCurrentState(asset) {
+      const open = openSpellOfAsset(asset.assetKey);
+      const last = lastSpell(asset);
+      const latestSpell = open || last;
+      if (asset.type === 'pick') {
+        let currentStatus = 'unobserved', currentOwner = null;
+        if (asset.meta.convertedAt != null) { currentStatus = 'converted'; currentOwner = null; }
+        else if (open) {
+          currentStatus = open.custodyMismatch ? 'custody-mismatch' : (open.custodyUnverifiedAtCutoff ? 'open-unverified' : 'unresolved-pick');
+          currentOwner = open.owner;
+        } else if (asset.spells.length) currentStatus = 'closed-unverified';
+        return {
+          currentStatus, currentOwner, currentSpellId: open?.spellId || null, lastSpellId: latestSpell?.spellId || null,
+          unresolvedFuture: asset.meta.convertedAt == null && !!open && asset.pick != null && Number(asset.pick.season) >= Number(lc.currentSeason || 0),
+          convertedToPlayerId: asset.meta.convertedToPlayerId || null, convertedAt: asset.meta.convertedAt ?? null,
+          custodyMismatch: !!open?.custodyMismatch, snapshotVerified: open?.snapshotVerified ?? null,
+          currentValue: open ? (usableQuote(open.currentMarketValue) ? open.currentMarketValue : open.displayCurrentValue) : null
+        };
+      }
+      let currentStatus = 'unobserved', currentOwner = null;
+      if (open) {
+        if (open.originUnobserved) currentStatus = 'active-owned-unobserved-origin';
+        else if (open.custodyMismatch) currentStatus = 'custody-mismatch';
+        else if (open.custodyUnverifiedAtCutoff) currentStatus = 'open-unverified';
+        else currentStatus = 'active-owned';
+        currentOwner = open.owner;
+      } else if (asset.spells.length) currentStatus = last && last.dispositionType ? 'not-rostered' : 'closed';
+      return {
+        currentStatus, currentOwner, currentSpellId: open?.spellId || null, lastSpellId: latestSpell?.spellId || null,
+        unresolvedFuture: false, convertedToPlayerId: null, convertedAt: null,
+        custodyMismatch: !!open?.custodyMismatch, snapshotVerified: open?.snapshotVerified ?? null,
+        originUnobserved: !!open?.originUnobserved, currentValue: open ? (usableQuote(open.currentMarketValue) ? open.currentMarketValue : open.displayCurrentValue) : null
+      };
+    }
+
+    function eventLabelForSpell(sp, dir) {
+      const ev = events.find(e => e.id === sp.dispositionEventId || e.id === sp.acquisitionEventId);
+      return ev?.label || (sp.acquisitionType || 'event');
+    }
+
+    const legacyOwnerLabel = h => franchiseNames[String(h)] || `Team ${h}`;
+    const model = {
+      schema: SCHEMA, status: 'ok', leagueId: String(lc.leagueId || ''), leagueName: lc.leagueName || null, currentSeason: Number(lc.currentSeason) || latestSeasonNum,
+      isSF: !!lc.isSF, superflex: !!lc.superflex, teamCount: Number(lc.teamCount) || currentTeams.length || null,
+      asOf, builtAt: asOf, builtFrom: lc.builtAt ?? null, quoteFreshnessDays: freshDays,
+      seasons: seasons.map(s => ({ season: Number(s.season), leagueId: String(s.leagueId), previousLeagueId: s.previousLeagueId ?? null, owners: s.owners || {}, draftRounds: s.draftRounds ?? draftRounds, transactionCount: (s.transactions || []).length, draftCount: (s.drafts || []).length, selectionCount: (s.selections || []).length, integrity: s.integrity || null })),
+      drafts: lc.drafts || [], excludedDrafts: lc.excludedDrafts || [], selections: lc.selections || [],
+      events, assets: {}, franchises: {}, tradeIndex: {},
+      graph: { edges, edgesByFrom: Object.fromEntries([...edgesByFrom].map(([k, v]) => [k, v.map(e => e.to)])), edgesByTo: Object.fromEntries([...edgesByTo].map(([k, v]) => [k, v.map(e => e.from)])) },
+      coverage: null, integrity: null, methodology: null, limitations: null,
+      pricingMeta: lc.pricingMeta || null, replacementLevels: replacementLevels || null, franchiseNames
+    };
+
+    // Asset histories
+    for (const asset of assets.values()) {
+      const stateInfo = assetCurrentState(asset);
+      const timeline = [];
+      asset.spells.forEach((sp, i) => {
+        timeline.push({
+          at: sp.acquiredAt, eventId: sp.acquisitionEventId, kind: sp.acquisitionEventId?.startsWith('draft:') ? 'draft' : 'transaction', type: sp.acquisitionType,
+          dir: 'acquired', owner: sp.owner, ownerName: sp.ownerName, from: sp.acquisitionFromHandle, to: sp.owner,
+          marketValue: sp.acquisitionMarketValue, quote: sp.acquisitionMarketValue, spellId: sp.spellId, note: sp.provenanceIncomplete ? 'acquisition provenance incomplete' : null
+        });
+        if (sp.status === 'closed') timeline.push({
+          at: sp.departedAt, eventId: sp.dispositionEventId, kind: sp.dispositionEventId?.startsWith('draft:') ? 'draft' : 'transaction', type: sp.dispositionType,
+          dir: 'disposed', owner: sp.owner, ownerName: sp.ownerName, from: sp.owner, to: sp.dispositionToHandle,
+          marketValue: sp.dispositionMarketValue, quote: sp.dispositionMarketValue, spellId: sp.spellId, inferred: sp.closureInferred, note: sp.closureInferred ? 'exit inferred from a later acquisition without a recorded drop' : null
+        });
+      });
+      timeline.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || (a.dir === 'acquired' ? 0 : 1) - (b.dir === 'acquired' ? 0 : 1));
+      asset.origin = asset.spells.length ? {
+        type: asset.spells[0].acquisitionType, eventId: asset.spells[0].acquisitionEventId, at: asset.spells[0].acquiredAt,
+        owner: asset.spells[0].owner, viaDraft: asset.spells[0].viaDraft || null, pickRight: asset.spells[0].viaPickRightSpellId || null
+      } : null;
+      asset.currentStatus = stateInfo.currentStatus; asset.currentOwner = stateInfo.currentOwner; asset.currentOwnerName = stateInfo.currentOwner != null ? legacyOwnerLabel(stateInfo.currentOwner) : null;
+      asset.currentSpellId = stateInfo.currentSpellId; asset.lastSpellId = stateInfo.lastSpellId; asset.unresolvedFuture = stateInfo.unresolvedFuture;
+      asset.convertedToPlayerId = stateInfo.convertedToPlayerId; asset.convertedAt = stateInfo.convertedAt; asset.custodyMismatch = stateInfo.custodyMismatch;
+      asset.snapshotVerified = stateInfo.snapshotVerified; asset.currentValue = stateInfo.currentValue; asset.timeline = timeline;
+      asset.ownershipPeriods = asset.spells.map(sp => ({
+        spellId: sp.spellId, owner: sp.owner, ownerName: sp.ownerName, acquiredAt: sp.acquiredAt, acquisitionType: sp.acquisitionType,
+        acquisitionEventId: sp.acquisitionEventId, acquisitionManagerId: sp.acquisitionManagerId, acquisitionSeason: sp.acquisitionSeason,
+        status: sp.status, departedAt: sp.departedAt, dispositionType: sp.dispositionType, dispositionEventId: sp.dispositionEventId,
+        dispositionToHandle: sp.dispositionToHandle, dispositionToName: sp.dispositionToHandle != null ? legacyOwnerLabel(sp.dispositionToHandle) : null,
+        closureInferred: sp.closureInferred, provenanceIncomplete: sp.provenanceIncomplete
+      }));
+      if (asset.type === 'player') asset.currentDescendants = assetDescendantSummary(asset.assetKey);
+      else asset.currentDescendants = assetDescendantSummary(asset.assetKey);
+      model.assets[asset.assetKey] = asset;
+    }
+    model.assetList = [...assets.keys()].sort();
+
+    /* ---------- Trade timing evaluation (at-time vs eventual kept separate) ---------- */
+    function summarizeStrategy(strategy) {
+      if (!strategy || typeof strategy !== 'object') return null;
+      if (strategy.mode === undefined && strategy.healthyDelta === undefined && strategy.description === undefined) return null;
+      return {
+        mode: strategy.mode ?? null, out: strategy.out ?? null, healthyDelta: numOrNull(strategy.healthyDelta),
+        description: strategy.description || null, competitiveYears: strategy.competitiveYears || null,
+        source: strategy.basis || strategy.source || 'existing historical strategy estimate'
+      };
+    }
+    function summarizeContext(ctx) {
+      if (!ctx || typeof ctx !== 'object') return null;
+      return {
+        season: ctx.season ?? null, prior: ctx.prior ? { place: ctx.prior.place ?? null, wins: ctx.prior.wins ?? null, ties: ctx.prior.ties ?? null, weeks: ctx.prior.weeks ?? null, eliminated: !!ctx.prior.eliminated } : null,
+        finalPlace: ctx.finalPlace ?? null, bracket: ctx.bracket ?? null, title: ctx.title ?? null, spots: ctx.spots ?? null
+      };
+    }
+    function packageSum(quotes) {
+      let sum = 0, dated = 0, missing = 0;
+      for (const q of quotes) { if (usableQuote(q)) { sum += q.value; dated++; } else missing++; }
+      return { value: dated && missing === 0 ? sum : null, partialValue: dated ? sum : null, dated, missing, complete: missing === 0 };
+    }
+    for (const ev of events) {
+      if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || !ev.applied) continue;
+      const g = gradedByTx.get(ev.transactionId);
+      ev.gradeContext = g ? gradeContextFor(ev.transactionId) : null;
+      const sideLetters = g ? { A: String(g.teamA?.rosterId), B: String(g.teamB?.rosterId) } : {};
+      const timingSides = {};
+      for (const [owner, sideData] of Object.entries(ev.sides)) {
+        const sent = (sideData.sentSpells || []).map(id => spells.get(id)).filter(Boolean);
+        const recv = (sideData.receivedSpells || []).map(id => spells.get(id)).filter(Boolean);
+        const letter = Object.keys(sideLetters).find(k => sideLetters[k] === String(owner)) || null;
+        const mret = letter && g?.marketReturn ? g.marketReturn[letter] : null;
+        const strategy = letter && g?.historicalStrategy ? summarizeStrategy(g.historicalStrategy[letter]) : null;
+        const allocReg = letter && g?.allocatedOutcome?.[letter]?.regular ? g.allocatedOutcome[letter].regular : null;
+        const allocPlay = letter && g?.allocatedOutcome?.[letter]?.playoff ? g.allocatedOutcome[letter].playoff : null;
+        const sentQuotes = sent.map(sp => sp.status === 'closed' ? sp.dispositionMarketValue : null);
+        const recvQuotes = recv.map(sp => sp.acquisitionMarketValue);
+        const sentSum = packageSum(sentQuotes), recvSum = packageSum(recvQuotes);
+        const lifecycleEdge = sentSum.value != null && recvSum.value != null ? recvSum.value - sentSum.value : null;
+        const atEdge = mret && finite(mret.edge) ? mret.edge : lifecycleEdge;
+        const receivedBase = mret ? (finite(mret.then) ? Math.abs(mret.then) : null) : (recvSum.value != null ? Math.abs(recvSum.value) : null);
+        const benefit = allocReg && finite(allocReg.head) && finite(allocReg.median) ? allocReg.head + allocReg.median : null;
+        const sacrifice = finite(atEdge) && atEdge < 0;
+        const classification = !sacrifice ? 'no-market-value-sacrifice' : benefit == null ? 'value-sacrificed-outcome-unknown' : benefit > 0 ? 'value-sacrificed-for-competitive-gain' : 'value-sacrificed-without-competitive-benefit';
+        const atTime = {
+          packageMarket: mret && finite(mret.then) ? { thenValue: mret.then, edge: mret.edge, basis: 'existing trade-date grade package values (Vault.marketReturn)' } : { receivedValue: recvSum.value, sentValue: sentSum.value, edge: lifecycleEdge, status: sentSum.value != null && recvSum.value != null ? 'dated' : 'partial', datedAssets: { sent: sentSum.dated, received: recvSum.dated }, missingAssets: { sent: sentSum.missing, received: recvSum.missing }, basis: 'lifecycle dated quote sums at the transaction; no existing two-team grade is available' },
+          existingGrade: g ? { bucket: g.bucket ?? null, grade: g.grade ?? null, fairness: g.fairness || null, valuedAt: g.valuedAt || null, anyMissingValue: !!g.anyMissingValue } : null,
+          strategyEstimate: strategy,
+          competitiveContext: letter && g?.competitiveContext ? summarizeContext(g.competitiveContext[letter]) : null,
+          atTimeReasonableness: g && g.valuedAt === 'trade' && !g.anyMissingValue ? { gradeBucket: g.bucket ?? null, fairnessPct: numOrNull(g.fairness?.overallPct), marketVerified: true, note: 'At-time grade only; excludes later outcomes.' } : { gradeBucket: null, fairnessPct: null, marketVerified: false, note: g ? 'Existing grade is not fully priced at trade date.' : 'No existing two-team grade for this transaction (multi-team or ungraded).' }
+        };
+        const eventual = {
+          existingMarketReturn: mret && finite(mret.now) ? { nowValue: mret.now, edgeNow: numOrNull(mret.edgeNow), swing: numOrNull(mret.swing), basis: 'existing Vault package return, not added to lifecycle spell changes' } : null,
+          allocatedRegular: allocReg ? { head: numOrNull(allocReg.head), median: numOrNull(allocReg.median), points: numOrNull(allocReg.points), weeks: numOrNull(allocReg.weeks) } : null,
+          allocatedPlayoff: allocPlay ? { head: numOrNull(allocPlay.head), median: numOrNull(allocPlay.median), points: numOrNull(allocPlay.points), weeks: numOrNull(allocPlay.weeks) } : null,
+          realizedImprovement: letter && g?.realizedImprovement ? summarizeRealized(g.realizedImprovement[letter]) : null,
+          allocatedRegularWins: benefit, competitiveBenefitKnown: benefit != null,
+          marketValueSacrificedAtTrade: sacrifice ? Math.abs(atEdge) : 0, relativeSacrificePct: sacrifice && receivedBase > 0 ? round(100 * Math.abs(atEdge) / receivedBase, 2) : null, relativeSacrificeBasis: 'received package value',
+          classification, basis: 'Eventual outcomes come from existing joint portfolio allocation and market returns. Portfolio allocation is for the whole package; it is not split per asset.'
+        };
+        timingSides[owner] = {
+          owner: String(owner), ownerName: teamName(owner), letter,
+          sent: sent.map(sideAssetRef), received: recv.map(sideAssetRef),
+          atTime, eventual,
+          acquisitionClassifications: recv.map(sp => ({ spellId: sp.spellId, assetKey: sp.assetKey, ...sp.classifications.acquisition })),
+          saleClassifications: sent.map(sp => ({ spellId: sp.spellId, assetKey: sp.assetKey, ...(sp.classifications.disposition || {}) }))
+        };
+      }
+      ev.timing = {
+        evaluated: true, existingGrade: !!g, multiTeam: ev.txSummary.multiTeam, horizons: HORIZONS.slice(),
+        sides: timingSides,
+        atTimeDefinition: 'At-time fields use only trade-date prices, the existing grade bucket and pre-trade strategy estimates available when the deal was made.',
+        eventualDefinition: 'Eventual fields use later market moves and existing joint portfolio allocations. They are not used in at-time reasonableness and overlapping counterfactuals are never added.'
+      };
+      ev.gradeContext = ev.gradeContext;
+    }
+    function sideAssetRef(sp) {
+      return {
+        spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, owner: sp.owner, ownerName: sp.ownerName,
+        acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, departedAt: sp.departedAt, status: sp.status,
+        acquisitionMarketValue: sp.acquisitionMarketValue, dispositionMarketValue: sp.dispositionMarketValue, currentMarketValue: sp.currentMarketValue,
+        market: sp.market, production: sp.production ? { status: sp.production.status, starts: sp.production.starts, bench: sp.production.bench, starterPoints: sp.production.points, benchPoints: sp.production.benchPoints, replacementAdjusted: sp.production.replacementAdjusted } : null,
+        classifications: sp.classifications
+      };
+    }
+    function summarizeRealized(r) {
+      if (!r || typeof r !== 'object') return null;
+      if (r.weekly) return { weeks: r.weeks ?? r.recordWeeks ?? null, through: r.through ?? null, basis: 'existing Vault realizedTradeImprovement output' };
+      return null;
+    }
+
+    // Attach tradeIndex and event applied/issue summaries.
+    for (const ev of events) {
+      if (ev.kind === 'transaction' && ev.eventType === 'trade') {
+        model.tradeIndex[ev.transactionId] = {
+          transactionId: ev.transactionId, eventId: ev.id, at: ev.at, season: ev.season, leagueId: ev.leagueId,
+          multiTeam: ev.txSummary.multiTeam, applied: ev.applied, skipped: ev.skipped, sides: Object.keys(ev.sides), issues: [...new Set(ev.issues)],
+          existingGrade: !!ev.gradeContext, timing: ev.timing || null
+        };
+      }
+    }
+
+    /* ---------- Production/manager helpers for reports ---------- */
+    function sumProductionSpells(list) {
+      const out = {
+        playerSpells: 0, knownSpells: 0, partialSpells: 0, unavailableSpells: 0, pickSpells: 0,
+        starts: 0, bench: 0, starterPointsReported: 0, benchPointsReported: 0, starterPointsComplete: true, benchPointsComplete: true,
+        pointWeeks: 0, benchPointWeeks: 0, covered: 0, missingWeeks: 0,
+        replacementAdjusted: { status: 'unavailable', starter: 0, bench: 0, total: 0, knownSpells: 0, partialSpells: 0, unavailableSpells: 0 }
+      };
+      let raKnown = 0, raMissing = 0, raPartial = 0;
+      for (const sp of list) {
+        if (sp.assetType !== 'player') { out.pickSpells++; continue; }
+        out.playerSpells++;
+        const p = sp.production;
+        if (!p || p.status === 'unavailable' || p.status === 'not-applicable') { out.unavailableSpells++; out.starterPointsComplete = false; out.benchPointsComplete = false; continue; }
+        if (p.status === 'no-observed-weeks') { out.unavailableSpells++; out.starterPointsComplete = false; out.benchPointsComplete = false; continue; }
+        if (p.status === 'partial') { out.partialSpells++; out.starterPointsComplete = false; if (p.benchPartial) out.benchPointsComplete = false; }
+        else out.knownSpells++;
+        if (finite(p.starts)) out.starts += p.starts;
+        if (finite(p.bench)) out.bench += p.bench;
+        if (finite(p.points)) out.starterPointsReported += p.points; else out.starterPointsComplete = false;
+        if (finite(p.benchPoints)) out.benchPointsReported += p.benchPoints; else out.benchPointsComplete = false;
+        if (finite(p.pointWeeks)) out.pointWeeks += p.pointWeeks;
+        if (finite(p.benchPointWeeks)) out.benchPointWeeks += p.benchPointWeeks;
+        if (finite(p.covered)) out.covered += p.covered;
+        if (finite(p.missing)) out.missingWeeks += p.missing;
+        const ra = p.replacementAdjusted;
+        if (ra && ra.status === 'known' && !ra.partial && p.status !== 'partial' && !p.partial) { raKnown++; out.replacementAdjusted.starter += ra.starter; out.replacementAdjusted.bench += ra.bench; out.replacementAdjusted.total += ra.total; }
+        else if (ra && (ra.status === 'known' || ra.status === 'partial')) { raPartial++; out.replacementAdjusted.starter += ra.starter || 0; out.replacementAdjusted.bench += ra.bench || 0; out.replacementAdjusted.total += ra.total || 0; }
+        else { raMissing++; }
+      }
+      out.replacementAdjusted.knownSpells = raKnown; out.replacementAdjusted.partialSpells = raPartial; out.replacementAdjusted.unavailableSpells = raMissing;
+      out.replacementAdjusted.status = raKnown || raPartial ? ((raMissing || raPartial) ? 'partial' : 'known') : 'unavailable';
+      if (!out.replacementAdjusted.status || out.replacementAdjusted.status === 'unavailable') { out.replacementAdjusted.starter = null; out.replacementAdjusted.bench = null; out.replacementAdjusted.total = null; }
+      return out;
+    }
+
+    function productionForManager(handle, list, managerId, category = null, fromSeason = null) {
+      // Slice usage rows to seasons in which this primary manager ran the
+      // franchise during the current continuous tenure. Inherited assets are
+      // included only when category allows; earlier tenures of a returning
+      // manager are not folded into the current tenure.
+      const out = { managerId: managerId ?? null, category: category || 'all', fromSeason: fromSeason == null ? null : Number(fromSeason), playerSpells: 0, spellsWithUsage: 0, unavailableSpells: 0, starts: 0, bench: 0, starterPointsReported: 0, benchPointsReported: 0, starterPointsComplete: true, benchPointsComplete: true, pointWeeks: 0, benchPointWeeks: 0, coveredWeeks: 0, replacementAdjusted: { status: 'unavailable', starter: 0, bench: 0, total: 0, eligibleStarts: 0, eligibleBench: 0, missing: 0 } };
+      if (managerId == null) return out;
+      let raOk = 0, raMissing = 0, raPartial = 0;
+      for (const sp of list) {
+        if (sp.assetType !== 'player') continue;
+        if (category && sp.managerCategory !== category) continue;
+        out.playerSpells++;
+        const p = sp.production;
+        if (!p || !Array.isArray(p.usage) || p.status === 'unavailable' || p.status === 'no-observed-weeks') { out.unavailableSpells++; out.starterPointsComplete = false; out.benchPointsComplete = false; raMissing++; continue; }
+        if (p.status === 'partial' || p.partial) { out.starterPointsComplete = false; out.benchPointsComplete = false; }
+        const usage = p.usage.filter(u => managerAtSeason(lc, handle, u.season) === String(managerId) && (fromSeason == null || Number(u.season) >= Number(fromSeason)));
+        if (!usage.length) { if (p.status === 'unavailable') { out.unavailableSpells++; out.starterPointsComplete = false; out.benchPointsComplete = false; raMissing++; } continue; }
+        out.spellsWithUsage++;
+        const info = playerInfo[sp.assetKey.slice(7)] || {};
+        const pos = info.fantasyPos || info.position || null;
+        const rawLevel = pos && replacementLevels ? replacementLevels[pos] : null;
+        const level = rawLevel != null && rawLevel !== '' && Number.isFinite(Number(rawLevel)) ? Number(rawLevel) : NaN;
+        let fStarts = 0, fBench = 0, fPts = 0, fPen = 0, fPw = 0, fBw = 0, fCovered = 0, fPointMissing = false, fBenchMissing = false;
+        let fStarterSurplus = 0, fBenchSurplus = 0, fEligibleStarts = 0, fEligibleBench = 0, fRaMissing = 0, fRaPartial = !!(p.status === 'partial' || p.partial || (finite(p.missing) && p.missing > 0));
+        for (const u of usage) {
+          fCovered++;
+          if (u.started) { fStarts++; if (finite(u.points)) { fPts += u.points; fPw++; } else { fPointMissing = true; } }
+          else { fBench++; if (finite(u.points)) { fPen += u.points; fBw++; } else { fBenchMissing = true; } }
+          if (!finite(level)) { fRaMissing++; continue; }
+          if (!finite(u.points)) { fRaMissing++; fRaPartial = true; continue; }
+          if (u.started) { fEligibleStarts++; fStarterSurplus += u.points - level; } else { fEligibleBench++; fBenchSurplus += u.points - level; }
+        }
+        out.starts += fStarts; out.bench += fBench; out.coveredWeeks += fCovered;
+        if (fPointMissing) out.starterPointsComplete = false; else { out.starterPointsReported += fPts; out.pointWeeks += fPw; }
+        if (fBenchMissing) out.benchPointsComplete = false; else { out.benchPointsReported += fPen; out.benchPointWeeks += fBw; }
+        if (fRaMissing === 0 && !fRaPartial) { raOk++; out.replacementAdjusted.starter += fStarterSurplus; out.replacementAdjusted.bench += fBenchSurplus; out.replacementAdjusted.total += fStarterSurplus + fBenchSurplus; out.replacementAdjusted.eligibleStarts += fEligibleStarts; out.replacementAdjusted.eligibleBench += fEligibleBench; }
+        else if (fEligibleStarts + fEligibleBench > 0) { raPartial++; out.replacementAdjusted.starter += fStarterSurplus; out.replacementAdjusted.bench += fBenchSurplus; out.replacementAdjusted.total += fStarterSurplus + fBenchSurplus; out.replacementAdjusted.eligibleStarts += fEligibleStarts; out.replacementAdjusted.eligibleBench += fEligibleBench; out.replacementAdjusted.missing += fRaMissing; }
+        else { raMissing++; out.replacementAdjusted.missing += fRaMissing; }
+      }
+      out.replacementAdjusted.status = raOk || raPartial ? ((raMissing || raPartial) ? 'partial' : 'known') : 'unavailable';
+      if (out.replacementAdjusted.status === 'unavailable') { out.replacementAdjusted.starter = null; out.replacementAdjusted.bench = null; out.replacementAdjusted.total = null; }
+      return out;
+    }
+
+    function sumMarketSpells(list) {
+      const out = { spells: list.length, pricedSpells: 0, unpricedSpells: 0, acquisitionValue: 0, totalChange: 0, realizedChange: 0, unrealizedChange: 0, realizedSpells: 0, unrealizedSpells: 0, currentValue: 0, currentPricedSpells: 0, currentUnpricedSpells: 0 };
+      for (const sp of list) {
+        if (sp.market && sp.market.status === 'known') {
+          out.pricedSpells++; out.acquisitionValue += sp.market.acquisitionValue; out.totalChange += sp.market.change;
+          if (sp.market.realized) { out.realizedChange += sp.market.change; out.realizedSpells++; } else { out.unrealizedChange += sp.market.change; out.unrealizedSpells++; }
+        } else out.unpricedSpells++;
+        if (sp.status === 'open') {
+          if (usableQuote(sp.currentMarketValue)) { out.currentValue += sp.currentMarketValue.value; out.currentPricedSpells++; } else out.currentUnpricedSpells++;
+        }
+      }
+      if (!out.pricedSpells) { out.acquisitionValue = null; out.totalChange = null; out.realizedChange = null; out.unrealizedChange = null; out.preservationPct = null; }
+      else out.preservationPct = out.acquisitionValue > 0 ? round(100 * out.totalChange / out.acquisitionValue, 2) : null;
+      out.currentValue = out.currentPricedSpells ? out.currentValue : null;
+      return out;
+    }
+
+    function spellInvestmentItem(sp) {
+      const asset = assets.get(sp.assetKey);
+      return {
+        spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, position: sp.position,
+        category: sp.managerCategory, owner: sp.owner, ownerName: sp.ownerName,
+        acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, acquisitionDate: dateMs(sp.acquiredAt), acquisitionSeason: sp.acquisitionSeason, acquisitionManagerId: sp.acquisitionManagerId,
+        status: sp.status, departedAt: sp.departedAt, dispositionType: sp.dispositionType, dispositionToHandle: sp.dispositionToHandle,
+        realized: sp.status === 'closed', acquisitionCost: sp.acquisitionCost, provenanceIncomplete: sp.provenanceIncomplete,
+        market: sp.market, production: sp.production ? { status: sp.production.status, starts: sp.production.starts, bench: sp.production.bench, starterPoints: sp.production.points, benchPoints: sp.production.benchPoints, replacementAdjusted: sp.production.replacementAdjusted, covered: sp.production.covered, partial: sp.production.partial } : null,
+        classifications: sp.classifications, viaDraft: sp.viaDraft, currentStatus: asset?.currentStatus || null, currentOwner: asset?.currentOwner ?? null
+      };
+    }
+
+    /* ---------- Franchise / manager career reports ---------- */
+    const allHandles = new Set([
+      ...Object.keys(lc.franchiseNames || {}),
+      ...currentTeams.map(t => String(t.handle)),
+      ...seasons.flatMap(s => Object.keys(s.owners || {})),
+      ...allSpells.map(sp => sp.owner).filter(x => x != null)
+    ]);
+    const portfolioMap = state?.managerPortfolio instanceof Map ? state.managerPortfolio : null;
+    const playoffPortfolioMap = state?.managerPlayoffPortfolio instanceof Map ? state.managerPlayoffPortfolio : null;
+    const metricMap = state?.seasonMetricsByFranchise instanceof Map ? state.seasonMetricsByFranchise : null;
+    const allGraded = state?.allGraded || [];
+
+    function titleContextFor(handle, season) {
+      const out = { title: null, bracket: null, season: Number(season), source: 'existing trade competitive context (verified playoff bracket)' };
+      for (const g of allGraded) {
+        if (Number(g?.tx?.season) !== Number(season)) continue;
+        for (const letter of ['A', 'B']) {
+          if (String(g['team' + letter]?.rosterId) === String(handle)) {
+            const ctx = g.competitiveContext?.[letter];
+            if (ctx) { if (ctx.title != null) out.title = ctx.title; if (ctx.bracket != null) out.bracket = ctx.bracket; }
+          }
+        }
+      }
+      return out;
+    }
+
+    for (const handleRaw of [...allHandles].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }))) {
+      const handle = String(handleRaw);
+      const ownerRows = seasons.map(s => {
+        const o = s.owners?.[handle] || null;
+        return { season: Number(s.season), leagueId: String(s.leagueId), primary: o?.primary ? String(o.primary) : null, coOwners: (o?.coOwners || []).map(String), teamName: o?.teamName || teamName(handle), localRosterId: o?.localRosterId ?? null, linked: !!o };
+      });
+      const ascOwners = [...ownerRows].sort((a, b) => a.season - b.season);
+      const latestOwnerRow = ascOwners[ascOwners.length - 1] || null;
+      const currentManagerId = latestOwnerRow?.primary || null;
+      let tenureStartSeason = null;
+      if (currentManagerId) {
+        for (let i = ascOwners.length - 1; i >= 0; i--) { if (ascOwners[i].primary === currentManagerId) tenureStartSeason = ascOwners[i].season; else break; }
+      }
+      const ownerSpells = allSpells.filter(sp => sp.owner === handle);
+      for (const sp of ownerSpells) {
+        let cat;
+        if (sp.originUnobserved || ['unobserved-origin', 'prior-transfer-unobserved', 'custody-reopened-unverified'].includes(sp.acquisitionType)) cat = 'origin-uncertain';
+        else if (!currentManagerId) cat = 'no-current-manager';
+        else if (sp.acquisitionManagerId && sp.acquisitionManagerId !== currentManagerId) cat = 'inherited';
+        else if (sp.acquisitionSeason != null && tenureStartSeason != null && sp.acquisitionSeason < tenureStartSeason) cat = 'inherited';
+        else if (sp.acquisitionManagerId === currentManagerId) cat = 'current-manager';
+        else if (sp.assetType === 'pick' && sp.acquisitionType === 'original-own-pick' && sp.acquiredAt == null) {
+          // Own future picks seeded from the cutoff ledger have no acquisition event. When their
+          // draft season is after the loaded season they are current franchise capital, not
+          // an asset acquired by a prior manager.
+          const pkSeason = Number(assets.get(sp.assetKey)?.pick?.season);
+          const curSeason = Number(lc.currentSeason) || (ascOwners.length ? ascOwners[ascOwners.length - 1].season : null);
+          cat = finite(pkSeason) && finite(curSeason) && pkSeason > curSeason ? 'current-manager' : 'inherited';
+        }
+        else if ((sp.acquisitionType === 'original-own-pick' || sp.acquisitionEventId == null) && sp.acquiredAt == null) {
+          const firstOwner = ascOwners[0];
+          cat = firstOwner && firstOwner.primary === currentManagerId ? 'current-manager' : 'inherited';
+        } else if (sp.acquisitionSeason != null && tenureStartSeason != null && sp.acquisitionSeason >= tenureStartSeason) cat = 'current-manager';
+        else cat = 'inherited';
+        sp.managerCategory = cat;
+      }
+      const byCategory = cat => ownerSpells.filter(sp => sp.managerCategory === cat);
+      const openSpells = ownerSpells.filter(sp => sp.status === 'open');
+      const currentManagerSpells = byCategory('current-manager');
+      const inheritedSpells = byCategory('inherited');
+      const uncertainSpells = byCategory('origin-uncertain');
+
+      // Current holdings (one open spell per asset, so no asset is counted twice).
+      const currentHoldings = openSpells.map(sp => {
+        const asset = assets.get(sp.assetKey);
+        const verified = sp.assetType === 'player' ? !!sp.snapshotVerified && !sp.custodyUnverifiedAtCutoff && !sp.custodyMismatch : (sp.assetType === 'pick' && !sp.custodyMismatch && sp.snapshotVerified === true);
+        const displayQ = sp.assetType === 'pick' && !usableQuote(sp.currentMarketValue) ? sp.displayCurrentValue : sp.currentMarketValue;
+        return {
+          spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, position: sp.position, category: sp.managerCategory,
+          acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, acquisitionEventId: sp.acquisitionEventId,
+          verified, custodyUnverifiedAtCutoff: sp.custodyUnverifiedAtCutoff, custodyMismatch: sp.custodyMismatch, originUnobserved: sp.originUnobserved,
+          value: usableQuote(sp.currentMarketValue) ? sp.currentMarketValue.value : null,
+          displayValue: displayQ?.value ?? null, displayStatus: displayQ?.status || 'unavailable', displayBasis: displayQ?.basis || displayQ?.slotBasis || null,
+          quoteDate: usableQuote(sp.currentMarketValue) ? sp.currentMarketValue.date : null,
+          unresolvedFuture: asset?.type === 'pick' && asset.meta.convertedAt == null,
+          overdueConversion: asset?.type === 'pick' && asset.meta.convertedAt == null && asset.pick && Number(asset.pick.season) < Number(latestSeasonNum || lc.currentSeason || 0)
+        };
+      });
+      const currentVerified = currentHoldings.filter(h => h.verified && finite(h.value));
+      const currentHeldValue = currentVerified.reduce((n, h) => n + h.value, 0);
+      const unresolvedPicks = currentHoldings.filter(h => h.type === 'pick' && h.unresolvedFuture !== false && h.type === 'pick' && assets.get(h.assetKey)?.meta?.convertedAt == null).map(h => ({
+        ...h, season: assets.get(h.assetKey)?.pick?.season ?? null, round: assets.get(h.assetKey)?.pick?.round ?? null, originalHandle: assets.get(h.assetKey)?.pick?.originalHandle ?? null
+      }));
+      const heldFromEarlier = currentHoldings.filter(h => !h.originUnobserved && h.acquiredAt != null && h.acquisitionEventId != null);
+
+      // Production summaries.
+      const productionAll = sumProductionSpells(ownerSpells);
+      const productionByCategory = {
+        currentManager: sumProductionSpells(currentManagerSpells),
+        inherited: sumProductionSpells(inheritedSpells),
+        originUncertain: sumProductionSpells(uncertainSpells)
+      };
+      const productionByAcquisitionType = {};
+      for (const sp of ownerSpells) {
+        const key = sp.acquisitionType || 'unknown';
+        if (!productionByAcquisitionType[key]) productionByAcquisitionType[key] = [];
+        productionByAcquisitionType[key].push(sp);
+      }
+      for (const k of Object.keys(productionByAcquisitionType)) productionByAcquisitionType[k] = sumProductionSpells(productionByAcquisitionType[k]);
+      const currentManagerProduction = productionForManager(handle, ownerSpells, currentManagerId, null, tenureStartSeason);
+      const currentManagerAcquisitionsProduction = productionForManager(handle, ownerSpells, currentManagerId, 'current-manager', tenureStartSeason);
+
+      // Market summaries.
+      const marketAll = sumMarketSpells(ownerSpells);
+      const marketCurrentManager = sumMarketSpells(currentManagerSpells);
+      const marketInherited = sumMarketSpells(inheritedSpells);
+      const rankedMarket = ownerSpells.filter(sp => sp.assetType === 'player' && sp.market?.status === 'known').slice().sort((a, b) => b.market.change - a.market.change);
+      const rankedProduction = ownerSpells.filter(sp => sp.assetType === 'player' && sp.production && sp.production.replacementAdjusted && sp.production.replacementAdjusted.status === 'known' && finite(sp.production.replacementAdjusted.total)).slice().sort((a, b) => b.production.replacementAdjusted.total - a.production.replacementAdjusted.total);
+      const bestMarket = rankedMarket.slice(0, 5).map(spellInvestmentItem);
+      const worstMarket = rankedMarket.slice(-5).reverse().map(spellInvestmentItem);
+      const bestProduction = rankedProduction.slice(0, 5).map(spellInvestmentItem);
+      const currentManagerBest = rankedMarket.filter(sp => sp.managerCategory === 'current-manager').slice(0, 3).map(spellInvestmentItem);
+      const currentManagerWorst = rankedMarket.filter(sp => sp.managerCategory === 'current-manager').slice(-3).reverse().map(spellInvestmentItem);
+      const inheritedOpen = openSpells.filter(sp => sp.managerCategory === 'inherited').map(spellInvestmentItem);
+      const inheritedHoldingsValue = inheritedOpen.reduce((n, it) => n + (usableQuote(spells.get(it.spellId).currentMarketValue) ? spells.get(it.spellId).currentMarketValue.value : 0), 0);
+
+      // Draft capital transformed through trades and drafts.
+      const mySelections = (lc.selections || []).filter(sel => String(sel.selectingHandle) === handle);
+      const draftEventMap = new Map();
+      for (const ev of events) if (ev.kind === 'draft') draftEventMap.set(`${ev.sel.draftId}:${ev.sel.overall}:${ev.sel.playerId}`, ev);
+      const pickSpellsByAsset = new Map();
+      for (const sp of allSpells) if (sp.assetType === 'pick') {
+        if (!pickSpellsByAsset.has(sp.assetKey)) pickSpellsByAsset.set(sp.assetKey, []);
+        pickSpellsByAsset.get(sp.assetKey).push(sp);
+      }
+      const selectionRows = mySelections.map(sel => {
+        const ev = draftEventMap.get(`${sel.draftId}:${sel.overall}:${sel.playerId}`);
+        const pickKey = sel.draftKind === 'rookie' && sel.originalHandle != null ? `pick:${sel.season}-${sel.round}-${sel.originalHandle}` : null;
+        const convSpell = pickKey ? (pickSpellsByAsset.get(pickKey) || []).find(sp => sp.dispositionEventId === ev?.id) || null : null;
+        const usedAcquiredPick = !!(convSpell && convSpell.acquisitionType !== 'original-own-pick' && !convSpell.originHeldAtObservationStart);
+        const selManager = managerAtSeason(lc, handle, sel.season);
+        const playerSpell = ev ? events.find(e => e.id === ev.id) && [...spells.values()].find(sp => sp.acquisitionEventId === ev.id && sp.assetKey === 'player:' + sel.playerId) : null;
+        return {
+          selectionKey: `${sel.draftId}:${sel.overall}:${sel.playerId}`, season: Number(sel.season), draftId: sel.draftId, draftKind: sel.draftKind,
+          round: sel.round, slot: sel.slot, overall: sel.overall, playerId: sel.playerId, playerName: sel.playerName, position: sel.position,
+          originalHandle: sel.originalHandle, selectingHandle: sel.selectingHandle, pickKey, usedAcquiredPick,
+          pickAcquisitionType: convSpell?.acquisitionType || null, pickAcquisitionCost: convSpell?.acquisitionCost || null,
+          draftEventId: ev?.id || null, at: sel.at, atBasis: ev?.atBasis || sel.atBasis || null, approximateTiming: !sel.pickedAt,
+          managerCategory: selManager === currentManagerId && currentManagerId ? 'current-manager' : 'inherited',
+          playerSpellId: playerSpell?.spellId || null, currentAsset: playerSpell ? 'player:' + sel.playerId : null,
+          currentValue: playerSpell && assets.get('player:' + sel.playerId)?.currentValue ? assets.get('player:' + sel.playerId).currentValue.value : null,
+          currentStatus: playerSpell ? assets.get('player:' + sel.playerId)?.currentStatus || null : null
+        };
+      });
+      let pickRightsIn = 0, pickRightsOut = 0, round1In = 0, round1Out = 0;
+      for (const ev of events) {
+        if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || !ev.applied || !ev.tx) continue;
+        for (const pk of ev.tx.draftPicks || []) {
+          if (String(pk.ownerHandle) === handle) { pickRightsIn++; if (Number(pk.round) === 1) round1In++; }
+          if (String(pk.previousOwnerHandle) === handle) { pickRightsOut++; if (Number(pk.round) === 1) round1Out++; }
+        }
+      }
+      const descendantAssetKeys = new Set();
+      for (const row of selectionRows) {
+        if (!row.currentAsset) continue;
+        const ad = assetDescendantSummary(row.currentAsset, row.playerSpellId);
+        for (const k of ad.assetKeys || []) descendantAssetKeys.add(k);
+      }
+      // Also include selections whose player spell was not linked by event id.
+      // Descendants start from that selection's spell, never from a later
+      // reacquisition of the same player.
+      for (const sp of ownerSpells) {
+        if (!['startup-draft', 'rookie-draft'].includes(sp.acquisitionType)) continue;
+        const ad = assetDescendantSummary(sp.assetKey, sp.spellId);
+        for (const k of ad.assetKeys || []) descendantAssetKeys.add(k);
+      }
+      let descendantValueAll = 0, descendantValueHeld = 0, descendantPriced = 0, descendantUnpriced = 0;
+      for (const k of descendantAssetKeys) {
+        const openSp = openSpellOfAsset(k);
+        if (!openSp) continue;
+        if (usableQuote(openSp.currentMarketValue)) {
+          descendantValueAll += openSp.currentMarketValue.value; descendantPriced++;
+          if (openSp.owner === handle) descendantValueHeld += openSp.currentMarketValue.value;
+        } else descendantUnpriced++;
+      }
+      const draftCapital = {
+        selections: selectionRows.length,
+        startupSelections: selectionRows.filter(r => r.draftKind === 'startup').length,
+        rookieSelections: selectionRows.filter(r => r.draftKind === 'rookie').length,
+        rookieSelectionsUsingAcquiredPick: selectionRows.filter(r => r.usedAcquiredPick).length,
+        acquiredPickSelections: selectionRows.filter(r => r.usedAcquiredPick).map(r => ({ season: r.season, round: r.round, playerName: r.playerName, pickKey: r.pickKey, acquisitionType: r.pickAcquisitionType })),
+        pickRightsAcquiredInTrades: pickRightsIn, pickRightsTradedAway: pickRightsOut, firstRoundPicksIn: round1In, firstRoundPicksOut: round1Out, netPickRights: pickRightsIn - pickRightsOut,
+        selectionRows,
+        currentDescendantsFromSelections: {
+          assetKeys: [...descendantAssetKeys].sort(), count: descendantAssetKeys.size,
+          totalCurrentValueAllOwners: descendantPriced && descendantUnpriced === 0 ? descendantValueAll : null,
+          pricedValueAllOwners: descendantPriced ? descendantValueAll : null,
+          totalCurrentValueHeldByFranchise: descendantValueHeld,
+          partial: descendantUnpriced > 0, complete: descendantPriced > 0 && descendantUnpriced === 0,
+          pricedCount: descendantPriced, unpricedCount: descendantUnpriced,
+          note: 'Union of current assets reachable from every selection made by this franchise through shared trade packages and draft conversions. Shared/converged assets are included once; never added to another counterfactual.'
+        },
+        approximateTimingCount: selectionRows.filter(r => r.approximateTiming).length
+      };
+
+      // Seasonal rows, manager turnover and franchise renewals.
+      const metricsRows = metricMap ? (metricMap.get(handle) || metricMap.get(Number(handle)) || []) : [];
+      const metricBySeason = new Map(metricsRows.map(r => [Number(r.season), r]));
+      const seasonsRows = ascOwners.map((o, idx) => {
+        const m = metricBySeason.get(o.season) || null;
+        const prev = idx > 0 ? ascOwners[idx - 1] : null;
+        const tctx = titleContextFor(handle, o.season);
+        const owner = seasons.find(s => Number(s.season) === o.season)?.owners?.[handle];
+        let allocatedWins = null, allocatedWeeks = 0, tradeCount = 0, realizedTrades = 0;
+        for (const ev of events) {
+          if (ev.kind !== 'transaction' || ev.eventType !== 'trade' || !ev.applied || Number(ev.season) !== o.season) continue;
+          const ts = ev.timing?.sides?.[handle]; if (!ts) continue;
+          tradeCount++;
+          const ar = ts.eventual?.allocatedRegular;
+          if (ar && finite(ar.head) && finite(ar.median)) { allocatedWins = (allocatedWins || 0) + ar.head + ar.median; allocatedWeeks += Number(ar.weeks) || 0; realizedTrades++; }
+        }
+        return {
+          season: o.season, leagueId: o.leagueId, managerId: o.primary, managerLabel: o.primary ? `Manager ${o.primary}` : 'Vacant / no primary', coOwners: o.coOwners,
+          managerChangedFromPriorSeason: idx > 0 && (ascOwners[idx - 1].primary !== o.primary), rosterLinkedAcrossRenewal: o.linked,
+          record: m?.record || null, h2h: m?.h2h || null, med: m?.med || null, allPlay: m?.allPlay || null,
+          expectedWins: numOrNull(m?.expectedWins), luck: numOrNull(m?.luck), pf: numOrNull(m?.pf), pa: numOrNull(m?.pa),
+          lineupEfficiencyPct: numOrNull(m?.lineup?.efficiencyPct), lineupStatus: m?.lineup?.status || null, lineupWeeks: m?.lineup?.weeks ?? null,
+          replacement: m?.replacement || null, complete: m?.complete ?? null,
+          tradeCount, allocatedRegularWins: allocatedWins, allocatedRegularWeeks: allocatedWeeks || null, modeledRegularTrades: realizedTrades,
+          title: tctx.title, bracket: tctx.bracket, competitiveContextSource: tctx.source
+        };
+      });
+
+      // Buying and selling effectiveness (separate).
+      const tradeEvents = events.filter(ev => ev.kind === 'transaction' && ev.eventType === 'trade' && ev.applied && ev.timing?.sides?.[handle]);
+      const buying = {
+        trades: tradeEvents.length, tradesWithExistingGrade: 0, multiTeamTrades: 0, existingAtTradeEdgeSum: 0, existingAtTradeEdgeCount: 0, existingAtTradeEdgeMean: null,
+        lifecycleQuoteEdgeSum: 0, lifecycleQuoteEdgeCount: 0, lifecycleQuoteEdgeMean: null,
+        boughtBeforeAppreciationCount: 0, boughtAtDiscountCount: 0, productiveAssetAtDiscountCount: 0,
+        acquisitionHorizonStats: Object.fromEntries(HORIZONS.map(d => [d, { count: 0, sumChangePct: 0, meanChangePct: null }])),
+        acquisitionCountByType: {}
+      };
+      const selling = {
+        saleEvents: tradeEvents.filter(ev => (ev.sides[handle]?.sentSpells || []).length > 0).length,
+        soldSpells: 0, salesAtLoss: 0, salesAtGain: 0, soldBeforeDepreciationCount: 0, soldLowButAvoidedLossCount: 0, soldHighBeforeDeclineCount: 0, soldHighBeforeDecliningProductionCount: 0,
+        avoidedDepreciationByHorizon: Object.fromEntries(HORIZONS.map(d => [d, { count: 0, sum: 0 }])),
+        missedAppreciationByHorizon: Object.fromEntries(HORIZONS.map(d => [d, { count: 0, sum: 0 }])),
+        existingMarketReturnSwingSum: 0, existingMarketReturnCount: 0, existingMarketReturnMeanSwing: null
+      };
+      const sacrifice = { tradesWithMarketValueSacrifice: 0, valueSacrificedForCompetitiveGain: 0, valueSacrificedWithoutCompetitiveBenefit: 0, valueSacrificedOutcomeUnknown: 0, list: [] };
+      for (const ev of tradeEvents) {
+        const ts = ev.timing.sides[handle];
+        if (ts.atTime.packageMarket?.basis?.startsWith('existing')) {
+          buying.tradesWithExistingGrade++;
+          if (finite(ts.atTime.packageMarket.edge)) { buying.existingAtTradeEdgeSum += ts.atTime.packageMarket.edge; buying.existingAtTradeEdgeCount++; }
+        } else if (finite(ts.atTime.packageMarket?.edge)) {
+          buying.lifecycleQuoteEdgeSum += ts.atTime.packageMarket.edge; buying.lifecycleQuoteEdgeCount++;
+        }
+        if (ev.txSummary.multiTeam) buying.multiTeamTrades++;
+        if (finite(ts.eventual.existingMarketReturn?.swing)) { selling.existingMarketReturnSwingSum += ts.eventual.existingMarketReturn.swing; selling.existingMarketReturnCount++; }
+        const cls = ts.eventual.classification;
+        if (cls === 'value-sacrificed-for-competitive-gain') sacrifice.valueSacrificedForCompetitiveGain++;
+        else if (cls === 'value-sacrificed-without-competitive-benefit') sacrifice.valueSacrificedWithoutCompetitiveBenefit++;
+        else if (cls === 'value-sacrificed-outcome-unknown') sacrifice.valueSacrificedOutcomeUnknown++;
+        if (cls && cls !== 'no-market-value-sacrifice') {
+          sacrifice.tradesWithMarketValueSacrifice++;
+          sacrifice.list.push({ transactionId: ev.transactionId, season: ev.season, at: ev.at, classification: cls, atTimeEdge: ts.atTime.packageMarket?.edge ?? null, allocatedRegularWins: ts.eventual.allocatedRegularWins, relativeSacrificePct: ts.eventual.relativeSacrificePct, atTimeGradeBucket: ts.atTime.existingGrade?.bucket ?? null, eventualAllocatedUnknown: ts.eventual.allocatedRegularWins == null });
+        }
+        for (const r of ts.received) {
+          const sp = spells.get(r.spellId); if (!sp) continue;
+          buying.acquisitionCountByType[sp.acquisitionType] = (buying.acquisitionCountByType[sp.acquisitionType] || 0) + 1;
+          const ac = sp.classifications.acquisition;
+          if (ac?.boughtBeforeAppreciation) buying.boughtBeforeAppreciationCount++;
+          if (ac?.boughtAtDiscount) buying.boughtAtDiscountCount++;
+          if (ac?.productiveAssetAtDiscount) buying.productiveAssetAtDiscountCount++;
+          for (const d of HORIZONS) { const v = ac?.horizonChangePct?.[d]; if (finite(v)) { buying.acquisitionHorizonStats[d].count++; buying.acquisitionHorizonStats[d].sumChangePct += v; } }
+        }
+        for (const sref of ts.sent) {
+          const sp = spells.get(sref.spellId); if (!sp || sp.assetType !== 'player') continue;
+          selling.soldSpells++;
+          const dc = sp.classifications.disposition; if (!dc) continue;
+          if (dc.soldAtLoss) selling.salesAtLoss++;
+          if (!dc.soldAtLoss && usableQuote(sp.dispositionMarketValue) && usableQuote(sp.acquisitionMarketValue)) selling.salesAtGain++;
+          if (dc.soldBeforeDepreciation) selling.soldBeforeDepreciationCount++;
+          if (dc.soldLowButAvoidedLoss) selling.soldLowButAvoidedLossCount++;
+          if (dc.soldHighBeforeDecline) selling.soldHighBeforeDeclineCount++;
+          if (dc.soldHighBeforeDecliningProduction) selling.soldHighBeforeDecliningProductionCount++;
+          for (const d of HORIZONS) {
+            if (finite(dc.avoidedDepreciationByHorizon?.[d])) { selling.avoidedDepreciationByHorizon[d].count++; selling.avoidedDepreciationByHorizon[d].sum += dc.avoidedDepreciationByHorizon[d]; }
+            if (finite(dc.missedAppreciationByHorizon?.[d])) { selling.missedAppreciationByHorizon[d].count++; selling.missedAppreciationByHorizon[d].sum += dc.missedAppreciationByHorizon[d]; }
+          }
+        }
+      }
+      buying.existingAtTradeEdgeMean = buying.existingAtTradeEdgeCount ? round(buying.existingAtTradeEdgeSum / buying.existingAtTradeEdgeCount, 2) : null;
+      buying.lifecycleQuoteEdgeMean = buying.lifecycleQuoteEdgeCount ? round(buying.lifecycleQuoteEdgeSum / buying.lifecycleQuoteEdgeCount, 2) : null;
+      for (const d of HORIZONS) buying.acquisitionHorizonStats[d].meanChangePct = buying.acquisitionHorizonStats[d].count ? round(buying.acquisitionHorizonStats[d].sumChangePct / buying.acquisitionHorizonStats[d].count, 2) : null;
+      selling.existingMarketReturnMeanSwing = selling.existingMarketReturnCount ? round(selling.existingMarketReturnSwingSum / selling.existingMarketReturnCount, 2) : null;
+      for (const d of HORIZONS) {
+        selling.avoidedDepreciationByHorizon[d].mean = selling.avoidedDepreciationByHorizon[d].count ? round(selling.avoidedDepreciationByHorizon[d].sum / selling.avoidedDepreciationByHorizon[d].count, 2) : null;
+        selling.missedAppreciationByHorizon[d].mean = selling.missedAppreciationByHorizon[d].count ? round(selling.missedAppreciationByHorizon[d].sum / selling.missedAppreciationByHorizon[d].count, 2) : null;
+      }
+
+      // Competitive portfolio reuse.
+      const regularPortfolio = portfolioMap ? (portfolioMap.get(handle) || portfolioMap.get(handleRaw) || null) : null;
+      const playoffPortfolio = playoffPortfolioMap ? (playoffPortfolioMap.get(handle) || playoffPortfolioMap.get(handleRaw) || null) : null;
+      const summarizePortfolio = p => p ? {
+        weeks: p.weeks ?? null, head: p.head ?? null, median: p.median ?? null, totalWins: finite(p.head) && finite(p.median) ? p.head + p.median : null,
+        points: p.points ?? null, withHead: p.withHead ?? null, withMedian: p.withMedian ?? null, withoutHead: p.withoutHead ?? null, withoutMedian: p.withoutMedian ?? null,
+        byTradeCount: Object.keys(p.byTrade || {}).length, exactWeeks: p.exactWeeks ?? null, approxWeeks: p.approxWeeks ?? null, skipped: p.skipped ?? null,
+        championshipWeeks: p.championshipWeeks ?? null, championshipImpact: p.championshipImpact ?? null
+      } : null;
+      let objectiveRows = [], seasonStrategyRows = [];
+      if (Vault && typeof Vault.managerObjectiveResults === 'function' && state?.allGraded) {
+        try { objectiveRows = Vault.managerObjectiveResults(state.allGraded, handle, regularPortfolio) || []; } catch (e) { objectiveRows = []; }
+      }
+      if (Vault && typeof Vault.managerSeasonStrategy === 'function' && state?.allGraded) {
+        try { seasonStrategyRows = Vault.managerSeasonStrategy(state.allGraded, handle) || []; } catch (e) { seasonStrategyRows = []; }
+      }
+      const seasonsPlayed = seasonsRows.filter(r => r.managerId != null);
+      const titles = seasonsRows.filter(r => r.title === 'champion').map(r => r.season);
+      const runnerUps = seasonsRows.filter(r => r.title === 'runner-up').map(r => r.season);
+      const aggregateMetrics = seasonsPlayed.length ? {
+        seasons: seasonsPlayed.length, titles, runnerUps,
+        actualWins: seasonsPlayed.every(r => finite(Number(r.record?.w))) ? seasonsPlayed.reduce((n, r) => n + Number(r.record.w), 0) : null,
+        expectedWins: seasonsPlayed.some(r => finite(r.expectedWins)) ? round(seasonsPlayed.reduce((n, r) => n + (finite(r.expectedWins) ? r.expectedWins : 0), 0), 2) : null,
+        scheduleLuck: seasonsPlayed.some(r => finite(r.luck)) ? round(seasonsPlayed.reduce((n, r) => n + (finite(r.luck) ? r.luck : 0), 0), 2) : null,
+        lineupEfficiencyMeanPct: (() => { const vals = seasonsPlayed.map(r => r.lineupEfficiencyPct).filter(finite); return vals.length ? round(vals.reduce((a, b) => a + b, 0) / vals.length, 2) : null; })(),
+        lineupEfficiencySeasons: seasonsPlayed.filter(r => finite(r.lineupEfficiencyPct)).length
+      } : { seasons: 0, titles: [], runnerUps: [], actualWins: null, expectedWins: null, scheduleLuck: null, lineupEfficiencyMeanPct: null, lineupEfficiencySeasons: 0 };
+
+      const report = {
+        franchiseId: handle, handle, name: teamName(handle),
+        currentManagerId, currentManagerRole: currentManagerId ? 'primary' : (latestOwnerRow?.coOwners?.length ? 'co-owner only / no primary' : 'vacant / no primary'),
+        latestSeason: latestOwnerRow?.season ?? null, tenureStartSeason,
+        seasonsObserved: ownerRows.length, managerRows: ownerRows,
+        managerChangedAcrossLoadedHistory: ascOwners.some((r, i) => i > 0 && r.primary !== ascOwners[i - 1].primary),
+        managerChanges: ascOwners.map((r, i) => i > 0 && r.primary !== ascOwners[i - 1].primary ? { season: r.season, from: ascOwners[i - 1].primary, to: r.primary } : null).filter(Boolean),
+        inherited: {
+          spellsCount: inheritedSpells.length, openCount: inheritedOpen.length, openValue: round(inheritedHoldingsValue, 0),
+          market: marketInherited, production: productionByCategory.inherited, heldAssets: inheritedOpen,
+          note: 'Inherited = acquired in an earlier manager tenure (or before the current manager\'s continuous run). Kept separate from the current manager\'s own acquisitions.'
+        },
+        currentManagerInvestments: {
+          managerId: currentManagerId, spellsCount: currentManagerSpells.length, market: marketCurrentManager,
+          productionByAcquisitions: currentManagerAcquisitionsProduction, bestMarket: currentManagerBest, worstMarket: currentManagerWorst,
+          note: 'Only acquisitions made under the current manager. Market change is the sum of per-ownership-period dated value changes, not a compounded return.'
+        },
+        originUncertain: { spellsCount: uncertainSpells.length, openCount: uncertainSpells.filter(s => s.status === 'open').length, note: 'Athlete acquisitions whose origin was not observed (for example, players on the roster before loaded events) are excluded from manager investment cost and change totals.' },
+        production: {
+          all: productionAll, byCategory: productionByCategory, byAcquisitionType: productionByAcquisitionType,
+          currentManagerTenure: currentManagerProduction, currentManagerAcquisitionsOnly: currentManagerAcquisitionsProduction,
+          note: 'Starter and bench production are counted only in fully observed weeks while the franchise owned the asset (never before acquisition or after departure). Replacement-adjusted totals use the existing Vault positional replacement levels; missing weeks make totals partial/null.'
+        },
+        market: {
+          all: marketAll, currentManager: marketCurrentManager, inherited: marketInherited,
+          bestInvestments: bestMarket, worstInvestments: worstMarket, bestProductionInvestments: bestProduction,
+          currentHoldingsValue: currentVerified.length ? round(currentHeldValue, 0) : null,
+          currentHoldingsPricedCount: currentVerified.length, currentHoldingsUnpricedCount: currentHoldings.length - currentVerified.length,
+          realizedVsUnrealized: { realized: marketAll.realizedChange, unrealized: marketAll.unrealizedChange, basis: 'Each ownership period contributes once: closed periods are realized; open periods are unrealized at the cutoff.' }
+        },
+        draftCapital,
+        buying, selling, valueSacrifice: sacrifice,
+        currentHoldings, heldFromEarlierTransactions: heldFromEarlier, unresolvedFutureInvestments: unresolvedPicks,
+        seasons: seasonsRows,
+        performanceAcrossRenewals: { seasons: seasonsRows, managerChanges: ascOwners.map((r, i) => i > 0 && r.primary !== ascOwners[i - 1].primary ? { season: r.season, from: ascOwners[i - 1].primary, to: r.primary } : null).filter(Boolean), leagueIds: [...new Set(seasonsRows.map(r => r.leagueId))] },
+        competitive: {
+          regularPortfolio: summarizePortfolio(regularPortfolio), playoffPortfolio: summarizePortfolio(playoffPortfolio),
+          objectiveResults: objectiveRows.map(r => ({ year: r.year, objective: r.objective, trades: r.trades, modeled: r.modeled, wins: round(r.wins, 2), points: round(r.points, 2), marked: r.marked, swing: round(r.swing, 2), bracket: r.bracket || null, title: r.title || null })),
+          seasonStrategy: seasonStrategyRows.map(r => ({ year: r.year, trades: r.trades, windows: r.windows, starterTrades: r.starterTrades, starterDelta: round(r.starterDelta, 2), pickTrades: r.pickTrades, netPicks: r.netPicks, earlyPicks: r.earlyPicks, priced: r.priced, priceEdge: round(r.priceEdge, 2) })),
+          aggregateMetrics, titles,
+          tradingSkillEvidence: { atTradeExistingGradeMeanEdge: buying.existingAtTradeEdgeMean, atTradeExistingGradeTrades: buying.existingAtTradeEdgeCount, valueSacrifice: { forGain: sacrifice.valueSacrificedForCompetitiveGain, withoutBenefit: sacrifice.valueSacrificedWithoutCompetitiveBenefit, unknown: sacrifice.valueSacrificedOutcomeUnknown }, note: 'Separate from competitive recognition. A title or playoff berth does not by itself show trading or market skill.' },
+          lineupManagementEvidence: { meanEfficiencyPct: aggregateMetrics.lineupEfficiencyMeanPct, seasons: aggregateMetrics.lineupEfficiencySeasons, scheduleLuck: aggregateMetrics.scheduleLuck, note: 'Lineup efficiency and schedule luck come from the existing season metrics engine; they are separate from trading and drafting.' },
+          draftingSkillEvidence: { selections: draftCapital.selections, rookieSelectionsUsingAcquiredPick: draftCapital.rookieSelectionsUsingAcquiredPick, currentDescendantsFromSelections: draftCapital.currentDescendantsFromSelections, note: 'Descriptive draft-capital outcomes only. Rookie scouting skill is not isolated from inherited picks, trade returns or later outcomes.' },
+          competitiveRecognition: { titles, runnerUps, brackets: seasonsRows.filter(r => r.bracket).map(r => ({ season: r.season, bracket: r.bracket, title: r.title })), note: 'Championship and playoff results are credited in recognition; they do not automatically classify a manager as a good market trader.' }
+        },
+        timeline: ownerSpells.slice().sort((a, b) => (b.acquiredAt ?? -Infinity) - (a.acquiredAt ?? -Infinity)).map(spellInvestmentItem)
+      };
+      model.franchises[handle] = report;
+    }
+
+    // Coverage / integrity / methodology / limits.
+    const allTxs = seasons.flatMap(s => s.transactions || []);
+    const typeCounts = allTxs.reduce((m, t) => { m[t.type] = (m[t.type] || 0) + 1; return m; }, {});
+    const tradeEvents = events.filter(e => e.kind === 'transaction' && e.eventType === 'trade');
+    const multiTeamTrades = tradeEvents.filter(e => e.txSummary.multiTeam).length;
+    let marketCoverage = { acquisitionDated: 0, acquisitionUnavailable: 0, acquisitionStale: 0, acquisitionFuture: 0, dispositionDated: 0, dispositionUnavailable: 0, currentDated: 0, currentUnavailable: 0, currentStale: 0, currentSnapshotOnly: 0, marketChangeKnown: 0, marketChangeUnavailable: 0 };
+    let productionCoverage = { playerSpells: 0, known: 0, partial: 0, unavailable: 0, noObservedWeeks: 0, notApplicable: 0 };
+    for (const sp of allSpells) {
+      const a = sp.acquisitionMarketValue?.status;
+      if (a === 'dated') marketCoverage.acquisitionDated++; else if (a === 'stale') marketCoverage.acquisitionStale++; else if (a === 'future-quote') marketCoverage.acquisitionFuture++; else marketCoverage.acquisitionUnavailable++;
+      if (sp.status === 'closed') { if (sp.dispositionMarketValue?.status === 'dated') marketCoverage.dispositionDated++; else marketCoverage.dispositionUnavailable++; }
+      else { if (sp.currentMarketValue?.status === 'dated') marketCoverage.currentDated++; else if (sp.currentMarketValue?.status === 'stale') marketCoverage.currentStale++; else marketCoverage.currentUnavailable++; if (sp.displayCurrentValue?.status === 'snapshot-only') marketCoverage.currentSnapshotOnly++; }
+      if (sp.market?.status === 'known') marketCoverage.marketChangeKnown++; else marketCoverage.marketChangeUnavailable++;
+      if (sp.assetType === 'player') {
+        productionCoverage.playerSpells++;
+        const ps = sp.production?.status;
+        if (ps === 'known') productionCoverage.known++; else if (ps === 'partial') productionCoverage.partial++; else if (ps === 'no-observed-weeks') productionCoverage.noObservedWeeks++; else if (ps === 'not-applicable') productionCoverage.notApplicable++; else productionCoverage.unavailable++;
+      }
+    }
+    const openPlayer = [...spells.values()].filter(sp => sp.assetType === 'player' && sp.status === 'open').length;
+    const openPick = [...spells.values()].filter(sp => sp.assetType === 'pick' && sp.status === 'open').length;
+    const convertedPick = [...assets.values()].filter(a => a.type === 'pick' && a.meta.convertedAt != null).length;
+    model.coverage = {
+      seasons: seasons.map(s => ({ season: Number(s.season), leagueId: String(s.leagueId) })),
+      seasonCount: seasons.length,
+      transactions: allTxs.length, translatedTransactions: allTxs.filter(t => finite(t.at)).length, transactionTypes: typeCounts,
+      trades: tradeEvents.length, multiTeamTrades, waivers: typeCounts.waiver || 0, freeAgents: typeCounts.free_agent || 0, commissioners: typeCounts.commissioner || 0,
+      drafts: (lc.drafts || []).length, startupDrafts: (lc.drafts || []).filter(d => d.kind === 'startup').length, rookieDrafts: (lc.drafts || []).filter(d => d.kind === 'rookie').length,
+      selections: (lc.selections || []).length, startupSelections: (lc.selections || []).filter(s => s.draftKind === 'startup').length, rookieSelections: (lc.selections || []).filter(s => s.draftKind === 'rookie').length,
+      excludedEmptyDrafts: (lc.excludedDrafts || []).filter(d => /no picks/.test(d.reason || '')).length,
+      events: events.length, appliedEvents, skippedEvents, draftEventsApplied, transactionEventsApplied: txEventsApplied,
+      playersTracked: [...assets.values()].filter(a => a.type === 'player').length, picksTracked: [...assets.values()].filter(a => a.type === 'pick').length,
+      spells: allSpells.length, openPlayerSpells: openPlayer, openPickSpells: openPick, convertedPicks: convertedPick,
+      market: marketCoverage, production: productionCoverage,
+      currentPicksSnapshot: (lc.currentPicks || []).length, openPicksMissingFromSnapshot: pickSnapshotMissing,
+      exactDuplicateTransactions, conflictingDuplicateTransactions,
+      currentRosterPlaceholders: [...spells.values()].filter(sp => sp.originUnobserved).length
+    };
+    model.integrity = {
+      status: errorCount > 0 ? 'issues' : (Object.keys(issueCounts).length ? 'warnings-or-notes' : 'clean'),
+      counts: issueCounts, issues,
+      duplicateTransactions: exactDuplicateTransactions, conflictingDuplicates: conflictingDuplicateTransactions,
+      skippedEvents, undatedTransactions: events.filter(e => e.issues.includes('undated-transaction')).length,
+      conflictTransactionIds: [...conflictingTx],
+      note: 'Integrity notes list observed source gaps without inventing missing provenance. Error severity means an event or selection could not be applied; warning means an inference (such as an implied exit) was needed; info documents normal unobserved-origin holdings or approximate draft timestamps.'
+    };
+    model.methodology = {
+      graph: 'Many-to-many event graph: ownership spells are nodes; a trade links every outgoing spell of a manager in the event to the whole incoming package of that manager. Specific outgoing assets are never paired one-to-one with incoming assets. Draft conversions link a pick-right spell to the selected player spell only.',
+      ownership: 'Spells open on acquisition and close on drop, trade, waiver/free-agent departure or draft conversion. A later acquisition of a player whose exit was not recorded closes the prior spell as an inferred exit and marks provenance partial.',
+      cost: 'Trade packages have joint cost only; no individual asset cost is allocated. Draft slots are recorded as draft capital, not converted into a market cost. Waiver FAAB is transaction-level and never split across multiple adds. Free-agent adds record zero draft/FAAB cost.',
+      market: 'Market values reuse the existing dated Vault player/pick price series (Vault.buildHistoricalPricer) and existing trade timing marks. A quote counts as dated only at or before the event and within the freshness window; missing/stale/future quotes are disclosed, never zero.',
+      production: 'Player production calls Vault.ownershipProduction with the existing weekly lineup evidence. Only fully observed weeks during ownership count; mixed acquisition/departure weeks are withheld. Bench points and replacement-adjusted starter/bench totals use observed points minus existing positional replacement levels.',
+      timing: 'Existing trade timing marks (Vault.tradeTimingIndex) are reused when available. Otherwise the same dated Vault price series is sampled at 7/30/90/365/730 days. Horizons are evaluated separately, never summed. At-time reasonableness uses only trade-date grade/price/strategy data; eventual outcomes are separate fields.',
+      counterfactuals: 'Joint portfolio wins and playoff outcomes reuse Vault.managerTradePortfolio allocations. They are event-level, never split per asset, and never added to another overlapping counterfactual. Current descendant values are deduplicated unions and are never added into portfolio totals.',
+      manager: 'Manager tenure and inherited status use the season-level primary owner snapshot from the existing franchise index plus acquisition season. Mid-season owner changes are therefore approximate at the season boundary.',
+      evidence: 'Descriptive accounting only. Small league samples do not establish causal or predictive claims.'
+    };
+    model.limitations = [
+      'Sleeper pick results carry no per-pick timestamp: draft selections use the draft last_picked timestamp (or start time) and are marked approximate. Trades inside a draft window are flagged.',
+      'Trade packages and waiver transactions do not identify asset-to-asset consideration; individual cost is never allocated within a package.',
+      'Draft slot capital is tracked as provenance, not as a dollar-equivalent original cost. An original own pick that existed before loaded events has no dated acquisition market value.',
+      'Dated quotes are bounded by Vault player/pick history coverage and the freshness rule; missing or stale prices leave market change unavailable and are counted in coverage.',
+      'Manager attribution uses season-level primary owners; a mid-season manager change can be approximate. Created/lineup actions are not a substitute for ownership evidence.',
+      'Current descendant values are accounting unions of reachable assets, not additive portfolio totals; overlapping branches are counted once per union.',
+      'Historical league samples are small and heterogeneous; findings are descriptive and do not establish causal or predictive relationships.'
+    ];
+    delete model.builtFrom;
+    Object.defineProperty(model, '__spells', { value: spells, enumerable: false, configurable: true });
+    return model;
+  }
+
+  /* ============================================================
+     CACHE
+     ============================================================ */
+  function stableSignature(value) {
+    let h1 = 0x811c9dc5, h2 = 0x9e3779b9, count = 0;
+    const mix = s => {
+      const str = String(s);
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 16777619);
+        h2 = Math.imul(h2 ^ c, 2246822519) ^ (h2 >>> 13);
+      }
+      count += str.length;
+    };
+    const seen = new WeakSet();
+    const walk = (v, depth) => {
+      if (v === null || v === undefined) { mix(v === null ? 'n' : 'u'); return; }
+      const t = typeof v;
+      if (t === 'number') { mix('d' + (Number.isFinite(v) ? v : String(v))); return; }
+      if (t === 'string') { mix('s' + v.length + ':'); mix(v); return; }
+      if (t === 'boolean') { mix(v ? 'b1' : 'b0'); return; }
+      if (t === 'bigint') { mix('i' + String(v)); return; }
+      if (t === 'function' || t === 'symbol') { mix(t); return; }
+      if (depth > 8) { mix('deep'); return; }
+      if (seen.has(v)) { mix('cycle'); return; }
+      seen.add(v);
+      if (v instanceof Date) mix('t' + v.getTime());
+      else if (v instanceof Map) {
+        const rows = [...v.entries()].map(([k, val]) => [String(k), val]).sort((a, b) => a[0].localeCompare(b[0]));
+        mix('M' + rows.length + '{');
+        for (const [k, val] of rows) { mix('k' + k + ':'); walk(val, depth + 1); }
+        mix('}');
+      } else if (v instanceof Set) {
+        const rows = [...v].map(x => JSON.stringify(x)).sort();
+        mix('S' + rows.length + '{');
+        for (const x of rows) mix(x);
+        mix('}');
+      } else if (Array.isArray(v)) {
+        mix('A' + v.length + '[');
+        for (let i = 0; i < v.length; i++) walk(v[i], depth + 1);
+        mix(']');
+      } else {
+        const keys = Object.keys(v).sort();
+        mix('O' + keys.length + '{');
+        for (const k of keys) { if (typeof v[k] === 'function') continue; mix('k' + k + ':'); walk(v[k], depth + 1); }
+        mix('}');
+      }
+      seen.delete(v);
+    };
+    walk(value, 0);
+    return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0') + ':' + count;
+  }
+  // Hash the complete structural input (including transaction owners, evidence
+  // maps and timestamps), not just row counts. Editing a transaction owner or a
+  // weekly evidence row without changing counts must never reuse a stale model.
+  function lifecycleRevision(lc) {
+    return [String(lc.leagueId || ''), String(lc.currentSeason || ''), stableSignature(lc)].join('||');
+  }
+  function cacheKeyFor(state, opts = {}) {
+    const lc = state?.lifecycle?.schema === INPUT_SCHEMA ? state.lifecycle : (state?.schema === INPUT_SCHEMA ? state : null);
+    if (!lc) return 'unavailable';
+    return [String(lc.leagueId || ''), String(lc.currentSeason || ''), lifecycleRevision(lc), String(opts.asOf ?? lc.builtAt ?? ''), String(opts.quoteFreshnessDays ?? lc.pricingMeta?.quoteFreshnessDays ?? '')].join('#');
+  }
+  function createLifecycleCache() {
+    const store = new Map(); let builds = 0, hits = 0;
+    return {
+      get(state, opts = {}) {
+        const key = cacheKeyFor(state, opts);
+        if (store.has(key)) { hits++; return store.get(key); }
+        const model = buildLifecycle(state, opts); builds++; store.set(key, model); return model;
+      },
+      clear() { store.clear(); builds = 0; hits = 0; },
+      stats() { return { builds, hits, size: store.size }; }
+    };
+  }
+  function buildCached(cache, state, opts = {}) {
+    if (!cache || typeof cache.get !== 'function') return buildLifecycle(state, opts);
+    return cache.get(state, opts);
+  }
+
+  /* ============================================================
+     QUERY HELPERS
+     ============================================================ */
+  function resolveModel(model, opts = {}) {
+    if (model && model.schema === SCHEMA) return model;
+    if (model && model.lifecycle) return buildLifecycle(model, opts);
+    if (root?._assetLifecycleModel) return root._assetLifecycleModel;
+    return null;
+  }
+  function setActiveModel(model) {
+    if (model && root) root._assetLifecycleModel = model;
+    return model;
+  }
+  // Build stores the full spell map privately for query/render helpers.
+  function forwardTree(model, targetId, opts = {}) {
+    model = resolveModel(model);
+    if (!model) return null;
+    const index = ensureInternalSpellIndex(model);
+    let spellId = targetId;
+    if (!index.has(spellId)) {
+      const asset = model.assets?.[targetId];
+      if (!asset) return null;
+      spellId = opts.spellId || asset.currentSpellId || asset.lastSpellId || asset.spellIds[asset.spellIds.length - 1];
+    }
+    const rootSpell = index.get(spellId); if (!rootSpell) return null;
+    const maxDepth = Number.isInteger(opts.maxDepth) ? opts.maxDepth : 8;
+    const seen = new Set();
+    function nodeFor(id, depth) {
+      const sp = index.get(id); if (!sp) return null;
+      const outEdges = (model.graph?.edges || []).filter(e => e.from === id);
+      const repeated = seen.has(id);
+      seen.add(id);
+      const base = {
+        spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, owner: sp.owner, ownerName: sp.ownerName,
+        acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, status: sp.status, departedAt: sp.departedAt,
+        dispositionType: sp.dispositionType, dispositionToHandle: sp.dispositionToHandle, dispositionToName: sp.dispositionToHandle != null ? (model.franchiseNames?.[String(sp.dispositionToHandle)] || 'Team ' + sp.dispositionToHandle) : null,
+        currentValue: sp.status === 'open' ? (usableQuote(sp.currentMarketValue) ? sp.currentMarketValue.value : (sp.displayCurrentValue?.value ?? null)) : null,
+        market: sp.market, production: sp.production ? { status: sp.production.status, starts: sp.production.starts, bench: sp.production.bench, starterPoints: sp.production.points, benchPoints: sp.production.benchPoints, replacementAdjusted: sp.production.replacementAdjusted } : null,
+        repeated, sharedPackage: outEdges.some(e => e.shared), children: []
+      };
+      if (repeated || depth >= maxDepth) { if (outEdges.length && depth >= maxDepth) base.truncated = true; return base; }
+      // De-duplicate child spell ids reached by multiple shared paths.
+      const childIds = [...new Set(outEdges.map(e => e.to))];
+      base.children = childIds.map(cid => nodeFor(cid, depth + 1)).filter(Boolean);
+      return base;
+    }
+    return nodeFor(spellId, 0);
+  }
+  function backwardTree(model, targetId, opts = {}) {
+    model = resolveModel(model);
+    if (!model) return null;
+    const index = ensureInternalSpellIndex(model);
+    let spellId = targetId;
+    if (!index.has(spellId)) {
+      const asset = model.assets?.[targetId]; if (!asset) return null;
+      spellId = opts.spellId || asset.currentSpellId || asset.lastSpellId || asset.spellIds[asset.spellIds.length - 1];
+    }
+    const rootSpell = index.get(spellId); if (!rootSpell) return null;
+    const maxDepth = Number.isInteger(opts.maxDepth) ? opts.maxDepth : 6;
+    const edgesByTo = new Map();
+    for (const e of model.graph?.edges || []) {
+      if (!edgesByTo.has(e.to)) edgesByTo.set(e.to, []);
+      edgesByTo.get(e.to).push(e);
+    }
+    const seen = new Set();
+    function nodeFor(id, depth) {
+      const sp = index.get(id); if (!sp) return null;
+      const incoming = edgesByTo.get(id) || [];
+      const repeated = seen.has(id); seen.add(id);
+      const base = {
+        spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, owner: sp.owner, ownerName: sp.ownerName,
+        acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, status: sp.status, sharedPackage: incoming.some(e => e.shared),
+        repeated, parents: []
+      };
+      if (repeated || depth >= maxDepth) return base;
+      base.parents = [...new Set(incoming.map(e => e.from))].map(pid => nodeFor(pid, depth + 1)).filter(Boolean);
+      return base;
+    }
+    return nodeFor(spellId, 0);
+  }
+  function ensureInternalSpellIndex(model) {
+    if (!model) return new Map();
+    // buildLifecycle attaches the full spell map non-enumerably.
+    if (model.__spells instanceof Map) return model.__spells;
+    return new Map();
+  }
+  function currentDescendantSpells(model, targetId) {
+    model = resolveModel(model);
+    if (!model) return { assetKeys: [], spells: [], totalCurrentValue: null };
+    const index = ensureInternalSpellIndex(model);
+    let startIds;
+    if (index.has(targetId)) startIds = [targetId];
+    else {
+      const asset = model.assets?.[targetId]; if (!asset) return { assetKeys: [], spells: [], totalCurrentValue: null };
+      // Union across all spells of the asset.
+      const results = (asset.spellIds || []).map(id => forwardTree(model, id, { maxDepth: 20 })).filter(Boolean);
+      const open = new Map();
+      for (const tree of results) collectOpenTerminals(tree, open, new Set());
+      const out = [...open.values()];
+      return summarizingOpenSpells(out);
+    }
+    const tree = forwardTree(model, startIds[0], { maxDepth: 20 });
+    const open = new Map();
+    if (tree) collectOpenTerminals(tree, open, new Set());
+    return summarizingOpenSpells([...open.values()]);
+  }
+  function collectOpenTerminals(node, map, seenIds) {
+    if (!node) return;
+    if (seenIds.has(node.spellId) && !node.repeated) return;
+    if (!node.children || !node.children.length) {
+      if (node.status === 'open' && !map.has(node.spellId)) map.set(node.spellId, node);
+      return;
+    }
+    for (const c of node.children) collectOpenTerminals(c, map, seenIds);
+  }
+  function summarizingOpenSpells(list) {
+    let total = 0, priced = 0, unpriced = 0;
+    for (const n of list) { if (finite(n.currentValue)) { total += n.currentValue; priced++; } else unpriced++; }
+    return { assetKeys: [...new Set(list.map(n => n.assetKey))].sort(), spells: list, count: list.length, totalCurrentValue: priced && unpriced === 0 ? total : (priced ? total : null), pricedCount: priced, unpricedCount: unpriced };
+  }
+  function relatedSpells(model, targetId) {
+    model = resolveModel(model); if (!model) return [];
+    const index = ensureInternalSpellIndex(model);
+    const asset = model.assets?.[targetId];
+    const startId = index.has(targetId) ? targetId : (asset?.currentSpellId || asset?.lastSpellId || asset?.spellIds?.[asset.spellIds.length - 1]);
+    if (!startId) return [];
+    // Navigation order: ancestors earliest -> current chain -> descendants earliest.
+    const out = new Map();
+    const back = backwardTree(model, startId, { maxDepth: 6 });
+    const fwd = forwardTree(model, startId, { maxDepth: 8 });
+    function walkBack(n) { if (!n) return; for (const p of n.parents || []) { out.set(p.spellId, p); walkBack(p); } out.set(n.spellId, n); }
+    function walkFwd(n) { if (!n) return; out.set(n.spellId, n); for (const c of n.children || []) walkFwd(c); }
+    walkBack(back); walkFwd(fwd);
+    if (asset) for (const sp of asset.ownershipPeriods || []) if (!out.has(sp.spellId)) {
+      out.set(sp.spellId, { spellId: sp.spellId, assetKey: asset.assetKey, name: asset.name, type: asset.type, owner: sp.owner, ownerName: sp.ownerName, acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, status: sp.status });
+    }
+    // Also asset continuity spells (previousSpellId) so reacquisition periods are navigable.
+    for (const id of asset?.spellIds || []) {
+      const sp = index.get(id);
+      if (sp && !out.has(id)) out.set(id, { spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, owner: sp.owner, ownerName: sp.ownerName, acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, status: sp.status, departedAt: sp.departedAt });
+    }
+    return [...out.values()].sort((a, b) => (a.acquiredAt ?? Infinity) - (b.acquiredAt ?? Infinity) || String(a.spellId).localeCompare(String(b.spellId)));
+  }
+  function getSpellById(model, spellId) {
+    model = resolveModel(model); if (!model) return null;
+    const sp = ensureInternalSpellIndex(model).get(spellId);
+    if (!sp) return null;
+    const asset = model.assets?.[sp.assetKey];
+    return {
+      spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, position: sp.position,
+      owner: sp.owner, ownerName: sp.ownerName, acquisitionType: sp.acquisitionType, acquisitionEventId: sp.acquisitionEventId,
+      acquisitionTxId: sp.acquisitionTxId, acquisitionSeason: sp.acquisitionSeason, acquisitionManagerId: sp.acquisitionManagerId,
+      acquisitionFromHandle: sp.acquisitionFromHandle, acquisitionCost: sp.acquisitionCost, acquiredAt: sp.acquiredAt,
+      acquisitionMarketValue: sp.acquisitionMarketValue, status: sp.status, departedAt: sp.departedAt,
+      dispositionType: sp.dispositionType, dispositionEventId: sp.dispositionEventId, dispositionTxId: sp.dispositionTxId,
+      dispositionToHandle: sp.dispositionToHandle, closureInferred: sp.closureInferred, dispositionMarketValue: sp.dispositionMarketValue,
+      currentMarketValue: sp.currentMarketValue, displayCurrentValue: sp.displayCurrentValue, market: sp.market, production: sp.production,
+      classifications: sp.classifications, acquisitionHorizons: sp.acquisitionHorizons, dispositionHorizons: sp.dispositionHorizons,
+      prior30: sp.prior30, acquisitionRange: sp.acquisitionRange, salePrior30: sp.salePrior30, saleRange: sp.saleRange, provenanceIncomplete: sp.provenanceIncomplete, originUnobserved: sp.originUnobserved,
+      managerCategory: sp.managerCategory, viaDraft: sp.viaDraft, viaPickRightSpellId: sp.viaPickRightSpellId, previousSpellId: sp.previousSpellId, continuity: sp.continuity ?? null,
+      snapshotVerified: sp.snapshotVerified, custodyUnverifiedAtCutoff: sp.custodyUnverifiedAtCutoff, custodyMismatch: sp.custodyMismatch,
+      assetCurrentStatus: asset?.currentStatus || null, assetCurrentOwner: asset?.currentOwner ?? null
+    };
+  }
+  function tradeTimingReport(model, transactionId = null) {
+    model = resolveModel(model); if (!model) return { status: 'unavailable', trades: [] };
+    const rows = Object.values(model.tradeIndex || {}).filter(t => transactionId == null || String(t.transactionId) === String(transactionId)).map(t => {
+      const ev = (model.events || []).find(e => e.id === t.eventId);
+      return { ...t, timing: ev?.timing || null, gradeContext: ev?.gradeContext || null, sidesData: ev?.sides || {} };
+    });
+    if (transactionId != null) return rows[0] || null;
+    return { status: 'ok', horizons: HORIZONS.slice(), trades: rows, atTimeDefinition: 'At-time evidence only uses trade-date prices, existing grades and pre-trade strategy estimates.', eventualDefinition: 'Eventual outcomes are separate; existing joint portfolio allocation is event-level and never summed across overlapping counterfactuals.' };
+  }
+
+  /* ============================================================
+     RENDERING / UI HELPERS
+     ============================================================ */
+  function inspectBtn(spellId, label = 'Inspect') {
+    if (!spellId) return '';
+    const id = esc(String(spellId));
+    return `<button type="button" class="vault-link text-[11px] py-0.5" data-spell="${id}" onclick="AssetLifecycle.openInspector(window._assetLifecycleModel, this.getAttribute('data-spell'))">${esc(label)}</button>`;
+  }
+  function liveSpellId(model, assetKey) {
+    const a = model?.assets?.[String(assetKey)];
+    return a?.currentSpellId || a?.lastSpellId || (a?.spellIds || [])[(a?.spellIds || []).length - 1] || null;
+  }
+  function quoteText(q) {
+    if (!q) return 'unavailable';
+    if (q.status === 'dated') return `${fmt(q.value)} · ${q.date || isoDate(q.quoteAt)}`;
+    return `${q.status || 'unavailable'}${q.date ? ' · ' + q.date : ''}`;
+  }
+  function prodText(p) {
+    if (!p) return 'unavailable';
+    if (p.status === 'no-observed-weeks') return '0 observed weeks';
+    if (p.status === 'not-applicable') return 'n/a';
+    if (!['known', 'partial'].includes(p.status)) return p.status || 'unavailable';
+    const bits = [];
+    if (finite(p.starts)) bits.push(`${p.starts} starts`);
+    if (finite(p.bench)) bits.push(`${p.bench} bench`);
+    if (finite(p.points)) bits.push(`${fmt(p.points, 1)} starter pts`);
+    else if (finite(p.starts) && p.starts > 0) bits.push('starter pts incomplete');
+    if (finite(p.benchPoints)) bits.push(`${fmt(p.benchPoints, 1)} bench pts`);
+    return bits.join(' · ') || (p.status === 'partial' ? 'partial evidence' : 'known');
+  }
+  function classificationChips(sp) {
+    const chips = [];
+    const a = sp.classifications?.acquisition, d = sp.classifications?.disposition;
+    if (a?.boughtBeforeAppreciation) chips.push('bought before appreciation');
+    if (a?.boughtAtDiscount) chips.push('bought at discount');
+    if (a?.productiveAssetAtDiscount) chips.push('productive asset at discount');
+    if (d?.soldBeforeDepreciation) chips.push('sold before depreciation');
+    if (d?.soldLowButAvoidedLoss) chips.push('sold low, avoided more loss');
+    if (d?.soldHighBeforeDecline) chips.push('sold high before decline');
+    if (d?.soldHighBeforeDecliningProduction) chips.push('sold high before production decline');
+    return chips;
+  }
+  const liveTone = v => finite(v) ? (v > 0 ? 'text-emerald-400' : v < 0 ? 'text-rose-400' : 'text-zinc-200') : 'text-zinc-400';
+  function valueTile(label, value, tone = '') {
+    return `<div class="rounded-lg border border-white/10 p-2 min-w-0"><p class="text-[11px] text-zinc-400">${esc(label)}</p><p class="num text-[20px] ${tone}">${value}</p></div>`;
+  }
+  function investmentItemHtml(item, model) {
+    if (!item) return '';
+    const change = item.market?.change;
+    const tone = finite(change) ? (change > 0 ? 'text-emerald-400' : change < 0 ? 'text-rose-400' : 'text-zinc-200') : 'text-zinc-400';
+    const sid = item.spellId || liveSpellId(model, item.assetKey);
+    const prod = item.production;
+    return `<li class="py-1.5 border-t border-white/5 first:border-t-0 text-[12px]"><span class="font-medium text-zinc-200">${esc(item.name || item.assetKey || 'Asset')}</span> <span class="text-zinc-500">${esc(item.acquisitionType || item.category || '')}</span> ${inspectBtn(sid, 'History')}<span class="block text-zinc-400">Acquired ${fmt(item.acquisitionMarketValue?.value)} → ${item.status === 'open' ? 'held ' + fmt(item.currentMarketValue?.value ?? item.currentValue) : 'disposed ' + fmt(item.dispositionMarketValue?.value)} · <span class="${tone}">${signed(change)}</span> market change${prod ? ' · ' + esc(prodText(prod)) : ''}</span></li>`;
+  }
+  function renderManagerLifecycleHtml(modelInput, handle, opts = {}) {
+    const model = resolveModel(modelInput, opts);
+    if (!model) return '';
+    const f = model.franchises?.[String(handle)];
+    if (!f) return '';
+    const pc = esc(opts.prefix || 'lc-' + String(handle).replace(/[^a-zA-Z0-9_-]/g, ''));
+    const prod = f.production?.all || {}, market = f.market?.all || {}, cur = f.currentManagerInvestments || {}, inh = f.inherited || {};
+    const starterLabel = finite(prod.starterPointsReported) ? fmt(prod.starterPointsReported, 1) + (prod.starterPointsComplete === false ? '*' : '') : '—';
+    const benchLabel = finite(prod.benchPointsReported) ? fmt(prod.benchPointsReported, 1) + (prod.benchPointsComplete === false ? '*' : '') : '—';
+    const best = (f.market?.bestInvestments || []).slice(0, 3);
+    const worst = (f.market?.worstInvestments || []).slice(0, 3);
+    const topProd = (f.market?.bestProductionInvestments || []).slice(0, 3);
+    const holdings = (f.currentHoldings || []).slice().sort((a, b) => (b.currentValue ?? -Infinity) - (a.currentValue ?? -Infinity));
+    const earlier = f.heldFromEarlierTransactions || [];
+    const unresolved = f.unresolvedFutureInvestments || [];
+    const dc = f.draftCapital || {}, buy = f.buying || {}, sell = f.selling || {}, comp = f.competitive || {};
+    const seasons = f.seasons || [];
+    const horizonRow = (label, stats) => '<tr><td class="pr-2 text-zinc-400">' + esc(label) + '</td>' + HORIZONS.map(d => '<td class="px-1 text-right">' + (stats?.[d]?.meanChangePct == null ? '—' : pct(stats[d].meanChangePct)) + '</td>').join('') + '</tr>';
+    const selected = (dc.selectionRows || []).filter(r => r.usedAcquiredPick).slice(0, 6);
+    const seasonHtml = seasons.map(s => {
+      const rec = s.record ? `${s.record.w}–${s.record.l}${s.record.t ? '–' + s.record.t : ''}` : 'record unavailable';
+      return `<li class="py-1.5 border-t border-white/5 text-[12px]"><span class="font-medium text-zinc-200">${esc(String(s.season))}</span> · ${esc(rec)} · ${s.expectedWins == null ? 'expected wins —' : 'expected ' + fmt(s.expectedWins, 1)} · luck ${signed(s.luck, 1)} · lineup eff ${s.lineupEfficiencyPct == null ? '—' : fmt(s.lineupEfficiencyPct, 1) + '%'} · trades ${s.tradeCount}${s.allocatedRegularWins == null ? '' : ' · allocated reg. wins ' + signed(s.allocatedRegularWins, 2)}${s.title ? ' · ' + esc(s.title) : ''}${s.bracket ? ' · ' + esc(s.bracket) : ''}${s.managerChangedFromPriorSeason ? ' · manager changed' : ''}${s.rosterLinkedAcrossRenewal === false ? ' · renewal link unverified' : ''}</li>`;
+    }).join('');
+    const heldHtml = holdings.slice(0, 8).map(h => investmentItemHtml(h, model)).join('');
+    const earlierHtml = earlier.slice(0, 6).map(h => investmentItemHtml(h, model)).join('');
+    const unresolvedHtml = unresolved.slice(0, 8).map(h => `<li class="py-1.5 border-t border-white/5 first:border-t-0 text-[12px]"><span class="font-medium text-zinc-200">${esc(h.name || h.assetKey)}</span> ${inspectBtn(h.spellId || liveSpellId(model, h.assetKey), 'History')}<span class="block text-zinc-400">Current value ${fmt(h.currentValue ?? h.currentMarketValue?.value)} · ${esc(h.category || '')} · ${h.verified === false ? 'custody unverified' : 'custody verified'}</span></li>`).join('');
+    return `<section class="mt-3 pt-3 border-t border-white/10" aria-label="Asset lifecycle investment summary" data-lc-manager="${esc(String(handle))}">
+      <div class="flex items-baseline justify-between gap-2 flex-wrap"><h3 class="text-[15px] font-semibold">Asset lifecycle · long-term investments</h3><span class="text-[11px] text-zinc-500">${f.managerChangedAcrossLoadedHistory ? 'manager turnover observed' : 'current manager tenure'} · ${esc(String(f.seasonsObserved ?? 0))} season(s)</span></div>
+      <p class="text-[12px] text-zinc-400 mt-1">Manager: ${esc(f.currentManagerId || 'vacant / no primary')} · tenure start ${esc(String(f.tenureStartSeason ?? '—'))} · ${esc(String(inh.spellsCount ?? 0))} inherited spell(s) kept separate from ${esc(String(cur.spellsCount ?? 0))} current-manager spell(s). Dates use transaction/draft evidence; values reuse existing Vault dated pricing.</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+        ${valueTile('Acquired market value', fmt(market.acquisitionValue))}
+        ${valueTile('Current holdings value', fmt(f.market?.currentHoldingsValue))}
+        ${valueTile('Realized change', signed(market.realizedChange), liveTone(market.realizedChange))}
+        ${valueTile('Unrealized change', signed(market.unrealizedChange), liveTone(market.unrealizedChange))}
+        ${valueTile('Starter points while owned', starterLabel)}
+        ${valueTile('Bench points while owned', benchLabel)}
+      </div>
+      <p class="text-[11px] text-zinc-400 mt-1">Market preservation ${pct(market.preservationPct)} · ${esc(String(market.pricedSpells ?? 0))} priced spell(s), ${esc(String(market.unpricedSpells ?? 0))} unpriced · ${esc(String(prod.starts ?? 0))} starts / ${esc(String(prod.bench ?? 0))} bench weeks · replacement-adjusted ${f.production?.all?.replacementAdjusted?.total == null ? 'unavailable' : signed(f.production.all.replacementAdjusted.total, 1) + (f.production.all.replacementAdjusted.status === 'partial' ? ' (partial)' : '')}. ${prod.starterPointsComplete === false || prod.benchPointsComplete === false ? '* contains incomplete observed weeks; missing points are never zero.' : ''} Realized and unrealized changes are separate; points never include time before acquisition or after departure.</p>
+      <p class="text-[11px] text-zinc-400 mt-1">Competitive recognition: ${comp.titles?.length ? 'titles ' + comp.titles.map(esc).join(', ') : 'no verified title'}${comp.aggregateMetrics?.runnerUps?.length ? ' · runner-up ' + comp.aggregateMetrics.runnerUps.map(esc).join(', ') : ''}. Value sacrificed for competitive gain: ${esc(String(f.valueSacrifice?.valueSacrificedForCompetitiveGain ?? 0))}; without benefit: ${esc(String(f.valueSacrifice?.valueSacrificedWithoutCompetitiveBenefit ?? 0))}; outcome unknown: ${esc(String(f.valueSacrifice?.valueSacrificedOutcomeUnknown ?? 0))}. Trading and lineup/drafting evidence stay separate: at-trade mean edge ${f.buying?.existingAtTradeEdgeMean == null ? '—' : signed(f.buying.existingAtTradeEdgeMean, 0)} · lineup efficiency ${comp.aggregateMetrics?.lineupEfficiencyMeanPct == null ? '—' : fmt(comp.aggregateMetrics.lineupEfficiencyMeanPct, 1) + '%'} · schedule luck ${signed(comp.aggregateMetrics?.scheduleLuck, 1)}.</p>
+      <details class="mt-2 text-[12px]" ${opts.open === true ? 'open' : ''}><summary class="cursor-pointer font-medium">Best, worst and current holdings</summary>
+        <div class="grid sm:grid-cols-2 gap-2 mt-2"><div><p class="text-[11px] uppercase text-zinc-400">Best market investments</p><ul>${best.map(x => investmentItemHtml(x, model)).join('') || '<li class="text-zinc-500">None priced yet</li>'}</ul></div><div><p class="text-[11px] uppercase text-zinc-400">Worst market investments</p><ul>${worst.map(x => investmentItemHtml(x, model)).join('') || '<li class="text-zinc-500">None priced yet</li>'}</ul></div></div>
+        <p class="text-[11px] uppercase text-zinc-400 mt-2">Best production investments</p><ul>${topProd.map(x => investmentItemHtml(x, model)).join('') || '<li class="text-zinc-500">Production unavailable</li>'}</ul>
+        <p class="text-[11px] uppercase text-zinc-400 mt-2">Current holdings</p><ul>${heldHtml || '<li class="text-zinc-500">No priced/verified open spells</li>'}</ul>
+        <p class="text-[11px] text-zinc-500">Showing up to 8 current holdings; current descendant values are deduplicated unions and never added to portfolio win totals.</p>
+      </details>
+      <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Draft capital transformed and unresolved future investments</summary>
+        <p class="mt-1 text-zinc-400">${esc(String(dc.selections ?? 0))} selections (${esc(String(dc.startupSelections ?? 0))} startup, ${esc(String(dc.rookieSelections ?? 0))} rookie) · ${esc(String(dc.rookieSelectionsUsingAcquiredPick ?? 0))} rookie selections using acquired picks · pick rights in ${esc(String(dc.pickRightsAcquiredInTrades ?? 0))}, out ${esc(String(dc.pickRightsTradedAway ?? 0))}, net ${signed(dc.netPickRights)} · ${esc(String(dc.firstRoundPicksIn ?? 0))} first(s) in, ${esc(String(dc.firstRoundPicksOut ?? 0))} out. Current descendants from selections: ${dc.currentDescendantsFromSelections?.totalCurrentValueAllOwners != null ? fmt(dc.currentDescendantsFromSelections.totalCurrentValueAllOwners) : (dc.currentDescendantsFromSelections?.partial ? 'incomplete — ' + esc(String(dc.currentDescendantsFromSelections.unpricedCount ?? 0)) + ' unpriced, priced subtotal ' + fmt(dc.currentDescendantsFromSelections.pricedValueAllOwners) : '—')} (${esc(String(dc.currentDescendantsFromSelections?.count ?? 0))} assets, union; held by this franchise ${fmt(dc.currentDescendantsFromSelections?.totalCurrentValueHeldByFranchise)}).</p>
+        ${selected.length ? '<p class="text-[11px] uppercase text-zinc-400 mt-2">Selections made with acquired picks</p><ul>' + selected.map(r => `<li class="py-1 border-t border-white/5">${esc(String(r.season))} R${esc(String(r.round))} · ${esc(r.playerName || r.playerId || 'Player')} · ${esc(r.pickAcquisitionType || 'acquired')} pick${r.approximateTiming ? ' · approximate draft time' : ''} ${inspectBtn(r.spellId, 'History')}</li>`).join('') + '</ul>' : ''}
+        <p class="text-[11px] uppercase text-zinc-400 mt-2">Unresolved future investments</p><ul>${unresolvedHtml || '<li class="text-zinc-500">No unresolved future picks</li>'}</ul>
+      </details>
+      <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Buying, selling and timing by horizon</summary>
+        <p class="mt-1 text-zinc-400">Buying: ${esc(String(buy.trades ?? 0))} trade(s), ${esc(String(buy.tradesWithExistingGrade ?? 0))} with existing at-trade grade, mean edge ${buy.existingAtTradeEdgeMean == null ? '—' : signed(buy.existingAtTradeEdgeMean, 0)}; bought before appreciation ${esc(String(buy.boughtBeforeAppreciationCount ?? 0))}, at discount ${esc(String(buy.boughtAtDiscountCount ?? 0))}, productive at discount ${esc(String(buy.productiveAssetAtDiscountCount ?? 0))}.</p>
+        <p class="text-zinc-400 mt-1">Selling: ${esc(String(sell.saleEvents ?? 0))} sale event(s), ${esc(String(sell.soldSpells ?? 0))} player sale spell(s); sales at loss ${esc(String(sell.salesAtLoss ?? 0))}, at gain ${esc(String(sell.salesAtGain ?? 0))}; sold before depreciation ${esc(String(sell.soldBeforeDepreciationCount ?? 0))}, sold low but avoided loss ${esc(String(sell.soldLowButAvoidedLossCount ?? 0))}, sold high before decline ${esc(String(sell.soldHighBeforeDeclineCount ?? 0))}, before production decline ${esc(String(sell.soldHighBeforeDecliningProductionCount ?? 0))}.</p>
+        <table class="mt-2 w-full text-[11px]"><thead><tr><th class="text-left text-zinc-500">Acquisition horizon mean change</th>${HORIZONS.map(d => '<th class="text-right text-zinc-500">' + d + 'd</th>').join('')}</tr></thead><tbody>${horizonRow('All acquired spells', buy.acquisitionHorizonStats)}</tbody></table>
+        <p class="text-[11px] text-zinc-500 mt-1">Horizons are separate, matched windows; at-time reasonableness excludes later outcomes and eventual results are shown separately. Closed/unpriced values are never zero.</p>
+      </details>
+      <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Held from earlier transactions, seasons and manager continuity</summary>
+        <p class="mt-1 text-zinc-400">Inherited open value ${fmt(inh.openValue)} across ${esc(String(inh.openCount ?? 0))} open spell(s). Assets held from earlier transactions: ${earlier.length ? '' : 'none'}</p><ul>${earlierHtml}</ul>
+        <p class="text-[11px] uppercase text-zinc-400 mt-2">Performance by season</p><ul>${seasonHtml || '<li class="text-zinc-500">No season metrics</li>'}</ul>
+        <p class="text-[11px] text-zinc-500">Inherited assets are those acquired before the current manager's continuous tenure; season-level ownership can approximate mid-season changes. Titles/playoff recognition is not a market-trading classification.</p>
+      </details>
+    </section>`;
+  }
+
+  function sideAssetHtml(model, spellId, list, dir) {
+    const sp = ensureInternalSpellIndex(model).get(spellId);
+    if (!sp) return '';
+    return `<li class="py-1.5 border-t border-white/5 first:border-t-0"><span class="font-medium text-zinc-200">${esc(sp.assetName || sp.assetKey)}</span> <span class="text-zinc-500">${esc(sp.assetType)}</span> ${inspectBtn(sp.spellId, 'Tree & history')}<span class="block text-[11px] text-zinc-400">${dir === 'sent' ? 'Sent' : 'Received'} · ${esc(sp.acquisitionType || '')} → ${sp.status === 'open' ? 'held ' + fmt(usableQuote(sp.currentMarketValue) ? sp.currentMarketValue.value : sp.displayCurrentValue?.value) : 'disposed ' + fmt(sp.dispositionMarketValue?.value)} · acquired ${esc(isoDate(sp.acquiredAt))} · market ${sp.market?.status === 'known' ? signed(sp.market.change) : (sp.market?.status || 'unavailable')} · ${esc(prodText(sp.production))}${sp.production?.replacementAdjusted?.status && sp.production.replacementAdjusted.status !== 'unavailable' ? ' · RA ' + signed(sp.production.replacementAdjusted.total, 1) : ''}${sp.provenanceIncomplete ? ' · provenance incomplete' : ''}</span></li>`;
+  }
+  function renderTradeLifecycleHtml(modelInput, transactionId, opts = {}) {
+    const model = resolveModel(modelInput, opts);
+    if (!model) return '';
+    const rep = model.tradeIndex?.[String(transactionId)];
+    if (!rep) return '';
+    const ev = (model.events || []).find(e => e.id === rep.eventId);
+    const timing = rep.timing || ev?.timing || null;
+    const sides = Array.isArray(rep.sides) ? rep.sides.map(String) : Object.keys(rep.sides || ev?.sides || {});
+    const sideSpellIds = list => (list || []).map(x => typeof x === 'string' ? x : (x && x.spellId ? x.spellId : null)).filter(Boolean);
+    const sideHtml = sides.map(h => {
+      const side = timing?.sides?.[h];
+      const sent = sideSpellIds(side?.sent || side?.sentSpells || ev?.sides?.[h]?.sentSpells);
+      const recv = sideSpellIds(side?.received || side?.receivedSpells || ev?.sides?.[h]?.receivedSpells);
+      const at = side?.atTime, eventual = side?.eventual;
+      const cls = eventual?.classification ? String(eventual.classification).replace(/-/g, ' ') : null;
+      const grade = at?.existingGrade?.bucket || null;
+      const sideLabel = side?.ownerName || (typeof rep.sides?.[h] === 'object' ? rep.sides[h]?.teamName : null) || model.franchiseNames?.[h] || model.franchises?.[h]?.teamName || ('Team ' + h);
+      return `<div class="rounded-lg border border-white/10 p-2 min-w-0"><p class="font-medium text-[13px] text-zinc-100">${esc(sideLabel)}</p>
+        <p class="text-[11px] uppercase text-zinc-400 mt-1">Sent</p><ul class="text-[12px]">${sent.map(id => sideAssetHtml(model, id, sent, 'sent')).join('') || '<li class="text-zinc-500 text-[12px]">No players or picks sent</li>'}</ul>
+        <p class="text-[11px] uppercase text-zinc-400 mt-2">Received</p><ul class="text-[12px]">${recv.map(id => sideAssetHtml(model, id, recv, 'received')).join('') || '<li class="text-zinc-500 text-[12px]">No players or picks received</li>'}</ul>
+        <details class="mt-2 text-[11px] text-zinc-400"><summary class="cursor-pointer">At-time vs eventual assessment</summary>
+          <p class="mt-1">At time: ${grade ? esc(String(grade)) + ' at-trade grade' : 'no existing at-trade grade'}${finite(at?.packageMarket?.edge) ? ' · package market edge ' + signed(at.packageMarket.edge, 0) : ''}${at?.atTimeReasonableness?.fairnessPct == null ? '' : ' · fairness ' + fmt(at.atTimeReasonableness.fairnessPct, 1) + '%'}. Future outcomes are excluded from this assessment.</p>
+          <p>Eventual: ${cls ? esc(cls) : 'value-sacrifice classification unavailable'}${eventual?.allocatedRegularWins == null ? '' : ' · allocated regular win equivalents ' + signed(eventual.allocatedRegularWins, 2)}${eventual?.existingMarketReturn?.swing == null ? '' : ' · existing package swing ' + signed(eventual.existingMarketReturn.swing, 0)}.</p>
+          <p>Per-asset acquisition and sale classifications are evaluated separately above. Joint portfolio outcomes are event-level and never allocated to one asset or added to overlapping counterfactuals.</p>
+        </details></div>`;
+    }).join('');
+    return `<section class="mt-3 rounded-xl border border-white/10 p-3" aria-label="Asset lifecycle for this trade"><div class="flex items-baseline justify-between gap-2 flex-wrap"><h3 class="font-semibold text-[16px]">Asset lifecycle · investment history</h3><span class="text-[11px] text-zinc-500">${esc(isoDate(rep.at))} · ${esc(String(rep.eventType || 'trade'))}${rep.txSummary?.multiTeam ? ' · multi-team' : ''}</span></div><p class="text-[12px] text-zinc-400 mt-1">Package consideration is joint: no outgoing asset is paired to a specific incoming asset. Click any asset for its full ownership spells, forward branches and backward provenance.</p><div class="grid sm:grid-cols-2 gap-2 mt-2">${sideHtml}</div></section>`;
+  }
+
+  function renderDraftLifecycleHtml(modelInput, opts = {}) {
+    const model = resolveModel(modelInput, opts);
+    if (!model) return '';
+    const rows = (model.selections || []).filter(s => {
+      if (opts.handle != null && String(s.selectingHandle) !== String(opts.handle)) return false;
+      if (opts.draftKind && s.draftKind !== opts.draftKind) return false;
+      if (opts.draftId && String(s.draftId) !== String(opts.draftId)) return false;
+      return true;
+    });
+    const limit = Number.isInteger(opts.limit) ? opts.limit : 80;
+    const rowHtml = r => {
+      const key = `player:${r.playerId}`;
+      const a = model.assets?.[key], sp = ensureInternalSpellIndex(model).get(liveSpellId(model, key));
+      const pickKey = r.draftKind === 'rookie' && r.originalHandle != null ? `pick:${r.season}-${r.round}-${r.originalHandle}` : null;
+      const usedPick = pickKey ? model.assets?.[pickKey]?.spells?.some(spell => spell.dispositionEventId === `draft:${r.draftId}:${r.overall}:${r.playerId}` && spell.acquisitionType !== 'original-own-pick') : false;
+      return `<li class="py-1.5 border-t border-white/5 first:border-t-0 text-[12px]"><span class="font-medium text-zinc-200">${esc(r.playerName || r.playerId || 'Player')}</span> <span class="text-zinc-500">${esc(String(r.season))} ${esc(r.draftKind || 'draft')} R${esc(String(r.round ?? '—'))}.${esc(String(r.slot ?? '—'))} · ${esc(r.position || '')}</span> ${inspectBtn(sp?.spellId, 'History')}<span class="block text-zinc-400">Selected by ${esc(model.franchiseNames?.[String(r.selectingHandle)] || 'Team ' + r.selectingHandle)}${r.ownerReconciliation ? ' (reconciled from reported team ' + esc(r.ownerReconciliation.reportedHandle || '—') + ' by ' + esc(r.ownerReconciliation.basis) + ')' : ''}${pickKey ? ' · pick right ' + esc(pickKey) + (usedPick ? ' (acquired in trade)' : '') : ''} · now ${a ? esc(a.currentOwner != null ? (model.franchiseNames?.[String(a.currentOwner)] || 'Team ' + a.currentOwner) : 'unowned') + (a.currentDescendants?.count ? ' · descendants ' + a.currentDescendants.count + ' / ' + (a.currentDescendants.totalCurrentValue != null ? fmt(a.currentDescendants.totalCurrentValue) : (a.currentDescendants.partial ? 'incomplete value' : '—')) : '') : 'not tracked'}${r.atBasis && /approximate/.test(r.atBasis) ? ' · draft timestamp approximate' : ''}</span></li>`;
+    };
+    const sorted = rows.slice().sort((a, b) => (Number(a.season) - Number(b.season)) || ((a.draftKind === 'startup' ? 0 : 1) - (b.draftKind === 'startup' ? 0 : 1)) || ((a.overall ?? 0) - (b.overall ?? 0)));
+    const shown = sorted.slice(0, limit).map(rowHtml).join('');
+    const pickCount = sorted.filter(r => r.draftKind === 'rookie').length, startupCount = sorted.filter(r => r.draftKind === 'startup').length;
+    return `<section class="mt-3 rounded-xl border border-white/10 p-3" aria-label="Draft asset lifecycle"><h3 class="font-semibold text-[16px]">Draft asset lifecycle</h3><p class="text-[12px] text-zinc-400 mt-1">${sorted.length} selection(s): ${startupCount} startup, ${pickCount} rookie. Draft-to-player conversion links the pick right spell to the selected player. Reported draft-team labels that conflict with observed custody are reconciled and disclosed. Costs stay as draft-slot provenance, not invented market costs.</p><details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Selections and resulting asset history</summary><ul class="mt-2">${shown || '<li class="text-zinc-500">No draft selections match.</li>'}</ul>${sorted.length > limit ? `<p class="text-[11px] text-zinc-500 mt-1">Showing ${limit} of ${sorted.length} selections.</p>` : ''}</details></section>`;
+  }
+
+  function forwardTreeHtml(nodes, model, depth = 0) {
+    if (!Array.isArray(nodes) || !nodes.length) return '';
+    return '<ul class="' + (depth ? 'ml-2 pl-2 border-l border-white/15' : '') + ' text-[12px]">' + nodes.map(n => {
+      const label = `${esc(n.name || n.assetKey)} <span class="text-zinc-500">· ${esc(n.ownerName || 'Team ' + n.owner)} · ${esc(n.acquisitionType || '')} ${n.acquiredAt ? '· ' + esc(isoDate(n.acquiredAt)) : ''}${n.status === 'open' ? ' · held' : n.dispositionType ? ' → ' + esc(String(n.dispositionType).replace(/-/g, ' ')) + (n.dispositionToName ? ' · ' + esc(n.dispositionToName) : '') : ''}${n.currentValue != null ? ' · value ' + fmt(n.currentValue) : ''}${n.sharedPackage ? ' · <span class="text-amber-300">shared package</span>' : ''}${n.repeated ? ' · <span class="text-zinc-500">shown above</span>' : ''}</span> ${n.spellId ? inspectBtn(n.spellId, 'Open') : ''}`;
+      const kids = n.children || [];
+      if (!kids.length) return '<li class="py-1">' + label + (n.truncated ? ' <span class="text-zinc-500">(depth limit)</span>' : '') + '</li>';
+      return `<li class="py-1"><details ${depth === 0 ? 'open' : ''}><summary class="cursor-pointer">${label}</summary>${forwardTreeHtml(kids, model, depth + 1)}</details></li>`;
+    }).join('') + '</ul>';
+  }
+  function backwardTreeHtml(nodes, model, depth = 0) {
+    if (!Array.isArray(nodes) || !nodes.length) return '';
+    return '<ul class="' + (depth ? 'ml-2 pl-2 border-l border-white/15' : '') + ' text-[12px]">' + nodes.map(n => {
+      const label = `${esc(n.name || n.assetKey)} <span class="text-zinc-500">· ${esc(n.ownerName || 'Team ' + n.owner)} · ${esc(n.acquisitionType || '')} ${n.acquiredAt ? '· ' + esc(isoDate(n.acquiredAt)) : ''}${n.status === 'open' ? ' · held' : n.dispositionType ? ' → ' + esc(String(n.dispositionType).replace(/-/g, ' ')) : ''}${n.sharedPackage ? ' · <span class="text-amber-300">shared package</span>' : ''}${n.repeated ? ' · <span class="text-zinc-500">shown above</span>' : ''}</span> ${n.spellId ? inspectBtn(n.spellId, 'Open') : ''}`;
+      const parents = n.parents || [];
+      if (!parents.length) return '<li class="py-1">' + label + '</li>';
+      return `<li class="py-1"><details ${depth === 0 ? 'open' : ''}><summary class="cursor-pointer">${label}</summary>${backwardTreeHtml(parents, model, depth + 1)}</details></li>`;
+    }).join('') + '</ul>';
+  }
+  function horizonTable(sp) {
+    const rows = HORIZONS.map(d => {
+      const a = sp.acquisitionHorizons?.[d], s = sp.dispositionHorizons?.[d];
+      const cell = h => h ? (h.quoteStatus ? esc(h.quoteStatus) : (finite(h.changePct) ? pct(h.changePct) : (h.status === 'not-yet-reached' ? 'not yet reached' : (h.status || '—')))) : '—';
+      return `<tr><td class="pr-2 text-zinc-400">${d}d</td><td class="px-1 text-right">${cell(a)}</td><td class="px-1 text-right">${cell(s)}</td></tr>`;
+    }).join('');
+    return `<table class="w-full text-[11px] mt-1"><thead><tr><th class="text-left text-zinc-500">Horizon</th><th class="text-right text-zinc-500">Acquisition change</th><th class="text-right text-zinc-500">Sale change</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  function renderInspectorHtml(modelInput, spellId, opts = {}) {
+    const model = resolveModel(modelInput, opts);
+    if (!model) return '<div class="p-4 text-[13px]">Asset lifecycle model unavailable.</div>';
+    const index = ensureInternalSpellIndex(model);
+    let id = spellId;
+    if (id && !index.has(id)) { const a = model.assets?.[String(id)]; id = a?.currentSpellId || a?.lastSpellId || (a?.spellIds || [])[(a?.spellIds || []).length - 1] || null; }
+    const sp = id ? index.get(id) : null;
+    if (!sp) return '<div class="p-4 text-[13px] text-zinc-400">Select an asset spell to inspect its lifecycle.</div>';
+    const rel = relatedSpells(model, sp.spellId);
+    const pos = rel.findIndex(x => x.spellId === sp.spellId);
+    const prev = pos > 0 ? rel[pos - 1] : null, next = pos >= 0 && pos < rel.length - 1 ? rel[pos + 1] : null;
+    const fwd = forwardTree(model, sp.spellId, { maxDepth: 8 }), back = backwardTree(model, sp.spellId, { maxDepth: 6 });
+    const chips = classificationChips(sp);
+    const asset = model.assets?.[sp.assetKey];
+    const value = sp.status === 'open' ? (usableQuote(sp.currentMarketValue) ? sp.currentMarketValue.value : (sp.displayCurrentValue?.value ?? null)) : sp.dispositionMarketValue?.value;
+    const costText = sp.acquisitionCost?.type === 'trade-package' ? 'joint trade package (not split per asset)' : sp.acquisitionCost?.type === 'startup-draft-slot' ? 'startup draft slot' : sp.acquisitionCost?.type === 'rookie-draft-slot' ? 'rookie draft slot' : sp.acquisitionCost?.known === false ? 'unknown / unobserved' : (sp.acquisitionCost?.type || '—');
+    const timelineHtml = rel.map(x => `<li class="py-1 border-t border-white/5 first:border-t-0 flex justify-between gap-2 items-baseline ${x.spellId === sp.spellId ? 'text-zinc-100' : 'text-zinc-400'}"><span><a class="vault-link" href="#" data-spell="${esc(String(x.spellId))}" onclick="event.preventDefault();AssetLifecycle.openInspector(window._assetLifecycleModel, this.getAttribute('data-spell'))">${esc(isoDate(x.acquiredAt))} · ${esc(x.ownerName || 'Team ' + x.owner)} · ${esc(x.name || x.assetKey)}</a>${x.departedAt ? ' → ' + esc(isoDate(x.departedAt)) : ' · current'}</span><span class="text-[11px] text-zinc-500">${esc(x.acquisitionType || '')}</span></li>`).join('');
+    return `<div class="p-3">
+      <div class="flex items-start justify-between gap-2"><div><p class="text-[11px] uppercase tracking-wider text-zinc-400">Asset lifecycle inspector</p><h3 class="text-[18px] font-semibold text-zinc-100">${esc(sp.assetName || sp.assetKey)}</h3><p class="text-[12px] text-zinc-400">${esc(sp.assetType)} · ${esc(sp.position || '')} · ${sp.status === 'open' ? 'currently held by ' + esc(sp.ownerName || 'Team ' + sp.owner) : 'closed · departed ' + esc(isoDate(sp.departedAt))}${sp.managerCategory ? ' · ' + esc(sp.managerCategory) : ''}</p></div><button type="button" class="text-zinc-400 hover:text-zinc-100 text-[20px] leading-none px-2" onclick="AssetLifecycle.closeInspector()" aria-label="Close asset lifecycle inspector">×</button></div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+        ${valueTile('Acquired', esc(sp.acquisitionType || '—') + '<span class="block text-[11px] text-zinc-400 font-normal">' + esc(isoDate(sp.acquiredAt)) + '</span>')}
+        ${valueTile('Acquisition value', fmt(sp.acquisitionMarketValue?.value))}
+        ${valueTile(sp.status === 'open' ? 'Current value' : 'Sale value', fmt(value), liveTone(sp.market?.change))}
+        ${valueTile('Market change (period)', sp.market?.status === 'known' ? signed(sp.market.change) : esc(sp.market?.status || 'unavailable'), liveTone(sp.market?.change))}
+        ${valueTile('Production while owned', esc(prodText(sp.production)))}
+        ${valueTile('Replacement-adjusted', sp.production?.replacementAdjusted?.total == null ? '—' : signed(sp.production.replacementAdjusted.total, 1), liveTone(sp.production?.replacementAdjusted?.total))}
+      </div>
+      <p class="text-[12px] text-zinc-300 mt-2">Acquired via ${esc(sp.acquisitionType || 'unknown')}${sp.acquisitionFromHandle != null ? ' from ' + esc(sp.acquisitionFromHandle) : ''} → ${sp.dispositionType ? esc(String(sp.dispositionType).replace(/-/g, ' ')) + (sp.dispositionToHandle != null ? ' to ' + esc(sp.dispositionToHandle) : '') : 'still open'}. Cost: ${esc(costText)}. Market preservation: ${sp.market?.status === 'known' ? (finite(sp.market.changePct) ? pct(sp.market.changePct) : signed(sp.market.change)) : 'unavailable'}. ${sp.closureInferred ? 'Exit was inferred from a later acquisition without a recorded drop; provenance is flagged.' : ''}${sp.provenanceIncomplete ? ' Acquisition provenance is incomplete.' : ''}</p>
+      ${chips.length ? '<p class="mt-1 flex flex-wrap gap-1">' + chips.map(c => '<span class="rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300">' + esc(c) + '</span>').join('') + '</p>' : ''}
+      <div class="mt-2 flex flex-wrap gap-2 items-center">${prev ? `<button type="button" class="vault-link text-[12px]" data-spell="${esc(String(prev.spellId))}" onclick="AssetLifecycle.openInspector(window._assetLifecycleModel, this.getAttribute('data-spell'))">← Previous: ${esc(prev.name || prev.assetKey)}</button>` : ''}${next ? `<button type="button" class="vault-link text-[12px]" data-spell="${esc(String(next.spellId))}" onclick="AssetLifecycle.openInspector(window._assetLifecycleModel, this.getAttribute('data-spell'))">Next: ${esc(next.name || next.assetKey)} →</button>` : ''}</div>
+      <details class="mt-2 text-[12px]" open><summary class="cursor-pointer font-medium">Timeline · ${rel.length} related spell(s)</summary><ul class="mt-2">${timelineHtml}</ul></details>
+      <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Forward branches · what this position became</summary><p class="text-[11px] text-zinc-500 mt-1">Every edge is a shared package link or draft conversion, never a one-to-one allocation. Repeated nodes show convergence without double counting.</p>${forwardTreeHtml([fwd], model) || '<p class="text-zinc-500">No forward branches.</p>'}</details>
+      <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Backward provenance · how this position was acquired</summary>${backwardTreeHtml([back], model) || '<p class="text-zinc-500">No traced prior branch.</p>'}</details>
+      <details class="mt-2 text-[12px]"><summary class="cursor-pointer font-medium">Detailed evidence and 7/30/90/365/730-day horizons</summary><p class="mt-1 text-zinc-400">Acquisition market quote: ${esc(quoteText(sp.acquisitionMarketValue))}. ${sp.status === 'open' ? 'Current' : 'Disposition'} market quote: ${esc(quoteText(sp.status === 'open' ? sp.currentMarketValue : sp.dispositionMarketValue))}. ${sp.displayCurrentValue && sp.displayCurrentValue.status === 'snapshot-only' ? 'Current value is a latest-snapshot fallback, not a dated event quote.' : ''}</p>${horizonTable(sp)}<p class="text-[11px] text-zinc-400 mt-1">Acquisition at-time reasonableness: ${esc(sp.classifications?.acquisition?.note || (sp.classifications?.acquisition ? 'classified from trade-date evidence only' : 'unavailable'))}. Sale at-time reasonableness: ${esc(sp.classifications?.disposition?.note || (sp.classifications?.disposition ? 'classified from sale-date evidence only' : 'unavailable'))}.</p><p class="text-[11px] text-zinc-500 mt-1">Source event ${esc(sp.acquisitionEventId || '—')} / disposition ${esc(sp.dispositionEventId || '—')} · spell ${esc(sp.spellId)}${sp.viaPickRightSpellId ? ' · converted from pick spell ' + esc(sp.viaPickRightSpellId) : ''}${sp.previousSpellId ? ' · continuity from ' + esc(sp.previousSpellId) : ''}.</p>${sp.production?.bySeason?.length ? '<p class="text-[11px] text-zinc-400 mt-1">' + sp.production.bySeason.map(y => esc(String(y.season)) + ': ' + y.starts + ' starts / ' + y.bench + ' bench · ' + fmt(y.points, 1) + ' starter pts').join(' · ') + '</p>' : ''}</details>
+      ${asset ? `<p class="text-[11px] text-zinc-500 mt-2">Asset status: ${esc(asset.currentStatus || 'unknown')}${asset.currentOwner != null ? ' · current owner ' + esc(asset.currentOwner) : ''} · current descendants ${esc(String(asset.currentDescendants?.count ?? 0))} · union value ${asset.currentDescendants?.totalCurrentValue != null ? fmt(asset.currentDescendants.totalCurrentValue) : (asset.currentDescendants?.partial ? 'incomplete (' + esc(String(asset.currentDescendants.unpricedCount ?? 0)) + ' unpriced)' : '—')}</p>` : ''}
+    </div>`;
+  }
+  function closeInspector() {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('assetLifecycleInspectorOverlay');
+    if (el) el.remove();
+  }
+  function openInspector(modelInput, spellId, opts = {}) {
+    if (typeof document === 'undefined') return null;
+    const model = resolveModel(modelInput, opts);
+    if (!model) return null;
+    let overlay = document.getElementById('assetLifecycleInspectorOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'assetLifecycleInspectorOverlay';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.68);display:flex;align-items:flex-start;justify-content:center;padding:16px 10px;overflow:auto;';
+      overlay.addEventListener('click', e => { if (e.target === overlay) closeInspector(); });
+      document.body.appendChild(overlay);
+    }
+    overlay.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Asset lifecycle inspector" style="width:min(760px,100%);max-height:88vh;overflow:auto;background:#111216;border:1px solid rgba(255,255,255,.12);border-radius:14px;color:#e5e7eb;box-shadow:0 20px 60px rgba(0,0,0,.5);">${renderInspectorHtml(model, spellId, opts)}</div>`;
+    if (!root.__assetLifecycleInspectorKeybound) {
+      root.__assetLifecycleInspectorKeybound = true;
+      root.addEventListener('keydown', e => { if (e.key === 'Escape') closeInspector(); });
+    }
+    return overlay;
+  }
+
+  return {
+    SCHEMA, INPUT_SCHEMA, HORIZONS,
+    buildLifecycle, buildCached, createLifecycleCache, cacheKeyFor, lifecycleRevision, setActiveModel,
+    forwardTree, backwardTree, currentDescendantSpells, relatedSpells, getSpellById, tradeTimingReport,
+    renderManagerLifecycleHtml, renderTradeLifecycleHtml, renderDraftLifecycleHtml, renderInspectorHtml,
+    openInspector, closeInspector,
+    _internal: { classifyQuote, marketChangeOf, horizonRow, normalizeExistingTiming, HORIZONS, esc }
+  };
+});

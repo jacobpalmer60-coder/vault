@@ -1,0 +1,1058 @@
+{
+  "schema": 1,
+  "kind": "dynasty-intelligence-live-validation",
+  "builtAt": "2026-12-24T06:42:40.016Z",
+  "source": "Sleeper public API v1, bounded reads for one Gold pipeline plus four historical league-seasons and direct raw-score verification. No private database, no paid service.",
+  "checks": {
+    "goldPipelineCompleted": true,
+    "goldMetricsCoverAllFranchises": true,
+    "goldHistoryMembershipVerified": true,
+    "goldSeasonRecord21_7": true,
+    "goldExpectedWins": true,
+    "goldZeroRawScoreMismatches": true,
+    "goldLineupIndependentMatches": true,
+    "goldHistoryValuationSpotCheck": true,
+    "goldZeroDerivedRequests": true,
+    "goldCacheReused": true,
+    "goldChainsAccountedOnce": true,
+    "goldAdvisorActionable": true,
+    "goldNoNaN": true,
+    "historicalAllSupported": true,
+    "historicalAllArithmeticMatch": true,
+    "historicalDiverseFormats": true,
+    "goldCustomRoster": true,
+    "historicalHasNonMedian": true,
+    "historicalHasMedian": true,
+    "historicalHasTurnoverEvidence": true,
+    "historicalAllMatchupsPresent": true
+  },
+  "passed": true,
+  "gold": {
+    "leagueId": "1313454100225990656",
+    "focus": {
+      "rosterId": "1",
+      "team": "Skat Pack",
+      "record": {
+        "wins": 21,
+        "losses": 7,
+        "ties": 0,
+        "fpts": 2408,
+        "fptsAgainst": 2142.92
+      }
+    },
+    "pipeline": {
+      "requests": {
+        "remote": 51,
+        "local": 11,
+        "total": 62
+      },
+      "bytesMB": 9,
+      "runtimeMs": 7048,
+      "rssMB": 384,
+      "history": [
+        {
+          "season": 2026,
+          "leagueId": "1313454100225990656",
+          "snapshots": 14,
+          "transactions": 196,
+          "draftResults": 340,
+          "sourceRevision": "762d16a",
+          "transactionsCompleteWeeks": 0
+        }
+      ],
+      "metricsFranchises": 10,
+      "gradedTrades": 32,
+      "weekErrors": []
+    },
+    "history": {
+      "intelligenceStatus": "partial",
+      "seasons": [
+        {
+          "season": 2026,
+          "quality": {
+            "historyStatus": "partial",
+            "membershipStatus": "verified",
+            "counts": {
+              "verified": 0,
+              "partial": 14,
+              "disputed": 0,
+              "unavailable": 0
+            },
+            "weeks": [
+              {
+                "week": 1,
+                "quality": "partial"
+              },
+              {
+                "week": 2,
+                "quality": "partial"
+              },
+              {
+                "week": 3,
+                "quality": "partial"
+              },
+              {
+                "week": 4,
+                "quality": "partial"
+              },
+              {
+                "week": 5,
+                "quality": "partial"
+              },
+              {
+                "week": 6,
+                "quality": "partial"
+              },
+              {
+                "week": 7,
+                "quality": "partial"
+              },
+              {
+                "week": 8,
+                "quality": "partial"
+              },
+              {
+                "week": 9,
+                "quality": "partial"
+              },
+              {
+                "week": 10,
+                "quality": "partial"
+              },
+              {
+                "week": 11,
+                "quality": "partial"
+              },
+              {
+                "week": 12,
+                "quality": "partial"
+              },
+              {
+                "week": 13,
+                "quality": "partial"
+              },
+              {
+                "week": 14,
+                "quality": "partial"
+              }
+            ],
+            "pickLedgerStatus": "partial",
+            "transactionCompleteWeeks": 0,
+            "conflictCount": 0,
+            "sourceRevision": "762d16a",
+            "leagueId": "1313454100225990656",
+            "season": "2026"
+          },
+          "valuedWeeks": 9,
+          "missingWeeks": 5,
+          "rosterCounts": [
+            33,
+            36,
+            37,
+            39,
+            38,
+            38,
+            37,
+            37,
+            38,
+            38,
+            36,
+            36,
+            35,
+            35
+          ],
+          "first": {
+            "week": 1,
+            "status": "partial",
+            "value": 131490,
+            "rosterCount": 33,
+            "priced": 33,
+            "missing": 0,
+            "priceDate": "2026-09-14",
+            "evidence": "snapshot"
+          },
+          "latest": {
+            "week": 14,
+            "status": "partial",
+            "value": 124509,
+            "rosterCount": 35,
+            "priced": 35,
+            "missing": 0,
+            "priceDate": "2026-12-14",
+            "evidence": "snapshot"
+          },
+          "change": -6981,
+          "overlap": {
+            "firstWeek": 1,
+            "lastWeek": 14,
+            "retained": 26,
+            "added": 9,
+            "removed": 7
+          }
+        }
+      ],
+      "spotCheck": {
+        "week": 1,
+        "date": "2026-09-14",
+        "players": 33,
+        "engineValue": 131490,
+        "independentValue": 131490,
+        "matches": true
+      },
+      "cache": {
+        "builds": 1,
+        "hits": 0,
+        "size": 2,
+        "snapshotSemantics": "end-of-week",
+        "namespace": {
+          "leagueId": "1313454100225990656",
+          "sourceRevision": null
+        }
+      },
+      "derivedRequests": {
+        "remote": 0,
+        "local": 0
+      },
+      "cacheHitIncrease": 3,
+      "verifiedMembershipWeeks": 14,
+      "disputedWeeks": 0
+    },
+    "season": {
+      "season": 2026,
+      "complete": true,
+      "weeks": 14,
+      "missingWeeks": [],
+      "record": {
+        "w": 21,
+        "l": 7,
+        "t": 0
+      },
+      "h2h": {
+        "w": 10,
+        "l": 4,
+        "t": 0
+      },
+      "med": {
+        "w": 11,
+        "l": 3,
+        "t": 0
+      },
+      "allPlay": {
+        "w": 93,
+        "l": 33,
+        "t": 0
+      },
+      "actualWins": 21,
+      "expectedWins": 21.333333333333336,
+      "luck": -0.3333333333333357,
+      "luckSd": 1.4142135623730951,
+      "lineup": {
+        "status": "known",
+        "weeks": 14,
+        "missingWeeks": [],
+        "started": 2408,
+        "optimal": 2807.72,
+        "benchUsable": 399.7199999999998,
+        "efficiencyPct": 85.76353767469692,
+        "basis": "actual starters vs legal optimal lineup from weekly matchup rosters; non-starters on the season-end taxi/IR lists excluded; actual starters always included; actual scoring"
+      },
+      "replacement": {
+        "status": "known",
+        "started": 696.2234999999998,
+        "optimal": 1109.5705,
+        "benchUsable": 413.3470000000002,
+        "eligibleSlots": 154,
+        "missingWeeks": 0,
+        "basis": "actual QB/RB/WR/TE points minus the existing Vault positional replacement PPG; flex slots count at the player position"
+      },
+      "format": {
+        "median": true,
+        "bestBall": false,
+        "slots": [
+          "QB",
+          "RB",
+          "RB",
+          "WR",
+          "WR",
+          "WR",
+          "TE",
+          "FLEX",
+          "FLEX",
+          "FLEX",
+          "SUPER_FLEX"
+        ],
+        "teamCount": 10
+      }
+    },
+    "portfolio": {
+      "weeks": 14,
+      "exactWeeks": 0,
+      "approxWeeks": 14,
+      "skipped": 0,
+      "head": -1,
+      "median": 1,
+      "withHead": 10,
+      "withMedian": 11,
+      "withoutHead": 11,
+      "withoutMedian": 10
+    },
+    "playoffs": null,
+    "market": {
+      "focusTrades": 23,
+      "gradedFocusTrades": 23,
+      "marketVerified": 19,
+      "meanAtTradeEdge": -360.21,
+      "meanRelativeSwing": -17.84,
+      "pricedAtTrade": 23,
+      "withProductionWindow": 15,
+      "unresolvedRights": 11,
+      "convertedRights": 0,
+      "lineageVerifiedTrades": 21
+    },
+    "chains": {
+      "accounting": {
+        "trades": 23,
+        "placedTrades": 23,
+        "uniquePlacedTrades": 23,
+        "duplicateTrades": [],
+        "everyTradeOnce": true,
+        "note": "Each trade appears in at most one chain or standalone row. Linked asset moves come from existing lineage; no parallel movement replay."
+      },
+      "chainCount": 3,
+      "chainSizes": [
+        {
+          "trades": 5,
+          "verified": false,
+          "incidents": {
+            "draftConversions": 2,
+            "priorHoldings": 4
+          }
+        },
+        {
+          "trades": 5,
+          "verified": false,
+          "incidents": {
+            "priorHoldings": 4
+          }
+        },
+        {
+          "trades": 2,
+          "verified": false,
+          "incidents": {
+            "priorHoldings": 2
+          }
+        }
+      ],
+      "standaloneCount": 11,
+      "incidents": {
+        "draft-custody-gap": 2,
+        "custody-gap": 2,
+        "draft-conversion": 3,
+        "prior-holding": 14
+      },
+      "unverifiedTrades": [
+        "1331823394726903808",
+        "1333884259152171008",
+        "1341274561504616448",
+        "1348855456918929408",
+        "1349238361511985152",
+        "1355017065781547008",
+        "1356783234234478592",
+        "1376499959444049920",
+        "1378901354868649984"
+      ]
+    },
+    "draft": {
+      "picksOwned": 11,
+      "firsts": 2,
+      "years": [
+        2027,
+        2028,
+        2029
+      ],
+      "value": 31621,
+      "briefDraft": {
+        "count": 11,
+        "firsts": 2,
+        "value": 31621,
+        "years": [
+          {
+            "year": 2027,
+            "count": 3,
+            "firsts": 1
+          },
+          {
+            "year": 2028,
+            "count": 4,
+            "firsts": 0
+          },
+          {
+            "year": 2029,
+            "count": 4,
+            "firsts": 1
+          }
+        ],
+        "best": [
+          {
+            "season": 2027,
+            "round": 1,
+            "value": 5034,
+            "text": "2027 R1 · 5,034 market value"
+          },
+          {
+            "season": 2027,
+            "round": 2,
+            "value": 3767,
+            "text": "2027 R2 · 3,767 market value"
+          },
+          {
+            "season": 2029,
+            "round": 1,
+            "value": 3725,
+            "text": "2029 R1 · 3,725 market value"
+          }
+        ]
+      },
+      "ownershipHistory": 1,
+      "draftReportRows": 0
+    },
+    "advisor": {
+      "status": "actionable",
+      "summary": "1 weak or empty projected starting slot · 24 positive-value bench assets · 11 tradable picks.",
+      "weaknesses": [
+        {
+          "type": "below-replacement",
+          "slot": "SUPER_FLEX",
+          "id": "6797",
+          "name": "Justin Herbert",
+          "pos": "QB",
+          "vorp": -0.25649999999999906,
+          "ppg": 16.498,
+          "text": "SUPER_FLEX: Justin Herbert (QB) projects 16.5 PPG, 0.3 below replacement (16.8 PPG)."
+        }
+      ],
+      "strengths": [
+        {
+          "slot": "TE",
+          "id": "8130",
+          "name": "Trey McBride",
+          "pos": "TE",
+          "vorp": 10.2375,
+          "text": "TE: Trey McBride (TE) is +10.2 PPG over replacement."
+        },
+        {
+          "slot": "WR",
+          "id": "7564",
+          "name": "Ja'Marr Chase",
+          "pos": "WR",
+          "vorp": 9.8245,
+          "text": "WR: Ja'Marr Chase (WR) is +9.8 PPG over replacement."
+        },
+        {
+          "slot": "QB",
+          "id": "6770",
+          "name": "Joe Burrow",
+          "pos": "QB",
+          "vorp": 7.069199999999999,
+          "text": "QB: Joe Burrow (QB) is +7.1 PPG over replacement."
+        }
+      ],
+      "expendableTop": [
+        {
+          "id": "13287",
+          "name": "Jeremiyah Love",
+          "pos": "RB",
+          "value": 6215,
+          "ppg": 8.72,
+          "age": 21.5,
+          "vorp": -1.2799999999999994,
+          "surplus": true,
+          "text": "Jeremiyah Love (RB, 6,215 market value) · position has surplus bodies"
+        },
+        {
+          "id": "13346",
+          "name": "Denzel Boston",
+          "pos": "WR",
+          "value": 4348,
+          "ppg": 10.718,
+          "age": 23,
+          "vorp": 0.9194999999999993,
+          "surplus": true,
+          "text": "Denzel Boston (WR, 4,348 market value) · position has surplus bodies"
+        },
+        {
+          "id": "12481",
+          "name": "Cam Skattebo",
+          "pos": "RB",
+          "value": 3883,
+          "ppg": 11.922999999999998,
+          "age": 24.8,
+          "vorp": 1.9229999999999983,
+          "surplus": true,
+          "text": "Cam Skattebo (RB, 3,883 market value) · position has surplus bodies"
+        }
+      ],
+      "benchValue": 60679,
+      "benchSharePct": 48.65,
+      "opportunityCost": 60679,
+      "actionItems": [
+        "Upgrade the weakest projected starting slot: SUPER_FLEX (Justin Herbert). Current shortfall is 0.3 projected PPG below replacement across those slots.",
+        "Expendable bench value: 60,679 (48.6% of player market value) sits outside the current optimal lineup. The top chip is Jeremiyah Love (6,215); moving him does not reduce the projected starting lineup.",
+        "Draft capital: 2 first-round picks and 11 total tradable picks across 2027, 2028, 2029. Use pick capital on the weak starting slots above; check the player added to the lineup before paying a first.",
+        "Historical legal lineup efficiency was 85.8%. Check weekly start/sit decisions; a stronger projected lineup alone does not close a lineup-management gap.",
+        "Schedule luck was -0.33 wins versus expected. Treat record-based buy/sell urgency separately from roster quality."
+      ],
+      "historicalSummary": "Weekly roster evidence: 0 verified, 14 partial, 0 disputed, 0 unavailable weeks (partial). Roster turnover at the verified boundaries: 26 kept, 9 added, 7 removed. Full-season legal lineup efficiency: 85.8% (14 weeks). Schedule luck: -0.33 wins versus all-play/median expectation across 14 weeks. Franchise history: 1 observed roster-season (2026–2026) and 1 distinct primary account.",
+      "method": "Calculated from the current roster, existing projected PPG, legal starting slots, current market values and loaded pick inventory. No prospective model is fitted or promoted.",
+      "limitations": [
+        "Projected PPG is the existing saved projection, not a new forecast. Missing projections stay zero or unknown and never prove a player is worthless.",
+        "Bench market value is trade-chip pricing, not expected lineup production. Removing one bench player leaves the projected optimal lineup unchanged only if he is outside it.",
+        "Draft pick values use the existing pick market. Future rookie outcomes and lineup outcomes are unknown.",
+        "This brief is a calculation of current evidence, not a validated predictive recommendation."
+      ]
+    },
+    "card": {
+      "schema": "vault-dynasty-report-card-v2",
+      "sections": [
+        "trading",
+        "timing",
+        "preservation",
+        "production",
+        "draft",
+        "roster",
+        "lineup",
+        "depth",
+        "competition",
+        "playoffs",
+        "luck",
+        "franchise",
+        "evidence"
+      ],
+      "highlights": [
+        {
+          "key": "record",
+          "text": "Record 21–7 · H2H 10–4 · median 11–3 · all-play 93–33",
+          "detail": "Expected 21.3 wins; schedule luck -0.3 across 14 weeks."
+        },
+        {
+          "key": "lineup",
+          "text": "Legal lineup efficiency 85.8%",
+          "detail": "399.7 usable bench points over 14 weeks (actual starters vs legal optimal lineup)."
+        },
+        {
+          "key": "trades",
+          "text": "23 verified trades · joint portfolio 0.00 regular win equivalents",
+          "detail": "Standalone reversals are separate and never added to the joint total."
+        },
+        {
+          "key": "history",
+          "text": "History: 0 verified, 14 partial, 0 disputed, 0 unavailable weeks",
+          "detail": "Weekly roster membership can be verified from snapshots; transaction replay validation is partial."
+        }
+      ],
+      "sampleMeasures": {
+        "lineup": [
+          {
+            "label": "Full-season lineup measurement",
+            "value": "2026 · 14 weeks",
+            "detail": "Full regular season"
+          },
+          {
+            "label": "Legal lineup efficiency",
+            "value": "85.8%",
+            "detail": "Started 2408.0 / optimal 2807.7"
+          },
+          {
+            "label": "Usable bench production",
+            "value": "399.7",
+            "detail": "Actual starters vs legal optimal lineup; points left on bench"
+          },
+          {
+            "label": "Actual minus optimal points",
+            "value": "-399.72"
+          },
+          {
+            "label": "Replacement-level contribution",
+            "value": "696.2 started / 1109.6 optimal",
+            "detail": "Actual QB/RB/WR/TE points over positional replacement; bench gain 413.3"
+          },
+          {
+            "label": "Acquired-player covered player-weeks",
+            "value": "233",
+            "detail": "Partial coverage"
+          },
+          {
+            "label": "Acquired-player starts",
+            "value": "83"
+          },
+          {
+            "label": "Starter points from acquired players",
+            "value": "1264.4",
+            "detail": "Gross starter points"
+          }
+        ],
+        "luck": [
+          {
+            "label": "Full-season record",
+            "value": "21–7",
+            "detail": "H2H 10–4 · median 11–3"
+          },
+          {
+            "label": "All-play record",
+            "value": "93–33",
+            "detail": "Each week against all 9 other teams · 14 weeks"
+          },
+          {
+            "label": "Actual vs expected wins",
+            "value": "21.0 vs 21.3",
+            "detail": "Expected = H2H all-play win share + median game results"
+          },
+          {
+            "label": "Schedule luck",
+            "value": "-0.33",
+            "detail": "1.41 SD · 14 weeks"
+          },
+          {
+            "label": "Covered-week opponent draw",
+            "value": "-1.00",
+            "detail": "14 paired regular weeks · head-to-head wins minus median wins"
+          }
+        ],
+        "competition": [
+          {
+            "label": "Joint regular net win equivalents",
+            "value": "0.00",
+            "detail": "14 covered weeks · 0 exact · 14 approximate · 0 skipped"
+          },
+          {
+            "label": "With covered trades (win equivalents)",
+            "value": "+21.00"
+          },
+          {
+            "label": "Counterfactual without covered trades",
+            "value": "+21.00"
+          },
+          {
+            "label": "Standalone direct reversal coverage",
+            "value": "15 trades (not summed)",
+            "detail": "+1 / −5 / 0 9 · range -5.00 to +5.00"
+          }
+        ]
+      },
+      "hasNaN": false
+    },
+    "verification": {
+      "rawScoreRecompute": {
+        "league": "gold2026",
+        "fieldsCompared": 20,
+        "mismatches": []
+      },
+      "lineup": {
+        "weeks": 14,
+        "missingWeeks": 0,
+        "started": 2408,
+        "optimal": 2807.72,
+        "benchUsable": 399.72,
+        "efficiencyPct": 85.7635,
+        "engineStarted": 2408,
+        "engineOptimal": 2807.72,
+        "engineBench": 399.72,
+        "engineEfficiencyPct": 85.7635,
+        "matches": true,
+        "weeksDetail": [
+          {
+            "week": 1,
+            "actual": 205.82,
+            "optimal": 236.22,
+            "bench": 30.4
+          },
+          {
+            "week": 2,
+            "actual": 172.66,
+            "optimal": 197.66,
+            "bench": 25
+          },
+          {
+            "week": 3,
+            "actual": 196.72,
+            "optimal": 208.52,
+            "bench": 11.8
+          }
+        ]
+      },
+      "fullLineupWeeksDetailed": 14,
+      "historySpotCheck": {
+        "week": 1,
+        "date": "2026-09-14",
+        "players": 33,
+        "engineValue": 131490,
+        "independentValue": 131490,
+        "matches": true
+      },
+      "requestsForIndependentVerification": 16
+    }
+  },
+  "historical": {
+    "leagues": [
+      {
+        "key": "gold8_2025",
+        "leagueId": "1181006214422151168",
+        "name": "The League of Gold",
+        "season": "2025",
+        "status": "complete",
+        "config": {
+          "teams": 8,
+          "slots": [
+            "QB",
+            "RB",
+            "RB",
+            "WR",
+            "WR",
+            "TE",
+            "FLEX",
+            "FLEX",
+            "SUPER_FLEX"
+          ],
+          "superflex": true,
+          "medianGames": true,
+          "tePremium": 0,
+          "regularWeeks": 14,
+          "starters": 9
+        },
+        "engine": {
+          "supported": true,
+          "complete": true,
+          "rows": 8,
+          "unsupportedSlots": [],
+          "focusSample": {
+            "rosterId": "1",
+            "record": {
+              "w": 21,
+              "l": 7,
+              "t": 0
+            },
+            "h2h": {
+              "w": 9,
+              "l": 5,
+              "t": 0
+            },
+            "med": {
+              "w": 12,
+              "l": 2,
+              "t": 0
+            },
+            "allPlay": {
+              "w": 71,
+              "l": 27,
+              "t": 0
+            },
+            "expectedWins": 22.1429,
+            "luck": -1.1429,
+            "lineupStatus": "known",
+            "lineupWeeks": 14,
+            "efficiencyPct": 86.8297,
+            "benchUsable": 318.84,
+            "replacementStatus": "unavailable"
+          }
+        },
+        "independent": {
+          "teams": 8,
+          "fieldsCompared": 160,
+          "mismatches": []
+        },
+        "checks": {
+          "supported": true,
+          "complete": true,
+          "zeroMismatches": true,
+          "zeroMissingWeeks": true
+        }
+      },
+      {
+        "key": "gold8_2024",
+        "leagueId": "1094711595344695296",
+        "name": "The League of Gold",
+        "season": "2024",
+        "status": "complete",
+        "config": {
+          "teams": 8,
+          "slots": [
+            "QB",
+            "RB",
+            "RB",
+            "WR",
+            "WR",
+            "TE",
+            "FLEX",
+            "FLEX",
+            "SUPER_FLEX"
+          ],
+          "superflex": true,
+          "medianGames": true,
+          "tePremium": 0,
+          "regularWeeks": 14,
+          "starters": 9
+        },
+        "engine": {
+          "supported": true,
+          "complete": true,
+          "rows": 8,
+          "unsupportedSlots": [],
+          "focusSample": {
+            "rosterId": "1",
+            "record": {
+              "w": 18,
+              "l": 10,
+              "t": 0
+            },
+            "h2h": {
+              "w": 8,
+              "l": 6,
+              "t": 0
+            },
+            "med": {
+              "w": 10,
+              "l": 4,
+              "t": 0
+            },
+            "allPlay": {
+              "w": 66,
+              "l": 32,
+              "t": 0
+            },
+            "expectedWins": 19.4286,
+            "luck": -1.4286,
+            "lineupStatus": "known",
+            "lineupWeeks": 14,
+            "efficiencyPct": 80.5742,
+            "benchUsable": 506.02,
+            "replacementStatus": "unavailable"
+          }
+        },
+        "independent": {
+          "teams": 8,
+          "fieldsCompared": 160,
+          "mismatches": []
+        },
+        "checks": {
+          "supported": true,
+          "complete": true,
+          "zeroMismatches": true,
+          "zeroMissingWeeks": true
+        }
+      },
+      {
+        "key": "montana2025",
+        "leagueId": "1214088500836564993",
+        "name": "Montana Dynasty",
+        "season": "2025",
+        "status": "complete",
+        "config": {
+          "teams": 10,
+          "slots": [
+            "QB",
+            "RB",
+            "RB",
+            "WR",
+            "WR",
+            "TE",
+            "FLEX",
+            "FLEX",
+            "K",
+            "DEF"
+          ],
+          "superflex": false,
+          "medianGames": false,
+          "tePremium": 0,
+          "regularWeeks": 14,
+          "starters": 10
+        },
+        "engine": {
+          "supported": true,
+          "complete": true,
+          "rows": 10,
+          "unsupportedSlots": [],
+          "focusSample": {
+            "rosterId": "1",
+            "record": {
+              "w": 8,
+              "l": 6,
+              "t": 0
+            },
+            "h2h": {
+              "w": 8,
+              "l": 6,
+              "t": 0
+            },
+            "med": {
+              "w": 0,
+              "l": 0,
+              "t": 0
+            },
+            "allPlay": {
+              "w": 65,
+              "l": 61,
+              "t": 0
+            },
+            "expectedWins": 7.2222,
+            "luck": 0.7778,
+            "lineupStatus": "known",
+            "lineupWeeks": 14,
+            "efficiencyPct": 82.979,
+            "benchUsable": 343.46,
+            "replacementStatus": "unavailable"
+          }
+        },
+        "independent": {
+          "teams": 10,
+          "fieldsCompared": 200,
+          "mismatches": []
+        },
+        "checks": {
+          "supported": true,
+          "complete": true,
+          "zeroMismatches": true,
+          "zeroMissingWeeks": true
+        }
+      },
+      {
+        "key": "montana2024",
+        "leagueId": "1048334879261343744",
+        "name": "Montana Dynasty",
+        "season": "2024",
+        "status": "complete",
+        "config": {
+          "teams": 10,
+          "slots": [
+            "QB",
+            "RB",
+            "RB",
+            "WR",
+            "WR",
+            "TE",
+            "FLEX",
+            "FLEX",
+            "K",
+            "DEF"
+          ],
+          "superflex": false,
+          "medianGames": false,
+          "tePremium": 0,
+          "regularWeeks": 14,
+          "starters": 10
+        },
+        "engine": {
+          "supported": true,
+          "complete": true,
+          "rows": 10,
+          "unsupportedSlots": [],
+          "focusSample": {
+            "rosterId": "1",
+            "record": {
+              "w": 8,
+              "l": 6,
+              "t": 0
+            },
+            "h2h": {
+              "w": 8,
+              "l": 6,
+              "t": 0
+            },
+            "med": {
+              "w": 0,
+              "l": 0,
+              "t": 0
+            },
+            "allPlay": {
+              "w": 72,
+              "l": 54,
+              "t": 0
+            },
+            "expectedWins": 8,
+            "luck": 0,
+            "lineupStatus": "known",
+            "lineupWeeks": 14,
+            "efficiencyPct": 84.6495,
+            "benchUsable": 313.14,
+            "replacementStatus": "unavailable"
+          }
+        },
+        "independent": {
+          "teams": 10,
+          "fieldsCompared": 200,
+          "mismatches": []
+        },
+        "checks": {
+          "supported": true,
+          "complete": true,
+          "zeroMismatches": true,
+          "zeroMissingWeeks": true
+        }
+      }
+    ],
+    "turnovers": [
+      {
+        "fromSeason": "2024",
+        "toSeason": "2025",
+        "managersBefore": 8,
+        "managersAfter": 7,
+        "retained": 7,
+        "newManagers": 0,
+        "departed": 1,
+        "rosterOwnerChanges": 1,
+        "vacantBefore": 0,
+        "vacantAfter": 1
+      },
+      {
+        "fromSeason": "2024",
+        "toSeason": "2025",
+        "managersBefore": 10,
+        "managersAfter": 10,
+        "retained": 9,
+        "newManagers": 1,
+        "departed": 1,
+        "rosterOwnerChanges": 1,
+        "vacantBefore": 0,
+        "vacantAfter": 0
+      }
+    ]
+  },
+  "requests": {
+    "goldPipeline": {
+      "remote": 51,
+      "local": 11,
+      "total": 62
+    },
+    "goldIndependentVerification": 16,
+    "historicalLeagues": {
+      "remote": 68,
+      "local": 0,
+      "bytes": 433877,
+      "leagues": 4
+    },
+    "totalRemote": 135,
+    "totalLocal": 11,
+    "totalBytesMB": 9.55
+  },
+  "performance": {
+    "goldPipelineMs": 7048,
+    "processWallMs": 8698,
+    "peakRssMB": 391.1,
+    "rssAfterGoldMB": 384,
+    "historyCacheMsBenchmark": 0.39,
+    "priorBuilderReceipt": {
+      "file": "data/market-history/dynasty-intelligence-gold.json",
+      "leagueSeasons": 5,
+      "requests": 189,
+      "runtimeMs": 15211
+    },
+    "comparisonNote": "The prior receipt covers five league-seasons through the older case builder; the new Gold pipeline covers one league-season with full trade/history/portfolio evidence. Historical seasons are validated with direct bounded seasonMetrics reads. Compare totals with workload differences in mind."
+  },
+  "limitations": [
+    "Gold 2026 is a selected case, not a representative league or the population of leagues.",
+    "Weekly roster membership is snapshot-verified; transaction replay validation is withheld because Sleeper transaction buckets are offset from weekly matchup snapshots.",
+    "Gold history valuation is available for the weeks with complete dated player prices; missing player prices withhold the week total (5 of 14 weeks were unpriced for the focus roster at this cutoff).",
+    "The four historical league-seasons validate roster/lineup/luck math and configuration diversity; they are completed seasons and do not include current trade-portfolio counterfactuals.",
+    "Lineup efficiency excludes non-starters on season-end taxi/IR lists when weekly designations are missing; actual starters always remain in the pool.",
+    "No causal manager credit, predictive model or production pricing change is claimed."
+  ]
+}

@@ -47,7 +47,7 @@ jobs:
         with:
           node-version: '20'
       - name: Install browser test runner
-        run: npm install --no-save playwright
+        run: npm install --no-save playwright axe-core
       - name: Install Chromium test dependencies
         if: inputs.webkit_only != true
         run: npx playwright install --with-deps chromium

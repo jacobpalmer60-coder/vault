@@ -4280,9 +4280,19 @@ const Vault = {
         const s = at(P, ms);
         return s ? num(Vault.resolveHistoricalValue(s.players?.[Vault.normalizeName(name)], isSF, bonusRecTe)) : null;
       },
+      playerQuote(name, ms) {
+        const s = at(P, ms); if (!s) return null;
+        const value = num(Vault.resolveHistoricalValue(s.players?.[Vault.normalizeName(name)], isSF, bonusRecTe));
+        return Number.isFinite(value) && value > 0 ? { value, date: s.date, at: Date.parse(s.date + 'T23:59:59Z') } : null;
+      },
       pick(season, ktcRound, tier, ms) {
         const s = at(K, ms);
         return s ? num(Vault.resolveHistoricalValue(s.picks?.[`${+season}-${ktcRound}-${tier}`], isSF, bonusRecTe)) : null;
+      },
+      pickQuote(season, ktcRound, tier, ms) {
+        const s = at(K, ms); if (!s) return null;
+        const value = num(Vault.resolveHistoricalValue(s.picks?.[`${+season}-${ktcRound}-${tier}`], isSF, bonusRecTe));
+        return Number.isFinite(value) && value > 0 ? { value, date: s.date, at: Date.parse(s.date + 'T23:59:59Z') } : null;
       }
     };
   },
@@ -5436,8 +5446,12 @@ const Vault = {
   // Retrospective estimate, not archived forecasts or proof of manager intent.
   // Use completed prior NFL weeks only; do not use same-week or future outcomes.
   firstFullWeek(year,at) {
-    const sep1=new Date(Date.UTC(year,8,1)),kickoff=Date.UTC(year,8,1+(8-sep1.getUTCDay())%7+3);
-    return at<kickoff?1:Vault.historicalCompletedWeeks(year,at)+2;
+    if(!Number.isFinite(at))return 1;
+    const sep1=new Date(Date.UTC(year,8,1)),kickoff=Date.UTC(year,8,1+(8-sep1.getUTCDay())%7+3),weekMs=7*86400000;
+    // A week is fully owned when acquisition happened before its kickoff. A
+    // trade after the prior week's Tuesday cutoff but before the next kickoff
+    // therefore still owns the next week; do not skip it.
+    return at<kickoff?1:Math.min(19,Math.floor((at-kickoff)/weekMs)+2);
   },
   historicalCompletedWeeks(season,ms,leg) {
     const sep1=new Date(Date.UTC(season,8,1)),monday=1+(8-sep1.getUTCDay())%7;
@@ -5532,7 +5546,7 @@ const Vault = {
       }
     });
     return {completeTxs:[...unique].filter(([id])=>!conflicts.has(id)).map(([,row])=>row.t),
-      missingWeeks:[...missing].sort((a,b)=>a-b),repeated,conflicts:conflicts.size};
+      missingWeeks:[...missing].sort((a,b)=>a-b),repeated,conflicts:conflicts.size,conflictIds:[...conflicts]};
   },
   // Invalid API payloads must stay unavailable across all downstream readers.
   // Recover only aligned starter scores; never manufacture missing bench points.
@@ -5558,6 +5572,174 @@ const Vault = {
   },
   // Remove arithmetic noise far below scoring precision before tie comparisons.
   scenarioScore(points) { return Math.round(points*1e8)/1e8; },
+  // Small deterministic revision fingerprint for cached historical evidence.
+  historyHash(value) {
+    const text = typeof value === 'string' ? value : JSON.stringify(value);
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16);
+  },
+  // Full-season manager metrics from the matchups already loaded by the trade
+  // pipeline. No extra Sleeper requests: roster membership, starters, actual
+  // player points, league scoring format and replacement levels are reused.
+  // Lineup efficiency uses Vault.optimalLineupDetail (the existing legal-slot
+  // assignment). Active pool excludes each season roster's end-of-season taxi
+  // and IR lists because weekly taxi/IR designations are not published; this is
+  // conservative and is disclosed as a limitation. Unsupported slot formats
+  // return unavailable instead of guessing.
+  seasonMetrics({ season, leagueId, settings = {}, slots = [], matchups = new Map(), seasonRosters = [], franchiseMap = {}, observedThrough = 0, replacementLevels = null, playersDb = {} } = {}) {
+    const supportedSlots = new Set(['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'FLEX', 'SUPER_FLEX', 'WRRB_FLEX', 'REC_FLEX']);
+    const unsupported = slots.filter(s => !supportedSlots.has(s));
+    const ids = seasonRosters.map(r => String(r.roster_id));
+    if (!ids.length || unsupported.length) return { supported: false, reason: unsupported.length ? 'Unsupported starting slot(s): ' + unsupported.join(', ') : 'No season rosters', seasons: [] };
+    const firstWeek = Number(settings.start_week ?? 1);
+    const regularEnd = Math.max(0, Math.min(Number(settings.playoff_week_start ?? 15) - 1, Number(observedThrough) || 0));
+    const median = Number(settings.league_average_match) === 1;
+    const bestBall = Number(settings.best_ball) === 1;
+    if (!Number.isInteger(firstWeek) || firstWeek < 1 || regularEnd < firstWeek) {
+      return { supported: true, season: Number(season), leagueId: String(leagueId), seasons: [], byFranchise: new Map(), complete: false, reason: 'No completed regular weeks' };
+    }
+    const teams = new Map(ids.map(rid => [rid, {
+      rosterId: rid, franchiseId: String(franchiseMap[rid] ?? rid), season: Number(season),
+      weeks: 0, missingWeeks: [], pf: 0, pa: 0,
+      h2h: { w: 0, l: 0, t: 0 }, med: { w: 0, l: 0, t: 0 }, allPlay: { w: 0, l: 0, t: 0 },
+      actualH2H: 0, actualMed: 0, expectedH2H: 0, variance: 0,
+      lineup: { started: 0, optimal: 0, weeks: 0, skipped: 0, missing: [] },
+      repl: { started: 0, optimal: 0, slots: 0, missing: 0 }
+    }]));
+    const rec = (r, a, b) => { if (a > b) r.w++; else if (a < b) r.l++; else r.t++; };
+    const recWins = r => r.w + r.t / 2;
+    const posOf = pid => {
+      const p = playersDb[String(pid)];
+      if (p?.position) return Vault.fantasyPos(p.position, `${p.first_name || ''} ${p.last_name || ''}`);
+      return /^[A-Z]{2,3}$/.test(String(pid)) ? 'DEF' : null;
+    };
+    for (let w = firstWeek; w <= regularEnd; w++) {
+      const raw = matchups.get(w) ?? matchups.get(String(w));
+      const rows = Vault.scoredRows(Array.isArray(raw) ? raw : null);
+      if (!Array.isArray(rows) || rows.length !== ids.length || new Set(rows.map(r => String(r?.roster_id))).size !== ids.length ||
+          rows.some(r => !teams.has(String(r?.roster_id)) || !Number.isFinite(r.points) || r.matchup_id == null)) {
+        for (const t of teams.values()) { t.missingWeeks.push(w); t.lineup.skipped++; }
+        continue;
+      }
+      const pairs = new Map();
+      for (const r of rows) { const k = r.matchup_id; const a = pairs.get(k) || []; a.push(r); pairs.set(k, a); }
+      if (pairs.size * 2 !== ids.length || [...pairs.values()].some(a => a.length !== 2)) {
+        for (const t of teams.values()) { t.missingWeeks.push(w); t.lineup.skipped++; }
+        continue;
+      }
+      const pts = rows.map(r => r.points);
+      const sortedPts = [...pts].sort((a, b) => a - b);
+      const mid = ids.length % 2 ? sortedPts[(ids.length - 1) / 2] : (sortedPts[ids.length / 2 - 1] + sortedPts[ids.length / 2]) / 2;
+      const rowById = new Map(rows.map(r => [String(r.roster_id), r]));
+      for (const [rid, t] of teams) {
+        const row = rowById.get(rid);
+        t.weeks++; t.pf += row.points;
+        const others = rows.filter(r => String(r.roster_id) !== rid).map(r => r.points);
+        for (const op of others) rec(t.allPlay, row.points, op);
+        let sum = 0, sq = 0;
+        for (const op of others) { const x = row.points > op ? 1 : row.points === op ? 0.5 : 0; sum += x; sq += x * x; }
+        const p = others.length ? sum / others.length : 0.5;
+        t.expectedH2H += p; t.variance += others.length ? Math.max(0, sq / others.length - p * p) : 0;
+        const opp = row.matchup_id != null ? rows.find(x => x !== row && x.matchup_id === row.matchup_id) : null;
+        if (opp) {
+          rec(t.h2h, row.points, opp.points); t.actualH2H += row.points > opp.points ? 1 : row.points === opp.points ? 0.5 : 0; t.pa += opp.points;
+        }
+        if (median) {
+          rec(t.med, row.points, mid);
+          const mv = row.points > mid ? 1 : row.points === mid ? 0.5 : 0;
+          t.actualMed += mv;
+        }
+        // Legal lineup efficiency on actual production. Closed pool excludes the
+        // season roster's end-of-season taxi and IR lists (disclosed limitation).
+        if (!bestBall) {
+          const starters = Array.isArray(row.starters) ? row.starters.map(String) : null;
+          const members = Array.isArray(row.players) ? [...new Set(row.players.map(String))] : null;
+          const pp = row.players_points && typeof row.players_points === 'object' ? row.players_points : {};
+          if (!starters || !members) { t.lineup.skipped++; t.lineup.missing.push(w); }
+          else {
+            const excluded = new Set([...(seasonRosters.find(r => String(r.roster_id) === rid)?.taxi || []), ...(seasonRosters.find(r => String(r.roster_id) === rid)?.reserve || [])].map(String));
+            const known = pid => pp[pid] != null && Number.isFinite(Number(pp[pid]));
+            const starterPoints = starters.filter(pid => pid && pid !== '0');
+            const startedSet = new Set(starterPoints);
+            // A player who actually started that week proves he was active; keep
+            // him even if a later season snapshot lists him on taxi/IR.
+            const pool = members.filter(pid => !excluded.has(pid) || startedSet.has(pid));
+            const startedKnown = starterPoints.every(known);
+            const unknownScorer = pool.some(pid => !posOf(pid) && known(pid) && Math.abs(Number(pp[pid])) > 1e-9);
+            if (!startedKnown || unknownScorer) { t.lineup.skipped++; t.lineup.missing.push(w); }
+            else {
+              const plist = pool.map(pid => ({ id: pid, name: '', pos: posOf(pid), ppg: known(pid) ? Number(pp[pid]) : 0, projected: true })).filter(p => p.pos);
+              const optimal = Vault.optimalLineupDetail(plist, slots);
+              const started = starterPoints.reduce((n, pid) => n + Number(pp[pid]), 0);
+              if (!Number.isFinite(optimal.total) || optimal.total + 1e-6 < started) { t.lineup.skipped++; t.lineup.missing.push(w); }
+              else {
+                t.lineup.started += started; t.lineup.optimal += optimal.total; t.lineup.weeks++;
+                if (replacementLevels && typeof replacementLevels === 'object') {
+                  let sRepl = 0, oRepl = 0, sOk = true, oOk = true, eligible = 0;
+                  for (const pid of starterPoints) {
+                    const pos = posOf(pid), level = replacementLevels[pos];
+                    if (!FINITE_REPLACEMENT(level)) continue;
+                    eligible++;
+                    if (!known(pid)) { sOk = false; continue; }
+                    sRepl += Number(pp[pid]) - level;
+                  }
+                  for (const st of optimal.starters || []) {
+                    if (!st || !st.id) continue;
+                    const level = replacementLevels[st.pos];
+                    if (!FINITE_REPLACEMENT(level)) continue;
+                    if (!known(st.id)) { oOk = false; continue; }
+                    oRepl += Number(pp[st.id]) - level;
+                  }
+                  if (eligible) t.repl.slots += eligible;
+                  if (sOk && oOk) { t.repl.started += sRepl; t.repl.optimal += oRepl; }
+                  else t.repl.missing++;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    const out = [];
+    function FINITE_REPLACEMENT(v) { return Number.isFinite(Number(v)) && v != null; }
+    for (const t of teams.values()) {
+      const actualWins = t.actualH2H + t.actualMed;
+      const expectedWins = t.expectedH2H + t.actualMed;
+      const lineupComplete = t.lineup.weeks > 0 && !t.lineup.missing.length && !t.missingWeeks.length;
+      const lineupStatus = bestBall ? 'not-applicable' : lineupComplete ? 'known' : t.lineup.weeks > 0 ? 'partial' : 'unavailable';
+      const hasRepl = replacementLevels && typeof replacementLevels === 'object' && ['QB', 'RB', 'WR', 'TE'].some(k => FINITE_REPLACEMENT(replacementLevels[k]));
+      const replStatus = bestBall ? 'not-applicable' : !hasRepl ? 'unavailable' : t.repl.missing || t.lineup.missing.length || t.missingWeeks.length ? (t.lineup.weeks ? 'partial' : 'unavailable') : t.repl.slots ? 'known' : 'unavailable';
+      out.push({
+        season: Number(season), leagueId: String(leagueId), rosterId: t.rosterId, franchiseId: t.franchiseId,
+        supported: true, complete: t.weeks > 0 && !t.missingWeeks.length && regularEnd === Number(settings.playoff_week_start ?? 15) - 1,
+        throughWeek: regularEnd, regularEndWeek: Number(settings.playoff_week_start ?? 15) - 1,
+        weeksCovered: t.weeks, missingWeeks: t.missingWeeks.slice(),
+        format: { median, bestBall, slots: slots.slice(), teamCount: ids.length },
+        record: { w: t.h2h.w + t.med.w, l: t.h2h.l + t.med.l, t: t.h2h.t + t.med.t },
+        h2h: { ...t.h2h }, med: { ...t.med }, allPlay: { ...t.allPlay },
+        actualWins, expectedWins, expectedH2HWins: t.expectedH2H, expectedMedianWins: t.actualMed,
+        luck: actualWins - expectedWins, luckSd: Math.sqrt(t.variance),
+        pf: t.pf, pa: t.pa, pfPerWeek: t.weeks ? t.pf / t.weeks : null,
+        lineup: {
+          status: lineupStatus, weeks: t.lineup.weeks, missingWeeks: t.lineup.missing.slice(),
+          started: t.lineup.weeks ? t.lineup.started : null, optimal: t.lineup.weeks ? t.lineup.optimal : null,
+          benchUsable: t.lineup.weeks ? t.lineup.optimal - t.lineup.started : null,
+          efficiencyPct: t.lineup.weeks && t.lineup.optimal > 0 ? 100 * t.lineup.started / t.lineup.optimal : null,
+          basis: 'actual starters vs legal optimal lineup from weekly matchup rosters; non-starters on the season-end taxi/IR lists excluded; actual starters always included; actual scoring'
+        },
+        replacement: {
+          status: replStatus, started: replStatus === 'known' ? t.repl.started : null, optimal: replStatus === 'known' ? t.repl.optimal : null,
+          benchUsable: replStatus === 'known' ? t.repl.optimal - t.repl.started : null,
+          eligibleSlots: t.repl.slots, missingWeeks: t.repl.missing,
+          basis: 'actual QB/RB/WR/TE points minus the existing Vault positional replacement PPG; flex slots count at the player position'
+        }
+      });
+    }
+    const byFranchise = new Map();
+    for (const row of out) { if (!byFranchise.has(row.franchiseId)) byFranchise.set(row.franchiseId, []); byFranchise.get(row.franchiseId).push(row); }
+    return { supported: true, season: Number(season), leagueId: String(leagueId), complete: out.every(r => r.complete), byFranchise, rows: out };
+  },
   historicalStandings(ids,matchups,completed,settings) {
     const n=ids.length,spots=Number(settings?.playoff_teams),start=Number(settings?.playoff_week_start),first=Number(settings?.start_week??1);
     if(!n||new Set(ids.map(String)).size!==n||!Number.isInteger(spots)||spots<1||spots>n||!Number.isInteger(start)||start<2||start>18||!Number.isInteger(first)||first<1||first>=start||!Number.isInteger(completed)||completed<0)return null;
@@ -5728,11 +5910,12 @@ const Vault = {
   // Count only fully eligible scoring weeks and actual Sleeper lineup entries.
   // Exact transaction timestamps do not establish exact lineup-lock timestamps.
   // Leave mixed acquisition/departure weeks out rather than misattribute points.
-  ownershipProduction(node,owner,seasonEvidence,asOf=Date.now()) {
+  ownershipProduction(node,owner,seasonEvidence,asOf=Date.now(),options={}) {
     if(!node.asset.startsWith('player:')||!Number.isFinite(node.acquiredAt)||!Number.isFinite(asOf))return null;
-    if(node.custodyGap)return {starts:0,bench:0,points:null,pointWeeks:0,covered:0,usage:[],bySeason:[],partial:true};
+    if(node.custodyGap)return {starts:0,bench:0,points:null,benchPoints:null,benchPointWeeks:0,benchPartial:true,replacementAdjusted:null,pointWeeks:0,covered:0,usage:[],bySeason:[],partial:true};
     const from=node.acquiredAt,until=Math.min(asOf,node.departedAt??node.uncertainAt??asOf),id=node.asset.slice(7);
     let starts=0,bench=0,points=0,pointWeeks=0,covered=0,missing=0,excluded=0;
+    let benchPoints=0,benchPointWeeks=0,benchMissing=0;
     const bySeason=[],usage=[];
     let partial=node.status==='uncertain-transfer'||node.status==='trace-limit';
     for(const s of [...seasonEvidence].sort((a,b)=>a.season-b.season)){
@@ -5740,13 +5923,15 @@ const Vault = {
       if(until<=kickoff||from>=Date.UTC(y+1,1,1))continue;
       const through=Math.min(s.through,Vault.historicalCompletedWeeks(y,until));
       if(!Number.isInteger(through)||through<1)continue;
-      const before=from<kickoff?0:Vault.historicalCompletedWeeks(y,from);
-      const first=Math.max(Number(s.settings?.start_week??1),from<kickoff?1:before+2);
-      if(from>=kickoff&&before+1>=Number(s.settings?.start_week??1)&&before+1<=through)excluded++;
+      const startWeek=Number(s.settings?.start_week??1);
+      const fromWeek=from<kickoff?null:Math.floor((from-kickoff)/(7*86400000))+1;
+      const fromWeekComplete=fromWeek==null?null:kickoff+(fromWeek-1)*7*86400000+5*86400000+12*3600000;
+      const first=Math.max(startWeek,Vault.firstFullWeek(y,from));
+      if(fromWeek!=null&&from<fromWeekComplete&&fromWeek>=startWeek&&fromWeek<=through)excluded++;
       if(first>through)continue;
       const rid=s.rosterByOwner.get(String(owner));
       if(s.missingWeeks?.length||rid==null){partial=true;missing+=through-first+1;continue;}
-      const result={season:y,starts:0,bench:0,points:0,covered:0,pointWeeks:0};
+      const result={season:y,starts:0,bench:0,points:0,benchPoints:0,covered:0,pointWeeks:0,benchPointWeeks:0,benchMissing:0};
       for(let w=first;w<=through;w++){
         const rows=s.matchups.get(w),m=Array.isArray(rows)?rows.find(x=>String(x.roster_id)===String(rid)):null;
         if(!Array.isArray(m?.starters)||!Array.isArray(m?.players)){missing++;partial=true;continue;}
@@ -5756,11 +5941,38 @@ const Vault = {
         const value=m.players_points?.[id];
         usage.push({season:y,week:w,started,points:Number.isFinite(value)?value:null});
         if(started){starts++;result.starts++;const v=m.players_points?.[id];if(Number.isFinite(v)){points+=v;result.points+=v;pointWeeks++;result.pointWeeks++;}else{missing++;partial=true;}}
-        else{bench++;result.bench++;}
+        else{
+          bench++;result.bench++;
+          const v=m.players_points?.[id];
+          if(Number.isFinite(v)){benchPoints+=v;result.benchPoints+=v;benchPointWeeks++;result.benchPointWeeks++;}
+          else{benchMissing++;result.benchMissing++;}
+        }
       }
       if(result.covered)bySeason.push(result);
     }
-    return {starts,bench,points:pointWeeks||(!starts&&covered)?points:null,pointWeeks,covered,missing,excluded,partial,bySeason,usage,from,until:node.departedAt??null};
+    // Optional replacement-adjusted production uses the caller's existing
+    // positional replacement levels (never a new baseline invented here).
+    let replacementAdjusted=null;
+    const levels=options?.replacementLevels;
+    if(levels&&typeof levels==='object'){
+      const playersDb=options.playersDb||options.players||{};
+      let rStarts=0,rBench=0,eligibleStarts=0,eligibleBench=0,rMissing=0,rPartial=partial;
+      const p=playersDb[String(id)]||{};
+      const pos=typeof options.posOf==='function'?options.posOf(String(id),p):Vault.fantasyPos(p.position||'',`${p.first_name||''} ${p.last_name||''}`.trim());
+      const rawLevel=levels[pos];
+      const level=rawLevel!=null&&rawLevel!==''&&Number.isFinite(Number(rawLevel))?Number(rawLevel):NaN;
+      for(const u of usage){
+        if(!Number.isFinite(level)){rMissing++;continue;}
+        if(u.points===null||!Number.isFinite(u.points)){rMissing++;rPartial=true;continue;}
+        const surplus=u.points-level;
+        if(u.started){eligibleStarts++;rStarts+=surplus;}
+        else{eligibleBench++;rBench+=surplus;}
+      }
+      const raStatus=(eligibleStarts+eligibleBench)===0?'unavailable':((rMissing||partial)?'partial':'known');
+      const raAvailable=raStatus!=='unavailable';
+      replacementAdjusted={status:raStatus,starter:raAvailable&&eligibleStarts?rStarts:(raAvailable?0:null),bench:raAvailable&&eligibleBench?rBench:(raAvailable?0:null),total:raAvailable?rStarts+rBench:null,eligibleStarts,eligibleBench,missing:rMissing,partial:!!rPartial||!!partial,position:pos||null,replacementLevel:Number.isFinite(level)?level:null,basis:'observed points minus positional replacement level; only fully observed usage weeks included'};
+    }
+    return {starts,bench,points:pointWeeks||(!starts&&covered)?points:null,benchPoints:benchMissing?null:benchPoints,pointWeeks,benchPointWeeks,benchPartial:benchMissing>0,covered,missing,excluded,partial,bySeason,usage,from,until:node.departedAt??null,replacementAdjusted};
   },
   // Include only a direct transfer or the selection made with that pick.
   // Subsequent trades have their own rows, even for a shared package.
@@ -5984,7 +6196,7 @@ const Vault = {
     if(evidence.missingWeeks?.length)return unavailable('missing-transaction-weeks');
     const exit=(events||[]).filter(e=>Number.isFinite(e.at)&&e.at>at&&ids.some((r,i)=>String(e.owner)===r&&((e.sent||[]).some(a=>a.startsWith('player:')&&incoming[i].includes(a.slice(7)))||(e.received||[]).some(a=>a.startsWith('player:')&&incoming[1-i].includes(a.slice(7)))))).reduce((first,e)=>Math.min(first,e.at),Infinity);
     const sep1=new Date(Date.UTC(y,8,1)),kickoff=Date.UTC(y,8,1+(8-sep1.getUTCDay())%7+3);
-    const start=Math.max(evidence.fromWeek||1,Number(evidence.settings?.start_week??1),at<kickoff?1:Vault.historicalCompletedWeeks(y,at)+2);
+    const start=Math.max(evidence.fromWeek||1,Number(evidence.settings?.start_week??1),Vault.firstFullWeek(y,at));
     const end=Math.min(evidence.through,Number.isFinite(exit)?Vault.historicalCompletedWeeks(y,exit):evidence.through);
     const context={start,end,exit:Number.isFinite(exit)?exit:null,includesPicks:!!tx.draft_picks?.length};
     if(!Number.isInteger(end)||start>end)return unavailable('no-complete-ownership-weeks',context);
@@ -6803,47 +7015,197 @@ const Vault = {
     };
   },
 
-  async draftedPickPlayers(seasonChain, years, identities, playersDb) {
-    const out = new Map(), json = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  async draftedPickPlayers(seasonChain, years, identities, playersDb, rawDraftResults = null, load = null) {
+    const out = new Map(), json = u => Vault.sleeperJson(u, 240).catch(() => null);
+    const ambiguous = new Set();
+    const draftRoundsOf = s => {
+      const n = Number(s.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length);
+      return Number.isFinite(n) && n > 0 ? n : VAULT_CONFIG.PICK_ROUNDS.length;
+    };
+    const candidateShape = c => {
+      const rounds = Number(c.summary.settings?.rounds ?? c.full?.settings?.rounds ?? 0);
+      const veterans = c.picks.filter(pk => Number(pk.metadata?.years_exp) > 0).length;
+      const veteranShare = c.picks.length ? veterans / c.picks.length : 0;
+      return { rounds, veteranShare, isPrimary: c.primaryDraftId != null && String(c.summary.draft_id) === String(c.primaryDraftId) };
+    };
     await Promise.all(seasonChain.filter(s => years.includes(+s.season)).map(async s => {
       const drafts = s.seasonDrafts;
       const resolve = id => identities.byLeague.get(String(s.leagueId))?.get(Number(id))?.handle;
-      const done = (drafts || []).filter(d => String(d.season) === String(s.season) && d.status === 'complete' && Number(d.settings?.rounds)===Number(s.settings?.draft_rounds??VAULT_CONFIG.PICK_ROUNDS.length));
-      const draft = done.length===1?done[0]:null;
-      if (!draft) return;
-      const [full, picks] = await Promise.all([json(`https://api.sleeper.app/v1/draft/${draft.draft_id}`), json(`https://api.sleeper.app/v1/draft/${draft.draft_id}/picks`)]);
-      const slotRoster = full?.slot_to_roster_id || {};
-      const ambiguous=new Set(),byPlayer=new Map();
-      (picks || []).forEach(pk => {
-        const orig = resolve(slotRoster[pk.draft_slot]);
-        const p = pk.player_id && playersDb[pk.player_id];
-        if (!orig || !p) return;
-        const recipient=resolve(pk.roster_id);
-        const at=Number(pk.picked_at||full?.last_picked||draft.last_picked||0);
-        const key=[s.season,pk.round,orig].join('-'),pid=String(pk.player_id),other=byPlayer.get(pid);
-        if(other&&other!==key){ambiguous.add(other);ambiguous.add(key);}
-        if(out.has(key)&&(out.get(key).pid!==pid||out.get(key).recipient!==recipient))ambiguous.add(key);
-        byPlayer.set(pid,key);
-        out.set(key, { pid, name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),recipient,at });
-      });
-      for(const key of ambiguous)out.delete(key);
+      const matching = (drafts || []).filter(d => String(d.season) === String(s.season) && d?.draft_id != null && d.status === 'complete');
+      // A league can carry startup drafts, mocks, alternate drafts and its primary
+      // rookie draft in the same season. Load every completed draft with picks.
+      // Startup drafts have more rounds than the league setting or a veteran
+      // majority. Empty completed mocks are excluded and never create picks.
+      const loaded = await Promise.all(matching.map(async d => {
+        const [full, picks] = await Promise.all([json(`https://api.sleeper.app/v1/draft/${d.draft_id}`), json(`https://api.sleeper.app/v1/draft/${d.draft_id}/picks`)]);
+        return { summary: d, full, picks: Array.isArray(picks) ? picks : [], primaryDraftId: s.draftId ?? null };
+      }));
+      const withPicks = loaded.filter(c => c.picks.length > 0);
+      for (const c of loaded) {
+        if (!c.picks.length && load) (load.excluded ||= []).push({ draftId: String(c.summary.draft_id), season: Number(s.season), leagueId: String(s.leagueId), reason: 'completed draft with no picks (mock/empty)' });
+      }
+      const shaped = withPicks.map(c => ({ ...c, shape: candidateShape(c) }));
+      const leagueRounds = draftRoundsOf(s);
+      for (const c of shaped) c.isStartup = c.shape.rounds > leagueRounds || c.shape.veteranShare >= 0.5;
+      const rookieCandidates = shaped.filter(c => !c.isStartup);
+      const selected = [];
+      for (const c of shaped) {
+        if (c.isStartup) { selected.push(c); continue; }
+        if (c.primaryDraftId != null) {
+          if (c.shape.isPrimary) selected.push(c);
+          else if (load) (load.excluded ||= []).push({ draftId: String(c.summary.draft_id), season: Number(s.season), leagueId: String(s.leagueId), reason: 'non-primary rookie-shaped complete draft' });
+        } else if (rookieCandidates.length === 1) selected.push(c);
+        else if (load) (load.excluded ||= []).push({ draftId: String(c.summary.draft_id), season: Number(s.season), leagueId: String(s.leagueId), reason: 'ambiguous rookie draft (no league draft_id)' });
+      }
+      for (const c of selected) {
+        const { summary: d, full, picks } = c;
+        const kind = c.isStartup ? 'startup' : 'rookie';
+        const start = Number(full?.start_time || d.start_time || 0) || null;
+        const last = Number(full?.last_picked || d.last_picked || 0) || null;
+        const draftAt = last || start || Number(d.created || 0) || 0;
+        const slotRoster = full?.slot_to_roster_id || {};
+        const draftTeams = Number(full?.settings?.teams || d.settings?.teams || Object.keys(slotRoster).length || 0) || null;
+        if (load) (load.drafts ||= []).push({
+          draftId: String(d.draft_id), leagueId: String(s.leagueId), season: Number(s.season), kind,
+          type: String(full?.type || d.type || ''), rounds: c.shape.rounds, teams: draftTeams,
+          startTime: start, lastPicked: last, draftAt, picksCount: picks.length, primary: c.shape.isPrimary,
+          veteranShare: Number(c.shape.veteranShare.toFixed(3)), slotToRosterId: slotRoster, status: 'complete',
+          atBasis: last ? 'draft last_picked timestamp (picks have no per-pick timestamp)' : 'draft start timestamp (last_picked missing)'
+        });
+        const byPlayer = new Map();
+        picks.forEach(pk => {
+          const pid = pk.player_id ? String(pk.player_id) : null;
+          if (!pid) return;
+          const round = Number(pk.round), overall = Number(pk.pick_no), slot = Number(pk.draft_slot);
+          const rawOriginal = slotRoster[pk.draft_slot] != null ? Number(slotRoster[pk.draft_slot]) : null;
+          const selectingLocal = pk.roster_id != null ? Number(pk.roster_id) : null;
+          const orig = rawOriginal != null ? (resolve(rawOriginal) ?? null) : null;
+          const recipient = selectingLocal != null ? (resolve(selectingLocal) ?? null) : null;
+          const p = playersDb[pid];
+          const playerName = `${p?.first_name || pk.metadata?.first_name || ''} ${p?.last_name || pk.metadata?.last_name || ''}`.trim() || null;
+          const pos = p?.position || pk.metadata?.position || null;
+          const at = Number(pk.picked_at || 0) || draftAt;
+          const rec = {
+            season: Number(s.season), leagueId: String(s.leagueId), draftId: String(d.draft_id), draftKind: kind,
+            round: Number.isInteger(round) ? round : null, slot: Number.isInteger(slot) ? slot : null, overall: Number.isInteger(overall) ? overall : null,
+            originalLocal: rawOriginal, originalHandle: orig != null ? String(orig) : null,
+            selectingLocal, selectingHandle: recipient != null ? String(recipient) : null,
+            metadataRosterId: pk.metadata?.roster_id != null ? Number(pk.metadata.roster_id) : null,
+            playerId: pid, playerName, position: pos, yearsExp: Number.isFinite(Number(p?.years_exp ?? pk.metadata?.years_exp)) ? Number(p?.years_exp ?? pk.metadata?.years_exp) : null,
+            at, pickedAt: Number(pk.picked_at || 0) || null,
+            atBasis: Number(pk.picked_at || 0) ? 'pick timestamp' : (last ? 'draft last_picked timestamp (pick timestamp missing)' : 'draft start timestamp (last_picked missing)'),
+            draftStart: start, draftLastPicked: last, draftIdPrimary: c.shape.isPrimary
+          };
+          if (load) (load.selections ||= []).push(rec);
+          if (rawDraftResults && rawOriginal != null && Number.isInteger(round)) {
+            rawDraftResults.push({ season: Number(s.season), leagueId: String(s.leagueId), draft_id: String(d.draft_id), draft_kind: kind, round, draft_round: round, draft_slot: Number.isInteger(slot) ? slot : null, overall: Number.isInteger(overall) ? overall : null, roster_id: rawOriginal, original_roster_id: rawOriginal, owner_id: selectingLocal, by_roster_id: selectingLocal, player_id: pid, player_name: playerName, position: pos, picked_at: at, draft_at: draftAt, draft_start: start, draft_last_picked: last });
+          }
+          if (kind !== 'rookie' || orig == null || recipient == null || !p) return;
+          const key = [Number(s.season), round, orig].join('-'), other = byPlayer.get(pid);
+          if (other && other !== key) { ambiguous.add(other); ambiguous.add(key); }
+          if (out.has(key) && (out.get(key).pid !== pid || out.get(key).recipient !== recipient)) ambiguous.add(key);
+          byPlayer.set(pid, key);
+          out.set(key, { pid, name: playerName || `${p.first_name || ''} ${p.last_name || ''}`.trim(), recipient, at: draftAt, draftId: String(d.draft_id), draftKind: kind, round, overall, originalHandle: String(orig), selectingHandle: String(recipient), draftAt });
+        });
+      }
     }));
+    for (const key of ambiguous) out.delete(key);
+    if (load) load.ambiguous = [...ambiguous];
     return out;
   },
 
+  // Drafts can carry stale roster labels (for example after a pre-season team
+  // swap, orphan redistribution, or manager replacement). Reconcile each drafted
+  // player's initial owner to the best available custody evidence: the earliest
+  // observed drop for that player (which names the pre-event owner), else the
+  // current roster where the player actually sits. Reported draft ownership is
+  // kept untouched unless that evidence disagrees. Rookie originalHandle (the
+  // slot's original pick owner) is preserved; startup picks have no future-pick
+  // provenance, so their original handle follows the reconciled owner.
+  reconcileDraftSelectionOwners(ls, selections) {
+    const audit = [];
+    if (!ls || !Array.isArray(selections)) return audit;
+    const rows = selections.filter(s => String(s.leagueId) === String(ls.leagueId) && Number(s.season) === Number(ls.season));
+    if (!rows.length) return audit;
+    const localFor = h => ls.owners?.[String(h)]?.localRosterId ?? null;
+    const txSorted = [...(ls.transactions || [])].sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || String(a.transactionId).localeCompare(String(b.transactionId)));
+    // Record the earliest observed exit for each player. Drops name the prior
+    // owner directly; a two-team trade add without a drop row proves the other
+    // roster sent the player. A later add must never be used to overwrite the
+    // original draft owner when no departure from that owner is observed.
+    const firstDeparture = new Map();
+    for (const tx of txSorted) {
+      const record = (playerId, fromHandle, transactionId, at, basis) => {
+        if (playerId == null || fromHandle == null) return;
+        const pid = String(playerId);
+        if (!firstDeparture.has(pid)) firstDeparture.set(pid, { handle: String(fromHandle), transactionId, at, basis });
+      };
+      for (const d of tx.drops || []) {
+        if (d && d.playerId != null && d.fromHandle != null) record(d.playerId, d.fromHandle, tx.transactionId, tx.at, 'earliest observed drop from owner');
+      }
+      const tradeRosters = (tx.rosterIds || []).filter(x => x != null).map(String);
+      for (const a of tx.adds || []) {
+        if (!a || a.playerId == null) continue;
+        let from = a.fromHandle != null ? String(a.fromHandle) : null;
+        let basis = 'earliest observed departure from owner';
+        if (from == null && tx.type === 'trade' && a.toHandle != null && tradeRosters.length === 2) {
+          const other = tradeRosters.find(h => h !== String(a.toHandle));
+          if (other) { from = other; basis = 'earliest observed trade departure from owner'; }
+        }
+        if (from != null && String(a.toHandle) !== from) record(a.playerId, from, tx.transactionId, tx.at, basis);
+      }
+    }
+    const finalOwner = new Map();
+    for (const [h, pids] of Object.entries(ls.finalRosters || {})) {
+      for (const pid of pids || []) if (!finalOwner.has(String(pid))) finalOwner.set(String(pid), String(h));
+    }
+    for (const r of rows) {
+      const reported = r.selectingHandle != null ? String(r.selectingHandle) : null;
+      const pid = String(r.playerId);
+      const fd = firstDeparture.get(pid);
+      const evidenceOwner = fd?.handle ?? finalOwner.get(pid) ?? null;
+      if (reported == null || evidenceOwner == null || String(evidenceOwner) === reported) continue;
+      const basis = fd ? fd.basis : 'current roster custody (no observed departure)';
+      r.reportedSelectingHandle = reported;
+      r.reportedSelectingLocal = r.selectingLocal;
+      r.selectingHandle = String(evidenceOwner);
+      const local = localFor(evidenceOwner);
+      if (local != null) r.selectingLocal = Number(local);
+      if (r.draftKind === 'startup') {
+        r.reportedOriginalHandle = r.originalHandle != null ? String(r.originalHandle) : null;
+        r.originalHandle = String(evidenceOwner);
+        if (local != null) r.originalLocal = Number(local);
+      }
+      r.ownerReconciliation = {
+        basis, reportedHandle: reported, reconciledHandle: String(evidenceOwner),
+        draftId: String(r.draftId), draftKind: r.draftKind, slot: r.slot, playerId: pid,
+        evidenceTransactionId: fd?.transactionId || null, evidenceAt: fd?.at ?? null
+      };
+      audit.push({ leagueId: String(ls.leagueId), season: Number(ls.season), draftId: String(r.draftId), draftKind: r.draftKind,
+        slot: r.slot, playerId: pid, reportedHandle: reported, reconciledHandle: String(evidenceOwner),
+        basis, evidenceTransactionId: fd?.transactionId || null });
+    }
+    return audit;
+  },
+
   async fetchSeasonChain(leagueId, league) {
-    const seasons = [{ leagueId, previousLeagueId:league.previous_league_id, season: league.season, settings:league.settings, scoring:league.scoring_settings, slots:(league.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) }];
+    const seasons = [{ leagueId, previousLeagueId:league.previous_league_id, season: league.season, draftId:league.draft_id ?? null, settings:league.settings, scoring:league.scoring_settings, slots:(league.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) }];
     let prevId = league.previous_league_id;
     if (prevId === '0') prevId = null;
     let guard = 0;
     const visited=new Set([String(league.league_id)]);
+    seasons.fetchErrors = [];
     while (prevId && guard < 25 && !visited.has(String(prevId))) {
       visited.add(String(prevId));
       guard++;
       let lg;
-      try { lg = await fetch(`https://api.sleeper.app/v1/league/${prevId}`).then(r => r.json()); } catch { break; }
-      if (!lg || lg.error) break;
-      seasons.push({ leagueId: prevId, previousLeagueId:lg.previous_league_id, season: lg.season, settings:lg.settings, scoring:lg.scoring_settings, slots:(lg.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) });
+      try { lg = await Vault.sleeperJson(`https://api.sleeper.app/v1/league/${prevId}`, 240); } catch (e) {
+        seasons.fetchErrors.push({ leagueId: String(prevId), message: String(e?.message || e) });
+        console.warn('Season chain lookup unavailable', prevId, e);
+        break;
+      }
+      if (!lg || lg.error) { seasons.fetchErrors.push({ leagueId: String(prevId), message: lg?.error || 'invalid league response' }); break; }
+      seasons.push({ leagueId: prevId, previousLeagueId:lg.previous_league_id, season: lg.season, draftId:lg.draft_id ?? null, settings:lg.settings, scoring:lg.scoring_settings, slots:(lg.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) });
       prevId = lg.previous_league_id === '0' ? null : lg.previous_league_id;
     }
     return seasons;
@@ -6915,6 +7277,7 @@ const Vault = {
     const { liveWeeks, built } = load;
     const { league, isSF, teams, slots, replacementLevels, remainingWeeks, source } = built;
     const seasonChain = await Vault.fetchSeasonChain(leagueId, league);
+    const seasonErrors = [...(seasonChain.fetchErrors || [])];
     const prior = seasonChain.filter(s => String(s.leagueId) !== String(leagueId));
     const progress = onProgress && (p => onProgress({ ...p, done: p.done + 19, total: p.total + 19 }));
     const weekLoad = Vault.fetchLeagueTradeWeeks(prior, leagueId, progress);
@@ -6947,10 +7310,10 @@ const Vault = {
     for (const [key, rows] of await liveWeeks) tradeWeeks.set(key, rows);
     const inputs = await Promise.all(seasonChain.map(async s => {
       const [seasonRosters, seasonDrafts, seasonTraded] = await Promise.all([
-        s.leagueId === leagueId ? Promise.resolve(rosters) : fetch(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`).then(r => r.json()).catch(() => []),
+        s.leagueId === leagueId ? Promise.resolve(rosters) : Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/rosters`, 240).catch(e => { seasonErrors.push({leagueId:String(s.leagueId),season:s.season,resource:'rosters',message:String(e?.message||e)}); console.warn('Historical roster lookup unavailable', s.leagueId, e); return []; }),
         s.leagueId === leagueId && built.draftsAvailable ? source.drafts :
-          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(() => null),
-        s.leagueId===leagueId?Promise.resolve(traded):Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/traded_picks`,4).catch(()=>null)
+          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/drafts`, 4).catch(e => { seasonErrors.push({leagueId:String(s.leagueId),season:s.season,resource:'drafts',message:String(e?.message||e)}); return null; }),
+        s.leagueId===leagueId?Promise.resolve(traded):Vault.sleeperJson(`https://api.sleeper.app/v1/league/${s.leagueId}/traded_picks`,4).catch(e=>{ seasonErrors.push({leagueId:String(s.leagueId),season:s.season,resource:'traded_picks',message:String(e?.message||e)}); return null; })
       ]);
       return {...s,rosters:Array.isArray(seasonRosters)?seasonRosters:[],seasonDrafts,seasonTraded};
     }));
@@ -6968,9 +7331,10 @@ const Vault = {
     const seasonTrades = await Promise.all(inputs.map(async s => {
       const {rosters:seasonRosters,seasonDrafts,seasonTraded}=s;
       const weeks = [...Array(19)].map((_, i) => tradeWeeks.get(String(s.leagueId) + ':' + i) ?? null);
+      const schedule = includeOutcomes ? await Vault.sleeperJson('https://api.sleeper.app/schedule/nfl/regular/' + s.season, 1440).catch(() => null) : null;
       const rows=identities.byLeague.get(String(s.leagueId));
       const translateRoster = id => rows.get(Number(id))?.handle;
-      const {missingWeeks,completeTxs,repeated,conflicts}=Vault.completedTransactions(weeks);
+      const {missingWeeks,completeTxs,repeated,conflicts,conflictIds}=Vault.completedTransactions(weeks);
       const attribution=Vault.ownershipEvidence(rows,completeTxs);
       const rawTrades = completeTxs.filter(t => t.type === 'trade' && Array.isArray(t.roster_ids) && t.roster_ids.length === 2);
       const openTrades = s.leagueId === leagueId ? weeks.flatMap(w => Array.isArray(w) ? w : [])
@@ -7058,7 +7422,84 @@ const Vault = {
       const excludedParticipants=completeTxs.filter(t=>t.type==='trade').length-rawTrades.length;
       const matchupGaps=[...matchups].filter(([w,rows])=>w<=Math.max(observedThrough,playoffThrough)&&
         (!rows||(w<playoffStart&&rows.length!==ids.length))).map(([w])=>w).sort((a,b)=>a-b);
-      return { missingWeeks, repeated, conflicts, excludedParticipants, matchupGaps, lineageEvents, ownershipEvidence, season: s.season, openTrades, trades: rawTrades.map(tx => ({
+      // Reuse the weekly matchups, transaction log, rosters and schedule already
+      // loaded for outcomes. Weekly matchup membership is authoritative. Sleeper
+      // transaction buckets do not share the matchup week boundary, so replay
+      // validation is left partial rather than marking valid snapshots disputed.
+      const weekEndDates = {};
+      if (Array.isArray(schedule)) for (const game of schedule) {
+        const w = Number(game?.week), date = game?.date;
+        if (Number.isInteger(w) && w >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) && Number.isFinite(Date.parse(date + 'T00:00:00Z')) && (!weekEndDates[w] || date > weekEndDates[w])) weekEndDates[w] = date;
+      }
+      const rosterSnapshots = [];
+      if (includeOutcomes) for (let w = 1; w <= observedThrough; w++) {
+        const mr = matchups.get(w);
+        if (!Array.isArray(mr) || mr.length !== ids.length || new Set(mr.map(r => String(r?.roster_id))).size !== ids.length) continue;
+        const idSet = new Set(ids.map(String)), rosters = {}; let ok = true;
+        for (const row of mr) {
+          const rid = String(row?.roster_id);
+          if (!idSet.has(rid) || !Array.isArray(row.players)) { ok = false; break; }
+          rosters[rid] = [...new Set([...row.players, ...(Array.isArray(row.starters) ? row.starters : [])].map(String))];
+        }
+        if (ok) rosterSnapshots.push({ week: w, rosters });
+      }
+      const txWithWeek = [];
+      if (includeOutcomes) for (const tx of completeTxs) {
+        let bucket = 0;
+        for (let i = 1; i <= Math.min(18, observedThrough); i++) {
+          const wr = weeks[i];
+          if (Array.isArray(wr) && wr.some(t => String(t?.transaction_id) === String(tx.transaction_id))) { bucket = i; break; }
+        }
+        if (bucket) txWithWeek.push({ ...tx, week: bucket });
+      }
+      const historyBase = includeOutcomes ? {
+        leagueId: String(s.leagueId), season: Number(s.season), observedThrough, weeks: observedThrough, snapshotSemantics: 'end-of-week',
+        rosterSnapshots, transactions: txWithWeek, completeWeeks: [], draftResults: [],
+        franchiseMap: Object.fromEntries([...rows.values()].map(r => [String(r.id), String(r.handle)])),
+        weekEndDates, settings: s.settings, slots: s.slots, rosterCount: ids.length,
+        transactionBoundary: 'Sleeper transaction buckets are offset from weekly matchup snapshots; weekly roster membership is snapshot-verified and transaction replay validation is withheld.'
+      } : null;
+      const lcTransactions = includeOutcomes ? completeTxs.map(t => {
+        const at = Number(Vault.tradeCompletedAt(t)) || Number(t.created) || Number(t.status_updated) || 0;
+        const rawRids = Array.isArray(t.roster_ids) ? [...new Set(t.roster_ids.map(Number).filter(Number.isFinite))] : [];
+        const rosterIds = rawRids.map(id => translateRoster(id) ?? null);
+        const adds = Object.entries(t.adds || {}).filter(([, rid]) => rid != null).map(([pid, rid]) => ({
+          playerId: String(pid), toHandle: translateRoster(rid) ?? null,
+          fromHandle: t.drops && t.drops[pid] != null ? (translateRoster(t.drops[pid]) ?? null) : null
+        }));
+        const drops = Object.entries(t.drops || {}).filter(([, rid]) => rid != null).map(([pid, rid]) => ({ playerId: String(pid), fromHandle: translateRoster(rid) ?? null }));
+        const draftPicks = (t.draft_picks || []).map(pk => {
+          const originalLocal = pk.roster_id != null ? Number(pk.roster_id) : null;
+          const previousOwnerLocal = pk.previous_owner_id != null ? Number(pk.previous_owner_id) : null;
+          const ownerLocal = pk.owner_id != null ? Number(pk.owner_id) : null;
+          const originalHandle = originalLocal != null ? (translateRoster(originalLocal) ?? null) : null;
+          const previousOwnerHandle = previousOwnerLocal != null ? (translateRoster(previousOwnerLocal) ?? null) : null;
+          const ownerHandle = ownerLocal != null ? (translateRoster(ownerLocal) ?? null) : null;
+          const slot = pk._asOfSlot ?? Vault.historicalPickSlot(pk, s.season, ids, standingsAt(t));
+          const seasonN = Number(pk.season), roundN = Number(pk.round);
+          const key = originalHandle != null && Number.isFinite(seasonN) && Number.isFinite(roundN) ? `pick:${seasonN}-${roundN}-${originalHandle}` : null;
+          return { season: seasonN, round: roundN, originalHandle: originalHandle != null ? String(originalHandle) : null, previousOwnerHandle: previousOwnerHandle != null ? String(previousOwnerHandle) : null, ownerHandle: ownerHandle != null ? String(ownerHandle) : null, originalLocal, previousOwnerLocal, ownerLocal, key, slot: slot ? { round: Number(slot.round), tier: slot.tier, rank: slot.rank, basis: slot.basis, originalRoster: slot.originalRoster } : null };
+        });
+        let week = null;
+        for (let i = 1; i <= Math.min(18, observedThrough); i++) { const wr = weeks[i]; if (Array.isArray(wr) && wr.some(x => String(x?.transaction_id) === String(t.transaction_id))) { week = i; break; } }
+        const attRaw = attribution ? attribution(t) : null;
+        const att = Array.isArray(attRaw) ? attRaw.map((x, i) => ({ ...x, handle: rosterIds[i] ?? null })) : null;
+        const uncertain = !(Number.isFinite(at) && at > 0) || rawRids.length === 0 || rosterIds.some(x => x == null) || adds.some(a => a.toHandle == null) || drops.some(d => d.fromHandle == null) || draftPicks.some(p => !p.key || p.ownerHandle == null || (t.type === 'trade' && p.previousOwnerHandle == null)) || (t.type === 'trade' && rosterIds.length >= 2 && adds.some(a => !drops.some(d => d.playerId === a.playerId && d.fromHandle != null && d.fromHandle !== a.toHandle)));
+        const wb = Number(t.settings?.waiver_bid ?? t.waiver_budget);
+        return { transactionId: String(t.transaction_id), type: String(t.type || ''), status: String(t.status || ''), at: Number.isFinite(at) && at > 0 ? at : null, week, rosterIds: rosterIds.map(x => x == null ? null : String(x)), rosterCount: rawRids.length, multiTeam: t.type === 'trade' && rawRids.length > 2, adds, drops, draftPicks, waiverBudget: Number.isFinite(wb) && wb >= 0 ? wb : null, creator: t.creator != null ? String(t.creator) : null, commissioner: !!(t.settings?.is_commish), attribution: att, uncertain };
+      }) : [];
+      const lifecycleSeason = includeOutcomes ? {
+        leagueId: String(s.leagueId), season: Number(s.season), previousLeagueId: s.previousLeagueId ?? null, draftId: s.draftId ?? null,
+        settings: s.settings || {}, slots: s.slots || [], draftRounds: Number(s.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length),
+        owners: Object.fromEntries([...rows.values()].map(r => [String(r.handle), { primary: r.primary ?? null, coOwners: r.coOwners || [], year: Number(r.year), localRosterId: r.id, teamName: teamById.get(r.handle)?.teamName || null }])),
+        rosterByFranchise: Object.fromEntries([...rows.values()].map(r => [String(r.handle), Number(r.id)])),
+        finalRosters: Object.fromEntries(seasonRosters.filter(r => r && r.roster_id != null).map(r => { const h = translateRoster(r.roster_id); return h == null ? null : [String(h), [...new Set((r.players || []).filter(Boolean).map(String))]]; }).filter(Boolean)),
+        taxiByFranchise: Object.fromEntries(seasonRosters.filter(r => r && r.roster_id != null).map(r => { const h = translateRoster(r.roster_id); return h == null ? null : [String(h), [...new Set((r.taxi || []).filter(Boolean).map(String))]]; }).filter(Boolean)),
+        reserveByFranchise: Object.fromEntries(seasonRosters.filter(r => r && r.roster_id != null).map(r => { const h = translateRoster(r.roster_id); return h == null ? null : [String(h), [...new Set((r.reserve || []).filter(Boolean).map(String))]]; }).filter(Boolean)),
+        transactions: lcTransactions, drafts: [], selections: [], evidence: ownershipEvidence,
+        integrity: { missingWeeks: [...missingWeeks], repeated, conflicts, conflictIds: conflictIds || [], excludedParticipants: completeTxs.filter(t => t.type === 'trade').length - rawTrades.length, rawCompleteTransactions: completeTxs.length, translatedTransactions: lcTransactions.length }
+      } : null;
+      return { missingWeeks, repeated, conflicts, conflictIds: conflictIds || [], excludedParticipants, matchupGaps, lineageEvents, ownershipEvidence, season: s.season, openTrades, _historyBase: historyBase, _lifecycleSeason: lifecycleSeason, _rawWeeks: weeks, _matchups: matchups, _seasonRosters: seasonRosters, _ids: ids, _observedThrough: observedThrough, _slots: s.slots, _settings: s.settings, _franchiseMap: historyBase ? historyBase.franchiseMap : null, trades: rawTrades.map(tx => ({
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
         _observedImprovement:outcomeAt(tx),
@@ -7104,31 +7545,60 @@ const Vault = {
     // live window, just not limited to it.
     const referencedYears = [...new Set(trades.flatMap(tx => (tx.draft_picks || []).map(pk => +pk.season)))];
     const pickValueByKey = new Map(), lineageDrafts=[],draftReports=new Map();
-    const selectionYears=includeManagerPortfolio?[...new Set([...referencedYears,...inputs.map(s=>Number(s.season))])]:referencedYears;
+    const rawDraftResults = [];
+    const draftLoad = { drafts: [], selections: [], excluded: [], ambiguous: [] };
+    const selectionYears=includeManagerPortfolio||includeOutcomes?[...new Set([...referencedYears,...inputs.map(s=>Number(s.season))])]:referencedYears;
     if (selectionYears.length) {
-      const pickMap = Vault.buildKtcPickMap(ktcData, isSF, referencedYears, league.scoring_settings?.bonus_rec_te);
-      const drafted = await Vault.draftedPickPlayers(inputs, selectionYears, identities, playersDb);
-      if(includeManagerPortfolio)for(const [key,pick] of drafted){
-        const [year,round]=key.split('-').map(Number);
-        const season=seasonTrades.find(s=>Number(s.season)===year),ev=season?.ownershipEvidence;
-        const roster=ev?.rosterByOwner.get(String(pick.recipient));
-        if(roster==null||!pick.at||ev.missingWeeks.length)continue;
-        const asset='player:'+pick.pid;
-        const exit=season.lineageEvents.filter(e=>e.owner===pick.recipient&&e.at>=pick.at&&e.sent.includes(asset)).reduce((at,e)=>Math.min(at,e.at),Infinity);
-        const end=Number.isFinite(exit)?Math.min(ev.through,Vault.historicalCompletedWeeks(year,exit)):ev.through;
-        // Exclude the incomplete acquisition week; preseason drafts can count week one.
-        const first=Vault.firstFullWeek(year,pick.at);
-        let covered=0,starts=0,points=0,scored=0;
-        for(let w=first;w<=end;w++){
-          const row=ev.matchups.get(w)?.find(r=>r.roster_id===roster);
-          if(!row?.players?.map(String).includes(pick.pid)||!Array.isArray(row.starters))continue;
-          covered++;
-          if(row.starters.map(String).includes(pick.pid)){
-            starts++;if(Number.isFinite(row.players_points?.[pick.pid])){points+=row.players_points[pick.pid];scored++;}
+      const priceYears = [...new Set([...referencedYears, ...selectionYears, ...teams.flatMap(t => (t.picks || []).map(p => +p.season))])].filter(Number.isFinite);
+      const pickMap = Vault.buildKtcPickMap(ktcData, isSF, priceYears, league.scoring_settings?.bonus_rec_te);
+      const drafted = await Vault.draftedPickPlayers(inputs, selectionYears, identities, playersDb, rawDraftResults, draftLoad);
+      if (includeOutcomes) for (const st of seasonTrades) {
+        const ls = st._lifecycleSeason; if (!ls) continue;
+        ls.drafts = (draftLoad.drafts || []).filter(d => String(d.leagueId) === String(ls.leagueId));
+        const reconciled = Vault.reconcileDraftSelectionOwners(ls, draftLoad.selections || []);
+        if (reconciled.length) {
+          ls.draftOwnerReconciliations = reconciled;
+          ls.integrity = { ...(ls.integrity || {}), draftOwnerReconciliations: reconciled };
+          for (const row of rawDraftResults) {
+            if (String(row.leagueId) !== String(ls.leagueId) || row.season == null) continue;
+            const sel = (draftLoad.selections || []).find(s => String(s.draftId) === String(row.draft_id) && String(s.playerId) === String(row.player_id) && s.ownerReconciliation);
+            if (!sel) continue;
+            if (sel.draftKind === 'startup') { row.original_roster_id = sel.selectingLocal; row.roster_id = sel.selectingLocal; }
+            row.owner_id = sel.selectingLocal; row.by_roster_id = sel.selectingLocal;
+            row.reconciled_owner = sel.selectingHandle;
           }
         }
-        if(!draftReports.has(pick.recipient))draftReports.set(pick.recipient,[]);
-        draftReports.get(pick.recipient).push({year,round,name:pick.name,covered,starts,points:covered&&starts===scored?points:null});
+        ls.selections = (draftLoad.selections || []).filter(sel => String(sel.leagueId) === String(ls.leagueId));
+        ls.excludedDrafts = (draftLoad.excluded || []).filter(d => String(d.leagueId) === String(ls.leagueId));
+        ls.ambiguousDraftKeys = (draftLoad.ambiguous || []).filter(k => String(k).startsWith(String(ls.season) + '-'));
+      }
+      if(includeManagerPortfolio){
+        // Draft reporting covers startup and rookie selections. Production is
+        // credited only to the selecting franchise before its first departure.
+        for(const sel of draftLoad.selections||[]){
+          const year=Number(sel.season),ridHandle=sel.selectingHandle,pid=sel.playerId;
+          if(!ridHandle||!pid||!sel.at)continue;
+          const season=seasonTrades.find(s=>Number(s.season)===year),ev=season?.ownershipEvidence;
+          const roster=ev?.rosterByOwner.get(String(ridHandle));
+          if(roster==null||ev.missingWeeks.length)continue;
+          const asset='player:'+pid;
+          const exit=season.lineageEvents.filter(e=>String(e.owner)===String(ridHandle)&&e.at>=sel.at&&e.sent.includes(asset)).reduce((at,e)=>Math.min(at,e.at),Infinity);
+          const end=Number.isFinite(exit)?Math.min(ev.through,Vault.historicalCompletedWeeks(year,exit)):ev.through;
+          // Exclude the incomplete acquisition week; preseason drafts can count week one.
+          const first=Vault.firstFullWeek(year,sel.at);
+          let covered=0,starts=0,points=0,scored=0;
+          for(let w=first;w<=end;w++){
+            const row=ev.matchups.get(w)?.find(r=>r.roster_id===roster);
+            if(!row?.players?.map(String).includes(pid)||!Array.isArray(row.starters))continue;
+            covered++;
+            if(row.starters.map(String).includes(pid)){
+              starts++;if(Number.isFinite(row.players_points?.[pid])){points+=row.players_points[pid];scored++;}
+            }
+          }
+          if(!draftReports.has(ridHandle))draftReports.set(ridHandle,[]);
+          draftReports.get(ridHandle).push({year,round:sel.round,name:sel.playerName,covered,starts,points:covered&&starts===scored?points:null,draftKind:sel.draftKind,draftId:sel.draftId,overall:sel.overall,draftSlot:sel.slot});
+        }
+        for(const [rid,rows] of draftReports) rows.sort((a,b)=>(a.year-b.year)||((a.draftKind==='startup'?0:1)-(b.draftKind==='startup'?0:1))||((a.overall??0)-(b.overall??0)));
       }
       const alternatives=new Map();
       if(includeOutcomes)for(const input of inputs){
@@ -7167,8 +7637,55 @@ const Vault = {
         if (became) Object.assign(info, { value: valMap.get(Vault.normalizeName(became.name)) || 0, became: became.name });
         pickValueByKey.set(key, info);
       });
+      // Price the live future-pick window too, so unresolved picks held today have
+      // a current market value even when no trade has referenced them yet.
+      const currentRows = identities.byLeague.get(String(leagueId));
+      for (const t of teams) if (!t.archived) for (const p of t.picks || []) {
+        const origLocal = Number(p.original);
+        const origHandle = currentRows?.get(origLocal)?.handle ?? origLocal;
+        const key = `${Number(p.season)}-${Number(p.round)}-${origHandle}`;
+        if (pickValueByKey.has(key)) continue;
+        if (!ranks.has(Number(p.season))) ranks.set(Number(p.season), Vault.draftRanks(teams, Number(p.season)));
+        const rank = ranks.get(Number(p.season)).get(origHandle) || ranks.get(Number(p.season)).get(origLocal) || 1;
+        const overall = (Number(p.round) - 1) * n + rank;
+        const { round: ktcRound, tier } = Vault.ktcPickSlot(overall);
+        pickValueByKey.set(key, { value: pickMap.get(`${Number(p.season)}-${ktcRound}-${tier}`) || 0, ktcRound, ktcTier: tier, tier: Vault.leagueTier(rank, n), volatilityPct: Vault.pickVolatilityPct(pickMap, Number(p.season), ktcRound) });
+      }
     }
 
+    // Historical evidence bundle and full-season metrics reuse the loaded
+    // matchups, transactions, drafts, rosters and schedule. No new weekly calls.
+    const history = [], seasonMetricsByFranchise = new Map();
+    if (includeOutcomes) for (const st of seasonTrades) {
+      const base = st._historyBase; if (!base) continue;
+      const draftResults = rawDraftResults.filter(r => Number(r.season) === Number(st.season));
+      const sourceRevision = Vault.historyHash({
+        season: base.season, leagueId: base.leagueId, through: base.observedThrough, weekEndDates: base.weekEndDates,
+        snapshots: base.rosterSnapshots.map(x => [x.week, x.rosters]),
+        transactions: base.transactions.map(t => t.transaction_id).sort(),
+        drafts: draftResults.map(d => [d.season, d.draft_id || d.draft_kind || '', d.draft_kind || '', d.round, d.roster_id, d.player_id]).sort()
+      });
+      history.push({ ...base, draftResults, sourceRevision });
+      const sm = Vault.seasonMetrics({
+        season: st.season, leagueId: base.leagueId, settings: st._settings || base.settings, slots: st._slots || base.slots || [],
+        matchups: st._matchups, seasonRosters: st._seasonRosters, franchiseMap: base.franchiseMap,
+        observedThrough: st._observedThrough, replacementLevels, playersDb
+      });
+      if (sm.supported) for (const [fid, rows] of sm.byFranchise) {
+        if (!seasonMetricsByFranchise.has(fid)) seasonMetricsByFranchise.set(fid, []);
+        seasonMetricsByFranchise.get(fid).push(...rows);
+      }
+    }
+    for (const rows of seasonMetricsByFranchise.values()) rows.sort((a, b) => b.season - a.season);
+    const historyPricer = {
+      playerValue(playerId, isoDate) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ''))) return null;
+        const p = playersDb[String(playerId)]; if (!p) return null;
+        const name = `${p.first_name || ''} ${p.last_name || ''}`.trim(); if (!name) return null;
+        const ms = Date.parse(isoDate + 'T23:59:59Z'); const v = pricer.player(name, ms);
+        return Number.isFinite(v) && v > 0 ? v : null;
+      }
+    };
     const allGraded = trades.filter(tx=>!tx._ownerAttributionUncertain).map(tx => Vault.gradeTrade(tx, teamById, playersDb, valMap, pickValueByKey, teams, ppgMap, slots, replacementLevels, playerVolatility, pricer)).filter(Boolean);
     let managerPortfolio=null,managerPlayoffPortfolio=null;
     if(includeOutcomes){
@@ -7286,8 +7803,79 @@ const Vault = {
       const f=identities.franchises.get(t.rosterId);
       return {...teamById.get(t.rosterId),draftReport:draftReports.get(t.rosterId)||[],ownershipHistory:f?.history.map(({players,...row})=>row)};
     });
+    // Universal lifecycle input. This is a normalized projection of the already
+    // fetched season chain (all completed transactions, every real draft and its
+    // selections, rosters, owners, and the existing dated price series). The
+    // lifecycle engine applies events chronologically and never assigns package
+    // outflows to specific inflows.
+    let lifecycle = null;
+    if (includeOutcomes) {
+      const currentRows = identities.byLeague.get(String(leagueId));
+      const playerInfo = {};
+      const addPlayerInfo = pid => {
+        if (pid == null) return; const key = String(pid); if (playerInfo[key]) return;
+        const p = playersDb[key]; if (!p) return;
+        const name = `${p.first_name || ''} ${p.last_name || ''}`.trim();
+        playerInfo[key] = { id: key, name, position: p.position || null, fantasyPos: Vault.fantasyPos(p.position || '', name), team: p.team || null, yearsExp: Number.isFinite(Number(p.years_exp)) ? Number(p.years_exp) : null };
+      };
+      for (const st of seasonTrades) {
+        const ls = st._lifecycleSeason; if (!ls) continue;
+        for (const s of ls.selections || []) addPlayerInfo(s.playerId);
+        for (const tx of ls.transactions || []) { for (const a of tx.adds) addPlayerInfo(a.playerId); for (const d of tx.drops) addPlayerInfo(d.playerId); }
+        for (const pids of Object.values(ls.finalRosters || {})) for (const pid of pids) addPlayerInfo(pid);
+      }
+      const currentPicksMap = new Map();
+      for (const t of teams) if (!t.archived) {
+        for (const pid of t.rosterPlayers || []) addPlayerInfo(pid);
+        for (const p of t.picks || []) {
+          const origLocal = Number(p.original);
+          const origHandle = currentRows?.get(origLocal)?.handle ?? origLocal;
+          const key = `pick:${Number(p.season)}-${Number(p.round)}-${origHandle}`;
+          if (currentPicksMap.has(key)) continue;
+          const info = pickValueByKey.get(`${Number(p.season)}-${Number(p.round)}-${origHandle}`) || pickValueByKey.get(`${Number(p.season)}-${Number(p.round)}-${origLocal}`) || null;
+          currentPicksMap.set(key, { assetKey: key, season: Number(p.season), round: Number(p.round), originalHandle: String(origHandle), ownerHandle: String(t.rosterId), value: info && Number.isFinite(info.value) ? info.value : null, ktcRound: info?.ktcRound ?? null, ktcTier: info?.ktcTier ?? null, tier: info?.tier ?? null });
+        }
+      }
+      const rankCache = new Map();
+      const teamCount = Math.max(1, teams.filter(t => !t.archived).length || teams.length || 10);
+      const franchiseNames = {};
+      for (const [h, t] of teamById) franchiseNames[String(h)] = t.teamName || `Team ${h}`;
+      for (const [h, f] of identities.franchises) if (!franchiseNames[String(h)]) { const row = f.history[0]; franchiseNames[String(h)] = row ? `${row.year} · Team ${row.id}` : `Team ${h}`; }
+      const pickDate = pickHist.snapshots.length ? pickHist.snapshots[pickHist.snapshots.length - 1].date : null;
+      const playerDate = playerHist.snapshots.length ? playerHist.snapshots[playerHist.snapshots.length - 1].date : null;
+      lifecycle = {
+        schema: 'vault-asset-lifecycle-input-v1', leagueId: String(leagueId), leagueName: league.name || null, currentSeason: Number(league.season),
+        isSF: !!isSF, superflex: !!isSF, scoringSettings: league.scoring_settings || {}, settings: league.settings || {}, slots: slots || [],
+        draftRounds: Number(league.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length), teamCount, builtAt: Date.now(),
+        seasons: seasonTrades.map(st => st._lifecycleSeason).filter(Boolean).map(ls => ({ ...ls, evidence: ls.evidence || null })),
+        drafts: draftLoad.drafts || [], selections: draftLoad.selections || [], excludedDrafts: draftLoad.excluded || [], ambiguousDraftKeys: draftLoad.ambiguous || [],
+        currentPicks: [...currentPicksMap.values()], currentTeams: teams.filter(t => !t.archived).map(t => ({ handle: String(t.rosterId), rosterId: t.rosterId, teamName: t.teamName || null, ownerId: t.ownerId || null, rosterPlayers: [...new Set((t.rosterPlayers || []).map(String))], taxiIds: [...new Set([...(t.taxiIds || [])].map(String))], reserveIds: [...new Set([...(t.reserveIds || [])].map(String))], record: t.record || null })),
+        franchiseNames, playerInfo, replacementLevels: replacementLevels || null,
+        pricingMeta: { playerSnapshots: playerHist.snapshots.length, pickSnapshots: pickHist.snapshots.length, latestPlayerDate: playerDate, latestPickDate: pickDate, quoteFreshnessDays: 7, source: 'existing Vault dated KTC player/pick series' },
+        playerQuote(pid, ms) {
+          const p = playersDb[String(pid)]; if (!p) return null;
+          const name = `${p.first_name || ''} ${p.last_name || ''}`.trim(); if (!name) return null;
+          const q = pricer.playerQuote(name, ms); if (!q) return null;
+          return { value: q.value, date: q.date, at: q.at };
+        },
+        pickQuote(season, round, originalHandle, ms, slotMeta) {
+          const yr = Number(season), rd = Number(round); if (!Number.isInteger(yr) || !Number.isInteger(rd)) return null;
+          let ktcRound, tier, basis;
+          if (slotMeta && Number.isFinite(Number(slotMeta.round)) && slotMeta.tier) { ktcRound = Number(slotMeta.round); tier = slotMeta.tier; basis = slotMeta.basis || 'existing trade-date pick slot'; }
+          else {
+            if (!rankCache.has(yr)) rankCache.set(yr, Vault.draftRanks(teams, yr));
+            const rankMap = rankCache.get(yr);
+            const rank = slotMeta && Number.isFinite(Number(slotMeta.rank)) ? Number(slotMeta.rank) : (originalHandle != null ? (rankMap.get(Number(originalHandle)) ?? rankMap.get(String(originalHandle))) : null) ?? Math.ceil(teamCount / 2);
+            const safeRank = Math.max(1, Math.min(teamCount, rank));
+            const ks = Vault.ktcPickSlot((rd - 1) * teamCount + safeRank); ktcRound = ks.round; tier = ks.tier; basis = slotMeta?.basis || 'draft-rank estimate from current team strength';
+          }
+          const q = pricer.pickQuote(yr, ktcRound, tier, ms); if (!q) return null;
+          return { value: q.value, date: q.date, at: q.at, ktcRound, tier, basis };
+        }
+      };
+    }
     if (load.epoch !== (Vault._tradeEpoch || 0)) throw new Error('Trade snapshot was refreshed');
-    return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [] };
+    return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, seasonErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [], history, seasonMetricsByFranchise, historyPricer, replacementLevels, leagueId: String(leagueId), lifecycle };
   },
 
   /* ---------- Manager tendencies ----------
@@ -7574,10 +8162,10 @@ const Vault = {
       let lg, rosters;
       try {
         [lg, rosters] = await Promise.all([
-          fetch(`https://api.sleeper.app/v1/league/${prevId}`).then(r => r.json()),
-          fetch(`https://api.sleeper.app/v1/league/${prevId}/rosters`).then(r => r.json())
+          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${prevId}`, 240),
+          Vault.sleeperJson(`https://api.sleeper.app/v1/league/${prevId}/rosters`, 240)
         ]);
-      } catch { break; }
+      } catch (e) { console.warn('League history lookup unavailable', prevId, e); break; }
       if (!lg || lg.error) break;
       seasons.push({leagueId:prevId,previousLeagueId:lg.previous_league_id, season: lg.season, rosters: rosters || [] });
       prevId = lg.previous_league_id === '0' ? null : lg.previous_league_id;
@@ -7624,7 +8212,7 @@ const Vault = {
     const wk = remainingWeeks && remainingWeeks[0];
     if (!wk || !wk.entries || !wk.entries.length) return;
     let stats;
-    try { stats = await fetch(`https://api.sleeper.app/v1/stats/nfl/regular/${league.season}/${wk.week}`).then(r => (r.ok ? r.json() : null)); } catch { stats = null; }
+    try { stats = await Vault.sleeperJson(`https://api.sleeper.app/v1/stats/nfl/regular/${league.season}/${wk.week}`, 240); } catch { stats = null; }
     if (!stats || typeof stats !== 'object') return;
     const played = new Set(Object.keys(stats).map(id => players[id]?.team).filter(Boolean));
     if (!played.size) return;
@@ -7666,7 +8254,7 @@ const Vault = {
     for (let w = startWeek; w < playoffStart; w++) weeks.push(w);
     if (!weeks.length) return [];
     const results = await Promise.all(weeks.map(w =>
-      fetch(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${w}`).then(r => r.json()).catch(() => [])
+      Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${w}`, 4).catch(() => [])
     ));
     // Sleeper has no schedule until after the draft, and with no games every team would keep its
     // place in a 0-0 tie: 100% or 0% (found 2026-11-05). Until it does, each week plays a round robin.

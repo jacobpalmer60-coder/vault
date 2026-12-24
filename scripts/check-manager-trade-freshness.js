@@ -30,7 +30,7 @@ assert.equal(byId.get(1).pricedTrades,0,'recording a trade never fabricates its 
 assert.equal(byId.get(2).netValue,0,'ungraded trades cannot alter winnings or value');
 assert.equal(build([],teams).find(x=>x.rosterId===1).trades,0,'legacy graded-only path remains valid');
 assert.ok(core.includes('Array(19)')&&core.includes('/transactions/${i}'), 'offseason week 0 through week 18 must be fetched');
-assert.ok(core.includes("{missingWeeks,completeTxs,repeated,conflicts}=Vault.completedTransactions(weeks)"),'failed weeks must be surfaced');
+assert.ok(/const \{[^}]*missingWeeks[^}]*conflictIds[^}]*\}=Vault\.completedTransactions\(weeks\)/.test(core),'failed weeks and conflict IDs must be surfaced');
 assert.ok(core.includes('weekErrors'),'incomplete history is disclosed');
 assert.ok(core.includes("['pending','review'].includes(t.status)"),'pending trades exposed separately');
 assert.ok(core.includes("cache: 'no-store'"),'current transactions bypass stale browser HTTP cache');

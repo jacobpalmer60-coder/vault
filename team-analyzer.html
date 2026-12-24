@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=2a16fb67">
+<link rel="stylesheet" href="vault.css?v=98b63720">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -54,10 +54,11 @@
   <section data-tab="future" role="tabpanel" id="futureExtras" class="hidden mb-10 [&>*:first-child]:mt-0"></section>
 </main>
 
-<script src="vault-core.js?v=23159299"></script>
+<script src="vault-core.js?v=a5daf5cb"></script>
 <script src="roster-plan.js?v=5040f346"></script>
-<script src="league-intelligence.js?v=9d8ac4ce"></script>
-<script src="vault-nav.js?v=a555b5f3"></script>
+<script src="dynasty-intelligence.js?v=46a87b9f"></script>
+<script src="league-intelligence.js?v=8b8b0713"></script>
+<script src="vault-nav.js?v=66a6fc31"></script>
 <script src="season-report.js?v=3015cf67"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
@@ -273,6 +274,7 @@ function renderSingle(t) {
   const partnerSub = p => [p.record ? `${p.record.wins}-${p.record.losses}${p.record.ties ? '-' + p.record.ties : ''}` : '', Number.isFinite(p.playoffPct) ? `${pctText(p.playoffPct)} playoff odds` : '', p.arch].filter(Boolean).join(' · ');
   $('#overviewCard').innerHTML = `
     <div class="card rounded-vault p-5 mb-4"><h2 class="text-[17px] font-semibold mb-2">Team outlook</h2><div id="glance"></div><details class="mt-3 pt-3 border-t border-white/10"><summary class="cursor-pointer text-[14px] font-medium text-zinc-300 py-1">Data and projection coverage</summary><div class="mt-2 text-[12px] text-zinc-400">Roster evidence · ${ev?.pricedPlayers??0}/${ev?.players??0} non-K/DEF players have positive prices · ${ev?.pricedPicks??'—'}/${ev?.picks??'—'} modeled picks priced<br>Projected lineup: ${rankText('lineup')} · priced player value: ${rankText('playerValue')} · modeled pick value: ${rankText('pickValue')}<br>League-relative evidence; priced subsets and model projections, not independently validated predictions.</div></details></div>
+    <section id="constructionProfile" class="mb-4"></section>
     <details id="construction" class="card rounded-vault p-4 mb-4"><summary class="cursor-pointer text-[15px] font-semibold">Roster construction · four-season plan</summary><div></div></details>
     ${explanation}
     <div class="grid lg:grid-cols-2 gap-4 items-start">
@@ -296,6 +298,8 @@ function renderSingle(t) {
       </div>
     </div>
     `;
+  const cpBox=$('#constructionProfile');
+  if(cpBox){try{cpBox.innerHTML=window.DynastyIntelligence?DynastyIntelligence.renderConstructionProfileHtml(DynastyIntelligence.rosterConstruction(t,window._league)):'';}catch(e){console.warn('Roster construction profile unavailable',e);cpBox.innerHTML='';}}
   const construction=$('#construction');
   construction.ontoggle=()=>{
     if(construction.open&&!construction.lastElementChild.childElementCount)
