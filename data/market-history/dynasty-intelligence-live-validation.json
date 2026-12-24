@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "dynasty-intelligence-live-validation",
-  "builtAt": "2026-12-24T00:35:42.728Z",
+  "builtAt": "2026-12-24T02:22:36.785Z",
   "source": "Sleeper public API v1, bounded reads for one Gold pipeline plus four historical league-seasons and direct raw-score verification. No private database, no paid service.",
   "checks": {
     "goldPipelineCompleted": true,
@@ -42,21 +42,21 @@
     },
     "pipeline": {
       "requests": {
-        "remote": 43,
+        "remote": 51,
         "local": 11,
-        "total": 54
+        "total": 62
       },
-      "bytesMB": 8.91,
-      "runtimeMs": 4266,
-      "rssMB": 383.6,
+      "bytesMB": 9,
+      "runtimeMs": 6710,
+      "rssMB": 363,
       "history": [
         {
           "season": 2026,
           "leagueId": "1313454100225990656",
           "snapshots": 14,
           "transactions": 196,
-          "draftResults": 40,
-          "sourceRevision": "13894eb4",
+          "draftResults": 340,
+          "sourceRevision": "f1e6791e",
           "transactionsCompleteWeeks": 0
         }
       ],
@@ -139,7 +139,7 @@
             "pickLedgerStatus": "partial",
             "transactionCompleteWeeks": 0,
             "conflictCount": 0,
-            "sourceRevision": "13894eb4",
+            "sourceRevision": "f1e6791e",
             "leagueId": "1313454100225990656",
             "season": "2026"
           },
@@ -414,7 +414,7 @@
         ]
       },
       "ownershipHistory": 1,
-      "draftReportRows": 9
+      "draftReportRows": 0
     },
     "advisor": {
       "status": "actionable",
@@ -502,7 +502,7 @@
         "Historical legal lineup efficiency was 85.8%. Check weekly start/sit decisions; a stronger projected lineup alone does not close a lineup-management gap.",
         "Schedule luck was -0.33 wins versus expected. Treat record-based buy/sell urgency separately from roster quality."
       ],
-      "historicalSummary": "Weekly roster evidence: 0 verified, 14 partial, 0 disputed, 0 unavailable weeks (partial). Roster turnover at the verified boundaries: 26 kept, 9 added, 7 removed. Full-season legal lineup efficiency: 85.8% (14 weeks). Schedule luck: -0.33 wins versus all-play/median expectation across 14 weeks. Franchise history: 1 observed roster-season (2026–2026) and 1 distinct primary account. Draft report: 9 drafted player rows, 5 verified starter starts on the selecting franchise.",
+      "historicalSummary": "Weekly roster evidence: 0 verified, 14 partial, 0 disputed, 0 unavailable weeks (partial). Roster turnover at the verified boundaries: 26 kept, 9 added, 7 removed. Full-season legal lineup efficiency: 85.8% (14 weeks). Schedule luck: -0.33 wins versus all-play/median expectation across 14 weeks. Franchise history: 1 observed roster-season (2026–2026) and 1 distinct primary account.",
       "method": "Calculated from the current roster, existing projected PPG, legal starting slots, current market values and loaded pick inventory. No prospective model is fitted or promoted.",
       "limitations": [
         "Projected PPG is the existing saved projection, not a new forecast. Missing projections stay zero or unknown and never prove a player is worthless.",
@@ -1018,9 +1018,9 @@
   },
   "requests": {
     "goldPipeline": {
-      "remote": 43,
+      "remote": 51,
       "local": 11,
-      "total": 54
+      "total": 62
     },
     "goldIndependentVerification": 16,
     "historicalLeagues": {
@@ -1029,15 +1029,15 @@
       "bytes": 433877,
       "leagues": 4
     },
-    "totalRemote": 127,
+    "totalRemote": 135,
     "totalLocal": 11,
-    "totalBytesMB": 9.46
+    "totalBytesMB": 9.55
   },
   "performance": {
-    "goldPipelineMs": 4266,
-    "processWallMs": 5531,
-    "peakRssMB": 390.4,
-    "rssAfterGoldMB": 383.6,
+    "goldPipelineMs": 6710,
+    "processWallMs": 8361,
+    "peakRssMB": 370,
+    "rssAfterGoldMB": 363,
     "historyCacheMsBenchmark": 0.39,
     "priorBuilderReceipt": {
       "file": "data/market-history/dynasty-intelligence-gold.json",

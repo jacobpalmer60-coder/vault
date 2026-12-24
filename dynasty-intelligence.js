@@ -353,8 +353,15 @@
     const weekRows = [], unknownWeeks = [], disputedWeeks = [], applied = [], incorporated = [];
     const pickLedger = new Map(), draftResults = new Map(), pickConflicts = [];
     for (const r of input.draftResults || []) {
+      // Startup draft selections are not future-pick conversions. Only rookie
+      // draft results map a pick right (season-round-original owner) to a player.
+      if (!r || r.draft_kind === 'startup') continue;
       const key = [Number(r?.season), Number(r?.round), String(r?.roster_id ?? r?.original_roster_id ?? '?')].join('-');
-      if (Number.isInteger(Number(r?.season)) && Number.isInteger(Number(r?.round))) draftResults.set(key, r);
+      if (Number.isInteger(Number(r?.season)) && Number.isInteger(Number(r?.round))) {
+        const prior = draftResults.get(key);
+        if (!prior) draftResults.set(key, r);
+        else if (String(prior.player_id ?? '') !== String(r.player_id ?? '')) pickConflicts.push({ week: 0, issue: 'ambiguous-draft-result', key, draft_ids: [prior.draft_id, r.draft_id].filter(Boolean) });
+      }
     }
     function touchCounts(tx) { return new Set([...Object.keys(tx.adds || {}), ...Object.keys(tx.drops || {})]); }
     function applyWeekReplay(base, txs) {
@@ -905,7 +912,9 @@
       return { status: 'unavailable', seasons: [], cache: cache ? cache.stats() : null, limitations: ['No historical weekly evidence was loaded for this league snapshot.'] };
     }
     const seasons = state.history.map(entry => {
-      const timeline = cache.get(entry);
+      const spec = entry && Array.isArray(entry.draftResults) && entry.draftResults.some(r => r && r.draft_kind === 'startup')
+        ? { ...entry, draftResults: entry.draftResults.filter(r => !r || r.draft_kind !== 'startup') } : entry;
+      const timeline = cache.get(spec);
       const quality = historyQuality(timeline);
       return { leagueId: entry.leagueId, season: entry.season, sourceRevision: entry.sourceRevision, quality, timeline, weekEndDates: entry.weekEndDates || {}, transactionBoundary: entry.transactionBoundary || null };
     });

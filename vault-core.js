@@ -4280,9 +4280,19 @@ const Vault = {
         const s = at(P, ms);
         return s ? num(Vault.resolveHistoricalValue(s.players?.[Vault.normalizeName(name)], isSF, bonusRecTe)) : null;
       },
+      playerQuote(name, ms) {
+        const s = at(P, ms); if (!s) return null;
+        const value = num(Vault.resolveHistoricalValue(s.players?.[Vault.normalizeName(name)], isSF, bonusRecTe));
+        return Number.isFinite(value) && value > 0 ? { value, date: s.date, at: Date.parse(s.date + 'T23:59:59Z') } : null;
+      },
       pick(season, ktcRound, tier, ms) {
         const s = at(K, ms);
         return s ? num(Vault.resolveHistoricalValue(s.picks?.[`${+season}-${ktcRound}-${tier}`], isSF, bonusRecTe)) : null;
+      },
+      pickQuote(season, ktcRound, tier, ms) {
+        const s = at(K, ms); if (!s) return null;
+        const value = num(Vault.resolveHistoricalValue(s.picks?.[`${+season}-${ktcRound}-${tier}`], isSF, bonusRecTe));
+        return Number.isFinite(value) && value > 0 ? { value, date: s.date, at: Date.parse(s.date + 'T23:59:59Z') } : null;
       }
     };
   },
@@ -5532,7 +5542,7 @@ const Vault = {
       }
     });
     return {completeTxs:[...unique].filter(([id])=>!conflicts.has(id)).map(([,row])=>row.t),
-      missingWeeks:[...missing].sort((a,b)=>a-b),repeated,conflicts:conflicts.size};
+      missingWeeks:[...missing].sort((a,b)=>a-b),repeated,conflicts:conflicts.size,conflictIds:[...conflicts]};
   },
   // Invalid API payloads must stay unavailable across all downstream readers.
   // Recover only aligned starter scores; never manufacture missing bench points.
@@ -5896,11 +5906,12 @@ const Vault = {
   // Count only fully eligible scoring weeks and actual Sleeper lineup entries.
   // Exact transaction timestamps do not establish exact lineup-lock timestamps.
   // Leave mixed acquisition/departure weeks out rather than misattribute points.
-  ownershipProduction(node,owner,seasonEvidence,asOf=Date.now()) {
+  ownershipProduction(node,owner,seasonEvidence,asOf=Date.now(),options={}) {
     if(!node.asset.startsWith('player:')||!Number.isFinite(node.acquiredAt)||!Number.isFinite(asOf))return null;
-    if(node.custodyGap)return {starts:0,bench:0,points:null,pointWeeks:0,covered:0,usage:[],bySeason:[],partial:true};
+    if(node.custodyGap)return {starts:0,bench:0,points:null,benchPoints:null,benchPointWeeks:0,benchPartial:true,replacementAdjusted:null,pointWeeks:0,covered:0,usage:[],bySeason:[],partial:true};
     const from=node.acquiredAt,until=Math.min(asOf,node.departedAt??node.uncertainAt??asOf),id=node.asset.slice(7);
     let starts=0,bench=0,points=0,pointWeeks=0,covered=0,missing=0,excluded=0;
+    let benchPoints=0,benchPointWeeks=0,benchMissing=0;
     const bySeason=[],usage=[];
     let partial=node.status==='uncertain-transfer'||node.status==='trace-limit';
     for(const s of [...seasonEvidence].sort((a,b)=>a.season-b.season)){
@@ -5914,7 +5925,7 @@ const Vault = {
       if(first>through)continue;
       const rid=s.rosterByOwner.get(String(owner));
       if(s.missingWeeks?.length||rid==null){partial=true;missing+=through-first+1;continue;}
-      const result={season:y,starts:0,bench:0,points:0,covered:0,pointWeeks:0};
+      const result={season:y,starts:0,bench:0,points:0,benchPoints:0,covered:0,pointWeeks:0,benchPointWeeks:0,benchMissing:0};
       for(let w=first;w<=through;w++){
         const rows=s.matchups.get(w),m=Array.isArray(rows)?rows.find(x=>String(x.roster_id)===String(rid)):null;
         if(!Array.isArray(m?.starters)||!Array.isArray(m?.players)){missing++;partial=true;continue;}
@@ -5924,11 +5935,35 @@ const Vault = {
         const value=m.players_points?.[id];
         usage.push({season:y,week:w,started,points:Number.isFinite(value)?value:null});
         if(started){starts++;result.starts++;const v=m.players_points?.[id];if(Number.isFinite(v)){points+=v;result.points+=v;pointWeeks++;result.pointWeeks++;}else{missing++;partial=true;}}
-        else{bench++;result.bench++;}
+        else{
+          bench++;result.bench++;
+          const v=m.players_points?.[id];
+          if(Number.isFinite(v)){benchPoints+=v;result.benchPoints+=v;benchPointWeeks++;result.benchPointWeeks++;}
+          else{benchMissing++;result.benchMissing++;}
+        }
       }
       if(result.covered)bySeason.push(result);
     }
-    return {starts,bench,points:pointWeeks||(!starts&&covered)?points:null,pointWeeks,covered,missing,excluded,partial,bySeason,usage,from,until:node.departedAt??null};
+    // Optional replacement-adjusted production uses the caller's existing
+    // positional replacement levels (never a new baseline invented here).
+    let replacementAdjusted=null;
+    const levels=options?.replacementLevels;
+    if(levels&&typeof levels==='object'){
+      const playersDb=options.playersDb||options.players||{};
+      let rStarts=0,rBench=0,eligibleStarts=0,eligibleBench=0,rMissing=0,rPartial=partial;
+      const p=playersDb[String(id)]||{};
+      const pos=typeof options.posOf==='function'?options.posOf(String(id),p):Vault.fantasyPos(p.position||'',`${p.first_name||''} ${p.last_name||''}`.trim());
+      const level=Number(levels[pos]);
+      for(const u of usage){
+        if(!Number.isFinite(level)){rMissing++;continue;}
+        if(u.points===null||!Number.isFinite(u.points)){rMissing++;rPartial=true;continue;}
+        const surplus=u.points-level;
+        if(u.started){eligibleStarts++;rStarts+=surplus;}
+        else{eligibleBench++;rBench+=surplus;}
+      }
+      replacementAdjusted={status:rMissing?(eligibleStarts+eligibleBench?'partial':'unavailable'):'known',starter:eligibleStarts?rStarts:0,bench:eligibleBench?rBench:0,total:rStarts+rBench,eligibleStarts,eligibleBench,missing:rMissing,partial:!!rPartial,position:pos||null,replacementLevel:Number.isFinite(level)?level:null,basis:'observed points minus positional replacement level; only fully observed usage weeks included'};
+    }
+    return {starts,bench,points:pointWeeks||(!starts&&covered)?points:null,benchPoints:benchMissing?null:benchPoints,pointWeeks,benchPointWeeks,benchPartial:benchMissing>0,covered,missing,excluded,partial,bySeason,usage,from,until:node.departedAt??null,replacementAdjusted};
   },
   // Include only a direct transfer or the selection made with that pick.
   // Subsequent trades have their own rows, even for a shared package.
@@ -6971,41 +7006,102 @@ const Vault = {
     };
   },
 
-  async draftedPickPlayers(seasonChain, years, identities, playersDb, rawDraftResults = null) {
+  async draftedPickPlayers(seasonChain, years, identities, playersDb, rawDraftResults = null, load = null) {
     const out = new Map(), json = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const ambiguous = new Set();
+    const draftRoundsOf = s => {
+      const n = Number(s.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length);
+      return Number.isFinite(n) && n > 0 ? n : VAULT_CONFIG.PICK_ROUNDS.length;
+    };
+    const candidateShape = c => {
+      const rounds = Number(c.summary.settings?.rounds ?? c.full?.settings?.rounds ?? 0);
+      const veterans = c.picks.filter(pk => Number(pk.metadata?.years_exp) > 0).length;
+      const veteranShare = c.picks.length ? veterans / c.picks.length : 0;
+      return { rounds, veteranShare, isPrimary: c.primaryDraftId != null && String(c.summary.draft_id) === String(c.primaryDraftId) };
+    };
     await Promise.all(seasonChain.filter(s => years.includes(+s.season)).map(async s => {
       const drafts = s.seasonDrafts;
       const resolve = id => identities.byLeague.get(String(s.leagueId))?.get(Number(id))?.handle;
-      const matching = (drafts || []).filter(d => String(d.season) === String(s.season));
-      // A league can carry mock/alternate drafts for the same season. Prefer the
-      // league's own draft_id; an empty draft_id means no college/proxy draft, so
-      // never silently choose a different draft. Fall back only when the source
-      // supplied no draft id and exactly one complete draft has the league's rounds.
-      const own = s.draftId ? matching.filter(d => String(d.draft_id) === String(s.draftId) && d.status === 'complete' && Number(d.settings?.rounds) === Number(s.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length)) : [];
-      const done = own.length ? own : (!s.draftId ? matching.filter(d => d.status === 'complete' && Number(d.settings?.rounds) === Number(s.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length)) : []);
-      const draft = own.length === 1 ? own[0] : (!s.draftId && done.length === 1 ? done[0] : null);
-      if (!draft) return;
-      const [full, picks] = await Promise.all([json(`https://api.sleeper.app/v1/draft/${draft.draft_id}`), json(`https://api.sleeper.app/v1/draft/${draft.draft_id}/picks`)]);
-      const slotRoster = full?.slot_to_roster_id || {};
-      const ambiguous=new Set(),byPlayer=new Map();
-      (picks || []).forEach(pk => {
-        const rawOriginal = slotRoster[pk.draft_slot] != null ? Number(slotRoster[pk.draft_slot]) : null;
-        if (rawDraftResults && rawOriginal != null && Number.isInteger(Number(pk.round)) && pk.player_id) {
-          rawDraftResults.push({ season: Number(s.season), round: Number(pk.round), roster_id: rawOriginal, original_roster_id: rawOriginal, owner_id: Number(pk.roster_id), player_id: String(pk.player_id), by_roster_id: pk.roster_id != null ? Number(pk.roster_id) : null, picked_at: Number(pk.picked_at || 0) });
-        }
-        const orig = resolve(slotRoster[pk.draft_slot]);
-        const p = pk.player_id && playersDb[pk.player_id];
-        if (!orig || !p) return;
-        const recipient=resolve(pk.roster_id);
-        const at=Number(pk.picked_at||full?.last_picked||draft.last_picked||0);
-        const key=[s.season,pk.round,orig].join('-'),pid=String(pk.player_id),other=byPlayer.get(pid);
-        if(other&&other!==key){ambiguous.add(other);ambiguous.add(key);}
-        if(out.has(key)&&(out.get(key).pid!==pid||out.get(key).recipient!==recipient))ambiguous.add(key);
-        byPlayer.set(pid,key);
-        out.set(key, { pid, name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),recipient,at });
-      });
-      for(const key of ambiguous)out.delete(key);
+      const matching = (drafts || []).filter(d => String(d.season) === String(s.season) && d?.draft_id != null && d.status === 'complete');
+      // A league can carry startup drafts, mocks, alternate drafts and its primary
+      // rookie draft in the same season. Load every completed draft with picks.
+      // Startup drafts have more rounds than the league setting or a veteran
+      // majority. Empty completed mocks are excluded and never create picks.
+      const loaded = await Promise.all(matching.map(async d => {
+        const [full, picks] = await Promise.all([json(`https://api.sleeper.app/v1/draft/${d.draft_id}`), json(`https://api.sleeper.app/v1/draft/${d.draft_id}/picks`)]);
+        return { summary: d, full, picks: Array.isArray(picks) ? picks : [], primaryDraftId: s.draftId ?? null };
+      }));
+      const withPicks = loaded.filter(c => c.picks.length > 0);
+      for (const c of loaded) {
+        if (!c.picks.length && load) (load.excluded ||= []).push({ draftId: String(c.summary.draft_id), season: Number(s.season), leagueId: String(s.leagueId), reason: 'completed draft with no picks (mock/empty)' });
+      }
+      const shaped = withPicks.map(c => ({ ...c, shape: candidateShape(c) }));
+      const leagueRounds = draftRoundsOf(s);
+      for (const c of shaped) c.isStartup = c.shape.rounds > leagueRounds || c.shape.veteranShare >= 0.5;
+      const rookieCandidates = shaped.filter(c => !c.isStartup);
+      const selected = [];
+      for (const c of shaped) {
+        if (c.isStartup) { selected.push(c); continue; }
+        if (c.primaryDraftId != null) {
+          if (c.shape.isPrimary) selected.push(c);
+          else if (load) (load.excluded ||= []).push({ draftId: String(c.summary.draft_id), season: Number(s.season), leagueId: String(s.leagueId), reason: 'non-primary rookie-shaped complete draft' });
+        } else if (rookieCandidates.length === 1) selected.push(c);
+        else if (load) (load.excluded ||= []).push({ draftId: String(c.summary.draft_id), season: Number(s.season), leagueId: String(s.leagueId), reason: 'ambiguous rookie draft (no league draft_id)' });
+      }
+      for (const c of selected) {
+        const { summary: d, full, picks } = c;
+        const kind = c.isStartup ? 'startup' : 'rookie';
+        const start = Number(full?.start_time || d.start_time || 0) || null;
+        const last = Number(full?.last_picked || d.last_picked || 0) || null;
+        const draftAt = last || start || Number(d.created || 0) || 0;
+        const slotRoster = full?.slot_to_roster_id || {};
+        const draftTeams = Number(full?.settings?.teams || d.settings?.teams || Object.keys(slotRoster).length || 0) || null;
+        if (load) (load.drafts ||= []).push({
+          draftId: String(d.draft_id), leagueId: String(s.leagueId), season: Number(s.season), kind,
+          type: String(full?.type || d.type || ''), rounds: c.shape.rounds, teams: draftTeams,
+          startTime: start, lastPicked: last, draftAt, picksCount: picks.length, primary: c.shape.isPrimary,
+          veteranShare: Number(c.shape.veteranShare.toFixed(3)), slotToRosterId: slotRoster, status: 'complete',
+          atBasis: last ? 'draft last_picked timestamp (picks have no per-pick timestamp)' : 'draft start timestamp (last_picked missing)'
+        });
+        const byPlayer = new Map();
+        picks.forEach(pk => {
+          const pid = pk.player_id ? String(pk.player_id) : null;
+          if (!pid) return;
+          const round = Number(pk.round), overall = Number(pk.pick_no), slot = Number(pk.draft_slot);
+          const rawOriginal = slotRoster[pk.draft_slot] != null ? Number(slotRoster[pk.draft_slot]) : null;
+          const selectingLocal = pk.roster_id != null ? Number(pk.roster_id) : null;
+          const orig = rawOriginal != null ? (resolve(rawOriginal) ?? null) : null;
+          const recipient = selectingLocal != null ? (resolve(selectingLocal) ?? null) : null;
+          const p = playersDb[pid];
+          const playerName = `${p?.first_name || pk.metadata?.first_name || ''} ${p?.last_name || pk.metadata?.last_name || ''}`.trim() || null;
+          const pos = p?.position || pk.metadata?.position || null;
+          const at = Number(pk.picked_at || 0) || draftAt;
+          const rec = {
+            season: Number(s.season), leagueId: String(s.leagueId), draftId: String(d.draft_id), draftKind: kind,
+            round: Number.isInteger(round) ? round : null, slot: Number.isInteger(slot) ? slot : null, overall: Number.isInteger(overall) ? overall : null,
+            originalLocal: rawOriginal, originalHandle: orig != null ? String(orig) : null,
+            selectingLocal, selectingHandle: recipient != null ? String(recipient) : null,
+            metadataRosterId: pk.metadata?.roster_id != null ? Number(pk.metadata.roster_id) : null,
+            playerId: pid, playerName, position: pos, yearsExp: Number.isFinite(Number(p?.years_exp ?? pk.metadata?.years_exp)) ? Number(p?.years_exp ?? pk.metadata?.years_exp) : null,
+            at, pickedAt: Number(pk.picked_at || 0) || null,
+            atBasis: Number(pk.picked_at || 0) ? 'pick timestamp' : (last ? 'draft last_picked timestamp (pick timestamp missing)' : 'draft start timestamp (last_picked missing)'),
+            draftStart: start, draftLastPicked: last, draftIdPrimary: c.shape.isPrimary
+          };
+          if (load) (load.selections ||= []).push(rec);
+          if (rawDraftResults && rawOriginal != null && Number.isInteger(round)) {
+            rawDraftResults.push({ season: Number(s.season), leagueId: String(s.leagueId), draft_id: String(d.draft_id), draft_kind: kind, round, draft_round: round, draft_slot: Number.isInteger(slot) ? slot : null, overall: Number.isInteger(overall) ? overall : null, roster_id: rawOriginal, original_roster_id: rawOriginal, owner_id: selectingLocal, by_roster_id: selectingLocal, player_id: pid, player_name: playerName, position: pos, picked_at: at, draft_at: draftAt, draft_start: start, draft_last_picked: last });
+          }
+          if (kind !== 'rookie' || orig == null || recipient == null || !p) return;
+          const key = [Number(s.season), round, orig].join('-'), other = byPlayer.get(pid);
+          if (other && other !== key) { ambiguous.add(other); ambiguous.add(key); }
+          if (out.has(key) && (out.get(key).pid !== pid || out.get(key).recipient !== recipient)) ambiguous.add(key);
+          byPlayer.set(pid, key);
+          out.set(key, { pid, name: playerName || `${p.first_name || ''} ${p.last_name || ''}`.trim(), recipient, at: draftAt, draftId: String(d.draft_id), draftKind: kind, round, overall, originalHandle: String(orig), selectingHandle: String(recipient), draftAt });
+        });
+      }
     }));
+    for (const key of ambiguous) out.delete(key);
+    if (load) load.ambiguous = [...ambiguous];
     return out;
   },
 
@@ -7149,7 +7245,7 @@ const Vault = {
       const schedule = includeOutcomes ? await Vault.sleeperJson('https://api.sleeper.app/schedule/nfl/regular/' + s.season, 1440).catch(() => null) : null;
       const rows=identities.byLeague.get(String(s.leagueId));
       const translateRoster = id => rows.get(Number(id))?.handle;
-      const {missingWeeks,completeTxs,repeated,conflicts}=Vault.completedTransactions(weeks);
+      const {missingWeeks,completeTxs,repeated,conflicts,conflictIds}=Vault.completedTransactions(weeks);
       const attribution=Vault.ownershipEvidence(rows,completeTxs);
       const rawTrades = completeTxs.filter(t => t.type === 'trade' && Array.isArray(t.roster_ids) && t.roster_ids.length === 2);
       const openTrades = s.leagueId === leagueId ? weeks.flatMap(w => Array.isArray(w) ? w : [])
@@ -7274,7 +7370,47 @@ const Vault = {
         weekEndDates, settings: s.settings, slots: s.slots, rosterCount: ids.length,
         transactionBoundary: 'Sleeper transaction buckets are offset from weekly matchup snapshots; weekly roster membership is snapshot-verified and transaction replay validation is withheld.'
       } : null;
-      return { missingWeeks, repeated, conflicts, excludedParticipants, matchupGaps, lineageEvents, ownershipEvidence, season: s.season, openTrades, _historyBase: historyBase, _rawWeeks: weeks, _matchups: matchups, _seasonRosters: seasonRosters, _ids: ids, _observedThrough: observedThrough, _slots: s.slots, _settings: s.settings, _franchiseMap: historyBase ? historyBase.franchiseMap : null, trades: rawTrades.map(tx => ({
+      const lcTransactions = includeOutcomes ? completeTxs.map(t => {
+        const at = Number(Vault.tradeCompletedAt(t)) || Number(t.created) || Number(t.status_updated) || 0;
+        const rawRids = Array.isArray(t.roster_ids) ? [...new Set(t.roster_ids.map(Number).filter(Number.isFinite))] : [];
+        const rosterIds = rawRids.map(id => translateRoster(id) ?? null);
+        const adds = Object.entries(t.adds || {}).filter(([, rid]) => rid != null).map(([pid, rid]) => ({
+          playerId: String(pid), toHandle: translateRoster(rid) ?? null,
+          fromHandle: t.drops && t.drops[pid] != null ? (translateRoster(t.drops[pid]) ?? null) : null
+        }));
+        const drops = Object.entries(t.drops || {}).filter(([, rid]) => rid != null).map(([pid, rid]) => ({ playerId: String(pid), fromHandle: translateRoster(rid) ?? null }));
+        const draftPicks = (t.draft_picks || []).map(pk => {
+          const originalLocal = pk.roster_id != null ? Number(pk.roster_id) : null;
+          const previousOwnerLocal = pk.previous_owner_id != null ? Number(pk.previous_owner_id) : null;
+          const ownerLocal = pk.owner_id != null ? Number(pk.owner_id) : null;
+          const originalHandle = originalLocal != null ? (translateRoster(originalLocal) ?? null) : null;
+          const previousOwnerHandle = previousOwnerLocal != null ? (translateRoster(previousOwnerLocal) ?? null) : null;
+          const ownerHandle = ownerLocal != null ? (translateRoster(ownerLocal) ?? null) : null;
+          const slot = pk._asOfSlot ?? Vault.historicalPickSlot(pk, s.season, ids, standingsAt(t));
+          const seasonN = Number(pk.season), roundN = Number(pk.round);
+          const key = originalHandle != null && Number.isFinite(seasonN) && Number.isFinite(roundN) ? `pick:${seasonN}-${roundN}-${originalHandle}` : null;
+          return { season: seasonN, round: roundN, originalHandle: originalHandle != null ? String(originalHandle) : null, previousOwnerHandle: previousOwnerHandle != null ? String(previousOwnerHandle) : null, ownerHandle: ownerHandle != null ? String(ownerHandle) : null, originalLocal, previousOwnerLocal, ownerLocal, key, slot: slot ? { round: Number(slot.round), tier: slot.tier, rank: slot.rank, basis: slot.basis, originalRoster: slot.originalRoster } : null };
+        });
+        let week = null;
+        for (let i = 1; i <= Math.min(18, observedThrough); i++) { const wr = weeks[i]; if (Array.isArray(wr) && wr.some(x => String(x?.transaction_id) === String(t.transaction_id))) { week = i; break; } }
+        const attRaw = attribution ? attribution(t) : null;
+        const att = Array.isArray(attRaw) ? attRaw.map((x, i) => ({ ...x, handle: rosterIds[i] ?? null })) : null;
+        const uncertain = !(Number.isFinite(at) && at > 0) || rawRids.length === 0 || rosterIds.some(x => x == null) || adds.some(a => a.toHandle == null) || drops.some(d => d.fromHandle == null) || draftPicks.some(p => !p.key || p.ownerHandle == null || (t.type === 'trade' && p.previousOwnerHandle == null)) || (t.type === 'trade' && rosterIds.length >= 2 && adds.some(a => !drops.some(d => d.playerId === a.playerId && d.fromHandle != null && d.fromHandle !== a.toHandle)));
+        const wb = Number(t.settings?.waiver_bid ?? t.waiver_budget);
+        return { transactionId: String(t.transaction_id), type: String(t.type || ''), status: String(t.status || ''), at: Number.isFinite(at) && at > 0 ? at : null, week, rosterIds: rosterIds.map(x => x == null ? null : String(x)), rosterCount: rawRids.length, multiTeam: t.type === 'trade' && rawRids.length > 2, adds, drops, draftPicks, waiverBudget: Number.isFinite(wb) && wb >= 0 ? wb : null, creator: t.creator != null ? String(t.creator) : null, commissioner: !!(t.settings?.is_commish), attribution: att, uncertain };
+      }) : [];
+      const lifecycleSeason = includeOutcomes ? {
+        leagueId: String(s.leagueId), season: Number(s.season), previousLeagueId: s.previousLeagueId ?? null, draftId: s.draftId ?? null,
+        settings: s.settings || {}, slots: s.slots || [], draftRounds: Number(s.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length),
+        owners: Object.fromEntries([...rows.values()].map(r => [String(r.handle), { primary: r.primary ?? null, coOwners: r.coOwners || [], year: Number(r.year), localRosterId: r.id, teamName: teamById.get(r.handle)?.teamName || null }])),
+        rosterByFranchise: Object.fromEntries([...rows.values()].map(r => [String(r.handle), Number(r.id)])),
+        finalRosters: Object.fromEntries(seasonRosters.filter(r => r && r.roster_id != null).map(r => { const h = translateRoster(r.roster_id); return h == null ? null : [String(h), [...new Set((r.players || []).filter(Boolean).map(String))]]; }).filter(Boolean)),
+        taxiByFranchise: Object.fromEntries(seasonRosters.filter(r => r && r.roster_id != null).map(r => { const h = translateRoster(r.roster_id); return h == null ? null : [String(h), [...new Set((r.taxi || []).filter(Boolean).map(String))]]; }).filter(Boolean)),
+        reserveByFranchise: Object.fromEntries(seasonRosters.filter(r => r && r.roster_id != null).map(r => { const h = translateRoster(r.roster_id); return h == null ? null : [String(h), [...new Set((r.reserve || []).filter(Boolean).map(String))]]; }).filter(Boolean)),
+        transactions: lcTransactions, drafts: [], selections: [], evidence: ownershipEvidence,
+        integrity: { missingWeeks: [...missingWeeks], repeated, conflicts, conflictIds: conflictIds || [], excludedParticipants: completeTxs.filter(t => t.type === 'trade').length - rawTrades.length, rawCompleteTransactions: completeTxs.length, translatedTransactions: lcTransactions.length }
+      } : null;
+      return { missingWeeks, repeated, conflicts, conflictIds: conflictIds || [], excludedParticipants, matchupGaps, lineageEvents, ownershipEvidence, season: s.season, openTrades, _historyBase: historyBase, _lifecycleSeason: lifecycleSeason, _rawWeeks: weeks, _matchups: matchups, _seasonRosters: seasonRosters, _ids: ids, _observedThrough: observedThrough, _slots: s.slots, _settings: s.settings, _franchiseMap: historyBase ? historyBase.franchiseMap : null, trades: rawTrades.map(tx => ({
         ...tx,
         season: s.season, // which league season it happened in (Trade Grades' "This season")
         _observedImprovement:outcomeAt(tx),
@@ -7321,31 +7457,46 @@ const Vault = {
     const referencedYears = [...new Set(trades.flatMap(tx => (tx.draft_picks || []).map(pk => +pk.season)))];
     const pickValueByKey = new Map(), lineageDrafts=[],draftReports=new Map();
     const rawDraftResults = [];
+    const draftLoad = { drafts: [], selections: [], excluded: [], ambiguous: [] };
     const selectionYears=includeManagerPortfolio||includeOutcomes?[...new Set([...referencedYears,...inputs.map(s=>Number(s.season))])]:referencedYears;
     if (selectionYears.length) {
-      const pickMap = Vault.buildKtcPickMap(ktcData, isSF, referencedYears, league.scoring_settings?.bonus_rec_te);
-      const drafted = await Vault.draftedPickPlayers(inputs, selectionYears, identities, playersDb, rawDraftResults);
-      if(includeManagerPortfolio)for(const [key,pick] of drafted){
-        const [year,round]=key.split('-').map(Number);
-        const season=seasonTrades.find(s=>Number(s.season)===year),ev=season?.ownershipEvidence;
-        const roster=ev?.rosterByOwner.get(String(pick.recipient));
-        if(roster==null||!pick.at||ev.missingWeeks.length)continue;
-        const asset='player:'+pick.pid;
-        const exit=season.lineageEvents.filter(e=>e.owner===pick.recipient&&e.at>=pick.at&&e.sent.includes(asset)).reduce((at,e)=>Math.min(at,e.at),Infinity);
-        const end=Number.isFinite(exit)?Math.min(ev.through,Vault.historicalCompletedWeeks(year,exit)):ev.through;
-        // Exclude the incomplete acquisition week; preseason drafts can count week one.
-        const first=Vault.firstFullWeek(year,pick.at);
-        let covered=0,starts=0,points=0,scored=0;
-        for(let w=first;w<=end;w++){
-          const row=ev.matchups.get(w)?.find(r=>r.roster_id===roster);
-          if(!row?.players?.map(String).includes(pick.pid)||!Array.isArray(row.starters))continue;
-          covered++;
-          if(row.starters.map(String).includes(pick.pid)){
-            starts++;if(Number.isFinite(row.players_points?.[pick.pid])){points+=row.players_points[pick.pid];scored++;}
+      const priceYears = [...new Set([...referencedYears, ...selectionYears, ...teams.flatMap(t => (t.picks || []).map(p => +p.season))])].filter(Number.isFinite);
+      const pickMap = Vault.buildKtcPickMap(ktcData, isSF, priceYears, league.scoring_settings?.bonus_rec_te);
+      const drafted = await Vault.draftedPickPlayers(inputs, selectionYears, identities, playersDb, rawDraftResults, draftLoad);
+      if (includeOutcomes) for (const st of seasonTrades) {
+        const ls = st._lifecycleSeason; if (!ls) continue;
+        ls.drafts = (draftLoad.drafts || []).filter(d => String(d.leagueId) === String(ls.leagueId));
+        ls.selections = (draftLoad.selections || []).filter(sel => String(sel.leagueId) === String(ls.leagueId));
+        ls.excludedDrafts = (draftLoad.excluded || []).filter(d => String(d.leagueId) === String(ls.leagueId));
+        ls.ambiguousDraftKeys = (draftLoad.ambiguous || []).filter(k => String(k).startsWith(String(ls.season) + '-'));
+      }
+      if(includeManagerPortfolio){
+        // Draft reporting covers startup and rookie selections. Production is
+        // credited only to the selecting franchise before its first departure.
+        for(const sel of draftLoad.selections||[]){
+          const year=Number(sel.season),ridHandle=sel.selectingHandle,pid=sel.playerId;
+          if(!ridHandle||!pid||!sel.at)continue;
+          const season=seasonTrades.find(s=>Number(s.season)===year),ev=season?.ownershipEvidence;
+          const roster=ev?.rosterByOwner.get(String(ridHandle));
+          if(roster==null||ev.missingWeeks.length)continue;
+          const asset='player:'+pid;
+          const exit=season.lineageEvents.filter(e=>String(e.owner)===String(ridHandle)&&e.at>=sel.at&&e.sent.includes(asset)).reduce((at,e)=>Math.min(at,e.at),Infinity);
+          const end=Number.isFinite(exit)?Math.min(ev.through,Vault.historicalCompletedWeeks(year,exit)):ev.through;
+          // Exclude the incomplete acquisition week; preseason drafts can count week one.
+          const first=Vault.firstFullWeek(year,sel.at);
+          let covered=0,starts=0,points=0,scored=0;
+          for(let w=first;w<=end;w++){
+            const row=ev.matchups.get(w)?.find(r=>r.roster_id===roster);
+            if(!row?.players?.map(String).includes(pid)||!Array.isArray(row.starters))continue;
+            covered++;
+            if(row.starters.map(String).includes(pid)){
+              starts++;if(Number.isFinite(row.players_points?.[pid])){points+=row.players_points[pid];scored++;}
+            }
           }
+          if(!draftReports.has(ridHandle))draftReports.set(ridHandle,[]);
+          draftReports.get(ridHandle).push({year,round:sel.round,name:sel.playerName,covered,starts,points:covered&&starts===scored?points:null,draftKind:sel.draftKind,draftId:sel.draftId,overall:sel.overall,draftSlot:sel.slot});
         }
-        if(!draftReports.has(pick.recipient))draftReports.set(pick.recipient,[]);
-        draftReports.get(pick.recipient).push({year,round,name:pick.name,covered,starts,points:covered&&starts===scored?points:null});
+        for(const [rid,rows] of draftReports) rows.sort((a,b)=>(a.year-b.year)||((a.draftKind==='startup'?0:1)-(b.draftKind==='startup'?0:1))||((a.overall??0)-(b.overall??0)));
       }
       const alternatives=new Map();
       if(includeOutcomes)for(const input of inputs){
@@ -7384,6 +7535,20 @@ const Vault = {
         if (became) Object.assign(info, { value: valMap.get(Vault.normalizeName(became.name)) || 0, became: became.name });
         pickValueByKey.set(key, info);
       });
+      // Price the live future-pick window too, so unresolved picks held today have
+      // a current market value even when no trade has referenced them yet.
+      const currentRows = identities.byLeague.get(String(leagueId));
+      for (const t of teams) if (!t.archived) for (const p of t.picks || []) {
+        const origLocal = Number(p.original);
+        const origHandle = currentRows?.get(origLocal)?.handle ?? origLocal;
+        const key = `${Number(p.season)}-${Number(p.round)}-${origHandle}`;
+        if (pickValueByKey.has(key)) continue;
+        if (!ranks.has(Number(p.season))) ranks.set(Number(p.season), Vault.draftRanks(teams, Number(p.season)));
+        const rank = ranks.get(Number(p.season)).get(origHandle) || ranks.get(Number(p.season)).get(origLocal) || 1;
+        const overall = (Number(p.round) - 1) * n + rank;
+        const { round: ktcRound, tier } = Vault.ktcPickSlot(overall);
+        pickValueByKey.set(key, { value: pickMap.get(`${Number(p.season)}-${ktcRound}-${tier}`) || 0, ktcRound, ktcTier: tier, tier: Vault.leagueTier(rank, n), volatilityPct: Vault.pickVolatilityPct(pickMap, Number(p.season), ktcRound) });
+      }
     }
 
     // Historical evidence bundle and full-season metrics reuse the loaded
@@ -7396,7 +7561,7 @@ const Vault = {
         season: base.season, leagueId: base.leagueId, through: base.observedThrough, weekEndDates: base.weekEndDates,
         snapshots: base.rosterSnapshots.map(x => [x.week, x.rosters]),
         transactions: base.transactions.map(t => t.transaction_id).sort(),
-        drafts: draftResults.map(d => [d.season, d.round, d.roster_id, d.player_id]).sort()
+        drafts: draftResults.map(d => [d.season, d.draft_id || d.draft_kind || '', d.draft_kind || '', d.round, d.roster_id, d.player_id]).sort()
       });
       history.push({ ...base, draftResults, sourceRevision });
       const sm = Vault.seasonMetrics({
@@ -7536,8 +7701,79 @@ const Vault = {
       const f=identities.franchises.get(t.rosterId);
       return {...teamById.get(t.rosterId),draftReport:draftReports.get(t.rosterId)||[],ownershipHistory:f?.history.map(({players,...row})=>row)};
     });
+    // Universal lifecycle input. This is a normalized projection of the already
+    // fetched season chain (all completed transactions, every real draft and its
+    // selections, rosters, owners, and the existing dated price series). The
+    // lifecycle engine applies events chronologically and never assigns package
+    // outflows to specific inflows.
+    let lifecycle = null;
+    if (includeOutcomes) {
+      const currentRows = identities.byLeague.get(String(leagueId));
+      const playerInfo = {};
+      const addPlayerInfo = pid => {
+        if (pid == null) return; const key = String(pid); if (playerInfo[key]) return;
+        const p = playersDb[key]; if (!p) return;
+        const name = `${p.first_name || ''} ${p.last_name || ''}`.trim();
+        playerInfo[key] = { id: key, name, position: p.position || null, fantasyPos: Vault.fantasyPos(p.position || '', name), team: p.team || null, yearsExp: Number.isFinite(Number(p.years_exp)) ? Number(p.years_exp) : null };
+      };
+      for (const st of seasonTrades) {
+        const ls = st._lifecycleSeason; if (!ls) continue;
+        for (const s of ls.selections || []) addPlayerInfo(s.playerId);
+        for (const tx of ls.transactions || []) { for (const a of tx.adds) addPlayerInfo(a.playerId); for (const d of tx.drops) addPlayerInfo(d.playerId); }
+        for (const pids of Object.values(ls.finalRosters || {})) for (const pid of pids) addPlayerInfo(pid);
+      }
+      const currentPicksMap = new Map();
+      for (const t of teams) if (!t.archived) {
+        for (const pid of t.rosterPlayers || []) addPlayerInfo(pid);
+        for (const p of t.picks || []) {
+          const origLocal = Number(p.original);
+          const origHandle = currentRows?.get(origLocal)?.handle ?? origLocal;
+          const key = `pick:${Number(p.season)}-${Number(p.round)}-${origHandle}`;
+          if (currentPicksMap.has(key)) continue;
+          const info = pickValueByKey.get(`${Number(p.season)}-${Number(p.round)}-${origHandle}`) || pickValueByKey.get(`${Number(p.season)}-${Number(p.round)}-${origLocal}`) || null;
+          currentPicksMap.set(key, { assetKey: key, season: Number(p.season), round: Number(p.round), originalHandle: String(origHandle), ownerHandle: String(t.rosterId), value: info && Number.isFinite(info.value) ? info.value : null, ktcRound: info?.ktcRound ?? null, ktcTier: info?.ktcTier ?? null, tier: info?.tier ?? null });
+        }
+      }
+      const rankCache = new Map();
+      const teamCount = Math.max(1, teams.filter(t => !t.archived).length || teams.length || 10);
+      const franchiseNames = {};
+      for (const [h, t] of teamById) franchiseNames[String(h)] = t.teamName || `Team ${h}`;
+      for (const [h, f] of identities.franchises) if (!franchiseNames[String(h)]) { const row = f.history[0]; franchiseNames[String(h)] = row ? `${row.year} · Team ${row.id}` : `Team ${h}`; }
+      const pickDate = pickHist.snapshots.length ? pickHist.snapshots[pickHist.snapshots.length - 1].date : null;
+      const playerDate = playerHist.snapshots.length ? playerHist.snapshots[playerHist.snapshots.length - 1].date : null;
+      lifecycle = {
+        schema: 'vault-asset-lifecycle-input-v1', leagueId: String(leagueId), leagueName: league.name || null, currentSeason: Number(league.season),
+        isSF: !!isSF, superflex: !!isSF, scoringSettings: league.scoring_settings || {}, settings: league.settings || {}, slots: slots || [],
+        draftRounds: Number(league.settings?.draft_rounds ?? VAULT_CONFIG.PICK_ROUNDS.length), teamCount, builtAt: Date.now(),
+        seasons: seasonTrades.map(st => st._lifecycleSeason).filter(Boolean).map(ls => ({ ...ls, evidence: ls.evidence || null })),
+        drafts: draftLoad.drafts || [], selections: draftLoad.selections || [], excludedDrafts: draftLoad.excluded || [], ambiguousDraftKeys: draftLoad.ambiguous || [],
+        currentPicks: [...currentPicksMap.values()], currentTeams: teams.filter(t => !t.archived).map(t => ({ handle: String(t.rosterId), rosterId: t.rosterId, teamName: t.teamName || null, ownerId: t.ownerId || null, rosterPlayers: [...new Set((t.rosterPlayers || []).map(String))], taxiIds: [...new Set([...(t.taxiIds || [])].map(String))], reserveIds: [...new Set([...(t.reserveIds || [])].map(String))], record: t.record || null })),
+        franchiseNames, playerInfo, replacementLevels: replacementLevels || null,
+        pricingMeta: { playerSnapshots: playerHist.snapshots.length, pickSnapshots: pickHist.snapshots.length, latestPlayerDate: playerDate, latestPickDate: pickDate, quoteFreshnessDays: 7, source: 'existing Vault dated KTC player/pick series' },
+        playerQuote(pid, ms) {
+          const p = playersDb[String(pid)]; if (!p) return null;
+          const name = `${p.first_name || ''} ${p.last_name || ''}`.trim(); if (!name) return null;
+          const q = pricer.playerQuote(name, ms); if (!q) return null;
+          return { value: q.value, date: q.date, at: q.at };
+        },
+        pickQuote(season, round, originalHandle, ms, slotMeta) {
+          const yr = Number(season), rd = Number(round); if (!Number.isInteger(yr) || !Number.isInteger(rd)) return null;
+          let ktcRound, tier, basis;
+          if (slotMeta && Number.isFinite(Number(slotMeta.round)) && slotMeta.tier) { ktcRound = Number(slotMeta.round); tier = slotMeta.tier; basis = slotMeta.basis || 'existing trade-date pick slot'; }
+          else {
+            if (!rankCache.has(yr)) rankCache.set(yr, Vault.draftRanks(teams, yr));
+            const rankMap = rankCache.get(yr);
+            const rank = slotMeta && Number.isFinite(Number(slotMeta.rank)) ? Number(slotMeta.rank) : (originalHandle != null ? (rankMap.get(Number(originalHandle)) ?? rankMap.get(String(originalHandle))) : null) ?? Math.ceil(teamCount / 2);
+            const safeRank = Math.max(1, Math.min(teamCount, rank));
+            const ks = Vault.ktcPickSlot((rd - 1) * teamCount + safeRank); ktcRound = ks.round; tier = ks.tier; basis = slotMeta?.basis || 'draft-rank estimate from current team strength';
+          }
+          const q = pricer.pickQuote(yr, ktcRound, tier, ms); if (!q) return null;
+          return { value: q.value, date: q.date, at: q.at, ktcRound, tier, basis };
+        }
+      };
+    }
     if (load.epoch !== (Vault._tradeEpoch || 0)) throw new Error('Trade snapshot was refreshed');
-    return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [], history, seasonMetricsByFranchise, historyPricer, replacementLevels, leagueId: String(leagueId) };
+    return { league, isSF, teams:tradeTeams, lineageDrafts, slots, allGraded, tradeActivity, pendingTrades, transactionAudit, weekErrors, managerPortfolio, managerPlayoffPortfolio, remainingWeeks: remainingWeeks || [], history, seasonMetricsByFranchise, historyPricer, replacementLevels, leagueId: String(leagueId), lifecycle };
   },
 
   /* ---------- Manager tendencies ----------

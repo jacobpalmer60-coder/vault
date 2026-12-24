@@ -358,7 +358,7 @@ async function main() {
     }
   };
   const checks = {
-    goldPipelineCompleted: goldRes.history.length === 1 && goldRes.history[0].rosterSnapshots.length === 14 && goldRes.history[0].transactions.length === 196 && goldRes.history[0].draftResults.length === 40,
+    goldPipelineCompleted: goldRes.history.length === 1 && goldRes.history[0].rosterSnapshots.length === 14 && goldRes.history[0].transactions.length === 196 && goldRes.history[0].draftResults.length === 340,
     goldMetricsCoverAllFranchises: goldRes.seasonMetricsByFranchise.size === 10,
     goldHistoryMembershipVerified: hist.seasons[0]?.quality.membershipStatus === 'verified' && hist.seasons[0]?.quality.transactionCompleteWeeks === 0,
     goldSeasonRecord21_7: season.record.w === 21 && season.record.l === 7 && season.h2h.w === 10 && season.h2h.l === 4 && season.med.w === 11 && season.med.l === 3 && season.allPlay.w === 93 && season.allPlay.l === 33,

@@ -727,8 +727,8 @@ ok(gold.methodology.limitations.some(x => x.includes('not a representative sampl
 const live = read('data/market-history/dynasty-intelligence-live-validation.json');
 ok(live.passed === true && Object.values(live.checks).every(Boolean), 'live validation receipt checks all pass');
 eq(live.gold.leagueId, '1313454100225990656'); eq(live.gold.focus.team, 'Skat Pack'); eq(live.gold.focus.rosterId, '1');
-eq(live.gold.pipeline.requests, { remote: 43, local: 11, total: 54 }); eq(live.gold.history.derivedRequests, { remote: 0, local: 0 });
-eq(live.gold.pipeline.history[0].snapshots, 14); eq(live.gold.pipeline.history[0].transactions, 196); eq(live.gold.pipeline.history[0].draftResults, 40); eq(live.gold.history.verifiedMembershipWeeks, 14); eq(live.gold.history.disputedWeeks, 0);
+eq(live.gold.pipeline.requests, { remote: 51, local: 11, total: 62 }); eq(live.gold.history.derivedRequests, { remote: 0, local: 0 });
+eq(live.gold.pipeline.history[0].snapshots, 14); eq(live.gold.pipeline.history[0].transactions, 196); eq(live.gold.pipeline.history[0].draftResults, 340); eq(live.gold.history.verifiedMembershipWeeks, 14); eq(live.gold.history.disputedWeeks, 0);
 eq(live.gold.season.record, { w: 21, l: 7, t: 0 }); eq(live.gold.season.h2h, { w: 10, l: 4, t: 0 }); eq(live.gold.season.med, { w: 11, l: 3, t: 0 }); eq(live.gold.season.allPlay, { w: 93, l: 33, t: 0 });
 close(live.gold.season.expectedWins, 64 / 3, 1e-9); close(live.gold.season.luck, -1 / 3, 1e-9);
 ok(live.gold.season.complete === true && live.gold.season.lineup.status === 'known' && live.gold.season.replacement.status === 'known');
@@ -744,7 +744,7 @@ ok(live.historical.leagues.some(r => r.key === 'montana2025' && r.config.teams =
 eq(live.historical.leagues.find(r => r.key === 'gold8_2025').engine.focusSample.record, { w: 21, l: 7, t: 0 });
 eq(live.historical.leagues.find(r => r.key === 'montana2025').engine.focusSample.med, { w: 0, l: 0, t: 0 });
 eq(live.historical.turnovers.length, 2); ok(live.historical.turnovers.some(t => t.retained === 7 && t.departed === 1 && t.vacantAfter === 1)); ok(live.historical.turnovers.some(t => t.retained === 9 && t.newManagers === 1 && t.departed === 1));
-ok(live.requests.goldPipeline.remote === 43 && live.requests.goldPipeline.local === 11); ok(live.performance.peakRssMB > 0 && live.performance.peakRssMB < 2000);
+ok(live.requests.goldPipeline.remote === 51 && live.requests.goldPipeline.local === 11); ok(live.performance.peakRssMB > 0 && live.performance.peakRssMB < 2000);
 ok(live.limitations.some(x => x.includes('not a representative league')) && live.limitations.some(x => x.includes('snapshot-verified')));
 
 console.log('Dynasty intelligence checks passed (' + checks + ' assertions; cache build+2 lookups ' + cacheMs.toFixed(3) + ' ms).');
