@@ -91,6 +91,7 @@ Single-run lab measurements; network live runs vary. Full detail in `docs/audit/
 - Synthetic 32-team league (4 future seasons, 24 players/team, 776 activity events): draft build 0.079 ms; apply picks 0.052 ms; activity build 1.237 ms; filter 0.015 ms; leagueSummary 0.011 ms; league profile 0.247 ms; rosterConstruction 0.020 ms; construction render 0.016 ms; advisor render 0.008 ms; RSS 103.6 -> 121.1 MB; heap 37.7 MB.
 - Live Gold lifecycle: 62 requests (51 remote, 11 local), 9.06 MB, pipeline 6,277 ms, model build 118 ms, cache build 141 ms / hit 14.3 ms, RSS after model 384.8 MB; 5 independent verification requests; total validation 278 remote + 39 local, 9.25 MB. Other chains: Gold8 102 requests / 4,466 ms; Montana 148 requests / 4,198 ms.
 - Dynasty live: Gold pipeline 7,048 ms / 62 requests; full run 135 remote + 11 local, 9.55 MB, peak RSS 391.1 MB; history cache benchmark 0.39 ms; zero derived requests after loaded evidence.
+- Deployed page heights (full document, League of Gold, 390/1280 px): Draft 3,769/3,039 (baseline 390 8,586); Activity 5,149/4,346 (baseline 390 9,030); Trade Grades 3,784/3,688 (baseline 1280 6,273); Managers 7,512/4,162; Today 5,323/3,112; Team Analyzer 3,755/2,485. Every page had 0 px horizontal overflow.
 - No speedup is claimed. Payload increased due to additional intelligence; live timings include network variance.
 
 ## 8. Tests and verification (Priority 7)
@@ -98,14 +99,27 @@ Single-run lab measurements; network live runs vary. Full detail in `docs/audit/
 - Local Node checks: 45-script sweep 45/45 pass (includes core load, math unchanged, all phase scripts, sitewide quality, lifecycle/dynasty checks, archive/routing, crawl guard, published routing); 20-script trade regression loop 20/20 pass; `check-asset-lifecycle.js` 370 assertions; `check-dynasty-intelligence.js` 737 assertions; `check-intelligence-integration.cjs`; `stamp-assets.js --check`; `check-site-assets.js` (23 pages, 288 assets/links); `check-html-scripts.js`; `check-sitewide-quality.js`.
 - Live validation: `validate-asset-lifecycle.js` 13/13; `validate-dynasty-live.js` 21/21; requests/memory/cache receipts refreshed.
 - Local Chromium (extracted system libraries + fonts, Playwright): `check-browser-ui.cjs` pass at 320/390/768/1280 including axe 0 violations, deep links, Back, grid, disclosures and touch targets; `check-phase-two-browser.cjs` pass; `check-live-manager-browser.cjs` pass on League of Gold; `smoke-trade-flow.js` pass at desktop/phone/small-phone; Activity startup verified in Chromium.
-- Hosted CI: final status appended below after merge/deploy.
+- Hosted CI: PR #79 commit `655da450`: Check site code run `51535928275` success, Browser UI smoke run `51535928294` success, Live Sleeper league run `51535928127` success. Docs commit `5e62beea`: Check site code run `51536548097` success, Browser UI run `51536548082` success, Live Sleeper run `51536548076` success. Main merge `8da1bd6e`: Check site code run `51536831565` success, Browser UI run `51536831476` success, Live Sleeper run `51536831681` success.
 - Not run: physical iOS/Android, Safari/Firefox (WebKit workflow optional), physical screen-reader pass, full historical research study collection, Vault Values research (intentionally untouched), full pixel review of all existing audit screenshots.
 
 ## 9. Release and production verification
 
-Final PR checks, merge SHA, Pages run, live-route measurements (Draft/Activity/Grades/Today heights, URL history, axe, stamps) are recorded in the ledger and handoff after deployment. Known material calculation errors: none open. Crawler branch remains unmerged.
+- Feature branch `feature/vault-4-1-overhaul` pushed at `5e62beea`; merged with latest scheduled `main` (`725f403a`) at merge commit `8da1bd6e` on 2026-12-24 and pushed to `main`. No merge conflicts; Vault 4.0 markup/CSS preserved and scheduled data commits kept. Crawler readiness remains on `feature/crawler-lifecycle-readiness` at `f0abe645`, unmerged.
+- Pages run 4623 (`51536827524`) on `8da1bd6e` was cancelled by newer scheduled commits `5dae2a33` and `9e0c7ee9`; Pages run `51536985982` on scheduled descendant `9e0c7ee9` built successfully (deployment `8814741480`). Live site verified on `9e0c7ee9`.
+- Live stamp checks: `trade.html` serves `vault-core.js?v=a5daf5cb`, `vault.css?v=98b63720`, `coach.js?v=03e4206b`; `activity.html` serves `activity.js?v=3ed6ae7e`; `docs/audit/vault41/VAULT41_AUDIT.md` returns HTTP 200; `patch_notes.html` contains Vault 4.1 notes.
+- Live Chromium verification on League of Gold (`1313454100225990656`) at 390 and 1280 px, with 0 page errors and 0 horizontal overflow on every page:
+  - Draft: 390 height 3,769 px (baseline 8,586), 1280 height 3,039 px; 6 picks on phone / 12 desktop; order/MPF/capital boards closed on phone and open on desktop; `team` filter pushState and Back restore; draft-capital concentration line present.
+  - Activity: 390 height 5,149 px (baseline 9,030), 1280 height 4,346 px; 15 cards first on phone / 35 desktop; 19/19 weeks complete; team filter URL pushState and Back restore.
+  - Trade Grades: 390 height 3,784 px (single column, 12 initial cards), 1280 height 3,688 px (baseline 6,273; two columns, 30 initial cards); sort URL pushState and Back restore; 32 of 32 reliably graded.
+  - Managers: 390 height 7,512 px, 1280 height 4,162 px. Today: 390 5,323 px, 1280 3,112 px, League construction leaders present. Team Analyzer: 390 3,755 px, 1280 2,485 px, roster construction profile present.
+  - axe-core (WCAG 2 A/AA, 2.1 A/AA, 2.2 AA + best-practice) on live Draft and Activity at 390 and 1280: 0 violations.
+- Known material calculation errors: none open. No paid services, no increased API limits, Vault Values untouched.
 
-## 10. Next steps
+## 10. Release status and remaining actions
+
+Release complete for the validated application milestone. Remaining follow-ups are non-blocking: physical iOS/Android/Safari/WebKit/screen-reader verification, production Lighthouse/WebPageTest vitals, multi-season custody cleanup, full historical research study when the research computer is available, and separate crawler review.
+
+## 11. Next steps
 
 1. Physical iOS Safari / Android Chrome and VoiceOver/TalkBack/NVDA checks; optionally run the WebKit dispatch.
 2. Collect production Lighthouse/WebPageTest LCP/INP/CLS for Draft, Activity, Trade Grades and Managers; re-measure live page heights at 320/390/1280.

@@ -1,0 +1,104 @@
+VAULT 4.1 — COPYABLE HANDOFF
+Date: 2026-12-24 UTC
+Branch: feature/vault-4-1-overhaul @ 5e62beea
+Main merge: 8da1bd6e (merged with scheduled main 725f403a)
+Deployed scheduled descendant verified live: 9e0c7ee9
+Crawler branch (separate, NOT merged): feature/crawler-lifecycle-readiness @ f0abe645
+Vault 4.0 baseline: main 0002383f (design work preserved); PR base 725f403a
+PR: https://github.com/jacobpalmer60-coder/vault/pull/79
+
+COMPLETED MILESTONES
+- Priority 1 Branch reconciliation: reconciled asset-lifecycle/Dynasty 3.0 history at 82ad2710 with Vault 4.0 design and latest scheduled main; crawler readiness preserved unmerged at f0abe645; no scheduled data overwritten.
+- Priority 2 Lifecycle intelligence: finished and independently verified draft-day pricing, manager investment attribution, lifetime returns, connected trade histories, disputed ownership correction, renewal reconciliation, ownership production and individual/joint competitive impact; integrated in Team Analyzer, Managers, Trade Grades, Draft Center, Today and Activity.
+- Priority 3 Backend audit: independent math/shared-logic/data/reconstruction/API/cache/error audits corrected demonstrated issues (see BUGS FIXED); regression tests were not treated as proof.
+- Priority 4 Roadmap: added roster construction profile, league construction leaders and draft capital concentration; retained/validated counterfactual, manager career, Calculator, Coach, Draft and historical research infrastructure.
+- Priority 5 Design/function: fixed long Draft/Activity pages, desktop Trade Grades layout, Draft whitespace, small links, Calculator/Coach URL usability, cross-tool nav, deep links/history; added durable axe/responsive/browser assertions; no new screenshots committed; existing live audit screenshots checked for private data (public Sleeper team names/usernames only; no tokens/emails/credentials observed).
+- Priority 6 Performance: comparable Vault 4.0 vs 4.1 payload/compile/parse benchmarks, synthetic 32-team league, live request/memory/cache receipts, post-deploy page heights.
+- Priority 7 Release: milestones committed separately, hosted checks all pass, merged to main, Pages deployed and live verified; no paid services, no API limit increase, Vault Values/pricing/grading weights untouched.
+- Priority 8 Handoff: durable ledger docs/vault-4-1.md, audit docs/audit/vault41/VAULT41_AUDIT.md, benchmarks docs/audit/vault41/benchmarks.json, this handoff.
+
+COMMIT SHAS
+- 82ad2710 reconcile lifecycle/Dynasty 3.0 with Vault 4.0
+- 542897a5 harden lifecycle math, multi-season history and cache correctness
+- 592b5014 complete Vault 4.1 roadmap, design and backend audit fixes
+- 55262a40 add Vault 4.1 benchmark harness and results
+- 655da450 fix Activity startup, Coach partner coverage and browser regressions
+- 5e62beea document audit, ledger, roadmap and patch notes
+- 8da1bd6e merge Vault 4.1 into main
+- 5dae2a33, 9e0c7ee9 scheduled main descendants; live verified on 9e0c7ee9
+- f0abe645 crawler readiness, preserved separately
+
+BUGS FIXED (demonstrated)
+- Pre-kickoff gap week skipped by Vault.firstFullWeek.
+- Partial/null replacement-adjusted accounting displayed known numbers; now unknown/null.
+- Adds-only draft record overwrote reported custody; reconciliation now uses earliest departure evidence.
+- Descendant totals summed incomplete branches/mixed origin spells; now origin-spell specific and withheld unless complete.
+- Relative sacrifice used wrong denominator; now received package value.
+- Non-applied events counted in timing/pick rights; skipped events excluded.
+- Returning manager usage included prior tenure; restricted to current continuous tenure.
+- Lifecycle cache count key could return stale evidence; structural content signature added (same object on hit; rebuild on edit).
+- Multi-season franchise mapping could borrow unrelated local roster key; per-season label resolution fixed.
+- Historical season-chain/roster/draft/traded-pick failures were silent; now seasonErrors surfaced on Grades/Managers/Activity.
+- Coach Discover coverage property Coach.aimRun.partners had been dropped on main; restored.
+- Activity startup TDZ error (pageSize called before const initialization) fixed; verified live.
+- Stale regression contracts updated: check-phase-three mocks, check-historical-strategy firstFullWeek, check-manager-trade-freshness source assertion; live Calculator smoke now ignores async scenario-save status text and orphaned rosters are excluded from expected Coach partner count.
+
+INDEPENDENT MATHEMATICAL FINDINGS
+- No unresolved material calculation error known. Vault Values untouched.
+- Independent audits covered lifecycle accounting, ownership/reconciliation, descendants, timing, cache identity, multi-season mapping, reconstruction, API paths and historical evidence; all 13 issues above were corrected and regression-covered.
+- Live validation: validate-asset-lifecycle.js 13/13 checks; validate-dynasty-live.js 21/21 checks; zero raw score mismatches; zero derived model requests; cache identity verified.
+- Gold 2026 history: 14/14 membership weeks verified, 9/14 valued weeks (5 lack dated prices), replay partial due offset Sleeper buckets; warning-level custody/provenance inconsistencies disclosed (draft timestamps approximate, unobserved transfers, open-spell roster differences).
+
+UPDATED SKAT PACK RESULTS (League of Gold 2026, League ID 1313454100225990656)
+- Trades reconstructed: 23/23 Skat Pack, 32/32 league trades, 340 selections, 10 franchises.
+- Market: acquisition 280,236; total change +7,264; realized +8,469; unrealized -1,205; current priced holdings 156,355; preservation +2.59%; 92 priced / 20 unpriced spells.
+- Ownership production: 162 starts, 369 bench weeks, 2,549.98 starter points, 1,373.82 bench points, 531 covered weeks; partial completeness disclosed.
+- Replacement-adjusted: starter +752.79, bench -2,587.83, total -1,835.04 (51 known player spells; zero-usage spells unavailable).
+- Classifications: 5 value-sacrificed-outcome-unknown; 5 value-sacrificed-without-competitive-benefit; 11 no-market-value-sacrifice; 2 value-sacrificed-for-competitive-gain.
+- Joint regular portfolio: 14 weeks, total wins 0 (head -1, median +1), points -66.28; joint counterfactual only, standalone reversals not summed.
+- Buying: 3 bought before appreciation, 10 at discount, 4 productive at discount; 7d mean +2.15% (28), 30d +5.38% (22), 90d +2.19% (18).
+- Selling: 31 sold spells (15 loss / 16 gain); avoided depreciation 7d 821, 30d 2,896, 90d 6,094; missed appreciation 7d 513, 30d 2,110, 90d 1,074.
+- Unresolved future rights: 11 picks with no realized production; 39 Skat Pack draft selections tracked.
+- Season context: 21-7, expected wins 21.33, luck -0.33, lineup efficiency 85.76%, title null (season incomplete).
+
+HISTORICAL EVIDENCE COVERAGE
+- Gold8 2025-2024 chain (8-team superflex, median, TE premium 0.5): 2 seasons supported; 266 transactions, 23 trades, 2 drafts, 288 selections, 655 spells, 12 franchises, 0 error-level issues. Caveats: 78 drop-owner mismatches from renewal relabeling, 52 open-spell/current-roster differences, 288 approximate draft timestamps, 2 unobserved pick-right transfers, 1 unobserved prior pick transfer, 1 pick missing from snapshot.
+- Montana 2025-2023 chain (10-team 1QB, no median, K/DEF): 3 seasons supported; 710 transactions, 23 trades, 3 drafts, 290 selections, 1,032 spells, 14 franchises, 0 error-level issues. Caveats: 61 drop-owner mismatches, 30 current-roster mismatches, 30 current picks not open, 290 approximate draft timestamps, 2 unobserved pick-right transfers, 1 sender mismatch, 29 open-spell owner labels not in final season.
+- Dynasty live historical engine: four completed league-seasons (Gold8 2025/2024, Montana 2025/2024) supported with zero arithmetic mismatches (160 compared fields per 8-team season), turnover verified, 8-team superflex/median and 10-team 1QB/non-median formats.
+- Limits: replay partial on end-of-week evidence; cross-season custody approximate due relabeling; 11 Gold picks unresolved; full archive research study NOT re-collected (existing compact study remains descriptive only).
+
+PERFORMANCE BENCHMARKS (single-run lab; full detail benchmarks.json)
+- Page payload baseline main -> current uncompressed bytes (file bytes, not network transfer): Draft 776,034 -> 1,148,548; Activity 762,376 -> 813,240; Trade Grades 1,069,970 -> 1,448,766; Managers 1,016,678 -> 1,385,344; Calculator 1,495,423 -> 1,670,954; Today 897,236 -> 947,745; Team Analyzer 1,019,150 -> 1,192,638. Increase from newly integrated Dynasty/lifecycle scripts and audit additions; no speedup claimed.
+- Compile ms: vault-core 1.116 -> 1.134; draft-center 0.021 -> 0.015; activity 0.021 -> 0.025; dynasty-intelligence 0.112 (new); asset-lifecycle 0.203 (new). Parse: Gold lifecycle receipt 307,454 B / 0.802 ms; dynasty live receipt 29,791 B / 0.074 ms; rookie class 588,412 B / 2.345 ms.
+- Synthetic 32-team league (4 future seasons, 24 players/team, 776 events): draft build 0.079 ms; apply picks 0.052 ms; activity build 1.237 ms; filter 0.015 ms; leagueSummary 0.011 ms; league profile 0.247 ms; rosterConstruction 0.020 ms; construction render 0.016 ms; advisor render 0.008 ms; RSS 103.6 -> 121.1 MB; heap 37.7 MB.
+- Live Gold lifecycle: 62 requests (51 remote, 11 local), 9.06 MB, pipeline 6,277 ms, model build 118 ms, cache build 141 ms / hit 14.3 ms, RSS after model 384.8 MB; 5 independent verification requests; full validation 278 remote + 39 local, 9.25 MB. Other chains: Gold8 102 requests / 4,466 ms; Montana 148 requests / 4,198 ms.
+- Dynasty live: Gold pipeline 7,048 ms / 62 requests; full run 135 remote + 11 local, 9.55 MB, peak RSS 391.1 MB; history cache benchmark 0.39 ms; zero derived requests.
+- Post-deploy heights (League of Gold, 390/1280 px, 0 px overflow everywhere): Draft 3,769/3,039 (baseline 390 8,586); Activity 5,149/4,346 (baseline 390 9,030); Trade Grades 3,784/3,688 (baseline 1280 6,273); Managers 7,512/4,162; Today 5,323/3,112; Team Analyzer 3,755/2,485.
+
+TESTS PASSED
+- Local Node: 45/45 check sweep; 20/20 trade regression loop; check-asset-lifecycle 370 assertions; check-dynasty-intelligence 737 assertions; check-intelligence-integration; check-core-loads; check-math (unchanged); check-html-scripts; check-site-assets (23 pages, 288 assets/links); check-sitewide-quality; stamp-assets --check.
+- Live validation: validate-asset-lifecycle.js 13/13; validate-dynasty-live.js 21/21.
+- Local Chromium (Playwright + extracted system libs/fonts): check-browser-ui.cjs pass at 320/390/768/1280 with axe 0 violations, deep links, Back/Forward, Draft disclosures, Grade 2-col grid, touch targets, overflow, JS errors; check-phase-two-browser.cjs pass; check-live-manager-browser.cjs pass; smoke-trade-flow.js pass desktop/375/320.
+- Hosted CI all success: PR commit 655da450 (Check site 51535928275, Browser UI 51535928294, Live league 51535928127); docs 5e62beea (51536548097, 51536548082, 51536548076); main merge 8da1bd6e (Check site 51536831565, Browser UI 51536831476, Live league 51536831681).
+- Live production (9e0c7ee9): Draft/Activity/Trade Grades/Managers/Today/Team Analyzer all loaded with 0 overflow and 0 page errors at 390/1280; Draft team filter Back OK, Activity team filter Back OK, Grades sort Back OK and default restored; Draft boards closed phone/open desktop; picks 6/12; Activity cards 15/35; Grades 1/2 columns, 12/30 initial cards; live axe 0 on Draft and Activity at both widths; stamps match: vault-core a5daf5cb, vault.css 98b63720, coach 03e4206b, activity 3ed6ae7e; audit doc HTTP 200; patch notes updated.
+- Deployed Pages: run 4623 on 8da1bd6e was cancelled by scheduled commits; Pages run 51536985982 on scheduled descendant 9e0c7ee9 build success, deployment 8814741480, live verified.
+
+TESTS FAILED
+- None on final code. Earlier failed runs were fixed: PR 55262a40 failed on the Activity TDZ bug, check-manager-trade-freshness stale assertion, Coach aimRun.partners regression and live Calculator smoke race; all fixed in 655da450 and verified locally and hosted.
+
+TESTS NOT RUN
+- Physical iOS/Android devices; Safari/Firefox/WebKit (optional workflow dispatch not run); physical screen-reader pass (VoiceOver/TalkBack/NVDA).
+- Production Lighthouse/WebPageTest LCP/INP/CLS.
+- Full historical research study collection (research computer unavailable; Vault Values intentionally untouched).
+- Full pixel-by-pixel review of all existing audit screenshots; sampled live screenshots only.
+
+DEPLOYMENT AND PRODUCTION VERIFICATION
+- Merged feature branch into main after fast-forwarding to scheduled 725f403a; merge commit 8da1bd6e pushed to main on 2026-12-24. Scheduled commits 5dae2a33/9e0c7ee9 followed; Pages run 51536985982 deployed 9e0c7ee9 including all Vault 4.1 code/docs. Live site https://jacobpalmer60-coder.github.io/vault/ verified with stamps, routes, URL history, responsive layout, axe and zero JS errors.
+- Crawler rollout NOT deployed/merged. Vault Values, pricing and grading weights unchanged. No paid services or API limit increases.
+
+EXACT NEXT STEPS
+1. Run physical iOS Safari, Android Chrome and VoiceOver/TalkBack/NVDA checks; optionally dispatch the WebKit browser workflow from main.
+2. Collect production Lighthouse/WebPageTest LCP/INP/CLS for Draft, Activity, Trade Grades and Managers; re-measure live heights on 320/390/1280 after any scheduled UI changes.
+3. Review multi-season draft custody/provenance gaps (approximate timestamps, relabeled rosters, unresolved picks) and run the full historical research study when the research computer is available; keep findings descriptive and Vault Values untouched.
+4. Separately review feature/crawler-lifecycle-readiness @ f0abe645 before any crawler rollout; do not merge it without controlled crawler review.
+5. Continue monitoring scheduled refresh/maintenance workflows; use tests/audit docs to guard regressions.

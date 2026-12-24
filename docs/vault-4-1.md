@@ -12,8 +12,8 @@ Status date: 2026-12-24. Branch `feature/vault-4-1-overhaul` from Vault 4.0 `mai
 | 4 | Remaining roadmap milestones | Complete for bounded application scope | `592b5014`; roster construction profile, league construction leaders, draft capital concentration, existing counterfactual/career/Calculator/Coach/Draft/lifecycle paths verified; historical full study not re-collected |
 | 5 | Design and functional fixes | Complete in code; hosted browser verification pending | `592b5014`; Draft/Activity pagination, desktop Grades grid, deep links/back-forward, shared tabs, dense link targets, Coach URL state, axe checks |
 | 6 | Performance benchmark harness | Complete | `55262a40`; `docs/audit/vault41/benchmarks.json` |
-| 7 | Release and production verification | In progress | PR #79 opened; merge/deploy and live verification receipts will be appended |
-| 8 | Copyable handoff | Complete on final turn | `docs/audit/vault41/VAULT41_HANDOFF.txt` and final reply |
+| 7 | Release and production verification | Complete | PR #79 checks all success on `655da450`/`5e62beea`; merged to `main` at `8da1bd6e`; live verified on scheduled descendant `9e0c7ee9` |
+| 8 | Copyable handoff | Complete | `docs/audit/vault41/VAULT41_HANDOFF.txt` and final reply |
 
 ## Correctness fixes (demonstrated)
 
@@ -55,21 +55,20 @@ All numbers are lab/single-run measurements; see `docs/audit/vault41/benchmarks.
 - Synthetic 32-team league (4 future seasons, 24 players/team, 776 activity events): draft build 0.079 ms; snake picks apply 0.052 ms; activity build 1.24 ms; filter 0.015 ms; league summary 0.011 ms; league profile 0.247 ms; roster construction 0.020 ms; construction render 0.016 ms; advisor render 0.008 ms; process RSS 103.6 -> 121.1 MB (35.9 MB heap after).
 - Live Gold (`validate-asset-lifecycle.js`): 62 requests (51 remote, 11 local), 9.06 MB, pipeline 6,277 ms, model build 118 ms, cache build 141 ms / hit 14.3 ms (`builds:1 hits:1 size:1`, same object), RSS after model 384.8 MB; 5 independent verification requests; total validation 278 remote + 39 local, 9.25 MB. Other chains: Gold8 102 requests / 4,466 ms; Montana 148 requests / 4,198 ms.
 - Dynasty live validation: Gold pipeline 7,048 ms, 62 requests, peak RSS 391.1 MB, history cache benchmark 0.39 ms; full run 135 remote + 11 local, 9.55 MB. Historical four league-seasons had zero arithmetic mismatches.
-- Vault 4.0 baseline page heights (from prior audit): Draft 390 8,586 px; Activity 390 9,030 px; Trade Grades 1280 6,273 px. Live post-deploy heights are appended in the audit report after verification.
+- Vault 4.0 baseline page heights (from prior audit): Draft 390 8,586 px; Activity 390 9,030 px; Trade Grades 1280 6,273 px. Post-deploy full document heights (League of Gold): Draft 390 3,769 / 1280 3,039; Activity 390 5,149 / 1280 4,346; Trade Grades 390 3,784 / 1280 3,688; Managers 390 7,512 / 1280 4,162; Today 390 5,323 / 1280 3,112; Team Analyzer 390 3,755 / 1280 2,485. All measured pages had 0 px horizontal overflow; live Draft and Activity axe scans returned 0 violations.
 
 ## Release checklist
 
-- [x] Milestone commits: `542897a5`, `592b5014`, `55262a40`.
+- [x] Milestone commits: `542897a5`, `592b5014`, `55262a40`, `655da450`, docs `5e62beea`.
 - [x] Branch pushed and PR #79 opened for hosted checks.
-- [ ] Hosted Check site / Browser UI / Live league checks complete.
-- [ ] Merge to main after fetching scheduled updates; push.
-- [ ] Verify Pages deployment, asset stamps and live routes.
-- [ ] Append final release and live metrics; provide handoff.
+- [x] Hosted checks complete: `655da450` runs 51535928275 / 51535928294 / 51535928127; `5e62beea` runs 51536548097 / 51536548082 / 51536548076; all success.
+- [x] Main merge `8da1bd6e` after fast-forwarding `main` to scheduled `725f403a`; pushed to `main`; main checks 51536831565 / 51536831476 / 51536831681 all success.
+- [x] Pages deployment verified on scheduled descendant `9e0c7ee9` (run `51536985982`, deployment `8814741480`); `8da1bd6e` Pages run 4623 was cancelled by scheduled commits `5dae2a33`/`9e0c7ee9`, whose run deployed the same code.
+- [x] Live routes, stamps, URL history, layout and axe verified; metrics recorded above and in the audit.
 
 ## Next steps
 
-1. Fix any hosted browser/CI failure, rerun affected checks, then merge PR and deploy.
-2. Run live smoke on Draft, Activity, Trade Grades, Managers, Team Analyzer and Today at 390/1280 with League of Gold; record post-deploy heights and overflow.
-3. Run physical iOS/Android, Safari/Firefox/WebKit and screen-reader passes.
-4. Review multi-season draft custody gaps (Gold draft timestamps approximate; 12 Gold picks with gaps; unresolved picks) and run the full historical research study when the research computer is available.
-5. Keep `feature/crawler-lifecycle-readiness` separately controlled; do not merge without crawler review.
+1. Run physical iOS/Android, Safari/Firefox/WebKit and screen-reader passes; collect production Lighthouse/WebPageTest LCP/INP/CLS.
+2. Review multi-season draft custody gaps (Gold draft timestamps approximate; unresolved picks) and run the full historical research study when the research computer is available.
+3. Keep `feature/crawler-lifecycle-readiness` separately controlled; do not merge without crawler review.
+4. Vault Values stays untouched until the research computer is available.
