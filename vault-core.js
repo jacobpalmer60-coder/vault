@@ -7105,6 +7105,62 @@ const Vault = {
     return out;
   },
 
+  // Drafts can carry stale roster labels (for example after a pre-season team
+  // swap, orphan redistribution, or manager replacement). Reconcile each drafted
+  // player's initial owner to the best available custody evidence: the earliest
+  // observed drop for that player (which names the pre-event owner), else the
+  // current roster where the player actually sits. Reported draft ownership is
+  // kept untouched unless that evidence disagrees. Rookie originalHandle (the
+  // slot's original pick owner) is preserved; startup picks have no future-pick
+  // provenance, so their original handle follows the reconciled owner.
+  reconcileDraftSelectionOwners(ls, selections) {
+    const audit = [];
+    if (!ls || !Array.isArray(selections)) return audit;
+    const rows = selections.filter(s => String(s.leagueId) === String(ls.leagueId) && Number(s.season) === Number(ls.season));
+    if (!rows.length) return audit;
+    const localFor = h => ls.owners?.[String(h)]?.localRosterId ?? null;
+    const txSorted = [...(ls.transactions || [])].sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || String(a.transactionId).localeCompare(String(b.transactionId)));
+    const firstDrop = new Map();
+    for (const tx of txSorted) {
+      for (const d of tx.drops || []) {
+        if (d && d.playerId != null && d.fromHandle != null && !firstDrop.has(String(d.playerId))) {
+          firstDrop.set(String(d.playerId), { handle: String(d.fromHandle), transactionId: tx.transactionId, at: tx.at });
+        }
+      }
+    }
+    const finalOwner = new Map();
+    for (const [h, pids] of Object.entries(ls.finalRosters || {})) {
+      for (const pid of pids || []) if (!finalOwner.has(String(pid))) finalOwner.set(String(pid), String(h));
+    }
+    for (const r of rows) {
+      const reported = r.selectingHandle != null ? String(r.selectingHandle) : null;
+      const pid = String(r.playerId);
+      const fd = firstDrop.get(pid);
+      const evidenceOwner = fd?.handle ?? finalOwner.get(pid) ?? null;
+      if (reported == null || evidenceOwner == null || String(evidenceOwner) === reported) continue;
+      const basis = fd ? 'earliest observed drop from owner' : 'current roster custody (no observed departure)';
+      r.reportedSelectingHandle = reported;
+      r.reportedSelectingLocal = r.selectingLocal;
+      r.selectingHandle = String(evidenceOwner);
+      const local = localFor(evidenceOwner);
+      if (local != null) r.selectingLocal = Number(local);
+      if (r.draftKind === 'startup') {
+        r.reportedOriginalHandle = r.originalHandle != null ? String(r.originalHandle) : null;
+        r.originalHandle = String(evidenceOwner);
+        if (local != null) r.originalLocal = Number(local);
+      }
+      r.ownerReconciliation = {
+        basis, reportedHandle: reported, reconciledHandle: String(evidenceOwner),
+        draftId: String(r.draftId), draftKind: r.draftKind, slot: r.slot, playerId: pid,
+        evidenceTransactionId: fd?.transactionId || null, evidenceAt: fd?.at ?? null
+      };
+      audit.push({ leagueId: String(ls.leagueId), season: Number(ls.season), draftId: String(r.draftId), draftKind: r.draftKind,
+        slot: r.slot, playerId: pid, reportedHandle: reported, reconciledHandle: String(evidenceOwner),
+        basis, evidenceTransactionId: fd?.transactionId || null });
+    }
+    return audit;
+  },
+
   async fetchSeasonChain(leagueId, league) {
     const seasons = [{ leagueId, previousLeagueId:league.previous_league_id, season: league.season, draftId:league.draft_id ?? null, settings:league.settings, scoring:league.scoring_settings, slots:(league.roster_positions||[]).filter(s=>!['BN','IR','TAXI'].includes(s)) }];
     let prevId = league.previous_league_id;
@@ -7466,6 +7522,19 @@ const Vault = {
       if (includeOutcomes) for (const st of seasonTrades) {
         const ls = st._lifecycleSeason; if (!ls) continue;
         ls.drafts = (draftLoad.drafts || []).filter(d => String(d.leagueId) === String(ls.leagueId));
+        const reconciled = Vault.reconcileDraftSelectionOwners(ls, draftLoad.selections || []);
+        if (reconciled.length) {
+          ls.draftOwnerReconciliations = reconciled;
+          ls.integrity = { ...(ls.integrity || {}), draftOwnerReconciliations: reconciled };
+          for (const row of rawDraftResults) {
+            if (String(row.leagueId) !== String(ls.leagueId) || row.season == null) continue;
+            const sel = (draftLoad.selections || []).find(s => String(s.draftId) === String(row.draft_id) && String(s.playerId) === String(row.player_id) && s.ownerReconciliation);
+            if (!sel) continue;
+            if (sel.draftKind === 'startup') { row.original_roster_id = sel.selectingLocal; row.roster_id = sel.selectingLocal; }
+            row.owner_id = sel.selectingLocal; row.by_roster_id = sel.selectingLocal;
+            row.reconciled_owner = sel.selectingHandle;
+          }
+        }
         ls.selections = (draftLoad.selections || []).filter(sel => String(sel.leagueId) === String(ls.leagueId));
         ls.excludedDrafts = (draftLoad.excluded || []).filter(d => String(d.leagueId) === String(ls.leagueId));
         ls.ambiguousDraftKeys = (draftLoad.ambiguous || []).filter(k => String(k).startsWith(String(ls.season) + '-'));
