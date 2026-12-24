@@ -3,8 +3,8 @@
 'use strict';
 const $=id=>document.getElementById(id),esc=v=>Vault.escapeHtml(String(v??''));
 const href=(page,params={},linkedLeagueId=leagueId)=>{const u=new URL(Vault.linkTo(page,linkedLeagueId),location.href);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));return u.pathname.split('/').pop()+u.search+u.hash};
-let leagueId='',seasonChain=[],chainErrors=[],active=null,result=null,shown=pageSize(),currentToken=0;
 const pageSize=()=>window.innerWidth<640?15:35;
+let leagueId='',seasonChain=[],chainErrors=[],active=null,result=null,shown=pageSize(),currentToken=0;
 const dateOf=e=>e.when?new Date(e.when).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'Date unavailable';
 const typeLabel={trade:'Trade',waiver:'Waiver',free_agent:'Free agent',draft:'Draft',commissioner:'Commissioner',roster:'Roster move'};
 function render(){

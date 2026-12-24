@@ -142,7 +142,8 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         {timeout:20000});
       await waitForScenario();
       const baseline=await page.evaluate(()=>{
-        const gradeBefore=document.getElementById('diffLabel')?.innerText||'';
+        const verdictFingerprint=()=>{const el=document.getElementById('diffLabel');if(!el)return '';const c=el.cloneNode(true);c.querySelectorAll('#scenarioSaveStatus,#tradeArchiveStatus').forEach(n=>n.remove());return c.innerHTML};
+        const gradeBefore=verdictFingerprint();
         const tradeBefore=JSON.stringify({A:[...selectedA].sort(),B:[...selectedB].sort()});
         const coachBefore=typeof negContext==='undefined'?null:JSON.stringify(negContext);
         const evenBefore=typeof evenFix==='undefined'?null:JSON.stringify({at:evenFix?.at,baseA:evenFix?.baseA,baseB:evenFix?.baseB,nowA:evenFix?.nowA,nowB:evenFix?.nowB});
@@ -163,10 +164,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         const controls=document.getElementById('stressControls')?.innerText||'';
         const declineLabel=document.getElementById('stressDeclineLabel')?.textContent;
         const missedLabel=document.getElementById('stressMissedLabel')?.textContent;
-        const gradeAfter=document.getElementById('diffLabel')?.innerText||'';
+        const c=document.getElementById('diffLabel')?.cloneNode(true);c?.querySelectorAll('#scenarioSaveStatus,#tradeArchiveStatus').forEach(n=>n.remove());
+        const gradeAfter=c?.innerHTML||'';
         return {visible,both:output.includes(preparedTeamName('A'))&&output.includes(preparedTeamName('B')),
           declared:output.includes('What-if only')&&output.includes('Trade impact'),
-          gradeSame:gradeBefore===gradeAfter,
+          gradeSame:gradeBefore===gradeAfter,gradeAfter,
           changedScenario,
           scenarioLabelsCorrect:declineLabel==='30%'&&missedLabel==='4',
           exposesBothAssumptions:controls.includes('Player exposed to downside')&&output.includes('Official grading, Even It Out and Trade Coach are unaffected'),
@@ -178,7 +180,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
       },baseline);
       if(!stressReport.visible||!stressReport.both||!stressReport.declared)
        errors.push('What-if scenario does not show the full two-manager analysis');
-      if(!stressReport.gradeSame)errors.push('What-if scenario changed the official verdict');
+      if(!stressReport.gradeSame){let i=0;while(i<baseline.gradeBefore.length&&baseline.gradeBefore[i]===stressReport.gradeAfter[i])i++;errors.push('What-if scenario changed the official verdict at char '+i+': before='+JSON.stringify(baseline.gradeBefore.slice(Math.max(0,i-50),i+90))+' after='+JSON.stringify(stressReport.gradeAfter.slice(Math.max(0,i-50),i+90)));}
       if(!stressReport.changedScenario)errors.push('What-if controls did not change the results');
       if(!stressReport.scenarioLabelsCorrect)errors.push('What-if labels did not reflect requested inputs');
       if(!stressReport.exposesBothAssumptions)errors.push('What-if assumptions and grading separation not visible');
@@ -276,11 +278,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
         try { await page.waitForFunction(()=>Array.isArray(coachFlow().aimRun?.list)||coachFlow().aimRun?.error,{timeout:180000}); }
         catch(error){ const state=await page.evaluate(()=>({step:coachFlow().step,aim:coachFlow().aim,done:coachFlow().aimRun?.done,of:coachFlow().aimRun?.of,hasError:!!coachFlow().aimRun?.error})); throw Error('Discover timed out: '+JSON.stringify(state)+'; '+error.message); }
         if(await page.evaluate(()=>!!coachFlow().aimRun?.error))throw Error('Discover search reported a runtime failure');
-        const discovery=await page.evaluate(()=>({partners:coachFlow().aimRun.partners,expected:teams.length-1,
+        const discovery=await page.evaluate(()=>({partners:coachFlow().aimRun.partners??coachFlow().aimRun.stats?.teams,expected:teams.length-1-(coachFlow().aimRun.stats?.orphaned||0),orphaned:coachFlow().aimRun.stats?.orphaned||0,
           pass:coachFlow().aimRun.list.every(x=>x.evidence.ok&&x.r.yes),text:document.getElementById('coachBody').innerText,
           unchanged:JSON.stringify({A:[...selectedA],B:[...selectedB]})}));
-        if(discovery.partners!==discovery.expected||!discovery.pass||!discovery.text.includes('not confirmed')||discovery.unchanged!==beforeDiscover)
-          errors.push('Coach Discover coverage, two-team checks, disclosure or builder isolation failed');
+        if(discovery.partners!==discovery.expected||!discovery.pass||!discovery.text.includes('not confirmed')||discovery.unchanged!==beforeDiscover){
+          const failed=await page.evaluate(()=>coachFlow().aimRun.list.filter(x=>!(x.evidence.ok&&x.r.yes)).slice(0,2).map(x=>({teams:[x.r?.giveTeam?.teamName||x.r?.partner?.teamName,x.r?.getTeam?.teamName],evidence:x.evidence,yes:x.r?.yes})));
+          errors.push('Coach Discover coverage, two-team checks, disclosure or builder isolation failed: '+JSON.stringify({partners:discovery.partners,expected:discovery.expected,pass:discovery.pass,notConfirmed:discovery.text.includes('not confirmed'),unchanged:discovery.unchanged===beforeDiscover,failed}));
+        }
         const offer=await page.$('#coachBody .coach-discover-card');
         if(offer){
           const initial=await page.evaluate(()=>({open:document.querySelector('.coach-offer-details').open,text:document.querySelector('.coach-discover-card').innerText}));

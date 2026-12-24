@@ -209,7 +209,7 @@ async function main(){
   const origin='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
   try{
-    for(const width of [320,390,768,1280]){
+    for(const width of (process.env.VAULT_WIDTHS?process.env.VAULT_WIDTHS.split(',').map(Number):[320,390,768,1280])){
       await checkConstruction(browser,origin,width);
       await checkDiscoverPreferences(browser,origin,width);
       await checkRoutes(browser,origin,width);
@@ -369,7 +369,7 @@ async function main(){
       await runAxe(page,'Draft '+width);
       await page.screenshot({path:path.join(OUT,'draft-'+width+'.png'),fullPage:true});
       await page.goto(origin+'/activity.html?league_id=123',{waitUntil:'domcontentloaded'});
-      await page.locator('#activityBody:not(.hidden)').waitFor();
+      await page.locator('#activityBody:not(.hidden)').waitFor({timeout:30000}).catch(async e=>{console.error('Activity debug',width,await page.locator('#activityStatusText').innerText().catch(()=>''),await page.locator('#loadError').innerText().catch(()=>''),errors);throw e});
       assert.equal(await page.locator('.vault-event-card').count(),3);
       assert.ok((await page.locator('#coverage').innerText()).includes('Missing weeks: 8'));
       await page.locator('[data-activity-quick="trade"]').click();
@@ -506,7 +506,7 @@ async function main(){
       const branch=chain.getByText('Show resulting assets');
       await branch.focus();
       await branch.press('Enter');
-      assert.equal(await chain.getByText('Selected rookie',{exact:false}).isVisible(),true);
+      assert.equal(await chain.getByText('Selected rookie',{exact:false}).isVisible(),true,'Lineage branch must open by keyboard');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Trade chain overflow '+width);
       await chain.evaluate(el=>el.remove());
 

@@ -1155,6 +1155,7 @@ async function coachAimRun(k) {
     const snapshot = coachDiscoverySnapshot(me, others, slots, settings, Vault);
     const stats = run.stats = { teams: snapshot.peers.length, orphaned: snapshot.orphaned, targets: 0,
       candidates: 0, screened: 0, evaluated: 0, duplicates: 0, dominated: 0 };
+    run.partners = snapshot.peers.length;
     const checked = new Set(), baseline = [];
     const ownMode = Vault.teamMode(me);
     const jobs = [...snapshot.peers].map(t => {

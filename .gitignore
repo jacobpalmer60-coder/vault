@@ -5,3 +5,4 @@ data/sleeper-trades/
 data/ktc-trades.json
 data/player-value-history.json
 node_modules/
+browser-smoke-artifacts/
