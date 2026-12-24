@@ -1477,6 +1477,28 @@
       if (bits.length) historical = { summary: bits.join(' '), bits, lineupEfficiencyPct, luck };
     }
     const weaknessGain = weaknesses.reduce((n, w) => n + (finite(w.vorp) && w.vorp < 0 ? -w.vorp : 0), 0);
+    const starterRows = lineup.filter(s => s && s.id && String(s.id) !== '0' && skill.has(s.pos));
+    const currentStarterPpg = starterRows.reduce((n, s) => n + (finite(s.ppg) ? s.ppg : 0), 0);
+    const emptySlots = weaknesses.filter(w => w.type === 'empty-slot').length;
+    const doNothing = {
+      legalLineupPpg: currentStarterPpg,
+      weakSlotCount: weaknesses.length, emptySlotCount: emptySlots, shortfallPpg: weaknessGain,
+      benchValue, draftValue: picksValue,
+      note: 'Doing nothing keeps the current legal projected lineup and all players and picks. It costs no market value or draft capital, and it leaves weak or empty projected starting slots unresolved.',
+      accounting: 'Only filled skill slots with a saved projection are summed. Empty slots contribute zero, not an assumed replacement player.'
+    };
+    const tradeTargets = weaknesses.slice(0, 5).map(w => {
+      const replacementPpg = w.type === 'below-replacement' && finite(w.ppg) && finite(w.vorp) ? w.ppg - w.vorp : null;
+      const shortfallPpg = w.type === 'below-replacement' && finite(w.vorp) ? -w.vorp : null;
+      return {
+        slot: w.slot, name: w.name || null, type: w.type,
+        currentPpg: finite(w.ppg) ? w.ppg : null, replacementPpg, shortfallPpg,
+        benchBudgetValue: benchValue, draftBudgetValue: picksValue,
+        action: w.type === 'empty-slot'
+          ? 'Fill ' + w.slot + ' with a legal starter. Compare his projected PPG with the current best legal option; pay only if he enters the projected lineup.'
+          : 'Replace ' + (w.name || 'current starter') + ' at ' + w.slot + ': currently ' + (finite(w.ppg) ? w.ppg.toFixed(1) : '—') + ' PPG' + (shortfallPpg != null ? ', ' + shortfallPpg.toFixed(1) + ' below replacement (' + replacementPpg.toFixed(1) + ' PPG).' : ', below replacement.') + ' Target an upgrade that beats this level in the legal lineup; do nothing leaves this shortfall.'
+      };
+    });
     const actionItems = [];
     if (weaknesses.length) {
       const names = weaknesses.slice(0, 3).map(w => w.slot + (w.name ? ' (' + w.name + ')' : ''));
@@ -1484,6 +1506,9 @@
     } else if (lineup.length) {
       actionItems.push('No projected starting slot is below replacement. Keep the starting core and protect depth.');
     }
+    actionItems.push('Compare with doing nothing: retaining this legal lineup projects ' + currentStarterPpg.toFixed(1) + ' starter PPG from filled projected skill slots; it costs no players, market value or picks' + (weaknesses.length ? ', but leaves ' + weaknesses.length + ' weak or empty starting slot' + (weaknesses.length === 1 ? '' : 's') + ' and ' + weaknessGain.toFixed(1) + ' projected PPG below replacement unresolved.' : ' and has no below-replacement starting slot.'));
+    if (tradeTargets.length) actionItems.push('First trade target: ' + tradeTargets[0].slot + ' — ' + tradeTargets[0].action + ' Budget evidence: expendable bench ' + benchValue.toLocaleString('en-US') + ', tradable picks ' + picksValue.toLocaleString('en-US') + ' (budget options, not required spend).');
+    else actionItems.push('Trade guardrail: only pay market value or picks when the incoming player enters the legal lineup or improves usable depth; otherwise doing nothing is the lower-cost choice.');
     if (bench.length) {
       actionItems.push('Expendable bench value: ' + benchValue.toLocaleString('en-US') + (benchSharePct == null ? '' : ' (' + benchSharePct.toFixed(1) + '% of player market value)') + ' sits outside the current optimal lineup. The top chip is ' + expendable[0].name + ' (' + expendable[0].value.toLocaleString('en-US') + '); moving him does not reduce the projected starting lineup.');
     } else {
@@ -1503,6 +1528,7 @@
       status: 'actionable', teamName: team.teamName || 'Roster', summary,
       weaknesses: weaknesses.slice(0, 5), strengths: strengths.slice(0, 3),
       expendable, benchValue, benchSharePct, opportunityCost: benchValue,
+      doNothing, tradeTargets,
       draft, strategy, historical, actionItems,
       record: team.record ? { wins: numeric(team.record.wins), losses: numeric(team.record.losses), ties: numeric(team.record.ties) } : null,
       method: 'Calculated from the current roster, existing projected PPG, legal starting slots, current market values and loaded pick inventory. No prospective model is fitted or promoted.',
@@ -1521,11 +1547,121 @@
     const weak = brief.weaknesses.length ? '<details class="mt-1"><summary class="cursor-pointer">Weak projected slots (' + brief.weaknesses.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.weaknesses.map(w => item(w.text)).join('') + '</ul></details>' : '';
     const bench = brief.expendable.length ? '<details class="mt-1"><summary class="cursor-pointer">Expendable bench assets (' + brief.expendable.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.expendable.map(p => item(p.text + (finite(p.ppg) ? ' · ' + p.ppg.toFixed(1) + ' projected PPG' : ''))).join('') + '</ul></details>' : '';
     const picks = brief.draft && brief.draft.count ? '<details class="mt-1"><summary class="cursor-pointer">Draft capital (' + brief.draft.count + ' picks, ' + brief.draft.firsts + ' firsts)</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.draft.years.map(y => item(y.year + ' · ' + y.count + ' pick' + (y.count === 1 ? '' : 's') + ' · ' + y.firsts + ' first' + (y.firsts === 1 ? '' : 's'))).join('') + (brief.draft.best.length ? '<li>Top values: ' + esc(brief.draft.best.map(p => p.text).join(' · ')) + '</li>' : '') + '</ul></details>' : '';
+    const dn = brief.doNothing ? '<p class="text-[11px] text-zinc-300 mt-1.5" data-do-nothing="1"><strong>Doing nothing:</strong> legal lineup ' + (finite(brief.doNothing.legalLineupPpg) ? brief.doNothing.legalLineupPpg.toFixed(1) + ' projected starter PPG' : 'unavailable') + ' · ' + brief.doNothing.weakSlotCount + ' weak/empty starting slot' + (brief.doNothing.weakSlotCount === 1 ? '' : 's') + ' · shortfall ' + (finite(brief.doNothing.shortfallPpg) ? brief.doNothing.shortfallPpg.toFixed(1) + ' PPG' : '0.0 PPG') + ' · bench budget ' + Number(brief.doNothing.benchValue || 0).toLocaleString('en-US') + ' · pick budget ' + Number(brief.doNothing.draftValue || 0).toLocaleString('en-US') + '. Costs no players or picks; weaknesses remain.</p>' : '';
+    const targets = brief.tradeTargets && brief.tradeTargets.length ? '<details class="mt-1"><summary class="cursor-pointer">Trade targets vs doing nothing (' + brief.tradeTargets.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.tradeTargets.map(t => item(t.slot + ' · ' + t.action)).join('') + '</ul></details>' : '';
     return '<details class="mt-2 rounded-lg border border-white/10 p-2 text-[12px] text-zinc-200" data-advisor-brief="' + esc(brief.status) + '"' + (opts.open ? ' open' : '') + '><summary class="cursor-pointer text-[12px] text-zinc-100">' + esc(opts.title || (brief.teamName + ' · actionable roster read')) + '</summary>' +
-      '<p class="text-[11px] text-zinc-400 mt-1">' + esc(brief.summary) + '</p>' +
+      '<p class="text-[11px] text-zinc-400 mt-1">' + esc(brief.summary) + '</p>' + dn +
       (brief.historical && brief.historical.summary ? '<p class="text-[10px] text-zinc-400 mt-1.5" data-advisor-history="1">' + esc(brief.historical.summary) + '</p>' : '') +
-      '<ul class="list-disc pl-4 mt-1.5 space-y-1">' + brief.actionItems.map(item).join('') + '</ul>' + weak + bench + picks +
+      '<ul class="list-disc pl-4 mt-1.5 space-y-1">' + brief.actionItems.map(item).join('') + '</ul>' + weak + bench + picks + targets +
       '<p class="text-[10px] text-zinc-500 mt-1.5">' + esc(brief.method) + '</p></details>';
+  }
+
+  /* ---------- Proposed trade vs doing nothing (Vault 4.2) ----------
+     Uses the existing counterfactual rosters (before = doing nothing, after =
+     proposed trade), existing legal-lineup/depth/pick deltas and the existing
+     verdict level. It never changes official grading weights or scores. */
+  function tradeActionBrief(analysis, side = 'A', opts = {}) {
+    const unavailable = reason => ({ status: 'unavailable', side, teamName: opts.teamName || null, reason, guardrails: [reason] });
+    const bef = analysis?.before?.[side], aft = analysis?.after?.[side], res = analysis?.[side === 'A' ? 'resA' : 'resB'];
+    if (!bef || !aft) return unavailable('Before/after rosters are unavailable; cannot compare with doing nothing.');
+    const finite = v => typeof v === 'number' && Number.isFinite(v);
+    const round = (v, d = 2) => finite(v) ? Math.round(v * 10 ** d) / 10 ** d : null;
+    const sumVals = list => list.length && list.every(a => a && finite(Number(a.value))) ? list.reduce((n, a) => n + Number(a.value), 0) : null;
+    const lineupDelta = finite(bef.opt) && finite(aft.opt) ? aft.opt - bef.opt : null;
+    const depthDelta = finite(res?.dDepth) ? res.dDepth : (finite(res?.depth?.perWeek) ? res.depth.perWeek : null);
+    const picksDelta = finite(res?.dPicks) ? res.dPicks : (finite(bef.picksValue) && finite(aft.picksValue) ? aft.picksValue - bef.picksValue : null);
+    const playerValueDelta = finite(bef.total) && finite(aft.total) ? aft.total - bef.total : null;
+    const totalMarketDelta = finite(playerValueDelta) && finite(picksDelta) ? playerValueDelta + picksDelta : null;
+    const ageDelta = finite(res?.dAge) ? res.dAge : null;
+    const vorpDelta = finite(res?.dVorp) ? res.dVorp : null;
+    const give = Array.isArray(opts.give) ? opts.give : [], get = Array.isArray(opts.get) ? opts.get : [];
+    const outgoingValue = sumVals(give), incomingValue = sumVals(get);
+    const imp = opts.improvement || null, level = imp?.level || null, mode = imp?.mode || res?.mode || null;
+    const brief = opts.brief || null, weakSlots = Array.isArray(brief?.weaknesses) ? brief.weaknesses.slice(0, 5) : [];
+    const lineupGain = finite(lineupDelta) && lineupDelta >= 0.25, lineupLoss = finite(lineupDelta) && lineupDelta <= -0.25;
+    const depthGain = finite(depthDelta) && depthDelta >= 0.25, depthLoss = finite(depthDelta) && depthDelta <= -0.25;
+    const draftGain = finite(picksDelta) && picksDelta >= 250, draftLoss = finite(picksDelta) && picksDelta <= -250;
+    let decision, reason;
+    if (level === 'bad') {
+      decision = 'decline';
+      reason = 'The existing verdict reads bad for this team; doing nothing avoids it.' + (lineupLoss ? ' Doing nothing also projects ' + Math.abs(lineupDelta).toFixed(1) + ' more legal-lineup points per week.' : '');
+    } else if (lineupLoss && !depthGain) {
+      decision = 'decline';
+      reason = 'Doing nothing projects ' + Math.abs(lineupDelta).toFixed(1) + ' more legal-lineup points per week' + (depthLoss ? ' and better usable depth' : '') + '. The trade does not beat the unchanged roster on the starting lineup.';
+    } else if (lineupGain || depthGain) {
+      const gains = [];
+      if (lineupGain) gains.push('+' + lineupDelta.toFixed(1) + ' legal-lineup PPG');
+      if (depthGain) gains.push('+' + depthDelta.toFixed(1) + ' depth PPG/week');
+      decision = level === 'good' ? 'pursue' : 'conditional';
+      reason = 'Beats doing nothing on ' + gains.join(' and ') + '.' + (draftLoss ? ' It also spends ' + Math.round(Math.abs(picksDelta)).toLocaleString('en-US') + ' in pick value; confirm the lineup upgrade is worth that draft capital.' : '') + (weakSlots.length ? ' It still needs the incoming player to enter a weak starting slot (' + weakSlots.slice(0, 2).map(w => w.slot + (w.name ? ' · ' + w.name : '')).join(', ') + ').' : ' Check that the added production enters the legal lineup.');
+    } else if (mode === 'rebuild' && draftGain && !lineupLoss) {
+      decision = level === 'good' ? 'pursue' : 'conditional';
+      reason = 'Adds ' + Math.round(picksDelta).toLocaleString('en-US') + ' in pick value versus doing nothing without a material legal-lineup loss; useful if the roster is rebuilding.';
+    } else if (mode === 'contend' && lineupLoss) {
+      decision = 'decline';
+      reason = 'A contender cannot beat doing nothing if the legal lineup loses ' + Math.abs(lineupDelta).toFixed(1) + ' projected points per week.';
+    } else {
+      decision = 'no-clear-lineup-gain';
+      reason = 'The legal lineup and depth are materially unchanged versus doing nothing. Trade only if it addresses a named weak starting slot or converts expendable bench/picks into a legal starter upgrade.';
+    }
+    const weakText = weakSlots.length
+      ? weakSlots.map(w => w.slot + (w.name ? ' (' + w.name + ')' : '') + (finite(w.vorp) && w.vorp < 0 ? ' ' + w.vorp.toFixed(1) + ' VORP' : w.type === 'empty-slot' ? ' empty' : '')).join(', ')
+      : 'No below-replacement or empty projected starting slot in the current roster brief.';
+    const budgetText = brief?.doNothing
+      ? 'Budget options: expendable bench ' + Number(brief.doNothing.benchValue || 0).toLocaleString('en-US') + ', tradable picks ' + Number(brief.doNothing.draftValue || 0).toLocaleString('en-US') + '. These are not required spend.'
+      : 'Budget options need the current roster brief; do not add assets that do not enter the legal lineup.';
+    const costs = { outgoingValue, incomingValue, netMarketEdge: finite(incomingValue) && finite(outgoingValue) ? incomingValue - outgoingValue : null };
+    const doNothing = {
+      legalLineupPpg: finite(bef.opt) ? round(bef.opt) : null,
+      playerMarketValue: finite(bef.total) ? round(bef.total) : null,
+      draftValue: finite(bef.picksValue) ? round(bef.picksValue) : null,
+      weakSlotCount: weakSlots.length,
+      shortfallPpg: brief?.doNothing?.shortfallPpg != null ? round(brief.doNothing.shortfallPpg) : null,
+      note: 'Keep the current roster: no players or picks move. The legal lineup stays at this projection; weak or empty starting slots remain.'
+    };
+    const proposed = {
+      legalLineupPpg: finite(aft.opt) ? round(aft.opt) : null,
+      lineupDelta: round(lineupDelta), depthDelta: round(depthDelta), picksDelta: round(picksDelta, 1),
+      playerValueDelta: round(playerValueDelta, 1), totalMarketDelta: round(totalMarketDelta, 1),
+      ageDelta: round(ageDelta), vorpDelta: round(vorpDelta, 2)
+    };
+    const guardrails = [
+      'Doing nothing is the baseline: legal lineup ' + (doNothing.legalLineupPpg == null ? 'unavailable' : doNothing.legalLineupPpg.toFixed(1) + ' projected starter PPG') + '; no players or picks move.',
+      'Proposed trade versus doing nothing: legal lineup ' + (finite(lineupDelta) ? (lineupDelta > 0 ? '+' : '') + lineupDelta.toFixed(1) + ' PPG' : 'unavailable') + ' · depth ' + (finite(depthDelta) ? (depthDelta > 0 ? '+' : '') + depthDelta.toFixed(1) + ' PPG/week' : 'unavailable') + ' · pick value ' + (finite(picksDelta) ? (picksDelta > 0 ? '+' : '') + Math.round(picksDelta).toLocaleString('en-US') : 'unavailable') + ' · player market value ' + (finite(playerValueDelta) ? (playerValueDelta > 0 ? '+' : '') + Math.round(playerValueDelta).toLocaleString('en-US') : 'unavailable') + '.',
+      'Roster need: ' + weakText,
+      budgetText,
+      'Action check: confirm the incoming player enters the legal starting lineup (or improves injury/bye depth) and the package price is acceptable; if not, doing nothing is the lower-cost default. This recommendation does not change the official grading weights.'
+    ];
+    return {
+      status: 'ok', side, teamName: opts.teamName || opts.team?.teamName || brief?.teamName || 'Team ' + side,
+      decision, label: ({ pursue: 'Pursue if price is acceptable', decline: 'Decline — doing nothing is better', conditional: 'Conditional — verify the named lineup gain', 'no-clear-lineup-gain': 'No clear lineup gain vs doing nothing' })[decision],
+      reason, doNothing, proposed, costs, needs: weakSlots, mode, level,
+      summary: (doNothing.legalLineupPpg == null ? 'Doing nothing lineup unavailable' : 'Doing nothing ' + doNothing.legalLineupPpg.toFixed(1) + ' PPG') + ' → proposed ' + (finite(aft.opt) ? aft.opt.toFixed(1) : '—') + ' PPG; ' + (finite(lineupDelta) ? (lineupDelta > 0 ? '+' : '') + lineupDelta.toFixed(1) + ' lineup PPG' : 'lineup change unavailable') + ', ' + (finite(depthDelta) ? (depthDelta > 0 ? '+' : '') + depthDelta.toFixed(1) + ' depth PPG/week' : 'depth change unavailable') + '.',
+      guardrails
+    };
+  }
+  function renderTradeActionComparisonHtml(brief, opts = {}) {
+    if (!brief || brief.status !== 'ok') return '';
+    const finite = v => typeof v === 'number' && Number.isFinite(v);
+    const p = (v, d = 1, signedValue = true) => !finite(v) ? '—' : (signedValue && v > 0 ? '+' : '') + v.toFixed(d);
+    const money = v => !finite(v) ? '—' : (v > 0 ? '+' : '') + Math.round(v).toLocaleString('en-US');
+    const tone = brief.decision === 'pursue' ? 'text-emerald-300' : brief.decision === 'decline' ? 'text-rose-300' : 'text-amber-200';
+    const tile = (label, value, sub = '') => '<div class="rounded-lg bg-white/5 border border-white/10 p-2 min-w-0"><p class="text-[11px] text-zinc-400">' + esc(label) + '</p><p class="mono text-[15px] text-zinc-100">' + esc(value) + '</p>' + (sub ? '<p class="text-[10px] text-zinc-500 mt-0.5">' + esc(sub) + '</p>' : '') + '</div>';
+    const d = brief.doNothing || {}, q = brief.proposed || {};
+    const tiles = '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">' +
+      tile('Doing nothing · legal lineup', finite(d.legalLineupPpg) ? d.legalLineupPpg.toFixed(1) + ' PPG' : '—', 'No players or picks move') +
+      tile('Proposed · legal lineup', finite(q.legalLineupPpg) ? q.legalLineupPpg.toFixed(1) + ' PPG' : '—', finite(q.lineupDelta) ? p(q.lineupDelta) + ' PPG vs doing nothing' : 'change unavailable') +
+      tile('Depth change', p(q.depthDelta) + ' PPG/wk', 'Injury/bye cover vs doing nothing') +
+      tile('Pick capital change', money(q.picksDelta), 'Positive means picks added') +
+      tile('Player market value change', money(q.playerValueDelta), finite(q.totalMarketDelta) ? 'With picks: ' + money(q.totalMarketDelta) : 'Additive marks') +
+      tile('Net package price edge', money(brief.costs?.netMarketEdge), 'Incoming minus outgoing listed value') +
+      tile('Weak / empty slots', String(d.weakSlotCount ?? 0), finite(d.shortfallPpg) ? d.shortfallPpg.toFixed(1) + ' projected PPG shortfall' : 'No shortfall') +
+      tile('Age change', p(q.ageDelta, 2, true), 'Positive means older') + '</div>';
+    const needs = Array.isArray(brief.needs) && brief.needs.length ? '<p class="text-[11px] text-zinc-300 mt-1.5"><strong>Roster needs checked:</strong> ' + brief.needs.map(w => esc(w.slot + (w.name ? ' (' + w.name + ')' : '') + (finite(w.vorp) && w.vorp < 0 ? ' ' + w.vorp.toFixed(1) + ' VORP' : w.type === 'empty-slot' ? ' empty' : ''))).join(' · ') + '.</p>' : '<p class="text-[11px] text-zinc-400 mt-1.5"><strong>Roster needs checked:</strong> no below-replacement or empty projected starting slot in the current brief.</p>';
+    return '<section class="mt-2 rounded-lg border border-white/10 p-2 text-[12px] text-zinc-200" data-action-comparison="' + esc(brief.decision) + '" aria-label="Proposed trade vs doing nothing">' +
+      '<div class="flex items-baseline justify-between gap-2 flex-wrap"><strong class="text-[13px] text-zinc-100">' + esc(opts.title || (brief.teamName + ' · proposed trade vs doing nothing')) + '</strong><span class="' + tone + ' text-[12px] font-medium">' + esc(brief.label) + '</span></div>' +
+      '<p class="text-[11px] text-zinc-400 mt-1">' + esc(brief.reason) + '</p>' + tiles + needs +
+      '<details class="mt-1.5 text-[11px] text-zinc-400"><summary class="cursor-pointer">Comparison detail and action guardrails</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.guardrails.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details></section>';
   }
 
   /* ---------- Shared advisor guardrails (no predictive model) ---------- */
@@ -1549,7 +1685,7 @@
     SCHEMA: 'vault-dynasty-intelligence-v2',
     TIER_LABELS, evidenceTier, verifiedMarketEvidence, verifiedRosterEvidence, verifiedTitleResult,
     reconstructTimeline, rosterValue, buildReconstructionCache, historyQuality, historyEvolution, historyIntelligence, historyForFranchise,
-    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, rosterConstruction, renderConstructionProfileHtml, advisorBrief, renderAdvisorBriefHtml, advisorNotes, renderAdvisorNotesHtml,
+    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, rosterConstruction, renderConstructionProfileHtml, advisorBrief, renderAdvisorBriefHtml, tradeActionBrief, renderTradeActionComparisonHtml, advisorNotes, renderAdvisorNotesHtml,
     outgoingCohorts, acquiredLineupUsage, sideOf, assetKey, assetTitle
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -615,6 +615,46 @@ const briefUnavailableHtml = DI.renderAdvisorBriefHtml(DI.advisorBrief(null), { 
 ok(briefUnavailableHtml.includes('data-advisor-brief="unavailable"') && briefUnavailableHtml.includes('Empty'));
 ok(DI.advisorBrief({ ...briefTeam, lineup: [], plist: [] }).status === 'unavailable');
 
+// Vault 4.2: advisor brief compares recommended action with doing nothing and names roster-need targets.
+ok(brief.doNothing && brief.doNothing.legalLineupPpg === 55 && brief.doNothing.weakSlotCount === 2 && brief.doNothing.emptySlotCount === 1 && brief.doNothing.shortfallPpg === 2 && brief.doNothing.benchValue === 2300 && brief.doNothing.draftValue === 2700, 'do-nothing baseline records current lineup, weak slots and available budgets');
+ok(brief.doNothing.note.includes('Doing nothing') && brief.doNothing.note.includes('leaves weak or empty projected starting slots unresolved'));
+eq(brief.tradeTargets.length, 2); eq(brief.tradeTargets[0].slot, 'TE'); eq(brief.tradeTargets[0].type, 'empty-slot'); ok(brief.tradeTargets[0].action.includes('Fill TE with a legal starter'));
+eq(brief.tradeTargets[1].slot, 'FLEX'); eq(brief.tradeTargets[1].name, 'WR Two'); eq(brief.tradeTargets[1].currentPpg, 8); eq(brief.tradeTargets[1].replacementPpg, 10); eq(brief.tradeTargets[1].shortfallPpg, 2); ok(brief.tradeTargets[1].action.includes('2.0 below replacement')); eq(brief.tradeTargets[1].benchBudgetValue, 2300); eq(brief.tradeTargets[1].draftBudgetValue, 2700);
+ok(brief.actionItems.some(x => x.includes('Compare with doing nothing') && x.includes('55.0 starter PPG') && x.includes('2 weak or empty starting slots') && x.includes('2.0 projected PPG below replacement unresolved')), 'action items explicitly compare with doing nothing');
+ok(brief.actionItems.some(x => x.includes('First trade target: TE') && x.includes('Budget evidence: expendable bench 2,300') && x.includes('tradable picks 2,700') && x.includes('not required spend')), 'action item names first roster need and budget options');
+ok(briefHtml.includes('data-do-nothing="1"') && briefHtml.includes('Doing nothing:') && briefHtml.includes('55.0 projected starter PPG') && briefHtml.includes('2 weak/empty starting slots') && briefHtml.includes('bench budget 2,300') && briefHtml.includes('pick budget 2,700'), 'brief HTML shows doing-nothing baseline');
+ok(briefHtml.includes('Trade targets vs doing nothing (2)') && briefHtml.includes('Fill TE with a legal starter') && briefHtml.includes('Replace WR Two at FLEX'), 'brief HTML shows trade targets');
+// Proposed trade vs doing-nothing comparison, using existing counterfactual roster outputs only.
+const actionBase = {
+  before: { A: { opt: 100, total: 3000, picksValue: 1000 }, B: { opt: 98, total: 3200, picksValue: 1200 } },
+  after: { A: { opt: 106, total: 3100, picksValue: 500 }, B: { opt: 94, total: 3100, picksValue: 1700 } },
+  resA: { dDepth: 1.5, dPicks: -500, dAge: 1.2, dVorp: 2.1, mode: 'contend' },
+  resB: { dDepth: -1, dPicks: 500, dAge: -1.2, dVorp: -2.1, mode: 'rebuild' }
+};
+const actionOpts = { teamName: 'Alpha <Roster>', brief, improvement: { level: 'good' }, give: [{ value: 1000 }], get: [{ value: 1200 }] };
+const action = DI.tradeActionBrief(actionBase, 'A', actionOpts);
+eq(action.status, 'ok'); eq(action.decision, 'pursue'); eq(action.label, 'Pursue if price is acceptable'); eq(action.side, 'A'); eq(action.teamName, 'Alpha <Roster>');
+eq(action.doNothing.legalLineupPpg, 100); eq(action.doNothing.playerMarketValue, 3000); eq(action.doNothing.draftValue, 1000); eq(action.doNothing.weakSlotCount, 2); eq(action.doNothing.shortfallPpg, 2);
+eq(action.proposed.legalLineupPpg, 106); eq(action.proposed.lineupDelta, 6); eq(action.proposed.depthDelta, 1.5); eq(action.proposed.picksDelta, -500); eq(action.proposed.playerValueDelta, 100); eq(action.proposed.totalMarketDelta, -400); eq(action.proposed.ageDelta, 1.2); eq(action.proposed.vorpDelta, 2.1);
+eq(action.costs, { outgoingValue: 1000, incomingValue: 1200, netMarketEdge: 200 });
+ok(action.reason.includes('Beats doing nothing on +6.0 legal-lineup PPG and +1.5 depth PPG/week') && action.reason.includes('spends 500 in pick value') && action.reason.includes('weak starting slot (TE, FLEX · WR Two)'), 'pursue reason compares doing nothing, draft cost and roster need');
+ok(action.summary.includes('Doing nothing 100.0 PPG → proposed 106.0 PPG; +6.0 lineup PPG, +1.5 depth PPG/week'));
+ok(action.guardrails.some(x => x.includes('Doing nothing is the baseline')) && action.guardrails.some(x => x.includes('Proposed trade versus doing nothing')) && action.guardrails.some(x => x.includes('Roster need: TE empty, FLEX (WR Two) -2.0 VORP')) && action.guardrails.some(x => x.includes('official grading weights')));
+const actionHtml = DI.renderTradeActionComparisonHtml(action, { title: 'Alpha &lt;Roster&gt; test' });
+for (const label of ['data-action-comparison="pursue"', 'Proposed trade vs doing nothing', 'Doing nothing · legal lineup', '100.0 PPG', 'Proposed · legal lineup', '106.0 PPG', '+6.0 PPG vs doing nothing', 'Depth change', '+1.5 PPG/wk', 'Pick capital change', '-500', 'Player market value change', '+100', 'Net package price edge', '+200', 'Weak / empty slots', 'Roster needs checked:', 'TE empty', 'FLEX (WR Two) -2.0 VORP', 'official grading weights']) ok(actionHtml.includes(label), 'trade action HTML has ' + label);
+ok(!actionHtml.includes('undefined') && !actionHtml.includes('NaN'), 'trade action HTML has no bad tokens');
+// Decision branches: bad verdict declines, lineup loss with no depth gain declines, tossup gain conditional, no gain no-clear, rebuild pick gain pursue.
+eq(DI.tradeActionBrief(actionBase, 'A', { ...actionOpts, improvement: { level: 'bad' } }).decision, 'decline');
+const lossBase = { ...actionBase, after: { ...actionBase.after, A: { ...actionBase.after.A, opt: 97 } }, resA: { ...actionBase.resA, dDepth: -0.5 } };
+eq(DI.tradeActionBrief(lossBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).decision, 'decline'); ok(DI.tradeActionBrief(lossBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).reason.includes('Doing nothing projects 3.0 more legal-lineup points per week'));
+eq(DI.tradeActionBrief(actionBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).decision, 'conditional'); ok(DI.tradeActionBrief(actionBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).reason.includes('Beats doing nothing'));
+const flatBase = { ...actionBase, after: { ...actionBase.after, A: { ...actionBase.after.A, opt: 100, picksValue: 950 } }, resA: { ...actionBase.resA, dDepth: 0, dPicks: -50 } };
+eq(DI.tradeActionBrief(flatBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).decision, 'no-clear-lineup-gain'); ok(DI.tradeActionBrief(flatBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).guardrails.some(x => x.includes('Roster need: TE empty, FLEX (WR Two) -2.0 VORP'))); ok(DI.tradeActionBrief(flatBase, 'A', { ...actionOpts, brief: null, improvement: { level: 'tossup' } }).guardrails.some(x => x.includes('No below-replacement or empty projected starting slot')));
+const rebuildBase = { ...actionBase, after: { ...actionBase.after, A: { ...actionBase.after.A, opt: 100, picksValue: 1600 } }, resA: { ...actionBase.resA, dDepth: 0, dPicks: 600, mode: 'rebuild' } };
+eq(DI.tradeActionBrief(rebuildBase, 'A', { ...actionOpts, improvement: { level: 'good' } }).decision, 'pursue');
+eq(DI.tradeActionBrief(actionBase, 'B', { teamName: 'Beta', improvement: { level: 'bad' }, brief: null }).decision, 'decline');
+eq(DI.tradeActionBrief(null, 'A').status, 'unavailable'); eq(DI.tradeActionBrief({ before: { A: {} } }, 'A').status, 'unavailable'); eq(DI.renderTradeActionComparisonHtml(null), ''); eq(DI.renderTradeActionComparisonHtml(DI.tradeActionBrief(null, 'A')), '');
+
 /* ---- 6. Real research artefacts and independent arithmetic ---- */
 const audit = read('data/market-history/dynasty-intelligence-audit.json');
 eq(audit.checks.issueCount, audit.checks.issues.length); ok(audit.checks.externalCalls === 0);

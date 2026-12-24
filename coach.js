@@ -596,6 +596,7 @@ function coachWorkHtml(me) {
         '<span class="shrink-0 text-[12px] text-amber-200">Apply</span>', false); }).join('')}</div></div>`;
   };
   const advisorBriefs = typeof DynastyIntelligence !== 'undefined' && DynastyIntelligence.advisorBrief && DynastyIntelligence.renderAdvisorBriefHtml ? [me, w.partner].filter(Boolean).map(t => { try { return DynastyIntelligence.renderAdvisorBriefHtml(DynastyIntelligence.advisorBrief(t), { title: t.teamName + ' · actionable roster read' }); } catch (e) { return ''; } }).join('') : '';
+  const actionReview = typeof DynastyIntelligence !== 'undefined' && DynastyIntelligence.tradeActionBrief && DynastyIntelligence.renderTradeActionComparisonHtml && r.j?.an ? (() => { try { const brief = DynastyIntelligence.advisorBrief(me); return DynastyIntelligence.renderTradeActionComparisonHtml(DynastyIntelligence.tradeActionBrief(r.j.an, 'A', { team: me, teamName: me.teamName, improvement: improvementOf(r.j.an, 'A'), give: w.give, get: w.get, brief }), { title: 'Proposed trade vs doing nothing' }); } catch (e) { return ''; } })() : '';
   const oneRows = tweakRows('yes', 'One piece that gets them to yes, best for you first');
   const noRows = oneRows + tweakRows('two', oneRows ? 'Or two pieces, keeping your starters' : 'No single piece gets them to yes. Two pieces do') || tweakRows('closer', 'No single piece gets them to yes. These get them closest');
   const tweaks = w.tweaks == null ? '<div class="text-[12px] text-zinc-500 mt-5">Looking for ways to make it better…</div>'
@@ -613,6 +614,7 @@ function coachWorkHtml(me) {
       <div class="min-w-0 col-span-2 sm:col-span-1"><div class="text-[11px] text-zinc-500 truncate">${esc(me.teamName)} pays</div><div class="text-[18px] font-semibold text-zinc-100">${Math.abs(r.you) < 1 ? 'even' : `${pc(r.you)} ${r.you > 0 ? 'under' : 'over'}`} <span class="text-[12px] font-normal text-zinc-500">trade value</span></div></div>
     </div>
     ${Vault.projectedTradeProductionHtml(r.j.an,me,w.partner,slots)}
+    ${actionReview}
     ${assessment?VaultTradeImpact.assessmentHtml(assessment,{compact:true}):''}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,w.get,w.give,{market:Vault._gradeMarket??null}),me.teamName,w.partner.teamName,esc):''}
     ${coachSeasonHtml(w.season)}

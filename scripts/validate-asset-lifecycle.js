@@ -531,13 +531,28 @@ async function historicalLeague(cfg) {
     out.integrity = { status: model.integrity.status, counts: plain(model.integrity.counts), errorIssueCount: errorIssues.length, errorIssueCodes: [...new Set(errorIssues.map(i => i.code))], conflictTransactionIds: plain(model.integrity.conflictTransactionIds || []) };
     out.franchiseCount = Object.keys(model.franchises || {}).length;
     out.sampleFranchises = franchiseCoverage(model).slice(0, 3);
+    // Lifetime ledger segmentation: renewal custody disagreements are excluded from verified totals and reported as a separate approximate segment.
+    const histInv = AL.investmentLedgerFor(model), histComps = histInv.components || [], histVerified = histComps.filter(c => c.verified), histApprox = histComps.filter(c => !c.verified);
+    const custodyCodes = ['drop-owner-mismatch', 'current-roster-mismatch', 'open-spell-owner-not-in-current-league'];
+    out.investmentLedger = {
+      coverage: plain(histInv.coverage || null),
+      components: histComps.length, verifiedComponents: histVerified.length, approximateComponents: histApprox.length,
+      verified: ledgerTotals(histVerified), approximateDeclared: ledgerTotals(histApprox),
+      segmentation: {
+        policy: 'Verified totals include only complete components with dated acquisition/terminal values and verified custody. Renewal-related custody disagreements (drop-owner mismatch, roster renewal mismatch, inferred transfers, unresolved origin/provenance) are segmented into approximate components and never added to verified totals.',
+        renewalCustodyWarningCounts: Object.fromEntries(custodyCodes.map(k => [k, model.integrity?.counts?.[k] ?? 0])),
+        approximateIssueCounts: plain(histInv.coverage?.issueCounts || {}),
+        allComponentsClassified: histVerified.every(c => c.verified) && histApprox.every(c => !c.verified) && histVerified.length + histApprox.length === histComps.length
+      }
+    };
     out.checks = {
       pipelineCompleted: seasonsLoaded.length > 0, allExpectedSeasonsLoaded: allSeasonsPresent, modelBuilt: model.status === 'ok',
       rawCompleteTradesMatchLifecycleTrades: rawTradesTotal === model.coverage.trades, noErrorIssues: errorIssues.length === 0,
-      zeroDuplicateTransactions: (model.coverage.exactDuplicateTransactions || 0) === 0 && (model.coverage.conflictingDuplicateTransactions || 0) === 0
+      zeroDuplicateTransactions: (model.coverage.exactDuplicateTransactions || 0) === 0 && (model.coverage.conflictingDuplicateTransactions || 0) === 0,
+      ledgerSegmentedVerifiedVsApproximate: out.investmentLedger.segmentation.allComponentsClassified
     };
     if (rawTradesTotal !== model.coverage.trades) out.caveats.push(`Raw complete trade count ${rawTradesTotal} differs from lifecycle normalized trade count ${model.coverage.trades}; normalization may include executed trades absent from the simple filter or dedupe records.`);
-    if (model.integrity.counts?.['drop-owner-mismatch']) out.caveats.push(`${model.integrity.counts['drop-owner-mismatch']} drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.`);
+    if (model.integrity.counts?.['drop-owner-mismatch']) out.caveats.push(`${model.integrity.counts['drop-owner-mismatch']} drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (${histApprox.length} approximate components, ${histVerified.length} verified).`);
     if (model.integrity.counts?.['current-roster-mismatch'] || model.integrity.counts?.['open-spell-owner-not-in-current-league']) out.caveats.push('Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.');
     if (model.integrity.counts?.['current-pick-not-open']) out.caveats.push(`${model.integrity.counts['current-pick-not-open']} current pick ledger entries are already converted/closed in the loaded historical events.`);
     if (model.integrity.counts?.['draft-pick-timestamp-approximate']) out.caveats.push('Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production.');
@@ -550,6 +565,133 @@ async function historicalLeague(cfg) {
     out.checks = { pipelineCompleted: false, allExpectedSeasonsLoaded: false, modelBuilt: false, rawCompleteTradesMatchLifecycleTrades: false, noErrorIssues: false };
   }
   return out;
+}
+
+const LEDGER_EPS = 0.011;
+function compactLedgerSegment(l) {
+  if (!l) return null;
+  const line = x => x ? { value: x.value ?? null, reportedValue: x.reportedValue ?? null, complete: !!x.complete } : null;
+  return {
+    componentCount: l.componentCount, roots: l.roots ?? null, spells: l.spells ?? null,
+    capital: { originalCapitalIntroduced: line(l.capital?.originalCapitalIntroduced), additionalCapitalIntroduced: line(l.capital?.additionalCapitalIntroduced), totalCapitalIntroduced: line(l.capital?.totalCapitalIntroduced), waiverAcquisitions: line(l.capital?.waiverAcquisitions), openingInventoryCapital: line(l.capital?.openingInventoryCapital) },
+    flows: { holdingPeriodAppreciation: line(l.flows?.holdingPeriodAppreciation), tradeExecutionGainsLosses: line(l.flows?.tradeExecutionGainsLosses), draftConversionImpact: line(l.flows?.draftConversionImpact), releaseWriteOffs: line(l.flows?.releaseWriteOffs), waiverReleases: line(l.flows?.waiverReleases), otherReleaseWriteOffs: line(l.flows?.otherReleaseWriteOffs) },
+    terminal: { currentDescendantValue: line(l.terminal?.currentDescendantValue), currentVerifiedDescendantValue: line(l.terminal?.currentVerifiedDescendantValue), complete: l.terminal?.complete ?? null },
+    lifetimeNominalReturn: line(l.lifetimeNominalReturn), lifetimeFlowReturn: line(l.lifetimeFlowReturn), lifetimeNominalReturnPct: l.lifetimeNominalReturnPct ?? null,
+    reconciliation: { complete: l.reconciliation?.complete ?? null, reconciled: l.reconciliation?.reconciled ?? null, residual: line(l.reconciliation?.residual) },
+    production: plain(l.production || null), issueCounts: plain(l.issueCounts || null)
+  };
+}
+function ledgerSum(list, getter) {
+  let total = 0, known = 0, missing = 0;
+  for (const c of list) { const v = getter(c); if (Number.isFinite(v)) { total += v; known++; } else missing++; }
+  return { value: missing === 0 && known > 0 ? total : null, reportedValue: known > 0 ? total : null, complete: missing === 0, known, missing };
+}
+function ledgerTotals(list) {
+  const line = getter => ledgerSum(list, getter);
+  const original = line(c => c.originalCapitalIntroduced), additional = line(c => c.additionalCapitalIntroduced), totalCapital = line(c => c.totalCapitalIntroduced);
+  const holding = line(c => c.holdingPeriodAppreciation), execution = line(c => c.tradeExecutionGainsLosses), conversion = line(c => c.draftConversionImpact), releases = line(c => c.releaseWriteOffs);
+  const current = line(c => c.currentDescendantValue), computed = line(c => c.reconciliation.computedEndingValue), residual = line(c => c.reconciliation.residual);
+  const lifetime = line(c => c.lifetimeNominalReturn), flow = line(c => c.lifetimeFlowReturn);
+  const waiverAcq = line(c => c.waiverAcquisitions), waiverRel = line(c => c.waiverReleases), openingPicks = line(c => c.openingInventoryCapital);
+  const production = { starts: line(c => c.production?.starts).reportedValue, bench: line(c => c.production?.bench).reportedValue, starterPointsReported: line(c => c.production?.starterPointsReported).reportedValue, benchPointsReported: line(c => c.production?.benchPointsReported).reportedValue, spells: line(c => c.production?.playerSpells).reportedValue };
+  const pct = lifetime.value != null && totalCapital.value > 0 ? round(100 * lifetime.value / totalCapital.value, 4) : null;
+  return {
+    components: list.length, roots: list.reduce((n, c) => n + c.rootCount, 0), spells: list.reduce((n, c) => n + c.spellCount, 0),
+    originalCapitalIntroduced: original, additionalCapitalIntroduced: additional, totalCapitalIntroduced: totalCapital,
+    holdingPeriodAppreciation: holding, tradeExecutionGainsLosses: execution, draftConversionImpact: conversion, releaseWriteOffs: releases,
+    waiverAcquisitions: waiverAcq, waiverReleases: waiverRel, openingInventoryCapital: openingPicks,
+    currentDescendantValue: current, computedEndingValue: computed, residual, lifetimeNominalReturn: lifetime, lifetimeFlowReturn: flow, lifetimeNominalReturnPct: pct,
+    production, reconciliationComplete: list.every(c => c.reconciliation?.complete), reconciled: residual.value != null && Math.abs(residual.value) <= LEDGER_EPS
+  };
+}
+function ledgerComponentDetail(c) {
+  return {
+    componentId: c.componentId, owner: c.owner, ownerName: c.ownerName, verified: c.verified, verificationStatus: c.verificationStatus, completeness: c.completeness,
+    rootCount: c.rootCount, spellCount: c.spellCount, roots: c.roots.map(r => ({ spellId: r.spellId, assetKey: r.assetKey, name: r.name, type: r.type, acquisitionType: r.acquisitionType, acquisitionDate: r.acquisitionDate, openingValue: r.openingValue, openingBasis: r.openingBasis, isFounding: r.isFounding, verified: r.verified })),
+    originalCapitalIntroduced: c.originalCapitalIntroduced, additionalCapitalIntroduced: c.additionalCapitalIntroduced, totalCapitalIntroduced: c.totalCapitalIntroduced,
+    waiverAcquisitions: c.waiverAcquisitions, openingInventoryCapital: c.openingInventoryCapital,
+    holdingPeriodAppreciation: c.holdingPeriodAppreciation, tradeExecutionGainsLosses: c.tradeExecutionGainsLosses, draftConversionImpact: c.draftConversionImpact, releaseWriteOffs: c.releaseWriteOffs,
+    currentDescendantValue: c.currentDescendantValue, currentVerifiedDescendantValue: c.currentVerifiedDescendantValue,
+    lifetimeNominalReturn: c.lifetimeNominalReturn, lifetimeFlowReturn: c.lifetimeFlowReturn, lifetimeNominalReturnPct: c.lifetimeNominalReturnPct,
+    reconciliation: c.reconciliation,
+    terminals: c.terminals.map(t => ({ spellId: t.spellId, assetKey: t.assetKey, name: t.name, type: t.type, ownerName: t.ownerName, value: t.value, valueStatus: t.valueStatus, quoteDate: t.quoteDate, verified: t.verified })),
+    intermediateTransactions: c.intermediateTransactions.map(e => e.kind === 'trade' ? {
+      kind: 'trade', date: e.date, transactionId: e.transactionId, multiTeam: e.multiTeam, owner: e.owner, partnerHandles: e.partnerHandles,
+      sent: e.sent.map(x => ({ name: x.name, type: x.type, value: x.value, status: x.status })), received: e.received.map(x => ({ name: x.name, type: x.type, value: x.value, status: x.status })), tradeExecutionGain: e.tradeExecutionGain
+    } : e.kind === 'draft-conversion' ? {
+      kind: 'draft-conversion', date: e.date, draftId: e.draftId, draftKind: e.draftKind,
+      from: { name: e.from?.name, type: e.from?.type, value: e.from?.value, status: e.from?.status }, to: { name: e.to?.name, type: e.to?.type, value: e.to?.value, status: e.to?.status }, conversionImpact: e.conversionImpact
+    } : {
+      kind: 'release', date: e.date, dispositionType: e.dispositionType, name: e.name, marketMark: e.marketMark, writeOff: e.writeOff, proceeds: e.proceeds, inferred: e.inferred
+    }),
+    production: c.production ? { playerSpells: c.production.playerSpells, starts: c.production.starts, bench: c.production.bench, starterPointsReported: c.production.starterPointsReported, benchPointsReported: c.production.benchPointsReported, starterPointsComplete: c.production.starterPointsComplete, benchPointsComplete: c.production.benchPointsComplete, replacementAdjusted: c.production.replacementAdjusted } : null,
+    issueCounts: c.issueCounts, issues: c.issues.map(i => ({ code: i.code, spellId: i.spellId ?? null, eventId: i.eventId ?? null, residual: i.residual ?? null }))
+  };
+}
+function verifyInvestmentLedger(model) {
+  const inv = AL.investmentLedgerFor(model), comps = inv.components || [], checks = [];
+  const add = (name, pass, detail) => checks.push({ name, pass: !!pass, ...(detail !== undefined ? { detail } : {}) });
+  const verified = comps.filter(c => c.verified), approximate = comps.filter(c => !c.verified);
+  const coverage = model.coverage?.investmentLedger || {};
+  const idSet = new Set(comps.map(c => c.componentId));
+  add('ledger components unique and match coverage counts', idSet.size === comps.length && coverage.components === comps.length && coverage.verifiedComponents === verified.length && coverage.approximateComponents === approximate.length, { components: comps.length, verified: verified.length, approximate: approximate.length, coverage: plain(coverage) });
+  const allSpellIds = []; for (const a of Object.values(model.assets || {})) for (const s of a.spells || []) allSpellIds.push(s.spellId);
+  const seen = new Map(); for (const c of comps) for (const id of c.spellIds) seen.set(id, (seen.get(id) || 0) + 1);
+  const partitionOk = allSpellIds.length === seen.size && allSpellIds.every(id => seen.get(id) === 1) && comps.reduce((n, c) => n + c.spellIds.length, 0) === allSpellIds.length;
+  add('every ownership spell belongs to exactly one investment component', partitionOk, { spells: allSpellIds.length, mapped: seen.size, componentSpellSum: comps.reduce((n, c) => n + c.spellIds.length, 0) });
+  const rootIds = comps.flatMap(c => c.roots.map(r => r.spellId));
+  add('each opening root is counted once', new Set(rootIds).size === rootIds.length && comps.every(c => c.rootCount === c.roots.length), { rootCount: rootIds.length, uniqueRoots: new Set(rootIds).size });
+  const componentFailures = [];
+  for (const c of comps) {
+    const founding = c.roots.filter(r => r.isFounding), others = c.roots.filter(r => !r.isFounding);
+    const rootSum = others.length === 0 ? 0 : others.reduce((n, r) => n + (Number.isFinite(r.openingValue) ? r.openingValue : NaN), 0);
+    const linesFinite = [c.originalCapitalIntroduced, c.additionalCapitalIntroduced, c.totalCapitalIntroduced, c.holdingPeriodAppreciation, c.tradeExecutionGainsLosses, c.draftConversionImpact, c.releaseWriteOffs, c.currentDescendantValue].every(Number.isFinite);
+    const capOk = founding.length === 1 && founding[0].openingValue === c.originalCapitalIntroduced && (others.length === 0 ? c.additionalCapitalIntroduced === 0 : Math.abs(rootSum - c.additionalCapitalIntroduced) <= 0.01) && Math.abs(c.originalCapitalIntroduced + c.additionalCapitalIntroduced - c.totalCapitalIntroduced) <= 0.01;
+    const computed = linesFinite ? c.totalCapitalIntroduced + c.holdingPeriodAppreciation + c.tradeExecutionGainsLosses + c.draftConversionImpact + c.releaseWriteOffs : null;
+    const identityOk = linesFinite ? (Math.abs(c.reconciliation.computedEndingValue - computed) <= 0.01 && Math.abs((computed - c.currentDescendantValue) - c.reconciliation.residual) <= 0.01 && Math.abs((c.currentDescendantValue - c.totalCapitalIntroduced) - c.lifetimeNominalReturn) <= 0.01 && Math.abs((c.holdingPeriodAppreciation + c.tradeExecutionGainsLosses + c.draftConversionImpact + c.releaseWriteOffs) - c.lifetimeFlowReturn) <= 0.01) : !c.verified;
+    const tradeEvents = (c.intermediateTransactions || []).filter(e => e.kind === 'trade');
+    const convEvents = (c.intermediateTransactions || []).filter(e => e.kind === 'draft-conversion');
+    const relEvents = (c.intermediateTransactions || []).filter(e => e.kind === 'release');
+    const tradeSumOk = !Number.isFinite(c.tradeExecutionGainsLosses) || (tradeEvents.every(e => Number.isFinite(e.tradeExecutionGain)) && Math.abs(tradeEvents.reduce((n, e) => n + e.tradeExecutionGain, 0) - c.tradeExecutionGainsLosses) <= 0.01);
+    const convSumOk = !Number.isFinite(c.draftConversionImpact) || (convEvents.every(e => Number.isFinite(e.conversionImpact)) && Math.abs(convEvents.reduce((n, e) => n + e.conversionImpact, 0) - c.draftConversionImpact) <= 0.01);
+    const relSumOk = !Number.isFinite(c.releaseWriteOffs) || (relEvents.every(e => e.proceeds === 0 && e.writeOff < 0 && e.marketMark > 0) && Math.abs(relEvents.reduce((n, e) => n + e.writeOff, 0) - c.releaseWriteOffs) <= 0.01);
+    const verifiedOk = !c.verified || (c.issues.length === 0 && c.terminals.every(t => t.verified) && c.roots.every(r => r.verified) && c.reconciliation.complete && c.reconciliation.reconciled && Math.abs(c.reconciliation.residual) <= 0.01);
+    const approximateOk = c.verified || c.issues.length > 0 || !c.reconciliation.complete;
+    if (!(founding.length <= 1 && capOk && identityOk && tradeSumOk && convSumOk && relSumOk && verifiedOk && approximateOk)) {
+      componentFailures.push({ componentId: c.componentId, verified: c.verified, founding: founding.length, capOk, identityOk, tradeSumOk, convSumOk, relSumOk, verifiedOk, approximateOk, residual: c.reconciliation.residual, computed, current: c.currentDescendantValue, reconciliation: c.reconciliation, issues: Object.keys(c.issueCounts || {}) });
+    }
+  }
+  add('every component reconciles capital, flows, events and terminal value; verified components have no unresolved issue', componentFailures.length === 0, { checked: comps.length, failures: componentFailures.slice(0, 10) });
+  const vTotals = ledgerTotals(verified), aTotals = ledgerTotals(approximate), allTotals = ledgerTotals(comps);
+  const vIdentity = vTotals.originalCapitalIntroduced.value != null && vTotals.additionalCapitalIntroduced.value != null && vTotals.totalCapitalIntroduced.value != null && Math.abs(vTotals.originalCapitalIntroduced.value + vTotals.additionalCapitalIntroduced.value - vTotals.totalCapitalIntroduced.value) <= 0.01;
+  const vFlow = [vTotals.holdingPeriodAppreciation.value, vTotals.tradeExecutionGainsLosses.value, vTotals.draftConversionImpact.value, vTotals.releaseWriteOffs.value];
+  const vRecon = vIdentity && vFlow.every(Number.isFinite) && vTotals.currentDescendantValue.value != null && Math.abs(vTotals.totalCapitalIntroduced.value + vFlow[0] + vFlow[1] + vFlow[2] + vFlow[3] - vTotals.currentDescendantValue.value) <= 0.01 && Math.abs(vTotals.residual.value) <= 0.01 && vTotals.lifetimeNominalReturn.value != null && Math.abs((vTotals.currentDescendantValue.value - vTotals.totalCapitalIntroduced.value) - vTotals.lifetimeNominalReturn.value) <= 0.01;
+  add('verified segment reconciles exactly and excludes every approximate component', verified.every(c => c.verified) && approximate.every(c => !c.verified) && vRecon && verified.length + approximate.length === comps.length, { verified: vTotals, approximate: aTotals });
+  const releaseEvents = comps.flatMap(c => (c.intermediateTransactions || []).filter(e => e.kind === 'release'));
+  add('releases use zero proceeds and a negative market write-off', releaseEvents.every(e => e.proceeds === 0 && e.writeOff < 0 && e.marketMark > 0), { releases: releaseEvents.length, proceedsSum: releaseEvents.reduce((n, e) => n + e.proceeds, 0), writeOffSum: round(releaseEvents.reduce((n, e) => n + e.writeOff, 0), 2) });
+  const continuityCross = [];
+  for (const c of comps) for (const id of c.spellIds) { const sp = AL.getSpellById(model, id); if (sp?.previousSpellId) { const prevComp = AL.investmentComponentForSpell(model, sp.previousSpellId); if (prevComp && prevComp.componentId !== c.componentId) continuityCross.push({ spellId: id, previousSpellId: sp.previousSpellId, assetKey: sp.assetKey, owner: c.owner, previousOwner: prevComp.owner, currentComponent: c.componentId, previousComponent: prevComp.componentId }); else if (prevComp) continuityCross.push({ sameComponent: true, spellId: id }); } }
+  const sameCompContinuity = continuityCross.filter(x => x.sameComponent);
+  add('reacquisitions stay in separate investment components and never merge prior roots', sameCompContinuity.length === 0, { crossComponentReacquisitions: continuityCross.filter(x => !x.sameComponent), sameComponentReacquisitions: sameCompContinuity.length });
+  const managerFailures = [];
+  for (const f of Object.values(model.franchises || {})) {
+    const h = String(f.handle ?? f.id); const own = comps.filter(c => String(c.owner) === h), ownV = own.filter(c => c.verified), ownA = own.filter(c => !c.verified);
+    const led = f.investmentLedger || {}, mv = led.verified || {}, ma = led.approximate || {};
+    const sumsV = ledgerTotals(ownV), sumsA = ledgerTotals(ownA);
+    const eq = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) <= 0.011;
+    const countsOk = mv.componentCount === ownV.length && ma.componentCount === ownA.length && led.componentCount === own.length;
+    const verifiedOk = !ownV.length || (eq(mv.capital?.originalCapitalIntroduced?.reportedValue, sumsV.originalCapitalIntroduced.reportedValue) && eq(mv.capital?.additionalCapitalIntroduced?.reportedValue, sumsV.additionalCapitalIntroduced.reportedValue) && eq(mv.capital?.totalCapitalIntroduced?.reportedValue, sumsV.totalCapitalIntroduced.reportedValue) && eq(mv.flows?.holdingPeriodAppreciation?.reportedValue, sumsV.holdingPeriodAppreciation.reportedValue) && eq(mv.flows?.tradeExecutionGainsLosses?.reportedValue, sumsV.tradeExecutionGainsLosses.reportedValue) && eq(mv.flows?.draftConversionImpact?.reportedValue, sumsV.draftConversionImpact.reportedValue) && eq(mv.flows?.releaseWriteOffs?.reportedValue, sumsV.releaseWriteOffs.reportedValue) && eq(mv.terminal?.currentDescendantValue?.reportedValue, sumsV.currentDescendantValue.reportedValue) && eq(mv.reconciliation?.residual?.reportedValue, sumsV.residual.reportedValue) && mv.reconciliation?.complete === true && (mv.reconciliation?.reconciled === true || sumsV.reconciled));
+    const approxOk = !ownA.length || (eq(ma.capital?.originalCapitalIntroduced?.reportedValue, sumsA.originalCapitalIntroduced.reportedValue) && eq(ma.terminal?.currentDescendantValue?.reportedValue, sumsA.currentDescendantValue.reportedValue) && ma.componentCount === ownA.length);
+    const scopeOk = /ownership-period market change/.test(f.market?.scope || '') && f.market?.all !== undefined;
+    const holdings = f.currentHoldings || [];
+    const currentHeldSum = holdings.filter(x => x.verified && Number.isFinite(x.value)).reduce((n, x) => n + x.value, 0);
+    const currentInvSum = holdings.filter(x => x.investmentVerified && Number.isFinite(x.value)).reduce((n, x) => n + x.value, 0);
+    const currentOk = (f.market?.currentHoldingsValue == null) || Math.abs(f.market.currentHoldingsValue - round(currentHeldSum, 0)) <= 1;
+    const verifiedCurrentOk = (f.market?.currentInvestmentVerifiedValue == null) || (Math.abs(f.market.currentInvestmentVerifiedValue - currentInvSum) <= 1 && Math.abs(currentInvSum - (mv.terminal?.currentDescendantValue?.reportedValue ?? 0)) <= 1);
+    if (!(countsOk && verifiedOk && approxOk && scopeOk && currentOk && verifiedCurrentOk)) managerFailures.push({ handle: h, countsOk, verifiedOk, approxOk, scopeOk, currentOk, verifiedCurrentOk, currentHoldingsValue: f.market?.currentHoldingsValue, currentHeldSum: round(currentHeldSum, 0), currentInvSum: round(currentInvSum, 0), verifiedCurrent: f.market?.currentInvestmentVerifiedValue, verifiedTerminal: mv.terminal?.currentDescendantValue?.reportedValue, approximateTerminal: ma.terminal?.currentDescendantValue?.reportedValue });
+  }
+  add('manager verified and approximate ledger renderers match components and market scope is ownership-period only', managerFailures.length === 0, { managers: Object.keys(model.franchises || {}).length, failures: managerFailures.slice(0, 10) });
+  return { checks, components: comps, verifiedTotal: vTotals, approximateTotal: aTotals, allTotal: allTotals, coverage: plain(coverage), verifiedComponents: verified.length, approximateComponents: approximate.length, continuityCross: continuityCross.filter(x => !x.sameComponent) };
 }
 
 async function main() {
@@ -615,6 +757,138 @@ async function main() {
   const otherLeagues = [];
   for (const cfg of histConfigs) otherLeagues.push(await historicalLeague(cfg));
 
+  // Independent lifetime ledger recomputation over every component, plus the five-player chain and JT/Nico weekly decomposition.
+  const ledgerVerifyStart = Date.now();
+  const ledgerAudit = verifyInvestmentLedger(model);
+  const ledgerVerificationMs = Date.now() - ledgerVerifyStart;
+  const chainAssets = gold.benchmarkAssets.map(a => ({
+    label: a.label, name: a.name, playerId: a.playerId, assetKey: a.assetKey, currentHolder: a.currentHolder,
+    spells: (model.assets[a.assetKey]?.spells || []).map(s => {
+      const sp = AL.getSpellById(model, s.spellId), comp = AL.investmentComponentForSpell(model, s.spellId);
+      return { spellId: s.spellId, owner: sp.owner, ownerName: sp.ownerName, acquisitionType: sp.acquisitionType, acquisitionDate: isoDate(sp.acquiredAt), acquisitionValue: sp.acquisitionMarketValue?.value ?? null, dispositionType: sp.dispositionType || null, dispositionDate: isoDate(sp.departedAt), dispositionValue: sp.dispositionMarketValue?.value ?? null, status: sp.status, currentValue: sp.currentMarketValue?.value ?? null, componentId: comp?.componentId || null, componentVerified: comp?.verified ?? null, componentOwner: comp?.ownerName ?? null }
+    })
+  }));
+  const chainCompMap = new Map();
+  for (const a of chainAssets) for (const s of a.spells) { const c = AL.investmentComponentForSpell(model, s.spellId); if (c) chainCompMap.set(c.componentId, c); }
+  const chainComponents = [...chainCompMap.values()].map(ledgerComponentDetail).sort((a, b) => Number(b.verified) - Number(a.verified) || String(a.componentId).localeCompare(String(b.componentId)));
+  const chainEventMap = new Map();
+  for (const c of chainComponents) for (const e of c.intermediateTransactions) { const k = e.kind === 'trade' ? `trade:${e.transactionId || e.date}:${e.owner}` : e.kind === 'draft-conversion' ? `conv:${e.date}:${e.to?.name}` : `rel:${e.date}:${e.name}`; if (!chainEventMap.has(k)) chainEventMap.set(k, { ...e, componentId: c.componentId, componentVerified: c.verified }); }
+  const chainEvents = [...chainEventMap.values()].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.kind).localeCompare(String(b.kind)));
+  const chainNames = chainAssets.map(a => a.name);
+  const chainTrades = gold.allTrades.filter(t => [...(t.sent || []), ...(t.received || [])].some(x => chainNames.some(n => String(x.name || '').includes(n) || n.includes(String(x.name || '')))));
+  const chainTradeIds = [...new Set(chainTrades.map(t => t.transactionId))];
+  const chainChecks = {
+    allFiveAssetsMappedToComponents: chainAssets.length === 5 && chainAssets.every(a => a.spells.length > 0 && a.spells.every(s => s.componentId)),
+    allChainTransactionsCaptured: chainTradeIds.length > 0 && chainTradeIds.every(id => chainEvents.some(e => e.transactionId === id)),
+    verifiedChainComponentsReconcileExactly: chainComponents.filter(c => c.verified).every(c => c.reconciliation.complete && c.reconciliation.reconciled && Math.abs(c.reconciliation.residual) <= 0.01 && c.issues.length === 0),
+    everyChainSpellAccountedOnce: chainAssets.every(a => new Set(a.spells.map(s => s.spellId)).size === a.spells.length)
+  };
+  const chain = {
+    assets: chainAssets, components: chainComponents, events: chainEvents, trades: chainTrades.map(t => ({ transactionId: t.transactionId, date: t.date, partners: t.partners, sent: t.sent.map(x => x.name), received: t.received.map(x => x.name) })),
+    counts: { assets: chainAssets.length, spells: chainAssets.reduce((n, a) => n + a.spells.length, 0), components: chainComponents.length, verifiedComponents: chainComponents.filter(c => c.verified).length, approximateComponents: chainComponents.filter(c => !c.verified).length, events: chainEvents.length, trades: chainTradeIds.length },
+    checks: chainChecks, note: 'Complete ledger trace for Jared Goff, Keenan Allen, Rashee Rice, Kenneth Gainwell and Zach Charbonnet. Verified components reconcile exactly; approximate components (for example unresolved draft custody) are shown separately with their issues, never merged into verified totals.'
+  };
+  const JT_ID = '1394925696073072640';
+  const jtWeeks = (goldRes.allGraded || []).map(g => {
+    const id = String(g.tx?.transaction_id ?? g.id ?? ''); if (id !== JT_ID) return null;
+    const side = String(g.teamA?.rosterId) === '1' ? 'A' : (String(g.teamB?.rosterId) === '1' ? 'B' : null); if (!side) return null;
+    const share = g.allocatedOutcome?.[side]?.regular || null, playoffShare = g.allocatedOutcome?.[side]?.playoff || null;
+    const direct = g.gameLedger?.[side] || null, directSummary = direct ? { games: direct.games ?? null, actualWins: direct.actualWins ?? null, withoutWins: direct.withoutWins ?? null, gained: direct.gained ?? null, lost: direct.lost ?? null, tieChanges: direct.tieChanges ?? null, net: direct.net ?? null, changedGames: Array.isArray(direct.changed) ? direct.changed.length : null } : null;
+    const realWeeks = g.realizedImprovement?.weekly || [], shareWeeks = share?.weekly || [];
+    const shareByWeek = new Map(shareWeeks.map(w => [`${Number(w.year)}-${Number(w.week)}`, w]));
+    const rows = realWeeks.map(w => {
+      const year = Number(w.year ?? w.season ?? g.tx?.season ?? g.season);
+      const rec = w['record' + side], aw = shareByWeek.get(`${year}-${Number(w.week)}`) || null;
+      const observed = rec ? { opponent: rec.opponent ?? null, actualPoints: rec.actual ?? null, withoutPoints: rec.without ?? null, opponentActual: rec.opponentActual ?? null, opponentWithout: rec.opponentWithout ?? null, headActual: rec.headActual ?? null, headWithout: rec.headWithout ?? null, medianActual: rec.medianActual ?? null, medianWithout: rec.medianWithout ?? null } : null;
+      const directReversal = rec ? { headChange: rec.headToHeadDelta ?? 0, medianChange: rec.medianDelta ?? 0, totalWinChange: (rec.headToHeadDelta ?? 0) + (rec.medianDelta ?? 0), headOutcomeChanged: (rec.headToHeadDelta ?? 0) !== 0, medianOutcomeChanged: (rec.medianDelta ?? 0) !== 0 } : null;
+      const jointAllocation = aw ? { jointTrades: aw.jointTrades ?? null, method: aw.method || null, allocatedHead: aw.head ?? 0, allocatedMedian: aw.median ?? 0, allocatedPoints: aw.points ?? null, allocatedTotalWins: aw.totalWins ?? ((aw.head ?? 0) + (aw.median ?? 0)), jointDelta: aw.jointDelta ? plain(aw.jointDelta) : null, coveredTradeActual: aw.with ? plain(aw.with) : null, coveredTradeWithout: aw.without ? plain(aw.without) : null } : null;
+      return { year, week: Number(w.week), observed, directReversal, jointAllocation };
+    });
+    const sum = getter => rows.reduce((n, r) => n + (Number.isFinite(getter(r)) ? getter(r) : 0), 0);
+    const directHead = sum(r => r.directReversal?.headChange), directMedian = sum(r => r.directReversal?.medianChange);
+    const allocHeadSum = sum(r => r.jointAllocation?.allocatedHead), allocMedianSum = sum(r => r.jointAllocation?.allocatedMedian);
+    const observedFromWeekly = { withHead: sum(r => r.jointAllocation?.coveredTradeActual?.head), withMedian: sum(r => r.jointAllocation?.coveredTradeActual?.median), withoutHead: sum(r => r.jointAllocation?.coveredTradeWithout?.head), withoutMedian: sum(r => r.jointAllocation?.coveredTradeWithout?.median), pointsWith: round(sum(r => r.jointAllocation?.coveredTradeActual?.points), 2), pointsWithout: round(sum(r => r.jointAllocation?.coveredTradeWithout?.points), 2) };
+    const fullPortfolio = goldRes.managerPortfolio?.get?.('1') || goldRes.managerPortfolio?.['1'] || null;
+    return {
+      transactionId: id, date: isoDate(g.created ?? g.tx?.created), teams: [g.teamA?.teamName || null, g.teamB?.teamName || null], skatSide: side,
+      observed: {
+        portfolioRecord: { weeks: share?.weeks ?? rows.length, withHead: observedFromWeekly.withHead, withMedian: observedFromWeekly.withMedian, withTotalWins: observedFromWeekly.withHead + observedFromWeekly.withMedian, withoutHead: observedFromWeekly.withoutHead, withoutMedian: observedFromWeekly.withoutMedian, withoutTotalWins: observedFromWeekly.withoutHead + observedFromWeekly.withoutMedian, pointsWith: observedFromWeekly.pointsWith, pointsWithout: observedFromWeekly.pointsWithout, scope: 'Covered-week lineup totals with all covered trades active versus removing every covered trade active in each week. These are observed/counterfactual totals, not causal attribution.' },
+        seasonPortfolioSummary: fullPortfolio ? { weeks: fullPortfolio.weeks ?? null, withHead: fullPortfolio.withHead ?? null, withMedian: fullPortfolio.withMedian ?? null, withoutHead: fullPortfolio.withoutHead ?? null, withoutMedian: fullPortfolio.withoutMedian ?? null, head: fullPortfolio.head ?? null, median: fullPortfolio.median ?? null, approxWeeks: fullPortfolio.approxWeeks ?? null, exactWeeks: fullPortfolio.exactWeeks ?? null } : null,
+        directGameLedgerSummary: directSummary,
+        note: 'Observed results are the actual league outcomes and lineup totals while the trade was in place; gameLedger counts head-to-head plus median games across all regular-season games.'
+      },
+      directReversalEstimate: {
+        weeks: rows.length, weeksWithChangedOutcome: rows.filter(r => r.directReversal && (r.directReversal.headOutcomeChanged || r.directReversal.medianOutcomeChanged)).length,
+        headChangedWeeks: rows.filter(r => r.directReversal?.headOutcomeChanged).length, medianChangedWeeks: rows.filter(r => r.directReversal?.medianOutcomeChanged).length,
+        headWins: round(directHead, 4), medianWins: round(directMedian, 4), totalWins: round(directHead + directMedian, 4),
+        gameLedgerNet: directSummary?.net ?? null,
+        note: 'Direct reversal removes only this trade from the weekly lineups. It is a scenario estimate for changed outcomes while the trade was held, not proof of causation.'
+      },
+      jointAllocationEstimate: share ? {
+        headWins: round(share.head ?? 0, 4), medianWins: round(share.median ?? 0, 4), totalAllocatedWinEquivalents: round((share.head ?? 0) + (share.median ?? 0), 4), allocatedPoints: round(share.points ?? 0, 4),
+        weeklyHeadSum: round(allocHeadSum, 4), weeklyMedianSum: round(allocMedianSum, 4), weeks: share.weeks ?? null, exactWeeks: share.exactWeeks ?? 0, approxWeeks: share.approxWeeks ?? share.weeks ?? null, titleWeeks: share.titleWeeks ?? null,
+        note: 'Joint allocation spreads shared-week credit across all overlapping trades using Shapley-style marginal averages (exact when few, sampling when many). The weekly rows show this trade marginal share versus removing all covered trades, so the figures are counterfactual estimates, not causal facts.'
+      } : null,
+      weekly: rows,
+      guardrail: 'Observed results, direct reversal scenario and joint allocation estimate are separate. Counterfactual estimates are not causal facts and do not show that this trade alone caused wins, losses or titles.'
+    };
+  }).find(Boolean) || null;
+  const jtRows = jtWeeks?.weekly || [];
+  const jtWeeklySum = getter => jtRows.reduce((n, r) => n + (Number.isFinite(getter(r)) ? getter(r) : 0), 0);
+  const jtAllocTotal = jtWeeks?.jointAllocationEstimate?.totalAllocatedWinEquivalents ?? null;
+  const jtChecks = {
+    jtNicoTradeFoundWithWeeklyRows: !!jtWeeks && jtRows.length === 14 && jtWeeks.transactionId === JT_ID,
+    jtWeeklyAllocationsMatchTotals: !!jtWeeks && Math.abs(jtWeeklySum(r => r.jointAllocation?.allocatedHead) - (jtWeeks.jointAllocationEstimate?.headWins ?? NaN)) <= 0.01 && Math.abs(jtWeeklySum(r => r.jointAllocation?.allocatedMedian) - (jtWeeks.jointAllocationEstimate?.medianWins ?? NaN)) <= 0.01 && Math.abs(jtWeeklySum(r => r.directReversal?.headChange) - (jtWeeks.directReversalEstimate?.headWins ?? NaN)) <= 0.01 && Math.abs(jtWeeklySum(r => r.directReversal?.medianChange) - (jtWeeks.directReversalEstimate?.medianWins ?? NaN)) <= 0.01,
+    jtDirectReversalMatchesGameLedger: !!jtWeeks && jtWeeks.directReversalEstimate?.gameLedgerNet != null && Math.abs(jtWeeks.directReversalEstimate.totalWins - jtWeeks.directReversalEstimate.gameLedgerNet) <= 0.01,
+    jtSeparatesObservedDirectJoint: !!jtWeeks && !!jtWeeks.observed?.portfolioRecord && !!jtWeeks.directReversalEstimate && !!jtWeeks.jointAllocationEstimate && jtRows.every(r => r.observed && r.directReversal && r.jointAllocation) && /not causal facts/i.test(jtWeeks.guardrail || '')
+  };
+
+  // Investigate every materially positive/negative allocated win result across the league.
+  const compactJointRow = (w, phase) => ({ phase, year: w.year ?? null, week: w.week ?? null, method: w.method || null, jointTrades: w.jointTrades ?? null, head: round(w.head, 4), median: round(w.median, 4), totalWins: round(w.totalWins, 4), points: round(w.points, 2), with: w.with ? { head: w.with.head, median: w.with.median ?? 0, points: round(w.with.points, 2) } : null, without: w.without ? { head: w.without.head, median: w.without.median ?? 0, points: round(w.without.points, 2) } : null, jointDelta: w.jointDelta ? { head: round(w.jointDelta.head, 4), median: round(w.jointDelta.median ?? 0, 4), points: round(w.jointDelta.points, 2) } : null });
+  const allocatedTradesAudit = (goldRes.allGraded || []).map(g => {
+    const id = String(g.tx?.transaction_id ?? g.id ?? '');
+    const sides = ['A', 'B'].map(side => {
+      const reg = g.allocatedOutcome?.[side]?.regular || null, post = g.allocatedOutcome?.[side]?.playoff || null;
+      const allocReg = reg && Number.isFinite(reg.head) && Number.isFinite(reg.median) ? reg.head + reg.median : null;
+      const allocPost = post && Number.isFinite(post.head) ? post.head : null;
+      const direct = g.gameLedger?.[side] || null;
+      const material = (allocReg !== null && Math.abs(allocReg) >= 0.5) || (allocPost !== null && Math.abs(allocPost) >= 0.5) || (!!direct && Number.isFinite(direct.net) && Math.abs(direct.net) >= 1);
+      const directChanged = (direct?.changed || []).map(c => ({ week: c.week ?? null, phase: c.phase || 'regular', kind: c.kind || null, opponent: c.opponent ?? null, championship: !!c.championship, actual: c.actual ?? null, without: c.without ?? null, scoreActual: c.scoreActual ?? null, scoreWithout: c.scoreWithout ?? null, targetActual: c.targetActual ?? null, targetWithout: c.targetWithout ?? null }));
+      const jointWeekly = material ? [...(reg?.weekly || []).map(w => compactJointRow(w, 'regular')), ...(post?.weekly || []).map(w => compactJointRow(w, 'playoff'))] : [];
+      const regWeekly = jointWeekly.filter(w => w.phase === 'regular');
+      return {
+        side, team: g['team' + side]?.teamName || null, rosterId: g['team' + side]?.rosterId != null ? String(g['team' + side].rosterId) : null,
+        allocatedRegular: round(allocReg, 4), allocatedRegularHead: reg ? round(reg.head, 4) : null, allocatedRegularMedian: reg ? round(reg.median, 4) : null, allocatedPoints: reg ? round(reg.points, 2) : null,
+        allocatedPlayoff: round(allocPost, 4), allocatedTitle: post && post.titleWeeks > 0 ? round(post.titleHead, 4) : null,
+        directNet: direct && Number.isFinite(direct.net) ? direct.net : null, directGames: direct?.games ?? null, directActualWins: direct?.actualWins ?? null, directWithoutWins: direct?.withoutWins ?? null,
+        material, weeks: reg?.weeks ?? 0, approxWeeks: reg?.approxWeeks ?? 0, exactWeeks: reg?.exactWeeks ?? 0,
+        directChangedWeeks: directChanged, changedOutcomeCount: directChanged.length,
+        jointWeeklySum: regWeekly.length ? round(regWeekly.reduce((n, w) => n + (w.head ?? 0) + (w.median ?? 0), 0), 4) : null,
+        jointWeekly
+      };
+    });
+    return { transactionId: id, date: isoDate(g.created ?? g.tx?.created), teams: [g.teamA?.teamName || null, g.teamB?.teamName || null], sides };
+  }).filter(t => t.transactionId);
+  const materialAllocatedSides = allocatedTradesAudit.flatMap(t => t.sides.filter(s => s.material).map(s => ({ transactionId: t.transactionId, date: t.date, teams: t.teams, ...s })));
+  const allocatedMaterialSummary = {
+    tradesAudited: allocatedTradesAudit.length, sidesAudited: allocatedTradesAudit.reduce((n, t) => n + t.sides.length, 0),
+    materialSides: materialAllocatedSides.length,
+    materialPositive: materialAllocatedSides.filter(s => (s.allocatedRegular ?? 0) > 0).length,
+    materialNegative: materialAllocatedSides.filter(s => (s.allocatedRegular ?? 0) < 0).length,
+    materialByTeam: materialAllocatedSides.reduce((m, s) => { const k = s.team || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {}),
+    materialThreshold: 'Material = absolute regular-season allocated win equivalents >= 0.5, or absolute playoff/title allocated win equivalents >= 0.5, or absolute direct game-ledger net >= 1.0. Every material side includes all covered weekly lineup/counterfactual/marginal-share rows and direct changed outcomes; every trade side is listed.',
+    note: 'Observed results, direct reversal scenarios and joint portfolio allocations are separate. Allocated win equivalents are counterfactual estimates from joint allocations across overlapping trades; they are not causal facts.'
+  };
+  const materialChecks = {
+    everyLeagueTradeBothSidesAudited: allocatedTradesAudit.length > 0 && allocatedTradesAudit.every(t => t.sides.length === 2),
+    everyMaterialAllocatedResultHasWeeklyExplanation: materialAllocatedSides.length > 0 && materialAllocatedSides.every(s => {
+      const regWeeks = s.jointWeekly.filter(w => w.phase === 'regular');
+      return s.jointWeekly.length > 0 && regWeeks.length === s.weeks && Math.abs((s.jointWeeklySum ?? 0) - (s.allocatedRegular ?? 0)) <= 0.02 && s.directChangedWeeks.length === s.changedOutcomeCount;
+    }),
+    everyChangedOutcomeHasObservedScores: materialAllocatedSides.every(s => s.directChangedWeeks.every(w => Number.isFinite(w.scoreActual) && Number.isFinite(w.scoreWithout) && [0, 0.5, 1].includes(w.actual) && [0, 0.5, 1].includes(w.without))),
+    jtNicoIsMaterialPositiveAndExplained: materialAllocatedSides.some(s => s.transactionId === JT_ID && (s.allocatedRegular ?? 0) >= 5.39 && s.jointWeekly.length === 14 && s.directChangedWeeks.length >= 1)
+  };
+
   const checks = {
     goldPipelineCompleted: goldRes.history.length === 1 && (hist.transactions || []).length === 196 && (hist.draftResults || []).length === 340,
     goldModelCoverage: model.coverage.transactions === 198 && model.coverage.trades === 32 && model.coverage.selections === 340 && model.coverage.drafts === 2 && Object.keys(model.franchises).length === 10,
@@ -628,12 +902,17 @@ async function main() {
     cacheWorks: cacheStats.builds === 1 && cacheStats.hits === 1 && cacheStats.size === 1 && cachedBuild === cachedHit,
     otherLeaguesModelBuilt: otherLeagues.every(x => x.checks?.modelBuilt),
     otherLeaguesSupported: otherLeagues.every(x => x.supported === true),
-    noNaNOrUndefinedInReceiptCore: !JSON.stringify({ gold, franchises }).includes('NaN')
+    otherLeaguesLedgerSegmented: otherLeagues.every(x => x.investmentLedger?.segmentation?.allComponentsClassified === true),
+    investmentLedgerIndependentChecks: ledgerAudit.checks.every(c => c.pass),
+    investmentChainVerified: Object.values(chainChecks).every(Boolean),
+    jtNicoWeeklyDecompositionVerified: Object.values(jtChecks).every(Boolean),
+    allocatedOutcomeAuditComplete: Object.values(materialChecks).every(Boolean),
+    noNaNOrUndefinedInReceiptCore: !JSON.stringify({ gold, franchises, chain, jtWeeks }).includes('NaN')
   };
   const performance = {
     processWallMs: Date.now() - started,
     gold: {
-      pipelineMs: goldPipelineMs, modelBuildMs: goldModelBuildMs, rssAfterPipelineMB, rssAfterModelMB,
+      pipelineMs: goldPipelineMs, modelBuildMs: goldModelBuildMs, ledgerVerificationMs, rssAfterPipelineMB, rssAfterModelMB,
       heapUsedAfterModelMB: round(process.memoryUsage().heapUsed / 1048576, 1),
       cache: { buildMs: cacheBuildMs, hitMs: cacheHitMs, stats: cacheStats, sameObjectOnHit: cachedBuild === cachedHit },
       requests: { pipeline: { remote: afterPipelineRequests.remote, local: afterPipelineRequests.local, total: afterPipelineRequests.remote + afterPipelineRequests.local, bytesMB: round(afterPipelineRequests.bytes / 1048576, 2) }, independentVerification: { remote: verifyCounter.remote, local: verifyCounter.local, total: verifyCounter.remote + verifyCounter.local, bytesMB: round(verifyCounter.bytes / 1048576, 2) }, modelDerived: derivedRequests }
@@ -652,11 +931,28 @@ async function main() {
     checks, passed: Object.values(checks).every(Boolean),
     performance, requests: { goldPipeline: performance.gold.requests.pipeline, goldIndependentVerification: performance.gold.requests.independentVerification, modelDerivedAfterPipeline: derivedRequests, otherLeagues: otherLeagues.map(x => ({ key: x.key, requests: x.pipeline?.requests || null })), totalRemote: totals.remote, totalLocal: totals.local, totalBytesMB: totals.bytesMB },
     benchmark: gold.benchmark,
-    skatPack: { summary: gold.skatSummary, allTrades: gold.allTrades, benchmarkAssets: gold.benchmarkAssets, priorities: { fullLifecycleFranchises: 10, allLeagueTrades: model.coverage.trades, skatPackTrades: gold.allTrades.length } },
+    skatPack: { summary: gold.skatSummary, investmentLedger: model.franchises['1']?.investmentLedger ? { verified: compactLedgerSegment(model.franchises['1'].investmentLedger.verified), approximate: compactLedgerSegment(model.franchises['1'].investmentLedger.approximate), marketScope: model.franchises['1'].market?.scope || null, currentHoldingsValue: model.franchises['1'].market?.currentHoldingsValue ?? null, currentInvestmentVerifiedValue: model.franchises['1'].market?.currentInvestmentVerifiedValue ?? null } : null, allTrades: gold.allTrades, benchmarkAssets: gold.benchmarkAssets, priorities: { fullLifecycleFranchises: 10, allLeagueTrades: model.coverage.trades, skatPackTrades: gold.allTrades.length } },
     coverage: plain(model.coverage),
     integrity: { status: model.integrity.status, counts: plain(model.integrity.counts), conflictTransactionIds: plain(model.integrity.conflictTransactionIds || []), issues: lifecycleIssueList, draftOwnerReconciliations: reconciliationSummary },
     franchises,
     otherLeagues,
+    investmentLedger: { coverage: ledgerAudit.coverage, verifiedTotal: ledgerAudit.verifiedTotal, approximateTotal: ledgerAudit.approximateTotal, allTotal: ledgerAudit.allTotal, crossComponentReacquisitions: ledgerAudit.continuityCross, independentChecks: ledgerAudit.checks, componentSummaries: ledgerAudit.components.map(c => ({ componentId: c.componentId, ownerName: c.ownerName, verified: c.verified, rootCount: c.rootCount, spellCount: c.spellCount, assetKeys: c.assetKeys, originalCapitalIntroduced: c.originalCapitalIntroduced, additionalCapitalIntroduced: c.additionalCapitalIntroduced, holdingPeriodAppreciation: c.holdingPeriodAppreciation, tradeExecutionGainsLosses: c.tradeExecutionGainsLosses, draftConversionImpact: c.draftConversionImpact, releaseWriteOffs: c.releaseWriteOffs, currentDescendantValue: c.currentDescendantValue, lifetimeNominalReturn: c.lifetimeNominalReturn, lifetimeNominalReturnPct: c.lifetimeNominalReturnPct, residual: c.reconciliation.residual, issueCounts: c.issueCounts })) },
+    investmentChain: chain,
+    jtNicoTrade: jtWeeks,
+    allocatedOutcomeAudit: {
+      summary: allocatedMaterialSummary,
+      checks: materialChecks,
+      trades: allocatedTradesAudit.map(t => ({
+        transactionId: t.transactionId, date: t.date, teams: t.teams,
+        sides: t.sides.map(s => ({
+          side: s.side, team: s.team, rosterId: s.rosterId, allocatedRegular: s.allocatedRegular, allocatedRegularHead: s.allocatedRegularHead, allocatedRegularMedian: s.allocatedRegularMedian, allocatedPoints: s.allocatedPoints,
+          allocatedPlayoff: s.allocatedPlayoff, allocatedTitle: s.allocatedTitle, directNet: s.directNet, directGames: s.directGames, directActualWins: s.directActualWins, directWithoutWins: s.directWithoutWins,
+          material: s.material, weeks: s.weeks, approxWeeks: s.approxWeeks, exactWeeks: s.exactWeeks, changedOutcomeCount: s.changedOutcomeCount, directChangedWeeks: s.directChangedWeeks
+        }))
+      })),
+      materialSides: materialAllocatedSides
+    },
+    materialChecks,
     limitations: [
       'Gold 2026 is a selected single-season case, not a representative league or population; other-league reconstruction covers only two completed league chains in two formats.',
       'Raw draft selection owner labels conflict with observed custody for some picks. The shared loader reconciles selections to earliest observed drop/current custody evidence and preserves reported fields; pick provenance (original slot) is never invented for final descendants.',
@@ -666,6 +962,9 @@ async function main() {
       'Production is counted only in fully observed weeks inside ownership; mixed acquisition/departure weeks are excluded. No production from before acquisition or after departure is credited to a manager.',
       'Replacement-adjusted production uses the existing Vault positional replacement levels for the league format; it is an ownership-period surplus, not a starting-lineup optimization or causal wins estimate.',
       'Trade eventual classifications reuse the existing joint portfolio allocation; they are event-level outcomes, not proof that a particular asset or decision caused a championship.',
+      'Investment ledger trade execution and draft conversion figures value packages at dated market marks; they are not cash proceeds. Released players use zero proceeds and a negative market write-off.',
+      'Allocated win equivalents for the Jonathan Taylor/Nico Collins trade and other shared-week trades are joint counterfactual estimates, not causal facts. Observed results, direct reversal scenarios and joint allocations are reported separately.',
+      'Gold8 and Montana renewal custody disagreements are explicitly segmented into approximate ledger components; verified totals exclude those components.',
       'No predictive model, grading-weight change, production-pricing change, or Vault Values change is introduced.'
     ]
   };
@@ -682,6 +981,8 @@ async function main() {
   console.log('Gold failed independent checks', JSON.stringify(gold.benchmark.independentChecks.filter(c => !c.pass).map(c => c.name)));
   console.log('Gold production', JSON.stringify(gold.benchmark.production.map(p => ({ player: p.name, id: p.playerId, noDoubleCount: p.noDoubleCount, spells: p.spells.map(s => ({ owner: s.owner, starts: s.engine.starts, bench: s.engine.bench, points: s.engine.points, ra: s.engine.raTotal, match: s.matches })) }))));
   console.log('Skat Pack', JSON.stringify({ trades: gold.allTrades.length, classifications: gold.skatSummary.tradeClassifications, market: { acq: gold.skatSummary.market?.all?.acquisitionValue, change: gold.skatSummary.market?.all?.totalChange, realized: gold.skatSummary.market?.all?.realizedChange, unrealized: gold.skatSummary.market?.all?.unrealizedChange, current: gold.skatSummary.market?.currentHoldingsValue }, production: { starts: gold.skatSummary.production?.all?.starts, bench: gold.skatSummary.production?.all?.bench, starterPoints: gold.skatSummary.production?.all?.starterPointsReported, ra: gold.skatSummary.production?.all?.replacementAdjusted?.total }, unresolved: gold.skatSummary.unresolvedFutureInvestments?.length, picks: gold.skatSummary.draftCapital?.selections }));
+  console.log('Allocated audit', JSON.stringify(allocatedMaterialSummary), JSON.stringify(materialChecks));
+  console.log('Material sides', JSON.stringify(materialAllocatedSides.map(s => ({ tx: s.transactionId, date: s.date, team: s.team, opp: s.teams?.filter(x => x !== s.team)?.[0] || null, alloc: s.allocatedRegular, direct: s.directNet, weeks: s.weeks, changed: s.changedOutcomeCount, approxWeeks: s.approxWeeks }))));
   for (const x of otherLeagues) console.log('OtherLeague', x.key, JSON.stringify({ supported: x.supported, error: x.error, coverage: x.coverage && { seasons: x.coverage.seasons, trades: x.coverage.trades, selections: x.coverage.selections, spells: x.coverage.spells, franchises: x.coverage.franchises }, integrity: x.integrity && { status: x.integrity.status, counts: x.integrity.counts }, checks: x.checks, runtimeMs: x.runtimeMs, caveats: x.caveats?.length }));
   if (!receipt.passed) process.exitCode = 1;
 }

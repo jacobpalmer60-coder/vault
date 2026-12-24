@@ -1,0 +1,164 @@
+# Vault 4.2 — Investment accounting and decision intelligence
+
+Status: **validated locally** on topic branch `feature/vault-4-2-investment-intelligence`, based on `origin/main` `2f21565f` (2026-12-24 UTC). Production deployment and final verification are recorded in the release section below. This release preserves Vault 4.1, Vault Values, design, scheduled updates, API limits, pricing and official grading weights.
+
+Related records: [Vault 4.2 audit](audit/vault42/VAULT42_AUDIT.md), [benchmarks](audit/vault42/benchmarks.json), [asset lifecycle](asset-lifecycle.md), [Gold validation receipt](../data/market-history/asset-lifecycle-gold.json).
+
+## 1. Reconciled lifetime investment ledger
+
+`asset-lifecycle.js` now builds closed investment components over ownership spells.
+
+- **Graph.** Edges are same-owner trade-consideration edges (every outgoing spell on one owner's side connects to every incoming spell on that side; packages are shared, not paired asset-to-asset) and pick-right → drafted-player conversion edges. Waiver/free-agent/drop continuity does not create consideration edges. Exact duplicate transactions apply once; conflicting duplicates are withheld and disclosed. A later reacquisition starts a new spell and is a new component unless a later trade or conversion connects it.
+- **Roots and capital.** A component root is a spell with no incoming consideration/conversion edge. The first root (earliest acquisition) is **original capital introduced**; every other root is **additional capital introduced** (connected packages, waiver acquisitions, or opening pick rights). Waiver acquisitions and opening-inventory pick capital are separately disclosed subsets of capital and are not added again.
+- **Flows.** Each spell's **holding-period appreciation** is its dated end mark minus its opening mark. **Trade execution gain/loss** is the dated opening value of the incoming package minus the dated disposition value of the outgoing package for that owner's trade side. **Draft conversion impact** is dated drafted-player opening value minus pick-right disposition value. **Release write-offs** use zero proceeds and the negative dated market mark; waiver releases are separated from other releases.
+- **Identity.** For every component: `original + additional + holding appreciation + trade execution + draft conversion + release write-offs = current descendants value`, with residual tolerance `<= 0.01`. The aggregate closes exactly when every line is complete.
+- **Verified vs approximate.** A component is verified only when it has no recorded issue, every line is finite, the residual reconciles within tolerance, and every open terminal has a dated verified quote. Disputed custody, inferred transfers, unresolved origin/provenance, unmatched sides/conversions, missing marks, snapshot-only quotes, custody mismatches and residuals put the component in **approximate**, which is excluded from verified totals. Approximate reported values are shown separately and are never added to verified totals.
+- **Legacy scope.** `sumMarketSpells` and the manager market block are retained and explicitly labeled `ownership-period market change (not complete lifetime investment return)`. Manager and inspector surfaces use the reconciled ledger.
+
+### League of Gold (`1313454100225990656`) — verified ledger
+
+| Line | Verified components (490) | Approximate components (42), reported only |
+| --- | ---: | ---: |
+| Components / roots / spells | 490 / 523 / 640 | 42 / 48 / 71 |
+| Original capital introduced | 1,431,037 | 21,484 reported (31 missing) |
+| Additional capital introduced | 125,135 | 16,247 |
+| Total capital introduced | 1,556,172 | 37,731 reported (incomplete) |
+| Holding-period appreciation | −24,193 | 2,907 reported (incomplete) |
+| Trade execution gains/losses | +396 | −396 |
+| Draft conversion impact | −8,741 | −3,773 |
+| Release write-offs (zero proceeds) | −116,385 | −1,593 reported (incomplete) |
+| — waiver acquisitions (subset of capital) | 110,361 | 2,751 reported |
+| — waiver releases (subset of write-offs) | −116,385 | −1,593 reported |
+| — opening-inventory pick capital (subset) | 457,286 | 16,100 |
+| Current verified descendant value | 1,407,249 | 58,262 reported (6 missing) |
+| Residual | 0 | not complete (reported 7,582) |
+| Lifetime nominal return | **−148,923 (−9.5698%)** | −9,106 reported (incomplete) |
+| Production (starts / bench / starter pts / bench pts) | 1,618 / 3,244 / 22,276.68 / 11,222.96 | 19 / 338 / 178.6 / 956.56 |
+
+Approximate issue counts: `inferred-transfer 3`, `unmatched-draft-conversion 3`, `reconciliation-residual 3`, `missing-opening-value 31`, `missing-disposition-value 20`, `missing-release-value 20`, `missing-current-value 6`, `draft-custody-mismatch 12`, `unresolved-origin 10`, `provenance-incomplete 10`.
+
+### Skat Pack franchise ledger (handle `1`)
+
+- Verified: 48 components, 61 roots, 96 spells; original capital 115,087; additional capital 52,844; total capital 167,931; holding appreciation +3,258; trade execution −8,861; draft conversion +3,486; release write-offs −20,860 (waiver releases −20,860; waiver acquisitions 21,529; opening-inventory pick capital 45,597); current verified descendants **144,954**; lifetime nominal return **−22,977 (−13.6824%)**; residual 0.
+- Approximate: 6 components, 8 roots, 16 spells; reported current descendants 11,401 (verified descendants inside those components 4,210); reported original capital 8,502 (incomplete); holding 2,142 reported; trade −363; conversion −3,828; residual reported 5,594; issues include inferred transfer, unmatched draft conversion, reconciliation residual, draft custody mismatch, unresolved origin, incomplete provenance and missing marks.
+- Existing holdings value remains 156,355; **current investment verified value** is 144,954. The difference is the approximate slice, not a verified gain.
+
+### Gold8 and Montana renewal custody segmentation
+
+Both completed-season chains are reconstructed with explicit verified/approximate segmentation. Renewal relabeling means a drop owner or open-spell owner may not exist in the current roster mapping; those components are approximate and excluded from verified totals.
+
+| Chain | Components verified / approximate | Verified capital | Verified terminal | Verified lifetime | Approx reported terminal | Renewal custody warnings |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Gold8 2025–2024 | 331 / 207 | 980,013 | 805,673 | −174,340 (−17.7896%) | 430,470 | drop-owner 78, current-roster 52, open-spell-owner-not-in-current-league 52 |
+| Montana 2025–2023 | 456 / 446 | 1,424,782 | 895,338 | −529,444 (−37.1596%) | 474,979 | drop-owner 61, current-roster 30, open-spell-owner-not-in-current-league 29 |
+
+Gold8 approximate issues also include inferred transfer 78, custody mismatch 52, missing opening 97, missing disposition 86, missing release 34, missing draft conversion 32, missing current 7. Montana approximate issues include custody mismatch 30, inferred transfer 62, missing opening 389, missing disposition 350, missing release 270, missing draft conversion 60, missing current 29, snapshot-only current 10. Every component in both chains is classified; approximate totals are reported only for disclosure and never included in verified totals.
+
+## 2. Universal investment inspector
+
+The existing asset inspector was improved; no independent page was added. Each component summary shows original draft-day/acquisition value, additional capital, holding-period appreciation, trade execution, draft conversion, release write-offs, current verified descendants, net lifetime investment return and percentage, reconciliation residual, capital roots, intermediate transactions, production, and visible verification issues. Approximate components state which issues exclude them.
+
+### Required chain: Goff / Allen / Rice / Gainwell / Charbonnet (Gold 2026)
+
+Receipt counts: 5 assets, 12 spells, 4 components (2 verified, 2 approximate), 14 events, 3 trades, all checked by `scripts/validate-asset-lifecycle.js`.
+
+| Component | Owner | Verified | Original / additional capital | Holding | Trade | Conversion | Current descendants | Lifetime | Residual | Issues |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `inv:1:spell:player:7567:1:86` (Gainwell founding; Goff, 2027 R2, 2027 R3 roots) | Skat Pack | yes | 2,832 / 10,626 | −320 | −810 | −352 | 11,976 | −1,482 (−11.012%) | 0 | none |
+| `inv:4:spell:player:10229:4:243` (Rice founding) | Allen’s Creamy Surprise | yes | 5,898 / 0 | −1,472 | +2,386 | 0 | 6,812 | +914 (+15.4968%) | 0 | none |
+| `inv:1:spell:player:9753:1:30` (Charbonnet, Adonai Mitchell, Noah Gray roots) | Skat Pack | no | 3,732 / 4,927 | 2,319 | −447 | −4,035 | 4,210 | −4,449 (−51.3801%) | 2,286 | inferred-transfer, unmatched-draft-conversion, reconciliation-residual |
+| `inv:8:spell:pick:2026-1-8:8:306` (Salt Factory pick package roots) | Salt Factory | no | 4,780 / 11,320 | −1,156 | −33 | 0 | 12,923 | −3,177 (−19.7329%) | issue | inferred-transfer, unmatched-draft-conversion, reconciliation-residual |
+
+- Roots in the verified Skat component: Gainwell 2,832 (founding/original), Goff 4,478, 2027 R2 3,704, 2027 R3 2,444 (additional 10,626). Rice's original 5,898 stays only in the Allen component; it is not double counted in Skat's component because Rice's Skat spell has an incoming consideration edge from the Goff/Allen package.
+- The verified Allen component closes: Rice 5,898 original − 1,472 holding + 2,386 trade execution (received Goff 4,736 + Allen 2,490 − sent Rice 4,840) = 6,812 current descendants (Goff 4,968 + Allen 1,844).
+- Chain spells: Goff and Allen drafted by Skat, traded to Allen’s Creamy Surprise on 2026-06-29 for Rice; Rice and Gainwell traded to Salt Factory on 2026-12-06 for Charbonnet, 2027 R3 (Salt Factory) and 2028 R2 (Salt Factory). Salt Factory holds Rice and Gainwell; Allen holds Goff and Allen; Skat holds Charbonnet. Current 2026-12-23 dated values: Goff 4,968, Allen 1,844, Rice 3,944, Gainwell 2,320, Charbonnet 4,268.
+- Chain trades: `1349238361511985152` (2026-04-13, with Salt Factory, Charbonnet out), `1376499959444049920` (2026-06-29, with Allen, Goff + Allen out / Rice in), `1435045049179045888` (2026-12-06, with Salt Factory, Rice + Gainwell out / Charbonnet + two picks in). The two received future picks remain unresolved rights, never assigned to a player.
+- Charbonnet’s approximate component shows the reacquisition/return path separately from the verified components; its residual and provenance issues keep it out of verified totals. Every other eligible investment is covered by the same component rules and validated in the receipt (490 verified / 42 approximate Gold components).
+
+## 3. Competitive trade intelligence and every material allocated result
+
+`trade-outcomes.js` now exposes weekly marginal joint-allocation rows and separates **observed results**, **direct reversal scenarios** and **joint portfolio allocation estimates**; UI guardrails state that counterfactual estimates are not causal facts and do not show that one trade alone caused wins, losses or titles.
+
+### Skat Pack — Jonathan Taylor / Nico Collins trade `1394925696073072640` (2026-08-17)
+
+Skat Pack sent TreVeyon Henderson, 2027 R1 (own), 2028 R1 (own) and 2027 R2 (The Gambler) for Jonathan Taylor and Nico Collins.
+
+- **Observed covered-week record.** 14 weeks: with covered trades active 10 H2H + 11 median = 21 wins; without all covered trades active 11 H2H + 10 median = 21 wins; points 2,408 with vs 2,474.28 without. These are observed/counterfactual totals, not causal attribution. Full season portfolio was 10 H2H + 11 median = 21 wins in both scenarios (−1 H2H, +1 median, 14 approximate weeks).
+- **Direct reversal (this trade removed alone while held).** 4 weeks changed, 5 changed games: +3 head-to-head, +2 median, +5 total scenario wins. Game ledger: 28 games, 21 actual wins vs 16 without, gained 5, lost 0, net **+5**. Changed games: W1 H2H (205.82 vs 185.82), W4 H2H and median (151.40 vs 117.06), W7 median (173.08 vs 162.88), W10 H2H (193.14 vs 168.34).
+- **Joint allocation (this trade's marginal Shapley-style share across 9–13 overlapping active trades per week).** **+5.3928 win equivalents** = +3.3336 H2H + 2.0591 median; allocated points 170.10. All 14 weeks are approximate due shared-week trades; exact weeks 0.
+
+| Wk | Opp | Points actual → without | H2H actual → without | Median actual → without | Direct reversal H / M | Joint allocation H / M |
+| ---: | ---: | --- | --- | --- | --- | --- |
+| 1 | 3 | 205.82 → 185.82 | 1 → 0 | 1 → 1 | +1 / 0 | +1 / 0 |
+| 2 | 10 | 172.66 → 157.06 | 1 → 1 | 1 → 1 | 0 / 0 | 0 / 0 |
+| 3 | 6 | 196.72 → 196.72 | 1 → 1 | 1 → 1 | 0 / 0 | 0 / 0 |
+| 4 | 9 | 151.40 → 117.06 | 1 → 0 | 1 → 0 | +1 / +1 | +1 / +1 |
+| 5 | 7 | 193.46 → 192.06 | 1 → 1 | 1 → 1 | 0 / 0 | 0 / 0 |
+| 6 | 8 | 120.72 → 99.62 | 0 → 0 | 0 → 0 | 0 / 0 | 0 / +0.1364 |
+| 7 | 2 | 173.08 → 162.88 | 0 → 0 | 1 → 0 | 0 / +1 | +0.1818 / +0.2273 |
+| 8 | 5 | 183.68 → 183.68 | 1 → 1 | 1 → 1 | 0 / 0 | 0 / 0 |
+| 9 | 4 | 184.48 → 180.40 | 1 → 1 | 1 → 1 | 0 / 0 | 0 / 0 |
+| 10 | 3 | 193.14 → 168.34 | 1 → 0 | 1 → 1 | +1 / 0 | +0.5909 / 0 |
+| 11 | 10 | 141.34 → 135.04 | 1 → 1 | 0 → 0 | 0 / 0 | 0 / 0 |
+| 12 | 6 | 149.24 → 115.04 | 0 → 0 | 0 → 0 | 0 / 0 | +0.2917 / +0.5417 |
+| 13 | 9 | 160.40 → 160.40 | 1 → 1 | 1 → 1 | 0 / 0 | 0 / 0 |
+| 14 | 7 | 181.86 → 166.96 | 0 → 0 | 1 → 1 | 0 / 0 | +0.2692 / +0.1538 |
+
+Weekly joint-allocation delta points (covered-trade actual minus removing all covered trades) are W1 +26.82, W2 +15.60, W3 0, W4 +2.42, W5 +0.49, W6 −4.76, W7 −22.28, W8 0, W9 +3.53, W10 +11.36, W11 +6.15, W12 −1.42, W13 0, W14 −9.20. Some weeks with positive allocation have negative covered-trade points delta because the marginal share is versus the joint portfolio, not versus this trade alone; this is why direct reversal and joint allocation are shown separately.
+
+### All materially positive/negative allocated results
+
+`allocatedOutcomeAudit` audits all 32 league trades and 64 sides. Material means `|regular allocated win equivalents| >= 0.5`, or `|playoff/title allocated| >= 0.5`, or `|direct game-ledger net| >= 1.0`. There are **20 material sides (8 positive, 12 negative by regular allocated total)**. Every material side has its complete covered weekly rows, direct changed games with observed scores, and guardrails in the receipt (`allocatedOutcomeAudit.materialSides`); all 64 sides are listed in `allocatedOutcomeAudit.trades`.
+
+| Date | Trade | Team (vs opponent) | Allocated regular (H + M) | Direct net | Changed games | Weeks |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| 2026-09-06 | `1401331720761933824` | Team 7 vs Bye Week | +1 (0, +1) | +1 | 1 | 14 exact |
+| 2026-09-06 | `1401331720761933824` | Bye Week vs Team 7 | −0.5 (−0.25, −0.25) | 0 | 0 | 14 exact |
+| 2026-08-24 | `1397445395025522688` | Team 3 vs The Gambler | −2 (0, −2) | −2 | 2 | 14 exact |
+| 2026-08-24 | `1397445395025522688` | The Gambler vs Team 3 | −0.0833 (−0.25, +0.1667) | +1 | 1 | 14 exact |
+| 2026-08-17 | `1394925696073072640` | Skat Pack vs Bye Week | +5.3928 (+3.3336, +2.0591) | +5 | 5 | 14 approx |
+| 2026-08-17 | `1394925696073072640` | Bye Week vs Skat Pack | −4.8333 (−2.5833, −2.25) | −3 | 3 | 14 exact |
+| 2026-08-12 | `1393058867763507200` | Skat Pack vs The Gambler | −0.6364 (−0.3916, −0.2448) | −1 | 1 | 14 approx |
+| 2026-08-12 | `1393058867763507200` | The Gambler vs Skat Pack | +1.5833 (−0.0833, +1.6667) | +1 | 3 | 14 exact |
+| 2026-06-29 | `1376499959444049920` | Allen’s Creamy Surprise vs Skat Pack | +1 (0, +1) | +1 | 1 | 12 exact |
+| 2026-05-24 | `1364384287255691264` | Skat Pack vs Bye Week | −0.4161 (−0.7078, +0.2917) | −3 | 3 | 14 approx |
+| 2026-05-24 | `1364384287255691264` | Bye Week vs Skat Pack | −1.8333 (−1.25, −0.5833) | +1 | 1 | 14 exact |
+| 2026-04-13 | `1349238361511985152` | Skat Pack vs Salt Factory | −0.3409 (−0.2576, −0.0833) | −2 | 2 | 12 approx |
+| 2026-04-13 | `1349238361511985152` | Salt Factory vs Skat Pack | +2.5 (+1.5, +1) | +3 | 3 | 12 exact |
+| 2026-04-12 | `1348855456918929408` | Skat Pack vs Team 7 | −1.1705 (−0.9205, −0.25) | −3 | 3 | 14 approx |
+| 2026-03-06 | `1335552702263865344` | Allen’s Creamy Surprise vs Skat Pack | −1 (0, −1) | −1 | 1 | 14 exact |
+| 2026-09-27 | `1409852097779838976` | Skat Pack vs Salt Factory | −2.7614 (−1.9729, −0.7885) | −5 | 5 | 11 approx |
+| 2026-09-27 | `1409852097779838976` | Salt Factory vs Skat Pack | +2 (+0.5, +1.5) | +2 | 2 | 11 exact |
+| 2026-10-09 | `1414399992222801920` | The Gambler vs Skat Pack | +0.0833 (−0.5833, +0.6667) | −1 | 3 | 9 exact |
+| 2026-11-21 | `1427820274018971648` | The Gambler vs TURBONUTZ | +1.4167 (+0.9167, +0.5) | 0 | 0 | 3 exact |
+| 2026-12-06 | `1435045049179045888` | Salt Factory vs Skat Pack | −0.5 (0, −0.5) | −1 | 1 | 1 exact |
+
+Key negative material Skat results investigated: **−2.7614** on Jameson Williams → 2027 R1 (Salt Factory), 11 weeks, direct −5 (changed games W7 H2H, W11 median, W12 H2H+median, W14 H2H; joint allocation weeks W7 −0.5909 H, W11 −0.5 M, W12 −0.375 H / −0.25 M, W14 −0.9615 H / −0.0385 M); **−1.1705** on Blake Corum → 2026 R2 (Team 7), 14 weeks, direct −3 (changed W7 H2H, W12 H2H+median); **−0.6364** on Jakobi Meyers → Jordan Mason (The Gambler), 14 weeks, direct −1 (W14 H2H). Skat’s other material negative sides are −0.4161 on Jerry Jeudy/Emanuel Wilson/Eli Stowers → Mike Evans/David Njoku/Travis Hunter (direct −3; allocation mixes +0.2917 median), −0.3409 on Gray/Charbonnet/Mitchell → picks (direct −2), and the JT/Nico positive side above. Non-material Skat sides are all within the 0.5 allocated and 1.0 direct thresholds; all 23 Skat trades and 32 league trades are reconstructed.
+
+## 4. Calculator and Coach advancement
+
+`dynasty-intelligence.js` adds `advisorBrief` do-nothing baselines, `tradeTargets`, action items and `tradeActionBrief`; `trade.html` and `coach.js` render action comparison cards with `renderTradeActionComparisonHtml`. The comparison uses verified roster needs, legal lineup slots, opportunity cost, depth, market pricing and draft capital already in shared Vault core, and compares the proposed action against doing nothing using existing verdict levels. No grading weight, pricing formula or Vault Values value changed.
+
+## 5. Performance and reliability
+
+- Removed static `asset-lifecycle.js` from `draft.html`, `managers.html` and `trade_grades.html`; each page loads it on first paint or on demand through a versioned lazy loader (`ensureAssetLifecycle` / `loadAssetLifecycle`). Draft Center loads it only when the user opens the rookie lifecycle panel; Managers loads after first paint and Trade Grades loads when a trade popup opens.
+- Shared graph caches in the ledger (`invConvEdgesByGroup`, `invEventById`, `invRawIssueCache`), cached lifecycle model keyed by input identity, and incremental DOM rendering for the long weekly allocation table.
+- Lab payload (uncompressed local bytes, before → after): draft 1,148,548 → **972,178** (−172.2 KB); trade_grades 1,448,766 → **1,276,035** (−168.7 KB); managers 1,385,344 → **1,212,856** (−168.4 KB); trade 1,670,996 → 1,688,975 (+17.6 KB); team-analyzer 1,192,638 → 1,209,274 (+16.2 KB); activity +0.4 KB; today +0.4 KB. Trade/analyzer increases come from the new action-comparison code; the 251 KB lifecycle engine is no longer in the initial payload of the three heaviest pages.
+- Repeated interactions (same process, 1,000 iterations unless noted, stable identical outputs; final lab run in benchmarks.json): draft order 500/21.66 ms, activity filter 2,000/20.60 ms, construction+render 500/8.62 ms, advisor+render 1,000/77.39 ms, trade action+render 1,000/31.73 ms, weekly allocated render 1,000/2,155.49 ms, Gold lifecycle cache hit 21.97 ms. Lab timings vary between runs; outputs are identical.
+- Memory test (final lab run): two batches × 400 rounds of advisor, construction, trade-action, weekly-allocation render and activity filter helpers. Heap 50.1 → 38.8 → 59.5 MB (total +9.4 MB; second batch +20.7 MB after an interim GC dip); RSS 191.7 → 193.3 → 194.6 MB (total +2.9 MB; second batch +1.3 MB). Heap varied with GC timing across runs (an earlier run ended −6.5 MB), while RSS rose only modestly; no unbounded RSS growth was shown, but allocator/GC noise remains and this is not a leak proof.
+- Gold lifecycle run: pipeline 5,486 ms / 62 requests / 9.08 MB, model build 209 ms, ledger verification 5 ms, 0 derived requests; cache build 179.2 ms, hit 21.6 ms with same object. Deltas versus the prior baseline receipt are in [benchmarks.json](audit/vault42/benchmarks.json); lab values are single-run and machine-dependent.
+- WebKit CI is run on the pushed topic branch via `.github/workflows/browser-smoke.yml` `workflow_dispatch` (`webkit_only=true`); results are recorded in the audit. Local browser suites use Chromium; local WebKit cannot launch because required system libraries are absent and sudo is unavailable.
+
+## 6. Crawler protection
+
+`feature/crawler-lifecycle-readiness` is retained as a separate branch. Commit `f0abe645` ("Harden crawler lifecycle audit and recovery plan") is reachable on the branch; the branch was merged with latest main into `f99602c8` and pushed without force, preserving both histories and all prior f0abe645 changes. Mocked checks pass on that merge: `check-crawler-lifecycle.cjs`, `check-unified-sleeper.js`, `check-sleeper-paced-reader.cjs`, `check-crawl-guard.cjs`. No historical bulk collection was triggered. Private database verification stays deferred until the research computer is available. Crawler changes are not merged into Vault 4.2 production.
+
+## 7. Validation, release and limits
+
+Local validation: `check-asset-lifecycle.js` (540 assertions), `check-dynasty-intelligence.js` (812 assertions), `check-trade-outcomes.js`, `validate-asset-lifecycle.js` (independent ledger/chain/material-audit checks, receipt refreshed), core load, math, site checks and Chromium browser suites. Exact results, commit SHAs, push/deploy status and production verification are added in the release section below and in the audit.
+
+Unresolved limits: approximate components are excluded from verified lifetime totals; historical completed-season chains have renewal custody disagreements segmented as approximate; Gold is a selected single-season case, not a population estimate; allocated win equivalents and direct reversals are counterfactual estimates, not causal facts; 2027 future picks remain unresolved rights; browser checks are Chromium plus hosted WebKit, with no physical iOS/Android/Safari/screen-reader pass; private DB and historical bulk collection are deferred. Next action: deploy validated build through the existing Pages path, verify live assets/stamps and live pages, then review approximate slices and collect device/WebKit evidence.
+
+## Release record
+
+_Pending final validation, branch push, WebKit CI, deployment and production verification._

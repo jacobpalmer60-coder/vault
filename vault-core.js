@@ -6678,7 +6678,7 @@ const Vault = {
       if(!playoffs&&Number(ev.settings?.league_average_match)===1)summary.medianWeeks++;
       if(playoff?.championship){summary.championshipWeeks++;summary.championshipImpact+=result.delta.head;}
       summary.weekly.push({year,week,trades:trades.length,tradeIds:trades.map(t=>t.id),method:result.method,championship:!!playoff?.championship,hasMedian:!playoffs&&Number(ev.settings?.league_average_match)===1,with:result.actual,without:result.without,...result.delta});
-      trades.forEach((t,i)=>{const a=summary.byTrade[t.id]||(summary.byTrade[t.id]={head:0,median:0,points:0,weeks:0,titleWeeks:0,titleHead:0});a.weeks++;if(result.method!=='exact')a.approxWeeks=(a.approxWeeks||0)+1;for(const k of ['head','median','points'])a[k]+=result.alloc[i][k];if(playoff?.championship){a.titleWeeks++;a.titleHead+=result.alloc[i].head;}});
+      trades.forEach((t,i)=>{const a=summary.byTrade[t.id]||(summary.byTrade[t.id]={head:0,median:0,points:0,weeks:0,titleWeeks:0,titleHead:0,weekly:[]});a.weeks++;if(result.method!=='exact')a.approxWeeks=(a.approxWeeks||0)+1;for(const k of ['head','median','points'])a[k]+=result.alloc[i][k];a.weekly.push({year,week,phase:playoffs?'playoff':'regular',method:result.method,jointTrades:trades.length,championship:!!playoff?.championship,hasMedian:!playoffs&&Number(ev.settings?.league_average_match)===1,head:result.alloc[i].head,median:result.alloc[i].median,points:result.alloc[i].points,totalWins:result.alloc[i].head+result.alloc[i].median,with:result.actual,without:result.without,jointDelta:result.delta});if(playoff?.championship){a.titleWeeks++;a.titleHead+=result.alloc[i].head;}});
     }
     return out;
   },

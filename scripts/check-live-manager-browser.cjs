@@ -38,6 +38,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
    console.log('Loaded',url,'in',((Date.now()-start)/1000).toFixed(1),'seconds:',body.slice(0,160));
   };
   await load('managers.html','#tradeEvidence:not(.hidden)');
+  await page.waitForFunction(()=>!!window._assetLifecycleModel,{timeout:60000});
   for (const view of ['market','outcomes']) {
    await page.locator('#managerView-'+view).click();
    const buttons=page.locator('.manager-mobile-sort button');
@@ -69,10 +70,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   const panel=await page.locator('#manager-detail-'+rosterId).innerText();
   assert.ok(panel.includes(target),'Recent completed trade '+target+' missing from Manager history');
+  const managerLedger=await page.locator('#manager-detail-'+rosterId+' [data-investment-ledger="verified"]').first().innerText();
+  assert.ok(managerLedger.includes('Lifetime investment ledger · verified') && managerLedger.includes('Original capital introduced') && managerLedger.includes('Reconciled identity'),'Deferred lifetime investment ledger missing from manager detail');
+  assert.match(managerLedger,/reconciled and complete/,'Manager verified ledger is not reconciled');
   // These views intentionally hide *grades* lacking historical prices.
   // Their raw count must still be displayed; not every trade should get a
   // fabricated grade just to make the UI look complete.
   await load('trade_grades.html','#tradeEvidence:not(.hidden)');
+  await page.waitForFunction(()=>!!window._assetLifecycleModel,{timeout:60000});
   assert.ok((await page.locator('#status').innerText()).includes('reliably graded of'));
   if(await page.locator('#list > button').count()){
    await page.locator('#list > button').first().click();
