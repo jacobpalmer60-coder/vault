@@ -1,12 +1,12 @@
 {
   "schema": "vault-asset-lifecycle-validation-v1",
   "kind": "asset-lifecycle-gold-validation",
-  "builtAt": "2026-12-24T20:18:28.666Z",
+  "builtAt": "2026-12-24T21:26:21.003Z",
   "leagueId": "1313454100225990656",
   "leagueName": "The League of Gold",
-  "source": "Sleeper public API v1 via the existing bounded Vault pipeline plus direct raw draft/transaction/roster spot checks. Independent recomputation of ownership-week production from raw weekly matchup rows. No private database, no paid service, no bulk collection, no Vault Values change.",
-  "asOf": 1798143500638,
-  "asOfIso": "2026-12-24T20:18:20.638Z",
+  "source": "Sleeper public API v1 via the existing bounded Vault pipeline plus direct raw draft/transaction/roster/traded-picks spot checks. Official pick ledgers and observed pick-transfer chains checked against the model; weekly matchup roster membership and observed transactions collected as dated custody evidence. Independent recomputation of ownership-week production from raw weekly matchup rows. No private database, no paid service, no bulk collection, no Vault Values change.",
+  "asOf": 1798147570841,
+  "asOfIso": "2026-12-24T21:26:10.841Z",
   "checks": {
     "goldPipelineCompleted": true,
     "goldModelCoverage": true,
@@ -25,21 +25,23 @@
     "investmentChainVerified": true,
     "jtNicoWeeklyDecompositionVerified": true,
     "allocatedOutcomeAuditComplete": true,
+    "pickLedgerEvidenceVerified": true,
+    "postDraftCustodyEvidenceVerified": true,
     "noNaNOrUndefinedInReceiptCore": true
   },
   "passed": true,
   "performance": {
-    "processWallMs": 16324,
+    "processWallMs": 19159,
     "gold": {
-      "pipelineMs": 8210,
-      "modelBuildMs": 205,
-      "ledgerVerificationMs": 9,
-      "rssAfterPipelineMB": 361.6,
-      "rssAfterModelMB": 364.1,
-      "heapUsedAfterModelMB": 512,
+      "pipelineMs": 8870,
+      "modelBuildMs": 197,
+      "ledgerVerificationMs": 43,
+      "rssAfterPipelineMB": 361.2,
+      "rssAfterModelMB": 363.7,
+      "heapUsedAfterModelMB": 507.3,
       "cache": {
-        "buildMs": 155.444,
-        "hitMs": 43.6315,
+        "buildMs": 378.782,
+        "hitMs": 38.5291,
         "stats": {
           "builds": 1,
           "hits": 1,
@@ -52,12 +54,12 @@
           "remote": 51,
           "local": 11,
           "total": 62,
-          "bytesMB": 9.05
+          "bytesMB": 9.04
         },
         "independentVerification": {
-          "remote": 5,
+          "remote": 7,
           "local": 0,
-          "total": 5,
+          "total": 7,
           "bytesMB": 0.18
         },
         "modelDerived": {
@@ -69,23 +71,23 @@
     "otherLeagues": [
       {
         "key": "gold8_2025_2024",
-        "runtimeMs": 5196,
+        "runtimeMs": 6018,
         "requests": {
           "remote": 89,
           "local": 13,
           "total": 102
         },
-        "rssMB": 536.2
+        "rssMB": 535.6
       },
       {
         "key": "montana_2025_2023",
-        "runtimeMs": 2373,
+        "runtimeMs": 3413,
         "requests": {
           "remote": 133,
           "local": 15,
           "total": 148
         },
-        "rssMB": 690.5
+        "rssMB": 687.9
       }
     ]
   },
@@ -94,12 +96,12 @@
       "remote": 51,
       "local": 11,
       "total": 62,
-      "bytesMB": 9.05
+      "bytesMB": 9.04
     },
     "goldIndependentVerification": {
-      "remote": 5,
+      "remote": 7,
       "local": 0,
-      "total": 5,
+      "total": 7,
       "bytesMB": 0.18
     },
     "modelDerivedAfterPipeline": {
@@ -124,7 +126,7 @@
         }
       }
     ],
-    "totalRemote": 278,
+    "totalRemote": 280,
     "totalLocal": 39,
     "totalBytesMB": 9.23
   },
@@ -625,20 +627,6 @@
         "convertedPlayerName": "Eli Stowers"
       },
       {
-        "key": "pick:2026-2-3",
-        "season": 2026,
-        "round": 2,
-        "originalHandle": "3",
-        "acquisitionType": "prior-transfer-unobserved",
-        "acquiredAt": null,
-        "disposedAt": 1777871840193,
-        "dispositionDate": "2026-05-04",
-        "dispositionType": "draft-conversion",
-        "dispositionToHandle": "1",
-        "convertedPlayerId": "13346",
-        "convertedPlayerName": "Denzel Boston"
-      },
-      {
         "key": "pick:2026-2-6",
         "season": 2026,
         "round": 2,
@@ -679,20 +667,6 @@
         "dispositionToHandle": "1",
         "convertedPlayerId": "13289",
         "convertedPlayerName": "Drew Allar"
-      },
-      {
-        "key": "pick:2026-3-3",
-        "season": 2026,
-        "round": 3,
-        "originalHandle": "3",
-        "acquisitionType": "prior-transfer-unobserved",
-        "acquiredAt": null,
-        "disposedAt": 1777871840193,
-        "dispositionDate": "2026-05-04",
-        "dispositionType": "draft-conversion",
-        "dispositionToHandle": "1",
-        "convertedPlayerId": "13317",
-        "convertedPlayerName": "Ted Hurst III"
       },
       {
         "key": "pick:2026-3-6",
@@ -812,7 +786,7 @@
         "playerId": "3163",
         "name": "Jared Goff",
         "position": "QB",
-        "positionReplacementLevel": 16.8197,
+        "positionReplacementLevel": 16.8401,
         "spells": [
           {
             "spellId": "spell:player:3163:1:297",
@@ -845,7 +819,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "QB",
-              "replacementLevel": 16.8197,
+              "replacementLevel": 16.8401,
               "weeks": []
             },
             "matches": true
@@ -870,7 +844,7 @@
               "covered": 15,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": 4.40449999999999
+              "raTotal": 4.09850000000001
             },
             "independent": {
               "starts": 2,
@@ -879,9 +853,9 @@
               "benchPoints": 228.64,
               "covered": 15,
               "missing": 0,
-              "raTotal": 4.40449999999999,
+              "raTotal": 4.09850000000001,
               "position": "QB",
-              "replacementLevel": 16.8197,
+              "replacementLevel": 16.8401,
               "weeks": [
                 {
                   "week": 1,
@@ -974,7 +948,7 @@
         "playerId": "13405",
         "name": "Kaytron Allen",
         "position": "RB",
-        "positionReplacementLevel": 9.9995,
+        "positionReplacementLevel": 10.008,
         "spells": [
           {
             "spellId": "spell:player:13405:1:374",
@@ -1007,7 +981,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "RB",
-              "replacementLevel": 9.9995,
+              "replacementLevel": 10.008,
               "weeks": []
             },
             "matches": true
@@ -1032,7 +1006,7 @@
               "covered": 15,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -128.49249999999998
+              "raTotal": -128.61999999999998
             },
             "independent": {
               "starts": 0,
@@ -1041,9 +1015,9 @@
               "benchPoints": 21.499999999999996,
               "covered": 15,
               "missing": 0,
-              "raTotal": -128.49249999999998,
+              "raTotal": -128.61999999999998,
               "position": "RB",
-              "replacementLevel": 9.9995,
+              "replacementLevel": 10.008,
               "weeks": [
                 {
                   "week": 1,
@@ -1136,7 +1110,7 @@
         "playerId": "10229",
         "name": "Rashee Rice",
         "position": "WR",
-        "positionReplacementLevel": 9.807000000000002,
+        "positionReplacementLevel": 9.822500000000002,
         "spells": [
           {
             "spellId": "spell:player:10229:4:243",
@@ -1169,7 +1143,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "WR",
-              "replacementLevel": 9.807000000000002,
+              "replacementLevel": 9.822500000000002,
               "weeks": []
             },
             "matches": true
@@ -1194,7 +1168,7 @@
               "covered": 12,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -23.084000000000024
+              "raTotal": -23.270000000000017
             },
             "independent": {
               "starts": 9,
@@ -1203,9 +1177,9 @@
               "benchPoints": 0,
               "covered": 12,
               "missing": 0,
-              "raTotal": -23.084000000000024,
+              "raTotal": -23.270000000000017,
               "position": "WR",
-              "replacementLevel": 9.807000000000002,
+              "replacementLevel": 9.822500000000002,
               "weeks": [
                 {
                   "week": 1,
@@ -1291,7 +1265,7 @@
               "covered": 2,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -11.414000000000005
+              "raTotal": -11.445000000000004
             },
             "independent": {
               "starts": 2,
@@ -1300,9 +1274,9 @@
               "benchPoints": 0,
               "covered": 2,
               "missing": 0,
-              "raTotal": -11.414000000000005,
+              "raTotal": -11.445000000000004,
               "position": "WR",
-              "replacementLevel": 9.807000000000002,
+              "replacementLevel": 9.822500000000002,
               "weeks": [
                 {
                   "week": 14,
@@ -1330,7 +1304,7 @@
         "playerId": "7567",
         "name": "Kenny Gainwell",
         "position": "RB",
-        "positionReplacementLevel": 9.9995,
+        "positionReplacementLevel": 10.008,
         "spells": [
           {
             "spellId": "spell:player:7567:1:86",
@@ -1352,7 +1326,7 @@
               "covered": 12,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -40.19399999999999
+              "raTotal": -40.295999999999985
             },
             "independent": {
               "starts": 1,
@@ -1361,9 +1335,9 @@
               "benchPoints": 69.2,
               "covered": 12,
               "missing": 0,
-              "raTotal": -40.19399999999999,
+              "raTotal": -40.295999999999985,
               "position": "RB",
-              "replacementLevel": 9.9995,
+              "replacementLevel": 10.008,
               "weeks": [
                 {
                   "week": 1,
@@ -1449,7 +1423,7 @@
               "covered": 2,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -19.999
+              "raTotal": -20.016
             },
             "independent": {
               "starts": 0,
@@ -1458,9 +1432,9 @@
               "benchPoints": 0,
               "covered": 2,
               "missing": 0,
-              "raTotal": -19.999,
+              "raTotal": -20.016,
               "position": "RB",
-              "replacementLevel": 9.9995,
+              "replacementLevel": 10.008,
               "weeks": [
                 {
                   "week": 14,
@@ -1488,7 +1462,7 @@
         "playerId": "9753",
         "name": "Zach Charbonnet",
         "position": "RB",
-        "positionReplacementLevel": 9.9995,
+        "positionReplacementLevel": 10.008,
         "spells": [
           {
             "spellId": "spell:player:9753:1:30",
@@ -1521,7 +1495,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "RB",
-              "replacementLevel": 9.9995,
+              "replacementLevel": 10.008,
               "weeks": []
             },
             "matches": true
@@ -1546,7 +1520,7 @@
               "covered": 12,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -85.094
+              "raTotal": -85.19599999999998
             },
             "independent": {
               "starts": 1,
@@ -1555,9 +1529,9 @@
               "benchPoints": 25.5,
               "covered": 12,
               "missing": 0,
-              "raTotal": -85.094,
+              "raTotal": -85.19599999999998,
               "position": "RB",
-              "replacementLevel": 9.9995,
+              "replacementLevel": 10.008,
               "weeks": [
                 {
                   "week": 1,
@@ -1643,7 +1617,7 @@
               "covered": 2,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": 4.601
+              "raTotal": 4.5840000000000005
             },
             "independent": {
               "starts": 2,
@@ -1652,9 +1626,9 @@
               "benchPoints": 0,
               "covered": 2,
               "missing": 0,
-              "raTotal": 4.601,
+              "raTotal": 4.5840000000000005,
               "position": "RB",
-              "replacementLevel": 9.9995,
+              "replacementLevel": 10.008,
               "weeks": [
                 {
                   "week": 14,
@@ -2225,20 +2199,20 @@
         "pass": true,
         "detail": {
           "engineAll": {
-            "starts": 162,
-            "bench": 369,
-            "starterPointsReported": 2549.9799999999996,
-            "benchPointsReported": 1373.8200000000004,
-            "raTotal": -1848.5248000000004
+            "starts": 158,
+            "bench": 343,
+            "starterPointsReported": 2518.4799999999996,
+            "benchPointsReported": 1192.2200000000003,
+            "raTotal": -1767.9524000000004
           },
           "summedSpells": {
-            "starts": 162,
-            "bench": 369,
-            "points": 2549.979999999999,
-            "ra": -1848.5248000000004,
-            "spellsWithUsage": 51
+            "starts": 158,
+            "bench": 343,
+            "points": 2518.479999999999,
+            "ra": -1767.9524000000001,
+            "spellsWithUsage": 49
           },
-          "spellsWithUsage": 51
+          "spellsWithUsage": 49
         }
       }
     ]
@@ -2252,54 +2226,54 @@
       "seasonsObserved": 1,
       "production": {
         "all": {
-          "playerSpells": 85,
-          "knownSpells": 51,
+          "playerSpells": 83,
+          "knownSpells": 49,
           "partialSpells": 0,
           "unavailableSpells": 34,
-          "pickSpells": 29,
-          "starts": 162,
-          "bench": 369,
-          "starterPointsReported": 2549.9799999999996,
-          "benchPointsReported": 1373.8200000000004,
+          "pickSpells": 27,
+          "starts": 158,
+          "bench": 343,
+          "starterPointsReported": 2518.4799999999996,
+          "benchPointsReported": 1192.2200000000003,
           "starterPointsComplete": false,
           "benchPointsComplete": false,
-          "pointWeeks": 162,
-          "benchPointWeeks": 369,
-          "covered": 531,
+          "pointWeeks": 158,
+          "benchPointWeeks": 343,
+          "covered": 501,
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "known",
-            "starter": 748.4171999999996,
-            "bench": -2596.9420000000005,
-            "total": -1848.5248000000004,
-            "knownSpells": 51,
+            "starter": 755.4336,
+            "bench": -2523.3859999999995,
+            "total": -1767.9524000000004,
+            "knownSpells": 49,
             "partialSpells": 0,
             "unavailableSpells": 0
           }
         },
         "byCategory": {
           "currentManager": {
-            "playerSpells": 85,
-            "knownSpells": 51,
+            "playerSpells": 83,
+            "knownSpells": 49,
             "partialSpells": 0,
             "unavailableSpells": 34,
             "pickSpells": 23,
-            "starts": 162,
-            "bench": 369,
-            "starterPointsReported": 2549.9799999999996,
-            "benchPointsReported": 1373.8200000000004,
+            "starts": 158,
+            "bench": 343,
+            "starterPointsReported": 2518.4799999999996,
+            "benchPointsReported": 1192.2200000000003,
             "starterPointsComplete": false,
             "benchPointsComplete": false,
-            "pointWeeks": 162,
-            "benchPointWeeks": 369,
-            "covered": 531,
+            "pointWeeks": 158,
+            "benchPointWeeks": 343,
+            "covered": 501,
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 748.4171999999996,
-              "bench": -2596.9420000000005,
-              "total": -1848.5248000000004,
-              "knownSpells": 51,
+              "starter": 755.4336,
+              "bench": -2523.3859999999995,
+              "total": -1767.9524000000004,
+              "knownSpells": 49,
               "partialSpells": 0,
               "unavailableSpells": 0
             }
@@ -2335,7 +2309,7 @@
             "knownSpells": 0,
             "partialSpells": 0,
             "unavailableSpells": 0,
-            "pickSpells": 2,
+            "pickSpells": 0,
             "starts": 0,
             "bench": 0,
             "starterPointsReported": 0,
@@ -2376,9 +2350,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 469.8708999999999,
-              "bench": -309.80440000000004,
-              "total": 160.0665,
+              "starter": 470.26069999999993,
+              "bench": -309.69569999999993,
+              "total": 160.56499999999997,
               "knownSpells": 10,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2402,36 +2376,36 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 297.8712999999999,
-              "bench": -860.6328000000002,
-              "total": -562.7615000000003,
+              "starter": 296.8209,
+              "bench": -861.2639,
+              "total": -564.4430000000002,
               "knownSpells": 18,
               "partialSpells": 0,
               "unavailableSpells": 0
             }
           },
           "rookie-draft": {
-            "playerSpells": 11,
-            "knownSpells": 7,
+            "playerSpells": 9,
+            "knownSpells": 5,
             "partialSpells": 0,
             "unavailableSpells": 4,
             "pickSpells": 0,
-            "starts": 9,
-            "bench": 82,
-            "starterPointsReported": 77.4,
-            "benchPointsReported": 275.9,
+            "starts": 5,
+            "bench": 56,
+            "starterPointsReported": 45.9,
+            "benchPointsReported": 94.3,
             "starterPointsComplete": false,
             "benchPointsComplete": false,
-            "pointWeeks": 9,
-            "benchPointWeeks": 82,
-            "covered": 91,
+            "pointWeeks": 5,
+            "benchPointWeeks": 56,
+            "covered": 61,
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": -11.825500000000009,
-              "bench": -640.8230000000002,
-              "total": -652.6485000000002,
-              "knownSpells": 7,
+              "starter": -4.139999999999997,
+              "bench": -567.2375000000001,
+              "total": -571.3775,
+              "knownSpells": 5,
               "partialSpells": 0,
               "unavailableSpells": 0
             }
@@ -2455,8 +2429,8 @@
             "replacementAdjusted": {
               "status": "known",
               "starter": 0,
-              "bench": -557.6072999999999,
-              "total": -557.6072999999999,
+              "bench": -556.7669,
+              "total": -556.7669,
               "knownSpells": 12,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2480,9 +2454,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": -7.499499999999999,
-              "bench": -228.07450000000003,
-              "total": -235.57400000000004,
+              "starter": -7.507999999999999,
+              "bench": -228.422,
+              "total": -235.93,
               "knownSpells": 4,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2513,57 +2487,31 @@
               "partialSpells": 0,
               "unavailableSpells": 0
             }
-          },
-          "prior-transfer-unobserved": {
-            "playerSpells": 0,
-            "knownSpells": 0,
-            "partialSpells": 0,
-            "unavailableSpells": 0,
-            "pickSpells": 2,
-            "starts": 0,
-            "bench": 0,
-            "starterPointsReported": 0,
-            "benchPointsReported": 0,
-            "starterPointsComplete": true,
-            "benchPointsComplete": true,
-            "pointWeeks": 0,
-            "benchPointWeeks": 0,
-            "covered": 0,
-            "missingWeeks": 0,
-            "replacementAdjusted": {
-              "status": "unavailable",
-              "starter": null,
-              "bench": null,
-              "total": null,
-              "knownSpells": 0,
-              "partialSpells": 0,
-              "unavailableSpells": 0
-            }
           }
         },
         "currentManagerTenure": {
           "managerId": "860279876333199360",
           "category": "all",
           "fromSeason": 2026,
-          "playerSpells": 85,
-          "spellsWithUsage": 51,
+          "playerSpells": 83,
+          "spellsWithUsage": 49,
           "unavailableSpells": 34,
-          "starts": 162,
-          "bench": 369,
-          "starterPointsReported": 2549.9799999999996,
-          "benchPointsReported": 1373.8200000000004,
+          "starts": 158,
+          "bench": 343,
+          "starterPointsReported": 2518.4799999999996,
+          "benchPointsReported": 1192.2200000000003,
           "starterPointsComplete": false,
           "benchPointsComplete": false,
-          "pointWeeks": 162,
-          "benchPointWeeks": 369,
-          "coveredWeeks": 531,
+          "pointWeeks": 158,
+          "benchPointWeeks": 343,
+          "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 748.4171999999996,
-            "bench": -2596.9420000000005,
-            "total": -1848.5248000000004,
-            "eligibleStarts": 162,
-            "eligibleBench": 369,
+            "starter": 755.4336,
+            "bench": -2523.3859999999995,
+            "total": -1767.9524000000004,
+            "eligibleStarts": 158,
+            "eligibleBench": 343,
             "missing": 0
           }
         },
@@ -2571,25 +2519,25 @@
           "managerId": "860279876333199360",
           "category": "current-manager",
           "fromSeason": 2026,
-          "playerSpells": 85,
-          "spellsWithUsage": 51,
+          "playerSpells": 83,
+          "spellsWithUsage": 49,
           "unavailableSpells": 34,
-          "starts": 162,
-          "bench": 369,
-          "starterPointsReported": 2549.9799999999996,
-          "benchPointsReported": 1373.8200000000004,
+          "starts": 158,
+          "bench": 343,
+          "starterPointsReported": 2518.4799999999996,
+          "benchPointsReported": 1192.2200000000003,
           "starterPointsComplete": false,
           "benchPointsComplete": false,
-          "pointWeeks": 162,
-          "benchPointWeeks": 369,
-          "coveredWeeks": 531,
+          "pointWeeks": 158,
+          "benchPointWeeks": 343,
+          "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 748.4171999999996,
-            "bench": -2596.9420000000005,
-            "total": -1848.5248000000004,
-            "eligibleStarts": 162,
-            "eligibleBench": 369,
+            "starter": 755.4336,
+            "bench": -2523.3859999999995,
+            "total": -1767.9524000000004,
+            "eligibleStarts": 158,
+            "eligibleBench": 343,
             "missing": 0
           }
         },
@@ -2605,30 +2553,30 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 756.1451999999997,
-            "bench": -2110.551,
-            "total": -1354.4058000000002,
+            "starter": 755.4335999999998,
+            "bench": -2109.897,
+            "total": -1354.4634000000003,
             "knownSpells": 33,
             "partialSpells": 0,
             "unavailableSpells": 15
           }
         },
         "approximate": {
-          "playerSpells": 12,
-          "starts": 4,
-          "bench": 59,
-          "starterPointsReported": 31.5,
-          "benchPointsReported": 200.3,
+          "playerSpells": 10,
+          "starts": 0,
+          "bench": 33,
+          "starterPointsReported": 0,
+          "benchPointsReported": 18.7,
           "starterPointsComplete": false,
           "benchPointsComplete": false,
-          "coveredWeeks": 63,
+          "coveredWeeks": 33,
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": -7.7280000000000095,
-            "bench": -486.3910000000002,
-            "total": -494.1190000000002,
-            "knownSpells": 4,
+            "starter": 0,
+            "bench": -413.48900000000003,
+            "total": -413.48900000000003,
+            "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 2
           }
@@ -2637,34 +2585,34 @@
       },
       "market": {
         "all": {
-          "spells": 114,
-          "pricedSpells": 94,
-          "unpricedSpells": 20,
-          "acquisitionValue": 284188,
-          "totalChange": 8175,
+          "spells": 110,
+          "pricedSpells": 92,
+          "unpricedSpells": 18,
+          "acquisitionValue": 278861,
+          "totalChange": 6311,
           "realizedChange": 8469,
-          "unrealizedChange": -294,
+          "unrealizedChange": -2158,
           "realizedSpells": 53,
-          "unrealizedSpells": 41,
-          "currentValue": 161218,
-          "currentPricedSpells": 48,
+          "unrealizedSpells": 39,
+          "currentValue": 154027,
+          "currentPricedSpells": 46,
           "currentUnpricedSpells": 0,
-          "preservationPct": 2.88
+          "preservationPct": 2.26
         },
         "currentManager": {
-          "spells": 108,
-          "pricedSpells": 94,
+          "spells": 106,
+          "pricedSpells": 92,
           "unpricedSpells": 14,
-          "acquisitionValue": 284188,
-          "totalChange": 8175,
+          "acquisitionValue": 278861,
+          "totalChange": 6311,
           "realizedChange": 8469,
-          "unrealizedChange": -294,
+          "unrealizedChange": -2158,
           "realizedSpells": 53,
-          "unrealizedSpells": 41,
-          "currentValue": 161218,
-          "currentPricedSpells": 48,
+          "unrealizedSpells": 39,
+          "currentValue": 154027,
+          "currentPricedSpells": 46,
           "currentUnpricedSpells": 0,
-          "preservationPct": 2.88
+          "preservationPct": 2.26
         },
         "inherited": {
           "spells": 4,
@@ -2697,19 +2645,19 @@
           "preservationPct": 1.3
         },
         "approximate": {
-          "spells": 18,
-          "pricedSpells": 14,
-          "unpricedSpells": 4,
-          "acquisitionValue": 34265,
-          "totalChange": 4917,
+          "spells": 14,
+          "pricedSpells": 12,
+          "unpricedSpells": 2,
+          "acquisitionValue": 28938,
+          "totalChange": 3053,
           "realizedChange": -509,
-          "unrealizedChange": 5426,
+          "unrealizedChange": 3562,
           "realizedSpells": 8,
-          "unrealizedSpells": 6,
-          "currentValue": 16264,
-          "currentPricedSpells": 6,
+          "unrealizedSpells": 4,
+          "currentValue": 9073,
+          "currentPricedSpells": 4,
           "currentUnpricedSpells": 0,
-          "preservationPct": 14.35
+          "preservationPct": 10.55
         },
         "scope": "ownership-period market change (not complete lifetime investment return)",
         "bestInvestments": [
@@ -2769,14 +2717,14 @@
               "replacementAdjusted": {
                 "status": "known",
                 "starter": 0,
-                "bench": -47.46,
-                "total": -47.46,
+                "bench": -46.70400000000002,
+                "total": -46.70400000000002,
                 "eligibleStarts": 0,
                 "eligibleBench": 12,
                 "missing": 0,
                 "partial": false,
                 "position": "TE",
-                "replacementLevel": 9.955,
+                "replacementLevel": 9.892000000000001,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 12,
@@ -2924,15 +2872,15 @@
               "benchPoints": 16.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 110.80899999999997,
-                "bench": -3.1140000000000043,
-                "total": 107.69499999999996,
+                "starter": 110.60749999999999,
+                "bench": -3.145000000000003,
+                "total": 107.46249999999998,
                 "eligibleStarts": 13,
                 "eligibleBench": 2,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.807000000000002,
+                "replacementLevel": 9.822500000000002,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3022,15 +2970,15 @@
               "benchPoints": 18.1,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -7.499499999999999,
-                "bench": -21.898,
-                "total": -29.3975,
+                "starter": -7.507999999999999,
+                "bench": -21.931999999999995,
+                "total": -29.439999999999994,
                 "eligibleStarts": 1,
                 "eligibleBench": 4,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 9.9995,
+                "replacementLevel": 10.008,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 5,
@@ -3254,14 +3202,14 @@
               "replacementAdjusted": {
                 "status": "known",
                 "starter": 0,
-                "bench": -45.46300000000002,
-                "total": -45.46300000000002,
+                "bench": -45.60250000000001,
+                "total": -45.60250000000001,
                 "eligibleStarts": 0,
                 "eligibleBench": 9,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.807000000000002,
+                "replacementLevel": 9.822500000000002,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 9,
@@ -3406,15 +3354,15 @@
               "benchPoints": 60.260000000000005,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -1.4976000000000056,
-                "bench": -57.477900000000005,
-                "total": -58.97550000000001,
+                "starter": -1.6607999999999947,
+                "bench": -57.62069999999999,
+                "total": -59.28149999999999,
                 "eligibleStarts": 8,
                 "eligibleBench": 7,
                 "missing": 0,
                 "partial": false,
                 "position": "QB",
-                "replacementLevel": 16.8197,
+                "replacementLevel": 16.8401,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3510,15 +3458,15 @@
               "benchPoints": 7.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -4.097499999999998,
-                "bench": -92.49499999999999,
-                "total": -96.59249999999999,
+                "starter": -4.139999999999997,
+                "bench": -92.57999999999997,
+                "total": -96.71999999999997,
                 "eligibleStarts": 5,
                 "eligibleBench": 10,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 9.9995,
+                "replacementLevel": 10.008,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3607,15 +3555,15 @@
               "benchPoints": 12.04,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -2.738800000000003,
-                "bench": -172.97670000000002,
-                "total": -175.71550000000002,
+                "starter": -2.8203999999999976,
+                "bench": -173.20110000000003,
+                "total": -176.02150000000003,
                 "eligibleStarts": 4,
                 "eligibleBench": 11,
                 "missing": 0,
                 "partial": false,
                 "position": "QB",
-                "replacementLevel": 16.8197,
+                "replacementLevel": 16.8401,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3694,15 +3642,15 @@
               "benchPoints": 32.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 13.604500000000002,
-                "bench": -27.497,
-                "total": -13.892499999999998,
+                "starter": 13.52800000000001,
+                "bench": -27.548000000000002,
+                "total": -14.019999999999992,
                 "eligibleStarts": 9,
                 "eligibleBench": 6,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 9.9995,
+                "replacementLevel": 10.008,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3788,15 +3736,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 138.40199999999996,
-                "bench": -9.807000000000002,
-                "total": 128.59499999999997,
+                "starter": 138.18499999999997,
+                "bench": -9.822500000000002,
+                "total": 128.36249999999998,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.807000000000002,
+                "replacementLevel": 9.822500000000002,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3894,15 +3842,15 @@
               "benchPoints": 16.1,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 136.985,
-                "bench": -3.8099999999999987,
-                "total": 133.175,
+                "starter": 137.80399999999997,
+                "bench": -3.684000000000001,
+                "total": 134.11999999999998,
                 "eligibleStarts": 13,
                 "eligibleBench": 2,
                 "missing": 0,
                 "partial": false,
                 "position": "TE",
-                "replacementLevel": 9.955,
+                "replacementLevel": 9.892000000000001,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3998,15 +3946,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 138.40199999999996,
-                "bench": -9.807000000000002,
-                "total": 128.59499999999997,
+                "starter": 138.18499999999997,
+                "bench": -9.822500000000002,
+                "total": 128.36249999999998,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.807000000000002,
+                "replacementLevel": 9.822500000000002,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4102,15 +4050,15 @@
               "benchPoints": 16.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 110.80899999999997,
-                "bench": -3.1140000000000043,
-                "total": 107.69499999999996,
+                "starter": 110.60749999999999,
+                "bench": -3.145000000000003,
+                "total": 107.46249999999998,
                 "eligibleStarts": 13,
                 "eligibleBench": 2,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.807000000000002,
+                "replacementLevel": 9.822500000000002,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4199,15 +4147,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 98.60700000000001,
-                "bench": -9.9995,
-                "total": 88.60750000000002,
+                "starter": 98.48800000000003,
+                "bench": -10.008,
+                "total": 88.48000000000003,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 9.9995,
+                "replacementLevel": 10.008,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4293,15 +4241,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 98.10199999999998,
-                "bench": -9.807000000000002,
-                "total": 88.29499999999997,
+                "starter": 97.88499999999999,
+                "bench": -9.822500000000002,
+                "total": 88.06249999999999,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.807000000000002,
+                "replacementLevel": 9.822500000000002,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4343,13 +4291,13 @@
             "currentOwner": "1"
           }
         ],
-        "currentHoldingsValue": 156355,
+        "currentHoldingsValue": 149164,
         "currentInvestmentVerifiedValue": 144954,
-        "currentHoldingsPricedCount": 46,
+        "currentHoldingsPricedCount": 44,
         "currentHoldingsUnpricedCount": 2,
         "realizedVsUnrealized": {
           "realized": 8469,
-          "unrealized": -294,
+          "unrealized": -2158,
           "basis": "Ownership-period market change only: each ownership period contributes its acquisition-to-disposition or acquisition-to-current change once. Closed releases are market marks, not sale proceeds. Complete lifetime return is in investmentLedger."
         }
       },
@@ -4360,53 +4308,53 @@
       },
       "currentManagerInvestments": {
         "managerId": "860279876333199360",
-        "spellsCount": 108,
+        "spellsCount": 106,
         "market": {
-          "spells": 108,
-          "pricedSpells": 94,
+          "spells": 106,
+          "pricedSpells": 92,
           "unpricedSpells": 14,
-          "acquisitionValue": 284188,
-          "totalChange": 8175,
+          "acquisitionValue": 278861,
+          "totalChange": 6311,
           "realizedChange": 8469,
-          "unrealizedChange": -294,
+          "unrealizedChange": -2158,
           "realizedSpells": 53,
-          "unrealizedSpells": 41,
-          "currentValue": 161218,
-          "currentPricedSpells": 48,
+          "unrealizedSpells": 39,
+          "currentValue": 154027,
+          "currentPricedSpells": 46,
           "currentUnpricedSpells": 0,
-          "preservationPct": 2.88
+          "preservationPct": 2.26
         },
         "productionByAcquisitions": {
           "managerId": "860279876333199360",
           "category": "current-manager",
           "fromSeason": 2026,
-          "playerSpells": 85,
-          "spellsWithUsage": 51,
+          "playerSpells": 83,
+          "spellsWithUsage": 49,
           "unavailableSpells": 34,
-          "starts": 162,
-          "bench": 369,
-          "starterPointsReported": 2549.9799999999996,
-          "benchPointsReported": 1373.8200000000004,
+          "starts": 158,
+          "bench": 343,
+          "starterPointsReported": 2518.4799999999996,
+          "benchPointsReported": 1192.2200000000003,
           "starterPointsComplete": false,
           "benchPointsComplete": false,
-          "pointWeeks": 162,
-          "benchPointWeeks": 369,
-          "coveredWeeks": 531,
+          "pointWeeks": 158,
+          "benchPointWeeks": 343,
+          "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 748.4171999999996,
-            "bench": -2596.9420000000005,
-            "total": -1848.5248000000004,
-            "eligibleStarts": 162,
-            "eligibleBench": 369,
+            "starter": 755.4336,
+            "bench": -2523.3859999999995,
+            "total": -1767.9524000000004,
+            "eligibleStarts": 158,
+            "eligibleBench": 343,
             "missing": 0
           }
         }
       },
       "draftCapital": {
-        "selections": 41,
+        "selections": 39,
         "startupSelections": 30,
-        "rookieSelections": 11,
+        "rookieSelections": 9,
         "rookieSelectionsUsingAcquiredPick": 6,
         "acquiredPickSelections": [
           {
@@ -4457,9 +4405,9 @@
         "firstRoundPicksIn": 1,
         "firstRoundPicksOut": 2,
         "currentDescendantsFromSelections": {
-          "count": 32,
-          "totalCurrentValueAllOwners": 125894,
-          "totalCurrentValueHeldByFranchise": 125894
+          "count": 30,
+          "totalCurrentValueAllOwners": 118703,
+          "totalCurrentValueHeldByFranchise": 118703
         }
       },
       "buying": {
@@ -4569,9 +4517,9 @@
             "mean": null
           }
         },
-        "existingMarketReturnSwingSum": -4556,
+        "existingMarketReturnSwingSum": -4722,
         "existingMarketReturnCount": 23,
-        "existingMarketReturnMeanSwing": -198.09
+        "existingMarketReturnMeanSwing": -205.3
       },
       "valueSacrifice": {
         "tradesWithMarketValueSacrifice": 12,
@@ -4868,17 +4816,6 @@
           "unresolvedFuture": false
         },
         {
-          "spellId": "spell:player:13346:1:355",
-          "assetKey": "player:13346",
-          "name": "Denzel Boston",
-          "type": "player",
-          "category": "current-manager",
-          "verified": true,
-          "value": 4348,
-          "displayValue": 4348,
-          "unresolvedFuture": false
-        },
-        {
           "spellId": "spell:player:13289:1:357",
           "assetKey": "player:13289",
           "name": "Drew Allar",
@@ -4898,17 +4835,6 @@
           "verified": false,
           "value": 2306,
           "displayValue": 2306,
-          "unresolvedFuture": false
-        },
-        {
-          "spellId": "spell:player:13317:1:373",
-          "assetKey": "player:13317",
-          "name": "Ted Hurst III",
-          "type": "player",
-          "category": "current-manager",
-          "verified": true,
-          "value": 2843,
-          "displayValue": 2843,
           "unresolvedFuture": false
         },
         {
@@ -5388,7 +5314,7 @@
           "originalHandle": "1"
         }
       ],
-      "heldFromEarlierTransactionsCount": 41,
+      "heldFromEarlierTransactionsCount": 39,
       "tradeCount": 23,
       "tradeClassifications": {
         "value-sacrificed-outcome-unknown": 5,
@@ -5523,9 +5449,9 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 756.1451999999997,
-            "bench": -2110.551,
-            "total": -1354.4058000000002,
+            "starter": 755.4335999999998,
+            "bench": -2109.897,
+            "total": -1354.4634000000003,
             "knownSpells": 33,
             "partialSpells": 0,
             "unavailableSpells": 15
@@ -5534,9 +5460,9 @@
         "issueCounts": {}
       },
       "approximate": {
-        "componentCount": 6,
-        "roots": 8,
-        "spells": 18,
+        "componentCount": 4,
+        "roots": 6,
+        "spells": 14,
         "capital": {
           "originalCapitalIntroduced": {
             "value": null,
@@ -5576,8 +5502,8 @@
             "complete": true
           },
           "draftConversionImpact": {
-            "value": -5470,
-            "reportedValue": -5470,
+            "value": -5677,
+            "reportedValue": -5677,
             "complete": true
           },
           "releaseWriteOffs": {
@@ -5598,8 +5524,8 @@
         },
         "terminal": {
           "currentDescendantValue": {
-            "value": 16264,
-            "reportedValue": 16264,
+            "value": 9073,
+            "reportedValue": 9073,
             "complete": true
           },
           "currentVerifiedDescendantValue": {
@@ -5630,21 +5556,21 @@
           }
         },
         "production": {
-          "playerSpells": 12,
-          "starts": 4,
-          "bench": 59,
-          "starterPointsReported": 31.5,
-          "benchPointsReported": 200.3,
+          "playerSpells": 10,
+          "starts": 0,
+          "bench": 33,
+          "starterPointsReported": 0,
+          "benchPointsReported": 18.7,
           "starterPointsComplete": false,
           "benchPointsComplete": false,
-          "coveredWeeks": 63,
+          "coveredWeeks": 33,
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": -7.7280000000000095,
-            "bench": -486.3910000000002,
-            "total": -494.1190000000002,
-            "knownSpells": 4,
+            "starter": 0,
+            "bench": -413.48900000000003,
+            "total": -413.48900000000003,
+            "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 2
           }
@@ -5653,16 +5579,13 @@
           "custody-mismatch": 2,
           "custody-unverified": 2,
           "current-custody-unverified": 2,
-          "draft-custody-mismatch": 2,
-          "unresolved-origin": 2,
-          "provenance-incomplete": 2,
-          "missing-opening-value": 3,
+          "missing-opening-value": 1,
           "missing-disposition-value": 2,
           "missing-release-value": 2
         }
       },
       "marketScope": "ownership-period market change (not complete lifetime investment return)",
-      "currentHoldingsValue": 156355,
+      "currentHoldingsValue": 149164,
       "currentInvestmentVerifiedValue": 144954
     },
     "allTrades": [
@@ -7043,9 +6966,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": 4.40449999999999,
-                "starter": -5.579400000000003,
-                "bench": 9.983899999999993
+                "total": 4.09850000000001,
+                "starter": -5.6202000000000005,
+                "bench": 9.71870000000001
               }
             },
             "classifications": {
@@ -7366,9 +7289,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -128.49249999999998,
+                "total": -128.61999999999998,
                 "starter": 0,
-                "bench": -128.49249999999998
+                "bench": -128.61999999999998
               }
             },
             "classifications": {
@@ -7688,9 +7611,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -23.084000000000024,
-                "starter": 6.336999999999984,
-                "bench": -29.421000000000006
+                "total": -23.270000000000017,
+                "starter": 6.197499999999989,
+                "bench": -29.467500000000005
               }
             },
             "classifications": {
@@ -7889,8 +7812,8 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -11.414000000000005,
-                "starter": -11.414000000000005,
+                "total": -11.445000000000004,
+                "starter": -11.445000000000004,
                 "bench": 0
               }
             },
@@ -8007,9 +7930,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -40.19399999999999,
-                "starter": 0.6005000000000003,
-                "bench": -40.79449999999999
+                "total": -40.295999999999985,
+                "starter": 0.5920000000000005,
+                "bench": -40.887999999999984
               }
             },
             "classifications": {
@@ -8208,9 +8131,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -19.999,
+                "total": -20.016,
                 "starter": 0,
-                "bench": -19.999
+                "bench": -20.016
               }
             },
             "classifications": {
@@ -8530,9 +8453,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -85.094,
-                "starter": -0.599499999999999,
-                "bench": -84.4945
+                "total": -85.19599999999998,
+                "starter": -0.6079999999999988,
+                "bench": -84.58799999999998
               }
             },
             "classifications": {
@@ -8731,8 +8654,8 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": 4.601,
-                "starter": 4.601,
+                "total": 4.5840000000000005,
+                "starter": 4.5840000000000005,
                 "bench": 0
               }
             },
@@ -8863,10 +8786,10 @@
     },
     "production": {
       "playerSpells": 525,
-      "known": 415,
+      "known": 407,
       "partial": 0,
       "unavailable": 0,
-      "noObservedWeeks": 110,
+      "noObservedWeeks": 118,
       "notApplicable": 0
     },
     "currentPicksSnapshot": 120,
@@ -8879,18 +8802,18 @@
       "verifiedComponents": 490,
       "approximateComponents": 39,
       "roots": 568,
-      "openingInventoryPickRoots": 150,
+      "openingInventoryPickRoots": 159,
       "issueCounts": {
-        "custody-mismatch": 3,
-        "custody-unverified": 3,
-        "current-custody-unverified": 3,
-        "missing-opening-value": 31,
+        "custody-mismatch": 11,
+        "custody-unverified": 11,
+        "current-custody-unverified": 11,
+        "missing-opening-value": 22,
         "missing-disposition-value": 20,
         "missing-release-value": 20,
         "missing-current-value": 6,
-        "draft-custody-mismatch": 9,
-        "unresolved-origin": 10,
-        "provenance-incomplete": 10
+        "inferred-transfer": 1,
+        "unresolved-origin": 1,
+        "provenance-incomplete": 1
       }
     }
   },
@@ -8899,9 +8822,9 @@
     "counts": {
       "transaction-inside-draft-window": 2,
       "draft-pick-timestamp-approximate": 340,
-      "draft-pick-right-transfer-unobserved": 9,
-      "open-spell-not-on-current-roster": 3,
-      "current-roster-mismatch": 3,
+      "drop-owner-mismatch": 1,
+      "open-spell-not-on-current-roster": 11,
+      "current-roster-mismatch": 11,
       "unobserved-prior-pick-transfer": 1
     },
     "conflictTransactionIds": [],
@@ -8933,76 +8856,19 @@
         ]
       },
       {
-        "code": "draft-pick-right-transfer-unobserved",
+        "code": "drop-owner-mismatch",
         "severity": "warning",
-        "assetKey": "pick:2026-2-3",
-        "eventId": "draft:1325385903538974720:12:13346",
-        "selectingHandle": "1",
-        "originalHandle": "3"
+        "assetKey": "player:13404",
+        "eventId": "tx:1397446165854748672",
+        "recordedFrom": "3",
+        "openOwner": "9"
       },
       {
-        "code": "draft-pick-right-transfer-unobserved",
+        "code": "open-spell-not-on-current-roster",
         "severity": "warning",
-        "assetKey": "pick:2026-2-9",
-        "eventId": "draft:1325385903538974720:16:13274",
-        "selectingHandle": "3",
-        "originalHandle": "9"
-      },
-      {
-        "code": "draft-pick-right-transfer-unobserved",
-        "severity": "warning",
-        "assetKey": "pick:2026-1-3",
-        "eventId": "draft:1325385903538974720:2:13279",
-        "selectingHandle": "7",
-        "originalHandle": "3"
-      },
-      {
-        "code": "draft-pick-right-transfer-unobserved",
-        "severity": "warning",
-        "assetKey": "pick:2026-3-3",
-        "eventId": "draft:1325385903538974720:22:13317",
-        "selectingHandle": "1",
-        "originalHandle": "3"
-      },
-      {
-        "code": "draft-pick-right-transfer-unobserved",
-        "severity": "warning",
-        "assetKey": "pick:2026-3-9",
-        "eventId": "draft:1325385903538974720:26:13320",
-        "selectingHandle": "3",
-        "originalHandle": "9"
-      },
-      {
-        "code": "draft-pick-right-transfer-unobserved",
-        "severity": "warning",
-        "assetKey": "pick:2026-4-3",
-        "eventId": "draft:1325385903538974720:32:13305",
-        "selectingHandle": "8",
-        "originalHandle": "3"
-      },
-      {
-        "code": "draft-pick-right-transfer-unobserved",
-        "severity": "warning",
-        "assetKey": "pick:2026-4-9",
-        "eventId": "draft:1325385903538974720:36:13404",
-        "selectingHandle": "3",
-        "originalHandle": "9"
-      },
-      {
-        "code": "draft-pick-right-transfer-unobserved",
-        "severity": "warning",
-        "assetKey": "pick:2026-1-7",
-        "eventId": "draft:1325385903538974720:5:13281",
-        "selectingHandle": "9",
-        "originalHandle": "7"
-      },
-      {
-        "code": "draft-pick-right-transfer-unobserved",
-        "severity": "warning",
-        "assetKey": "pick:2026-1-9",
-        "eventId": "draft:1325385903538974720:6:13298",
-        "selectingHandle": "3",
-        "originalHandle": "9"
+        "spellId": "spell:player:13346:3:355",
+        "assetKey": "player:13346",
+        "owner": "3"
       },
       {
         "code": "open-spell-not-on-current-roster",
@@ -9014,6 +8880,27 @@
       {
         "code": "open-spell-not-on-current-roster",
         "severity": "warning",
+        "spellId": "spell:player:13274:9:360",
+        "assetKey": "player:13274",
+        "owner": "9"
+      },
+      {
+        "code": "open-spell-not-on-current-roster",
+        "severity": "warning",
+        "spellId": "spell:player:13279:3:368",
+        "assetKey": "player:13279",
+        "owner": "3"
+      },
+      {
+        "code": "open-spell-not-on-current-roster",
+        "severity": "warning",
+        "spellId": "spell:player:13317:3:373",
+        "assetKey": "player:13317",
+        "owner": "3"
+      },
+      {
+        "code": "open-spell-not-on-current-roster",
+        "severity": "warning",
         "spellId": "spell:player:13272:1:376",
         "assetKey": "player:13272",
         "owner": "1"
@@ -9021,9 +8908,72 @@
       {
         "code": "open-spell-not-on-current-roster",
         "severity": "warning",
+        "spellId": "spell:player:13320:9:378",
+        "assetKey": "player:13320",
+        "owner": "9"
+      },
+      {
+        "code": "open-spell-not-on-current-roster",
+        "severity": "warning",
+        "spellId": "spell:player:13305:3:392",
+        "assetKey": "player:13305",
+        "owner": "3"
+      },
+      {
+        "code": "open-spell-not-on-current-roster",
+        "severity": "warning",
         "spellId": "spell:player:13319:8:397",
         "assetKey": "player:13319",
         "owner": "8"
+      },
+      {
+        "code": "open-spell-not-on-current-roster",
+        "severity": "warning",
+        "spellId": "spell:player:13281:7:410",
+        "assetKey": "player:13281",
+        "owner": "7"
+      },
+      {
+        "code": "open-spell-not-on-current-roster",
+        "severity": "warning",
+        "spellId": "spell:player:13298:9:412",
+        "assetKey": "player:13298",
+        "owner": "9"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
+        "assetKey": "player:13298",
+        "openOwner": "9",
+        "rosterOwner": "3"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
+        "assetKey": "player:13274",
+        "openOwner": "9",
+        "rosterOwner": "3"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
+        "assetKey": "player:13320",
+        "openOwner": "9",
+        "rosterOwner": "3"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
+        "assetKey": "player:13317",
+        "openOwner": "3",
+        "rosterOwner": "1"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
+        "assetKey": "player:13346",
+        "openOwner": "3",
+        "rosterOwner": "1"
       },
       {
         "code": "current-roster-mismatch",
@@ -9042,9 +8992,30 @@
       {
         "code": "current-roster-mismatch",
         "severity": "warning",
+        "assetKey": "player:13281",
+        "openOwner": "7",
+        "rosterOwner": "9"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
         "assetKey": "player:13272",
         "openOwner": "1",
         "rosterOwner": "9"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
+        "assetKey": "player:13279",
+        "openOwner": "3",
+        "rosterOwner": "7"
+      },
+      {
+        "code": "current-roster-mismatch",
+        "severity": "warning",
+        "assetKey": "player:13305",
+        "openOwner": "3",
+        "rosterOwner": "8"
       },
       {
         "code": "unobserved-prior-pick-transfer",
@@ -9055,73 +9026,2270 @@
       }
     ],
     "draftOwnerReconciliations": {
-      "count": 69,
+      "count": 60,
       "byDraftKind": {
-        "rookie": 9,
         "startup": 60
       },
       "byBasis": {
-        "current roster custody (no observed departure)": 41,
-        "earliest observed drop from owner": 28
+        "current roster custody (no observed departure)": 33,
+        "earliest observed drop from owner": 27
       },
       "examples": [
         {
-          "draftKind": "rookie",
-          "slot": 2,
-          "playerId": "13279",
+          "draftKind": "startup",
+          "slot": 1,
+          "playerId": "9509",
           "reportedHandle": "3",
-          "reconciledHandle": "7",
-          "basis": "current roster custody (no observed departure)",
-          "evidenceTransactionId": null
-        },
-        {
-          "draftKind": "rookie",
-          "slot": 5,
-          "playerId": "13281",
-          "reportedHandle": "7",
           "reconciledHandle": "9",
           "basis": "current roster custody (no observed departure)",
           "evidenceTransactionId": null
         },
         {
-          "draftKind": "rookie",
-          "slot": 6,
-          "playerId": "13298",
+          "draftKind": "startup",
+          "slot": 7,
+          "playerId": "9221",
           "reportedHandle": "9",
           "reconciledHandle": "3",
           "basis": "current roster custody (no observed departure)",
           "evidenceTransactionId": null
         },
         {
-          "draftKind": "rookie",
-          "slot": 2,
-          "playerId": "13346",
-          "reportedHandle": "3",
-          "reconciledHandle": "1",
-          "basis": "current roster custody (no observed departure)",
-          "evidenceTransactionId": null
+          "draftKind": "startup",
+          "slot": 7,
+          "playerId": "6770",
+          "reportedHandle": "9",
+          "reconciledHandle": "3",
+          "basis": "earliest observed drop from owner",
+          "evidenceTransactionId": "1341274561504616448"
         },
         {
-          "draftKind": "rookie",
-          "slot": 6,
-          "playerId": "13274",
+          "draftKind": "startup",
+          "slot": 1,
+          "playerId": "6813",
+          "reportedHandle": "3",
+          "reconciledHandle": "9",
+          "basis": "earliest observed drop from owner",
+          "evidenceTransactionId": "1394925696073072640"
+        },
+        {
+          "draftKind": "startup",
+          "slot": 7,
+          "playerId": "11560",
           "reportedHandle": "9",
           "reconciledHandle": "3",
           "basis": "current roster custody (no observed departure)",
           "evidenceTransactionId": null
         },
         {
-          "draftKind": "rookie",
-          "slot": 2,
-          "playerId": "13317",
+          "draftKind": "startup",
+          "slot": 1,
+          "playerId": "11584",
           "reportedHandle": "3",
-          "reconciledHandle": "1",
-          "basis": "current roster custody (no observed departure)",
-          "evidenceTransactionId": null
+          "reconciledHandle": "9",
+          "basis": "earliest observed drop from owner",
+          "evidenceTransactionId": "1357887652245831680"
         }
       ],
-      "note": "A consistent observed pick-right transfer chain is primary evidence for rookie selections, so a proven pick owner is never overwritten by later roster custody. Otherwise the shared loader reconciles draft selection owners to earliest observed departure, else current roster custody. Raw reported fields remain recorded on each selection."
+      "note": "A consistent observed pick-right transfer chain is primary evidence for rookie selections, so a proven pick owner is never overwritten by later roster custody. Rookie selections with no observed pick transfer keep the reported pick owner. Startup selections have no pick-right ledger and reconcile to earliest observed departure, else current roster custody. Raw reported fields remain recorded on each selection."
     }
+  },
+  "pickLedgerEvidence": {
+    "source": "Sleeper public API: GET /league/{id}/traded_picks, GET /draft/{rookieDraftId}/traded_picks and GET /draft/{id}/picks, compared with complete-trade draft_picks rows in the normalized 2026 transaction history.",
+    "observed": {
+      "tradedPicks": 24,
+      "hops": 26,
+      "chains": [
+        {
+          "pickKey": "pick:2026-1-8",
+          "season": 2026,
+          "round": 1,
+          "originalHandle": "8",
+          "ownerHandle": "7",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-02-10",
+              "transactionId": "1327088105961828352",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "7"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-2-6",
+          "season": 2026,
+          "round": 2,
+          "originalHandle": "6",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-05-03",
+              "transactionId": "1356783234234478592",
+              "previousOwnerHandle": "6",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-2-7",
+          "season": 2026,
+          "round": 2,
+          "originalHandle": "7",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-04-12",
+              "transactionId": "1348855456918929408",
+              "previousOwnerHandle": "7",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-2-8",
+          "season": 2026,
+          "round": 2,
+          "originalHandle": "8",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-04-13",
+              "transactionId": "1349238361511985152",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-3-1",
+          "season": 2026,
+          "round": 3,
+          "originalHandle": "1",
+          "ownerHandle": "4",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-03-06",
+              "transactionId": "1335552702263865344",
+              "previousOwnerHandle": "1",
+              "ownerHandle": "4"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-3-6",
+          "season": 2026,
+          "round": 3,
+          "originalHandle": "6",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-05-03",
+              "transactionId": "1356783234234478592",
+              "previousOwnerHandle": "6",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-3-7",
+          "season": 2026,
+          "round": 3,
+          "originalHandle": "7",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-02-10",
+              "transactionId": "1327088105961828352",
+              "previousOwnerHandle": "7",
+              "ownerHandle": "8"
+            },
+            {
+              "date": "2026-04-13",
+              "transactionId": "1349238361511985152",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-3-8",
+          "season": 2026,
+          "round": 3,
+          "originalHandle": "8",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-04-13",
+              "transactionId": "1349238361511985152",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2026-4-7",
+          "season": 2026,
+          "round": 4,
+          "originalHandle": "7",
+          "ownerHandle": "8",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-02-10",
+              "transactionId": "1327088105961828352",
+              "previousOwnerHandle": "7",
+              "ownerHandle": "8"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-1-1",
+          "season": 2027,
+          "round": 1,
+          "originalHandle": "1",
+          "ownerHandle": "9",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-08-17",
+              "transactionId": "1394925696073072640",
+              "previousOwnerHandle": "1",
+              "ownerHandle": "9"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-1-5",
+          "season": 2027,
+          "round": 1,
+          "originalHandle": "5",
+          "ownerHandle": "10",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-11-15",
+              "transactionId": "1427820274018971648",
+              "previousOwnerHandle": "5",
+              "ownerHandle": "10"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-1-7",
+          "season": 2027,
+          "round": 1,
+          "originalHandle": "7",
+          "ownerHandle": "9",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-09-03",
+              "transactionId": "1401331720761933824",
+              "previousOwnerHandle": "7",
+              "ownerHandle": "9"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-1-8",
+          "season": 2027,
+          "round": 1,
+          "originalHandle": "8",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-09-27",
+              "transactionId": "1409852097779838976",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-2-1",
+          "season": 2027,
+          "round": 2,
+          "originalHandle": "1",
+          "ownerHandle": "6",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-05-03",
+              "transactionId": "1356783234234478592",
+              "previousOwnerHandle": "1",
+              "ownerHandle": "6"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-2-5",
+          "season": 2027,
+          "round": 2,
+          "originalHandle": "5",
+          "ownerHandle": "9",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-07-03",
+              "transactionId": "1378901354868649984",
+              "previousOwnerHandle": "5",
+              "ownerHandle": "1"
+            },
+            {
+              "date": "2026-08-17",
+              "transactionId": "1394925696073072640",
+              "previousOwnerHandle": "1",
+              "ownerHandle": "9"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-2-7",
+          "season": 2027,
+          "round": 2,
+          "originalHandle": "7",
+          "ownerHandle": "9",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-08-28",
+              "transactionId": "1399154925442732032",
+              "previousOwnerHandle": "7",
+              "ownerHandle": "9"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-2-8",
+          "season": 2027,
+          "round": 2,
+          "originalHandle": "8",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-09-09",
+              "transactionId": "1403547463830323200",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-3-1",
+          "season": 2027,
+          "round": 3,
+          "originalHandle": "1",
+          "ownerHandle": "6",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-05-03",
+              "transactionId": "1356783234234478592",
+              "previousOwnerHandle": "1",
+              "ownerHandle": "6"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-3-8",
+          "season": 2027,
+          "round": 3,
+          "originalHandle": "8",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-12-05",
+              "transactionId": "1435045049179045888",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "1"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2027-4-1",
+          "season": 2027,
+          "round": 4,
+          "originalHandle": "1",
+          "ownerHandle": "6",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-12-09",
+              "transactionId": "1436539727191769088",
+              "previousOwnerHandle": "1",
+              "ownerHandle": "6"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2028-1-1",
+          "season": 2028,
+          "round": 1,
+          "originalHandle": "1",
+          "ownerHandle": "9",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-08-17",
+              "transactionId": "1394925696073072640",
+              "previousOwnerHandle": "1",
+              "ownerHandle": "9"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2028-1-5",
+          "season": 2028,
+          "round": 1,
+          "originalHandle": "5",
+          "ownerHandle": "10",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-11-15",
+              "transactionId": "1427820274018971648",
+              "previousOwnerHandle": "5",
+              "ownerHandle": "10"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2028-1-8",
+          "season": 2028,
+          "round": 1,
+          "originalHandle": "8",
+          "ownerHandle": "10",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-11-22",
+              "transactionId": "1430027146935406592",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "10"
+            }
+          ]
+        },
+        {
+          "pickKey": "pick:2028-2-8",
+          "season": 2028,
+          "round": 2,
+          "originalHandle": "8",
+          "ownerHandle": "1",
+          "linked": true,
+          "hops": [
+            {
+              "date": "2026-12-05",
+              "transactionId": "1435045049179045888",
+              "previousOwnerHandle": "8",
+              "ownerHandle": "1"
+            }
+          ]
+        }
+      ]
+    },
+    "leagueLedger": {
+      "rows": 25,
+      "uniquePicks": 25,
+      "matched": [
+        {
+          "pickKey": "pick:2026-1-8",
+          "ownerHandle": "7",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-2-6",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "6",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-2-7",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "7",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-2-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-3-1",
+          "ownerHandle": "4",
+          "previousOwnerHandle": "1",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-3-6",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "6",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-3-7",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 2
+        },
+        {
+          "pickKey": "pick:2026-3-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-4-7",
+          "ownerHandle": "8",
+          "previousOwnerHandle": "7",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-1-1",
+          "ownerHandle": "9",
+          "previousOwnerHandle": "1",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-1-5",
+          "ownerHandle": "10",
+          "previousOwnerHandle": "5",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-1-7",
+          "ownerHandle": "9",
+          "previousOwnerHandle": "7",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-1-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-2-1",
+          "ownerHandle": "6",
+          "previousOwnerHandle": "1",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-2-5",
+          "ownerHandle": "9",
+          "previousOwnerHandle": "1",
+          "hops": 2
+        },
+        {
+          "pickKey": "pick:2027-2-7",
+          "ownerHandle": "9",
+          "previousOwnerHandle": "7",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-2-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-3-1",
+          "ownerHandle": "6",
+          "previousOwnerHandle": "1",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-3-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2027-4-1",
+          "ownerHandle": "6",
+          "previousOwnerHandle": "1",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2028-1-1",
+          "ownerHandle": "9",
+          "previousOwnerHandle": "1",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2028-1-5",
+          "ownerHandle": "10",
+          "previousOwnerHandle": "5",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2028-1-8",
+          "ownerHandle": "10",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2028-2-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        }
+      ],
+      "mismatched": [],
+      "unobserved": [
+        {
+          "pickKey": "pick:2027-3-7",
+          "season": 2027,
+          "round": 3,
+          "originalHandle": "7",
+          "previousOwnerHandle": "7",
+          "ownerHandle": "3",
+          "source": "Sleeper league traded-picks ledger (current snapshot, no per-row timestamp)",
+          "model": {
+            "ownerHandle": "3",
+            "acquisitionType": "prior-transfer-unobserved",
+            "provenanceIncomplete": true,
+            "snapshotVerified": true,
+            "componentId": "inv:3:spell:pick:2027-3-7:3:610",
+            "componentOwnerName": "Team 3",
+            "componentVerified": false,
+            "componentIssueCounts": {
+              "unresolved-origin": 1,
+              "provenance-incomplete": 1,
+              "missing-opening-value": 1
+            }
+          },
+          "integrityIssue": true
+        }
+      ]
+    },
+    "rookieDraftLedger": {
+      "draftId": "1325385903538974720",
+      "rows": 9,
+      "uniquePicks": 9,
+      "matched": [
+        {
+          "pickKey": "pick:2026-1-8",
+          "ownerHandle": "7",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-2-6",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "6",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-2-7",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "7",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-2-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-3-1",
+          "ownerHandle": "4",
+          "previousOwnerHandle": "1",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-3-6",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "6",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-3-7",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 2
+        },
+        {
+          "pickKey": "pick:2026-3-8",
+          "ownerHandle": "1",
+          "previousOwnerHandle": "8",
+          "hops": 1
+        },
+        {
+          "pickKey": "pick:2026-4-7",
+          "ownerHandle": "8",
+          "previousOwnerHandle": "7",
+          "hops": 1
+        }
+      ],
+      "mismatched": []
+    },
+    "draftSelections": {
+      "rookieSelections": 40,
+      "tradedRookieSelections": 9,
+      "untradedRookieSelections": 31,
+      "untradedOriginalOwnerSelections": 31,
+      "selectionMismatches": [],
+      "rawPicks": 40,
+      "rawPicksWithoutSelection": 0,
+      "rawPickMismatches": [],
+      "untradedRootFailures": []
+    },
+    "reconciliation": {
+      "total": 60,
+      "byDraftKind": {
+        "startup": 60
+      },
+      "rookieReconciliations": 0,
+      "falseDraftTransferWarningCount": 0,
+      "draftTransferWarningDetails": []
+    },
+    "checks": {
+      "leagueTradedPickLedgerMatchesObservedChains": true,
+      "rookieDraftTradedPickLedgerMatchesObservedChains": true,
+      "rookieDraftSelectionsMatchPickLedgersAndRawPicks": true,
+      "untradedRookiePicksUseOriginalOwnPickRoots": true,
+      "noFalseRookiePickTransferWarnings": true,
+      "unobservedPriorPickTransferDisclosedAsApproximate": true
+    },
+    "note": "A rookie pick owner is reconciled only to a consistent observed pick-right transfer chain, never to later player roster custody. All 9 traded 2026 rookie picks match both the rookie draft and league traded-picks ledgers and their observed chains; all 31 untraded rookie picks stay with their original owner. One 2027 third-round pick (original Team 7, owned by Team 3) is in the league ledger without an observed transfer and stays approximate."
+  },
+  "custodyEvidence": {
+    "source": "Sleeper weekly matchup roster membership from the normalized 2026 evidence (weeks 1-15), the current roster snapshot, and normalized transaction adds/drops.",
+    "season": 2026,
+    "weeksObserved": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "weeksWithRosters": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "missingWeeks": [],
+    "through": 14,
+    "playoffThrough": 15,
+    "dateBasis": "NFL week start (Thursday kickoff) derived with the same formula as the Vault ownership-production boundary",
+    "cases": [
+      {
+        "playerId": "13279",
+        "playerName": "Carnell Tate",
+        "pickKey": "pick:2026-1-3",
+        "round": 1,
+        "slot": 2,
+        "overall": 2,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "3",
+        "draftingOwner": "3",
+        "draftingOwnerName": "Team 3",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "7": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "7",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13279:3:368",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:3:spell:pick:2026-1-3:3:367",
+        "componentOwnerName": "Team 3",
+        "componentVerified": false,
+        "conclusion": "Drafted by 3 on 2026-05-04; weekly rosters place the player with 7 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13281",
+        "playerName": "Jordyn Tyson",
+        "pickKey": "pick:2026-1-7",
+        "round": 1,
+        "slot": 5,
+        "overall": 5,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "7",
+        "draftingOwner": "7",
+        "draftingOwnerName": "Team 7",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "9": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "9",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13281:7:410",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:7:spell:pick:2026-1-7:7:409",
+        "componentOwnerName": "Team 7",
+        "componentVerified": false,
+        "conclusion": "Drafted by 7 on 2026-05-04; weekly rosters place the player with 9 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13298",
+        "playerName": "KC Concepcion Jr.",
+        "pickKey": "pick:2026-1-9",
+        "round": 1,
+        "slot": 6,
+        "overall": 6,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "9",
+        "draftingOwner": "9",
+        "draftingOwnerName": "Bye Week",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "3": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "3",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13298:9:412",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:9:spell:pick:2026-1-9:9:411",
+        "componentOwnerName": "Bye Week",
+        "componentVerified": false,
+        "conclusion": "Drafted by 9 on 2026-05-04; weekly rosters place the player with 3 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13346",
+        "playerName": "Denzel Boston",
+        "pickKey": "pick:2026-2-3",
+        "round": 2,
+        "slot": 2,
+        "overall": 12,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "3",
+        "draftingOwner": "3",
+        "draftingOwnerName": "Team 3",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "1": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "1",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13346:3:355",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:3:spell:pick:2026-2-3:3:354",
+        "componentOwnerName": "Team 3",
+        "componentVerified": false,
+        "conclusion": "Drafted by 3 on 2026-05-04; weekly rosters place the player with 1 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13288",
+        "playerName": "Nicholas Singleton",
+        "pickKey": "pick:2026-2-7",
+        "round": 2,
+        "slot": 5,
+        "overall": 15,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "7",
+        "draftingOwner": "1",
+        "draftingOwnerName": "Skat Pack",
+        "pickTradedObserved": true,
+        "pickTransferHops": [
+          {
+            "date": "2026-04-12",
+            "transactionId": "1348855456918929408",
+            "previousOwnerHandle": "7",
+            "ownerHandle": "1"
+          }
+        ],
+        "pickLedgerOwnerHandle": "1",
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "9": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "9",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13288:1:358",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:1:spell:player:11586:1:52",
+        "componentOwnerName": "Skat Pack",
+        "componentVerified": false,
+        "conclusion": "Drafted by 1 on 2026-05-04; weekly rosters place the player with 9 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13274",
+        "playerName": "Germie Bernard",
+        "pickKey": "pick:2026-2-9",
+        "round": 2,
+        "slot": 6,
+        "overall": 16,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "9",
+        "draftingOwner": "9",
+        "draftingOwnerName": "Bye Week",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "3": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "3",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13274:9:360",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:9:spell:pick:2026-2-9:9:359",
+        "componentOwnerName": "Bye Week",
+        "componentVerified": false,
+        "conclusion": "Drafted by 9 on 2026-05-04; weekly rosters place the player with 3 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13317",
+        "playerName": "Ted Hurst III",
+        "pickKey": "pick:2026-3-3",
+        "round": 3,
+        "slot": 2,
+        "overall": 22,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "3",
+        "draftingOwner": "3",
+        "draftingOwnerName": "Team 3",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "1": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "1",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13317:3:373",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:3:spell:pick:2026-3-3:3:372",
+        "componentOwnerName": "Team 3",
+        "componentVerified": false,
+        "conclusion": "Drafted by 3 on 2026-05-04; weekly rosters place the player with 1 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13272",
+        "playerName": "Carson Beck",
+        "pickKey": "pick:2026-3-7",
+        "round": 3,
+        "slot": 5,
+        "overall": 25,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "7",
+        "draftingOwner": "1",
+        "draftingOwnerName": "Skat Pack",
+        "pickTradedObserved": true,
+        "pickTransferHops": [
+          {
+            "date": "2026-02-10",
+            "transactionId": "1327088105961828352",
+            "previousOwnerHandle": "7",
+            "ownerHandle": "8"
+          },
+          {
+            "date": "2026-04-13",
+            "transactionId": "1349238361511985152",
+            "previousOwnerHandle": "8",
+            "ownerHandle": "1"
+          }
+        ],
+        "pickLedgerOwnerHandle": "1",
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "9": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "9",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13272:1:376",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:1:spell:player:9753:1:30",
+        "componentOwnerName": "Skat Pack",
+        "componentVerified": false,
+        "conclusion": "Drafted by 1 on 2026-05-04; weekly rosters place the player with 9 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13320",
+        "playerName": "Zachariah Branch",
+        "pickKey": "pick:2026-3-9",
+        "round": 3,
+        "slot": 6,
+        "overall": 26,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "9",
+        "draftingOwner": "9",
+        "draftingOwnerName": "Bye Week",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "3": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "3",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13320:9:378",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:9:spell:pick:2026-3-9:9:377",
+        "componentOwnerName": "Bye Week",
+        "componentVerified": false,
+        "conclusion": "Drafted by 9 on 2026-05-04; weekly rosters place the player with 3 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13305",
+        "playerName": "Mike Washington Jr.",
+        "pickKey": "pick:2026-4-3",
+        "round": 4,
+        "slot": 2,
+        "overall": 32,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "3",
+        "draftingOwner": "3",
+        "draftingOwnerName": "Team 3",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "8": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "8",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13305:3:392",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:3:spell:pick:2026-4-3:3:391",
+        "componentOwnerName": "Team 3",
+        "componentVerified": false,
+        "conclusion": "Drafted by 3 on 2026-05-04; weekly rosters place the player with 8 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13319",
+        "playerName": "Oscar Delp",
+        "pickKey": "pick:2026-4-7",
+        "round": 4,
+        "slot": 5,
+        "overall": 35,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "7",
+        "draftingOwner": "8",
+        "draftingOwnerName": "Salt Factory",
+        "pickTradedObserved": true,
+        "pickTransferHops": [
+          {
+            "date": "2026-02-10",
+            "transactionId": "1327088105961828352",
+            "previousOwnerHandle": "7",
+            "ownerHandle": "8"
+          }
+        ],
+        "pickLedgerOwnerHandle": "8",
+        "observedWeeklyCustody": {
+          "weeksObserved": 15,
+          "firstWeek": 1,
+          "firstWeekStart": "2026-09-10",
+          "lastWeek": 15,
+          "lastWeekStart": "2026-12-17",
+          "byHandle": {
+            "9": {
+              "weeks": 15,
+              "firstWeek": 1,
+              "lastWeek": 15
+            }
+          },
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": "9",
+        "observedTransactions": [],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13319:8:397",
+          "status": "open",
+          "custodyMismatch": true,
+          "custodyUnverifiedAtCutoff": true,
+          "snapshotVerified": null,
+          "closureInferred": false,
+          "dispositionType": null,
+          "componentIssues": [
+            "current-custody-unverified",
+            "custody-mismatch",
+            "custody-unverified"
+          ]
+        },
+        "componentId": "inv:8:spell:pick:2026-1-8:8:306",
+        "componentOwnerName": "Salt Factory",
+        "componentVerified": false,
+        "conclusion": "Drafted by 8 on 2026-05-04; weekly rosters place the player with 9 in weeks 1-15 (2026-09-10 to 2026-12-17) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate."
+      },
+      {
+        "playerId": "13404",
+        "playerName": "Garrett Nussmeier",
+        "pickKey": "pick:2026-4-9",
+        "round": 4,
+        "slot": 6,
+        "overall": 36,
+        "draftId": "1325385903538974720",
+        "draftDate": "2026-05-04",
+        "draftDateBasis": "draft last_picked timestamp (pick timestamp missing)",
+        "originalPickOwner": "9",
+        "draftingOwner": "9",
+        "draftingOwnerName": "Bye Week",
+        "pickTradedObserved": false,
+        "pickTransferHops": [],
+        "pickLedgerOwnerHandle": null,
+        "observedWeeklyCustody": {
+          "weeksObserved": 0,
+          "firstWeek": null,
+          "firstWeekStart": null,
+          "lastWeek": null,
+          "lastWeekStart": null,
+          "byHandle": {},
+          "source": "Sleeper weekly matchup roster membership (fully observed weeks)"
+        },
+        "currentRosterHandle": null,
+        "observedTransactions": [
+          {
+            "transactionId": "1397446165854748672",
+            "at": 1787539638536,
+            "date": "2026-08-24",
+            "type": "free_agent",
+            "adds": [],
+            "drops": [
+              {
+                "fromHandle": "3"
+              }
+            ]
+          }
+        ],
+        "draftingOwnerSpell": {
+          "spellId": "spell:player:13404:9:399",
+          "status": "closed",
+          "custodyMismatch": false,
+          "custodyUnverifiedAtCutoff": false,
+          "snapshotVerified": null,
+          "closureInferred": true,
+          "dispositionType": "free-agent-drop",
+          "componentIssues": [
+            "inferred-transfer"
+          ]
+        },
+        "componentId": "inv:9:spell:pick:2026-4-9:9:398",
+        "componentOwnerName": "Bye Week",
+        "componentVerified": false,
+        "conclusion": "Drafted by 9 on 2026-05-04; not on any weekly roster or the current roster. Observed transactions: free_agent 2026-08-24 (drop from 3). No dated acquisition by the observed holder exists, so the component stays approximate."
+      }
+    ],
+    "summary": {
+      "cases": 12,
+      "weeklyCustodyCases": 11,
+      "inferredDropCases": 1,
+      "observedPlayerTransactions": 1,
+      "allComponentsApproximate": true,
+      "expectedCaseIdsFound": 12
+    },
+    "checks": {
+      "postDraftCustodyCasesCompleteAndApproximate": true,
+      "weeklyCustodyEvidenceDatedAndContinuous": true,
+      "inferredDropCaseHasDatedObservedDrop": true,
+      "noObservedAcquisitionExplainsCustodyMove": true
+    },
+    "note": "Weekly roster membership and drops are dated evidence of who held each player. They do not prove an acquisition transaction, date or consideration. All 12 cases lack an observed acquisition by the observed holder, so their components stay out of verified totals."
+  },
+  "unpricedEvidence": {
+    "approximateComponents": 39,
+    "postDraftCustodyUnresolvedComponents": 12,
+    "unobservedPriorPickTransferComponents": 1,
+    "missingDatedMarkComponents": 26,
+    "missingMarkIssueCounts": {
+      "missing-opening-value": 21,
+      "missing-disposition-value": 20,
+      "missing-release-value": 20,
+      "missing-current-value": 6
+    },
+    "missingDatedMarkReason": "Each component below is missing only a dated market mark: the player has no usable dated KTC quote at the event date or cutoff (absent from the dated price snapshot at that time, or never present in the dated history). Undated current values are not substituted and pricing is unchanged.",
+    "components": [
+      {
+        "componentId": "inv:8:spell:player:9759:8:92",
+        "ownerName": "Salt Factory",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9759",
+            "playerName": "C.J. Johnson",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-02-10",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:10:spell:player:982:10:93",
+        "ownerName": "TURBONUTZ",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "982",
+            "playerName": "Bruce Miller",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-09-17",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:10:spell:player:1234:10:134",
+        "ownerName": "TURBONUTZ",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "1234",
+            "playerName": "Russell Wilson",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "waiver-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-09-17",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:9:spell:player:6149:9:170",
+        "ownerName": "Bye Week",
+        "issueCounts": {
+          "missing-current-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "6149",
+            "playerName": "Darius Slayton",
+            "status": "open",
+            "acquisitionType": "startup-draft",
+            "dispositionType": null,
+            "acquiredDate": "2026-02-06",
+            "departedDate": null,
+            "acquisitionQuote": {
+              "status": "dated",
+              "date": "2026-02-05",
+              "ageDays": 0.26
+            },
+            "dispositionQuote": null,
+            "currentQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "inv:9:spell:player:973:9:191",
+        "ownerName": "Bye Week",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "973",
+            "playerName": "Anthony Sherman",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "waiver-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-05-06",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:10:spell:player:9507:10:200",
+        "ownerName": "TURBONUTZ",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9507",
+            "playerName": "Titus Swen",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-10-25",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:8:spell:player:963:8:203",
+        "ownerName": "Salt Factory",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "963",
+            "playerName": "Luke Stocker",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-02-10",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:10:spell:player:9503:10:204",
+        "ownerName": "TURBONUTZ",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9503",
+            "playerName": "Jacob Copeland",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-05-04",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:2:spell:player:9498:2:205",
+        "ownerName": "Super bo or bust",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9498",
+            "playerName": "Jadon Haselwood",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-02-24",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:3:spell:player:9495:3:206",
+        "ownerName": "Team 3",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9495",
+            "playerName": "Rakim Jarrett",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-05-08",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:5:spell:player:9510:5:208",
+        "ownerName": "The Gambler",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9510",
+            "playerName": "Lew Nichols",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-05-24",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:5:spell:player:9499:5:218",
+        "ownerName": "The Gambler",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9499",
+            "playerName": "Bryce Ford-Wheaton",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "waiver-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-05-06",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:3:spell:player:9496:3:220",
+        "ownerName": "Team 3",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9496",
+            "playerName": "Sam James",
+            "status": "closed",
+            "acquisitionType": "startup-draft",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-02-06",
+            "departedDate": "2026-05-03",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:10:spell:player:9503:10:420",
+        "ownerName": "TURBONUTZ",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9503",
+            "playerName": "Jacob Copeland",
+            "status": "closed",
+            "acquisitionType": "commissioner",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-05-05",
+            "departedDate": "2026-09-17",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:7:spell:player:13392:7:438",
+        "ownerName": "Team 7",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-current-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "13392",
+            "playerName": "Jeff Caldwell",
+            "status": "open",
+            "acquisitionType": "free_agent",
+            "dispositionType": null,
+            "acquiredDate": "2026-05-15",
+            "departedDate": null,
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": null,
+            "currentQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "inv:3:spell:player:7583:3:467",
+        "ownerName": "Team 3",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "7583",
+            "playerName": "Sam Ehlinger",
+            "status": "closed",
+            "acquisitionType": "free_agent",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-08-08",
+            "departedDate": "2026-08-29",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:9:spell:player:2078:9:473",
+        "ownerName": "Bye Week",
+        "issueCounts": {
+          "missing-current-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "2078",
+            "playerName": "Odell Beckham Jr.",
+            "status": "open",
+            "acquisitionType": "free_agent",
+            "dispositionType": null,
+            "acquiredDate": "2026-08-16",
+            "departedDate": null,
+            "acquisitionQuote": {
+              "status": "dated",
+              "date": "2026-08-15",
+              "ageDays": 0.94
+            },
+            "dispositionQuote": null,
+            "currentQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "inv:3:spell:player:13603:3:489",
+        "ownerName": "Team 3",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "13603",
+            "playerName": "Gregory Desrosiers",
+            "status": "closed",
+            "acquisitionType": "free_agent",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-08-29",
+            "departedDate": "2026-09-01",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:3:spell:player:9510:3:498",
+        "ownerName": "Team 3",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "9510",
+            "playerName": "Lew Nichols",
+            "status": "closed",
+            "acquisitionType": "free_agent",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-08-30",
+            "departedDate": "2026-10-07",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:7:spell:player:2197:7:527",
+        "ownerName": "Team 7",
+        "issueCounts": {
+          "missing-current-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "2197",
+            "playerName": "Brandin Cooks",
+            "status": "open",
+            "acquisitionType": "free_agent",
+            "dispositionType": null,
+            "acquiredDate": "2026-09-24",
+            "departedDate": null,
+            "acquisitionQuote": {
+              "status": "dated",
+              "date": "2026-09-23",
+              "ageDays": 0.97
+            },
+            "dispositionQuote": null,
+            "currentQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "inv:1:spell:player:3155:1:528",
+        "ownerName": "Skat Pack",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "3155",
+            "playerName": "Laquon Treadwell",
+            "status": "closed",
+            "acquisitionType": "free_agent",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-09-26",
+            "departedDate": "2026-10-22",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:10:spell:player:6012:10:532",
+        "ownerName": "TURBONUTZ",
+        "issueCounts": {
+          "missing-current-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "6012",
+            "playerName": "Travis Homer",
+            "status": "open",
+            "acquisitionType": "waiver",
+            "dispositionType": null,
+            "acquiredDate": "2026-09-30",
+            "departedDate": null,
+            "acquisitionQuote": {
+              "status": "dated",
+              "date": "2026-09-29",
+              "ageDays": 0.3
+            },
+            "dispositionQuote": null,
+            "currentQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "inv:10:spell:player:6931:10:543",
+        "ownerName": "TURBONUTZ",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-current-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "6931",
+            "playerName": "DeeJay Dallas",
+            "status": "open",
+            "acquisitionType": "free_agent",
+            "dispositionType": null,
+            "acquiredDate": "2026-10-04",
+            "departedDate": null,
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": null,
+            "currentQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "inv:4:spell:player:4018:4:546",
+        "ownerName": "Allen’s Creamy Surprise",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "4018",
+            "playerName": "Joe Mixon",
+            "status": "closed",
+            "acquisitionType": "free_agent",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-10-04",
+            "departedDate": "2026-10-21",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:6:spell:player:8116:6:554",
+        "ownerName": "Scrooge McDucks",
+        "issueCounts": {
+          "missing-opening-value": 1,
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "8116",
+            "playerName": "Pierre Strong",
+            "status": "closed",
+            "acquisitionType": "free_agent",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-10-11",
+            "departedDate": "2026-11-08",
+            "acquisitionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      },
+      {
+        "componentId": "inv:1:spell:player:3161:1:571",
+        "ownerName": "Skat Pack",
+        "issueCounts": {
+          "missing-disposition-value": 1,
+          "missing-release-value": 1
+        },
+        "spells": [
+          {
+            "playerId": "3161",
+            "playerName": "Carson Wentz",
+            "status": "closed",
+            "acquisitionType": "free_agent",
+            "dispositionType": "free-agent-drop",
+            "acquiredDate": "2026-11-05",
+            "departedDate": "2026-11-17",
+            "acquisitionQuote": {
+              "status": "dated",
+              "date": "2026-11-04",
+              "ageDays": 0.85
+            },
+            "dispositionQuote": {
+              "status": "unavailable",
+              "date": null,
+              "ageDays": null
+            },
+            "currentQuote": null
+          }
+        ]
+      }
+    ]
   },
   "franchises": [
     {
@@ -9132,45 +11300,45 @@
       "managerChanged": false,
       "seasonsObserved": 1,
       "trades": 23,
-      "spells": 114,
-      "openHoldings": 48,
+      "spells": 110,
+      "openHoldings": 46,
       "unresolvedFutureInvestments": 11,
-      "currentHoldingsValue": 156355,
+      "currentHoldingsValue": 149164,
       "production": {
-        "starts": 162,
-        "bench": 369,
-        "starterPointsReported": 2549.9799999999996,
-        "benchPointsReported": 1373.8200000000004,
+        "starts": 158,
+        "bench": 343,
+        "starterPointsReported": 2518.4799999999996,
+        "benchPointsReported": 1192.2200000000003,
         "raStatus": "known",
-        "raTotal": -1848.5248000000004,
+        "raTotal": -1767.9524000000004,
         "starterPointsComplete": false
       },
       "market": {
-        "pricedSpells": 94,
-        "unpricedSpells": 20,
-        "acquisitionValue": 284188,
-        "totalChange": 8175,
+        "pricedSpells": 92,
+        "unpricedSpells": 18,
+        "acquisitionValue": 278861,
+        "totalChange": 6311,
         "realizedChange": 8469,
-        "unrealizedChange": -294,
-        "preservationPct": 2.88
+        "unrealizedChange": -2158,
+        "preservationPct": 2.26
       },
       "draft": {
-        "selections": 41,
+        "selections": 39,
         "startupSelections": 30,
-        "rookieSelections": 11,
+        "rookieSelections": 9,
         "acquiredPickSelections": 6,
         "pickRightsIn": 11,
         "pickRightsOut": 7,
         "firstRoundPicksIn": 1,
         "firstRoundPicksOut": 2,
-        "selectionDescendantsUnionValue": 125894
+        "selectionDescendantsUnionValue": 118703
       },
       "inherited": {
         "spellsCount": 4,
         "openCount": 0,
         "openValue": 0
       },
-      "originUncertainSpells": 2
+      "originUncertainSpells": 0
     },
     {
       "handle": "2",
@@ -9190,7 +11358,7 @@
         "starterPointsReported": 2015.9,
         "benchPointsReported": 890.9,
         "raStatus": "known",
-        "raTotal": -2632.4105,
+        "raTotal": -2636.0460000000007,
         "starterPointsComplete": false
       },
       "market": {
@@ -9229,26 +11397,26 @@
       "seasonsObserved": 1,
       "trades": 2,
       "spells": 69,
-      "openHoldings": 48,
+      "openHoldings": 49,
       "unresolvedFutureInvestments": 13,
-      "currentHoldingsValue": 157002,
+      "currentHoldingsValue": 146610,
       "production": {
         "starts": 165,
-        "bench": 358,
+        "bench": 313,
         "starterPointsReported": 2643.7000000000003,
-        "benchPointsReported": 1439.1800000000003,
+        "benchPointsReported": 1144.0800000000004,
         "raStatus": "known",
-        "raTotal": -1732.2516,
+        "raTotal": -1587.6238000000008,
         "starterPointsComplete": false
       },
       "market": {
         "pricedSpells": 47,
         "unpricedSpells": 22,
-        "acquisitionValue": 143864,
-        "totalChange": 5032,
-        "realizedChange": 470,
-        "unrealizedChange": 4562,
-        "preservationPct": 3.5
+        "acquisitionValue": 145716,
+        "totalChange": 7485,
+        "realizedChange": 614,
+        "unrealizedChange": 6871,
+        "preservationPct": 5.14
       },
       "draft": {
         "selections": 34,
@@ -9259,14 +11427,14 @@
         "pickRightsOut": 0,
         "firstRoundPicksIn": 0,
         "firstRoundPicksOut": 0,
-        "selectionDescendantsUnionValue": 110494
+        "selectionDescendantsUnionValue": 116392
       },
       "inherited": {
         "spellsCount": 0,
         "openCount": 0,
         "openValue": 0
       },
-      "originUncertainSpells": 5
+      "originUncertainSpells": 1
     },
     {
       "handle": "4",
@@ -9286,7 +11454,7 @@
         "starterPointsReported": 2597.58,
         "benchPointsReported": 1571.3600000000004,
         "raStatus": "known",
-        "raTotal": -1513.9937000000004,
+        "raTotal": -1512.0896000000002,
         "starterPointsComplete": false
       },
       "market": {
@@ -9334,7 +11502,7 @@
         "starterPointsReported": 2533.02,
         "benchPointsReported": 1398.5599999999995,
         "raStatus": "known",
-        "raTotal": -2241.692400000001,
+        "raTotal": -2241.7257,
         "starterPointsComplete": false
       },
       "market": {
@@ -9382,7 +11550,7 @@
         "starterPointsReported": 1934.54,
         "benchPointsReported": 1345.6399999999999,
         "raStatus": "known",
-        "raTotal": -2828.3103000000006,
+        "raTotal": -2828.9134000000004,
         "starterPointsComplete": false
       },
       "market": {
@@ -9423,24 +11591,24 @@
       "spells": 60,
       "openHoldings": 41,
       "unresolvedFutureInvestments": 9,
-      "currentHoldingsValue": 139034,
+      "currentHoldingsValue": 132730,
       "production": {
-        "starts": 165,
-        "bench": 310,
-        "starterPointsReported": 2432.12,
-        "benchPointsReported": 1274.7999999999997,
+        "starts": 157,
+        "bench": 303,
+        "starterPointsReported": 2306.72,
+        "benchPointsReported": 1227.9999999999998,
         "raStatus": "known",
-        "raTotal": -1722.6815000000006,
+        "raTotal": -1751.1525,
         "starterPointsComplete": false
       },
       "market": {
         "pricedSpells": 43,
         "unpricedSpells": 17,
-        "acquisitionValue": 141501,
-        "totalChange": 465,
+        "acquisitionValue": 141062,
+        "totalChange": -448,
         "realizedChange": 255,
-        "unrealizedChange": 210,
-        "preservationPct": 0.33
+        "unrealizedChange": -703,
+        "preservationPct": -0.32
       },
       "draft": {
         "selections": 32,
@@ -9451,14 +11619,14 @@
         "pickRightsOut": 5,
         "firstRoundPicksIn": 1,
         "firstRoundPicksOut": 1,
-        "selectionDescendantsUnionValue": 104549
+        "selectionDescendantsUnionValue": 103197
       },
       "inherited": {
         "spellsCount": 0,
         "openCount": 0,
         "openValue": 0
       },
-      "originUncertainSpells": 1
+      "originUncertainSpells": 0
     },
     {
       "handle": "8",
@@ -9468,45 +11636,45 @@
       "managerChanged": false,
       "seasonsObserved": 1,
       "trades": 9,
-      "spells": 64,
-      "openHoldings": 42,
+      "spells": 62,
+      "openHoldings": 41,
       "unresolvedFutureInvestments": 7,
-      "currentHoldingsValue": 131169,
+      "currentHoldingsValue": 128374,
       "production": {
         "starts": 164,
-        "bench": 333,
+        "bench": 318,
         "starterPointsReported": 2315.7599999999998,
-        "benchPointsReported": 1363.76,
+        "benchPointsReported": 1304.16,
         "raStatus": "known",
-        "raTotal": -1654.3543000000002,
+        "raTotal": -1564.5224000000003,
         "starterPointsComplete": false
       },
       "market": {
-        "pricedSpells": 45,
-        "unpricedSpells": 19,
-        "acquisitionValue": 143859,
-        "totalChange": -6717,
+        "pricedSpells": 44,
+        "unpricedSpells": 18,
+        "acquisitionValue": 141371,
+        "totalChange": -7024,
         "realizedChange": 1241,
-        "unrealizedChange": -7958,
-        "preservationPct": -4.67
+        "unrealizedChange": -8265,
+        "preservationPct": -4.97
       },
       "draft": {
-        "selections": 33,
+        "selections": 32,
         "startupSelections": 30,
-        "rookieSelections": 3,
+        "rookieSelections": 2,
         "acquiredPickSelections": 1,
         "pickRightsIn": 2,
         "pickRightsOut": 9,
         "firstRoundPicksIn": 0,
         "firstRoundPicksOut": 3,
-        "selectionDescendantsUnionValue": 96020
+        "selectionDescendantsUnionValue": 93225
       },
       "inherited": {
         "spellsCount": 4,
         "openCount": 0,
         "openValue": 0
       },
-      "originUncertainSpells": 1
+      "originUncertainSpells": 0
     },
     {
       "handle": "9",
@@ -9516,32 +11684,32 @@
       "managerChanged": false,
       "seasonsObserved": 1,
       "trades": 10,
-      "spells": 75,
-      "openHoldings": 51,
+      "spells": 81,
+      "openHoldings": 53,
       "unresolvedFutureInvestments": 17,
-      "currentHoldingsValue": 149921,
+      "currentHoldingsValue": 144969,
       "production": {
         "starts": 164,
-        "bench": 328,
+        "bench": 313,
         "starterPointsReported": 1744.46,
-        "benchPointsReported": 605.82,
+        "benchPointsReported": 547.82,
         "raStatus": "known",
-        "raTotal": -3062.7883,
+        "raTotal": -2973.499900000001,
         "starterPointsComplete": false
       },
       "market": {
-        "pricedSpells": 59,
-        "unpricedSpells": 16,
-        "acquisitionValue": 170620,
-        "totalChange": -3753,
-        "realizedChange": -3106,
-        "unrealizedChange": -647,
-        "preservationPct": -2.2
+        "pricedSpells": 62,
+        "unpricedSpells": 19,
+        "acquisitionValue": 177022,
+        "totalChange": -3122,
+        "realizedChange": -3250,
+        "unrealizedChange": 128,
+        "preservationPct": -1.76
       },
       "draft": {
-        "selections": 31,
+        "selections": 34,
         "startupSelections": 30,
-        "rookieSelections": 1,
+        "rookieSelections": 4,
         "acquiredPickSelections": 0,
         "pickRightsIn": 5,
         "pickRightsOut": 0,
@@ -9550,11 +11718,11 @@
         "selectionDescendantsUnionValue": null
       },
       "inherited": {
-        "spellsCount": 0,
+        "spellsCount": 4,
         "openCount": 0,
         "openValue": 0
       },
-      "originUncertainSpells": 1
+      "originUncertainSpells": 0
     },
     {
       "handle": "10",
@@ -9574,7 +11742,7 @@
         "starterPointsReported": 1688.2199999999998,
         "benchPointsReported": 880.02,
         "raStatus": "partial",
-        "raTotal": -2796.052900000001,
+        "raTotal": -2795.8427,
         "starterPointsComplete": false
       },
       "market": {
@@ -9624,9 +11792,9 @@
           "local": 13,
           "total": 102
         },
-        "bytesMB": 10.46,
-        "runtimeMs": 4980,
-        "rssMB": 536.2,
+        "bytesMB": 10.37,
+        "runtimeMs": 5639,
+        "rssMB": 535.6,
         "weekErrors": 0,
         "gradedTrades": 23,
         "metricsFranchises": 12
@@ -9760,7 +11928,7 @@
             "starterPointsReported": 1635.8399999999997,
             "benchPointsReported": 1561.5999999999997,
             "raStatus": "known",
-            "raTotal": -2087.6239000000005,
+            "raTotal": -2067.802199999999,
             "starterPointsComplete": false
           },
           "market": {
@@ -9808,7 +11976,7 @@
             "starterPointsReported": 720.04,
             "benchPointsReported": 901.1400000000001,
             "raStatus": "known",
-            "raTotal": -1948.4054000000003,
+            "raTotal": -1927.8856999999994,
             "starterPointsComplete": true
           },
           "market": {
@@ -9856,7 +12024,7 @@
             "starterPointsReported": 978.3200000000002,
             "benchPointsReported": 1520.7400000000002,
             "raStatus": "partial",
-            "raTotal": -1570.6514000000004,
+            "raTotal": -1543.2131999999995,
             "starterPointsComplete": false
           },
           "market": {
@@ -10178,7 +12346,7 @@
           "allComponentsClassified": true
         }
       },
-      "runtimeMs": 5196
+      "runtimeMs": 6018
     },
     {
       "key": "montana_2025_2023",
@@ -10199,9 +12367,9 @@
           "local": 15,
           "total": 148
         },
-        "bytesMB": 11.79,
-        "runtimeMs": 1948,
-        "rssMB": 690.5,
+        "bytesMB": 11.73,
+        "runtimeMs": 2712,
+        "rssMB": 687.9,
         "weekErrors": 0,
         "gradedTrades": 23,
         "metricsFranchises": 14
@@ -10237,10 +12405,10 @@
         },
         "production": {
           "playerSpells": 817,
-          "known": 645,
+          "known": 646,
           "partial": 96,
           "unavailable": 0,
-          "noObservedWeeks": 76,
+          "noObservedWeeks": 75,
           "notApplicable": 0
         }
       },
@@ -10250,11 +12418,10 @@
           "transaction-inside-draft-window": 4,
           "draft-pick-timestamp-approximate": 290,
           "drop-owner-mismatch": 61,
-          "draft-pick-right-transfer-unobserved": 2,
+          "draft-pick-right-transfer-unobserved": 1,
           "pick-transfer-sender-mismatch": 1,
           "open-spell-owner-not-in-current-league": 29,
-          "open-spell-not-on-current-roster": 1,
-          "current-roster-mismatch": 30,
+          "current-roster-mismatch": 29,
           "current-pick-not-open": 30
         },
         "errorIssueCount": 0,
@@ -10353,7 +12520,7 @@
             "starterPointsReported": 6287.74,
             "benchPointsReported": 3594.1400000000003,
             "raStatus": "partial",
-            "raTotal": -2135.5422,
+            "raTotal": -2123.747200000001,
             "starterPointsComplete": false
           },
           "market": {
@@ -10401,7 +12568,7 @@
             "starterPointsReported": 2148.9200000000005,
             "benchPointsReported": 1530.7600000000002,
             "raStatus": "partial",
-            "raTotal": -1471.3413000000005,
+            "raTotal": -1464.4623000000006,
             "starterPointsComplete": false
           },
           "market": {
@@ -10449,7 +12616,7 @@
             "starterPointsReported": 5737.540000000001,
             "benchPointsReported": 3004.64,
             "raStatus": "partial",
-            "raTotal": -2579.1932,
+            "raTotal": -2567.065200000001,
             "starterPointsComplete": false
           },
           "market": {
@@ -10486,11 +12653,11 @@
           "verifiedComponents": 456,
           "approximateComponents": 446,
           "roots": 912,
-          "openingInventoryPickRoots": 189,
+          "openingInventoryPickRoots": 190,
           "issueCounts": {
-            "custody-mismatch": 30,
-            "custody-unverified": 30,
-            "current-custody-unverified": 31,
+            "custody-mismatch": 29,
+            "custody-unverified": 29,
+            "current-custody-unverified": 30,
             "inferred-transfer": 62,
             "missing-opening-value": 389,
             "missing-disposition-value": 350,
@@ -10498,9 +12665,9 @@
             "missing-release-value": 270,
             "missing-current-value": 29,
             "missing-draft-conversion-value": 60,
-            "provenance-incomplete": 3,
-            "draft-custody-mismatch": 3,
-            "unresolved-origin": 2,
+            "provenance-incomplete": 2,
+            "draft-custody-mismatch": 2,
+            "unresolved-origin": 1,
             "snapshot-only-current-value": 10
           }
         },
@@ -10698,12 +12865,12 @@
             "value": null,
             "reportedValue": 2759,
             "complete": false,
-            "known": 378,
-            "missing": 68
+            "known": 377,
+            "missing": 69
           },
           "currentDescendantValue": {
             "value": null,
-            "reportedValue": 474979,
+            "reportedValue": 474955,
             "complete": false,
             "known": 417,
             "missing": 29
@@ -10738,10 +12905,10 @@
           },
           "lifetimeNominalReturnPct": null,
           "production": {
-            "starts": 2330,
-            "bench": 2725,
-            "starterPointsReported": 24794.640000000014,
-            "benchPointsReported": 14276.880000000003,
+            "starts": 2342,
+            "bench": 2747,
+            "starterPointsReported": 24920.54000000001,
+            "benchPointsReported": 14461.980000000003,
             "spells": 472
           },
           "reconciliationComplete": false,
@@ -10751,13 +12918,13 @@
           "policy": "Verified totals include only complete components with dated acquisition/terminal values and verified custody. Renewal-related custody disagreements (drop-owner mismatch, roster renewal mismatch, inferred transfers, unresolved origin/provenance) are segmented into approximate components and never added to verified totals.",
           "renewalCustodyWarningCounts": {
             "drop-owner-mismatch": 61,
-            "current-roster-mismatch": 30,
+            "current-roster-mismatch": 29,
             "open-spell-owner-not-in-current-league": 29
           },
           "approximateIssueCounts": {
-            "custody-mismatch": 30,
-            "custody-unverified": 30,
-            "current-custody-unverified": 31,
+            "custody-mismatch": 29,
+            "custody-unverified": 29,
+            "current-custody-unverified": 30,
             "inferred-transfer": 62,
             "missing-opening-value": 389,
             "missing-disposition-value": 350,
@@ -10765,15 +12932,15 @@
             "missing-release-value": 270,
             "missing-current-value": 29,
             "missing-draft-conversion-value": 60,
-            "provenance-incomplete": 3,
-            "draft-custody-mismatch": 3,
-            "unresolved-origin": 2,
+            "provenance-incomplete": 2,
+            "draft-custody-mismatch": 2,
+            "unresolved-origin": 1,
             "snapshot-only-current-value": 10
           },
           "allComponentsClassified": true
         }
       },
-      "runtimeMs": 2373
+      "runtimeMs": 3413
     }
   ],
   "investmentLedger": {
@@ -10782,18 +12949,18 @@
       "verifiedComponents": 490,
       "approximateComponents": 39,
       "roots": 568,
-      "openingInventoryPickRoots": 150,
+      "openingInventoryPickRoots": 159,
       "issueCounts": {
-        "custody-mismatch": 3,
-        "custody-unverified": 3,
-        "current-custody-unverified": 3,
-        "missing-opening-value": 31,
+        "custody-mismatch": 11,
+        "custody-unverified": 11,
+        "current-custody-unverified": 11,
+        "missing-opening-value": 22,
         "missing-disposition-value": 20,
         "missing-release-value": 20,
         "missing-current-value": 6,
-        "draft-custody-mismatch": 9,
-        "unresolved-origin": 10,
-        "provenance-incomplete": 10
+        "inferred-transfer": 1,
+        "unresolved-origin": 1,
+        "provenance-incomplete": 1
       }
     },
     "verifiedTotal": {
@@ -10922,10 +13089,10 @@
       "spells": 71,
       "originalCapitalIntroduced": {
         "value": null,
-        "reportedValue": 16339,
+        "reportedValue": 46585,
         "complete": false,
-        "known": 8,
-        "missing": 31
+        "known": 17,
+        "missing": 22
       },
       "additionalCapitalIntroduced": {
         "value": 16247,
@@ -10936,17 +13103,17 @@
       },
       "totalCapitalIntroduced": {
         "value": null,
-        "reportedValue": 32586,
+        "reportedValue": 62832,
         "complete": false,
-        "known": 8,
-        "missing": 31
+        "known": 17,
+        "missing": 22
       },
       "holdingPeriodAppreciation": {
         "value": null,
-        "reportedValue": 2907,
+        "reportedValue": 5626,
         "complete": false,
-        "known": 3,
-        "missing": 36
+        "known": 12,
+        "missing": 27
       },
       "tradeExecutionGainsLosses": {
         "value": -396,
@@ -10984,8 +13151,8 @@
         "missing": 20
       },
       "openingInventoryCapital": {
-        "value": 16100,
-        "reportedValue": 16100,
+        "value": 46346,
+        "reportedValue": 46346,
         "complete": true,
         "known": 39,
         "missing": 0
@@ -10999,38 +13166,38 @@
       },
       "computedEndingValue": {
         "value": null,
-        "reportedValue": 24199,
+        "reportedValue": 55833,
         "complete": false,
-        "known": 3,
-        "missing": 36
+        "known": 12,
+        "missing": 27
       },
       "residual": {
         "value": null,
         "reportedValue": 0,
         "complete": false,
-        "known": 3,
-        "missing": 36
+        "known": 12,
+        "missing": 27
       },
       "lifetimeNominalReturn": {
         "value": null,
-        "reportedValue": -3961,
+        "reportedValue": -2573,
         "complete": false,
-        "known": 3,
-        "missing": 36
+        "known": 12,
+        "missing": 27
       },
       "lifetimeFlowReturn": {
         "value": null,
-        "reportedValue": -3961,
+        "reportedValue": -2573,
         "complete": false,
-        "known": 3,
-        "missing": 36
+        "known": 12,
+        "missing": 27
       },
       "lifetimeNominalReturnPct": null,
       "production": {
-        "starts": 19,
-        "bench": 293,
-        "starterPointsReported": 178.6,
-        "benchPointsReported": 920.9,
+        "starts": 7,
+        "bench": 185,
+        "starterPointsReported": 21.700000000000003,
+        "benchPointsReported": 279.79999999999995,
         "spells": 50
       },
       "reconciliationComplete": false,
@@ -11042,10 +13209,10 @@
       "spells": 711,
       "originalCapitalIntroduced": {
         "value": null,
-        "reportedValue": 1447376,
+        "reportedValue": 1477622,
         "complete": false,
-        "known": 498,
-        "missing": 31
+        "known": 507,
+        "missing": 22
       },
       "additionalCapitalIntroduced": {
         "value": 141382,
@@ -11056,17 +13223,17 @@
       },
       "totalCapitalIntroduced": {
         "value": null,
-        "reportedValue": 1588758,
+        "reportedValue": 1619004,
         "complete": false,
-        "known": 498,
-        "missing": 31
+        "known": 507,
+        "missing": 22
       },
       "holdingPeriodAppreciation": {
         "value": null,
-        "reportedValue": -21286,
+        "reportedValue": -18567,
         "complete": false,
-        "known": 493,
-        "missing": 36
+        "known": 502,
+        "missing": 27
       },
       "tradeExecutionGainsLosses": {
         "value": 0,
@@ -11104,8 +13271,8 @@
         "missing": 20
       },
       "openingInventoryCapital": {
-        "value": 473386,
-        "reportedValue": 473386,
+        "value": 503632,
+        "reportedValue": 503632,
         "complete": true,
         "known": 529,
         "missing": 0
@@ -11119,38 +13286,38 @@
       },
       "computedEndingValue": {
         "value": null,
-        "reportedValue": 1431448,
+        "reportedValue": 1463082,
         "complete": false,
-        "known": 493,
-        "missing": 36
+        "known": 502,
+        "missing": 27
       },
       "residual": {
         "value": null,
         "reportedValue": 0,
         "complete": false,
-        "known": 493,
-        "missing": 36
+        "known": 502,
+        "missing": 27
       },
       "lifetimeNominalReturn": {
         "value": null,
-        "reportedValue": -152884,
+        "reportedValue": -151496,
         "complete": false,
-        "known": 493,
-        "missing": 36
+        "known": 502,
+        "missing": 27
       },
       "lifetimeFlowReturn": {
         "value": null,
-        "reportedValue": -152884,
+        "reportedValue": -151496,
         "complete": false,
-        "known": 493,
-        "missing": 36
+        "known": 502,
+        "missing": 27
       },
       "lifetimeNominalReturnPct": null,
       "production": {
-        "starts": 1637,
-        "bench": 3537,
-        "starterPointsReported": 22455.27999999999,
-        "benchPointsReported": 12143.859999999999,
+        "starts": 1625,
+        "bench": 3429,
+        "starterPointsReported": 22298.37999999999,
+        "benchPointsReported": 11502.759999999998,
         "spells": 525
       },
       "reconciliationComplete": false,
@@ -12395,18 +14562,18 @@
             "verifiedComponents": 490,
             "approximateComponents": 39,
             "roots": 568,
-            "openingInventoryPickRoots": 150,
+            "openingInventoryPickRoots": 159,
             "issueCounts": {
-              "custody-mismatch": 3,
-              "custody-unverified": 3,
-              "current-custody-unverified": 3,
-              "missing-opening-value": 31,
+              "custody-mismatch": 11,
+              "custody-unverified": 11,
+              "current-custody-unverified": 11,
+              "missing-opening-value": 22,
               "missing-disposition-value": 20,
               "missing-release-value": 20,
               "missing-current-value": 6,
-              "draft-custody-mismatch": 9,
-              "unresolved-origin": 10,
-              "provenance-incomplete": 10
+              "inferred-transfer": 1,
+              "unresolved-origin": 1,
+              "provenance-incomplete": 1
             }
           }
         }
@@ -12566,10 +14733,10 @@
             "spells": 71,
             "originalCapitalIntroduced": {
               "value": null,
-              "reportedValue": 16339,
+              "reportedValue": 46585,
               "complete": false,
-              "known": 8,
-              "missing": 31
+              "known": 17,
+              "missing": 22
             },
             "additionalCapitalIntroduced": {
               "value": 16247,
@@ -12580,17 +14747,17 @@
             },
             "totalCapitalIntroduced": {
               "value": null,
-              "reportedValue": 32586,
+              "reportedValue": 62832,
               "complete": false,
-              "known": 8,
-              "missing": 31
+              "known": 17,
+              "missing": 22
             },
             "holdingPeriodAppreciation": {
               "value": null,
-              "reportedValue": 2907,
+              "reportedValue": 5626,
               "complete": false,
-              "known": 3,
-              "missing": 36
+              "known": 12,
+              "missing": 27
             },
             "tradeExecutionGainsLosses": {
               "value": -396,
@@ -12628,8 +14795,8 @@
               "missing": 20
             },
             "openingInventoryCapital": {
-              "value": 16100,
-              "reportedValue": 16100,
+              "value": 46346,
+              "reportedValue": 46346,
               "complete": true,
               "known": 39,
               "missing": 0
@@ -12643,38 +14810,38 @@
             },
             "computedEndingValue": {
               "value": null,
-              "reportedValue": 24199,
+              "reportedValue": 55833,
               "complete": false,
-              "known": 3,
-              "missing": 36
+              "known": 12,
+              "missing": 27
             },
             "residual": {
               "value": null,
               "reportedValue": 0,
               "complete": false,
-              "known": 3,
-              "missing": 36
+              "known": 12,
+              "missing": 27
             },
             "lifetimeNominalReturn": {
               "value": null,
-              "reportedValue": -3961,
+              "reportedValue": -2573,
               "complete": false,
-              "known": 3,
-              "missing": 36
+              "known": 12,
+              "missing": 27
             },
             "lifetimeFlowReturn": {
               "value": null,
-              "reportedValue": -3961,
+              "reportedValue": -2573,
               "complete": false,
-              "known": 3,
-              "missing": 36
+              "known": 12,
+              "missing": 27
             },
             "lifetimeNominalReturnPct": null,
             "production": {
-              "starts": 19,
-              "bench": 293,
-              "starterPointsReported": 178.6,
-              "benchPointsReported": 920.9,
+              "starts": 7,
+              "bench": 185,
+              "starterPointsReported": 21.700000000000003,
+              "benchPointsReported": 279.79999999999995,
               "spells": 50
             },
             "reconciliationComplete": false,
@@ -20102,8 +22269,8 @@
         "issueCounts": {}
       },
       {
-        "componentId": "inv:1:spell:pick:2026-2-3:1:354",
-        "ownerName": "Skat Pack",
+        "componentId": "inv:3:spell:pick:2026-2-3:3:354",
+        "ownerName": "Team 3",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20111,26 +22278,25 @@
           "pick:2026-2-3",
           "player:13346"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 2995,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": 884,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": 469,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 4348,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": 1353,
+        "lifetimeNominalReturnPct": 45.1753,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
-        "componentId": "inv:3:spell:pick:2026-2-9:3:359",
-        "ownerName": "Team 3",
+        "componentId": "inv:9:spell:pick:2026-2-9:9:359",
+        "ownerName": "Bye Week",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20138,21 +22304,20 @@
           "pick:2026-2-9",
           "player:13274"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 3940,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": 251,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": -1048,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 3143,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": -797,
+        "lifetimeNominalReturnPct": -20.2284,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
@@ -20222,8 +22387,8 @@
         "issueCounts": {}
       },
       {
-        "componentId": "inv:7:spell:pick:2026-1-3:7:367",
-        "ownerName": "Team 7",
+        "componentId": "inv:3:spell:pick:2026-1-3:3:367",
+        "ownerName": "Team 3",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20231,21 +22396,20 @@
           "pick:2026-1-3",
           "player:13279"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 3940,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": 581,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": 1783,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 6304,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": 2364,
+        "lifetimeNominalReturnPct": 60,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
@@ -20271,8 +22435,8 @@
         "issueCounts": {}
       },
       {
-        "componentId": "inv:1:spell:pick:2026-3-3:1:372",
-        "ownerName": "Skat Pack",
+        "componentId": "inv:3:spell:pick:2026-3-3:3:372",
+        "ownerName": "Team 3",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20280,26 +22444,25 @@
           "pick:2026-3-3",
           "player:13317"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 2125,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": 980,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": -262,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 2843,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": 718,
+        "lifetimeNominalReturnPct": 33.7882,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
-        "componentId": "inv:3:spell:pick:2026-3-9:3:377",
-        "ownerName": "Team 3",
+        "componentId": "inv:9:spell:pick:2026-3-9:9:377",
+        "ownerName": "Bye Week",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20307,21 +22470,20 @@
           "pick:2026-3-9",
           "player:13320"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 2736,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": -295,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": -146,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 2295,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": -441,
+        "lifetimeNominalReturnPct": -16.1184,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
@@ -20458,8 +22620,8 @@
         "issueCounts": {}
       },
       {
-        "componentId": "inv:8:spell:pick:2026-4-3:8:391",
-        "ownerName": "Salt Factory",
+        "componentId": "inv:3:spell:pick:2026-4-3:3:391",
+        "ownerName": "Team 3",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20467,21 +22629,20 @@
           "pick:2026-4-3",
           "player:13305"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 1732,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": 307,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": 756,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 2795,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": 1063,
+        "lifetimeNominalReturnPct": 61.3741,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
@@ -20529,8 +22690,8 @@
         "issueCounts": {}
       },
       {
-        "componentId": "inv:3:spell:pick:2026-4-9:3:398",
-        "ownerName": "Team 3",
+        "componentId": "inv:9:spell:pick:2026-4-9:9:398",
+        "ownerName": "Bye Week",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20538,21 +22699,18 @@
           "pick:2026-4-9",
           "player:13404"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 2125,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": -144,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": -388,
         "releaseWriteOffs": -1593,
         "currentDescendantValue": 0,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": -2125,
+        "lifetimeNominalReturnPct": -100,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "inferred-transfer": 1
         }
       },
       {
@@ -20644,8 +22802,8 @@
         "issueCounts": {}
       },
       {
-        "componentId": "inv:9:spell:pick:2026-1-7:9:409",
-        "ownerName": "Bye Week",
+        "componentId": "inv:7:spell:pick:2026-1-7:7:409",
+        "ownerName": "Team 7",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20653,26 +22811,25 @@
           "pick:2026-1-7",
           "player:13281"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 4737,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": -332,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": 547,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 4952,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": 215,
+        "lifetimeNominalReturnPct": 4.5387,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
-        "componentId": "inv:3:spell:pick:2026-1-9:3:411",
-        "ownerName": "Team 3",
+        "componentId": "inv:9:spell:pick:2026-1-9:9:411",
+        "ownerName": "Bye Week",
         "verified": false,
         "rootCount": 1,
         "spellCount": 2,
@@ -20680,21 +22837,20 @@
           "pick:2026-1-9",
           "player:13298"
         ],
-        "originalCapitalIntroduced": null,
+        "originalCapitalIntroduced": 5916,
         "additionalCapitalIntroduced": 0,
-        "holdingPeriodAppreciation": null,
+        "holdingPeriodAppreciation": 487,
         "tradeExecutionGainsLosses": 0,
         "draftConversionImpact": -1449,
         "releaseWriteOffs": 0,
         "currentDescendantValue": 4954,
-        "lifetimeNominalReturn": null,
-        "lifetimeNominalReturnPct": null,
-        "residual": null,
+        "lifetimeNominalReturn": -962,
+        "lifetimeNominalReturnPct": -16.261,
+        "residual": 0,
         "issueCounts": {
-          "draft-custody-mismatch": 1,
-          "unresolved-origin": 1,
-          "provenance-incomplete": 1,
-          "missing-opening-value": 1
+          "custody-mismatch": 1,
+          "custody-unverified": 1,
+          "current-custody-unverified": 1
         }
       },
       {
@@ -25970,9 +28126,9 @@
           "benchPointsComplete": false,
           "replacementAdjusted": {
             "status": "known",
-            "starter": 10.31939999999998,
-            "bench": -182.7714,
-            "total": -172.452,
+            "starter": 10.093199999999989,
+            "bench": -183.08819999999997,
+            "total": -172.995,
             "knownSpells": 5,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -26095,9 +28251,9 @@
           "benchPointsComplete": false,
           "replacementAdjusted": {
             "status": "known",
-            "starter": -5.579400000000003,
-            "bench": -118.50859999999999,
-            "total": -124.088,
+            "starter": -5.6202000000000005,
+            "bench": -118.90129999999996,
+            "total": -124.52149999999996,
             "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -26331,8 +28487,8 @@
           "replacementAdjusted": {
             "status": "known",
             "starter": 0,
-            "bench": -402.2880000000001,
-            "total": -402.2880000000001,
+            "bench": -402.72150000000005,
+            "total": -402.72150000000005,
             "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -26691,9 +28847,9 @@
           "benchPointsComplete": false,
           "replacementAdjusted": {
             "status": "known",
-            "starter": -12.013500000000004,
-            "bench": -346.7285000000001,
-            "total": -358.7420000000001,
+            "starter": -12.053000000000003,
+            "bench": -346.3590000000001,
+            "total": -358.4120000000001,
             "knownSpells": 6,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -37942,9 +40098,11 @@
   },
   "limitations": [
     "Gold 2026 is a selected single-season case, not a representative league or population; other-league reconstruction covers only two completed league chains in two formats.",
-    "Raw draft selection owner labels conflict with observed custody for some picks. The shared loader reconciles selections to earliest observed drop/current custody evidence and preserves reported fields; pick provenance (original slot) is never invented for final descendants.",
+    "Rookie pick ownership follows the reported draft pick owner unless a consistent observed pick-right transfer chain disagrees; later player roster custody never rewrites a rookie pick owner. Startup selections have no pick-right ledger and reconcile to earliest observed departure, else current roster custody. Reported fields are preserved; pick provenance (original slot) is never invented for final descendants.",
     "Draft pick timestamps are approximate (league last_picked fallback), so draft conversion timing is not exact within a day.",
-    "Historical league chains (Gold8 2024/2025 and Montana 2023/2024/2025) are completed-season chains; roster handles are relabelled across renewals, producing drop-owner and current-roster mismatch warnings. Their lifecycle reconstructions are disclosed as approximate across seasons, while Gold 2026 has no such custody mismatch warnings.",
+    "Raw player custody can conflict with observed transactions. Gold 2026 has 12 post-draft rookie player-custody cases: 11 players sit on a non-drafting roster at every observed week and at the cutoff, and one player was dropped by a team other than the drafter without an observed acquisition. No observed transfer explains these moves, so those components stay approximate. Historical league chains (Gold8 2024/2025 and Montana 2023/2024/2025) are completed-season chains with roster-handle relabelling across renewals, producing drop-owner and current-roster mismatch warnings; their reconstructions are disclosed as approximate across seasons.",
+    "Sleeper league traded-picks (25 rows) and rookie-draft traded-picks (9 rows) ledgers match every observed pick-transfer chain (24 picks, 26 hops). One league ledger row (2027 round 3, original Team 7, owned by Team 3) has no observed acquisition transaction; it is disclosed as an unobserved prior pick transfer and remains approximate.",
+    "Deep or unranked players without a usable dated KTC quote at the event date or cutoff stay unpriced and approximate; undated current KTC values are never substituted. Weekly roster membership and drops are dated evidence of custody, not evidence of an acquisition transaction or consideration.",
     "Historical league current picks/values are cut off at 2026-02-15 using the latest dated quotes at or before that cutoff; missing or stale quotes are withheld, never zeroed.",
     "Production is counted only in fully observed weeks inside ownership; mixed acquisition/departure weeks are excluded. No production from before acquisition or after departure is credited to a manager.",
     "Replacement-adjusted production uses the existing Vault positional replacement levels for the league format; it is an ownership-period surplus, not a starting-lineup optimization or causal wins estimate.",

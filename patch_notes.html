@@ -51,7 +51,7 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=8b0c56b1"></script>
+<script src="vault-core.js?v=a9e042f0"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
@@ -65,7 +65,8 @@ const NOTES = [
     { kind: 'improved', page: 'Trade Calculator', text: 'Proposed trades now show an action comparison against doing nothing using verified roster needs, legal lineups, opportunity cost, depth, market pricing and draft capital. Official grading weights are unchanged.' },
     { kind: 'improved', page: 'Coach', text: 'Coach recommendations now include do-nothing baselines, trade targets and an action comparison card so the proposed move and the cost of waiting are readable together. No grading weight, pricing formula, scheduled update, API limit or Vault Values value changed.' },
     { kind: 'improved', page: 'Everywhere', text: 'The large lifecycle engine now loads only when Draft Center, Managers or Trade Grades needs it (after first paint or on demand), cutting roughly 168–172 KB from those initial page payloads. Shared caches and incremental weekly tables keep repeated interactions stable.' },
-    { kind: 'fixed', page: 'Managers', text: 'Fixed draft-selection reconciliation: a consistent observed pick-right trade chain now proves the drafting team, so later roster custody cannot rewrite the pick conversion. This closes three Gold residual mismatches (Nicholas Singleton, Carson Beck, Oscar Delp). Those components remain approximate because the players sit on another roster with no observed transfer; Gold now has 490 verified and 39 approximate components, with no nonzero finite residual.' }
+    { kind: 'fixed', page: 'Managers', text: 'Fixed draft-selection reconciliation: a consistent observed pick-right trade chain now proves the drafting team, so later roster custody cannot rewrite the pick conversion. This closes three Gold residual mismatches (Nicholas Singleton, Carson Beck, Oscar Delp). Those components remain approximate because the players sit on another roster with no observed transfer; Gold now has 490 verified and 39 approximate components, with no nonzero finite residual.' },
+    { kind: 'fixed', page: 'Managers', text: 'Fixed rookie pick ownership reconciliation: a rookie pick now follows observed pick-right trades only, never where the drafted player sits later. Sleeper league and rookie-draft traded-picks ledgers match all 24 observed traded picks and 26 hops; all 40 rookie selections match the ledgers and raw draft picks, the 9 traded 2026 rookie picks match their chains, and all 31 untraded rookie picks stay with their original owner. This removes 9 false unobserved pick-transfer warnings and keeps the 3 proven draft owners. Dated evidence for the 12 unresolved post-draft custody cases (11 players on a non-drafting roster in weeks 1–15, 2026-09-10 to 2026-12-17, plus Garrett Nussmeier dropped 2026-08-24) and the unobserved 2027 third-round pick (original Team 7, now Team 3) is recorded in the Gold ledger receipt; those components remain approximate. Gold stays at 490 verified and 39 approximate components with verified totals unchanged; 60 startup selections are reconciled and 0 rookie selections are rewritten.' }
   ] },
   { date: '2026-12-24', items: [
     { kind: 'new', page: 'Team Analyzer', text: 'Vault 4.1 adds a roster construction profile: priced position value shares, top-3 concentration, starter versus bench split, draft-capital share and value-weighted age. Missing prices stay excluded rather than counting as zero.' },

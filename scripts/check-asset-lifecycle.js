@@ -687,6 +687,15 @@ function verifyReceipt() {
   eq(r.benchmark.counts.leagueTrades, 32, 'all league trades reconstructed');
   eq(r.benchmark.counts.franchises, 10, 'all 10 franchises reconstructed');
   eq(r.benchmark.counts.draftSelections, 340, 'startup+rookie selections');
+  ok(r.checks.pickLedgerEvidenceVerified === true, 'official pick ledger and rookie reconciliation verified');
+  ok(r.checks.postDraftCustodyEvidenceVerified === true, 'dated post-draft custody evidence verified');
+  eq(r.pickLedgerEvidence.observed.tradedPicks, 24); eq(r.pickLedgerEvidence.observed.hops, 26);
+  eq(r.pickLedgerEvidence.leagueLedger.rows, 25); eq(r.pickLedgerEvidence.leagueLedger.unobserved.length, 1);
+  eq(r.pickLedgerEvidence.leagueLedger.unobserved[0].pickKey, 'pick:2027-3-7');
+  eq(r.pickLedgerEvidence.rookieDraftLedger.rows, 9); eq(r.pickLedgerEvidence.draftSelections.untradedRookieSelections, 31);
+  eq(r.integrity.draftOwnerReconciliations.count, 60); eq(r.integrity.draftOwnerReconciliations.byDraftKind.startup, 60);
+  ok(!r.integrity.counts['draft-pick-right-transfer-unobserved'], 'no false rookie pick-transfer warnings');
+  eq(r.custodyEvidence.summary.cases, 12); eq(r.custodyEvidence.summary.weeklyCustodyCases, 11); eq(r.custodyEvidence.summary.inferredDropCases, 1);
 }
 
 
@@ -725,14 +734,32 @@ function verifyCorrectnessFixes() {
   const sels = [
     { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 1, playerId: 'p1', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 },
     { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 2, playerId: 'p2', originalHandle: 'B', selectingHandle: 'B', selectingLocal: 2 },
-    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 3, playerId: 'p3', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 }
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'startup', round: 1, slot: 3, playerId: 'p3', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 }
   ];
   const audit = V.reconcileDraftSelectionOwners(ls, sels);
-  eq(sels[0].selectingHandle, 'A', 'adds-only departure keeps the reported draft owner');
-  eq(sels[1].selectingHandle, 'B', 'two-team trade without a drop row keeps the reported sender');
-  eq(sels[2].selectingHandle, 'B', 'observed drop still reconciles a mismatched selecting owner');
-  eq(sels[2].originalHandle, 'A', 'rookie pick provenance stays original');
+  eq(sels[0].selectingHandle, 'A', 'adds-only departure keeps the reported rookie draft owner');
+  eq(sels[1].selectingHandle, 'B', 'two-team trade without a drop row keeps the reported rookie sender');
+  eq(sels[2].selectingHandle, 'B', 'observed drop still reconciles a mismatched startup selecting owner');
+  eq(sels[2].originalHandle, 'B', 'startup reconciled owner becomes original draft owner');
   eq(audit.length, 1); eq(audit[0].basis, 'earliest observed drop from owner');
+
+  // A post-draft player move must not fabricate a rookie pick transfer.
+  const lsRookieCustody = {
+    leagueId: 'LR', season: 2026,
+    owners: { A: { localRosterId: 1 }, B: { localRosterId: 2 }, C: { localRosterId: 3 }, D: { localRosterId: 4 } },
+    transactions: [
+      { transactionId: 'TX_PLAYER_DROP', type: 'free_agent', at: 3000, rosterIds: ['C'], adds: [], drops: [{ playerId: 'p4', fromHandle: 'C' }] }
+    ],
+    finalRosters: { A: [], B: [], C: [], D: ['p4'] }
+  };
+  const selsRookieCustody = [
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 2, slot: 2, overall: 12, playerId: 'p4', originalHandle: 'B', selectingHandle: 'B', selectingLocal: 2, at: 2000 }
+  ];
+  const rookieCustodyAudit = V.reconcileDraftSelectionOwners(lsRookieCustody, selsRookieCustody);
+  eq(selsRookieCustody[0].selectingHandle, 'B', 'later player custody cannot rewrite a rookie pick owner');
+  eq(selsRookieCustody[0].originalHandle, 'B', 'rookie pick provenance stays original after a player drop');
+  eq(selsRookieCustody[0].ownerReconciliation, undefined, 'no false pick-transfer reconciliation from player custody');
+  eq(rookieCustodyAudit.length, 0);
 
   // Observed pick-right custody at the draft must beat later current-roster custody.
   const lsPick = {

@@ -7115,13 +7115,14 @@ const Vault = {
   },
 
   // Drafts can carry stale roster labels (for example after a pre-season team
-  // swap, orphan redistribution, or manager replacement). Reconcile each drafted
-  // player's initial owner to the best available custody evidence: the earliest
-  // observed drop for that player (which names the pre-event owner), else the
-  // current roster where the player actually sits. Reported draft ownership is
-  // kept untouched unless that evidence disagrees. Rookie originalHandle (the
-  // slot's original pick owner) is preserved; startup picks have no future-pick
-  // provenance, so their original handle follows the reconciled owner.
+  // swap, orphan redistribution, or manager replacement). Rookie selections are
+  // reconciled only to a consistent observed pick-right transfer chain that
+  // conflicts with the reported owner; later player roster custody never rewrites
+  // a rookie pick owner. Startup slots have no future pick-right ledger, so they
+  // reconcile to the earliest observed drop for the drafted player (which names
+  // the pre-event owner), else the current roster where the player actually sits.
+  // Reported draft ownership is kept untouched unless that evidence disagrees.
+  // Rookie originalHandle (the slot's original pick owner) is always preserved.
   reconcileDraftSelectionOwners(ls, selections) {
     const audit = [];
     if (!ls || !Array.isArray(selections)) return audit;
@@ -7182,15 +7183,34 @@ const Vault = {
     }
     for (const r of rows) {
       const reported = r.selectingHandle != null ? String(r.selectingHandle) : null;
+      if (reported == null) continue;
       const pid = String(r.playerId);
       const fd = firstDeparture.get(pid);
       const pickEvidence = observedPickOwnerAtDraft(r);
-      if (reported == null) continue;
-      if (pickEvidence && pickEvidence.owner === reported) continue;
-      const evidenceOwner = pickEvidence ? pickEvidence.owner : (fd?.handle ?? finalOwner.get(pid) ?? null);
+      let evidenceOwner = null, basis = null, evidenceTransactionId = null;
+      if (pickEvidence) {
+        // Observed pick-right transfer custody is the primary evidence for a
+        // rookie pick owner at the draft. Use it only when it conflicts with
+        // the reported pick owner.
+        if (pickEvidence.owner === reported) continue;
+        evidenceOwner = pickEvidence.owner;
+        basis = 'observed pick-right custody at draft';
+        evidenceTransactionId = pickEvidence.transactionId;
+      } else if (r.draftKind === 'startup') {
+        // Startup slots have no future pick-right ledger, and raw startup labels
+        // can be stale after a roster swap. Use earliest observed departure, else
+        // current roster custody.
+        evidenceOwner = fd?.handle ?? finalOwner.get(pid) ?? null;
+        basis = fd ? fd.basis : 'current roster custody (no observed departure)';
+        evidenceTransactionId = fd?.transactionId || null;
+      } else {
+        // Rookie pick ownership is proven by the pick-right ledger, not by where
+        // the drafted player sits later. With no observed pick transfer, keep the
+        // reported pick owner; a later player move is a player-custody issue,
+        // never evidence of a pick transfer.
+        continue;
+      }
       if (evidenceOwner == null || String(evidenceOwner) === reported) continue;
-      const basis = pickEvidence ? 'observed pick-right custody at draft' : (fd ? fd.basis : 'current roster custody (no observed departure)');
-      const evidenceTransactionId = pickEvidence ? pickEvidence.transactionId : (fd?.transactionId || null);
       r.reportedSelectingHandle = reported;
       r.reportedSelectingLocal = r.selectingLocal;
       r.selectingHandle = String(evidenceOwner);

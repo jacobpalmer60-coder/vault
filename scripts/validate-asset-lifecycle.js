@@ -694,6 +694,261 @@ function verifyInvestmentLedger(model) {
   return { checks, components: comps, verifiedTotal: vTotals, approximateTotal: aTotals, allTotal: allTotals, coverage: plain(coverage), verifiedComponents: verified.length, approximateComponents: approximate.length, continuityCross: continuityCross.filter(x => !x.sameComponent) };
 }
 
+/* Verify the official pick ledgers and observed pick-transfer chains against the
+   model, then collect dated evidence for every unresolved post-draft custody move
+   and classify the remaining approximate components. */
+function verifyPickLedgerAndCustody({ model, lc, lcSeason, hist, direct, ledgerAudit }) {
+  /* ---------- Official pick ledgers vs observed transaction chains ---------- */
+  const rawTxRows = hist.transactions || [];
+  const rawCompleteTrades = rawTxRows.filter(t => t.type === 'trade' && t.status === 'complete').sort((a, b) => Number(a.created || 0) - Number(b.created || 0));
+  const chains = new Map();
+  let hops = 0;
+  for (const t of rawCompleteTrades) for (const pk of t.draft_picks || []) {
+    if (pk.season == null || pk.round == null || pk.roster_id == null) continue;
+    const key = `pick:${Number(pk.season)}-${Number(pk.round)}-${String(pk.roster_id)}`;
+    let c = chains.get(key);
+    if (!c) { c = { key, season: Number(pk.season), round: Number(pk.round), originalHandle: String(pk.roster_id), owner: String(pk.roster_id), hops: [], linked: true }; chains.set(key, c); }
+    const prev = pk.previous_owner_id != null ? String(pk.previous_owner_id) : null;
+    const owner = pk.owner_id != null ? String(pk.owner_id) : null;
+    const ownerBefore = c.owner;
+    const chained = prev != null && prev === ownerBefore && owner != null && owner !== ownerBefore;
+    if (chained) c.owner = owner; else c.linked = false;
+    hops++;
+    c.hops.push({ transactionId: String(t.transaction_id), at: t.created ?? null, date: isoDate(t.created), previousOwnerHandle: prev, ownerHandle: owner, ownerBeforeHandle: ownerBefore, chained });
+  }
+  const chainList = [...chains.values()].sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
+  const chainSummary = chainList.map(c => ({ pickKey: c.key, season: c.season, round: c.round, originalHandle: c.originalHandle, ownerHandle: c.owner, linked: c.linked, hops: c.hops.map(h => ({ date: h.date, transactionId: h.transactionId, previousOwnerHandle: h.previousOwnerHandle, ownerHandle: h.ownerHandle })) }));
+
+  const leagueRows = asList(direct.leagueTradedPicks);
+  const leagueByKey = new Map();
+  for (const row of leagueRows) { const key = `pick:${Number(row.season)}-${Number(row.round)}-${String(row.roster_id)}`; leagueByKey.set(key, { ...row, key }); }
+  const leagueMatched = [], leagueMismatched = [], leagueUnobserved = [];
+  for (const c of chainList) {
+    const row = leagueByKey.get(c.key);
+    const last = c.hops[c.hops.length - 1];
+    const ok = !!row && c.linked && String(row.owner_id) === c.owner && String(row.previous_owner_id) === String(last.previousOwnerHandle);
+    if (ok) leagueMatched.push({ pickKey: c.key, ownerHandle: c.owner, previousOwnerHandle: String(last.previousOwnerHandle), hops: c.hops.length });
+    else leagueMismatched.push({ pickKey: c.key, reason: row ? 'ledger row differs from observed transaction chain' : 'missing from league traded-picks ledger', ledger: row ? { ownerHandle: String(row.owner_id), previousOwnerHandle: String(row.previous_owner_id) } : null, observedOwnerHandle: c.owner, observedPreviousOwnerHandle: last.previousOwnerHandle, linked: c.linked });
+  }
+  for (const row of leagueRows) {
+    const key = `pick:${Number(row.season)}-${Number(row.round)}-${String(row.roster_id)}`;
+    if (!chains.has(key)) leagueUnobserved.push({ pickKey: key, season: Number(row.season), round: Number(row.round), originalHandle: String(row.roster_id), previousOwnerHandle: row.previous_owner_id != null ? String(row.previous_owner_id) : null, ownerHandle: row.owner_id != null ? String(row.owner_id) : null, source: 'Sleeper league traded-picks ledger (current snapshot, no per-row timestamp)' });
+  }
+
+  const rookieDraftId = '1325385903538974720';
+  const rookieRows = asList(direct.rookieTradedPicks);
+  const rookieByKey = new Map();
+  for (const row of rookieRows) { const key = `pick:${Number(row.season)}-${Number(row.round)}-${String(row.roster_id)}`; rookieByKey.set(key, { ...row, key }); }
+  const traded2026 = chainList.filter(c => c.season === 2026);
+  const rookieLedgerMatched = [], rookieLedgerMismatched = [];
+  for (const c of traded2026) {
+    const row = rookieByKey.get(c.key);
+    const last = c.hops[c.hops.length - 1];
+    const ok = !!row && c.linked && String(row.owner_id) === c.owner && String(row.previous_owner_id) === String(last.previousOwnerHandle);
+    if (ok) rookieLedgerMatched.push({ pickKey: c.key, ownerHandle: c.owner, previousOwnerHandle: String(last.previousOwnerHandle), hops: c.hops.length });
+    else rookieLedgerMismatched.push({ pickKey: c.key, reason: row ? 'draft ledger row differs from observed transaction chain' : 'missing from rookie draft traded-picks ledger', ledger: row ? { ownerHandle: String(row.owner_id), previousOwnerHandle: String(row.previous_owner_id) } : null, observedOwnerHandle: c.owner, observedPreviousOwnerHandle: last.previousOwnerHandle });
+  }
+  for (const row of rookieRows) {
+    const key = `pick:${Number(row.season)}-${Number(row.round)}-${String(row.roster_id)}`;
+    if (!traded2026.some(c => c.key === key)) rookieLedgerMismatched.push({ pickKey: key, reason: 'rookie draft traded-picks row has no observed transaction chain' });
+  }
+
+  const rookieSels = (lcSeason.selections || []).filter(s => s.draftKind === 'rookie');
+  const rawRookiePicks = asList(direct.picks?.rookie);
+  const rawByKey = new Map();
+  for (const p of rawRookiePicks) rawByKey.set(`${Number(p.round)}|${Number(p.draft_slot)}|${String(p.player_id)}`, p);
+  const selMismatches = [], rawPickRosterMismatches = [], nonTradedRookieSels = [], untradedSpellFailures = [];
+  for (const sel of rookieSels) {
+    const key = `pick:${Number(sel.season)}-${Number(sel.round)}-${String(sel.originalHandle)}`;
+    const ledger = rookieByKey.get(key) || leagueByKey.get(key) || null;
+    const expectedOwner = ledger && ledger.owner_id != null ? String(ledger.owner_id) : String(sel.originalHandle);
+    if (String(sel.selectingHandle) !== expectedOwner) selMismatches.push({ pickKey: key, playerId: String(sel.playerId), originalHandle: String(sel.originalHandle), selectingHandle: String(sel.selectingHandle), expectedOwner, ledgerOwnerHandle: ledger ? String(ledger.owner_id) : null });
+    if (!rookieByKey.has(key)) {
+      nonTradedRookieSels.push({ pickKey: key, round: sel.round, overall: sel.overall, playerId: String(sel.playerId), originalHandle: String(sel.originalHandle), selectingHandle: String(sel.selectingHandle) });
+      if (String(sel.selectingHandle) !== String(sel.originalHandle)) untradedSpellFailures.push({ pickKey: key, issue: 'untraded rookie pick selection is not on its original owner' });
+      const asset = model.assets?.[key];
+      const firstRef = asset && asset.spells?.length ? asset.spells[0] : null;
+      const firstSpell = firstRef ? AL.getSpellById(model, typeof firstRef === 'string' ? firstRef : firstRef.spellId) : null;
+      if (!firstSpell || String(firstSpell.owner) !== String(sel.originalHandle) || firstSpell.acquisitionType !== 'original-own-pick' || firstSpell.provenanceIncomplete) untradedSpellFailures.push({ pickKey: key, issue: 'untraded pick root is not an original-own-pick on the original owner', firstSpell: firstSpell ? { owner: firstSpell.owner, acquisitionType: firstSpell.acquisitionType, provenanceIncomplete: !!firstSpell.provenanceIncomplete } : null });
+    }
+    const raw = rawByKey.get(`${Number(sel.round)}|${Number(sel.slot)}|${String(sel.playerId)}`);
+    if (!raw || String(raw.roster_id) !== String(sel.selectingHandle)) rawPickRosterMismatches.push({ pickKey: key, playerId: String(sel.playerId), rawRosterId: raw ? String(raw.roster_id) : null, selectingHandle: String(sel.selectingHandle) });
+  }
+  const rawMatchedCount = rookieSels.filter(sel => rawByKey.has(`${Number(sel.round)}|${Number(sel.slot)}|${String(sel.playerId)}`)).length;
+  const rawPickUnmatched = rawRookiePicks.filter(p => !rookieSels.some(sel => Number(sel.round) === Number(p.round) && Number(sel.slot) === Number(p.draft_slot) && String(sel.playerId) === String(p.player_id)));
+  const allReconciliations = (lc.seasons || []).flatMap(s => s.draftOwnerReconciliations || []);
+  const rookieReconciliations = allReconciliations.filter(r => r.draftKind === 'rookie');
+  const draftRecByKind = allReconciliations.reduce((m, r) => { const k = r.draftKind || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const draftTransferIssues = (model.integrity?.issues || []).filter(i => i.code === 'draft-pick-right-transfer-unobserved');
+  const draftTransferIssueCount = Number(model.integrity?.counts?.['draft-pick-right-transfer-unobserved'] ?? 0);
+
+  const priorChecks = [];
+  for (const u of leagueUnobserved) {
+    const asset = model.assets?.[u.pickKey];
+    const spells = (asset?.spells || []).map(x => AL.getSpellById(model, x.spellId)).filter(Boolean);
+    const open = spells.find(sp => sp.status === 'open') || spells[spells.length - 1] || null;
+    const comp = open ? AL.investmentComponentForSpell(model, open.spellId) : null;
+    const issue = (model.integrity?.issues || []).find(i => i.code === 'unobserved-prior-pick-transfer' && i.assetKey === u.pickKey) || null;
+    u.model = open ? {
+      ownerHandle: open.owner, acquisitionType: open.acquisitionType, provenanceIncomplete: !!open.provenanceIncomplete, snapshotVerified: open.snapshotVerified ?? null,
+      componentId: comp?.componentId || null, componentOwnerName: comp?.ownerName || null, componentVerified: comp?.verified ?? null, componentIssueCounts: plain(comp?.issueCounts || null)
+    } : null;
+    u.integrityIssue = !!issue;
+    priorChecks.push(!!open && String(open.owner) === String(u.ownerHandle) && open.acquisitionType === 'prior-transfer-unobserved' && !!open.provenanceIncomplete && open.snapshotVerified === true && !!comp && comp.verified === false && !!(comp.issueCounts && comp.issueCounts['unresolved-origin']) && !!issue);
+  }
+  const pickLedgerChecks = {
+    leagueTradedPickLedgerMatchesObservedChains: leagueRows.length === 25 && leagueByKey.size === 25 && chainList.length === 24 && hops === 26 && chainList.every(c => c.linked) && leagueMatched.length === 24 && leagueMismatched.length === 0,
+    rookieDraftTradedPickLedgerMatchesObservedChains: rookieRows.length === 9 && rookieByKey.size === 9 && traded2026.length === 9 && rookieLedgerMatched.length === 9 && rookieLedgerMismatched.length === 0,
+    rookieDraftSelectionsMatchPickLedgersAndRawPicks: rookieSels.length === 40 && rawRookiePicks.length === 40 && rawMatchedCount === rookieSels.length && rawPickUnmatched.length === 0 && selMismatches.length === 0 && rawPickRosterMismatches.length === 0,
+    untradedRookiePicksUseOriginalOwnPickRoots: nonTradedRookieSels.length === 31 && nonTradedRookieSels.every(s => s.selectingHandle === s.originalHandle) && untradedSpellFailures.length === 0,
+    noFalseRookiePickTransferWarnings: rookieReconciliations.length === 0 && draftTransferIssues.length === 0 && draftTransferIssueCount === 0,
+    unobservedPriorPickTransferDisclosedAsApproximate: leagueUnobserved.length === 1 && leagueUnobserved[0].pickKey === 'pick:2027-3-7' && leagueUnobserved[0].ownerHandle === '3' && leagueUnobserved[0].previousOwnerHandle === '7' && priorChecks.length === 1 && priorChecks.every(Boolean)
+  };
+  const pickLedgerEvidence = {
+    source: 'Sleeper public API: GET /league/{id}/traded_picks, GET /draft/{rookieDraftId}/traded_picks and GET /draft/{id}/picks, compared with complete-trade draft_picks rows in the normalized 2026 transaction history.',
+    observed: { tradedPicks: chainList.length, hops, chains: chainSummary },
+    leagueLedger: { rows: leagueRows.length, uniquePicks: leagueByKey.size, matched: leagueMatched, mismatched: leagueMismatched, unobserved: leagueUnobserved },
+    rookieDraftLedger: { draftId: rookieDraftId, rows: rookieRows.length, uniquePicks: rookieByKey.size, matched: rookieLedgerMatched, mismatched: rookieLedgerMismatched },
+    draftSelections: {
+      rookieSelections: rookieSels.length, tradedRookieSelections: rookieSels.length - nonTradedRookieSels.length, untradedRookieSelections: nonTradedRookieSels.length,
+      untradedOriginalOwnerSelections: nonTradedRookieSels.filter(s => s.selectingHandle === s.originalHandle).length,
+      selectionMismatches: selMismatches, rawPicks: rawRookiePicks.length, rawPicksWithoutSelection: rawPickUnmatched.length, rawPickMismatches: rawPickRosterMismatches, untradedRootFailures: untradedSpellFailures
+    },
+    reconciliation: { total: allReconciliations.length, byDraftKind: draftRecByKind, rookieReconciliations: rookieReconciliations.length, falseDraftTransferWarningCount: draftTransferIssueCount, draftTransferWarningDetails: draftTransferIssues.map(i => ({ assetKey: i.assetKey, owner: i.owner })) },
+    checks: pickLedgerChecks,
+    note: 'A rookie pick owner is reconciled only to a consistent observed pick-right transfer chain, never to later player roster custody. All 9 traded 2026 rookie picks match both the rookie draft and league traded-picks ledgers and their observed chains; all 31 untraded rookie picks stay with their original owner. One 2027 third-round pick (original Team 7, owned by Team 3) is in the league ledger without an observed transfer and stays approximate.'
+  };
+
+  /* ---------- Dated post-draft custody evidence ---------- */
+  const ev = lcSeason.evidence || {};
+  const matchups = ev.matchups instanceof Map ? ev.matchups : new Map(Object.entries(ev.matchups || {}));
+  const rosterByOwner = ev.rosterByOwner instanceof Map ? ev.rosterByOwner : new Map(Object.entries(ev.rosterByOwner || {}));
+  const ridToHandle = new Map();
+  for (const [h, rid] of rosterByOwner) ridToHandle.set(String(rid), String(h));
+  const weekKeys = [...matchups.keys()].map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+  const weekByPlayer = new Map();
+  const weeksWithRosters = [];
+  for (const w of weekKeys) {
+    const rows = asList(matchups.get(w) ?? matchups.get(String(w)));
+    if (!rows.length) continue;
+    let seen = 0;
+    for (const r of rows) {
+      const h = ridToHandle.get(String(r.roster_id)); if (h == null) continue;
+      seen++;
+      for (const pid of r.players || []) { const id = String(pid); if (!weekByPlayer.has(id)) weekByPlayer.set(id, []); weekByPlayer.get(id).push({ week: w, handle: h }); }
+    }
+    if (seen) weeksWithRosters.push(w);
+  }
+  const maxWeek = weekKeys.length ? weekKeys[weekKeys.length - 1] : null;
+  const currentByPlayer = new Map();
+  for (const t of lc.currentTeams || []) for (const pid of t.rosterPlayers || []) { const id = String(pid); if (!currentByPlayer.has(id)) currentByPlayer.set(id, String(t.handle)); }
+  const playerTransactions = pid => (lcSeason.transactions || []).filter(t => asList(t.adds).some(a => String(a.playerId) === pid) || asList(t.drops).some(d => String(d.playerId) === pid))
+    .map(t => ({
+      transactionId: String(t.transactionId), at: t.at ?? null, date: isoDate(t.at), type: t.type || 'unknown',
+      adds: asList(t.adds).filter(a => String(a.playerId) === pid).map(a => ({ toHandle: a.toHandle != null ? String(a.toHandle) : null, fromHandle: a.fromHandle != null ? String(a.fromHandle) : null })),
+      drops: asList(t.drops).filter(d => String(d.playerId) === pid).map(d => ({ fromHandle: d.fromHandle != null ? String(d.fromHandle) : null }))
+    }));
+  const seasonNum = Number(lcSeason.season) || 2026;
+  const sep1 = new Date(Date.UTC(seasonNum, 8, 1));
+  const firstMonday = 1 + (8 - sep1.getUTCDay()) % 7;
+  const weekOneKickoff = Date.UTC(seasonNum, 8, firstMonday + 3);
+  const weekStartIso = w => isoDate(weekOneKickoff + (Number(w) - 1) * 7 * 86400000);
+  const dateBasis = 'NFL week start (Thursday kickoff) derived with the same formula as the Vault ownership-production boundary';
+  const cases = [];
+  for (const sel of rookieSels) {
+    const pid = String(sel.playerId);
+    const draftOwner = String(sel.selectingHandle);
+    const spells = (model.assets?.['player:' + pid]?.spells || []).map(x => AL.getSpellById(model, x.spellId)).filter(Boolean);
+    const draftSpell = spells.find(sp => sp.acquisitionType === 'rookie-draft' && sp.viaDraft && String(sp.viaDraft.draftId) === String(sel.draftId) && Number(sp.viaDraft.overall) === Number(sel.overall)) || spells.find(sp => sp.acquisitionType === 'rookie-draft' && String(sp.owner) === draftOwner);
+    if (!draftSpell) continue;
+    const unresolved = !!(draftSpell.custodyMismatch || draftSpell.custodyUnverifiedAtCutoff || draftSpell.closureInferred || (draftSpell.status === 'open' && draftSpell.snapshotVerified !== true));
+    if (!unresolved) continue;
+    const weeks = weekByPlayer.get(pid) || [];
+    const weekNumbers = weeks.map(w => w.week);
+    const firstWeek = weekNumbers.length ? Math.min(...weekNumbers) : null;
+    const lastWeek = weekNumbers.length ? Math.max(...weekNumbers) : null;
+    const byHandle = {};
+    for (const w of weeks) { if (!byHandle[w.handle]) byHandle[w.handle] = []; byHandle[w.handle].push(w.week); }
+    for (const h of Object.keys(byHandle)) { const list = byHandle[h]; byHandle[h] = { weeks: list.length, firstWeek: Math.min(...list), lastWeek: Math.max(...list) }; }
+    const obsTx = playerTransactions(pid);
+    const currentHandle = currentByPlayer.get(pid) || null;
+    const pickKey = `pick:${Number(sel.season)}-${Number(sel.round)}-${String(sel.originalHandle)}`;
+    const pickChain = chains.get(pickKey) || null;
+    const comp = AL.investmentComponentForSpell(model, draftSpell.spellId);
+    const playerName = sel.playerName || lc.playerInfo?.[pid]?.name || model.assets?.['player:' + pid]?.name || `Player ${pid}`;
+    cases.push({
+      playerId: pid, playerName, pickKey, round: sel.round, slot: sel.slot, overall: sel.overall, draftId: String(sel.draftId), draftDate: isoDate(sel.at), draftDateBasis: sel.atBasis || null,
+      originalPickOwner: String(sel.originalHandle), draftingOwner: draftOwner, draftingOwnerName: lc.franchiseNames?.[draftOwner] || ('Team ' + draftOwner),
+      pickTradedObserved: !!pickChain, pickTransferHops: pickChain ? pickChain.hops.map(h => ({ date: h.date, transactionId: h.transactionId, previousOwnerHandle: h.previousOwnerHandle, ownerHandle: h.ownerHandle })) : [],
+      pickLedgerOwnerHandle: rookieByKey.get(pickKey) ? String(rookieByKey.get(pickKey).owner_id) : (leagueByKey.get(pickKey) ? String(leagueByKey.get(pickKey).owner_id) : null),
+      observedWeeklyCustody: { weeksObserved: weeks.length, firstWeek, firstWeekStart: firstWeek != null ? weekStartIso(firstWeek) : null, lastWeek, lastWeekStart: lastWeek != null ? weekStartIso(lastWeek) : null, byHandle, source: 'Sleeper weekly matchup roster membership (fully observed weeks)' },
+      currentRosterHandle: currentHandle, observedTransactions: obsTx,
+      draftingOwnerSpell: {
+        spellId: draftSpell.spellId, status: draftSpell.status, custodyMismatch: !!draftSpell.custodyMismatch, custodyUnverifiedAtCutoff: !!draftSpell.custodyUnverifiedAtCutoff,
+        snapshotVerified: draftSpell.snapshotVerified ?? null, closureInferred: !!draftSpell.closureInferred, dispositionType: draftSpell.dispositionType || null,
+        componentIssues: comp ? Object.keys(comp.issueCounts || {}).sort() : []
+      },
+      componentId: comp?.componentId || null, componentOwnerName: comp?.ownerName || null, componentVerified: comp?.verified ?? null,
+      conclusion: weeks.length
+        ? `Drafted by ${draftOwner} on ${isoDate(sel.at)}; weekly rosters place the player with ${Object.keys(byHandle).join(', ')} in weeks ${firstWeek}-${lastWeek} (${weekStartIso(firstWeek)} to ${weekStartIso(lastWeek)}) with no observed transaction from the drafting owner. The post-draft custody move lacks dated acquisition evidence, so the component stays approximate.`
+        : `Drafted by ${draftOwner} on ${isoDate(sel.at)}; not on any weekly roster or the current roster. Observed transactions: ${obsTx.map(t => `${t.type} ${t.date} (drop from ${t.drops.map(d => d.fromHandle).join(', ') || 'unknown'})`).join('; ') || 'none'}. No dated acquisition by the observed holder exists, so the component stays approximate.`
+    });
+  }
+  cases.sort((a, b) => Number(a.overall) - Number(b.overall) || String(a.playerId).localeCompare(String(b.playerId), undefined, { numeric: true }));
+  const EXPECTED_CUSTODY_IDS = ['13272', '13274', '13279', '13281', '13288', '13298', '13305', '13317', '13319', '13320', '13346', '13404'];
+  const weeklyCases = cases.filter(c => c.observedWeeklyCustody.weeksObserved > 0);
+  const inferredCases = cases.filter(c => c.draftingOwnerSpell.closureInferred);
+  const caseTx = cases.flatMap(c => c.observedTransactions.map(t => ({ playerId: c.playerId, ...t })));
+  const weeksComplete = weekKeys.length > 0 && weekKeys.every((w, i) => w === i + 1) && weekKeys.length === Math.max(Number(ev.through) || 0, Number(ev.playoffThrough) || 0) && weekKeys.length === weeksWithRosters.length && asList(ev.missingWeeks).length === 0;
+  const weeklyCustodyConsistent = weeklyCases.length === 11 && weeklyCases.every(c => {
+    const handles = Object.keys(c.observedWeeklyCustody.byHandle);
+    const h = handles[0];
+    return handles.length === 1 && h !== c.draftingOwner && c.observedWeeklyCustody.firstWeek === 1 && c.observedWeeklyCustody.lastWeek === maxWeek && c.observedWeeklyCustody.byHandle[h].weeks === maxWeek && c.observedWeeklyCustody.firstWeekStart === weekStartIso(1) && c.observedWeeklyCustody.lastWeekStart === weekStartIso(maxWeek) && c.currentRosterHandle === h;
+  });
+  const inferredDropDated = inferredCases.length === 1 && inferredCases[0].observedWeeklyCustody.weeksObserved === 0 && inferredCases[0].currentRosterHandle === null && inferredCases[0].observedTransactions.length === 1 && inferredCases[0].observedTransactions[0].type === 'free_agent' && !!inferredCases[0].observedTransactions[0].date && inferredCases[0].observedTransactions[0].drops.some(d => d.fromHandle === '3') && inferredCases[0].observedTransactions[0].adds.length === 0;
+  const noObservedAcquisition = caseTx.length === 1 && caseTx.every(t => t.type === 'free_agent' && t.drops.length === 1 && t.drops[0].fromHandle === '3' && t.adds.length === 0) && cases.every(c => !c.observedTransactions.some(t => t.drops.some(d => d.fromHandle === c.draftingOwner)));
+  const custodyChecks = {
+    postDraftCustodyCasesCompleteAndApproximate: cases.length === 12 && EXPECTED_CUSTODY_IDS.every(id => cases.some(c => c.playerId === id)) && cases.every(c => !!c.componentId && c.componentVerified === false && (c.observedWeeklyCustody.weeksObserved > 0 || c.observedTransactions.length > 0)),
+    weeklyCustodyEvidenceDatedAndContinuous: weeksComplete && weeklyCustodyConsistent,
+    inferredDropCaseHasDatedObservedDrop: inferredDropDated,
+    noObservedAcquisitionExplainsCustodyMove: noObservedAcquisition
+  };
+  const custodyEvidence = {
+    source: `Sleeper weekly matchup roster membership from the normalized 2026 evidence (weeks 1-${maxWeek}), the current roster snapshot, and normalized transaction adds/drops.`,
+    season: Number(lcSeason.season), weeksObserved: weekKeys, weeksWithRosters, missingWeeks: asList(ev.missingWeeks), through: ev.through ?? null, playoffThrough: ev.playoffThrough ?? null, dateBasis,
+    cases,
+    summary: {
+      cases: cases.length, weeklyCustodyCases: weeklyCases.length, inferredDropCases: inferredCases.length, observedPlayerTransactions: caseTx.length,
+      allComponentsApproximate: cases.every(c => c.componentVerified === false), expectedCaseIdsFound: EXPECTED_CUSTODY_IDS.filter(id => cases.some(c => c.playerId === id)).length
+    },
+    checks: custodyChecks,
+    note: 'Weekly roster membership and drops are dated evidence of who held each player. They do not prove an acquisition transaction, date or consideration. All 12 cases lack an observed acquisition by the observed holder, so their components stay out of verified totals.'
+  };
+
+  /* ---------- Remaining approximate components: missing dated marks only ---------- */
+  const approximateComponents = (ledgerAudit?.components || []).filter(c => !c.verified);
+  const custodyComponentIds = new Set(cases.map(c => c.componentId).filter(Boolean));
+  const priorPickKeys = new Set(leagueUnobserved.map(u => u.pickKey));
+  const missingMarkComponents = approximateComponents.filter(c => !custodyComponentIds.has(c.componentId) && !(c.assetKeys || []).some(k => priorPickKeys.has(k)));
+  const byIssue = {};
+  for (const c of missingMarkComponents) for (const k of Object.keys(c.issueCounts || {})) byIssue[k] = (byIssue[k] || 0) + 1;
+  const unpricedEvidence = {
+    approximateComponents: approximateComponents.length,
+    postDraftCustodyUnresolvedComponents: approximateComponents.filter(c => custodyComponentIds.has(c.componentId)).length,
+    unobservedPriorPickTransferComponents: approximateComponents.filter(c => (c.assetKeys || []).some(k => priorPickKeys.has(k))).length,
+    missingDatedMarkComponents: missingMarkComponents.length, missingMarkIssueCounts: byIssue,
+    missingDatedMarkReason: 'Each component below is missing only a dated market mark: the player has no usable dated KTC quote at the event date or cutoff (absent from the dated price snapshot at that time, or never present in the dated history). Undated current values are not substituted and pricing is unchanged.',
+    components: missingMarkComponents.map(c => ({
+      componentId: c.componentId, ownerName: c.ownerName, issueCounts: plain(c.issueCounts || null),
+      spells: (c.spellIds || []).map(id => AL.getSpellById(model, id)).filter(sp => sp && sp.type === 'player').map(sp => {
+        const q = x => x ? { status: x.status || 'unavailable', date: x.date || null, ageDays: x.ageDays ?? null } : null;
+        return { playerId: sp.assetKey.replace(/^player:/, ''), playerName: sp.name, status: sp.status, acquisitionType: sp.acquisitionType, dispositionType: sp.dispositionType || null, acquiredDate: isoDate(sp.acquiredAt), departedDate: isoDate(sp.departedAt), acquisitionQuote: q(sp.acquisitionMarketValue), dispositionQuote: q(sp.dispositionMarketValue), currentQuote: q(sp.currentMarketValue) };
+      })
+    }))
+  };
+  return { pickLedgerEvidence, custodyEvidence, unpricedEvidence };
+}
+
 async function main() {
   const started = Date.now(), goldCounter = { remote: 0, local: 0, bytes: 0 };
   const Vault = loadVault(makeFetch(goldCounter));
@@ -719,6 +974,10 @@ async function main() {
   }
   try { direct.rosters = await api('/league/' + GOLD_ID + '/rosters', verifyCounter) || []; }
   catch (e) { direct.rosters = []; direct.errors.rosters = String(e.message || e); }
+  try { direct.leagueTradedPicks = await api('/league/' + GOLD_ID + '/traded_picks', verifyCounter) || []; }
+  catch (e) { direct.leagueTradedPicks = []; direct.errors.leagueTradedPicks = String(e.message || e); }
+  try { direct.rookieTradedPicks = await api('/draft/' + rookieDraftId + '/traded_picks', verifyCounter) || []; }
+  catch (e) { direct.rookieTradedPicks = []; direct.errors.rookieTradedPicks = String(e.message || e); }
 
   const asOf = Date.now();
   const buildStart = Date.now();
@@ -747,7 +1006,7 @@ async function main() {
     byDraftKind: reconciliations.reduce((m, r) => { const k = r.draftKind || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {}),
     byBasis: reconciliations.reduce((m, r) => { const k = r.basis || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {}),
     examples: reconciliations.slice(0, 6).map(r => ({ draftKind: r.draftKind, round: r.round, slot: r.slot, playerId: r.playerId, reportedHandle: r.reportedHandle, reconciledHandle: r.reconciledHandle, basis: r.basis, evidenceTransactionId: r.evidenceTransactionId ?? null })),
-    note: 'A consistent observed pick-right transfer chain is primary evidence for rookie selections, so a proven pick owner is never overwritten by later roster custody. Otherwise the shared loader reconciles draft selection owners to earliest observed departure, else current roster custody. Raw reported fields remain recorded on each selection.'
+    note: 'A consistent observed pick-right transfer chain is primary evidence for rookie selections, so a proven pick owner is never overwritten by later roster custody. Rookie selections with no observed pick transfer keep the reported pick owner. Startup selections have no pick-right ledger and reconcile to earliest observed departure, else current roster custody. Raw reported fields remain recorded on each selection.'
   };
 
   // Other leagues: bounded production pipeline with period cutoffs.
@@ -762,6 +1021,8 @@ async function main() {
   const ledgerVerifyStart = Date.now();
   const ledgerAudit = verifyInvestmentLedger(model);
   const ledgerVerificationMs = Date.now() - ledgerVerifyStart;
+  const pickLedgerCustody = verifyPickLedgerAndCustody({ model, lc, lcSeason, hist, direct, ledgerAudit });
+  const { pickLedgerEvidence, custodyEvidence, unpricedEvidence } = pickLedgerCustody;
   const chainAssets = gold.benchmarkAssets.map(a => ({
     label: a.label, name: a.name, playerId: a.playerId, assetKey: a.assetKey, currentHolder: a.currentHolder,
     spells: (model.assets[a.assetKey]?.spells || []).map(s => {
@@ -908,6 +1169,8 @@ async function main() {
     investmentChainVerified: Object.values(chainChecks).every(Boolean),
     jtNicoWeeklyDecompositionVerified: Object.values(jtChecks).every(Boolean),
     allocatedOutcomeAuditComplete: Object.values(materialChecks).every(Boolean),
+    pickLedgerEvidenceVerified: Object.values(pickLedgerEvidence.checks).every(Boolean),
+    postDraftCustodyEvidenceVerified: Object.values(custodyEvidence.checks).every(Boolean),
     noNaNOrUndefinedInReceiptCore: !JSON.stringify({ gold, franchises, chain, jtWeeks }).includes('NaN')
   };
   const performance = {
@@ -927,7 +1190,7 @@ async function main() {
   };
   const receipt = {
     schema: 'vault-asset-lifecycle-validation-v1', kind: 'asset-lifecycle-gold-validation', builtAt: new Date().toISOString(), leagueId: GOLD_ID, leagueName: lc.leagueName || goldRes.league?.name || 'The League of Gold',
-    source: 'Sleeper public API v1 via the existing bounded Vault pipeline plus direct raw draft/transaction/roster spot checks. Independent recomputation of ownership-week production from raw weekly matchup rows. No private database, no paid service, no bulk collection, no Vault Values change.',
+    source: 'Sleeper public API v1 via the existing bounded Vault pipeline plus direct raw draft/transaction/roster/traded-picks spot checks. Official pick ledgers and observed pick-transfer chains checked against the model; weekly matchup roster membership and observed transactions collected as dated custody evidence. Independent recomputation of ownership-week production from raw weekly matchup rows. No private database, no paid service, no bulk collection, no Vault Values change.',
     asOf, asOfIso: isoTime(asOf),
     checks, passed: Object.values(checks).every(Boolean),
     performance, requests: { goldPipeline: performance.gold.requests.pipeline, goldIndependentVerification: performance.gold.requests.independentVerification, modelDerivedAfterPipeline: derivedRequests, otherLeagues: otherLeagues.map(x => ({ key: x.key, requests: x.pipeline?.requests || null })), totalRemote: totals.remote, totalLocal: totals.local, totalBytesMB: totals.bytesMB },
@@ -935,6 +1198,9 @@ async function main() {
     skatPack: { summary: gold.skatSummary, investmentLedger: model.franchises['1']?.investmentLedger ? { verified: compactLedgerSegment(model.franchises['1'].investmentLedger.verified), approximate: compactLedgerSegment(model.franchises['1'].investmentLedger.approximate), marketScope: model.franchises['1'].market?.scope || null, currentHoldingsValue: model.franchises['1'].market?.currentHoldingsValue ?? null, currentInvestmentVerifiedValue: model.franchises['1'].market?.currentInvestmentVerifiedValue ?? null } : null, allTrades: gold.allTrades, benchmarkAssets: gold.benchmarkAssets, priorities: { fullLifecycleFranchises: 10, allLeagueTrades: model.coverage.trades, skatPackTrades: gold.allTrades.length } },
     coverage: plain(model.coverage),
     integrity: { status: model.integrity.status, counts: plain(model.integrity.counts), conflictTransactionIds: plain(model.integrity.conflictTransactionIds || []), issues: lifecycleIssueList, draftOwnerReconciliations: reconciliationSummary },
+    pickLedgerEvidence,
+    custodyEvidence,
+    unpricedEvidence,
     franchises,
     otherLeagues,
     investmentLedger: { coverage: ledgerAudit.coverage, verifiedTotal: ledgerAudit.verifiedTotal, approximateTotal: ledgerAudit.approximateTotal, allTotal: ledgerAudit.allTotal, crossComponentReacquisitions: ledgerAudit.continuityCross, independentChecks: ledgerAudit.checks, componentSummaries: ledgerAudit.components.map(c => ({ componentId: c.componentId, ownerName: c.ownerName, verified: c.verified, rootCount: c.rootCount, spellCount: c.spellCount, assetKeys: c.assetKeys, originalCapitalIntroduced: c.originalCapitalIntroduced, additionalCapitalIntroduced: c.additionalCapitalIntroduced, holdingPeriodAppreciation: c.holdingPeriodAppreciation, tradeExecutionGainsLosses: c.tradeExecutionGainsLosses, draftConversionImpact: c.draftConversionImpact, releaseWriteOffs: c.releaseWriteOffs, currentDescendantValue: c.currentDescendantValue, lifetimeNominalReturn: c.lifetimeNominalReturn, lifetimeNominalReturnPct: c.lifetimeNominalReturnPct, residual: c.reconciliation.residual, issueCounts: c.issueCounts })) },
@@ -956,9 +1222,11 @@ async function main() {
     materialChecks,
     limitations: [
       'Gold 2026 is a selected single-season case, not a representative league or population; other-league reconstruction covers only two completed league chains in two formats.',
-      'Raw draft selection owner labels conflict with observed custody for some picks. The shared loader reconciles selections to earliest observed drop/current custody evidence and preserves reported fields; pick provenance (original slot) is never invented for final descendants.',
+      'Rookie pick ownership follows the reported draft pick owner unless a consistent observed pick-right transfer chain disagrees; later player roster custody never rewrites a rookie pick owner. Startup selections have no pick-right ledger and reconcile to earliest observed departure, else current roster custody. Reported fields are preserved; pick provenance (original slot) is never invented for final descendants.',
       'Draft pick timestamps are approximate (league last_picked fallback), so draft conversion timing is not exact within a day.',
-      'Historical league chains (Gold8 2024/2025 and Montana 2023/2024/2025) are completed-season chains; roster handles are relabelled across renewals, producing drop-owner and current-roster mismatch warnings. Their lifecycle reconstructions are disclosed as approximate across seasons, while Gold 2026 has no such custody mismatch warnings.',
+      'Raw player custody can conflict with observed transactions. Gold 2026 has 12 post-draft rookie player-custody cases: 11 players sit on a non-drafting roster at every observed week and at the cutoff, and one player was dropped by a team other than the drafter without an observed acquisition. No observed transfer explains these moves, so those components stay approximate. Historical league chains (Gold8 2024/2025 and Montana 2023/2024/2025) are completed-season chains with roster-handle relabelling across renewals, producing drop-owner and current-roster mismatch warnings; their reconstructions are disclosed as approximate across seasons.',
+      'Sleeper league traded-picks (25 rows) and rookie-draft traded-picks (9 rows) ledgers match every observed pick-transfer chain (24 picks, 26 hops). One league ledger row (2027 round 3, original Team 7, owned by Team 3) has no observed acquisition transaction; it is disclosed as an unobserved prior pick transfer and remains approximate.',
+      'Deep or unranked players without a usable dated KTC quote at the event date or cutoff stay unpriced and approximate; undated current KTC values are never substituted. Weekly roster membership and drops are dated evidence of custody, not evidence of an acquisition transaction or consideration.',
       'Historical league current picks/values are cut off at 2026-02-15 using the latest dated quotes at or before that cutoff; missing or stale quotes are withheld, never zeroed.',
       'Production is counted only in fully observed weeks inside ownership; mixed acquisition/departure weeks are excluded. No production from before acquisition or after departure is credited to a manager.',
       'Replacement-adjusted production uses the existing Vault positional replacement levels for the league format; it is an ownership-period surplus, not a starting-lineup optimization or causal wins estimate.',
@@ -984,6 +1252,7 @@ async function main() {
   console.log('Skat Pack', JSON.stringify({ trades: gold.allTrades.length, classifications: gold.skatSummary.tradeClassifications, market: { acq: gold.skatSummary.market?.all?.acquisitionValue, change: gold.skatSummary.market?.all?.totalChange, realized: gold.skatSummary.market?.all?.realizedChange, unrealized: gold.skatSummary.market?.all?.unrealizedChange, current: gold.skatSummary.market?.currentHoldingsValue }, production: { starts: gold.skatSummary.production?.all?.starts, bench: gold.skatSummary.production?.all?.bench, starterPoints: gold.skatSummary.production?.all?.starterPointsReported, ra: gold.skatSummary.production?.all?.replacementAdjusted?.total }, unresolved: gold.skatSummary.unresolvedFutureInvestments?.length, picks: gold.skatSummary.draftCapital?.selections }));
   console.log('Allocated audit', JSON.stringify(allocatedMaterialSummary), JSON.stringify(materialChecks));
   console.log('Material sides', JSON.stringify(materialAllocatedSides.map(s => ({ tx: s.transactionId, date: s.date, team: s.team, opp: s.teams?.filter(x => x !== s.team)?.[0] || null, alloc: s.allocatedRegular, direct: s.directNet, weeks: s.weeks, changed: s.changedOutcomeCount, approxWeeks: s.approxWeeks }))));
+  console.log('Pick ledger & custody', JSON.stringify({ pickChecks: pickLedgerEvidence.checks, custodyChecks: custodyEvidence.checks, custodySummary: custodyEvidence.summary, unpriced: { approximateComponents: unpricedEvidence.approximateComponents, postDraftCustodyUnresolvedComponents: unpricedEvidence.postDraftCustodyUnresolvedComponents, unobservedPriorPickTransferComponents: unpricedEvidence.unobservedPriorPickTransferComponents, missingDatedMarkComponents: unpricedEvidence.missingDatedMarkComponents, missingMarkIssueCounts: unpricedEvidence.missingMarkIssueCounts } }));
   for (const x of otherLeagues) console.log('OtherLeague', x.key, JSON.stringify({ supported: x.supported, error: x.error, coverage: x.coverage && { seasons: x.coverage.seasons, trades: x.coverage.trades, selections: x.coverage.selections, spells: x.coverage.spells, franchises: x.coverage.franchises }, integrity: x.integrity && { status: x.integrity.status, counts: x.integrity.counts }, checks: x.checks, runtimeMs: x.runtimeMs, caveats: x.caveats?.length }));
   if (!receipt.passed) process.exitCode = 1;
 }
