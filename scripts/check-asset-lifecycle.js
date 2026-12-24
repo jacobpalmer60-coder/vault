@@ -734,6 +734,28 @@ function verifyCorrectnessFixes() {
   eq(sels[2].originalHandle, 'A', 'rookie pick provenance stays original');
   eq(audit.length, 1); eq(audit[0].basis, 'earliest observed drop from owner');
 
+  // Observed pick-right custody at the draft must beat later current-roster custody.
+  const lsPick = {
+    leagueId: 'LR', season: 2026,
+    owners: { A: { localRosterId: 1 }, B: { localRosterId: 2 }, C: { localRosterId: 3 }, D: { localRosterId: 4 } },
+    transactions: [
+      { transactionId: 'TX_PICK1', type: 'trade', at: 1000, rosterIds: ['B', 'C'], adds: [], drops: [], draftPicks: [{ key: 'pick:2026-2-B', originalHandle: 'B', previousOwnerHandle: 'B', ownerHandle: 'C' }] },
+      { transactionId: 'TX_PICK2', type: 'trade', at: 1001, rosterIds: ['C', 'A'], adds: [], drops: [], draftPicks: [{ key: 'pick:2026-2-B', originalHandle: 'B', previousOwnerHandle: 'C', ownerHandle: 'A' }] }
+    ],
+    finalRosters: { A: [], B: [], C: [], D: ['p1', 'p2'] }
+  };
+  const selsPick = [
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 2, slot: 2, overall: 12, playerId: 'p1', originalHandle: 'B', selectingHandle: 'A', selectingLocal: 1, at: 2000 },
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 2, slot: 2, overall: 12, playerId: 'p2', originalHandle: 'B', selectingHandle: 'C', selectingLocal: 3, at: 2000 }
+  ];
+  const pickAudit = V.reconcileDraftSelectionOwners(lsPick, selsPick);
+  eq(selsPick[0].selectingHandle, 'A', 'observed pick-right custody keeps the proven rookie selector');
+  eq(selsPick[0].ownerReconciliation, undefined, 'proven rookie selector is not falsely reconciled');
+  eq(selsPick[1].selectingHandle, 'A', 'stale rookie selector reconciles to observed pick-right custody');
+  eq(selsPick[1].ownerReconciliation.basis, 'observed pick-right custody at draft');
+  eq(selsPick[1].ownerReconciliation.evidenceTransactionId, 'TX_PICK2');
+  eq(pickAudit.length, 1);
+
   // Partial descendant totals must never masquerade as a complete total.
   const partialState = buildMainFixture();
   const originalQuote = partialState.lifecycle.playerQuote;

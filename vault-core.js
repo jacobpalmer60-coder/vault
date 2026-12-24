@@ -7129,6 +7129,27 @@ const Vault = {
     if (!rows.length) return audit;
     const localFor = h => ls.owners?.[String(h)]?.localRosterId ?? null;
     const txSorted = [...(ls.transactions || [])].sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || String(a.transactionId).localeCompare(String(b.transactionId)));
+    // For rookie selections, a consistent observed pick-right transfer chain is
+    // the primary evidence of who held the pick at the draft. Current roster
+    // custody must never rewrite a pick owner proven by observed pick trades.
+    const pickKeyFor = r => r.draftKind === 'rookie' && r.originalHandle != null && r.round != null ? `pick:${Number(r.season)}-${Number(r.round)}-${String(r.originalHandle)}` : null;
+    const observedPickOwnerAtDraft = r => {
+      const key = pickKeyFor(r); if (!key) return null;
+      const draftAt = Number.isFinite(Number(r.at)) ? Number(r.at) : null;
+      let owner = String(r.originalHandle), saw = false, lastTx = null;
+      for (const tx of txSorted) {
+        const at = Number(tx.at);
+        if (draftAt != null && Number.isFinite(at) && at > draftAt) continue;
+        for (const pk of tx.draftPicks || []) {
+          if (pk.key !== key) continue;
+          if (pk.ownerHandle == null) return null;
+          const prev = pk.previousOwnerHandle != null ? String(pk.previousOwnerHandle) : null;
+          if (prev != null && prev !== owner) return null;
+          owner = String(pk.ownerHandle); saw = true; lastTx = tx.transactionId != null ? String(tx.transactionId) : null;
+        }
+      }
+      return saw ? { owner, transactionId: lastTx } : null;
+    };
     // Record the earliest observed exit for each player. Drops name the prior
     // owner directly; a two-team trade add without a drop row proves the other
     // roster sent the player. A later add must never be used to overwrite the
@@ -7163,9 +7184,13 @@ const Vault = {
       const reported = r.selectingHandle != null ? String(r.selectingHandle) : null;
       const pid = String(r.playerId);
       const fd = firstDeparture.get(pid);
-      const evidenceOwner = fd?.handle ?? finalOwner.get(pid) ?? null;
-      if (reported == null || evidenceOwner == null || String(evidenceOwner) === reported) continue;
-      const basis = fd ? fd.basis : 'current roster custody (no observed departure)';
+      const pickEvidence = observedPickOwnerAtDraft(r);
+      if (reported == null) continue;
+      if (pickEvidence && pickEvidence.owner === reported) continue;
+      const evidenceOwner = pickEvidence ? pickEvidence.owner : (fd?.handle ?? finalOwner.get(pid) ?? null);
+      if (evidenceOwner == null || String(evidenceOwner) === reported) continue;
+      const basis = pickEvidence ? 'observed pick-right custody at draft' : (fd ? fd.basis : 'current roster custody (no observed departure)');
+      const evidenceTransactionId = pickEvidence ? pickEvidence.transactionId : (fd?.transactionId || null);
       r.reportedSelectingHandle = reported;
       r.reportedSelectingLocal = r.selectingLocal;
       r.selectingHandle = String(evidenceOwner);
@@ -7179,11 +7204,11 @@ const Vault = {
       r.ownerReconciliation = {
         basis, reportedHandle: reported, reconciledHandle: String(evidenceOwner),
         draftId: String(r.draftId), draftKind: r.draftKind, slot: r.slot, playerId: pid,
-        evidenceTransactionId: fd?.transactionId || null, evidenceAt: fd?.at ?? null
+        evidenceTransactionId, evidenceAt: pickEvidence ? null : (fd?.at ?? null)
       };
       audit.push({ leagueId: String(ls.leagueId), season: Number(ls.season), draftId: String(r.draftId), draftKind: r.draftKind,
         slot: r.slot, playerId: pid, reportedHandle: reported, reconciledHandle: String(evidenceOwner),
-        basis, evidenceTransactionId: fd?.transactionId || null });
+        basis, evidenceTransactionId });
     }
     return audit;
   },

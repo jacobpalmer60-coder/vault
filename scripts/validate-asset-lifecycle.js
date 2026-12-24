@@ -745,8 +745,9 @@ async function main() {
   const reconciliationSummary = {
     count: reconciliations.length,
     byDraftKind: reconciliations.reduce((m, r) => { const k = r.draftKind || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {}),
+    byBasis: reconciliations.reduce((m, r) => { const k = r.basis || 'unknown'; m[k] = (m[k] || 0) + 1; return m; }, {}),
     examples: reconciliations.slice(0, 6).map(r => ({ draftKind: r.draftKind, round: r.round, slot: r.slot, playerId: r.playerId, reportedHandle: r.reportedHandle, reconciledHandle: r.reconciledHandle, basis: r.basis, evidenceTransactionId: r.evidenceTransactionId ?? null })),
-    note: 'Raw draft selection owner labels were reconciled to observed custody (earliest observed departure or current roster custody) by the shared loader; raw reported fields remain recorded on each selection.'
+    note: 'A consistent observed pick-right transfer chain is primary evidence for rookie selections, so a proven pick owner is never overwritten by later roster custody. Otherwise the shared loader reconciles draft selection owners to earliest observed departure, else current roster custody. Raw reported fields remain recorded on each selection.'
   };
 
   // Other leagues: bounded production pipeline with period cutoffs.

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-24T09:01:29.331Z",
+  "generatedAt": "2026-12-24T20:18:51.871Z",
   "node": "v24.22.1",
-  "baselineRef": "origin/main",
+  "baselineRef": "2f21565f",
   "note": "Lab measurements; single-run and machine-dependent. Page payload is uncompressed local bytes, not network transfer. Live pipeline values come from bounded validation receipts and include network variance.",
   "pagePayload": {
     "draft.html": {
@@ -15,8 +15,8 @@
       "after": {
         "htmlBytes": 10600,
         "assetCount": 7,
-        "assetBytes": 961578,
-        "totalBytes": 972178,
+        "assetBytes": 963213,
+        "totalBytes": 973813,
         "missingAssets": []
       }
     },
@@ -31,8 +31,8 @@
       "after": {
         "htmlBytes": 4863,
         "assetCount": 6,
-        "assetBytes": 808806,
-        "totalBytes": 813669,
+        "assetBytes": 810441,
+        "totalBytes": 815304,
         "missingAssets": []
       }
     },
@@ -47,8 +47,8 @@
       "after": {
         "htmlBytes": 96084,
         "assetCount": 12,
-        "assetBytes": 1179951,
-        "totalBytes": 1276035,
+        "assetBytes": 1181586,
+        "totalBytes": 1277670,
         "missingAssets": []
       }
     },
@@ -63,8 +63,8 @@
       "after": {
         "htmlBytes": 75010,
         "assetCount": 11,
-        "assetBytes": 1137846,
-        "totalBytes": 1212856,
+        "assetBytes": 1139481,
+        "totalBytes": 1214491,
         "missingAssets": []
       }
     },
@@ -79,8 +79,8 @@
       "after": {
         "htmlBytes": 305233,
         "assetCount": 24,
-        "assetBytes": 1383742,
-        "totalBytes": 1688975,
+        "assetBytes": 1385377,
+        "totalBytes": 1690610,
         "missingAssets": []
       }
     },
@@ -95,8 +95,8 @@
       "after": {
         "htmlBytes": 34576,
         "assetCount": 8,
-        "assetBytes": 913598,
-        "totalBytes": 948174,
+        "assetBytes": 915233,
+        "totalBytes": 949809,
         "missingAssets": []
       }
     },
@@ -111,8 +111,8 @@
       "after": {
         "htmlBytes": 49023,
         "assetCount": 11,
-        "assetBytes": 1160251,
-        "totalBytes": 1209274,
+        "assetBytes": 1161886,
+        "totalBytes": 1210909,
         "missingAssets": []
       }
     }
@@ -120,47 +120,47 @@
   "compile": {
     "vault-core.js": {
       "bytesBefore": 626086,
-      "bytesAfter": 626515,
-      "compileMsBefore": 0.69,
-      "compileMsAfter": 1.071
+      "bytesAfter": 628150,
+      "compileMsBefore": 0.611,
+      "compileMsAfter": 0.597
     },
     "draft-center.js": {
       "bytesBefore": 20864,
       "bytesAfter": 21598,
-      "compileMsBefore": 0.006,
-      "compileMsAfter": 0.028
+      "compileMsBefore": 0.005,
+      "compileMsAfter": 0.018
     },
     "activity.js": {
       "bytesBefore": 11735,
       "bytesAfter": 11735,
-      "compileMsBefore": 0.041,
-      "compileMsAfter": 0.04
+      "compileMsBefore": 0.023,
+      "compileMsAfter": 0.023
     },
     "dynasty-intelligence.js": {
       "bytesBefore": 123690,
       "bytesAfter": 139897,
-      "compileMsBefore": 0.159,
-      "compileMsAfter": 0.178
+      "compileMsBefore": 0.093,
+      "compileMsAfter": 0.101
     },
     "asset-lifecycle.js": {
       "bytesBefore": 193686,
       "bytesAfter": 251061,
-      "compileMsBefore": 0.241,
-      "compileMsAfter": 0.332
+      "compileMsBefore": 0.143,
+      "compileMsAfter": 0.199
     }
   },
   "parse": {
     "data/market-history/asset-lifecycle-gold.json": {
-      "bytes": 1146624,
-      "parseMs": 2.655
+      "bytes": 1148642,
+      "parseMs": 2.795
     },
     "data/market-history/dynasty-intelligence-live-validation.json": {
       "bytes": 29791,
-      "parseMs": 0.106
+      "parseMs": 0.068
     },
     "data/rookie-production/2023.json": {
       "bytes": 588412,
-      "parseMs": 2.016
+      "parseMs": 2.437
     }
   },
   "synthetic32Team": {
@@ -168,20 +168,20 @@
     "picks": 128,
     "events": 776,
     "pricedTeams": 32,
-    "draftBuildMs": 0.045,
-    "applyPicksMs": 0.045,
-    "activityBuildMs": 3.128,
+    "draftBuildMs": 0.066,
+    "applyPicksMs": 0.044,
+    "activityBuildMs": 1.075,
     "activityFilterMs": 0.022,
-    "leagueSummaryMs": 0.015,
-    "leagueProfileMs": 0.215,
-    "rosterConstructionMs": 0.016,
-    "rosterConstructionRenderMs": 0.013,
+    "leagueSummaryMs": 0.016,
+    "leagueProfileMs": 0.228,
+    "rosterConstructionMs": 0.017,
+    "rosterConstructionRenderMs": 0.014,
     "advisorRenderMs": 0.007,
     "constructionHtmlBytes": 3565,
     "advisorHtmlBytes": 3855,
-    "rssBeforeMB": 109.7,
-    "rssAfterMB": 125.6,
-    "heapUsedAfterMB": 43.7
+    "rssBeforeMB": 105.2,
+    "rssAfterMB": 123.2,
+    "heapUsedAfterMB": 39.1
   },
   "liveReceipts": {
     "assetLifecycle": {
@@ -191,7 +191,7 @@
           "remote": 51,
           "local": 11,
           "total": 62,
-          "bytesMB": 8.96
+          "bytesMB": 9.05
         },
         "goldIndependentVerification": {
           "remote": 5,
@@ -223,20 +223,20 @@
         ],
         "totalRemote": 278,
         "totalLocal": 39,
-        "totalBytesMB": 9.14
+        "totalBytesMB": 9.23
       },
       "performance": {
-        "processWallMs": 10057,
+        "processWallMs": 16324,
         "gold": {
-          "pipelineMs": 4560,
-          "modelBuildMs": 177,
-          "ledgerVerificationMs": 8,
-          "rssAfterPipelineMB": 360.7,
-          "rssAfterModelMB": 363.2,
-          "heapUsedAfterModelMB": 507.7,
+          "pipelineMs": 8210,
+          "modelBuildMs": 205,
+          "ledgerVerificationMs": 9,
+          "rssAfterPipelineMB": 361.6,
+          "rssAfterModelMB": 364.1,
+          "heapUsedAfterModelMB": 512,
           "cache": {
-            "buildMs": 185.347,
-            "hitMs": 21.9724,
+            "buildMs": 155.444,
+            "hitMs": 43.6315,
             "stats": {
               "builds": 1,
               "hits": 1,
@@ -249,7 +249,7 @@
               "remote": 51,
               "local": 11,
               "total": 62,
-              "bytesMB": 8.96
+              "bytesMB": 9.05
             },
             "independentVerification": {
               "remote": 5,
@@ -266,23 +266,23 @@
         "otherLeagues": [
           {
             "key": "gold8_2025_2024",
-            "runtimeMs": 3036,
+            "runtimeMs": 5196,
             "requests": {
               "remote": 89,
               "local": 13,
               "total": 102
             },
-            "rssMB": 536.7
+            "rssMB": 536.2
           },
           {
             "key": "montana_2025_2023",
-            "runtimeMs": 1957,
+            "runtimeMs": 2373,
             "requests": {
               "remote": 133,
               "local": 15,
               "total": 148
             },
-            "rssMB": 686.4
+            "rssMB": 690.5
           }
         ]
       },
@@ -305,9 +305,9 @@
               "local": 13,
               "total": 102
             },
-            "bytesMB": 10.39,
-            "runtimeMs": 2828,
-            "rssMB": 536.7,
+            "bytesMB": 10.46,
+            "runtimeMs": 4980,
+            "rssMB": 536.2,
             "weekErrors": 0,
             "gradedTrades": 23,
             "metricsFranchises": 12
@@ -441,7 +441,7 @@
                 "starterPointsReported": 1635.8399999999997,
                 "benchPointsReported": 1561.5999999999997,
                 "raStatus": "known",
-                "raTotal": -2071.3063,
+                "raTotal": -2087.6239000000005,
                 "starterPointsComplete": false
               },
               "market": {
@@ -489,7 +489,7 @@
                 "starterPointsReported": 720.04,
                 "benchPointsReported": 901.1400000000001,
                 "raStatus": "known",
-                "raTotal": -1935.3847999999996,
+                "raTotal": -1948.4054000000003,
                 "starterPointsComplete": true
               },
               "market": {
@@ -537,7 +537,7 @@
                 "starterPointsReported": 978.3200000000002,
                 "benchPointsReported": 1520.7400000000002,
                 "raStatus": "partial",
-                "raTotal": -1554.4337999999996,
+                "raTotal": -1570.6514000000004,
                 "starterPointsComplete": false
               },
               "market": {
@@ -859,7 +859,7 @@
               "allComponentsClassified": true
             }
           },
-          "runtimeMs": 3036
+          "runtimeMs": 5196
         },
         {
           "key": "montana_2025_2023",
@@ -880,9 +880,9 @@
               "local": 15,
               "total": 148
             },
-            "bytesMB": 11.76,
-            "runtimeMs": 1659,
-            "rssMB": 686.4,
+            "bytesMB": 11.79,
+            "runtimeMs": 1948,
+            "rssMB": 690.5,
             "weekErrors": 0,
             "gradedTrades": 23,
             "metricsFranchises": 14
@@ -1034,7 +1034,7 @@
                 "starterPointsReported": 6287.74,
                 "benchPointsReported": 3594.1400000000003,
                 "raStatus": "partial",
-                "raTotal": -2050.639200000001,
+                "raTotal": -2135.5422,
                 "starterPointsComplete": false
               },
               "market": {
@@ -1082,7 +1082,7 @@
                 "starterPointsReported": 2148.9200000000005,
                 "benchPointsReported": 1530.7600000000002,
                 "raStatus": "partial",
-                "raTotal": -1430.6103000000007,
+                "raTotal": -1471.3413000000005,
                 "starterPointsComplete": false
               },
               "market": {
@@ -1130,7 +1130,7 @@
                 "starterPointsReported": 5737.540000000001,
                 "benchPointsReported": 3004.64,
                 "raStatus": "partial",
-                "raTotal": -2507.0072,
+                "raTotal": -2579.1932,
                 "starterPointsComplete": false
               },
               "market": {
@@ -1454,7 +1454,7 @@
               "allComponentsClassified": true
             }
           },
-          "runtimeMs": 1957
+          "runtimeMs": 2373
         }
       ]
     },
@@ -1730,23 +1730,23 @@
     }
   },
   "synthetic32TeamBaseline": {
-    "draftBuildMs": 0.066,
-    "applyPicksMs": 0.035,
-    "activityBuildMs": 1.053,
-    "activityFilterMs": 0.02,
-    "leagueSummaryMs": 0.015,
-    "leagueProfileMs": 0.213,
-    "rosterConstructionMs": 0.017,
-    "rosterConstructionRenderMs": 0.014,
-    "advisorRenderMs": 0.007,
+    "draftBuildMs": 0.074,
+    "applyPicksMs": 0.037,
+    "activityBuildMs": 1.725,
+    "activityFilterMs": 0.027,
+    "leagueSummaryMs": 0.018,
+    "leagueProfileMs": 0.267,
+    "rosterConstructionMs": 0.02,
+    "rosterConstructionRenderMs": 0.016,
+    "advisorRenderMs": 0.01,
     "constructionHtmlBytes": 3565,
     "advisorHtmlBytes": 2594,
-    "rssBeforeMB": 126.1,
-    "rssAfterMB": 128.8,
-    "heapUsedAfterMB": 33.5
+    "rssBeforeMB": 123.7,
+    "rssAfterMB": 126,
+    "heapUsedAfterMB": 28.8
   },
   "lifecycleCosts": {
-    "baselineRef": "origin/main",
+    "baselineRef": "2f21565f",
     "baseline": {
       "pipelineMs": 6277,
       "modelBuildMs": 118,
@@ -1783,15 +1783,15 @@
       }
     },
     "after": {
-      "pipelineMs": 4560,
-      "modelBuildMs": 177,
-      "ledgerVerificationMs": 8,
-      "rssAfterPipelineMB": 360.7,
-      "rssAfterModelMB": 363.2,
-      "heapUsedAfterModelMB": 507.7,
+      "pipelineMs": 8210,
+      "modelBuildMs": 205,
+      "ledgerVerificationMs": 9,
+      "rssAfterPipelineMB": 361.6,
+      "rssAfterModelMB": 364.1,
+      "heapUsedAfterModelMB": 512,
       "cache": {
-        "buildMs": 185.347,
-        "hitMs": 21.9724,
+        "buildMs": 155.444,
+        "hitMs": 43.6315,
         "stats": {
           "builds": 1,
           "hits": 1,
@@ -1804,7 +1804,7 @@
           "remote": 51,
           "local": 11,
           "total": 62,
-          "bytesMB": 8.96
+          "bytesMB": 9.05
         },
         "independentVerification": {
           "remote": 5,
@@ -1819,10 +1819,10 @@
       }
     },
     "deltas": {
-      "modelBuildMs": 59,
-      "cacheBuildMs": 44.39,
-      "cacheHitMs": 7.675,
-      "rssAfterModelMB": -21.6
+      "modelBuildMs": 87,
+      "cacheBuildMs": 14.48,
+      "cacheHitMs": 29.334,
+      "rssAfterModelMB": -20.7
     },
     "graphOptimizations": [
       "Conversion edges indexed by investment component before the component loop (avoids scanning all edges per component).",
@@ -1845,44 +1845,44 @@
   "repeatedInteractions": {
     "draftOrderBuild": {
       "iterations": 500,
-      "totalMs": 21.66,
-      "avgMs": 0.0433,
+      "totalMs": 22.34,
+      "avgMs": 0.0447,
       "stable": true
     },
     "activityFilter": {
       "iterations": 2000,
-      "totalMs": 20.6,
-      "avgMs": 0.0103,
+      "totalMs": 35.84,
+      "avgMs": 0.0179,
       "stable": true
     },
     "rosterConstructionAndRender": {
       "iterations": 500,
-      "totalMs": 8.62,
-      "avgMs": 0.0172,
+      "totalMs": 12.54,
+      "avgMs": 0.0251,
       "stable": true
     },
     "advisorBriefAndRender": {
       "iterations": 1000,
-      "totalMs": 77.39,
-      "avgMs": 0.0774,
+      "totalMs": 49.09,
+      "avgMs": 0.0491,
       "stable": true
     },
     "tradeActionBriefAndRender": {
       "iterations": 1000,
-      "totalMs": 31.73,
-      "avgMs": 0.0317,
+      "totalMs": 30.4,
+      "avgMs": 0.0304,
       "stable": true
     },
     "allocatedWeeklyRender": {
       "iterations": 1000,
-      "totalMs": 2155.49,
-      "avgMs": 2.1555,
+      "totalMs": 2527.87,
+      "avgMs": 2.5279,
       "stable": true
     },
     "lifecycleCacheHit": {
       "iterations": 1,
-      "totalMs": 21.9724,
-      "avgMs": 21.9724,
+      "totalMs": 43.6315,
+      "avgMs": 43.6315,
       "stable": true,
       "source": "Gold validation receipt buildCached hit"
     }
@@ -1898,16 +1898,16 @@
       "allocatedWeeklyHtml",
       "activityFilter"
     ],
-    "heapUsedBeforeMB": 50.1,
-    "heapUsedAfterBatch1MB": 38.8,
-    "heapUsedAfterBatch2MB": 59.5,
-    "heapDeltaTotalMB": 9.4,
-    "heapDeltaSecondBatchMB": 20.7,
-    "rssBeforeMB": 191.7,
-    "rssAfterBatch1MB": 193.3,
-    "rssAfterBatch2MB": 194.6,
-    "rssDeltaTotalMB": 2.9,
-    "rssDeltaSecondBatchMB": 1.3,
+    "heapUsedBeforeMB": 29.5,
+    "heapUsedAfterBatch1MB": 34.4,
+    "heapUsedAfterBatch2MB": 39.2,
+    "heapDeltaTotalMB": 9.6,
+    "heapDeltaSecondBatchMB": 4.8,
+    "rssBeforeMB": 145.9,
+    "rssAfterBatch1MB": 145.9,
+    "rssAfterBatch2MB": 146.3,
+    "rssDeltaTotalMB": 0.4,
+    "rssDeltaSecondBatchMB": 0.4,
     "note": "Two sequential batches of 400 helper interaction rounds in one process. The second-batch delta shows whether retained memory keeps growing after warm-up; allocator noise remains possible."
   }
 }
