@@ -82,6 +82,12 @@
    <thead><tr><th>Draft pick</th><th>Original team</th><th>Current holder</th><th class="value">Value</th><th>Source</th></tr></thead><tbody id="pickRows"></tbody></table></div>
   <button type="button" id="morePicks" class="vault-btn vault-btn-muted hidden mt-3">Show more draft picks</button>
  </section>
+ <section class="vault-panel mt-4" aria-label="Rookie draft asset lifecycle">
+  <div class="vault-panel-heading"><div><div class="vault-kicker">INVESTMENT HISTORY</div><h2>Rookie draft lifecycle</h2></div></div>
+  <p class="vault-meta mt-2">On demand, load observed rookie selections with their pick provenance, original acquisition, later trades and current descendants. Uses the existing Vault transaction, draft and lineup evidence for this league; it does not change pick values.</p>
+  <button type="button" id="loadDraftLifecycle" class="vault-btn vault-btn-muted mt-3">Load rookie asset lifecycle</button>
+  <div id="draftLifecycleBody" class="mt-3" aria-live="polite"></div>
+ </section>
 </div>
 <details class="vault-panel mt-4" id="commissionerRules">
   <summary class="vault-accordion-heading">Commissioner rules and manual placement <span class="vault-meta">Saved on this device only</span></summary>
@@ -93,9 +99,11 @@
 </details>
 </div>
 </main>
-<script src="vault-core.js?v=23159299"></script>
+<script src="vault-core.js?v=5fdb3b4a"></script>
 <script src="vault-nav.js?v=a555b5f3"></script>
+<script src="dynasty-intelligence.js?v=06c1600d"></script>
+<script src="asset-lifecycle.js?v=0f449370"></script>
 <script src="draft-rules.js?v=3523bb90"></script>
-<script src="draft-center.js?v=85fef581"></script>
+<script src="draft-center.js?v=63e169f4"></script>
 <script>document.getElementById("draftPlanLink").href=Vault.linkTo("team-analyzer.html");document.getElementById("draftPickMarketLink").href=Vault.linkTo("market.html")+"#picks";</script>
 </body></html>

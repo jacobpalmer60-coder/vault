@@ -595,6 +595,7 @@ function coachWorkHtml(me) {
         `for you <span class="font-medium ${Vault.VERDICT_TIER_TEXT[t.key]}">${t.label}</span>, ${esc(coachMe().teamName)} pays ${pc(c.r.you)} ${c.r.you >= 0 ? 'under' : 'over'} trade value${kind === 'yes' || kind === 'two' ? '' : kind === 'closer' ? `, they'd still want about ${pc(Math.max(-c.r.room, c.r.you - VAULT_CONFIG.FAIR_PCT + 0.5))} more` : `, room left ${c.r.room >= 2 ? `about ${pc(c.r.room)}` : 'about none'}`}`,
         '<span class="shrink-0 text-[12px] text-amber-200">Apply</span>', false); }).join('')}</div></div>`;
   };
+  const advisorBriefs = typeof DynastyIntelligence !== 'undefined' && DynastyIntelligence.advisorBrief && DynastyIntelligence.renderAdvisorBriefHtml ? [me, w.partner].filter(Boolean).map(t => { try { return DynastyIntelligence.renderAdvisorBriefHtml(DynastyIntelligence.advisorBrief(t), { title: t.teamName + ' · actionable roster read' }); } catch (e) { return ''; } }).join('') : '';
   const oneRows = tweakRows('yes', 'One piece that gets them to yes, best for you first');
   const noRows = oneRows + tweakRows('two', oneRows ? 'Or two pieces, keeping your starters' : 'No single piece gets them to yes. Two pieces do') || tweakRows('closer', 'No single piece gets them to yes. These get them closest');
   const tweaks = w.tweaks == null ? '<div class="text-[12px] text-zinc-500 mt-5">Looking for ways to make it better…</div>'
@@ -615,6 +616,8 @@ function coachWorkHtml(me) {
     ${assessment?VaultTradeImpact.assessmentHtml(assessment,{compact:true}):''}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,w.get,w.give,{market:Vault._gradeMarket??null}),me.teamName,w.partner.teamName,esc):''}
     ${coachSeasonHtml(w.season)}
+    ${advisorBriefs}
+    ${typeof DynastyIntelligence!=='undefined'?DynastyIntelligence.renderAdvisorNotesHtml({title:'Coach evidence guardrails'}):''}
     ${tweaks}`;
 }
 
@@ -1374,7 +1377,8 @@ function coachAimHtml(me) {
   const blurb = f.aim === 'timing' ? `${coachTimingText()} usually gain on other positions over the next three months, so these are worth buying now.`
     : f.aim === 'strength' && run?.deep ? `Your ${run.deep.join(' and ')} for their ${run.want.join(' and ')}.` : aim.blurb;
   const discover=f.aim==='discover';
-  const head = coachAsk(aim.ask, blurb)+(discover?coachDiscoverControls(me):'');
+  const aimBrief = typeof DynastyIntelligence !== 'undefined' && DynastyIntelligence.advisorBrief && DynastyIntelligence.renderAdvisorBriefHtml ? (() => { try { return DynastyIntelligence.renderAdvisorBriefHtml(DynastyIntelligence.advisorBrief(me), { title: 'Your roster read before choosing a goal' }); } catch (e) { return ''; } })() : '';
+  const head = coachAsk(aim.ask, blurb)+(discover?coachDiscoverControls(me):'')+aimBrief;
   if(discover && f.discoverStopped)return head+'<p role="status">Search stopped.</p>';
   const progress=discover?'<button type="button" class="vault-btn vault-btn-muted mt-2" onclick="coachDiscoverCancel()">Stop search</button>':'';
   if (!run || run.key !== f.aim || (discover && !coachDiscoverIsCurrent(run,me))) {

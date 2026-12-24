@@ -7,6 +7,7 @@ const ordinal=v=>v+((v%100>=11&&v%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[v%10]||'
 const srcLabel={mpf:'MPF order', 'projected-mpf':'Projected playoff field', 'sleeper-placement':'Sleeper bracket',
  'manual-slot':'Manual override','playoff-pending':'Playoff finish TBD',pending:'Awaiting data',conflict:'Conflicting slot','elimination-band':'Elimination-round range'};
 let inventory=null;
+let draftLifecycleModel=null,draftLifecycleState='idle',draftLifecycleError='';
 let league=null,teams=[],rosters=[],bracket=[],year=0,years=[],leagueId='',selected='all',settings={},model=null,bracketError='',shownPicks=0;
 const pickPageSize=()=>window.innerWidth < 640 ? 6 : 24;
 const storageKey=()=> 'vault_draft_rules_v2_'+leagueId+'_'+year;
@@ -54,6 +55,10 @@ function render(){
   const plan=profile?'<p class="mt-2">'+esc(profile.description)+'</p>':'';
   const coach=href('trade.html',{coach:'discover',coach_for:summaryId});
   $('draftSummary').innerHTML+='<details class="mt-3"><summary>Multiyear draft capital</summary><ul class="mt-2 text-[13px]">'+classes.join('')+'</ul>'+plan+'<a class="vault-link" href="'+esc(coach)+'">Compare pick packages in Trade Coach</a></details>';
+  if(typeof DynastyIntelligence!=='undefined' && DynastyIntelligence.advisorBrief && DynastyIntelligence.renderAdvisorBriefHtml){
+   try{ $('draftSummary').innerHTML+=DynastyIntelligence.renderAdvisorBriefHtml(DynastyIntelligence.advisorBrief(subject),{title:subject.teamName+' · roster needs and draft capital'}); }catch(e){ console.warn('Roster brief unavailable',e); }
+  }
+  if(typeof DynastyIntelligence!=='undefined') $('draftSummary').innerHTML+=DynastyIntelligence.renderAdvisorNotesHtml({title:'Draft evidence guardrails'});
  }
  $('season').value=String(year);$('teamFilter').value=selected;
  $('roundStyle').value=settings.roundStyle;$('playoffCount').value=String(settings.playoffCount);
@@ -88,6 +93,7 @@ function render(){
  $('selectedCount').textContent=(settings.playoffIds||[]).length+' selected of '+settings.playoffCount+' playoff teams. If the count is wrong, Sleeper bracket or projected standings will be used.';
  $('draftReady').textContent=model.complete?'All draft-order slots calculated from available inputs.':'Some slots remain projected or unresolved. No official order is claimed.';
  $('draftContent').classList.remove('hidden');
+ renderDraftLifecycle();
 }
 const cohortBooks=new Map();
 async function renderRookieProduction(){
@@ -105,7 +111,32 @@ async function renderRookieProduction(){
   box.innerHTML=rows.length?rows.map(r=>'<p class="vault-meta">'+esc(r.year)+' · round '+esc(r.round)+' · '+esc(r.ppg??'—')+' points/game · '+esc(r.useful??'—')+' useful weeks per covered selection · '+esc(r.covered)+'/'+esc(r.selections)+' selections covered</p>').join(''):'No matching completed production season with verified selections.';
  }catch{if(select.value===cls)box.textContent='Class evidence unavailable.';}
 }
+function renderDraftLifecycle(){
+ const box=$('draftLifecycleBody'); if(!box)return;
+ const btn=$('loadDraftLifecycle'); if(btn){btn.disabled=draftLifecycleState==='loading';btn.textContent=draftLifecycleState==='ready'?'Refresh rookie asset lifecycle':'Load rookie asset lifecycle';}
+ if(draftLifecycleState==='idle'){ box.innerHTML='<p class="text-[12px] text-zinc-400">Not loaded yet. The button runs the bounded Vault trade, draft and lineup history load for this league, then shows every rookie selection for the selected manager (or all managers), including pick provenance and current descendants.</p>'; return; }
+ if(draftLifecycleState==='loading'){ box.innerHTML='<p class="text-[12px] text-zinc-400">Loading transaction, draft and lineup evidence for the selected league…</p>'; return; }
+ if(draftLifecycleState==='error'){ box.innerHTML='<p class="text-[12px] text-rose-400">'+esc(draftLifecycleError||'Asset lifecycle history unavailable.')+'</p>'; return; }
+ if(!window.AssetLifecycle||!draftLifecycleModel){ box.innerHTML='<p class="text-[12px] text-zinc-400">Asset lifecycle engine unavailable.</p>'; return; }
+ try{
+  const handle=selected!=='all'?String(selected):undefined;
+  box.innerHTML=AssetLifecycle.renderDraftLifecycleHtml(draftLifecycleModel,{draftKind:'rookie',handle,limit:80});
+ }catch(e){ box.innerHTML='<p class="text-[12px] text-rose-400">Could not render draft lifecycle.</p>'; console.warn(e); }
+}
+async function loadDraftLifecycle(){
+ if(draftLifecycleState==='loading')return;
+ draftLifecycleState='loading';draftLifecycleError='';renderDraftLifecycle();
+ try{
+  if(!window.AssetLifecycle)throw Error('Asset lifecycle engine unavailable.');
+  const res=await Vault.fetchAndGradeAllTrades(leagueId,{includeOutcomes:true,includeManagerPortfolio:true});
+  draftLifecycleModel=AssetLifecycle.buildLifecycle({lifecycle:res.lifecycle,allGraded:res.allGraded,managerPortfolio:res.managerPortfolio,managerPlayoffPortfolio:res.managerPlayoffPortfolio,seasonMetricsByFranchise:res.seasonMetricsByFranchise},{vault:Vault,asOf:Date.now()});
+  window._assetLifecycleModel=draftLifecycleModel;
+  draftLifecycleState='ready';
+ }catch(e){ draftLifecycleState='error';draftLifecycleError=e&&e.message?e.message:'Asset lifecycle history unavailable.';console.warn(e); }
+ renderDraftLifecycle();
+}
 function attach(){
+ $('loadDraftLifecycle').onclick=loadDraftLifecycle;
  $('rookieClass').innerHTML=[2025,2024,2023,2022,2021].map(y=>'<option>'+y+'</option>').join('');
  $('rookieClass').value='2023';
  $('rookieClass').onchange=renderRookieProduction;

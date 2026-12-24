@@ -40,7 +40,7 @@ const selected = html.slice(html.indexOf('function managerRecordHtml('), html.in
 assert.ok(selected.includes('state.teams.find('));
 assert.ok(selected.includes('state.teams].sort('));
 assert.ok(selected.includes('No completed trades'));
-assert.ok(html.includes('initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors);'), 'manager record must receive all unpriced activity and pending trades');
+assert.ok(/initManagerRecord\(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors(?:, \{|\s*\))/.test(html), 'manager record must receive all unpriced activity and pending trades');
 assert.ok(html.includes('managerRecordHtml(selected.rosterId,true)')||html.includes('managerRecordHtml(selected.rosterId, true)'),'selected desktop manager receives its own record');
 console.log('PASS manager dropdown and no-trade state are available');
 assert.ok(html.includes('vault-manager-toggle'), 'manager row is a keyboard-accessible button');
