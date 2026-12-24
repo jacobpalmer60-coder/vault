@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=96b232a6">
+<link rel="stylesheet" href="vault.css?v=2a16fb67">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
   /* Playoff Race: a Sleeper-style standings list with one plain status per team.
@@ -80,7 +80,7 @@
   .pr-detail p { margin: 0 0 6px; }
   .pr-detail p:last-child { margin: 0; }
   .pr-detail b { color: var(--text); font-weight: 600; }
-  @media (max-width: 480px) { .pr-detail { padding-left: 14px; } }
+  @media (max-width: 480px) { .pr-detail { padding-left: 14px; } .pr-name .t { flex-wrap: wrap; row-gap: 2px; } .pr-name .t span:first-child { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; } }
 
   .pr-games { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
   .pr-game { padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
@@ -114,7 +114,7 @@
 </main>
 
 <script src="vault-core.js?v=23159299"></script>
-<script src="vault-nav.js?v=40c98cb5"></script>
+<script src="vault-nav.js?v=a555b5f3"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>

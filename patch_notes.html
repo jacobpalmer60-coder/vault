@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=96b232a6">
+<link rel="stylesheet" href="vault.css?v=2a16fb67">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -42,9 +42,9 @@
     you can read.
   </p>
 
-  <div class="flex flex-wrap gap-2 mb-5">
-    <input id="findNote" type="search" aria-label="Search patch notes" placeholder="Search changes" class="flex-1 min-w-0 bg-black/25 border border-white/10 rounded-lg px-3 h-12">
-    <select id="filters" aria-label="Filter by tool" class="bg-zinc-900 rounded-lg px-3 h-12 text-[14px]" style="max-width:100%"></select>
+  <div class="flex flex-col sm:flex-row gap-2 mb-5">
+    <input id="findNote" type="search" aria-label="Search patch notes" placeholder="Search changes" class="w-full sm:flex-1 min-w-0 bg-black/25 border border-white/10 rounded-lg px-3 h-12">
+    <select id="filters" aria-label="Filter by tool" class="w-full sm:w-auto sm:max-w-[240px] bg-zinc-900 rounded-lg px-3 h-12 text-[14px]"></select>
   </div>
   <p id="matchCount" role="status" class="text-[13px] text-zinc-400 mb-3"></p>
   <div id="notes" class="space-y-5"></div>
@@ -52,7 +52,7 @@
 </div>
 
 <script src="vault-core.js?v=23159299"></script>
-<script src="vault-nav.js?v=40c98cb5"></script>
+<script src="vault-nav.js?v=a555b5f3"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
    internal detail and daily data refreshes. Add an entry here with every

@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="vault.css?v=96b232a6">
+  <link rel="stylesheet" href="vault.css?v=2a16fb67">
   <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .vault-welcome{width:100%;max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
@@ -38,7 +38,9 @@
 .welcome-entry{min-width:0}.welcome-entry>.card{border-color:var(--line-strong)}
 .welcome-trust{display:flex;flex-wrap:wrap;gap:6px 14px;margin:18px 0;color:var(--text-2);font-size:12px}.welcome-trust span:before{content:"✓";color:var(--positive);margin-right:6px}
 .welcome-method{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--gold-hi);margin-top:18px}.welcome-method a{text-decoration:underline;text-underline-offset:3px}
-.welcome-entry #resume{background:var(--surface-2)}
+.welcome-entry #resume{background:var(--surface-2);flex-wrap:wrap}
+#resumeName{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35}
+@media(max-width:420px){#resumeBtn{width:100%;justify-content:center}}
 @media(min-width:900px){.vault-welcome{grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr);gap:clamp(30px,6vw,76px);align-items:center}.welcome-story{padding:12px 0}.welcome-entry{padding:10px 0}}
 @media(max-width:899px){.welcome-story h1{max-width:660px}.welcome-features{display:none}.vault-welcome{max-width:600px}.welcome-tag{margin-top:18px}.welcome-method{margin-top:12px}}
 </style>
@@ -83,7 +85,7 @@
             <button id="loadBtn" class="btn-gold-solid h-12 px-5">Find leagues</button>
           </div>
           <p class="mt-2 text-[13px] text-zinc-400">Vault only reads publicly available league information.</p>
-          <p id="errorMsg" role="alert" class="hidden mt-3 text-sm text-red-400"></p>
+          <p id="errorMsg" role="alert" class="hidden mt-3 text-sm vault-error"></p>
         </div>
 
         <!-- Or jump straight to a league ID -->

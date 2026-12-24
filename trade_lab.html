@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=96b232a6">
+<link rel="stylesheet" href="vault.css?v=2a16fb67">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -35,15 +35,18 @@
   <div class="mb-2">
     <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Trade Lab<span class="term-i" data-term="page_lab" tabindex="0" role="note">?</span></h1><a href="how_we_grade.html#facts" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">How we use it</a></div>
     <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading archived trade research…</p>
-    <p class="mt-2 text-[12px] text-zinc-400 max-w-[850px] leading-relaxed">Historical research note: older completed-trade package-price gaps in this archive were computed with Vault's retired nonlinear consolidation curve. The live Trade Calculator and Trade Grades now use recalibrated Vault VBA instead. Do not compare old chart fairness percentages directly with new grades until the archive is rebuilt.</p>
   </div>
-  <p class="text-[12px] text-zinc-500 max-w-[720px] mb-4 leading-relaxed"><span id="crawled"></span></p>
+  <details class="mb-4">
+    <summary class="cursor-pointer text-[13px] font-medium text-zinc-300 min-h-[36px] flex items-center">Archive notes and grading history</summary>
+    <p class="mt-1 text-[12px] text-zinc-400 max-w-[850px] leading-relaxed">Historical research note: older completed-trade package-price gaps in this archive were computed with Vault's retired nonlinear consolidation curve. The live Trade Calculator and Trade Grades now use recalibrated Vault VBA instead. Do not compare old chart fairness percentages directly with new grades until the archive is rebuilt.</p>
+    <p class="mt-2 text-[12px] text-zinc-500 max-w-[720px] leading-relaxed"><span id="crawled"></span></p>
+  </details>
   <section id="currentCollection" class="card rounded-vault-sm p-4 mb-5" role="status" aria-live="polite">
     <h2 class="text-[15px] font-semibold text-zinc-100">Current trade collection</h2>
     <p class="text-[12px] text-zinc-400 mt-1">Checking the latest independently refreshed Sleeper market summary. Historical outcome research below has its own snapshot date.</p>
   </section>
 
-  <section class="card rounded-vault-sm p-4 mb-5"><h2 class="text-[15px] font-semibold">Package pricing research</h2><p class="text-[13px] text-zinc-300 mt-1">November 26, 2026 retrospective comparison: confidence-weighted power-2 was selected for standard Superflex and 1QB; TE-premium samples did not meet the training gate. Raw power-2 also performed well. Daily prospective comparisons are being collected; no production grade has changed.</p><p class="text-[12px] text-zinc-400 mt-2">Completed-trade imbalance is not an outcome or acceptance prediction. Archived charts retain their original pricing basis. <a class="underline" href="https://github.com/jacobpalmer60-coder/vault/actions/runs/45879810412">See the six-format research results.</a></p></section>
+  <details class="card rounded-vault-sm p-4 mb-5"><summary class="cursor-pointer text-[15px] font-semibold">Package pricing research</summary><p class="text-[13px] text-zinc-300 mt-2">November 26, 2026 retrospective comparison: confidence-weighted power-2 was selected for standard Superflex and 1QB; TE-premium samples did not meet the training gate. Raw power-2 also performed well. Daily prospective comparisons are being collected; no production grade has changed.</p><p class="text-[12px] text-zinc-400 mt-2">Completed-trade imbalance is not an outcome or acceptance prediction. Archived charts retain their original pricing basis. <a class="underline" href="https://github.com/jacobpalmer60-coder/vault/actions/runs/45879810412">See the six-format research results.</a></p></details>
   <details id="comparableAudit" class="card rounded-vault-sm p-4 mb-5">
     <summary class="cursor-pointer text-[15px] font-semibold">Historical comparable audit · six scoring formats</summary>
     <p class="text-[12px] text-zinc-400 mt-2">Research-only prior-price and later market-value coverage. This is not validation of production grades or a measure of team wins.</p>
@@ -114,7 +117,7 @@
 <div id="tip" role="tooltip" class="hidden fixed z-50 px-2.5 py-1.5 rounded-lg border border-white/10 bg-[#121418] text-[12px] text-zinc-200 pointer-events-none shadow-xl max-w-[260px]"></div>
 
 <script src="vault-core.js?v=23159299"></script>
-<script src="vault-nav.js?v=40c98cb5"></script>
+<script src="vault-nav.js?v=a555b5f3"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="market-data.js?v=46ce4aa8"></script>

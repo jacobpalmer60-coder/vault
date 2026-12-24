@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=96b232a6">
+<link rel="stylesheet" href="vault.css?v=2a16fb67">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 #dbFilters>div {min-width:0;flex-wrap:wrap}
@@ -128,7 +128,7 @@
 
 <script src="vault-core.js?v=23159299"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
-<script src="vault-nav.js?v=40c98cb5"></script>
+<script src="vault-nav.js?v=a555b5f3"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
@@ -205,7 +205,7 @@ function renderRow(t, i, playerMap, pickMap) {
         <span class="text-zinc-400 mono">${date}</span>
         <span class="inline-flex items-center gap-2">${m ? `<span class="${(Vault.BUCKET_STYLE[m.bucket] || Vault.BUCKET_STYLE.Fair).text}">${m.bucket}</span><span class="text-zinc-400">${Math.floor(Math.min(100, m.pct))}% off</span>` : ''}<span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
-      <span class="grid sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[13px]"><span class="truncate text-zinc-100">${names(t.t1)}</span><span class="truncate text-zinc-300"><span class="text-zinc-500">for</span> ${names(t.t2)}</span></span>
+      <span class="grid sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[13px]"><span class="min-w-0 break-words leading-snug text-zinc-100">${names(t.t1)}</span><span class="min-w-0 break-words leading-snug text-zinc-300"><span class="text-zinc-500">for</span> ${names(t.t2)}</span></span>
     </button>`;
 }
 // The list as shown, for Previous and Next in the pop-up.

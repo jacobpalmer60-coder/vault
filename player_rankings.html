@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=96b232a6">
+<link rel="stylesheet" href="vault.css?v=2a16fb67">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
   /* Phones: tighter cells, so value, market price and projected points fit without scrolling sideways (2026-10-23). */
@@ -38,12 +38,13 @@
 #rankingTable[data-columns="expanded"] {min-width:780px}
 #rankingTable[data-columns="expanded"] > :is(thead,tbody) > tr > :is(th,td){display:table-cell}
 #rankDetailsToggle{min-height:44px}
+.ranking-mobile-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-top:1px solid var(--line);color:var(--text-2);font-size:12px}
+.ranking-mobile-more[hidden]{display:none!important}
 @media(max-width:639px){#rankingTable[data-columns="expanded"]{min-width:860px}}
 /* Phone comparison board: preserve the desktop data columns as labeled
    cells, rather than hiding them or forcing a horizontal/nested scroll. */
 .ranking-mobile-sort,.ranking-mobile-more,.rank-mobile-number{display:none}
 @media(max-width:639px){
- #rankDetailsToggle{display:none}
  #search{width:100%;max-width:260px}
  .ranking-scroll{max-height:none;overflow:visible}
  #rankingTable[data-columns]{min-width:0;display:block;width:100%}
@@ -52,14 +53,19 @@
  #rankingTable tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:6px 7px;border-bottom:1px solid var(--line)}
  #rankingTable[data-columns] tbody tr.rank-player-row>td{display:block!important;min-width:0;padding:5px 3px!important;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:12px}
  #rankingTable[data-columns] tbody tr.rank-player-row>td:first-child{display:none!important}
- #rankingTable tbody tr.rank-player-row>td:nth-child(2){grid-column:1/-1;border-bottom:1px solid var(--line)}
+ #rankingTable[data-columns="basic"] tbody tr.rank-player-row>td:nth-child(3),
+ #rankingTable[data-columns="basic"] tbody tr.rank-player-row>td:nth-child(6),
+ #rankingTable[data-columns="basic"] tbody tr.rank-player-row>td:nth-child(8){display:none!important}
+ #rankingTable[data-columns="basic"] tbody tr.rank-player-row{padding:8px 8px 9px}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(2){grid-column:1/-1;padding-bottom:6px!important;border-bottom:0}
+ #rankingTable tbody tr.rank-player-row [data-watch]{min-width:32px;min-height:32px}
  #rankingTable tbody tr.rank-player-row>td:nth-child(4){order:1}
  #rankingTable tbody tr.rank-player-row>td:nth-child(5){order:2}
  #rankingTable tbody tr.rank-player-row>td:nth-child(7){order:3}
  #rankingTable tbody tr.rank-player-row>td:nth-child(6){order:4}
  #rankingTable tbody tr.rank-player-row>td:nth-child(3){order:5}
  #rankingTable tbody tr.rank-player-row>td:nth-child(8){order:6}
- #rankingTable tbody tr.rank-player-row>td:nth-child(n+3)::before{display:block;color:var(--text-2);font-size:10px;font-weight:500;margin-bottom:3px}
+ #rankingTable tbody tr.rank-player-row>td:nth-child(n+3)::before{display:block;color:var(--text-2);font-size:10.5px;font-weight:550;margin-bottom:2px}
  #rankingTable tbody tr.rank-player-row>td:nth-child(3)::before{content:"Age"}
  #rankingTable tbody tr.rank-player-row>td:nth-child(4)::before{content:"Value"}
  #rankingTable tbody tr.rank-player-row>td:nth-child(5)::before{content:"Market price"}
@@ -82,13 +88,13 @@
 <div id="vault-nav"></div>
 
 <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 lg:py-6 fade-in" id="main" role="main">
-  <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 mb-4">
+  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 mb-4">
     <div>
       <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Player Rankings<span class="term-i" data-term="page_rankings" tabindex="0" role="note">?</span></h1></div><p class="text-[14px] text-zinc-300 mt-2">Compare dynasty values, real trade prices and projected production in your format.</p>
     </div>
     <!-- League is picked once, via the nav's Switch League. -->
     <div id="leagueInfo" class="text-[12px] text-zinc-400 lg:text-right">Loading league…</div>
-  </header>
+  </div>
 
   <!-- Format line -->
   <p class="text-[13px] text-zinc-400 mb-4 [overflow-wrap:anywhere]"><span id="statPlayers" class="mono text-zinc-200">—</span> players · <span id="statPicks" class="mono text-zinc-200">—</span> picks ·<span id="statFormat" class="text-zinc-200">—</span> · <span id="statFormatDetail"></span></p>
@@ -130,7 +136,7 @@
   <div id="rankingMobileSort" class="ranking-mobile-sort" aria-label="Sort player rankings"></div>
   <!-- Table -->
   <div class="glass overflow-hidden">
-    <div class="ranking-scroll overflow-x-auto scrollbar max-h-[70vh]">
+    <div class="ranking-scroll overflow-x-auto scrollbar">
       <table id="rankingTable" data-columns="basic" class="w-full text-sm">
         <thead class="sticky top-0 z-10 bg-[#0b0c0f]/95 border-b border-white/5">
           <tr class="text-left text-zinc-400">
@@ -152,13 +158,13 @@
     <div id="rankingMobileMore" class="ranking-mobile-more" hidden><span id="rankingMobileCount" role="status"></span><button type="button" id="rankingMoreButton" class="vault-btn vault-btn-muted">Show next 60 players</button></div>
   </div>
 
-  <footer class="mt-10 text-center text-xs text-zinc-400">
+  <div class="mt-10 text-center text-xs text-zinc-400">
     Built for dynasty managers. Data © KeepTradeCut & Sleeper API. Injury details from ESPN.
-  </footer>
+  </div>
 </div>
 
 <script src="vault-core.js?v=23159299"></script>
-<script src="vault-nav.js?v=40c98cb5"></script>
+<script src="vault-nav.js?v=a555b5f3"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
@@ -172,7 +178,7 @@
 
   let allRows = [];
   let filteredRows = [];
-  const rankPhone=matchMedia("(max-width:639px)");let mobileLimit=60;
+  const rankPhone=matchMedia("(max-width:639px)");const PAGE_SIZE=30;let visibleLimit=PAGE_SIZE;
   // One column, or several (user, 2026-11-04: cheapest market price with the best
   // projected points). Market prices are nearly all different, so a plain second
   // sort would only break ties and change almost nothing: several columns rank
@@ -313,7 +319,7 @@
       });
     });
     sortRows();
-    mobileLimit=60;
+    visibleLimit=PAGE_SIZE;
     renderTable();
     updateSortIndicators();
   }
@@ -355,7 +361,8 @@
   function updateSortIndicators() {
     document.querySelectorAll('th.sortable').forEach(th => th.removeAttribute('aria-sort'));
     document.querySelectorAll('th.sortable .sort-ind').forEach(el => el.textContent = '');
-    const labels=[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['trendDelta','Trend'],['vorp','VORP'],['age','Age'],['player','Name']];
+    const expanded=$('#rankingTable').dataset.columns==='expanded';
+    const labels=rankPhone.matches&&!expanded?[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['player','Name']]:[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['trendDelta','Trend'],['vorp','VORP'],['age','Age'],['player','Name']];
     $('#rankingMobileSort').innerHTML=labels.map(([key,label])=>{const s=sortKeys.find(v=>v.key===key);return '<button type="button" data-rank-sort="'+key+'" aria-pressed="'+!!s+'">'+label+(s?(s.dir==='asc'?' ↑':' ↓'):'')+'</button>';}).join('');
     sortKeys.forEach((s, i) => {
       const th = document.querySelector(`th.sortable[data-key="${s.key}"] .sort-ind`);
@@ -365,10 +372,11 @@
   }
 
   function renderTable() {
-    const shown=rankPhone.matches?filteredRows.slice(0,mobileLimit):filteredRows;
-    $("#rankingMobileMore").hidden=!rankPhone.matches||!filteredRows.length;
+    const shown=filteredRows.slice(0,visibleLimit);
+    $("#rankingMobileMore").hidden=!filteredRows.length;
     $("#rankingMobileCount").textContent=shown.length+" of "+filteredRows.length+" matching assets";
     $("#rankingMoreButton").hidden=shown.length===filteredRows.length;
+    $("#rankingMoreButton").textContent="Show next "+Math.min(PAGE_SIZE,filteredRows.length-shown.length)+" players";
     if (filteredRows.length === 0) {
       tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-16 text-center text-zinc-400">No players match filters</td></tr>`;
       return;
@@ -414,9 +422,9 @@
     tbody.appendChild(frag);
   }
 
-  $('#rankingMoreButton').onclick=()=>{mobileLimit+=60;renderTable();};
-  $('#rankingMobileSort').onclick=e=>{const b=e.target.closest('[data-rank-sort]');if(!b)return;document.querySelector('th.sortable[data-key="'+b.dataset.rankSort+'"]').click();};
-  rankPhone.addEventListener('change',()=>{mobileLimit=60;renderTable();updateSortIndicators();});
+  $('#rankingMoreButton').onclick=()=>{visibleLimit+=PAGE_SIZE;renderTable();};
+  $('#rankingMobileSort').onclick=e=>{const b=e.target.closest('[data-rank-sort]');if(!b)return;const key=b.dataset.rankSort;const th=document.querySelector('th.sortable[data-key="'+key+'"]');if(th)th.click();};
+  rankPhone.addEventListener('change',()=>{visibleLimit=PAGE_SIZE;renderTable();updateSortIndicators();});
   // The star on a row: it marks the player, so it mustn't open his card too.
   tbody.addEventListener('click', e => {
     const star = e.target.closest('[data-watch]');
@@ -477,7 +485,7 @@
       sortKeys=sortKeys.filter(s=>!['trendDelta','vorp'].includes(s.key)&&!(innerWidth<640&&s.key==='age'));
       if(!sortKeys.length){sortKeys=SORT_DEFAULT();sortPicked=false;}
       applyFiltersAndRender();
-    }
+    } else updateSortIndicators();
   });
   $('#rangeToggle').addEventListener('click', () => { $('#rangePanel').classList.toggle('hidden'); renderRangeToggle(); });
 

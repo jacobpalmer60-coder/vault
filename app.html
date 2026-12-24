@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=96b232a6">
+<link rel="stylesheet" href="vault.css?v=2a16fb67">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .league-team-cards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
@@ -139,7 +139,7 @@
         <thead class="bg-black/40 border-b border-white/5 sticky top-0">
           <!-- Fits without sideways scrolling: position values live in the split
                bar, record/projection and playoff/title odds share a column, and the
-               lower-priority columns appear as the screen gets wider (1100px, 1340px). -->
+               lower-priority columns appear as the screen gets wider (1340px, 1500px). -->
           <tr class="text-[12px] uppercase tracking-wider text-zinc-400">
             <th class="text-left px-4 py-3.5 font-semibold sortable" data-sort="teamName">Team</th>
             <th class="text-right px-2.5 py-3.5 font-semibold sortable" data-sort="recordWinPct"><span data-term="record">Record</span></th>
@@ -154,7 +154,7 @@
             <th class="text-right px-2.5 py-3.5 font-semibold sortable" data-sort="actualSort"><span data-term="ppgTeam">PPG</span><button id="sortLast3" type="button" title="Sort by points a game over the last three games" class="block ml-auto text-[11px] normal-case font-normal text-zinc-400 hover:text-white">Last 3</button></th>
             <th class="hidden min-[1340px]:table-cell text-right px-2.5 py-3.5 font-semibold sortable" data-sort="vorpTotal"><span data-term="vorpTeam">VORP</span></th>
             <th class="hidden min-[1340px]:table-cell text-right px-2.5 py-3.5 font-semibold sortable" data-sort="longevity"><span data-term="window">Window</span></th>
-            <th class="hidden min-[1100px]:table-cell text-left px-2.5 py-3.5 font-semibold sortable" data-sort="archSort"><span data-term="archetype">Archetype</span></th>
+            <th class="hidden min-[1500px]:table-cell text-left px-2.5 py-3.5 font-semibold sortable" data-sort="archSort"><span data-term="archetype">Archetype</span></th>
           </tr>
         </thead>
         <tbody id="tbody" class="divide-y divide-white/[0.04]"></tbody>
@@ -206,12 +206,12 @@
     <span class="uppercase tracking-widest text-zinc-400">Powered by:</span>
     <a href="https://keeptradecut.com/" target="_blank" class="hover:text-white">KeepTradeCut</a>
     <span class="text-zinc-400">•</span>
-    <a href="https://sleeper.com/" target="_blank" class="hover:text-white">Sleeper</a>
+    <a href="https://sleeper.com/" target="_blank" class="inline-flex items-center hover:text-white" style="min-height:24px">Sleeper</a>
   </div>
 </main>
 
 <script src="vault-core.js?v=23159299"></script>
-<script src="vault-nav.js?v=40c98cb5"></script>
+<script src="vault-nav.js?v=a555b5f3"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
@@ -947,7 +947,7 @@ function render() {
         <div class="font-mono font-semibold text-[14px] text-zinc-200">${t.windowYears}yr</div>
         ${microBar(t.longevity, minLongevity, maxLongevity)}
       </td>
-      <td class="hidden min-[1100px]:table-cell px-2.5 py-3.5">
+      <td class="hidden min-[1500px]:table-cell px-2.5 py-3.5">
         <span title="${Vault.escapeHtml(Vault.archetypeDescription(t))}" class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap bg-white/[0.03] border ${t.archCls.replace(/from-\S+|to-\S+/g, '').trim()}">${t.arch}</span>
         <div class="text-[12px] text-zinc-400 mt-1 whitespace-nowrap">${Vault.PICK_TIER_LABEL[t.pickTier]}${t.playoffEliminated===true?' · Eliminated':''}</div>
       </td>

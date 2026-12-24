@@ -26,10 +26,12 @@ function render(){
    return '<div class="vault-event-side"><span class="vault-event-team">'+tm+'</span><span class="vault-event-moves">'+got+lost+'</span></div>';
   }).join('');
   const badge='<span class="vault-event-tag '+esc(e.kind)+'">'+esc(typeLabel[e.kind]||e.description)+'</span>';
-  const grade=e.linkable?'<a class="vault-link vault-event-detail" href="'+href('trade_grades.html',{},leagueId)+'#trade-'+encodeURIComponent(e.id)+'">Graded view (if priced)</a>':'';
+  const grade=e.linkable?'<a class="vault-link vault-event-detail" href="'+href('trade_grades.html',{},leagueId)+'#trade-'+encodeURIComponent(e.id)+'">Open in Trade Grades</a>':'';
   const stamp=e.kind==='draft'&&e.sourceTimestamp==='draft-start'?' · draft start date (selection time unavailable)':'';
-  return '<article class="vault-event-card"><div class="vault-event-top">'+badge+'<span class="vault-meta">'+esc(when)+(e.week>=0?' · Week '+e.week:'')+esc(stamp)+'</span></div>'+
-   '<div class="vault-event-title">'+esc(e.description)+(e.status!=='complete'?' · '+esc(e.status):'')+'</div>'+
+  const plain=(typeLabel[e.kind]||'').toLowerCase(), desc=String(e.description||'');
+  const title=desc&&desc.toLowerCase()!==plain?'<div class="vault-event-title">'+esc(desc)+'</div>':'';
+  return '<article class="vault-event-card"><div class="vault-event-top">'+badge+'<span class="vault-meta">'+esc(when)+(e.week>=0?' · Week '+e.week:'')+esc(stamp)+(e.status!=='complete'?' · '+esc(e.status):'')+'</span></div>'+
+   title+
    '<div class="vault-event-sides">'+people+'</div><div class="vault-event-foot">'+grade+'<details class="text-[12px] text-zinc-400 min-w-0"><summary class="cursor-pointer">Source details</summary><span class="break-all">Sleeper '+esc(e.id)+'</span></details></div></article>';
  }).join(''):'<div class="vault-empty">No matching activity in the returned transaction and draft records. Change filters to see more.</div>';
  $('loadMore').classList.toggle('hidden',displayed.length>=list.length);

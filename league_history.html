@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=96b232a6">
+<link rel="stylesheet" href="vault.css?v=2a16fb67">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -31,6 +31,20 @@
 
 <div id="vault-nav"></div>
 
+<style>
+@media(max-width:639px){
+  #champs>div{flex-wrap:wrap;gap:2px 10px}
+  #champs>div>span:nth-child(2){flex:1 1 50%;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35}
+  #champs>div>span:nth-child(3){flex:1 1 100%;max-width:100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;padding-left:38px}
+  #records tbody,#h2h tbody{gap:8px}
+  #records tr,#h2h tr{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px 8px!important;padding:8px 10px!important}
+  #records td,#h2h td{padding:3px 1px!important;font-size:12px!important;text-align:left!important;white-space:normal!important;border:0!important}
+  #records td::before,#h2h td::before{display:inline!important;margin:0 4px 0 0!important;font-size:10.5px!important;letter-spacing:.03em!important;vertical-align:baseline}
+  #records td:first-child,#h2h td:first-child{font-size:14px!important;padding:2px 1px 6px!important;border-bottom:1px solid var(--line)!important}
+  #records td:nth-child(5){grid-column:1/3}
+  #h2h td:nth-child(5){grid-column:1/-1}
+}
+</style>
 <main class="max-w-[860px] mx-auto px-4 sm:px-6 py-4 lg:py-6" data-league-required>
   <h1 class="display text-[28px] font-semibold gold-text">League History</h1>
   <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading every season…</p>
@@ -41,7 +55,7 @@
     </section>
     <section class="mt-6">
       <div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">All-time records</div>
-      <div class="card rounded-vault-sm px-4 py-2 overflow-x-auto"><table id="records" class="w-full text-[13px]"></table></div>
+      <div class="card rounded-vault-sm px-3 py-2 vault-table-wrap vault-mobile-table"><table id="records" class="w-full text-[13px] vault-table" aria-label="All-time franchise records"></table></div>
       <p class="text-[12px] text-zinc-500 mt-2">Regular-season records from every season this league has on Sleeper. Playoffs count finished seasons, and PPG is points a week.</p>
     </section>
     <section class="mt-6">
@@ -49,13 +63,13 @@
         <div class="text-[11px] uppercase tracking-wider text-zinc-400">Head to head</div>
         <select id="who" aria-label="Franchise" class="bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-[13px] text-zinc-200 max-w-[220px]"></select>
       </div>
-      <div class="card rounded-vault-sm px-4 py-2 overflow-x-auto"><table id="h2h" class="w-full text-[13px]"></table></div>
+      <div class="card rounded-vault-sm px-3 py-2 vault-table-wrap vault-mobile-table"><table id="h2h" class="w-full text-[13px] vault-table" aria-label="Head-to-head record against each franchise"></table></div>
     </section>
   </div>
 </main>
 
 <script src="vault-core.js?v=23159299"></script>
-<script src="vault-nav.js?v=40c98cb5"></script>
+<script src="vault-nav.js?v=a555b5f3"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script>
@@ -202,16 +216,16 @@ function render({ people, champs }, seasons, myOwner) {
   const list = [...people.values()].filter(p => p.weeks || p.seasons || p.titles);
   if (!list.length) { $('status').textContent = 'No games played yet. The history fills in after week 1.'; return; }
   const first = seasons[seasons.length - 1].season;
-  $('status').textContent = `${seasons.length} season${seasons.length === 1 ? '' : 's'}, since ${first} · Franchise records include former managers. Unresolved renewals are separate.`;
+  $('status').textContent = `${seasons.length} season${seasons.length === 1 ? '' : 's'}, since ${first} · Records follow each franchise and include former managers. Manager renewal evidence is shown separately.`;
   $('champs').innerHTML = champs.length ? champs.map(c => `<div class="flex items-baseline justify-between gap-3 py-2.5 border-t border-white/5 first:border-t-0"><span class="mono text-zinc-400">${esc(c.season)}</span><span class="min-w-0 flex-1 text-[14px] text-zinc-100 truncate">${esc(c.champ)}</span><span class="text-[12px] text-zinc-500 truncate max-w-[45%]">beat ${esc(c.runnerUp)}</span></div>`).join('') : '<div class="text-[13px] text-zinc-400 py-3">No finished season yet.</div>';
   const sorted = [...list].sort((a, b) => b.titles - a.titles || pct(b.rec) - pct(a.rec));
   const th = (t, cls = 'text-right') => `<th class="font-normal pb-1.5 ${cls}">${t}</th>`;
-  $('records').innerHTML = `<thead><tr class="text-[11px] uppercase tracking-wider text-zinc-500">${th('Franchise', 'text-left')}${th('Titles')}${th('Record')}${th('Win %')}${th('Playoffs', 'text-right hidden sm:table-cell')}${th('PPG', 'text-right hidden sm:table-cell')}</tr></thead><tbody>${sorted.map(p => `<tr class="border-t border-white/5 ${p.owner === myOwner ? 'text-amber-200' : 'text-zinc-200'}"><td class="py-2 pr-2 max-w-[160px] truncate">${esc(p.name)}</td><td class="text-right mono">${p.titles || '—'}</td><td class="text-right mono whitespace-nowrap pl-2">${rec(p.rec)}</td><td class="text-right mono pl-2">${(pct(p.rec) * 100).toFixed(0)}%</td><td class="text-right mono pl-2 hidden sm:table-cell">${p.finished ? `${p.playoffs} of ${p.finished}` : '—'}</td><td class="text-right mono pl-2 hidden sm:table-cell">${p.weeks?(p.points / p.weeks).toFixed(1):'—'}</td></tr>`).join('')}</tbody>`;
+  $('records').innerHTML = `<thead><tr class="text-[11px] uppercase tracking-wider text-zinc-500">${th('Franchise', 'text-left')}${th('Titles')}${th('Record')}${th('Win %')}${th('Playoffs')}${th('PPG')}</tr></thead><tbody>${sorted.map(p => `<tr class="border-t border-white/5 ${p.owner === myOwner ? 'text-amber-200' : 'text-zinc-200'}"><td class="py-2 pr-2" data-label="Franchise">${esc(p.name)}</td><td class="text-right mono" data-label="Titles">${p.titles || '—'}</td><td class="text-right mono whitespace-nowrap" data-label="Record">${rec(p.rec)}</td><td class="text-right mono" data-label="Win %">${(pct(p.rec) * 100).toFixed(0)}%</td><td class="text-right mono" data-label="Playoffs">${p.finished ? `${p.playoffs} of ${p.finished}` : '—'}</td><td class="text-right mono" data-label="PPG">${p.weeks?(p.points / p.weeks).toFixed(1):'—'}</td></tr>`).join('')}</tbody>`;
   const sel = $('who');
   sel.innerHTML = sorted.map(p => `<option value="${esc(p.owner)}" ${p.owner === myOwner ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   const drawH2H = () => {
     const p = people.get(sel.value), rows = [...p.vs.entries()].map(([o, v]) => ({ opp: people.get(o), ...v })).filter(r => r.opp && r.n).sort((a, b) => b.n - a.n || pct(b.rec) - pct(a.rec));
-    $('h2h').innerHTML = rows.length ? `<thead><tr class="text-[11px] uppercase tracking-wider text-zinc-500">${th('Against', 'text-left')}${th('Record')}${th('PPG', 'text-right hidden sm:table-cell')}${th('Playoffs')}${th('Last met', 'text-right hidden sm:table-cell')}</tr></thead><tbody>${rows.map(r => `<tr class="border-t border-white/5 text-zinc-200"><td class="py-2 pr-2 max-w-[150px] truncate">${esc(r.opp.name)}</td><td class="text-right mono whitespace-nowrap ${pct(r.rec) > 0.5 ? 'text-emerald-300' : pct(r.rec) < 0.5 ? 'text-orange-300' : ''}">${rec(r.rec)}</td><td class="text-right mono pl-2 whitespace-nowrap hidden sm:table-cell">${(r.pf / r.n).toFixed(1)} to ${(r.pa / r.n).toFixed(1)}</td><td class="text-right mono pl-2">${r.po.w + r.po.l ? `${r.po.w}-${r.po.l}` : '—'}</td><td class="text-right pl-2 text-zinc-400 whitespace-nowrap hidden sm:table-cell">${esc(r.last.season)} wk ${r.last.week}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="py-3 text-zinc-400">No games yet.</td></tr></tbody>';
+    $('h2h').innerHTML = rows.length ? `<thead><tr class="text-[11px] uppercase tracking-wider text-zinc-500">${th('Against', 'text-left')}${th('Record')}${th('PPG')}${th('Playoffs')}${th('Last met')}</tr></thead><tbody>${rows.map(r => `<tr class="border-t border-white/5 text-zinc-200"><td class="py-2 pr-2" data-label="Against">${esc(r.opp.name)}</td><td class="text-right mono whitespace-nowrap ${pct(r.rec) > 0.5 ? 'text-emerald-300' : pct(r.rec) < 0.5 ? 'text-orange-300' : ''}" data-label="Record">${rec(r.rec)}</td><td class="text-right mono whitespace-nowrap" data-label="PPG">${(r.pf / r.n).toFixed(1)} to ${(r.pa / r.n).toFixed(1)}</td><td class="text-right mono" data-label="Playoffs">${r.po.w + r.po.l ? `${r.po.w}-${r.po.l}` : '—'}</td><td class="text-right text-zinc-400 whitespace-nowrap" data-label="Last met">${esc(r.last.season)} wk ${r.last.week}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td colspan="5" class="py-3 text-zinc-400">No games yet.</td></tr></tbody>';
   };
   sel.onchange = drawH2H;
   drawH2H();
