@@ -1,0 +1,440 @@
+VAULT 4.0 - FULL-SCALE PRODUCT DESIGN AND UX AUDIT
+COPYABLE HANDOFF REPORT
+Generated: 2026-12-24 UTC
+Repository: jacobpalmer60-coder/vault
+Live site: https://jacobpalmer60-coder.github.io/vault/
+Audit branch: feature/vault-4-design (pushed at fe8e06db)
+Release code: main merge 89d5fd32 (main then merged scheduled data updates)
+Live-verified deployed revision: a1ded8be (scheduled data only after 89d5fd32)
+Pre-change code revision / rollback reference: f7f2c56b
+Artifacts: docs/audit/vault4/ (45 before PNGs, 48 after PNGs, VAULT4_AUDIT.md)
+Detailed report: docs/audit/vault4/VAULT4_AUDIT.md
+
+
+1. DESIGN RESEARCH AND PRINCIPLES APPLIED
+-----------------------------------------
+Research basis (desk research; no proprietary UI copied):
+- Nielsen's 10 usability heuristics:
+  https://www.nngroup.com/articles/ten-usability-heuristics/
+  Applied visible state, plain language, user control, consistency,
+  recognition over recall and clear error/empty states.
+- Progressive disclosure:
+  https://www.nngroup.com/articles/progressive-disclosure/
+  Applied 30-row initial Rankings, 25 mobile / 50 desktop Market rows,
+  closed recorded trades on Managers, expandable Market method and
+  Trade Lab archive/package notes, and 6-row mobile Draft pick pages.
+- WCAG 2.2 Target Size (Minimum):
+  https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
+  Applied 40px desktop and 44px coarse-pointer primary controls, compact
+  56px phone header, touch-sized tabs, quick actions, pickers and sheets.
+- Mobile navigation patterns:
+  https://www.nngroup.com/articles/mobile-navigation-patterns/
+  Applied a five-item phone bottom bar (Home, League, Trade, Market, More)
+  plus a bottom-sheet More directory with safe-area padding; persistent
+  desktop sidebar and league/team header.
+- Gestalt proximity/alignment, Hick's Law, Fitts's Law, Jakob's Law,
+  cognitive load, information scent and visual hierarchy: one graphite/gold
+  token set, Inter-only type scale, 11px minimum mobile fine print, gold
+  reserved for action/focus/selection, secondary tools in the searchable
+  More directory (Alt+K), first-visit banner replaced by Quick tips in More.
+- Data visualization integrity: preserved all validated axes, scales,
+  models, missing-data disclosures and math. Improved containers, table
+  fit, labels and spacing only. check-math.js reports "Math unchanged".
+- Competitive patterns studied without copying:
+  Dynasty Nerds (https://www.dynastynerds.com/) compact mobile bottom bar;
+  FantasyPros (https://www.fantasypros.com/) persistent grouped navigation
+  and dashboard modules; KeepTradeCut (https://keeptradecut.com/)
+  calculator/rankings/trade database as first-class destinations; sports
+  analytics dashboards use an inverted pyramid, progressive rows and
+  explicit missing data. Vault keeps its own league-relative evidence,
+  graphite/gold identity and team picker as the recognizable core.
+
+Constraints honored: no paid services; no bulk collection or new crawler/API
+ceiling; no Vault Values changes; no pricing/grading weight changes;
+lifecycle/crawler branch left out of this release; static Pages path kept.
+
+
+2. EVERY PAGE REVIEWED (23 public pages)
+----------------------------------------
+1. index.html - Landing / league connect and resume
+2. today.html - Your Team Today dashboard
+3. app.html - Team Rankings league table
+4. team-analyzer.html - Team Analyzer
+5. player_rankings.html - Player Rankings
+6. compare.html - Compare Players
+7. market.html - Player Market
+8. trade.html - Trade Calculator / Trade Coach
+9. trade_grades.html - Trade Grades
+10. managers.html - Managers / franchise comparison
+11. activity.html - League Activity
+12. league_history.html - League History
+13. draft.html - Draft Center
+14. trade_database.html - Trade Database
+15. trade_lab.html - Trade Lab
+16. playoffs.html - Playoff Race
+17. weekly_recap.html - Weekly Recap
+18. status.html - Control Center
+19. how_we_grade.html - How We Grade
+20. patch_notes.html - Patch Notes
+21. proof.html - Does It Work?
+22. grade.html - Grade a Trade (legacy entry)
+23. offline.html - Offline
+
+Screenshots: before/after full-page renders at 390 and 1280 in
+docs/audit/vault4/before|after/. Supporting pages and live receipts included.
+
+
+3. PROBLEMS IDENTIFIED
+----------------------
+Priority fixes found before release:
+- Phone header squeezed the league title to 63px because the team picker
+  wrapper kept 190px; titles truncated to "The Leagu...".
+- Player Market phone table clipped the Market value column off-screen.
+- Managers desktop comparison table clipped its right columns beside the
+  inspector; phone page was ~16,300px tall.
+- Compare phone tables clipped horizontally; empty first header cell.
+- League History phone table clipped PPG and cramped headers; showing all
+  columns later needed compact cards.
+- Draft desktop tables clipped/overflowed; phone height ~8,600px.
+- Player Rankings used a 70vh scroll trap and a 13,707px phone page.
+- Team Analyzer clipped six-digit stat 156,355; long Playoff names cut off.
+- Trade Database cards cut asset lists with ellipsis; tabs stacked.
+- Activity cards repeated type as tag and title; desktop used one narrow
+  column leaving half the page empty.
+- Trade Lab had a stray empty gap above Observed team wins & PPG; long
+  archive notes crowded the top.
+- Patch Notes mobile search was squeezed beside a wide select (blank box).
+- Accessibility defects found by axe: duplicate nav landmark on Today,
+  header/footer landmarks inside main on Player Rankings, empty comparison
+  table header, small Sleeper link target on Team Rankings, uncontained
+  Weekly Recap callout, uncontained desktop workspace bars.
+- Cross-page drift in fonts, radii, colors, touch sizes, tabs, cards,
+  loading/error styles, jargon and repeated first-visit guidance.
+
+Structural/limitations identified:
+- Long phone pages remain: Draft 8,586px and Activity 9,030px at 390.
+- Desktop Trade Grades is a 6,273px single column; Draft desktop columns
+  leave unused whitespace.
+- Dense inline player/team links can be under 24px tall (inline exception).
+
+
+4. IMPROVEMENTS IMPLEMENTED
+---------------------------
+Design system (vault.css):
+- Canonical graphite/gold tokens for surfaces, borders, radii (8px control,
+  14px panel), shadows, Inter type scale, spacing, gold focus states.
+- Reusable buttons, inputs/selects, skeleton shimmer, empty/error styling,
+  table wrapping, tabs, chips, panels, reduced-motion overrides.
+- 11px minimum mobile fine print (was 10px); 40px desktop / 44px touch
+  primary targets; safe-area-aware More bottom sheet.
+
+Navigation and IA (vault-nav.js):
+- Renamed destinations: Team rankings, Team Analyzer, Player Market;
+  category tab "Teams"; removed first-visit tip banner; Quick tips now in
+  the More directory.
+- Compact phone header; league title wraps fully; 112px team picker on
+  phones (86px under 380px); auto-scroll active workspace tab.
+- More dialog search (tools/players/teams), Alt+K, unique navigation labels,
+  workspace rows wrapped in a labelled navigation landmark.
+
+Pages and flows:
+- Today: 2x2 quick actions, removed duplicate tips, full league title.
+- Player Rankings: 30 initial players + Show next 30; compact mobile rows
+  (Value/Market/PPG) with More player stats toggle; mobile sort row.
+- Compare: all four tables fit 309px at 390 for two players; short names in
+  headers; compact meta; keyboard scroll region/hint only for 3+ players;
+  hidden "Measure" header for screen readers.
+- Market: All players table fits phone in 3 fixed columns showing market
+  rank, player, market value and paid-vs-similar line; 25 mobile / 50
+  desktop rows; Show next; long method note in details; tabs one row.
+- Managers: mobile cards show every measure; recorded trades closed by
+  default; desktop 1.2fr/1fr grid fits table beside sticky inspector
+  (535px scroll = 535px client at 1280); mobile search + inline detail.
+- League History: phone rows are compact labelled cards showing all six
+  record columns and five head-to-head columns; champions wrap; no clipped
+  names or PPG.
+- League Activity: removed duplicate tag/title lines; two-column desktop
+  feed at >=1200px; "Open in Trade Grades" label; status moves to meta.
+- Draft: tables wrap; phones show 6 pick-ownership rows + Show next 6.
+- Trade Database: cards wrap complete asset lists; tabs one phone row.
+- Trade Lab: archive and package research expandable; Observed team wins
+  card gap removed; tabs one phone row.
+- Playoffs: long team names wrap on phones; row expansion retained.
+- Patch Notes: mobile search/filter stack; added 2026-12-24 Vault 4.0 note.
+- Weekly Recap: callout moved inside main landmark.
+- Team Analyzer: stat tile padding/font clamp (82px content = 82px box at
+  390); Teams link target on App fixed to 24px minimum.
+- Wording: Open in Trade Grades, Archive notes and grading history, How
+  these market numbers work, Show next N picks - X of Y shown, plain status
+  wording. No prices, grades, values, Vault Values or formulas changed.
+
+Patch notes: patch_notes.html has a 2026-12-24 Vault 4.0 entry.
+Roadmap: docs/ROADMAP.md has a 2026-12-24 Vault 4.0 entry.
+
+
+5. BEFORE-AND-AFTER DESIGN ASSESSMENTS
+--------------------------------------
+Rubric: 10 criteria scored 0-4 each (0 absent/broken, 1 major failures,
+2 partial with notable friction, 3 solid with gaps, 4 strong and verified).
+Criteria: Visual quality; Ease of use; Navigation/IA; Discoverability;
+Accessibility; Information hierarchy; Design consistency; Functionality;
+Performance/density; Math accuracy and data credibility. Total /40.
+
+Page                         Before  After   Key concrete evidence
+Landing / Index                28     33     Resume card wraps/full name; full-width CTA; error class; tokens.
+Today Dashboard                22     32     Title fixed; 2x2 quick actions; tips moved; 390h 5,136->4,791.
+Team Rankings (app)            22     31     Archetype no longer clips; tokens; 390h 2,879; 0 overflow.
+Team Analyzer                  25     32     Six-digit stat fits (82=82px); tokens/touch; 390h 2,953.
+Player Rankings                20     31     70vh trap removed; 30 rows + Show next 30; 390h 13,707->5,955.
+Compare                        20     32     Four mobile tables fit 309px; SR header; conditional hints.
+Player Market                  24     33     Market value/peer text visible on phone; 390h 6,650->3,736.
+Trade Calculator               28     32     Tokens/tabs; pickers 44px coarse; partner flow verified.
+Trade Grades                   25     31     Cards/filters fit; touch sizing; 390h 3,706; desktop long.
+Managers                       21     32     Cards + closed trades + fitted table; 390h 16,298->6,871; 1280h 8,375->3,949.
+League Activity                21     29     Dedupe titles; 1280 two columns 6,790->4,288; 390h still 9,030.
+League History                 22     31     All columns as mobile cards, no clipped PPG; 390h 2,026->4,298.
+Draft Center                   23     29     Tables wrap; 6 mobile picks; 390h still 8,586; desktop whitespace.
+Trade Database                 25     31     Cards wrap full assets; tabs one row; 390h 5,460.
+Trade Lab                      23     30     Notes expandable; gap removed; 390h 3,158->2,600.
+Playoffs                       25     31     Long names wrap; expansion works; 390h 1,819.
+Weekly Recap                   24     29     Callout inside main landmark; tokens.
+Control Center                 25     30     Shared tokens/header; no API/collection changes.
+How We Grade                   26     31     Tabs/accordions/touch sizing; formulas untouched.
+Patch Notes                    25     31     Mobile filter stack fixed; Vault 4.0 note added.
+Does It Work?                  27     31     Shared shell/tokens; no claim changes.
+Grade a Trade                  25     29     Shared shell/tokens/touch sizing.
+Offline                        28     31     Shared header/type scale; guidance unchanged.
+
+All-page average: 24.1/40 (60.2%) before -> 31.0/40 (77.4%) after.
+Math accuracy/data credibility criteria stayed verified where unchanged
+(check-math.js: "Math unchanged"; trade/model checks passed).
+
+
+6. VISUAL TESTING RESULTS
+-------------------------
+- Actual rendered full-page screenshots captured in Chromium at 390 and
+  1280 before and after; saved in docs/audit/vault4/before|after/.
+  Final after folder has 48 PNGs including live receipts; before has 45.
+- Baseline screenshots came from the pre-Vault-4 worktree; Managers,
+  Grades, Draft and Trade were re-captured on main for comparison.
+- Page heights at 390 (final): Today 4,791; Team Rankings 2,879; Team
+  Analyzer 2,953; Player Rankings 5,955; Compare 4,433; Market 3,736;
+  Managers 6,871; History 4,298; Activity 9,030; Database 5,460; Draft
+  8,586; Grades 3,706; Trade Lab 2,600; Playoffs 1,819.
+- Page heights at 1280 (final): Today 2,796; Player Rankings 2,820;
+  Managers 3,949; Market 3,071; Activity 4,288; Trade Lab 1,400; History
+  1,647; Grades 6,273.
+- Responsive overflow matrix (cloud Chromium, document scrollWidth minus
+  clientWidth): 0px on Today, Player Rankings, Compare, Managers, Market,
+  Team Analyzer, League History, Trade Database, Draft and Trade
+  Calculator at 320, 430, 768, 1024 and 1920; 390/1280 also verified across
+  captured pages and live checks. 0px in landscape 844x390 for Today,
+  Market, Compare and Draft.
+- Header league title now wraps in full at all tested widths; h1 top is
+  about 143px on Today and about 181-191px on pages with two workspace rows
+  at 390 (down from roughly 300+).
+- Fixed bottom bar appearing mid-page in full-page PNGs is a screenshot
+  artifact, not a real overlap.
+- Chromium only; no physical-device look or feel claims.
+
+
+7. FUNCTIONAL TESTING RESULTS
+-----------------------------
+Browser path checks on preview host with League of Gold
+(1313454100225990656), team 1 Skat Pack; no page errors:
+- Landing resumed "The League of Gold - 2026" and Open league CTA.
+- Trade Calculator: selected Team 3 in the searchable partner picker;
+  analysis text appeared; URL became league_id=...&a=1&b=3.
+- Player Rankings: 36 rendered rows before Show next (30 players + group
+  rows), 67 after; mobile Value sort changed the first row.
+- Player Market: All players 25 rows -> 50 after Show next 25 (451 left);
+  Rising & cooling tab selected and All panel hidden.
+- Compare: 3mo range button and Add a player present; Head to head had 13
+  rows; first header accessible name "Measure".
+- Managers 390: search "Skat" showed 1 of 10 managers; toggle opened one
+  inline detail (aria-expanded true). 1280: second manager selected showed
+  inspector heading "The Gambler".
+- League History: changing franchise changed first H2H row; 22 record rows,
+  9 H2H rows.
+- Draft 390: 6 pick rows -> 12 after Show next 6; team filter gave 4 rows.
+- Playoffs: row click expanded detail (aria-expanded true, 1 detail).
+- More directory: searching "trade grades" showed "Transactions - Trade
+  Grades"; Enter navigated to trade_grades.html.
+
+Accessibility results:
+- axe-core 4.10.2 (rules wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa,
+  best-practice): 0 violations on all 23 pages at 390, and on tested
+  desktop pages (Today, Compare, Market, Managers, Trade, Database,
+  Rankings, Team, History, Draft at 1280). Production Today and Market at
+  390 also returned 0 violations.
+- Fixed during audit: Today landmark-unique; Player Rankings banner/
+  contentinfo inside main; Compare empty-table-header; App target-size;
+  Weekly Recap region; desktop uncontained workspace content (region).
+- Keyboard: skip link to #main; More dialog focuses title, 40 Tabs stay
+  inside, Escape closes and returns focus to #vnAllTools; directory search
+  with Enter navigates.
+- Reduced motion emulation: animation 0.00001s, transition 0s, scroll
+  behavior auto; skeleton shimmer animation disabled.
+- Manual target audit at 390: primary controls meet 40px (44px coarse);
+  header picker input 26px in a 38px wrapper; picker wrappers 44px coarse.
+  Inline player/team text links can remain under 24px (inline-link
+  exception; next-step item).
+
+Regression checks:
+- Passed locally: check-core-loads.js, check-math.js, check-html-scripts.js,
+  check-site-assets.js, check-sitewide-quality.js, check-product-audit.cjs,
+  check-trade-outcomes.js, check-provisional-pnd.js,
+  check-historical-strategy.cjs, check-competitive-intelligence.cjs,
+  check-mixed-package-timing.js, check-gold-benchmark-timing.js,
+  check-franchise-identity.cjs, check-sitewide-grading.cjs,
+  check-coach-reality.cjs, check-coach-discover.cjs, check-phase-eleven.cjs,
+  check-intelligence-integration.cjs, check-relative-growth.js,
+  check-prospective-prices.js, check-valuation-tournament.js,
+  check-package-tournament.js, check-confidence-shadow.js,
+  check-manager-negotiation-evidence.cjs, check-simple-dashboard.cjs,
+  check-audit-regressions.js, check-calculator-deep.js,
+  check-leaguewide-parity.js, check-history-roster-evidence.js,
+  check-historical-price-panel.cjs, check-league-history.js,
+  check-manager-record-parity.js, check-trade-evidence.js,
+  check-draft-activity.js, check-daily-history-recovery.cjs,
+  check-phase-two.cjs, check-phase-three.cjs, check-phase-four.cjs,
+  check-grade-publication.cjs, check-season-integrity.cjs,
+  check-phase-six.cjs, check-phase-seven.cjs, check-phase-nine.cjs,
+  check-phase-nine-grades.cjs, check-phase-ten.cjs, check-nested-odds.cjs,
+  check-crawl-guard.cjs, check-archive-release.cjs,
+  check-published-routing.cjs, check-ktc-refresh.js, check-unified-sleeper.js,
+  check-sleeper-paced-reader.cjs, stamp-assets.js --check, and shared
+  script syntax checks.
+- GitHub Actions Check site code run 51521682841: SUCCESS on 89d5fd32
+  (includes the 20-script trade regression group and refresh publish).
+- GitHub Actions Browser UI smoke - Vault run 51521682850: SUCCESS on
+  89d5fd32 (Chromium check-browser-ui.cjs and check-phase-two-browser.cjs).
+- Local Node Playwright suites were not run because the playwright module
+  is absent in the workspace; the cloud Chromium browser was used instead.
+
+
+8. PERFORMANCE MEASUREMENTS
+---------------------------
+Single-run lab samples after render (cloud Chromium via preview proxy;
+cache state varied; indicative only, not field data; no before baseline).
+Page/view                 Nodes   DCL ms   Load ms   Resources   Height
+Today 390                   549      290       293        25       4,791
+Today 1280                  549    1,266     1,271        26       2,796
+Player Rankings 390       1,039      947       950        31       5,955
+Player Rankings 1280      1,042      495       497        29       2,820
+Compare 390                 988      266       273        36       4,433
+Managers 390              1,637      259       265        52       6,871
+Player Market 390         2,288      260       264        39       3,736
+Player Market 1280        2,863       50        55        39       3,071
+Team Rankings 390         1,517      259       271        23       2,879
+
+No speedup is claimed. No new dependencies, fonts, analytics or paid
+services were added. Production uses cache-busted static stamps
+vault.css?v=2a16fb67 and vault-nav.js?v=a555b5f3.
+
+
+9. REMAINING LIMITATIONS
+------------------------
+1. Chromium-only testing in a cloud browser. No physical iOS/Android,
+   Safari/Firefox, VoiceOver/TalkBack/NVDA or real notch/safe-area checks.
+2. No moderated usability sessions or quantitative task metrics; scores
+   are expert rubric judgments backed by concrete findings.
+3. Long phone pages remain: Draft Center 8,586px and Activity 9,030px at
+   390. Desktop Trade Grades (6,273px single column) and Draft whitespace
+   remain candidates for further work.
+4. Inline player/team links can be under 24px tall; WCAG 2.2 inline-link
+   exception applies, but larger hit areas are desirable.
+5. Performance numbers are lab samples with proxy/cache variance; no
+   Lighthouse/field baseline; data JSON parse/render cost not isolated.
+6. Lifecycle/crawler branch (feature/asset-lifecycle-intelligence) was not
+   merged and still needs independent review outside this release.
+7. A few baseline screenshots came from the pre-Vault-4 worktree; Managers,
+   Grades, Draft and Trade were re-captured on main. Not every supporting
+   page had separate 320-1920 before captures.
+8. The post-release docs/patch-notes commit triggers one final docs Pages
+   build; code on the live site is already verified from a1ded8be.
+
+
+10. BRANCH AND COMMIT SHAS
+--------------------------
+- Feature branch: feature/vault-4-design @ fe8e06db (pushed to origin).
+- Milestone 1 (design system + navigation): 1a87b7e5
+  "Add Vault 4.0 design tokens, shell navigation and mobile foundations"
+- Milestone 2 (page UX, mobile tables, wording, a11y): fe8e06db
+  "Improve Vault 4.0 page UX, mobile tables and plain-language disclosures"
+- Release merge on main: 89d5fd32 (fast-forward from feature, then merge of
+  origin/main scheduled data commits; pushed to origin).
+- Git merge of local branch snapshot: 89d5fd32; scheduled descendants after
+  release: 68686a7b, a1ded8be (data only), deployed live.
+- Rollback reference: pre-change code f7f2c56b; revert only the Vault 4.0
+  code commits 1a87b7e5 and fe8e06db (keep scheduled data commits).
+- Post-release documentation/patch-notes commit: applied on main after this
+  report is written; run `git log -1 -- docs/audit/vault4/VAULT4_HANDOFF.txt`
+  for its SHA. It contains docs, roadmap and patch-note text only.
+- Excluded: feature/asset-lifecycle-intelligence (not merged; unreviewed).
+
+
+11. DEPLOYMENT STATUS
+---------------------
+- Local validation: complete; core, math, page, workflow and browser checks
+  passed at 390/1280 and layout matrix widths.
+- GitHub Actions on release commit 89d5fd32:
+  * Check site code run 51521682841: completed, success.
+  * Browser UI smoke - Vault run 51521682850: completed, success.
+  * Control source receipts run 51521682832: completed, success.
+  * Pages build and deployment run 4607 (89d5fd32): cancelled because a
+    newer scheduled manifest commit superseded it.
+  * Pages run 4608 (68686a7b): cancelled for the same reason.
+  * Pages build and deployment run 4609 (id 51521817044) on descendant
+    a1ded8be: completed, success. Live site verified on this build.
+- No production grading, pricing, values, collection, crawler or paid
+  service change was deployed.
+- Rollback path: revert code commits 1a87b7e5 and fe8e06db on main; keep
+  scheduled data commits; Pages redeploys automatically.
+
+
+12. LIVE VERIFICATION
+---------------------
+Checked https://jacobpalmer60-coder.github.io/vault/ in cloud Chromium on
+2026-12-24 after Pages run 4609 (a1ded8be). League: The League of Gold
+(1313454100225990656); team: Skat Pack (1). No page errors.
+- Today 390: title "Your Team Today - The Vault"; header title "The League
+  of Gold" complete; h1 "Skat Pack"; 0 horizontal overflow; height 4,791;
+  vault.css?v=2a16fb67 and vault-nav.js?v=a555b5f3; axe 0 violations.
+- Player Market 390: 25 all-player rows; height 3,736; 0 overflow; axe 0.
+- League History 390: 9 head-to-head rows; height 4,298; 0 overflow.
+- Managers 1280: comparison table scrollWidth <= clientWidth (fits);
+  height 3,949; 0 overflow.
+- Screenshot receipts saved:
+  docs/audit/vault4/after/live-today-390.png
+  docs/audit/vault4/after/live-managers-1280.png
+- The live CSS and nav stamps match the local Vault 4.0 files, and live
+  pages show Vault 4.0 markup and responsive tables.
+- Docs/patch-notes commit: normal Pages build follows; code verification is
+  unchanged and complete on a1ded8be.
+
+
+13. EXACT RECOMMENDED NEXT STEPS
+--------------------------------
+1. Run real-device QA on iOS Safari and Android Chrome: bottom bar reach,
+   More sheet with keyboard open, safe-area insets, landscape, picker focus
+   and tap latency. Run VoiceOver/TalkBack/NVDA passes on Rankings, Compare,
+   Trade Calculator and More.
+2. Shorten the longest phone pages: Draft Center summary + collapsed board
+   sections with 10 rows, Activity initial page of 15 events. Consider a
+   two-column desktop Trade Grades feed and a balanced Draft desktop grid.
+3. Increase hit areas for dense player/team links and table rows (24px
+   minimum, 44px preferred) without adding visual weight.
+4. Measure production with Lighthouse/WebPageTest at 390 and 1280; record
+   LCP, INP and CLS for Today, Rankings, Market and Trade Calculator; track
+   data JSON transfer separately.
+5. Add automated axe-core and screenshot checks for all 23 pages and key
+   widths to CI; add regression assertions for header wrapping, Market
+   column fit, Managers table fit and mobile card tables.
+6. Run 5-8 moderated task tests (new manager, contender, rebuilder,
+   commissioner) and replace rubric estimates with observed completion
+   time/success findings; investigate separating Trade Lab live tools from
+   archive notes.
+7. Keep feature/asset-lifecycle-intelligence unmerged until independent
+   review; do not change Vault Values, grading weights or collection from
+   this design release.

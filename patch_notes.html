@@ -58,6 +58,21 @@
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
+  { date: '2026-12-24', items: [
+    { kind: 'improved', page: 'Everywhere', text: 'Vault 4.0 brings one graphite-and-gold design system to every page: consistent type, spacing, cards, buttons, tabs, loading states and table styling. Workspace tabs are compact on phones, tool names are clearer, and the first-visit banner is now a short tip list inside More.' },
+    { kind: 'fixed', page: 'Your Team Today', text: 'The mobile header shows the full league name again, and dashboard quick actions sit in a 2 by 2 grid with larger tap targets.' },
+    { kind: 'improved', page: 'Player Rankings', text: 'Rankings show 30 players first instead of a fixed-height scroll box. Phones get compact rows with the key numbers, a local sort row and a More player stats toggle. Show next 30 adds more players.' },
+    { kind: 'fixed', page: 'Compare', text: 'Player comparison tables fit phone screens without sideways scrolling for two players. Short names are used in headers and extra stats stay readable. Three or more players keep a labelled scroll region.' },
+    { kind: 'fixed', page: 'Player Market', text: 'The All players table now fits the phone width, so market value and the paid-vs-similar line stay visible. Phones load 25 rows first; desktop loads 50. The long method note is expandable.' },
+    { kind: 'fixed', page: 'Managers', text: 'Managers uses readable cards on phones with every trade measure shown. Recorded trades start closed, and the desktop comparison table fits beside the manager inspector. Weekly Recap keeps its related link inside the main landmark.' },
+    { kind: 'fixed', page: 'League History', text: 'Season history shows all record and head-to-head columns on phones as compact cards, with full names and no clipped PPG column. Champion rows wrap cleanly.' },
+    { kind: 'fixed', page: 'League Activity', text: 'Each activity card no longer repeats its type as both a tag and a title. Desktop shows two event columns, and trade cards link to Trade Grades with a clearer label.' },
+    { kind: 'improved', page: 'Trade Database', text: 'Trade cards wrap full asset lists instead of cutting them off. Tool tabs stay in one scrollable row on phones, and the archive search keeps its notes.' },
+    { kind: 'improved', page: 'Trade Lab', text: 'Archive and package-pricing notes now sit in expandable sections. The observed team outcomes panel no longer leaves an empty card above its title. Section tabs scroll in one row on phones.' },
+    { kind: 'fixed', page: 'Draft Center', text: 'Draft tables wrap instead of clipping on desktop and small screens. Phones show six pick-ownership rows at a time with a Show next six control.' },
+    { kind: 'fixed', page: 'Teams', text: 'Team Analyzer stat tiles scale to fit six-digit values on phones, and long playoff team names wrap instead of cutting off.' },
+    { kind: 'improved', page: 'Everywhere', text: 'Accessibility and wording pass: unique landmarks for workspace navigation, hidden labels for comparison headers, larger header picker input, minimum touch sizing for searchable pickers versus 44px coarse-pointer controls, and plain labels such as Open in Trade Grades and Archive notes and grading history. Prices, grades, values and Vault Values are unchanged.' }
+  ] },
   { date: '2026-12-23', items: [
     { kind: 'improved', page: 'Trade Grades', text: 'Mixed player-and-pick trades now show dated value for both players and picks, unresolved or converted draft rights, and outgoing-package avoided depreciation, missed appreciation and net market return at every matured horizon using one complete package base and observation dates. Pick marks show price movement of one fixed trade-date slot only, not projected slot changes.' },
     { kind: 'improved', page: 'Managers', text: 'Manager trade rows and the local audit include mixed-package timing plus every matured outgoing horizon, with one complete package base, observation dates, and unresolved draft rights labeled from shared evidence.' },
