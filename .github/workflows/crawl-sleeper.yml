@@ -1,7 +1,11 @@
 name: Unified Sleeper ingestion
 
 # One coordinated ingestion job collects both historical trades and encrypted
-# whole-league context. Its two sequential phases SHARE the same runner and API
+# whole-league context. Sleeper stores offseason transactions in week 1 (week 0
+# was empty in audited leagues); both collectors start at week 1. Whole-league
+# current collection also runs in the offseason (on alternating turns when a
+# repair queue is ready), so renewals, drafts and roster changes are retained.
+# Its two sequential phases SHARE the same runner and API
 # quota (795 bulk requests/minute; five reserved for the cloud matcher; never concurrent). This replaces the separate
 # league-pull.yml schedule. No change to the existing public trade assets or the
 # private, RSA-sealed league pull format.
