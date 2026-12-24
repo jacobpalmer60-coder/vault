@@ -184,6 +184,9 @@ sources.push({ id: 'team-outcomes', file: 'data/market-history/team-outcomes.jso
 const rel = read('data/market-history/relative-timing-summary.json');
 const relStale = rel.builtAt < '2026-12-23T00:00:00Z';
 sources.push({ id: 'relative-timing-summary', file: 'data/market-history/relative-timing-summary.json', kind: 'player-only market timing research receipt', builtAt: rel.builtAt, sourceCommit: rel.sourceCommit, sourceRun: rel.sourceRun, digest: sha('data/market-history/relative-timing-summary.json').slice(0, 16), playerOnly: true, mixedPackagesIncluded: false, archiveEntries: rel.archiveEntries, strictlyPriced: rel.strictlyPriced, counts: rel.counts, label: 'Older player-only receipt. Not a mixed-package result.', staleVsExactDateChange: relStale });
+const fullStudy = read('data/market-history/dynasty-intelligence-full-study.json');
+if (!fullStudy.validation?.passed) note('full-study-summary', 'validation did not pass');
+sources.push({ id: 'full-completed-trade-study-summary', file: 'data/market-history/dynasty-intelligence-full-study.json', kind: 'validated aggregate summary of run 51457011238 artifact', generatedAt: fullStudy.generatedAt, digest: sha('data/market-history/dynasty-intelligence-full-study.json').slice(0, 16), sourceRun: fullStudy.provenance.workflowRunId, artifactId: fullStudy.provenance.artifactId, artifactDigest: fullStudy.provenance.artifactDigest, artifactBuiltAt: fullStudy.provenance.builtAt, extractedJsonSha256: fullStudy.provenance.extractedJsonSha256, validationPassed: fullStudy.validation.passed, validationChecks: fullStudy.validation.checks, rawArchiveRowsCommitted: false, packages: fullStudy.relativeTimingCounts.packages, qualified: fullStudy.relativeTimingCounts.qualified, mixedPackages: fullStudy.relativeTimingCounts.mixedPackages, mixedQualified: fullStudy.relativeTimingCounts.byMix.mixed.qualified, label: 'Full per-season archive scan aggregate. Priced outcome cohorts are a coverage subset, not the complete population. No raw rows.' });
 
 const findings = read('data/market-history/findings.json');
 sources.push({ id: 'findings', file: 'data/market-history/findings.json', kind: 'older aggregate strategy research receipt', updated: findings.updated, seasons: (findings.crawled || []).map(c => c.season), trades: (findings.crawled || []).reduce((n, c) => n + c.trades, 0), leagues: (findings.crawled || []).reduce((n, c) => n + c.leagues, 0), pathCohorts: findings.paths?.length || 0, activityCohorts: findings.activity?.length || 0, overpayCohorts: findings.overpay?.length || 0, label: 'Aggregate descriptive receipt dated 2026-11-05; not a new mixed-package or causal result.' });
@@ -214,17 +217,17 @@ const eligibility = {
     D: 'Unpriced, missing identity or undated evidence. Withheld from package comparisons and not counted as zero.'
   },
   publicEvidenceSupports: [
-    'Cohort-level market retention and relative timing from bounded comparables and the older player-only receipt.',
+    'Cohort-level market retention and relative timing from bounded comparables, the older player-only receipt, and the validated aggregate summary of full run 51457011238 (pooled and mixed-package coverage, league-holdout descriptive rates).',
     'Aggregate observed team scoring/win-rate changes from team-outcomes (association, not causal).',
-    'Single-league roster timeline, trade chains and report cards when loaded from public Sleeper data or supplied raw snapshots.',
+    'Single-league roster timeline, trade chains, weekly roster evolution, lineup efficiency, schedule luck and report cards when loaded from public Sleeper data or supplied raw snapshots.',
     'Player season production context from player-history and weekly stats.'
   ],
   publicEvidenceCannotSupportAlone: [
-    'Claims about all 8 million archived trades: source archives are absent; only bounded comparables and lookup examples are checked in.',
+    'Claims about unpriced archived entries: complete two-sided dated pricing covers only 616,652 of 6,079,976 package entries; the full archive was scanned, but raw rows are not checked in and priced outcome cohorts are a coverage subset.',
     'Exact pick-to-player conversion for every archived trade without raw draft/custody records.',
     'Manager-specific credit from franchise totals without corroborated identity links.',
-    'Causal win/title attribution from aggregate team-outcome deltas.',
-    'Mixed-package historical rates from the older player-only receipt.'
+    'Causal win/title attribution from aggregate team-outcome deltas or from trade cohort timing.',
+    'Mixed-package production, roster, manager or draft-conversion outcomes from the timing study; it contains relative market timing only, and no actionable timing signal is promoted.'
   ]
 };
 
@@ -234,7 +237,7 @@ const output = {
   builtAt: new Date().toISOString(),
   coverageTiers: eligibility.definitions,
   sources, joins, eligibility,
-  checks: { issues, issueCount: issues.length, missingRawArchives: true, privateDatabasesPresent: false, checkedInSeasonArchives: 0, externalCalls: 0 },
+  checks: { issues, issueCount: issues.length, missingRawArchives: true, fullArchiveAggregateValidated: fullStudy.validation?.passed === true, fullArchiveRunId: 51457011238, privateDatabasesPresent: false, checkedInSeasonArchives: 0, externalCalls: 0 },
   method: 'Directory inventory and schema checks of checked-in public files. Counts are descriptive; no sampling, no inferred joins and no fabricated coverage.'
 };
 const dest = path.join(ROOT, 'data/market-history/dynasty-intelligence-audit.json');

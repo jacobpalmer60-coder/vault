@@ -154,13 +154,30 @@ const relativeTiming = {
   limitations: ['Player-only packages; not the new mixed player-and-pick methodology.', 'Receipt predates exact-date lookup change and was not recomputed.', 'League-hash holdout reduces but does not remove dependence from repeated players and leagues.']
 };
 
+/* ----- E. Full-archive study summary (downloaded artifact, aggregate only) ----- */
+const fullStudy = read('data/market-history/dynasty-intelligence-full-study.json');
+const fullArchiveStudy = {
+  file: 'data/market-history/dynasty-intelligence-full-study.json',
+  digest: sha('data/market-history/dynasty-intelligence-full-study.json').slice(0, 16),
+  generatedAt: fullStudy.generatedAt,
+  provenance: fullStudy.provenance,
+  validation: fullStudy.validation,
+  counts: fullStudy.relativeTimingCounts,
+  census: fullStudy.census,
+  overallHoldout: fullStudy.overallTiming.leagueHoldout,
+  assetsHoldout: fullStudy.assetsTiming.coverage,
+  findings: fullStudy.findings,
+  limitations: fullStudy.limitations
+};
+
 const output = {
   schema: 1, kind: 'dynasty-intelligence-strategy-research', builtAt: new Date().toISOString(),
   sources: {
     teamOutcomes: { file: 'data/market-history/team-outcomes.json', builtAt: team.builtAt, digest: sha('data/market-history/team-outcomes.json'), rows: team.rows.length, validRows: validTeam.length, shapeRowsNotSummed: shapeRows.length },
     findings: { file: 'data/market-history/findings.json', updated: findings.updated, digest: sha('data/market-history/findings.json'), seasons: findings.crawled },
     comparables: { files: ['2024', '2025', '2026'].map(y => 'data/market-history/comparables/' + y + '.json'), digest: ['2024', '2025', '2026'].map(y => sha('data/market-history/comparables/' + y + '.json')) },
-    relativeTiming: { file: 'data/market-history/relative-timing-summary.json', digest: sha('data/market-history/relative-timing-summary.json') }
+    relativeTiming: { file: 'data/market-history/relative-timing-summary.json', digest: sha('data/market-history/relative-timing-summary.json') },
+    fullArchiveStudy: { file: fullArchiveStudy.file, digest: fullArchiveStudy.digest, runId: fullStudy.provenance.workflowRunId, artifactId: fullStudy.provenance.artifactId }
   },
   methodology: {
     design: 'Descriptive synthesis of all eligible existing aggregate/comparable records. No new collection, no fitted production pricing model, no causal claim.',
@@ -172,13 +189,14 @@ const output = {
     teamOutcomes: { overall: teamOverall, byFormat: teamByFormat, shapeRowsCount: shapeRows.length, note: 'All 511 checked-in cohort rows were validated; only shape=all rows enter the overall weighted summary to avoid double counting shapes. Shape-level rows remain available for breakdown.' },
     strategicPaths: { sourceUpdated: findings.updated, byRecord: pathSummary, overpay, overpayComparison: overpayCmp, note: 'Older aggregate receipt; record groups may reflect roster quality and schedule as well as strategy. Push now, reload, rebuild and stay are association groups, not random assignments.' },
     comparables: comparablesStudy,
-    relativeTimingPlayerOnly: relativeTiming
+    relativeTimingPlayerOnly: relativeTiming,
+    fullArchiveStudy
   },
   limitations: [
-    'Public comparable rows are a bounded bottom-k sample and omit league identifiers; the full archive is absent.',
+    'Public comparable rows are a bounded bottom-k sample and omit league identifiers; the full archive artifact is now represented only by a validated aggregate summary, not raw rows.',
     'Team outcomes are aggregate cohorts without league-level rows, so clustered uncertainty cannot be computed here.',
     'Strategic path and overpay receipts are older aggregates dated 2026-11-05 and may use a different sample or price vintage.',
-    'Mixed-package historical results are not published; the existing receipt is player-only.',
+    'The older relative-timing receipt is player-only. The new full-archive mixed-package summary is descriptive, and complete two-sided dated pricing covers only 616,652 of 6,079,976 entries; it is not the complete priced population and shows no reliable relative-timing edge.',
     'Associations do not prove that a management strategy caused championships. No model is promoted into production.'
   ]
 };
