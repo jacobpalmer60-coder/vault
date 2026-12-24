@@ -29,6 +29,7 @@ on:
       - trade-evidence.js
       - trade-outcomes.js
       - dynasty-intelligence.js
+      - asset-lifecycle.js
       - vault.css
       - .github/workflows/check-site.yml
       - trade_lab.html
@@ -56,6 +57,7 @@ jobs:
       - run: node scripts/check-mixed-package-timing.js
       - run: node scripts/check-gold-benchmark-timing.js
       - run: node scripts/check-dynasty-intelligence.js
+      - run: node scripts/check-asset-lifecycle.js
       - run: node scripts/check-franchise-identity.cjs
       - run: node scripts/check-sitewide-grading.cjs
       - run: node scripts/check-coach-reality.cjs

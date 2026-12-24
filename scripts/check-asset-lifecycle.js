@@ -529,7 +529,8 @@ function verifyReceipt() {
   ok(r.benchmark.currentHolders.Goff === '4' && r.benchmark.currentHolders.Allen === '4' && r.benchmark.currentHolders.Rice === '8' && r.benchmark.currentHolders.Gainwell === '8' && r.benchmark.currentHolders.Charbonnet === '1');
   ok(r.benchmark.futurePicks.some(p => p.key === 'pick:2027-3-8' && p.ownerHandle === '1') && r.benchmark.futurePicks.some(p => p.key === 'pick:2028-2-8' && p.ownerHandle === '1'));
   ok(r.benchmark.production && r.benchmark.production.every(x => x.noDoubleCount === true), 'production ownership boundaries verified');
-  eq(r.benchmark.counts.skatPackTrades, 32, 'all Skat Pack trades reconstructed');
+  eq(r.benchmark.counts.skatPackTrades, 23, 'all Skat Pack trades reconstructed');
+  eq(r.benchmark.counts.leagueTrades, 32, 'all league trades reconstructed');
   eq(r.benchmark.counts.franchises, 10, 'all 10 franchises reconstructed');
   eq(r.benchmark.counts.draftSelections, 340, 'startup+rookie selections');
 }
