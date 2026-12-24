@@ -122,7 +122,10 @@ See [benchmarks.json](benchmarks.json) for full local lab measurements. Headline
 
 ## 8. Validation and release status
 
-Local tests completed before commit: see [Vault 4.2 release record](../vault-4-2.md) and final handoff for exact commands, results, commit SHAs, push status, WebKit CI results, deployment and live verification. Rollback revision: `2f21565f` (pre-Vault-4.2 main). No Vault Values, grading weight, pricing formula, scheduled update, API limit or paid service change.
+- **Local:** 79/79 check-site workflow commands passed (55 core/phase/asset + 24 trade/model/syntax), including 540 asset-lifecycle assertions, 812 dynasty assertions, weekly trade-outcome tests, staged asset stamp check, site assets 23 pages/287 assets, independent Gold validator 17/17 with 1,146,624-byte receipt, Chromium UI/phase-two/live-manager/draft-lazy suites (0 px overflow, no page errors, axe 0 in UI suite) and public Pages smoke.
+- **Hosted CI:** WebKit-only workflow dispatch run `51551328558` success on `bf04c95b`; Check site code run `51551639574`, Browser UI smoke run `51551639568` and Control source receipts run `51551639651` all success on `cf1940cd`.
+- **Commits and deployment:** topic commit `bf04c95b`; merge of `origin/main` `0561be3c` at `cf1940cd`; pushed to `main`; scheduled descendants `76de07d2` and `c467a2eb`; Pages build `1499402215` on `c467a2eb` built successfully (earlier builds for `cf1940cd`/`76de07d2` transiently failed during rapid scheduled commits). Live production verified on `c467a2eb`: served `asset-lifecycle.js` stamp `028f9873`, Managers verified Skat ledger, 32 reliably graded Trade Grades, Draft lazy loading one `/vault/asset-lifecycle.js?v=028f9873` request and 40 selections, Patch Notes Vault 4.2 entries, docs HTTP 200, no page errors.
+- **Rollback:** `2f21565f` (pre-Vault-4.2 main). No Vault Values, grading weight, pricing formula, scheduled update, API limit or paid service change.
 
 ## 9. Unresolved limits and exact next steps
 
