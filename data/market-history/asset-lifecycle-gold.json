@@ -1,12 +1,12 @@
 {
   "schema": "vault-asset-lifecycle-validation-v1",
   "kind": "asset-lifecycle-gold-validation",
-  "builtAt": "2026-12-24T21:26:21.003Z",
+  "builtAt": "2026-12-24T22:39:43.128Z",
   "leagueId": "1313454100225990656",
   "leagueName": "The League of Gold",
   "source": "Sleeper public API v1 via the existing bounded Vault pipeline plus direct raw draft/transaction/roster/traded-picks spot checks. Official pick ledgers and observed pick-transfer chains checked against the model; weekly matchup roster membership and observed transactions collected as dated custody evidence. Independent recomputation of ownership-week production from raw weekly matchup rows. No private database, no paid service, no bulk collection, no Vault Values change.",
-  "asOf": 1798147570841,
-  "asOfIso": "2026-12-24T21:26:10.841Z",
+  "asOf": 1798151973085,
+  "asOfIso": "2026-12-24T22:39:33.085Z",
   "checks": {
     "goldPipelineCompleted": true,
     "goldModelCoverage": true,
@@ -31,17 +31,17 @@
   },
   "passed": true,
   "performance": {
-    "processWallMs": 19159,
+    "processWallMs": 19593,
     "gold": {
-      "pipelineMs": 8870,
-      "modelBuildMs": 197,
-      "ledgerVerificationMs": 43,
-      "rssAfterPipelineMB": 361.2,
-      "rssAfterModelMB": 363.7,
-      "heapUsedAfterModelMB": 507.3,
+      "pipelineMs": 9325,
+      "modelBuildMs": 305,
+      "ledgerVerificationMs": 16,
+      "rssAfterPipelineMB": 382.4,
+      "rssAfterModelMB": 384.7,
+      "heapUsedAfterModelMB": 500.6,
       "cache": {
-        "buildMs": 378.782,
-        "hitMs": 38.5291,
+        "buildMs": 282.349,
+        "hitMs": 24.3811,
         "stats": {
           "builds": 1,
           "hits": 1,
@@ -54,7 +54,7 @@
           "remote": 51,
           "local": 11,
           "total": 62,
-          "bytesMB": 9.04
+          "bytesMB": 9.01
         },
         "independentVerification": {
           "remote": 7,
@@ -71,23 +71,23 @@
     "otherLeagues": [
       {
         "key": "gold8_2025_2024",
-        "runtimeMs": 6018,
+        "runtimeMs": 5663,
         "requests": {
           "remote": 89,
           "local": 13,
           "total": 102
         },
-        "rssMB": 535.6
+        "rssMB": 550.8
       },
       {
         "key": "montana_2025_2023",
-        "runtimeMs": 3413,
+        "runtimeMs": 2407,
         "requests": {
           "remote": 133,
           "local": 15,
           "total": 148
         },
-        "rssMB": 687.9
+        "rssMB": 631.7
       }
     ]
   },
@@ -96,7 +96,7 @@
       "remote": 51,
       "local": 11,
       "total": 62,
-      "bytesMB": 9.04
+      "bytesMB": 9.01
     },
     "goldIndependentVerification": {
       "remote": 7,
@@ -128,7 +128,7 @@
     ],
     "totalRemote": 280,
     "totalLocal": 39,
-    "totalBytesMB": 9.23
+    "totalBytesMB": 9.2
   },
   "benchmark": {
     "verified": true,
@@ -319,7 +319,10 @@
         "modelHolder": "4",
         "rawTeamsHolder": "4",
         "directRawRosterHolder": "4",
+        "snapshotHolder": "4",
+        "snapshotWeek": 14,
         "snapshotVerified": true,
+        "snapshotAgreed": true,
         "agreed": true
       },
       "Allen": {
@@ -327,7 +330,10 @@
         "modelHolder": "4",
         "rawTeamsHolder": "4",
         "directRawRosterHolder": "4",
+        "snapshotHolder": "4",
+        "snapshotWeek": 14,
         "snapshotVerified": true,
+        "snapshotAgreed": true,
         "agreed": true
       },
       "Rice": {
@@ -335,7 +341,10 @@
         "modelHolder": "8",
         "rawTeamsHolder": "8",
         "directRawRosterHolder": "8",
+        "snapshotHolder": "8",
+        "snapshotWeek": 14,
         "snapshotVerified": true,
+        "snapshotAgreed": true,
         "agreed": true
       },
       "Gainwell": {
@@ -343,7 +352,10 @@
         "modelHolder": "8",
         "rawTeamsHolder": "8",
         "directRawRosterHolder": "8",
+        "snapshotHolder": "8",
+        "snapshotWeek": 14,
         "snapshotVerified": true,
+        "snapshotAgreed": true,
         "agreed": true
       },
       "Charbonnet": {
@@ -351,7 +363,10 @@
         "modelHolder": "1",
         "rawTeamsHolder": "1",
         "directRawRosterHolder": "1",
+        "snapshotHolder": "1",
+        "snapshotWeek": 14,
         "snapshotVerified": true,
+        "snapshotAgreed": true,
         "agreed": true
       }
     },
@@ -786,7 +801,7 @@
         "playerId": "3163",
         "name": "Jared Goff",
         "position": "QB",
-        "positionReplacementLevel": 16.8401,
+        "positionReplacementLevel": 16.8003,
         "spells": [
           {
             "spellId": "spell:player:3163:1:297",
@@ -819,7 +834,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "QB",
-              "replacementLevel": 16.8401,
+              "replacementLevel": 16.8003,
               "weeks": []
             },
             "matches": true
@@ -844,7 +859,7 @@
               "covered": 15,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": 4.09850000000001
+              "raTotal": 4.6955000000000044
             },
             "independent": {
               "starts": 2,
@@ -853,9 +868,9 @@
               "benchPoints": 228.64,
               "covered": 15,
               "missing": 0,
-              "raTotal": 4.09850000000001,
+              "raTotal": 4.6955000000000044,
               "position": "QB",
-              "replacementLevel": 16.8401,
+              "replacementLevel": 16.8003,
               "weeks": [
                 {
                   "week": 1,
@@ -948,7 +963,7 @@
         "playerId": "13405",
         "name": "Kaytron Allen",
         "position": "RB",
-        "positionReplacementLevel": 10.008,
+        "positionReplacementLevel": 10.013,
         "spells": [
           {
             "spellId": "spell:player:13405:1:374",
@@ -981,7 +996,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "RB",
-              "replacementLevel": 10.008,
+              "replacementLevel": 10.013,
               "weeks": []
             },
             "matches": true
@@ -1006,7 +1021,7 @@
               "covered": 15,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -128.61999999999998
+              "raTotal": -128.69500000000002
             },
             "independent": {
               "starts": 0,
@@ -1015,9 +1030,9 @@
               "benchPoints": 21.499999999999996,
               "covered": 15,
               "missing": 0,
-              "raTotal": -128.61999999999998,
+              "raTotal": -128.69500000000002,
               "position": "RB",
-              "replacementLevel": 10.008,
+              "replacementLevel": 10.013,
               "weeks": [
                 {
                   "week": 1,
@@ -1110,7 +1125,7 @@
         "playerId": "10229",
         "name": "Rashee Rice",
         "position": "WR",
-        "positionReplacementLevel": 9.822500000000002,
+        "positionReplacementLevel": 9.826,
         "spells": [
           {
             "spellId": "spell:player:10229:4:243",
@@ -1143,7 +1158,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "WR",
-              "replacementLevel": 9.822500000000002,
+              "replacementLevel": 9.826,
               "weeks": []
             },
             "matches": true
@@ -1168,7 +1183,7 @@
               "covered": 12,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -23.270000000000017
+              "raTotal": -23.312000000000005
             },
             "independent": {
               "starts": 9,
@@ -1177,9 +1192,9 @@
               "benchPoints": 0,
               "covered": 12,
               "missing": 0,
-              "raTotal": -23.270000000000017,
+              "raTotal": -23.312000000000005,
               "position": "WR",
-              "replacementLevel": 9.822500000000002,
+              "replacementLevel": 9.826,
               "weeks": [
                 {
                   "week": 1,
@@ -1265,7 +1280,7 @@
               "covered": 2,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -11.445000000000004
+              "raTotal": -11.452000000000002
             },
             "independent": {
               "starts": 2,
@@ -1274,9 +1289,9 @@
               "benchPoints": 0,
               "covered": 2,
               "missing": 0,
-              "raTotal": -11.445000000000004,
+              "raTotal": -11.452000000000002,
               "position": "WR",
-              "replacementLevel": 9.822500000000002,
+              "replacementLevel": 9.826,
               "weeks": [
                 {
                   "week": 14,
@@ -1304,7 +1319,7 @@
         "playerId": "7567",
         "name": "Kenny Gainwell",
         "position": "RB",
-        "positionReplacementLevel": 10.008,
+        "positionReplacementLevel": 10.013,
         "spells": [
           {
             "spellId": "spell:player:7567:1:86",
@@ -1326,7 +1341,7 @@
               "covered": 12,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -40.295999999999985
+              "raTotal": -40.355999999999995
             },
             "independent": {
               "starts": 1,
@@ -1335,9 +1350,9 @@
               "benchPoints": 69.2,
               "covered": 12,
               "missing": 0,
-              "raTotal": -40.295999999999985,
+              "raTotal": -40.355999999999995,
               "position": "RB",
-              "replacementLevel": 10.008,
+              "replacementLevel": 10.013,
               "weeks": [
                 {
                   "week": 1,
@@ -1423,7 +1438,7 @@
               "covered": 2,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -20.016
+              "raTotal": -20.026
             },
             "independent": {
               "starts": 0,
@@ -1432,9 +1447,9 @@
               "benchPoints": 0,
               "covered": 2,
               "missing": 0,
-              "raTotal": -20.016,
+              "raTotal": -20.026,
               "position": "RB",
-              "replacementLevel": 10.008,
+              "replacementLevel": 10.013,
               "weeks": [
                 {
                   "week": 14,
@@ -1462,7 +1477,7 @@
         "playerId": "9753",
         "name": "Zach Charbonnet",
         "position": "RB",
-        "positionReplacementLevel": 10.008,
+        "positionReplacementLevel": 10.013,
         "spells": [
           {
             "spellId": "spell:player:9753:1:30",
@@ -1495,7 +1510,7 @@
               "missing": 0,
               "raTotal": 0,
               "position": "RB",
-              "replacementLevel": 10.008,
+              "replacementLevel": 10.013,
               "weeks": []
             },
             "matches": true
@@ -1520,7 +1535,7 @@
               "covered": 12,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": -85.19599999999998
+              "raTotal": -85.256
             },
             "independent": {
               "starts": 1,
@@ -1529,9 +1544,9 @@
               "benchPoints": 25.5,
               "covered": 12,
               "missing": 0,
-              "raTotal": -85.19599999999998,
+              "raTotal": -85.256,
               "position": "RB",
-              "replacementLevel": 10.008,
+              "replacementLevel": 10.013,
               "weeks": [
                 {
                   "week": 1,
@@ -1617,7 +1632,7 @@
               "covered": 2,
               "missing": 0,
               "raStatus": "known",
-              "raTotal": 4.5840000000000005
+              "raTotal": 4.573999999999999
             },
             "independent": {
               "starts": 2,
@@ -1626,9 +1641,9 @@
               "benchPoints": 0,
               "covered": 2,
               "missing": 0,
-              "raTotal": 4.5840000000000005,
+              "raTotal": 4.573999999999999,
               "position": "RB",
-              "replacementLevel": 10.008,
+              "replacementLevel": 10.013,
               "weeks": [
                 {
                   "week": 14,
@@ -2000,7 +2015,10 @@
               "modelHolder": "4",
               "rawTeamsHolder": "4",
               "directRawRosterHolder": "4",
+              "snapshotHolder": "4",
+              "snapshotWeek": 14,
               "snapshotVerified": true,
+              "snapshotAgreed": true,
               "agreed": true
             },
             "Allen": {
@@ -2008,7 +2026,10 @@
               "modelHolder": "4",
               "rawTeamsHolder": "4",
               "directRawRosterHolder": "4",
+              "snapshotHolder": "4",
+              "snapshotWeek": 14,
               "snapshotVerified": true,
+              "snapshotAgreed": true,
               "agreed": true
             },
             "Rice": {
@@ -2016,7 +2037,10 @@
               "modelHolder": "8",
               "rawTeamsHolder": "8",
               "directRawRosterHolder": "8",
+              "snapshotHolder": "8",
+              "snapshotWeek": 14,
               "snapshotVerified": true,
+              "snapshotAgreed": true,
               "agreed": true
             },
             "Gainwell": {
@@ -2024,7 +2048,10 @@
               "modelHolder": "8",
               "rawTeamsHolder": "8",
               "directRawRosterHolder": "8",
+              "snapshotHolder": "8",
+              "snapshotWeek": 14,
               "snapshotVerified": true,
+              "snapshotAgreed": true,
               "agreed": true
             },
             "Charbonnet": {
@@ -2032,7 +2059,10 @@
               "modelHolder": "1",
               "rawTeamsHolder": "1",
               "directRawRosterHolder": "1",
+              "snapshotHolder": "1",
+              "snapshotWeek": 14,
               "snapshotVerified": true,
+              "snapshotAgreed": true,
               "agreed": true
             }
           }
@@ -2042,8 +2072,24 @@
         "name": "final roster snapshot holders",
         "pass": true,
         "detail": {
-          "available": true,
-          "note": "Raw direct rosters and pipeline current roster players are used as the current-custody evidence."
+          "snapshotWeek": 14,
+          "snapshotWeeks": 14,
+          "expected": {
+            "Goff": "4",
+            "Allen": "4",
+            "Rice": "8",
+            "Gainwell": "8",
+            "Charbonnet": "1"
+          },
+          "snapshotHolders": {
+            "Goff": "4",
+            "Allen": "4",
+            "Rice": "8",
+            "Gainwell": "8",
+            "Charbonnet": "1"
+          },
+          "agreesWithModel": true,
+          "note": "Final end-of-week matchup roster snapshot (Sleeper roster IDs mapped through history.franchiseMap) must match the model, pipeline teams and direct raw roster holders. No longer a placeholder assertion."
         }
       },
       {
@@ -2184,6 +2230,254 @@
         }
       },
       {
+        "name": "all Skat Pack raw trade sides match model assets",
+        "pass": true,
+        "detail": {
+          "rawTrades": 23,
+          "modelTrades": 23,
+          "comparedSides": 23,
+          "matchedSides": 23,
+          "allTransactionIdsMatch": true,
+          "mismatches": []
+        }
+      },
+      {
+        "name": "raw spot check 1349238361511985152",
+        "pass": true,
+        "detail": {
+          "rawRecord": {
+            "type": "trade",
+            "status": "complete",
+            "created": 1776046002323,
+            "rosterIds": [
+              "1",
+              "8"
+            ],
+            "sides": {
+              "sentPlayers": [
+                "11625",
+                "7828",
+                "9753"
+              ],
+              "receivedPlayers": [],
+              "sentPicks": [],
+              "receivedPicks": [
+                "2026-2-8",
+                "2026-3-7",
+                "2026-3-8"
+              ]
+            }
+          },
+          "modelSides": {
+            "sentPlayers": [
+              "11625",
+              "7828",
+              "9753"
+            ],
+            "receivedPlayers": [],
+            "sentPicks": [],
+            "receivedPicks": [
+              "2026-2-8",
+              "2026-3-7",
+              "2026-3-8"
+            ]
+          },
+          "matched": true
+        }
+      },
+      {
+        "name": "raw spot check 1331823394726903808",
+        "pass": true,
+        "detail": {
+          "rawRecord": {
+            "type": "trade",
+            "status": "complete",
+            "created": 1771893950687,
+            "rosterIds": [
+              "1",
+              "2"
+            ],
+            "sides": {
+              "sentPlayers": [
+                "6806",
+                "9754"
+              ],
+              "receivedPlayers": [
+                "4034"
+              ],
+              "sentPicks": [],
+              "receivedPicks": []
+            }
+          },
+          "modelSides": {
+            "sentPlayers": [
+              "6806",
+              "9754"
+            ],
+            "receivedPlayers": [
+              "4034"
+            ],
+            "sentPicks": [],
+            "receivedPicks": []
+          },
+          "matched": true
+        }
+      },
+      {
+        "name": "raw spot check 1333884259152171008",
+        "pass": true,
+        "detail": {
+          "rawRecord": {
+            "type": "trade",
+            "status": "complete",
+            "created": 1772385299055,
+            "rosterIds": [
+              "1",
+              "8"
+            ],
+            "sides": {
+              "sentPlayers": [
+                "7002"
+              ],
+              "receivedPlayers": [
+                "8408"
+              ],
+              "sentPicks": [],
+              "receivedPicks": []
+            }
+          },
+          "modelSides": {
+            "sentPlayers": [
+              "7002"
+            ],
+            "receivedPlayers": [
+              "8408"
+            ],
+            "sentPicks": [],
+            "receivedPicks": []
+          },
+          "matched": true
+        }
+      },
+      {
+        "name": "raw spot check 1378901354868649984",
+        "pass": true,
+        "detail": {
+          "rawRecord": {
+            "type": "trade",
+            "status": "complete",
+            "created": 1783118211051,
+            "rosterIds": [
+              "1",
+              "5"
+            ],
+            "sides": {
+              "sentPlayers": [
+                "4034",
+                "8408"
+              ],
+              "receivedPlayers": [
+                "12481"
+              ],
+              "sentPicks": [],
+              "receivedPicks": [
+                "2027-2-5"
+              ]
+            }
+          },
+          "modelSides": {
+            "sentPlayers": [
+              "4034",
+              "8408"
+            ],
+            "receivedPlayers": [
+              "12481"
+            ],
+            "sentPicks": [],
+            "receivedPicks": [
+              "2027-2-5"
+            ]
+          },
+          "matched": true
+        }
+      },
+      {
+        "name": "raw spot check 1393058867763507200",
+        "pass": true,
+        "detail": {
+          "rawRecord": {
+            "type": "trade",
+            "status": "complete",
+            "created": 1786493625159,
+            "rosterIds": [
+              "1",
+              "5"
+            ],
+            "sides": {
+              "sentPlayers": [
+                "5947"
+              ],
+              "receivedPlayers": [
+                "8408"
+              ],
+              "sentPicks": [],
+              "receivedPicks": []
+            }
+          },
+          "modelSides": {
+            "sentPlayers": [
+              "5947"
+            ],
+            "receivedPlayers": [
+              "8408"
+            ],
+            "sentPicks": [],
+            "receivedPicks": []
+          },
+          "matched": true
+        }
+      },
+      {
+        "name": "raw spot check 1356783234234478592",
+        "pass": true,
+        "detail": {
+          "rawRecord": {
+            "type": "trade",
+            "status": "complete",
+            "created": 1777844840157,
+            "rosterIds": [
+              "1",
+              "6"
+            ],
+            "sides": {
+              "sentPlayers": [],
+              "receivedPlayers": [],
+              "sentPicks": [
+                "2027-2-1",
+                "2027-3-1"
+              ],
+              "receivedPicks": [
+                "2026-2-6",
+                "2026-3-6"
+              ]
+            }
+          },
+          "modelSides": {
+            "sentPlayers": [],
+            "receivedPlayers": [],
+            "sentPicks": [
+              "2027-2-1",
+              "2027-3-1"
+            ],
+            "receivedPicks": [
+              "2026-2-6",
+              "2026-3-6"
+            ]
+          },
+          "matched": true
+        }
+      },
+      {
         "name": "all 32 league trades reconstructed across every franchise",
         "pass": true,
         "detail": {
@@ -2203,13 +2497,13 @@
             "bench": 343,
             "starterPointsReported": 2518.4799999999996,
             "benchPointsReported": 1192.2200000000003,
-            "raTotal": -1767.9524000000004
+            "raTotal": -1767.2922
           },
           "summedSpells": {
             "starts": 158,
             "bench": 343,
             "points": 2518.479999999999,
-            "ra": -1767.9524000000001,
+            "ra": -1767.2922,
             "spellsWithUsage": 49
           },
           "spellsWithUsage": 49
@@ -2243,9 +2537,9 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "known",
-            "starter": 755.4336,
-            "bench": -2523.3859999999995,
-            "total": -1767.9524000000004,
+            "starter": 755.9502999999999,
+            "bench": -2523.2425000000003,
+            "total": -1767.2922,
             "knownSpells": 49,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -2270,9 +2564,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 755.4336,
-              "bench": -2523.3859999999995,
-              "total": -1767.9524000000004,
+              "starter": 755.9502999999999,
+              "bench": -2523.2425000000003,
+              "total": -1767.2922,
               "knownSpells": 49,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2350,9 +2644,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 470.26069999999993,
-              "bench": -309.69569999999993,
-              "total": 160.56499999999997,
+              "starter": 470.2406,
+              "bench": -309.7531000000001,
+              "total": 160.48749999999998,
               "knownSpells": 10,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2376,9 +2670,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 296.8209,
-              "bench": -861.2639,
-              "total": -564.4430000000002,
+              "starter": 297.38769999999994,
+              "bench": -860.9727,
+              "total": -563.5850000000003,
               "knownSpells": 18,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2402,9 +2696,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": -4.139999999999997,
-              "bench": -567.2375000000001,
-              "total": -571.3775,
+              "starter": -4.165000000000001,
+              "bench": -566.9055000000001,
+              "total": -571.0705,
               "knownSpells": 5,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2429,8 +2723,8 @@
             "replacementAdjusted": {
               "status": "known",
               "starter": 0,
-              "bench": -556.7669,
-              "total": -556.7669,
+              "bench": -557.0522000000001,
+              "total": -557.0522000000001,
               "knownSpells": 12,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2454,9 +2748,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": -7.507999999999999,
-              "bench": -228.422,
-              "total": -235.93,
+              "starter": -7.513,
+              "bench": -228.559,
+              "total": -236.072,
               "knownSpells": 4,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2507,9 +2801,9 @@
           "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 755.4336,
-            "bench": -2523.3859999999995,
-            "total": -1767.9524000000004,
+            "starter": 755.9502999999999,
+            "bench": -2523.2425000000003,
+            "total": -1767.2922,
             "eligibleStarts": 158,
             "eligibleBench": 343,
             "missing": 0
@@ -2533,9 +2827,9 @@
           "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 755.4336,
-            "bench": -2523.3859999999995,
-            "total": -1767.9524000000004,
+            "starter": 755.9502999999999,
+            "bench": -2523.2425000000003,
+            "total": -1767.2922,
             "eligibleStarts": 158,
             "eligibleBench": 343,
             "missing": 0
@@ -2553,9 +2847,9 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 755.4335999999998,
-            "bench": -2109.897,
-            "total": -1354.4634000000003,
+            "starter": 755.9503,
+            "bench": -2110.2650000000003,
+            "total": -1354.3147,
             "knownSpells": 33,
             "partialSpells": 0,
             "unavailableSpells": 15
@@ -2574,8 +2868,8 @@
           "replacementAdjusted": {
             "status": "partial",
             "starter": 0,
-            "bench": -413.48900000000003,
-            "total": -413.48900000000003,
+            "bench": -412.97749999999996,
+            "total": -412.97749999999996,
             "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 2
@@ -2717,14 +3011,14 @@
               "replacementAdjusted": {
                 "status": "known",
                 "starter": 0,
-                "bench": -46.70400000000002,
-                "total": -46.70400000000002,
+                "bench": -46.82400000000002,
+                "total": -46.82400000000002,
                 "eligibleStarts": 0,
                 "eligibleBench": 12,
                 "missing": 0,
                 "partial": false,
                 "position": "TE",
-                "replacementLevel": 9.892000000000001,
+                "replacementLevel": 9.902000000000001,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 12,
@@ -2872,15 +3166,15 @@
               "benchPoints": 16.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 110.60749999999999,
-                "bench": -3.145000000000003,
-                "total": 107.46249999999998,
+                "starter": 110.56200000000001,
+                "bench": -3.152000000000001,
+                "total": 107.41000000000001,
                 "eligibleStarts": 13,
                 "eligibleBench": 2,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.822500000000002,
+                "replacementLevel": 9.826,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -2970,15 +3264,15 @@
               "benchPoints": 18.1,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -7.507999999999999,
-                "bench": -21.931999999999995,
-                "total": -29.439999999999994,
+                "starter": -7.513,
+                "bench": -21.952,
+                "total": -29.465000000000003,
                 "eligibleStarts": 1,
                 "eligibleBench": 4,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 10.008,
+                "replacementLevel": 10.013,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 5,
@@ -3202,14 +3496,14 @@
               "replacementAdjusted": {
                 "status": "known",
                 "starter": 0,
-                "bench": -45.60250000000001,
-                "total": -45.60250000000001,
+                "bench": -45.634,
+                "total": -45.634,
                 "eligibleStarts": 0,
                 "eligibleBench": 9,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.822500000000002,
+                "replacementLevel": 9.826,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 9,
@@ -3354,15 +3648,15 @@
               "benchPoints": 60.260000000000005,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -1.6607999999999947,
-                "bench": -57.62069999999999,
-                "total": -59.28149999999999,
+                "starter": -1.3423999999999978,
+                "bench": -57.342099999999995,
+                "total": -58.68449999999999,
                 "eligibleStarts": 8,
                 "eligibleBench": 7,
                 "missing": 0,
                 "partial": false,
                 "position": "QB",
-                "replacementLevel": 16.8401,
+                "replacementLevel": 16.8003,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3458,15 +3752,15 @@
               "benchPoints": 7.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -4.139999999999997,
-                "bench": -92.57999999999997,
-                "total": -96.71999999999997,
+                "starter": -4.165000000000001,
+                "bench": -92.63000000000001,
+                "total": -96.79500000000002,
                 "eligibleStarts": 5,
                 "eligibleBench": 10,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 10.008,
+                "replacementLevel": 10.013,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3555,15 +3849,15 @@
               "benchPoints": 12.04,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": -2.8203999999999976,
-                "bench": -173.20110000000003,
-                "total": -176.02150000000003,
+                "starter": -2.661199999999999,
+                "bench": -172.76329999999996,
+                "total": -175.42449999999997,
                 "eligibleStarts": 4,
                 "eligibleBench": 11,
                 "missing": 0,
                 "partial": false,
                 "position": "QB",
-                "replacementLevel": 16.8401,
+                "replacementLevel": 16.8003,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3642,15 +3936,15 @@
               "benchPoints": 32.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 13.52800000000001,
-                "bench": -27.548000000000002,
-                "total": -14.019999999999992,
+                "starter": 13.482999999999997,
+                "bench": -27.578000000000003,
+                "total": -14.095000000000006,
                 "eligibleStarts": 9,
                 "eligibleBench": 6,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 10.008,
+                "replacementLevel": 10.013,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3736,15 +4030,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 138.18499999999997,
-                "bench": -9.822500000000002,
-                "total": 128.36249999999998,
+                "starter": 138.136,
+                "bench": -9.826,
+                "total": 128.31,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.822500000000002,
+                "replacementLevel": 9.826,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3842,15 +4136,15 @@
               "benchPoints": 16.1,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 137.80399999999997,
-                "bench": -3.684000000000001,
-                "total": 134.11999999999998,
+                "starter": 137.67399999999998,
+                "bench": -3.7040000000000006,
+                "total": 133.96999999999997,
                 "eligibleStarts": 13,
                 "eligibleBench": 2,
                 "missing": 0,
                 "partial": false,
                 "position": "TE",
-                "replacementLevel": 9.892000000000001,
+                "replacementLevel": 9.902000000000001,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -3946,15 +4240,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 138.18499999999997,
-                "bench": -9.822500000000002,
-                "total": 128.36249999999998,
+                "starter": 138.136,
+                "bench": -9.826,
+                "total": 128.31,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.822500000000002,
+                "replacementLevel": 9.826,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4050,15 +4344,15 @@
               "benchPoints": 16.5,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 110.60749999999999,
-                "bench": -3.145000000000003,
-                "total": 107.46249999999998,
+                "starter": 110.56200000000001,
+                "bench": -3.152000000000001,
+                "total": 107.41000000000001,
                 "eligibleStarts": 13,
                 "eligibleBench": 2,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.822500000000002,
+                "replacementLevel": 9.826,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4147,15 +4441,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 98.48800000000003,
-                "bench": -10.008,
-                "total": 88.48000000000003,
+                "starter": 98.41799999999999,
+                "bench": -10.013,
+                "total": 88.40499999999999,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "RB",
-                "replacementLevel": 10.008,
+                "replacementLevel": 10.013,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4241,15 +4535,15 @@
               "benchPoints": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 97.88499999999999,
-                "bench": -9.822500000000002,
-                "total": 88.06249999999999,
+                "starter": 97.836,
+                "bench": -9.826,
+                "total": 88.00999999999999,
                 "eligibleStarts": 14,
                 "eligibleBench": 1,
                 "missing": 0,
                 "partial": false,
                 "position": "WR",
-                "replacementLevel": 9.822500000000002,
+                "replacementLevel": 9.826,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4342,9 +4636,9 @@
           "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 755.4336,
-            "bench": -2523.3859999999995,
-            "total": -1767.9524000000004,
+            "starter": 755.9502999999999,
+            "bench": -2523.2425000000003,
+            "total": -1767.2922,
             "eligibleStarts": 158,
             "eligibleBench": 343,
             "missing": 0
@@ -5449,9 +5743,9 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 755.4335999999998,
-            "bench": -2109.897,
-            "total": -1354.4634000000003,
+            "starter": 755.9503,
+            "bench": -2110.2650000000003,
+            "total": -1354.3147,
             "knownSpells": 33,
             "partialSpells": 0,
             "unavailableSpells": 15
@@ -5568,8 +5862,8 @@
           "replacementAdjusted": {
             "status": "partial",
             "starter": 0,
-            "bench": -413.48900000000003,
-            "total": -413.48900000000003,
+            "bench": -412.97749999999996,
+            "total": -412.97749999999996,
             "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 2
@@ -6966,9 +7260,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": 4.09850000000001,
-                "starter": -5.6202000000000005,
-                "bench": 9.71870000000001
+                "total": 4.6955000000000044,
+                "starter": -5.540600000000001,
+                "bench": 10.236100000000006
               }
             },
             "classifications": {
@@ -7289,9 +7583,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -128.61999999999998,
+                "total": -128.69500000000002,
                 "starter": 0,
-                "bench": -128.61999999999998
+                "bench": -128.69500000000002
               }
             },
             "classifications": {
@@ -7611,9 +7905,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -23.270000000000017,
-                "starter": 6.197499999999989,
-                "bench": -29.467500000000005
+                "total": -23.312000000000005,
+                "starter": 6.165999999999999,
+                "bench": -29.478
               }
             },
             "classifications": {
@@ -7812,8 +8106,8 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -11.445000000000004,
-                "starter": -11.445000000000004,
+                "total": -11.452000000000002,
+                "starter": -11.452000000000002,
                 "bench": 0
               }
             },
@@ -7930,9 +8224,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -40.295999999999985,
-                "starter": 0.5920000000000005,
-                "bench": -40.887999999999984
+                "total": -40.355999999999995,
+                "starter": 0.5869999999999997,
+                "bench": -40.943
               }
             },
             "classifications": {
@@ -8131,9 +8425,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -20.016,
+                "total": -20.026,
                 "starter": 0,
-                "bench": -20.016
+                "bench": -20.026
               }
             },
             "classifications": {
@@ -8453,9 +8747,9 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": -85.19599999999998,
-                "starter": -0.6079999999999988,
-                "bench": -84.58799999999998
+                "total": -85.256,
+                "starter": -0.6129999999999995,
+                "bench": -84.643
               }
             },
             "classifications": {
@@ -8654,8 +8948,8 @@
               "missing": 0,
               "replacementAdjusted": {
                 "status": "known",
-                "total": 4.5840000000000005,
-                "starter": 4.5840000000000005,
+                "total": 4.573999999999999,
+                "starter": 4.573999999999999,
                 "bench": 0
               }
             },
@@ -11310,7 +11604,7 @@
         "starterPointsReported": 2518.4799999999996,
         "benchPointsReported": 1192.2200000000003,
         "raStatus": "known",
-        "raTotal": -1767.9524000000004,
+        "raTotal": -1767.2922,
         "starterPointsComplete": false
       },
       "market": {
@@ -11358,7 +11652,7 @@
         "starterPointsReported": 2015.9,
         "benchPointsReported": 890.9,
         "raStatus": "known",
-        "raTotal": -2636.0460000000007,
+        "raTotal": -2635.801,
         "starterPointsComplete": false
       },
       "market": {
@@ -11406,7 +11700,7 @@
         "starterPointsReported": 2643.7000000000003,
         "benchPointsReported": 1144.0800000000004,
         "raStatus": "known",
-        "raTotal": -1587.6238000000008,
+        "raTotal": -1585.9028999999998,
         "starterPointsComplete": false
       },
       "market": {
@@ -11454,7 +11748,7 @@
         "starterPointsReported": 2597.58,
         "benchPointsReported": 1571.3600000000004,
         "raStatus": "known",
-        "raTotal": -1512.0896000000002,
+        "raTotal": -1512.3143,
         "starterPointsComplete": false
       },
       "market": {
@@ -11502,7 +11796,7 @@
         "starterPointsReported": 2533.02,
         "benchPointsReported": 1398.5599999999995,
         "raStatus": "known",
-        "raTotal": -2241.7257,
+        "raTotal": -2241.2801,
         "starterPointsComplete": false
       },
       "market": {
@@ -11550,7 +11844,7 @@
         "starterPointsReported": 1934.54,
         "benchPointsReported": 1345.6399999999999,
         "raStatus": "known",
-        "raTotal": -2828.9134000000004,
+        "raTotal": -2826.681199999999,
         "starterPointsComplete": false
       },
       "market": {
@@ -11598,7 +11892,7 @@
         "starterPointsReported": 2306.72,
         "benchPointsReported": 1227.9999999999998,
         "raStatus": "known",
-        "raTotal": -1751.1525,
+        "raTotal": -1748.7075000000002,
         "starterPointsComplete": false
       },
       "market": {
@@ -11646,7 +11940,7 @@
         "starterPointsReported": 2315.7599999999998,
         "benchPointsReported": 1304.16,
         "raStatus": "known",
-        "raTotal": -1564.5224000000003,
+        "raTotal": -1564.4027000000006,
         "starterPointsComplete": false
       },
       "market": {
@@ -11694,7 +11988,7 @@
         "starterPointsReported": 1744.46,
         "benchPointsReported": 547.82,
         "raStatus": "known",
-        "raTotal": -2973.499900000001,
+        "raTotal": -2972.5057,
         "starterPointsComplete": false
       },
       "market": {
@@ -11742,7 +12036,7 @@
         "starterPointsReported": 1688.2199999999998,
         "benchPointsReported": 880.02,
         "raStatus": "partial",
-        "raTotal": -2795.8427,
+        "raTotal": -2795.6915999999987,
         "starterPointsComplete": false
       },
       "market": {
@@ -11792,9 +12086,9 @@
           "local": 13,
           "total": 102
         },
-        "bytesMB": 10.37,
-        "runtimeMs": 5639,
-        "rssMB": 535.6,
+        "bytesMB": 10.31,
+        "runtimeMs": 5435,
+        "rssMB": 550.8,
         "weekErrors": 0,
         "gradedTrades": 23,
         "metricsFranchises": 12
@@ -11928,7 +12222,7 @@
             "starterPointsReported": 1635.8399999999997,
             "benchPointsReported": 1561.5999999999997,
             "raStatus": "known",
-            "raTotal": -2067.802199999999,
+            "raTotal": -2064.4175,
             "starterPointsComplete": false
           },
           "market": {
@@ -11976,7 +12270,7 @@
             "starterPointsReported": 720.04,
             "benchPointsReported": 901.1400000000001,
             "raStatus": "known",
-            "raTotal": -1927.8856999999994,
+            "raTotal": -1925.3434999999997,
             "starterPointsComplete": true
           },
           "market": {
@@ -12024,7 +12318,7 @@
             "starterPointsReported": 978.3200000000002,
             "benchPointsReported": 1520.7400000000002,
             "raStatus": "partial",
-            "raTotal": -1543.2131999999995,
+            "raTotal": -1540.18,
             "starterPointsComplete": false
           },
           "market": {
@@ -12346,7 +12640,7 @@
           "allComponentsClassified": true
         }
       },
-      "runtimeMs": 6018
+      "runtimeMs": 5663
     },
     {
       "key": "montana_2025_2023",
@@ -12367,9 +12661,9 @@
           "local": 15,
           "total": 148
         },
-        "bytesMB": 11.73,
-        "runtimeMs": 2712,
-        "rssMB": 687.9,
+        "bytesMB": 11.8,
+        "runtimeMs": 2006,
+        "rssMB": 631.7,
         "weekErrors": 0,
         "gradedTrades": 23,
         "metricsFranchises": 14
@@ -12520,7 +12814,7 @@
             "starterPointsReported": 6287.74,
             "benchPointsReported": 3594.1400000000003,
             "raStatus": "partial",
-            "raTotal": -2123.747200000001,
+            "raTotal": -2131.5231999999987,
             "starterPointsComplete": false
           },
           "market": {
@@ -12568,7 +12862,7 @@
             "starterPointsReported": 2148.9200000000005,
             "benchPointsReported": 1530.7600000000002,
             "raStatus": "partial",
-            "raTotal": -1464.4623000000006,
+            "raTotal": -1466.1417999999996,
             "starterPointsComplete": false
           },
           "market": {
@@ -12609,14 +12903,14 @@
           "spells": 102,
           "openHoldings": 37,
           "unresolvedFutureInvestments": 13,
-          "currentHoldingsValue": 117186,
+          "currentHoldingsValue": 118989,
           "production": {
             "starts": 497,
             "bench": 597,
             "starterPointsReported": 5737.540000000001,
             "benchPointsReported": 3004.64,
             "raStatus": "partial",
-            "raTotal": -2567.065200000001,
+            "raTotal": -2576.105199999999,
             "starterPointsComplete": false
           },
           "market": {
@@ -12940,7 +13234,7 @@
           "allComponentsClassified": true
         }
       },
-      "runtimeMs": 3413
+      "runtimeMs": 2407
     }
   ],
   "investmentLedger": {
@@ -28126,9 +28420,9 @@
           "benchPointsComplete": false,
           "replacementAdjusted": {
             "status": "known",
-            "starter": 10.093199999999989,
-            "bench": -183.08819999999997,
-            "total": -172.995,
+            "starter": 10.166099999999997,
+            "bench": -182.8951,
+            "total": -172.72899999999998,
             "knownSpells": 5,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -28251,9 +28545,9 @@
           "benchPointsComplete": false,
           "replacementAdjusted": {
             "status": "known",
-            "starter": -5.6202000000000005,
-            "bench": -118.90129999999996,
-            "total": -124.52149999999996,
+            "starter": -5.540600000000001,
+            "bench": -118.45890000000001,
+            "total": -123.99950000000001,
             "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -28487,8 +28781,8 @@
           "replacementAdjusted": {
             "status": "known",
             "starter": 0,
-            "bench": -402.72150000000005,
-            "total": -402.72150000000005,
+            "bench": -402.19949999999994,
+            "total": -402.19949999999994,
             "knownSpells": 2,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -28847,9 +29141,9 @@
           "benchPointsComplete": false,
           "replacementAdjusted": {
             "status": "known",
-            "starter": -12.053000000000003,
-            "bench": -346.3590000000001,
-            "total": -358.4120000000001,
+            "starter": -12.065000000000001,
+            "bench": -346.67900000000003,
+            "total": -358.744,
             "knownSpells": 6,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -29484,7 +29778,7 @@
       "verifiedChainComponentsReconcileExactly": true,
       "everyChainSpellAccountedOnce": true
     },
-    "note": "Complete ledger trace for Jared Goff, Keenan Allen, Rashee Rice, Kenneth Gainwell and Zach Charbonnet. Verified components reconcile exactly; approximate components (for example unresolved draft custody) are shown separately with their issues, never merged into verified totals."
+    "note": "Complete ledger trace for Jared Goff, Kaytron Allen, Rashee Rice, Kenneth Gainwell and Zach Charbonnet. Verified components reconcile exactly; approximate components (for example unresolved draft custody) are shown separately with their issues, never merged into verified totals."
   },
   "jtNicoTrade": {
     "transactionId": "1394925696073072640",
@@ -30270,7 +30564,560 @@
         }
       }
     ],
-    "guardrail": "Observed results, direct reversal scenario and joint allocation estimate are separate. Counterfactual estimates are not causal facts and do not show that this trade alone caused wins, losses or titles."
+    "guardrail": "Observed results, direct reversal scenario and joint allocation estimate are separate. Counterfactual estimates are not causal facts and do not show that this trade alone caused wins, losses or titles.",
+    "independentRawRecount": {
+      "source": "Independent recount from raw weekly Sleeper matchup rows (roster membership, players_points, custom_points, matchup_id, league median setting and roster slots); no Vault lineup, outcome or allocation helper is called.",
+      "supported": true,
+      "reason": null,
+      "weeks": 14,
+      "sums": {
+        "weeks": 14,
+        "weeksWithChangedOutcome": 4,
+        "headChangedWeeks": 3,
+        "medianChangedWeeks": 2,
+        "headWins": 3,
+        "medianWins": 2
+      },
+      "changedWeeks": [
+        {
+          "week": 1,
+          "actualTeamPoints": 205.82,
+          "withoutTeamPoints": 185.82,
+          "opponentRid": "3",
+          "opponentActual": 198.06,
+          "opponentWithout": 198.06,
+          "headActual": 1,
+          "headWithout": 0,
+          "medianActual": 1,
+          "medianWithout": 1,
+          "headChange": 1,
+          "medianChange": 0,
+          "changed": true,
+          "lineupWith": 236.22,
+          "lineupWithout": 216.22
+        },
+        {
+          "week": 4,
+          "actualTeamPoints": 151.4,
+          "withoutTeamPoints": 117.06,
+          "opponentRid": "9",
+          "opponentActual": 140.8,
+          "opponentWithout": 182.9,
+          "headActual": 1,
+          "headWithout": 0,
+          "medianActual": 1,
+          "medianWithout": 0,
+          "headChange": 1,
+          "medianChange": 1,
+          "changed": true,
+          "lineupWith": 192.42,
+          "lineupWithout": 158.08
+        },
+        {
+          "week": 7,
+          "actualTeamPoints": 173.08,
+          "withoutTeamPoints": 162.88,
+          "opponentRid": "2",
+          "opponentActual": 179.3,
+          "opponentWithout": 179.3,
+          "headActual": 0,
+          "headWithout": 0,
+          "medianActual": 1,
+          "medianWithout": 0,
+          "headChange": 0,
+          "medianChange": 1,
+          "changed": true,
+          "lineupWith": 197.1,
+          "lineupWithout": 186.9
+        },
+        {
+          "week": 10,
+          "actualTeamPoints": 193.14,
+          "withoutTeamPoints": 168.34,
+          "opponentRid": "3",
+          "opponentActual": 179.6,
+          "opponentWithout": 179.6,
+          "headActual": 1,
+          "headWithout": 0,
+          "medianActual": 1,
+          "medianWithout": 1,
+          "headChange": 1,
+          "medianChange": 0,
+          "changed": true,
+          "lineupWith": 205.84,
+          "lineupWithout": 181.04
+        }
+      ],
+      "checks": {
+        "independentRawMatchupRecountSucceeded": true,
+        "independentRawChangedWeeksMatch": true,
+        "independentRawDirectTotalsMatch": true
+      },
+      "comparisons": [
+        {
+          "week": 1,
+          "match": true,
+          "raw": {
+            "week": 1,
+            "actualTeamPoints": 205.82,
+            "withoutTeamPoints": 185.82,
+            "opponentRid": "3",
+            "opponentActual": 198.06,
+            "opponentWithout": 198.06,
+            "headActual": 1,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 1,
+            "medianChange": 0,
+            "changed": true,
+            "lineupWith": 236.22,
+            "lineupWithout": 216.22
+          },
+          "engine": {
+            "actualPoints": 205.82,
+            "withoutPoints": 185.82,
+            "opponentActual": 198.06,
+            "opponentWithout": 198.06,
+            "headActual": 1,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 1,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 2,
+          "match": true,
+          "raw": {
+            "week": 2,
+            "actualTeamPoints": 172.66,
+            "withoutTeamPoints": 157.06,
+            "opponentRid": "10",
+            "opponentActual": 144.76,
+            "opponentWithout": 144.76,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 197.66,
+            "lineupWithout": 182.06
+          },
+          "engine": {
+            "actualPoints": 172.66,
+            "withoutPoints": 157.06,
+            "opponentActual": 144.76,
+            "opponentWithout": 144.76,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 3,
+          "match": true,
+          "raw": {
+            "week": 3,
+            "actualTeamPoints": 196.72,
+            "withoutTeamPoints": 196.72,
+            "opponentRid": "6",
+            "opponentActual": 107.4,
+            "opponentWithout": 107.4,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 208.52,
+            "lineupWithout": 208.52
+          },
+          "engine": {
+            "actualPoints": 196.72,
+            "withoutPoints": 196.72,
+            "opponentActual": 107.4,
+            "opponentWithout": 107.4,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 4,
+          "match": true,
+          "raw": {
+            "week": 4,
+            "actualTeamPoints": 151.4,
+            "withoutTeamPoints": 117.06,
+            "opponentRid": "9",
+            "opponentActual": 140.8,
+            "opponentWithout": 182.9,
+            "headActual": 1,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 0,
+            "headChange": 1,
+            "medianChange": 1,
+            "changed": true,
+            "lineupWith": 192.42,
+            "lineupWithout": 158.08
+          },
+          "engine": {
+            "actualPoints": 151.4,
+            "withoutPoints": 117.06,
+            "opponentActual": 140.8,
+            "opponentWithout": 182.9,
+            "headActual": 1,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 0,
+            "headChange": 1,
+            "medianChange": 1
+          }
+        },
+        {
+          "week": 5,
+          "match": true,
+          "raw": {
+            "week": 5,
+            "actualTeamPoints": 193.46,
+            "withoutTeamPoints": 192.06,
+            "opponentRid": "7",
+            "opponentActual": 161.96,
+            "opponentWithout": 161.96,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 209.26,
+            "lineupWithout": 207.86
+          },
+          "engine": {
+            "actualPoints": 193.46,
+            "withoutPoints": 192.06,
+            "opponentActual": 161.96,
+            "opponentWithout": 161.96,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 6,
+          "match": true,
+          "raw": {
+            "week": 6,
+            "actualTeamPoints": 120.72,
+            "withoutTeamPoints": 99.62,
+            "opponentRid": "8",
+            "opponentActual": 146.34,
+            "opponentWithout": 146.34,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 0,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 137.42,
+            "lineupWithout": 116.32
+          },
+          "engine": {
+            "actualPoints": 120.72,
+            "withoutPoints": 99.62,
+            "opponentActual": 146.34,
+            "opponentWithout": 146.34,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 0,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 7,
+          "match": true,
+          "raw": {
+            "week": 7,
+            "actualTeamPoints": 173.08,
+            "withoutTeamPoints": 162.88,
+            "opponentRid": "2",
+            "opponentActual": 179.3,
+            "opponentWithout": 179.3,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 1,
+            "changed": true,
+            "lineupWith": 197.1,
+            "lineupWithout": 186.9
+          },
+          "engine": {
+            "actualPoints": 173.08,
+            "withoutPoints": 162.88,
+            "opponentActual": 179.3,
+            "opponentWithout": 179.3,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 1
+          }
+        },
+        {
+          "week": 8,
+          "match": true,
+          "raw": {
+            "week": 8,
+            "actualTeamPoints": 183.68,
+            "withoutTeamPoints": 183.68,
+            "opponentRid": "5",
+            "opponentActual": 157.42,
+            "opponentWithout": 157.42,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 211.58,
+            "lineupWithout": 211.58
+          },
+          "engine": {
+            "actualPoints": 183.68,
+            "withoutPoints": 183.68,
+            "opponentActual": 157.42,
+            "opponentWithout": 157.42,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 9,
+          "match": true,
+          "raw": {
+            "week": 9,
+            "actualTeamPoints": 184.48,
+            "withoutTeamPoints": 180.4,
+            "opponentRid": "4",
+            "opponentActual": 145.94,
+            "opponentWithout": 145.94,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 213.34,
+            "lineupWithout": 209.26
+          },
+          "engine": {
+            "actualPoints": 184.48,
+            "withoutPoints": 180.4,
+            "opponentActual": 145.94,
+            "opponentWithout": 145.94,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 10,
+          "match": true,
+          "raw": {
+            "week": 10,
+            "actualTeamPoints": 193.14,
+            "withoutTeamPoints": 168.34,
+            "opponentRid": "3",
+            "opponentActual": 179.6,
+            "opponentWithout": 179.6,
+            "headActual": 1,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 1,
+            "medianChange": 0,
+            "changed": true,
+            "lineupWith": 205.84,
+            "lineupWithout": 181.04
+          },
+          "engine": {
+            "actualPoints": 193.14,
+            "withoutPoints": 168.34,
+            "opponentActual": 179.6,
+            "opponentWithout": 179.6,
+            "headActual": 1,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 1,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 11,
+          "match": true,
+          "raw": {
+            "week": 11,
+            "actualTeamPoints": 141.34,
+            "withoutTeamPoints": 135.04,
+            "opponentRid": "10",
+            "opponentActual": 118.64,
+            "opponentWithout": 118.64,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 0,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 189.44,
+            "lineupWithout": 183.14
+          },
+          "engine": {
+            "actualPoints": 141.34,
+            "withoutPoints": 135.04,
+            "opponentActual": 118.64,
+            "opponentWithout": 118.64,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 0,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 12,
+          "match": true,
+          "raw": {
+            "week": 12,
+            "actualTeamPoints": 149.24,
+            "withoutTeamPoints": 115.04,
+            "opponentRid": "6",
+            "opponentActual": 150.22,
+            "opponentWithout": 150.22,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 0,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 209.84,
+            "lineupWithout": 175.64
+          },
+          "engine": {
+            "actualPoints": 149.24,
+            "withoutPoints": 115.04,
+            "opponentActual": 150.22,
+            "opponentWithout": 150.22,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 0,
+            "medianWithout": 0,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 13,
+          "match": true,
+          "raw": {
+            "week": 13,
+            "actualTeamPoints": 160.4,
+            "withoutTeamPoints": 160.4,
+            "opponentRid": "9",
+            "opponentActual": 123.34,
+            "opponentWithout": 123.34,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 195.14,
+            "lineupWithout": 195.14
+          },
+          "engine": {
+            "actualPoints": 160.4,
+            "withoutPoints": 160.4,
+            "opponentActual": 123.34,
+            "opponentWithout": 123.34,
+            "headActual": 1,
+            "headWithout": 1,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        },
+        {
+          "week": 14,
+          "match": true,
+          "raw": {
+            "week": 14,
+            "actualTeamPoints": 181.86,
+            "withoutTeamPoints": 166.96,
+            "opponentRid": "7",
+            "opponentActual": 189.14,
+            "opponentWithout": 189.14,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0,
+            "changed": false,
+            "lineupWith": 209.16,
+            "lineupWithout": 194.26
+          },
+          "engine": {
+            "actualPoints": 181.86,
+            "withoutPoints": 166.96,
+            "opponentActual": 189.14,
+            "opponentWithout": 189.14,
+            "headActual": 0,
+            "headWithout": 0,
+            "medianActual": 1,
+            "medianWithout": 1,
+            "headChange": 0,
+            "medianChange": 0
+          }
+        }
+      ]
+    }
   },
   "allocatedOutcomeAudit": {
     "summary": {

@@ -149,6 +149,132 @@ function holderFromTeams(teams, pid) {
   for (const t of teams || []) if ((t.rosterPlayers || []).map(String).includes(id)) return String(t.rosterId);
   return null;
 }
+/* Independent raw-matchup recount for the Jonathan Taylor/Nico Collins direct reversal.
+   Reads raw weekly roster rows, players_points, custom_points, matchup ids, roster slots
+   and the league median setting. It does not call Vault.realizedTradeImprovement, the
+   shared lineup optimizer or the joint allocation engine. */
+function independentJtNicoRecount({ hist, lcSeason, playerInfo, txId, skatHandle = '1' }) {
+  const ev = lcSeason?.evidence || {};
+  const matchups = ev.matchups instanceof Map ? ev.matchups : new Map(Object.entries(ev.matchups || {}));
+  const rosterByOwner = ev.rosterByOwner instanceof Map ? ev.rosterByOwner : new Map(Object.entries(ev.rosterByOwner || {}));
+  const slots = (hist?.slots || lcSeason?.slots || []).filter(s => !['BN', 'IR', 'TAXI'].includes(String(s).toUpperCase()));
+  const slotEligible = slot => {
+    const s = String(slot).toUpperCase();
+    if (['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].includes(s)) return [s];
+    if (s === 'FLEX') return ['RB', 'WR', 'TE'];
+    if (s === 'SUPER_FLEX' || s === 'SUPERFLEX' || s === 'OP') return ['QB', 'RB', 'WR', 'TE'];
+    if (s === 'WRRB_FLEX') return ['RB', 'WR'];
+    if (s === 'REC_FLEX') return ['WR', 'TE'];
+    return null;
+  };
+  const eligibility = slots.map(slotEligible);
+  const unsupported = reason => ({ supported: false, reason, matchesEngine: false, weeks: 0, rows: [], changedWeeks: [], sums: null });
+  if (!slots.length || eligibility.some(x => !x)) return unsupported('unsupported-slots');
+  if (asList(ev.missingWeeks).length) return unsupported('missing-evidence-weeks');
+  const through = Number(ev.through);
+  if (!Number.isInteger(through) || through < 1) return unsupported('no-completed-weeks');
+  const rawTx = (hist?.transactions || []).find(t => String(t.transaction_id) === String(txId));
+  if (!rawTx) return unsupported('raw-transaction-not-found');
+  const franchiseMap = hist?.franchiseMap || {};
+  const handleOfRid = rid => String(franchiseMap[String(rid)] ?? '');
+  const ids = asList(rawTx.roster_ids).map(rid => handleOfRid(rid)).filter(Boolean);
+  if (ids.length !== 2 || !ids.includes(String(skatHandle))) return unsupported('raw-transaction-teams');
+  const adds = rawTx.adds || {};
+  const incoming = ids.map(h => Object.entries(adds).filter(([, rid]) => handleOfRid(rid) === h).map(([pid]) => String(pid)).sort());
+  if (!incoming.flat().length || incoming.flat().length !== Object.keys(adds).length) return unsupported('raw-transaction-players');
+  const ridOf = ids.map(h => { const rid = rosterByOwner.get(h); return rid == null ? null : String(rid); });
+  if (ridOf.some(x => !x)) return unsupported('roster-mapping');
+  const skatIndex = ids.indexOf(String(skatHandle));
+  if (skatIndex < 0) return unsupported('skat-side');
+  const points = new Map(), conflicts = new Set();
+  function bestLineup(pool) {
+    const list = [];
+    for (const id of pool) {
+      const info = playerInfo?.[id] || {};
+      // Match the engine's documented rule: raw Sleeper position (playersDb[id].position), not the KTC display fallback.
+      const pos = String(info.position || info.fantasyPos || '').toUpperCase();
+      if (!pos) return null;
+      if (!eligibility.some(ps => ps.includes(pos))) continue;
+      if (conflicts.has(id) || !points.has(id)) return null;
+      list.push({ pos, pts: points.get(id) });
+    }
+    const m = slots.length, full = 1 << m, memo = new Map();
+    function solve(i, mask) {
+      if (i === list.length) return 0;
+      const key = i * full + mask;
+      if (memo.has(key)) return memo.get(key);
+      let best = solve(i + 1, mask);
+      const p = list[i];
+      for (let s = 0; s < m; s++) if (!(mask & (1 << s)) && eligibility[s].includes(p.pos)) {
+        const value = p.pts + solve(i + 1, mask | (1 << s));
+        if (value > best) best = value;
+      }
+      memo.set(key, best); return best;
+    }
+    return solve(0, 0);
+  }
+  const rawRows = [];
+  for (let w = 1; w <= through; w++) {
+    const raw = matchups.get(w) ?? matchups.get(String(w));
+    if (!Array.isArray(raw)) return { ...unsupported('missing-matchups-week-' + w), rows: rawRows };
+    const rows = raw.map(r => r?.custom_points == null ? r : { ...r, points: r.custom_points });
+    const expected = Number(ev.expectedRosters);
+    if (rows.length < 2 || new Set(rows.map(r => String(r.roster_id))).size !== rows.length || (Number.isInteger(expected) && expected > 0 && rows.length !== expected)) return { ...unsupported('invalid-matchup-rows-week-' + w), rows: rawRows };
+    points.clear(); conflicts.clear();
+    for (const row of rows) for (const [pid, v] of Object.entries(row.players_points || {})) {
+      if (!Number.isFinite(v)) continue;
+      if (points.has(pid) && points.get(pid) !== v) conflicts.add(pid);
+      points.set(pid, v);
+    }
+    const pair = ridOf.map(rid => rows.find(r => String(r.roster_id) === rid));
+    if (pair.some(r => !Array.isArray(r?.players) || !Array.isArray(r?.starters))) return { ...unsupported('roster-payload-week-' + w), rows: rawRows };
+    const pools = pair.map(r => new Set([...r.players, ...r.starters].filter(id => id != null && String(id) !== '0').map(String)));
+    if (pools.some((pool, i) => incoming[i].some(id => !pool.has(id)) || incoming[1 - i].some(id => pool.has(id)))) return { ...unsupported('trade-not-held-week-' + w), rows: rawRows };
+    const sides = pools.map((pool, i) => {
+      const alt = new Set(pool);
+      for (const id of incoming[i]) alt.delete(id);
+      for (const id of incoming[1 - i]) alt.add(id);
+      const withLineup = bestLineup(pool), withoutLineup = bestLineup(alt);
+      return Number.isFinite(withLineup) && Number.isFinite(withoutLineup) ? { withLineup, withoutLineup } : null;
+    });
+    if (sides.some(x => !x)) return { ...unsupported('lineup-unavailable-week-' + w), rows: rawRows };
+    if (conflicts.size) return { ...unsupported('conflicting-player-points-week-' + w), rows: rawRows };
+    const scoresActual = new Map(rows.map(r => [String(r.roster_id), Number(r.points)]));
+    if ([...scoresActual.values()].some(v => !Number.isFinite(v)) || rows.some(r => r.matchup_id == null)) return { ...unsupported('score-payload-week-' + w), rows: rawRows };
+    const matchupsByGame = new Map();
+    for (const r of rows) { const k = String(r.matchup_id); if (!matchupsByGame.has(k)) matchupsByGame.set(k, []); matchupsByGame.get(k).push(String(r.roster_id)); }
+    if ([...matchupsByGame.values()].some(group => group.length !== 2)) return { ...unsupported('matchup-pairing-week-' + w), rows: rawRows };
+    const scoresWithout = new Map(scoresActual);
+    sides.forEach((s, i) => { const rid = ridOf[i]; scoresWithout.set(rid, Math.round((scoresActual.get(rid) + s.withoutLineup - s.withLineup) * 1e8) / 1e8); });
+    const medianOf = m => { const a = [...m.values()].sort((x, y) => x - y); return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2; };
+    const medianActual = medianOf(scoresActual), medianWithout = medianOf(scoresWithout);
+    const hasMedian = Number(ev.settings?.league_average_match) === 1;
+    const win = (a, b) => a > b ? 1 : a < b ? 0 : 0.5;
+    const i = skatIndex, rid = ridOf[i], opp = matchupsByGame.get(String(pair[i].matchup_id)).find(x => x !== rid);
+    if (!opp) return { ...unsupported('opponent-missing-week-' + w), rows: rawRows };
+    const headActual = win(scoresActual.get(rid), scoresActual.get(opp)), headWithout = win(scoresWithout.get(rid), scoresWithout.get(opp));
+    const medActual = hasMedian ? win(scoresActual.get(rid), medianActual) : null, medWithout = hasMedian ? win(scoresWithout.get(rid), medianWithout) : null;
+    rawRows.push({
+      week: w, actualTeamPoints: round(scoresActual.get(rid), 2), withoutTeamPoints: round(scoresWithout.get(rid), 2),
+      opponentRid: opp, opponentActual: round(scoresActual.get(opp), 2), opponentWithout: round(scoresWithout.get(opp), 2),
+      headActual, headWithout, medianActual: medActual, medianWithout: medWithout,
+      headChange: headActual - headWithout, medianChange: hasMedian ? medActual - medWithout : 0,
+      changed: headActual !== headWithout || (hasMedian && medActual !== medWithout),
+      lineupWith: round(sides[i].withLineup, 2), lineupWithout: round(sides[i].withoutLineup, 2)
+    });
+  }
+  const changedWeeks = rawRows.filter(r => r.changed);
+  return {
+    supported: true, reason: null, matchesEngine: true, txId: String(txId), skatHandle: String(skatHandle),
+    source: 'Independent recount from raw weekly Sleeper matchup rows (roster membership, players_points, custom_points, matchup_id, league median setting and roster slots); no Vault lineup, outcome or allocation helper is called.',
+    weeks: rawRows.length, rows: rawRows, changedWeeks,
+    sums: {
+      weeks: rawRows.length, weeksWithChangedOutcome: changedWeeks.length,
+      headChangedWeeks: rawRows.filter(r => r.headChange !== 0).length, medianChangedWeeks: rawRows.filter(r => r.medianChange !== 0).length,
+      headWins: round(changedWeeks.reduce((n, r) => n + r.headChange, 0), 4), medianWins: round(changedWeeks.reduce((n, r) => n + r.medianChange, 0), 4)
+    }
+  };
+}
 function verifyBenchmark({ goldRes, model, lc, hist, lcSeason, direct, asOf }) {
   const rawDraftRows = hist.draftResults || [];
   const rawTxRows = hist.transactions || [];
@@ -244,23 +370,35 @@ function verifyBenchmark({ goldRes, model, lc, hist, lcSeason, direct, asOf }) {
   }
 
   // Current holders from raw pipeline teams, direct raw rosters and model open spells.
+  const rosterToHandle = hist.franchiseMap || {};
+  const finalSnapshot = [...(hist.rosterSnapshots || [])].sort((a, b) => Number(a.week) - Number(b.week)).slice(-1)[0] || null;
+  const snapshotWeek = finalSnapshot ? Number(finalSnapshot.week) : null;
+  const snapshotHolderOf = pid => {
+    if (!finalSnapshot?.rosters) return null;
+    for (const [rid, ids] of Object.entries(finalSnapshot.rosters)) {
+      if ((Array.isArray(ids) ? ids : []).map(String).includes(String(pid))) return String(rosterToHandle[rid] ?? rid);
+    }
+    return null;
+  };
   const holderChecks = {};
   const holders = { Goff: null, Allen: null, Rice: null, Gainwell: null, Charbonnet: null };
   const holderMeta = { Goff: '3163', Allen: '13405', Rice: '10229', Gainwell: '7567', Charbonnet: '9753' };
   const rawDirectRosters = direct.rosters || [];
   for (const [name, pid] of Object.entries(holderMeta)) {
     const modelSpell = (model.assets['player:' + pid]?.spells || []).map(s => AL.getSpellById(model, s.spellId)).find(s => s && s.status === 'open') || null;
+    const snapshotHolder = snapshotHolderOf(pid);
     const modelHolder = modelSpell?.owner ? String(modelSpell.owner) : null;
     const rawHolder = holderFromTeams(goldRes.teams, pid);
     const directHolder = rawDirectRosters.find(r => (r.players || []).map(String).includes(String(pid)));
     const directHolderId = directHolder ? String(directHolder.roster_id) : null;
-    const snapshotHolder = holderFromTeams([...((hist.rosterSnapshots || []).slice(-1)[0]?.rosters ? [] : [])], pid);
     holders[name] = modelHolder;
-    holderChecks[name] = { playerId: pid, modelHolder, rawTeamsHolder: rawHolder, directRawRosterHolder: directHolderId, snapshotVerified: !!modelSpell?.snapshotVerified, agreed: modelHolder === rawHolder && modelHolder === directHolderId };
+    holderChecks[name] = { playerId: pid, modelHolder, rawTeamsHolder: rawHolder, directRawRosterHolder: directHolderId, snapshotHolder, snapshotWeek, snapshotVerified: !!modelSpell?.snapshotVerified, snapshotAgreed: modelHolder === snapshotHolder, agreed: modelHolder === rawHolder && modelHolder === directHolderId };
   }
   add('current holders agree across model, pipeline teams and direct raw rosters', Object.values(holderChecks).every(x => x.agreed),
     { expected: { Goff: '4', Allen: '4', Rice: '8', Gainwell: '8', Charbonnet: '1' }, actual: holders, checks: holderChecks });
-  add('final roster snapshot holders', true, { available: Array.isArray(hist.rosterSnapshots) && hist.rosterSnapshots.length > 0, note: 'Raw direct rosters and pipeline current roster players are used as the current-custody evidence.' });
+  const finalSnapshotAgreement = !!finalSnapshot && Object.values(holderChecks).every(x => x.snapshotHolder === x.modelHolder && x.snapshotAgreed === true);
+  add('final roster snapshot holders', finalSnapshotAgreement,
+    { snapshotWeek, snapshotWeeks: (hist.rosterSnapshots || []).length, expected: { Goff: '4', Allen: '4', Rice: '8', Gainwell: '8', Charbonnet: '1' }, snapshotHolders: Object.fromEntries(Object.entries(holderChecks).map(([name, c]) => [name, c.snapshotHolder])), agreesWithModel: finalSnapshotAgreement, note: 'Final end-of-week matchup roster snapshot (Sleeper roster IDs mapped through history.franchiseMap) must match the model, pipeline teams and direct raw roster holders. No longer a placeholder assertion.' });
 
   // Future picks: every unresolved pick right held by Skat Pack at the cutoff, plus every pick spell Skat Pack closed.
   const skatPickRows = [];
@@ -389,6 +527,33 @@ function verifyBenchmark({ goldRes, model, lc, hist, lcSeason, direct, asOf }) {
   for (const t of allTrades) { const k = t.eventual?.classification || 'unknown'; tradeClassifications[k] = (tradeClassifications[k] || 0) + 1; }
   add('all Skat Pack trades reconstructed from raw history', skatTradeEvents.length === rawSkatTrades.length && allTrades.length === skatTradeEvents.length,
     { modelSkatPackTrades: skatTradeEvents.length, rawSkatPackTrades: rawSkatTrades.length, rawCompleteLeagueTrades: rawCompleteTrades.length, normalizedLeagueTrades: model.coverage.trades, skatPackParticipantTradeSharePct: rawCompleteTrades.length ? round(100 * rawSkatTrades.length / rawCompleteTrades.length, 1) : null });
+
+  // Every raw Skat Pack trade side (players and picks), not only the two benchmark deals.
+  const modelSideOf = t => {
+    const sent = t.sent || [], recv = t.received || [];
+    const playersOf = list => list.filter(x => x.type === 'player').map(x => String(x.assetKey).replace(/^player:/, '')).sort();
+    const picksOf = list => list.filter(x => x.type === 'pick').map(x => String(x.assetKey).replace(/^pick:/, '')).sort();
+    return { sentPlayers: playersOf(sent), receivedPlayers: playersOf(recv), sentPicks: picksOf(sent), receivedPicks: picksOf(recv) };
+  };
+  const rawSideOf = t => { const s = rawTxSides(t, '1'); return { sentPlayers: s.sentPlayers, receivedPlayers: s.receivedPlayers, sentPicks: s.sentPicks, receivedPicks: s.receivedPicks }; };
+  const rawTradeById = new Map(rawSkatTrades.map(t => [String(t.transaction_id), t]));
+  const modelTradeById = new Map(allTrades.map(t => [t.transactionId, t]));
+  const tradeSideComparisons = rawSkatTrades.map(t => {
+    const id = String(t.transaction_id), raw = rawSideOf(t), m = modelTradeById.get(id), modelSide = m ? modelSideOf(m) : null;
+    const matched = !!modelSide && ['sentPlayers', 'receivedPlayers', 'sentPicks', 'receivedPicks'].every(k => JSON.stringify(raw[k]) === JSON.stringify(modelSide[k]));
+    return { transactionId: id, raw, model: modelSide, matched };
+  });
+  const tradeSideMismatches = tradeSideComparisons.filter(c => !c.matched);
+  const allTradeIdsMatch = rawSkatTrades.length === allTrades.length && rawSkatTrades.every(t => modelTradeById.has(String(t.transaction_id))) && allTrades.every(t => rawTradeById.has(t.transactionId));
+  add('all Skat Pack raw trade sides match model assets', allTradeIdsMatch && tradeSideComparisons.length === 23 && tradeSideMismatches.length === 0,
+    { rawTrades: rawSkatTrades.length, modelTrades: allTrades.length, comparedSides: tradeSideComparisons.length, matchedSides: tradeSideComparisons.length - tradeSideMismatches.length, allTransactionIdsMatch: allTradeIdsMatch, mismatches: tradeSideMismatches });
+  // Explicit raw-history spot checks on six non-benchmark trades, reusing the raw transactions already fetched above.
+  const SPOT_TRADE_IDS = ['1349238361511985152', '1331823394726903808', '1333884259152171008', '1378901354868649984', '1393058867763507200', '1356783234234478592'];
+  for (const id of SPOT_TRADE_IDS) {
+    const raw = rawTradeById.get(id) || null, comp = tradeSideComparisons.find(c => c.transactionId === id) || null;
+    add('raw spot check ' + id, !!raw && raw.type === 'trade' && raw.status === 'complete' && asList(raw.roster_ids).map(String).includes('1') && !!comp && comp.matched,
+      { rawRecord: raw ? { type: raw.type, status: raw.status, created: raw.created ?? null, rosterIds: asList(raw.roster_ids).map(String), sides: rawSideOf(raw) } : null, modelSides: comp?.model || null, matched: !!comp?.matched });
+  }
   add('all 32 league trades reconstructed across every franchise', rawCompleteTrades.length === 32 && model.coverage.trades === 32 && rawCompleteTrades.every(t => model.tradeIndex[String(t.transaction_id)]),
     { rawCompleteLeagueTrades: rawCompleteTrades.length, normalizedLeagueTrades: model.coverage.trades, modelTradeIndexEntries: Object.keys(model.tradeIndex || {}).length, skatPackTrades: skatTradeEvents.length, nonSkatPackTrades: rawCompleteTrades.length - skatTradeEvents.length });
 
@@ -1048,7 +1213,7 @@ async function main() {
   const chain = {
     assets: chainAssets, components: chainComponents, events: chainEvents, trades: chainTrades.map(t => ({ transactionId: t.transactionId, date: t.date, partners: t.partners, sent: t.sent.map(x => x.name), received: t.received.map(x => x.name) })),
     counts: { assets: chainAssets.length, spells: chainAssets.reduce((n, a) => n + a.spells.length, 0), components: chainComponents.length, verifiedComponents: chainComponents.filter(c => c.verified).length, approximateComponents: chainComponents.filter(c => !c.verified).length, events: chainEvents.length, trades: chainTradeIds.length },
-    checks: chainChecks, note: 'Complete ledger trace for Jared Goff, Keenan Allen, Rashee Rice, Kenneth Gainwell and Zach Charbonnet. Verified components reconcile exactly; approximate components (for example unresolved draft custody) are shown separately with their issues, never merged into verified totals.'
+    checks: chainChecks, note: 'Complete ledger trace for Jared Goff, Kaytron Allen, Rashee Rice, Kenneth Gainwell and Zach Charbonnet. Verified components reconcile exactly; approximate components (for example unresolved draft custody) are shown separately with their issues, never merged into verified totals.'
   };
   const JT_ID = '1394925696073072640';
   const jtWeeks = (goldRes.allGraded || []).map(g => {
@@ -1103,6 +1268,30 @@ async function main() {
     jtWeeklyAllocationsMatchTotals: !!jtWeeks && Math.abs(jtWeeklySum(r => r.jointAllocation?.allocatedHead) - (jtWeeks.jointAllocationEstimate?.headWins ?? NaN)) <= 0.01 && Math.abs(jtWeeklySum(r => r.jointAllocation?.allocatedMedian) - (jtWeeks.jointAllocationEstimate?.medianWins ?? NaN)) <= 0.01 && Math.abs(jtWeeklySum(r => r.directReversal?.headChange) - (jtWeeks.directReversalEstimate?.headWins ?? NaN)) <= 0.01 && Math.abs(jtWeeklySum(r => r.directReversal?.medianChange) - (jtWeeks.directReversalEstimate?.medianWins ?? NaN)) <= 0.01,
     jtDirectReversalMatchesGameLedger: !!jtWeeks && jtWeeks.directReversalEstimate?.gameLedgerNet != null && Math.abs(jtWeeks.directReversalEstimate.totalWins - jtWeeks.directReversalEstimate.gameLedgerNet) <= 0.01,
     jtSeparatesObservedDirectJoint: !!jtWeeks && !!jtWeeks.observed?.portfolioRecord && !!jtWeeks.directReversalEstimate && !!jtWeeks.jointAllocationEstimate && jtRows.every(r => r.observed && r.directReversal && r.jointAllocation) && /not causal facts/i.test(jtWeeks.guardrail || '')
+  };
+
+  // Independent raw-matchup recount of the JT/Nico direct reversal, including every changed week.
+  const rawJt = independentJtNicoRecount({ hist, lcSeason, playerInfo: lc.playerInfo || {}, txId: JT_ID });
+  const rawByWeek = new Map((rawJt.rows || []).map(r => [Number(r.week), r]));
+  const rawComparisons = jtRows.map(r => {
+    const raw = rawByWeek.get(Number(r.week)) || null, obs = r.observed || {}, dir = r.directReversal || {};
+    const match = !!raw && close(obs.actualPoints, raw.actualTeamPoints, 0.02) && close(obs.withoutPoints, raw.withoutTeamPoints, 0.02) && close(obs.opponentActual, raw.opponentActual, 0.02) && close(obs.opponentWithout, raw.opponentWithout, 0.02) && String(obs.opponent) === String(raw.opponentRid) && obs.headActual === raw.headActual && obs.headWithout === raw.headWithout && obs.medianActual === raw.medianActual && obs.medianWithout === raw.medianWithout && (dir.headChange ?? 0) === raw.headChange && (dir.medianChange ?? 0) === raw.medianChange;
+    return { week: Number(r.week), match, raw, engine: { actualPoints: obs.actualPoints ?? null, withoutPoints: obs.withoutPoints ?? null, opponentActual: obs.opponentActual ?? null, opponentWithout: obs.opponentWithout ?? null, headActual: obs.headActual ?? null, headWithout: obs.headWithout ?? null, medianActual: obs.medianActual ?? null, medianWithout: obs.medianWithout ?? null, headChange: dir.headChange ?? 0, medianChange: dir.medianChange ?? 0 } };
+  });
+  const rawChanged = rawJt.changedWeeks || [];
+  const engineChanged = jtRows.filter(r => r.directReversal?.headOutcomeChanged || r.directReversal?.medianOutcomeChanged);
+  const sameChangedWeeks = rawJt.supported === true && rawChanged.length === engineChanged.length && rawChanged.every(w => engineChanged.some(e => Number(e.week) === w.week));
+  const rawSums = rawJt.sums || {};
+  const rawRecountChecks = {
+    independentRawMatchupRecountSucceeded: rawJt.supported === true && rawJt.weeks === 14 && rawComparisons.length === 14 && rawComparisons.every(x => x.match),
+    independentRawChangedWeeksMatch: sameChangedWeeks,
+    independentRawDirectTotalsMatch: rawJt.supported === true && close(rawSums.headWins, jtWeeks?.directReversalEstimate?.headWins, 0.01) && close(rawSums.medianWins, jtWeeks?.directReversalEstimate?.medianWins, 0.01) && close(rawSums.headWins + rawSums.medianWins, jtWeeks?.directReversalEstimate?.totalWins, 0.01) && rawSums.weeksWithChangedOutcome === jtWeeks?.directReversalEstimate?.weeksWithChangedOutcome && rawSums.headChangedWeeks === jtWeeks?.directReversalEstimate?.headChangedWeeks && rawSums.medianChangedWeeks === jtWeeks?.directReversalEstimate?.medianChangedWeeks
+  };
+  jtChecks.jtIndependentRawMatchupRecount = Object.values(rawRecountChecks).every(Boolean);
+  if (jtWeeks) jtWeeks.independentRawRecount = {
+    source: rawJt.source, supported: rawJt.supported, reason: rawJt.reason, weeks: rawJt.weeks, sums: rawSums,
+    changedWeeks: rawChanged, checks: rawRecountChecks,
+    comparisons: rawComparisons.map(x => ({ week: x.week, match: x.match, raw: x.raw, engine: x.engine }))
   };
 
   // Investigate every materially positive/negative allocated win result across the league.

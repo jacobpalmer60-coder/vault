@@ -415,6 +415,10 @@ function verifyMain() {
   ok(renderChunks.managerA.includes('AssetLifecycle.openInspector'), 'manager has inspect buttons');
   ok(renderChunks.tradeT1.includes('At-time vs eventual assessment') && renderChunks.tradeT1.includes('Alpha WR') && renderChunks.tradeT1.includes('Gamma TE'));
   ok(renderChunks.draft.includes('Juliet QB') && renderChunks.draft.includes('pick:2026-1-C'));
+  ok(renderChunks.draft.includes('data-draft-decisions="league"') && renderChunks.draft.includes('League draft-capital flow'), 'all-manager draft view shows league capital flow');
+  const draftA = AL.renderDraftLifecycleHtml(model, { draftKind: 'rookie', handle: 'A', limit: 10 });
+  ok(draftA.includes('data-draft-decisions="franchise"') && draftA.includes('Draft capital decisions') && draftA.includes('Acquired picks used (1)') && draftA.includes('pick:2026-1-C'), 'franchise draft view shows acquired pick usage and selection descendants');
+  noBad(draftA, 'draft franchise decisions');
   for (const label of ['Timeline', 'Forward branches', 'Backward provenance', '7/30/90/365/730-day horizons', 'AssetLifecycle.closeInspector']) ok(renderChunks.inspectorP4.includes(label), 'inspector has ' + label);
   ok(renderChunks.inspectorPick.includes('Round 1 pick') || renderChunks.inspectorPick.includes('2027'), 'pick inspector title');
   // Escaping.
@@ -696,6 +700,79 @@ function verifyReceipt() {
   eq(r.integrity.draftOwnerReconciliations.count, 60); eq(r.integrity.draftOwnerReconciliations.byDraftKind.startup, 60);
   ok(!r.integrity.counts['draft-pick-right-transfer-unobserved'], 'no false rookie pick-transfer warnings');
   eq(r.custodyEvidence.summary.cases, 12); eq(r.custodyEvidence.summary.weeklyCustodyCases, 11); eq(r.custodyEvidence.summary.inferredDropCases, 1);
+
+  // Every raw benchmark check must pass, including the full 23-trade side comparison,
+  // the real final-snapshot holder check and the six explicit non-benchmark raw spot checks.
+  ok(Array.isArray(r.benchmark.independentChecks) && r.benchmark.independentChecks.every(c => c.pass), 'all raw independent benchmark checks pass');
+  for (const name of ['final roster snapshot holders', 'all Skat Pack raw trade sides match model assets',
+    'raw spot check 1349238361511985152', 'raw spot check 1331823394726903808', 'raw spot check 1333884259152171008',
+    'raw spot check 1378901354868649984', 'raw spot check 1393058867763507200', 'raw spot check 1356783234234478592']) {
+    ok(r.benchmark.independentChecks.some(c => c.name === name && c.pass), 'benchmark check present and passing: ' + name);
+  }
+  const rawSideCheck = r.benchmark.independentChecks.find(c => c.name === 'all Skat Pack raw trade sides match model assets');
+  eq(rawSideCheck.detail.rawTrades, 23); eq(rawSideCheck.detail.modelTrades, 23); eq(rawSideCheck.detail.comparedSides, 23); eq(rawSideCheck.detail.matchedSides, 23); eq(rawSideCheck.detail.mismatches.length, 0);
+  eq(rawSideCheck.detail.allTransactionIdsMatch, true);
+  const snapshotCheck = r.benchmark.independentChecks.find(c => c.name === 'final roster snapshot holders');
+  eq(snapshotCheck.detail.agreesWithModel, true); eq(snapshotCheck.detail.snapshotHolders.Goff, '4'); eq(snapshotCheck.detail.snapshotHolders.Charbonnet, '1');
+
+  // Complete investment chain: five assets, Kaytron Allen label, Charbonnet 3 spells / 2 Skat components.
+  const chain = r.investmentChain;
+  ok(chain && Object.values(chain.checks).every(Boolean), 'every five-asset investment chain check passes');
+  eq(chain.counts.assets, 5); eq(chain.counts.spells, 12); eq(chain.counts.trades, 3); eq(chain.counts.components, 4);
+  eq(chain.counts.verifiedComponents, 2); eq(chain.counts.approximateComponents, 2); eq(chain.counts.events, 16);
+  eq(chain.assets.map(a => a.name).sort(), ['Jared Goff', 'Kaytron Allen', 'Kenny Gainwell', 'Rashee Rice', 'Zach Charbonnet'].sort());
+  ok(!JSON.stringify(chain).includes('Keenan Allen'), 'receipt uses Kaytron Allen');
+  const charb = chain.assets.find(a => a.name === 'Zach Charbonnet');
+  eq(charb.spells.length, 3, 'Charbonnet has three spells');
+  const charbSkatSpells = charb.spells.filter(s => s.owner === '1');
+  eq(charbSkatSpells.length, 2, 'Charbonnet has two Skat Pack spells');
+  eq(new Set(charbSkatSpells.map(s => s.componentId)).size, 2, 'Charbonnet spans two Skat Pack investment components');
+  ok(charbSkatSpells.some(s => s.componentVerified === true) && charbSkatSpells.some(s => s.componentVerified === false), 'Charbonnet initial Skat component approximate, reacquisition verified');
+  ok(charb.spells.some(s => s.owner === '8' && s.componentVerified === false), 'Charbonnet interim Team 8 spell stays approximate');
+
+  // Draft capital and acquired picks used by Skat Pack.
+  const dc = r.skatPack.summary.draftCapital;
+  eq(dc.selections, 39); eq(dc.startupSelections, 30); eq(dc.rookieSelections, 9); eq(dc.rookieSelectionsUsingAcquiredPick, 6);
+  eq(dc.pickRightsAcquiredInTrades, 11); eq(dc.pickRightsTradedAway, 7); eq(dc.firstRoundPicksIn, 1); eq(dc.firstRoundPicksOut, 2);
+  eq(dc.currentDescendantsFromSelections.count, 30);
+  eq(dc.acquiredPickSelections.map(x => `${x.season}-${x.round}-${x.pickKey}-${x.playerName}-${x.acquisitionType}`).sort(), [
+    '2026-2-pick:2026-2-6-Jonah Coleman-trade', '2026-2-pick:2026-2-7-Nicholas Singleton-trade', '2026-2-pick:2026-2-8-Drew Allar-trade',
+    '2026-3-pick:2026-3-6-Kaytron Allen-trade', '2026-3-pick:2026-3-7-Carson Beck-trade', '2026-3-pick:2026-3-8-Adam Randall-trade'
+  ].sort(), 'acquired-pick selections and players are exact');
+  ok(dc.acquiredPickSelections.every(x => x.acquisitionType === 'trade'));
+
+  // JT/Nico trade, pick sent, direct reversal, joint allocation and independent raw recount.
+  const jt = r.jtNicoTrade;
+  eq(jt.transactionId, '1394925696073072640'); eq(jt.weekly.length, 14); ok(/not causal facts/i.test(jt.guardrail));
+  eq(jt.directReversalEstimate.weeks, 14); eq(jt.directReversalEstimate.weeksWithChangedOutcome, 4); eq(jt.directReversalEstimate.headChangedWeeks, 3); eq(jt.directReversalEstimate.medianChangedWeeks, 2);
+  eq(jt.directReversalEstimate.headWins, 3); eq(jt.directReversalEstimate.medianWins, 2); eq(jt.directReversalEstimate.totalWins, 5); eq(jt.directReversalEstimate.gameLedgerNet, 5);
+  eq(jt.observed.portfolioRecord.weeks, 14); eq(jt.observed.portfolioRecord.withHead, 10); eq(jt.observed.portfolioRecord.withMedian, 11); eq(jt.observed.portfolioRecord.withTotalWins, 21);
+  eq(jt.observed.portfolioRecord.withoutHead, 11); eq(jt.observed.portfolioRecord.withoutMedian, 10); eq(jt.observed.portfolioRecord.withoutTotalWins, 21);
+  close(jt.observed.portfolioRecord.pointsWith, 2408); close(jt.observed.portfolioRecord.pointsWithout, 2474.28);
+  close(jt.jointAllocationEstimate.headWins, 3.3336, 1e-4); close(jt.jointAllocationEstimate.medianWins, 2.0591, 1e-4); close(jt.jointAllocationEstimate.totalAllocatedWinEquivalents, 5.3928, 1e-4); close(jt.jointAllocationEstimate.allocatedPoints, 170.0996, 1e-4);
+  eq(jt.jointAllocationEstimate.weeks, 14); eq(jt.jointAllocationEstimate.approxWeeks, 14); eq(jt.jointAllocationEstimate.exactWeeks, 0);
+  ok(jt.independentRawRecount && jt.independentRawRecount.supported === true && jt.independentRawRecount.weeks === 14, 'independent raw matchup recount present');
+  ok(Object.values(jt.independentRawRecount.checks).every(Boolean), 'independent raw matchup recount passes all checks');
+  eq(jt.independentRawRecount.sums.weeksWithChangedOutcome, 4); eq(jt.independentRawRecount.sums.headChangedWeeks, 3); eq(jt.independentRawRecount.sums.medianChangedWeeks, 2);
+  eq(jt.independentRawRecount.sums.headWins, 3); eq(jt.independentRawRecount.sums.medianWins, 2); eq(jt.independentRawRecount.changedWeeks.length, 4);
+  ok(jt.independentRawRecount.changedWeeks.every(w => w.changed === true && (w.headChange !== 0 || w.medianChange !== 0)));
+  ok(jt.independentRawRecount.comparisons.every(c => c.match === true && c.raw && c.engine), 'every JT/Nico weekly raw comparison matches the engine');
+
+  // Full Skat Pack trade list and specific trade identities (McCaffrey, Mason, Charbonnet, pick swap).
+  const trades = r.skatPack.allTrades;
+  eq(trades.length, 23); eq(new Set(trades.map(t => t.transactionId)).size, 23, '23 unique Skat Pack trade ids');
+  ok(trades.every(t => Array.isArray(t.sent) && Array.isArray(t.received) && t.sent.length > 0 && t.received.length > 0 && t.date), 'every trade lists both sides and a date');
+  const trade = id => trades.find(t => t.transactionId === id);
+  const keys = (id, field) => trade(id)[field].map(x => x.assetKey).sort();
+  eq(keys('1331823394726903808', 'sent'), ['player:6806', 'player:9754']); eq(keys('1331823394726903808', 'received'), ['player:4034']);
+  eq(keys('1333884259152171008', 'sent'), ['player:7002']); eq(keys('1333884259152171008', 'received'), ['player:8408']);
+  eq(keys('1393058867763507200', 'sent'), ['player:5947']); eq(keys('1393058867763507200', 'received'), ['player:8408']);
+  eq(keys('1378901354868649984', 'sent'), ['player:4034', 'player:8408']); eq(keys('1378901354868649984', 'received'), ['pick:2027-2-5', 'player:12481']);
+  eq(keys('1376499959444049920', 'sent'), ['player:13405', 'player:3163']); eq(keys('1376499959444049920', 'received'), ['player:10229']);
+  eq(keys('1435045049179045888', 'sent'), ['player:10229', 'player:7567']); eq(keys('1435045049179045888', 'received'), ['pick:2027-3-8', 'pick:2028-2-8', 'player:9753']);
+  eq(keys('1349238361511985152', 'sent'), ['player:11625', 'player:7828', 'player:9753']); eq(keys('1349238361511985152', 'received'), ['pick:2026-2-8', 'pick:2026-3-7', 'pick:2026-3-8']);
+  eq(keys('1356783234234478592', 'sent'), ['pick:2027-2-1', 'pick:2027-3-1']); eq(keys('1356783234234478592', 'received'), ['pick:2026-2-6', 'pick:2026-3-6']);
+  eq(keys('1394925696073072640', 'sent'), ['pick:2027-1-1', 'pick:2027-2-5', 'pick:2028-1-1', 'player:12529']); eq(keys('1394925696073072640', 'received'), ['player:6813', 'player:7569']);
 }
 
 
