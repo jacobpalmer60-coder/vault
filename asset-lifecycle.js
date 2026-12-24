@@ -799,7 +799,7 @@
       });
       if (!p) return { status: 'unavailable', reason: 'Ownership production returned unavailable', starts: null, bench: null, points: null, benchPoints: null, pointWeeks: null, benchPointWeeks: null, covered: null, missing: null, excluded: null, partial: true, benchPartial: true, bySeason: [], usage: [], replacementAdjusted: null, from: null, until: null };
       const status = p.covered === 0 ? 'no-observed-weeks' : p.partial ? 'partial' : 'known';
-      const ra = p.replacementAdjusted ? {
+      const ra = p.covered === 0 ? null : p.replacementAdjusted ? {
         status: p.replacementAdjusted.status, starter: p.replacementAdjusted.starter, bench: p.replacementAdjusted.bench, total: p.replacementAdjusted.total,
         eligibleStarts: p.replacementAdjusted.eligibleStarts, eligibleBench: p.replacementAdjusted.eligibleBench, missing: p.replacementAdjusted.missing,
         partial: !!p.replacementAdjusted.partial, position: p.replacementAdjusted.position, replacementLevel: p.replacementAdjusted.replacementLevel,

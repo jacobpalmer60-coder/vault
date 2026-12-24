@@ -57,7 +57,7 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=c3feca7d"></script>
+<script src="vault-core.js?v=5fdb3b4a"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="vault-nav.js?v=40c98cb5"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
@@ -66,7 +66,8 @@
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
 <script src="trade-outcomes.js?v=bf17c0da"></script>
-<script src="dynasty-intelligence.js?v=a4862c69"></script>
+<script src="dynasty-intelligence.js?v=06c1600d"></script>
+<script src="asset-lifecycle.js?v=0f449370"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -608,6 +609,11 @@ function historicalPricePanel(g) {
     ${g.valuedAt==='trade'?[...a,...b].filter(x=>x.type==='pick'&&x.historicalPickSlot).map(x=>'<p class="text-[12px] text-zinc-400 mt-2">'+esc(x.name)+' · '+esc(x.historicalPickSlot.tier)+' KTC round '+x.historicalPickSlot.round+' ('+esc(x.historicalPickSlot.basis)+')</p>').join(''):''}
     ${strategy?.hasPicks?'<p class="text-[12px] text-zinc-400 mt-2">Draft picks have strategic opportunity value. Future rookie production is unknown, so player-only future totals do not grade pick trades.</p>':''}<p class="text-[12px] text-zinc-400 mt-3">List grades require trade-date prices. Later results are shown separately.</p></section>`;
 }
+function tradeLifecycleHtml(g){
+  const m = window._assetLifecycleModel;
+  if(!window.AssetLifecycle || !m || !g || !g.tx) return '';
+  try { return AssetLifecycle.renderTradeLifecycleHtml(m, String(g.tx.transaction_id ?? '')); } catch(e) { console.warn('Asset lifecycle trade detail unavailable', e); return ''; }
+}
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const bucket = g.bucket;
@@ -652,6 +658,7 @@ function renderGrade(g) {
       </div>
       ${marketReturnHtml(g)}
       ${assetLineageHtml(g)}
+      ${tradeLifecycleHtml(g)}
       ${historicalRosterReplayText(g)}
       <div class="pt-3 border-t border-white/5">
         <p class="text-[13px] font-semibold leading-snug ${synopsisColor(Vault.priceWord(bucket))}">${g.verdict.text}${g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
@@ -734,7 +741,7 @@ function setLeagueTradeView(view){
 }
 function showUnpricedOutcome(id){
  const g=outcomeEvidenceById.get(String(id));if(!g||g.tx._ownerAttributionUncertain)return;
- Vault.popup({title:Vault.escapeHtml(g.teamA.teamName)+' and '+Vault.escapeHtml(g.teamB.teamName),html:'<p class="text-[12px] text-amber-300 mb-3">No reliable historical grade. Available competitive evidence remains separate.</p>'+VaultTradeOutcomes.comparisonHtml(g)+projectedImprovementHtml(g)+assetLineageHtml(g)});
+ Vault.popup({title:Vault.escapeHtml(g.teamA.teamName)+' and '+Vault.escapeHtml(g.teamB.teamName),html:'<p class="text-[12px] text-amber-300 mb-3">No reliable historical grade. Available competitive evidence remains separate.</p>'+VaultTradeOutcomes.comparisonHtml(g)+projectedImprovementHtml(g)+assetLineageHtml(g)+tradeLifecycleHtml(g)});
  history.replaceState(history.state,'',gradeHash(g));
 }
 function missingTradeRow(tx){
@@ -788,8 +795,12 @@ async function init() {
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors, history, seasonMetricsByFranchise, historyPricer, managerPortfolio } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
-    liveHistoryState = { league, leagueId, history, seasonMetricsByFranchise, historyPricer, managerPortfolio };
+    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors, history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, managerPlayoffPortfolio, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    liveHistoryState = { league, leagueId, history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, lifecycle };
+    try {
+      window._assetLifecycleModel = window.AssetLifecycle ? AssetLifecycle.buildLifecycle({ lifecycle, allGraded: graded, managerPortfolio, managerPlayoffPortfolio, seasonMetricsByFranchise }, { vault: Vault, asOf: Date.now() }) : null;
+      if (window.AssetLifecycle && window._assetLifecycleModel) AssetLifecycle.setActiveModel(window._assetLifecycleModel);
+    } catch (e) { console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; }
     const evidence = VaultTradeEvidence.summarize({tradeActivity,allGraded:graded,weekErrors});
     allGraded = evidence.reliableGrades;
     outcomeEvidenceById=new Map((graded||[]).filter(g=>g?.tx?.transaction_id!=null&&!g.tx._ownerAttributionUncertain).map(g=>[String(g.tx.transaction_id),g]));
