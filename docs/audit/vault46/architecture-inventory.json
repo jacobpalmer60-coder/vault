@@ -1,7 +1,7 @@
 {
   "schemaVersion": "vault46-architecture-inventory-v2",
-  "generated": "2026-12-25T22:13:00.216Z",
-  "baseRevision": "c6822daf7dcbf0aab15e572431b8f9210269d334",
+  "generated": "2026-12-25T23:10:25.557Z",
+  "baseRevision": "f7961f50fc791bd843e4b3d346414132ac54f090",
   "sourceMainAtBranchStart": "502dd1a8",
   "pages": {
     "count": 23,
@@ -293,8 +293,8 @@
         "trade.html"
       ],
       "size": {
-        "rawBytes": 55900,
-        "gzipBytes": 14533
+        "rawBytes": 55821,
+        "gzipBytes": 14529
       }
     }
   },
@@ -391,8 +391,8 @@
         "strategy-evidence-ui.js",
         "strategy-ui.js"
       ],
-      "rawBytes": 386859,
-      "gzipBytes": 96833
+      "rawBytes": 386780,
+      "gzipBytes": 96829
     }
   },
   "payload": {
@@ -425,8 +425,8 @@
         "strategy-evidence-ui.js",
         "strategy-ui.js"
       ],
-      "rawBytes": 386859,
-      "gzipBytes": 96833,
+      "rawBytes": 386780,
+      "gzipBytes": 96829,
       "note": "Trade route keeps optimizer, scenario workspace, transitions and Trade Lab UI."
     }
   },
@@ -451,25 +451,25 @@
   "sourceOwnershipHits": {
     "pricing/grading": {},
     "player evidence rendering": {
-      "strategy-core.js": 5,
-      "strategy-evidence-ui.js": 4,
       "player-card.js": 1,
       "scripts/audit-vault46-architecture.js": 3,
       "scripts/check-strategy-engine.js": 3,
-      "strategy-engine.js": 4
+      "strategy-core.js": 5,
+      "strategy-engine.js": 4,
+      "strategy-evidence-ui.js": 4
     },
     "team assessment rendering": {
-      "strategy-evidence-ui.js": 4,
-      "scripts/audit-vault46-architecture.js": 2
+      "scripts/audit-vault46-architecture.js": 2,
+      "strategy-evidence-ui.js": 4
     },
     "draft intelligence": {
       "draft-center.js": 1,
       "scripts/check-strategy-engine.js": 1
     },
     "manager effectiveness": {
+      "scripts/check-strategy-engine.js": 3,
       "scripts/check-vault46-guardrails.js": 1,
-      "strategy-core.js": 1,
-      "scripts/check-strategy-engine.js": 3
+      "strategy-core.js": 1
     }
   },
   "fetchSites": {
@@ -648,8 +648,8 @@
     },
     {
       "file": "coach.js",
-      "rawBytes": 159781,
-      "gzipBytes": 49308
+      "rawBytes": 159652,
+      "gzipBytes": 49264
     },
     {
       "file": "strategy-core.js",
@@ -683,8 +683,8 @@
     },
     {
       "file": "strategy-ui.js",
-      "rawBytes": 55900,
-      "gzipBytes": 14533
+      "rawBytes": 55821,
+      "gzipBytes": 14529
     },
     {
       "file": "scripts/check-vault451-strategy.js",
@@ -725,7 +725,7 @@
   "confirmedFindings": [
     "Module split shipped: 7 evidence-only pages (compare.html, draft.html, managers.html, market.html, player_rankings.html, team-analyzer.html, today.html) load strategy-core.js + strategy-evidence-ui.js (34613-34613 bytes gzip; payload is identical per evidence-only page) and never load the trade optimizer, scenario workspace, transitions or Trade Lab UI.",
     "The full facade strategy-engine.js is now 3635 raw bytes / 1273 gzip bytes (a thin composition layer with 2 internal helper definitions). Node callers and trade.html use the same full API.",
-    "trade.html remains the only page that loads strategy-optimizer.js and strategy-ui.js; its strategy payload is 96833 gzip bytes across 5 strategy files, plus trade-context.js (3395 gzip bytes).",
+    "trade.html remains the only page that loads strategy-optimizer.js and strategy-ui.js; its strategy payload is 96829 gzip bytes across 5 strategy files, plus trade-context.js (3395 gzip bytes).",
     "optimizeTrades and createOptimizerJob are thin wrappers over one createOptimizerSearch core (one definition each across core + optimizer + facade); duplicate optimizer implementations were removed in 4.6.",
     "Shared authoritative calculations are preserved: strategy-optimizer.js reads the same Vault lineup normalization and assessLeague/computeTeamMetrics/validateTrade/applyTrade internals from strategy-core.js instead of copying them.",
     "Player evidence is exposed through one shared evidence helper consumed by player-card.js (Market, Player Rankings, Managers, Today, etc.); compare.html uses the shared compact evidence line adapter.",

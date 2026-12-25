@@ -6,7 +6,7 @@ Date: 2026-12-25. Source: worktree on `feature/vault-4-6-decision-quality` (base
 
 - 23 public HTML pages.
 - 7 evidence-only pages: `compare.html`, `draft.html`, `managers.html`, `market.html`, `player_rankings.html`, `team-analyzer.html`, `today.html`. They load only `strategy-core.js` + `strategy-evidence-ui.js` (129,117 raw bytes / 34,613 gzip bytes; identical on each page) and never download the optimizer, partner search, scenario workspace, transitions or Trade Lab UI. No optimizer work is initialized on these routes.
-- 1 trading-journey hub: `trade.html`. It loads `trade-context.js` + `strategy-core.js` + `strategy-optimizer.js` + `strategy-engine.js` (thin facade) + `strategy-evidence-ui.js` + `strategy-ui.js`. Strategy files: 386,859 raw / 96,833 gzip bytes; with `trade-context.js` (10,892 raw / 3,395 gzip) the 4.6 strategy stack is 397,751 raw / 100,228 gzip bytes across 6 files.
+- 1 trading-journey hub: `trade.html`. It loads `trade-context.js` + `strategy-core.js` + `strategy-optimizer.js` + `strategy-engine.js` (thin facade) + `strategy-evidence-ui.js` + `strategy-ui.js`. Strategy files: 386,780 raw / 96,829 gzip bytes; with `trade-context.js` (10,892 raw / 3,395 gzip) the 4.6 strategy stack is 397,672 raw / 100,224 gzip bytes across 6 files. (Measured after the final journey fixes; strategy-ui.js is 55,821 raw / 14,529 gzip.)
 - 15 pages load no strategy module.
 - Before the split (checkpoint `c6822daf`), the same 7 evidence pages loaded `strategy-engine.js` + `strategy-ui.js`: 373,937 raw / 91,673 gzip bytes per page. Evidence pages now transfer 62.2% fewer gzip bytes and 65.5% fewer raw bytes of strategy code, with the same shared evidence output verified in local Chromium.
 
@@ -18,7 +18,7 @@ Date: 2026-12-25. Source: worktree on `feature/vault-4-6-decision-quality` (base
 | `strategy-optimizer.js` | 198,207 | 46,414 | `trade.html` only |
 | `strategy-engine.js` (facade) | 3,635 | 1,273 | `trade.html`; Node callers |
 | `strategy-evidence-ui.js` | 11,360 | 3,844 | 7 evidence pages + `trade.html` |
-| `strategy-ui.js` | 55,900 | 14,533 | `trade.html` only |
+| `strategy-ui.js` | 55,821 | 14,529 | `trade.html` only |
 | `trade-context.js` | 10,892 | 3,395 | `trade.html` only |
 
 ## Architectural ownership matrix
@@ -44,7 +44,7 @@ Date: 2026-12-25. Source: worktree on `feature/vault-4-6-decision-quality` (base
 4. **Context bar `data-team` attribute collision (found in local Chromium acceptance, fixed).** `tradeContextRender` wrote `bar.dataset.team`, which added `data-team` to the bar. `player-card.js` captures clicks on any `[data-team]` ancestor and opens the team card, so Coach jump and Clear context inside the bar opened the team card instead of running their handlers. Dataset keys are now `data-ctx-team`, `data-ctx-objective`, `data-ctx-partner`, `data-ctx-assets`; jump and Clear pass in Chromium.
 5. **Coach jump could be blocked by a Strategy Lab refresh error (found in acceptance, fixed).** `vaultTradeContextJump` refreshed Strategy Lab and opened Coach inside one `try`, so a refresh exception prevented Coach from opening. Refresh and open now have separate guards; the acceptance test verifies context preservation and the visible Coach panel after a full optimize/load/scan sequence.
 6. **Architecture audit comment stripping hid `draftIntelligence` (fixed).** Regex comment stripping removed a valid function definition (a string/regex literal contained a comment marker), reporting 0 instead of 1. Duplicate counts now scan raw definitions; all 15 counts are 1.
-7. **Benchmark payload double-counted `evidenceOnlyPage` (fixed).** `tradePage` gzip/raw bytes included the `evidenceOnlyPage` subtotal. It now sums the five named strategy files only (386,859 raw / 96,833 gzip); `trade-context.js` is reported separately.
+7. **Benchmark payload double-counted `evidenceOnlyPage` (fixed).** `tradePage` gzip/raw bytes included the `evidenceOnlyPage` subtotal. It now sums the five named strategy files only (386,780 raw / 96,829 gzip after the final fixes); `trade-context.js` is reported separately.
 8. **Add to scenario wiped the pending journey offer (found by independent review, fixed).** `applyTrade` cleared the Strategy Lab checkboxes and then wrote those now-empty sets into journey context, so the bar showed 0 assets and Coach could not resume the offer. It now writes the applied trade's own canonical give/get keys; the browser acceptance test asserts assets are unchanged after Add to scenario and that reload restores them.
 9. **Journey resume hijacked Coach Discover (found by hosted Live Sleeper acceptance, fixed).** Context resume lived inside `coachDiscoverStart`, so clicking Discover with a pending offer opened the trade work view instead of running Discover. Discover is restored to its original behavior; the journey bar's Coach jump calls a separate `coachResumeJourney()` that resumes the pending trade when valid. Local `smoke-trade-flow.js` passes desktop/phone/small-phone again.
 
