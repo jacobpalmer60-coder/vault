@@ -1,0 +1,353 @@
+{
+  "schema": "vault451-strategy-performance-v1",
+  "generated": "2026-12-25T07:05:03.961Z",
+  "node": "v24.22.1",
+  "baselineRevision": "b57f2d63",
+  "baselineSource": "git show baseline revision",
+  "engines": {
+    "baseline": "vault-strategy-4.5.0",
+    "after": "vault-strategy-4.5.1"
+  },
+  "note": "Synthetic fixtures are deterministic and separate from the stored real-league receipt workloads. Times are single-machine Node measurements, not production web-vitals. Runtime deadlines are cooperative wall-clock bounds inside each call.",
+  "synthetic": {
+    "workloads": {
+      "assessLeague 10 teams": {
+        "baseline": {
+          "iterations": 3,
+          "medianMs": 7.36,
+          "meanMs": 7.37,
+          "minMs": 6.61,
+          "maxMs": 8.13
+        },
+        "after": {
+          "iterations": 3,
+          "medianMs": 7.39,
+          "meanMs": 7.3,
+          "minMs": 6.7,
+          "maxMs": 7.79
+        }
+      },
+      "optimizeTrades 8 teams (240/350ms limit)": {
+        "baseline": {
+          "iterations": 2,
+          "medianMs": 146.91,
+          "meanMs": 142.06,
+          "minMs": 137.21,
+          "maxMs": 146.91
+        },
+        "after": {
+          "iterations": 2,
+          "medianMs": 78.24,
+          "meanMs": 77.79,
+          "minMs": 77.34,
+          "maxMs": 78.24
+        }
+      },
+      "optimizeTrades 14-team large league (240/350ms limit)": {
+        "baseline": {
+          "iterations": 2,
+          "medianMs": 320.85,
+          "meanMs": 305.49,
+          "minMs": 290.13,
+          "maxMs": 320.85
+        },
+        "after": {
+          "iterations": 2,
+          "medianMs": 147.28,
+          "meanMs": 146.86,
+          "minMs": 146.45,
+          "maxMs": 147.28
+        }
+      },
+      "partnerIntelligence 10 teams (48/500ms limit)": {
+        "baseline": {
+          "iterations": 2,
+          "medianMs": 17.84,
+          "meanMs": 17.52,
+          "minMs": 17.19,
+          "maxMs": 17.84
+        },
+        "after": {
+          "iterations": 2,
+          "medianMs": 9.93,
+          "meanMs": 9.16,
+          "minMs": 8.39,
+          "maxMs": 9.93
+        }
+      },
+      "scenario fresh + 3 sequential trades + evaluate": {
+        "baseline": {
+          "iterations": 2,
+          "medianMs": 31.18,
+          "meanMs": 28.93,
+          "minMs": 26.68,
+          "maxMs": 31.18
+        },
+        "after": {
+          "iterations": 2,
+          "medianMs": 24.14,
+          "meanMs": 23.45,
+          "minMs": 22.75,
+          "maxMs": 24.14
+        }
+      },
+      "transitionPlan 10->8 partial explicit dispersal": {
+        "baseline": {
+          "iterations": 2,
+          "medianMs": 1.23,
+          "meanMs": 1.17,
+          "minMs": 1.12,
+          "maxMs": 1.23
+        },
+        "after": {
+          "iterations": 2,
+          "medianMs": 1.96,
+          "meanMs": 1.88,
+          "minMs": 1.8,
+          "maxMs": 1.96
+        }
+      }
+    },
+    "quality": {
+      "smallExhaustive": {
+        "fixture": {
+          "teams": 2,
+          "assetsEach": 4,
+          "maxPackageSize": 3,
+          "independentCombinationCount": 196
+        },
+        "baseline": {
+          "evaluations": 196,
+          "runtimeMs": 144.21,
+          "truncated": false,
+          "searchComplete": null,
+          "globalOptimalityClaimed": null,
+          "frontier": 23,
+          "dominated": 173,
+          "alternatives": 15,
+          "bestUtility": 13.29642,
+          "recommendation": "trade",
+          "recommendationCandidateId": "c129",
+          "partnerDisclosure": false,
+          "validCandidates": 196,
+          "evidenceBlocked": null,
+          "matchesIndependentCount": true
+        },
+        "after": {
+          "evaluations": 196,
+          "runtimeMs": 100.02,
+          "truncated": false,
+          "searchComplete": true,
+          "globalOptimalityClaimed": false,
+          "frontier": 23,
+          "dominated": 173,
+          "alternatives": 15,
+          "bestUtility": 13.29642,
+          "recommendation": "trade",
+          "recommendationCandidateId": "c14",
+          "partnerDisclosure": true,
+          "validCandidates": 196,
+          "evidenceBlocked": 0,
+          "matchesIndependentCount": true,
+          "dominatedRecommendationExcluded": true,
+          "knownEvidenceAlternatives": true
+        },
+        "topKeys": {
+          "baseline": [
+            "pick:2027-1-1=>player:b2|player:b3|player:b4",
+            "player:a3=>player:b2|player:b3|player:b4",
+            "pick:2027-1-1=>player:b1|player:b3|player:b4",
+            "pick:2027-1-1|player:a3=>player:b2|player:b3|player:b4",
+            "pick:2027-1-1=>player:b3|player:b4",
+            "player:a2=>player:b2|player:b3|player:b4",
+            "player:a1=>player:b1|player:b3|player:b4",
+            "pick:2027-1-1=>player:b1|player:b2|player:b4",
+            "pick:2027-1-1|player:a2=>player:b2|player:b3|player:b4",
+            "pick:2027-1-1|player:a1=>player:b1|player:b3|player:b4",
+            "pick:2027-1-1=>player:b2|player:b4",
+            "player:a1=>player:b1|player:b2|player:b4",
+            "player:a3=>player:b1|player:b2|player:b3",
+            "pick:2027-1-1=>player:b1|player:b2|player:b3",
+            "player:a1=>player:b1|player:b2|player:b3"
+          ],
+          "after": [
+            "pick:2027-1-1=>player:b2|player:b3|player:b4",
+            "player:a3=>player:b2|player:b3|player:b4",
+            "pick:2027-1-1=>player:b1|player:b3|player:b4",
+            "pick:2027-1-1=>player:b3|player:b4",
+            "player:a2=>player:b2|player:b3|player:b4",
+            "player:a1=>player:b1|player:b3|player:b4",
+            "player:a1=>player:b1|player:b2|player:b4",
+            "player:a3=>player:b1|player:b2|player:b3",
+            "pick:2027-1-1=>player:b1|player:b2|player:b3",
+            "player:a1=>player:b1|player:b2|player:b3",
+            "pick:2027-1-1=>player:b2|player:b3",
+            "player:a2=>player:b1|player:b3|player:b4",
+            "player:a1=>player:b2|player:b3|player:b4",
+            "player:a1=>player:b3|player:b4",
+            "player:a1|player:a2=>player:b2|player:b3|player:b4"
+          ],
+          "overlap": 10
+        }
+      },
+      "medium": {
+        "fixture": {
+          "teams": 6,
+          "assetsEach": 8,
+          "maxPackageSize": 2,
+          "independentCombinationCount": 1296
+        },
+        "exhaustive": {
+          "baseline": {
+            "evaluations": 1296,
+            "runtimeMs": 1434.07,
+            "truncated": false,
+            "searchComplete": null,
+            "globalOptimalityClaimed": null,
+            "frontier": 136,
+            "dominated": 1160,
+            "alternatives": 15,
+            "bestUtility": 1.39676,
+            "recommendation": "trade",
+            "recommendationCandidateId": "c177",
+            "partnerDisclosure": false,
+            "validCandidates": 1296,
+            "evidenceBlocked": null,
+            "matchesIndependentCount": true
+          },
+          "after": {
+            "evaluations": 1296,
+            "runtimeMs": 917.59,
+            "truncated": false,
+            "searchComplete": true,
+            "globalOptimalityClaimed": false,
+            "frontier": 136,
+            "dominated": 1160,
+            "alternatives": 15,
+            "bestUtility": 1.39676,
+            "recommendation": "trade",
+            "recommendationCandidateId": "c124",
+            "partnerDisclosure": true,
+            "validCandidates": 1296,
+            "evidenceBlocked": 0,
+            "matchesIndependentCount": true
+          }
+        },
+        "boundedBalanced": {
+          "baseline": {
+            "evaluations": 52,
+            "runtimeMs": 66.83,
+            "truncated": false,
+            "searchComplete": null,
+            "globalOptimalityClaimed": null,
+            "frontier": 21,
+            "dominated": 31,
+            "alternatives": 15,
+            "bestUtility": 0.08563,
+            "recommendation": "trade",
+            "recommendationCandidateId": "c28",
+            "partnerDisclosure": false,
+            "validCandidates": 52,
+            "evidenceBlocked": null
+          },
+          "after": {
+            "evaluations": 52,
+            "runtimeMs": 32.36,
+            "truncated": false,
+            "searchComplete": false,
+            "globalOptimalityClaimed": false,
+            "frontier": 21,
+            "dominated": 31,
+            "alternatives": 13,
+            "bestUtility": 0.76033,
+            "recommendation": "trade",
+            "recommendationCandidateId": "c30",
+            "partnerDisclosure": true,
+            "validCandidates": 52,
+            "evidenceBlocked": 0,
+            "bestIsExhaustiveBest": false,
+            "alternativesOnExhaustiveFrontier": 0
+          }
+        }
+      }
+    },
+    "memory": {
+      "baseline": {
+        "heapBeforeWarmMB": 13.02,
+        "heapAfterWarmMB": 12.89,
+        "heapPeakMB": 75.56,
+        "heapAfterGCMB": 12.91,
+        "retainedAfterWarmMB": 0.027
+      },
+      "after": {
+        "heapBeforeWarmMB": 12.5,
+        "heapAfterWarmMB": 12.59,
+        "heapPeakMB": 75.57,
+        "heapAfterGCMB": 12.69,
+        "retainedAfterWarmMB": 0.102
+      }
+    },
+    "requests": {
+      "baselineNetworkRequests": 0,
+      "afterNetworkRequests": 0,
+      "note": "Both engine builds are pure local computation; no fetch/XHR/API calls are made by these Node workloads."
+    }
+  },
+  "realLeague": {
+    "source": "data/market-history/asset-lifecycle-gold.json (The League of Gold / Skat Pack stored public receipt)",
+    "preserved": {
+      "chainPassedBaseline": true,
+      "chainPassedAfter": true,
+      "chainCountsEqual": true,
+      "portfolioAllocatedEqual": true
+    },
+    "workloads": {
+      "validateGoldReceipt": {
+        "baseline": {
+          "iterations": 3,
+          "medianMs": 0.02,
+          "meanMs": 0.03,
+          "minMs": 0.02,
+          "maxMs": 0.04
+        },
+        "after": {
+          "iterations": 3,
+          "medianMs": 0.02,
+          "meanMs": 0.02,
+          "minMs": 0.02,
+          "maxMs": 0.03
+        }
+      },
+      "evaluateSkatPackPortfolio": {
+        "baseline": {
+          "iterations": 3,
+          "medianMs": 0.09,
+          "meanMs": 0.09,
+          "minMs": 0.08,
+          "maxMs": 0.1
+        },
+        "after": {
+          "iterations": 3,
+          "medianMs": 0.09,
+          "meanMs": 0.08,
+          "minMs": 0.06,
+          "maxMs": 0.09
+        }
+      }
+    },
+    "limitations": [
+      "The stored Node receipt does not contain complete dated Gold rosters; optimizer runtime for real Gold rosters is therefore measured in the browser acceptance run (browser-451.json) against public Sleeper data, not synthesized here.",
+      "Real-league receipt timings validate preserved accounting, not optimizer recommendation quality."
+    ]
+  },
+  "payload": {
+    "strategy-engine.js": {
+      "rawBytes": 299288,
+      "gzipBytes": 68854
+    },
+    "strategy-ui.js": {
+      "rawBytes": 58315,
+      "gzipBytes": 15343
+    }
+  }
+}

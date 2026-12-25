@@ -121,14 +121,14 @@
 
 <div id="chartTip" class="hidden fixed z-50 px-2.5 py-1.5 rounded-lg border border-white/10 bg-[#121418] text-[12px] text-zinc-200 pointer-events-none shadow-xl"></div>
 
-<script src="vault-core.js?v=96f11828"></script>
+<script src="vault-core.js?v=fce2f9aa"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="strategy-engine.js?v=a8077b67"></script>
-<script src="strategy-ui.js?v=c528e5cc"></script>
+<script src="strategy-engine.js?v=47781162"></script>
+<script src="strategy-ui.js?v=8b8d6e7b"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=26697bcd"></script>
+<script src="player-card.js?v=367f8b37"></script>
 <script>
 /* ============================================================
    PLAYER MARKET
@@ -273,7 +273,7 @@ function tradeHistoryHtml(norm, who) {
     </div>`;
 }
 let daily = null;               // { from, players: { norm: [[day, pct, n]] } }
-let history = null, historyLoading = null; // KTC value history, loaded on first lookup
+let valueHistory = null, valueHistoryLoading = null; // KTC value history, loaded on first lookup; never shadows window.history
 
 // Weighted median of [value, weight] pairs.
 function wMedian(pairs) {
@@ -360,8 +360,8 @@ function renderMoves() {
   // measured on a different price (Carson Wentz read "237% over" when KTC had him at
   // a few hundred, then "−177 pts" once KTC caught up, 2026-10-21).
   const ktcThen = (norm, date) => {
-    if (!history?.snapshots) return null;
-    if (!snapAt || snapAt.date !== date) { const l = history.snapshots.filter(x => x.date <= date); snapAt = { date, s: l[l.length - 1] }; }
+    if (!valueHistory?.snapshots) return null;
+    if (!snapAt || snapAt.date !== date) { const l = valueHistory.snapshots.filter(x => x.date <= date); snapAt = { date, s: l[l.length - 1] }; }
     return snapAt.s ? Vault.resolveHistoricalValue(snapAt.s.players?.[norm], isSF, bonusTe) : null;
   };
   byNorm.forEach((who, norm) => {
@@ -426,12 +426,12 @@ async function lookUp(norm) {
   const isPick = who.pos === 'Pick';
   await marketLoad(league); // today's market value in the header (a ?p= link can arrive before the rest of the page loads it)
   if (isPick && !pickHistory) { pickHistoryLoading ||= Vault.fetchPickValueHistory(); pickHistory = await pickHistoryLoading; }
-  if (!isPick && !history) { historyLoading ||= Vault.fetchPlayerValueHistory(isSF, bonusTe); history = await historyLoading; }
+  if (!isPick && !valueHistory) { valueHistoryLoading ||= Vault.fetchPlayerValueHistory(isSF, bonusTe); valueHistory = await valueHistoryLoading; }
   if (lookupNorm !== norm) return; // another player was picked meanwhile
   renderComps(who);
   const cutoff = lookupRange === 'all' ? '' : new Date(Date.now() - +lookupRange * 864e5).toISOString().slice(0, 10);
   const entryOf = s => (isPick ? s.picks?.[`${who.season}-${who.round}-mid`] : s.players?.[norm]);
-  const series = ((isPick ? pickHistory : history).snapshots || []).filter(s => s.date >= cutoff).map(s => ({ date: s.date, value: Vault.resolveHistoricalValue(entryOf(s), isSF, bonusTe) })).filter(p => Number.isFinite(p.value));
+  const series = ((isPick ? pickHistory : valueHistory).snapshots || []).filter(s => s.date >= cutoff).map(s => ({ date: s.date, value: Vault.resolveHistoricalValue(entryOf(s), isSF, bonusTe) })).filter(p => Number.isFinite(p.value));
   const prem = new Map((daily?.players[norm] || []).map(([d, pct, n]) => [dayDate(d), { pct, n }]));
   const market = series.map((p, i) => { const m = prem.get(p.date); return m ? { i, date: p.date, value: Math.round(p.value * (1 + m.pct / 100)), pct: m.pct, n: m.n } : null; }).filter(Boolean);
   // His market price over time through the dots (market-data.js marketTrend).
@@ -806,7 +806,7 @@ function ensureMarketPanel(key){
     else if(key==='picks')await renderPicks();
     else if(key==='highs')await renderMovers(league,marketPlayers);
     else if(key==='all'){await marketLoad(league);buildAll()}
-    else if(key==='movers'){historyLoading ||= Vault.fetchPlayerValueHistory(isSF,bonusTe);try{history=await historyLoading}catch(e){historyLoading=null;throw e}renderMoves()}
+    else if(key==='movers'){valueHistoryLoading ||= Vault.fetchPlayerValueHistory(isSF,bonusTe);try{valueHistory=await valueHistoryLoading}catch(e){valueHistoryLoading=null;throw e}renderMoves()}
   }).catch(()=>{
     marketPanels.delete(key);
     const panel=document.querySelector('[data-tab="'+key+'"]');if(!panel)return;
@@ -824,7 +824,7 @@ function showTab(key) {
   ensureMarketPanel(key);
   document.getElementById('marketTabs').innerHTML = MARKET_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${label}</button>`).join('');
   try { localStorage.setItem('vault_market_tab', key); } catch {}
-  const hash = key === 'lookup' ? '' : key; // the page's own 'history' (KTC values) shadows the global, hence window.history
+  const hash = key === 'lookup' ? '' : key; // Value history is kept in valueHistory; window.history is always explicit
   if (location.hash.slice(1) !== hash) window.history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
 }
 showTab(location.hash.slice(1) || (new URLSearchParams(location.search).get('p') ? 'lookup' : '') || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'all');
