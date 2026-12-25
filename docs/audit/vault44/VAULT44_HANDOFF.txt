@@ -1,7 +1,8 @@
 VAULT FOUNDATION OVERHAUL (VAULT 4.4) — ARCHITECTURE, MATHEMATICS, DATA INTEGRITY AND RESEARCH RELIABILITY — COPYABLE HANDOFF
 Date: 2026-12-25 UTC
 Topic branch: feature/vault-foundation-overhaul from main 464b997c
-Feature commits: M1 2e4ffab0 (shared-engine contracts and correctness), M2 c924e766 (independent tests, benchmark and CI wiring), M3 30a761e9 (research reliability and corrected denominators)
+Feature commits: M1 2e4ffab0 (shared-engine contracts and correctness), M2 c924e766 (independent tests, benchmark and CI wiring), M3 30a761e9 (research reliability and corrected denominators), M4 52157209 (Vault 4.4 governing docs and initial handoff)
+Release: PR #80 merged into main at 4b2463ed3d94f1acc8e7a1f0a75c2319f77beeaf; scheduled commits c76a9aec and 379e574b followed; live verification ran on Pages build 51695871033 for 379e574b36d3e32e4a66a00a0a605b80ad57eac7. Final docs update is the commit containing this file (git log -1 -- docs/audit/vault44/VAULT44_HANDOFF.txt).
 Rollback baseline: main 464b997c (Vault 4.3 release tree)
 Constraints held: no Vault Values changes; no official pricing or grading-weight changes (check-math.js: Math unchanged); no crawler rollout; no bulk collection; no API limit increase; no paid services; no private database access.
 Durable docs: docs/vault-4-4.md (authoritative architecture/math/contracts/temporal/research/testing/performance/security/release rules); docs/architecture-roadmap-2026-12.md; docs/ROADMAP.md; docs/audit/vault44/benchmarks.json; this file.
@@ -71,19 +72,18 @@ TESTS PASSED
 
 TESTS FAILED
 - During development, check-sitewide-grading.cjs failed once after vault-core.js cache changes because page asset stamps were stale; fixed by rerunning scripts/stamp-assets.js. No final-tree failure remains.
-- An initial cache-key implementation regressed simulateTrade (+39.5%) and missedGameCost hits; fixed with field-level snapshot validation and rebenchmarked (numbers above). No failing hosted run is known at branch-commit time; hosted status is recorded below after release.
+- An initial cache-key implementation regressed simulateTrade (+39.5%) and missedGameCost hits; fixed with field-level snapshot validation and rebenchmarked (numbers above). No hosted run failed in final release verification; hosted results are recorded below.
 
 TESTS NOT RUN
-- Hosted WebKit browser interaction check (requires workflow_dispatch on main after release; tracked below).
-- Physical iOS/Android devices, Safari/Firefox local/hosted beyond hosted WebKit, physical screen-reader pass (VoiceOver/TalkBack/NVDA).
+- Physical iOS/Android devices, local Safari/Firefox beyond the passing hosted WebKit interactions, physical screen-reader pass (VoiceOver/TalkBack/NVDA).
 - Production Lighthouse/WebPageTest LCP/INP/CLS and long-session browser memory.
 - Full archive research rerun and raw archive validation (frozen raw artifacts absent; no bulk collection initiated).
 - Live Sleeper network rerun of validate-asset-lifecycle.js (existing receipts preserved; local lifecycle/dynasty suites passed); private database/crawler ingestion tests (unauthorized/not available).
 - Full removal of every internal Number() coercion in legacy replay code; workflow permission minimization and dependency pinning (documented risks, not changed in this release).
 
 COMPLETED AND UNFINISHED MILESTONES
-- Completed: M1 shared contracts/engine correctness and cache fixes; M2 independent parity/property/research tests, benchmark and CI wiring; M3 research denominator/provenance/reporting fixes; authoritative durable docs and handoff; local full suite and Chromium checks.
-- Unfinished/deferred: hosted WebKit dispatch and release merge/Pages verification (see release status below); private crawler inventory/importer column mapping and crawler branch rebase after Vault 4.2/4.3; resolution of Gold approximate custody/missing-mark components; full archive rerun with raw artifacts and league-clustered uncertainty; workflow least-privilege/pinned browser dependencies; physical device/screen-reader/web-vitals checks; full internal numeric-coercion audit in legacy paths.
+- Completed: M1 shared contracts/engine correctness and cache fixes; M2 independent parity/property/research tests, benchmark and CI wiring; M3 research denominator/provenance/reporting fixes; M4 authoritative durable docs and handoff; local full suite and Chromium checks; PR checks; merge into main; hosted Check site code, Control source receipts, Browser UI smoke and hosted WebKit step; Pages build/deployment and live served asset/docs verification.
+- Unfinished/deferred: private crawler inventory/importer column mapping and crawler branch rebase after Vault 4.2/4.3; resolution of Gold approximate custody/missing-mark components; full archive rerun with raw artifacts and league-clustered uncertainty; workflow least-privilege/pinned browser dependencies; physical device/screen-reader/web-vitals checks; full internal numeric-coercion audit in legacy paths; Full completed trade study push run 51695736468 (artifact-only research rerun triggered on merge) was still in progress at live verification and is not part of application release evidence.
 
 REMAINING RISKS
 - Crawler branch feature/crawler-lifecycle-readiness @ f99602c8 is unmerged/not deployed; it forks at 2f21565f and last merged main 46ea750f, so it predates Vault 4.2/4.3 and needs careful rebase. Public trade archive cannot reconstruct lifecycle events; sealed-column ingestion is unverified; Week 18 matchups and mid-season owner dates remain uncovered/approximate. No crawler run occurred.
@@ -91,20 +91,23 @@ REMAINING RISKS
 - Research receipts are descriptive and have dependence/coverage limits; league-hash split is not clustered uncertainty; 2026 90-day coverage partly immature; no predictive/causal model is validated or promoted.
 - missedGameCost cache-hit validation adds ~0.5 ms per 200 hits (v correctness) and transient peak memory increased without retained growth; long-session browser memory not measured.
 - Workflow security risks remain: crawl-sleeper.yml grants workflow-level contents/actions/id-token write; scheduled publishers need write; browser-smoke.yml installs unpinned playwright/axe-core on PRs with read-only token/no secrets; no package lockfile. No secrets found in repo.
-- Hosted WebKit and physical device behavior unverified; hosted CI/Pages status must be confirmed on the release tree.
+- Hosted WebKit phase-two interactions passed, but physical device behavior, local Safari/Firefox and screen-reader behavior remain unverified; hosted CI/Pages status is confirmed on the release tree and scheduled descendant below.
 
 BRANCHES AND COMMIT SHAS
-- Topic branch: feature/vault-foundation-overhaul, base main 464b997c; M1 2e4ffab0; M2 c924e766; M3 30a761e9; docs/handoff commit is the commit containing this file (see git log -1 -- docs/audit/vault44/VAULT44_HANDOFF.txt).
-- Main release/merge SHA and Pages deployment build are recorded in the release follow-up commit and docs/ROADMAP.md after verification.
-- Rollback baseline: 464b997c. Crawler branch: feature/crawler-lifecycle-readiness @ f99602c8 (separate, unmerged).
+- Topic branch: feature/vault-foundation-overhaul from base main 464b997c; M1 2e4ffab0; M2 c924e766; M3 30a761e9; M4 52157209; branch pushed at 52157209f7dace4e041a2cb83e9f7a7ee58eb166; PR #80 opened and merged.
+- Main release/merge SHA: 4b2463ed3d94f1acc8e7a1f0a75c2319f77beeaf (parents 52157209 and scheduled main 54923e35). Scheduled descendants after merge: c76a9aec (Publish Control Center source identities), 379e574b (Publish Control Center source identities; live-verified Pages build 51695871033). The final docs update is the commit containing this file (git log -1 -- docs/audit/vault44/VAULT44_HANDOFF.txt).
+- Rollback baseline: 464b997c; to roll back only the code changes without reverting scheduled data commits, revert feature commits 2e4ffab0, c924e766 and 30a761e9 (or the merge commit 4b2463ed). Crawler branch: feature/crawler-lifecycle-readiness @ f99602c8 (separate, unmerged).
 
 PUSH, MERGE AND DEPLOYMENT STATUS
-- Feature milestones M1-M3 committed separately on feature/vault-foundation-overhaul; branch push, PR checks, main merge, Pages deployment and hosted WebKit are recorded after release verification in the final updated handoff/roadmap. At the time of this initial handoff file, they were not yet performed.
+- Feature commits M1-M4 committed separately; feature/vault-foundation-overhaul pushed to origin at 52157209f7dace4e041a2cb83e9f7a7ee58eb166; PR #80 opened.
+- PR #80 checks on 52157209f7dace4e041a2cb83e9f7a7ee58eb166: Check site code run 51695516370 success; Browser UI smoke (Chromium) run 51695516451 success; Live Sleeper league acceptance run 51695516400 success. PR merged with merge method merge at 4b2463ed3d94f1acc8e7a1f0a75c2319f77beeaf; scheduled main 54923e35 was preserved as a parent.
+- Hosted main checks on 4b2463ed3d94f1acc8e7a1f0a75c2319f77beeaf: Check site code run 51695736394 success; Control source receipts push run 51695736370 success; Browser UI smoke push run 51695736375 success. Hosted WebKit: workflow_dispatch Browser UI smoke run 51695748808 completed success; job chromium step 8 "Run the same interactions in WebKit" completed success (Chromium steps also passed; public-Pages post-check skipped for dispatch).
+- Control source receipts workflow_run on scheduled descendant c76a9aec run 51695825456 success. Pages builds on 4b2463ed (51695734572) and c76a9aec (51695781366) were cancelled by incoming scheduled commits; Pages build 51695871033 completed success on scheduled descendant 379e574b36d3e32e4a66a00a0a605b80ad57eac7, which contains merge 4b2463ed (merge-base ancestry confirmed).
+- Live production verification (https://jacobpalmer60-coder.github.io/vault/): vault-contracts.js HTTP 200 (2,497 bytes); docs/vault-4-4.html HTTP 200 (54,045 bytes); docs/ROADMAP.html HTTP 200 (97,005 bytes); docs/audit/vault44/VAULT44_HANDOFF.txt HTTP 200 (initial copy 23,047 bytes before this final docs update). Served today.html asset stamps match local: vault-core.js?v=3e24eb2f, vault-contracts.js?v=bf4a6a7c, league-intelligence.js?v=82036bd6. This final docs-only commit triggers a fresh Pages build; the live docs bytes above predate it while application assets are unchanged.
+- Full completed trade study workflow run 51695736468 (artifact-only, triggered by push on 4b2463ed) was still in progress at verification; it does not modify repository files.
 
 EXACT NEXT STEPS
-1. Push feature/vault-foundation-overhaul, open PR, wait for Check site code and Browser UI smoke on the PR head, then merge into main with the validated tree; preserve any incoming scheduled data commits and re-run/rebase if main advances.
-2. Verify hosted Check site code, Browser UI smoke and Control source receipts on main, confirm GitHub Pages build/deployment succeeds on the release commit or a scheduled descendant, and verify live served asset stamps/docs.
-3. Dispatch Browser UI smoke via workflow_dispatch on main with webkit_only=false (or run WebKit step) to complete hosted WebKit coverage; record run/job results and any failure.
-4. On the research computer only and after authorization: read-only private sealed-shard inventory, importer column mapping check with one synthetic fixture and one shard, draft/owner/week-18 checks, and rebase/review crawler branch without merging until those pass.
-5. Obtain dated evidence for Gold approximate custody/missing-mark slices or keep them excluded; when raw frozen archives are available, rerun the full study with exact-date pricing, explicit denominators, chronological league-level holdouts and league-clustered uncertainty; keep findings descriptive and Vault Values untouched.
-6. Schedule remaining hardening separately: minimize workflow permissions per job, pin browser-test dependencies/lockfile, remove legacy internal numeric coercions, and run physical iOS/Android/Safari/Firefox, screen-reader and production web-vitals checks.
+1. Confirm the final docs-only commit's Pages build succeeds and re-check live docs/vault-4-4.html, docs/ROADMAP.html and the updated handoff text; no application code changes in that commit.
+2. On the research computer only and after authorization: read-only private sealed-shard inventory, importer column mapping check with one synthetic fixture and one shard, draft/owner/week-18 checks, and rebase/review crawler branch without merging until those pass.
+3. Obtain dated evidence for Gold approximate custody/missing-mark slices or keep them excluded; when raw frozen archives are available, rerun the full study with exact-date pricing, explicit denominators, chronological league-level holdouts and league-clustered uncertainty; keep findings descriptive and Vault Values untouched.
+4. Schedule remaining hardening separately: minimize workflow permissions per job, pin browser-test dependencies/lockfile, remove legacy internal numeric coercions, and run physical iOS/Android/Safari/Firefox, screen-reader and production web-vitals checks.
