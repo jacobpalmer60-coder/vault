@@ -1,0 +1,42 @@
+{
+  "schema": "vault-production-web-vitals-441-v1",
+  "collectedAt": "2026-12-25T02:00:13.370Z",
+  "url": "https://jacobpalmer60-coder.github.io/vault/",
+  "browser": "chromium 161.0.8219.4",
+  "engine": "chromium",
+  "fixture": "live production GitHub Pages",
+  "metrics": {
+    "ttfbMs": 90.6,
+    "fcpMs": 372,
+    "lcpMs": 372,
+    "cls": 0.018,
+    "inpMs": null,
+    "maxEventMs": null,
+    "eventCount": 0,
+    "domContentLoadedMs": 357.4,
+    "loadMs": 431.9,
+    "longTasks": 0,
+    "longTaskMs": 0,
+    "shiftCount": 1,
+    "resourceCount": 8,
+    "resourceTransferKB": 266.1
+  },
+  "supported": {
+    "lcp": true,
+    "cls": true,
+    "event": true,
+    "longtask": true
+  },
+  "title": "The Vault — Dynasty tools for Sleeper",
+  "viewport": {
+    "width": 1365,
+    "height": 900
+  },
+  "budgets": {
+    "ttfbMs": 2000,
+    "fcpMs": 3000,
+    "lcpMs": 4000,
+    "cls": 0.25,
+    "inpMs": 500
+  }
+}
