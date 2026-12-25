@@ -115,15 +115,16 @@
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
 </div>
 
-<script src="vault-core.js?v=feb10022"></script>
-<script src="league-intelligence.js?v=7f2d06b1"></script>
+<script src="vault-core.js?v=3e24eb2f"></script>
+<script src="vault-contracts.js?v=bf4a6a7c"></script>
+<script src="league-intelligence.js?v=82036bd6"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
 <script src="trade-outcomes.js?v=55a5a98a"></script>
-<script src="dynasty-intelligence.js?v=8b3b8c83"></script>
+<script src="dynasty-intelligence.js?v=55d0a04d"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -603,7 +604,11 @@ async function loadAssetLifecycle(){
   try{
     await ensureAssetLifecycle();
     if(!window.AssetLifecycle||!lifecycleInput) return;
-    window._assetLifecycleModel = AssetLifecycle.buildCached(assetLifecycleCache || (assetLifecycleCache = AssetLifecycle.createLifecycleCache()), lifecycleInput, { vault: Vault, asOf: Date.now() });
+    // Use the snapshot's fixed build timestamp so repeated renders hit the
+    // same cache entry instead of allocating one per Date.now().
+    const asOf = Number.isFinite(lifecycleInput?.lifecycle?.builtAt) ? lifecycleInput.lifecycle.builtAt : null;
+    const opts = asOf != null ? { vault: Vault, asOf } : { vault: Vault };
+    window._assetLifecycleModel = AssetLifecycle.buildCached(assetLifecycleCache || (assetLifecycleCache = AssetLifecycle.createLifecycleCache()), lifecycleInput, opts);
     AssetLifecycle.setActiveModel(window._assetLifecycleModel);
     if(lastManagerStats&&lastManagerTeams) render(lastManagerStats,lastManagerTeams);
     if(lastManagerRosterId!=null) renderManagerRecord(lastManagerRosterId);

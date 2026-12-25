@@ -1,13 +1,13 @@
 {
   "schema": "vault-asset-lifecycle-research-v1",
   "kind": "asset-lifecycle-historical-research",
-  "builtAt": "2026-12-24T21:26:33.237Z",
+  "builtAt": "2026-12-25T00:25:07.230Z",
   "scope": "Synthesis of all eligible existing checked-in market-history records for the six asset-lifecycle research questions. No network requests, no bulk collection, no paid services, no Vault Values or pricing changes.",
   "recordInventory": {
     "totals": {
       "files": 54,
       "eligibleFiles": 9,
-      "bytes": 28166076,
+      "bytes": 28193344,
       "byCategory": {
         "supporting-model-or-market-context": 18,
         "aggregate-market-or-player-price-index": 19,
@@ -95,8 +95,8 @@
       },
       {
         "path": "data/market-history/asset-lifecycle-gold.json",
-        "bytes": 1216554,
-        "sha256_16": "63384aec36ffe9a8",
+        "bytes": 1239720,
+        "sha256_16": "6f8570575fab7a99",
         "category": "league-specific-longitudinal",
         "eligibleForPopulation": true,
         "reason": "complete reconstruction receipts consumed; selected leagues/chains, not a population census",
@@ -106,7 +106,7 @@
           "topLevelKeys": 27,
           "schema": "vault-asset-lifecycle-validation-v1",
           "kind": "asset-lifecycle-gold-validation",
-          "builtAt": "2026-12-24T21:26:21.003Z"
+          "builtAt": "2026-12-24T22:39:43.128Z"
         }
       },
       {
@@ -239,7 +239,7 @@
       {
         "path": "data/market-history/control-source-manifest.json",
         "bytes": 1278,
-        "sha256_16": "a43e55275ecc262e",
+        "sha256_16": "8a4daa085e289798",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -269,8 +269,8 @@
       },
       {
         "path": "data/market-history/crawl-stats.json",
-        "bytes": 8083,
-        "sha256_16": "1491201491c5dbe0",
+        "bytes": 8093,
+        "sha256_16": "58503aed23af73b2",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -278,7 +278,7 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 8,
-          "updated": "2026-12-24T20:00:00.904Z"
+          "updated": "2026-12-24T22:59:24.909Z"
         }
       },
       {
@@ -309,8 +309,8 @@
       },
       {
         "path": "data/market-history/dynasty-intelligence-audit.json",
-        "bytes": 19479,
-        "sha256_16": "45c89be800e7a95b",
+        "bytes": 20549,
+        "sha256_16": "2563dc732e9f1152",
         "category": "prior-research-synthesis",
         "eligibleForPopulation": true,
         "reason": "complete prior synthesis/audit consumed as supporting evidence and coverage limits",
@@ -320,20 +320,20 @@
           "topLevelKeys": 9,
           "schema": 1,
           "kind": "dynasty-intelligence-evidence-audit",
-          "builtAt": "2026-12-24T00:23:10.024Z"
+          "builtAt": "2026-12-25T00:25:06.926Z"
         }
       },
       {
         "path": "data/market-history/dynasty-intelligence-full-study.json",
-        "bytes": 50056,
-        "sha256_16": "aecda93e0b79de96",
+        "bytes": 52347,
+        "sha256_16": "d86fa3d0b0d2a3fc",
         "category": "aggregate-indexed-trades",
         "eligibleForPopulation": true,
         "reason": "complete checked-in aggregate rows consumed; indexed corpus, not league-specific longitudinal records",
         "parsed": true,
         "summary": {
           "shape": "object",
-          "topLevelKeys": 13,
+          "topLevelKeys": 15,
           "census": 3,
           "schema": 1,
           "kind": "dynasty-intelligence-full-study-summary",
@@ -375,8 +375,8 @@
       },
       {
         "path": "data/market-history/dynasty-intelligence-research.json",
-        "bytes": 32288,
-        "sha256_16": "b768672ea41f7eb1",
+        "bytes": 32863,
+        "sha256_16": "3fec2de05870112d",
         "category": "prior-research-synthesis",
         "eligibleForPopulation": true,
         "reason": "complete prior synthesis/audit consumed as supporting evidence and coverage limits",
@@ -386,7 +386,7 @@
           "topLevelKeys": 7,
           "schema": 1,
           "kind": "dynasty-intelligence-strategy-research",
-          "builtAt": "2026-12-24T00:23:10.156Z"
+          "builtAt": "2026-12-25T00:25:07.136Z"
         }
       },
       {
@@ -436,7 +436,7 @@
       {
         "path": "data/market-history/health-summary.json",
         "bytes": 1823,
-        "sha256_16": "9c8f8451a7490071",
+        "sha256_16": "b511cdba620fc8b2",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -449,15 +449,15 @@
       },
       {
         "path": "data/market-history/historical-recovery-coverage.json",
-        "bytes": 855,
-        "sha256_16": "f5b4e3ed3fcdb12d",
+        "bytes": 1011,
+        "sha256_16": "bbbab95981da4194",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
         "parsed": true,
         "summary": {
           "shape": "object",
-          "topLevelKeys": 13
+          "topLevelKeys": 15
         }
       },
       {
@@ -478,7 +478,7 @@
       {
         "path": "data/market-history/league-pull-coverage.json",
         "bytes": 565,
-        "sha256_16": "36f84c4ccf0b146a",
+        "sha256_16": "ee5d0dc6c56fdb19",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -871,6 +871,24 @@
         "missingRawArchives": true,
         "fullArchiveAggregateValidated": true,
         "fullArchiveRunId": 51457011238,
+        "fullArchiveProvenanceComplete": true,
+        "fullArchivePriceDenominators": {
+          "entries": 6205551,
+          "valid": 6079976,
+          "invalid": 125575,
+          "priced": 2365814,
+          "missingPrice": 3714162,
+          "pricedPctOfValid": 38.9116,
+          "pricedPctOfArchive": 38.1242
+        },
+        "fullArchiveQualificationDenominators": {
+          "packages": 6079976,
+          "qualified": 616652,
+          "qualificationPct": 10.1423,
+          "missingBase": 3725447,
+          "missingPrior": 173117,
+          "weakSignal": 1564760
+        },
         "privateDatabasesPresent": false,
         "checkedInSeasonArchives": 0,
         "externalCalls": 0
@@ -1084,7 +1102,8 @@
             "Cohort observed <= mature <= trades; wins+losses+ties=observed; dipWinPct=100*wins/observed",
             "Player-leg observed <= mature <= playerLegs and positive+negative <= observed",
             "Census priced+missingPrice=valid; valid+invalid=entries; format sums=valid",
-            "Selected overall and per-format holdout rows present for all three years"
+            "Selected overall and per-format holdout rows present for all three years",
+            "Census denominators reconcile to entries and top-level denominators; relative-timing filter arithmetic reconciles"
           ]
         },
         "note": "All three archived years and all package cohorts are used. The archive scan is complete, but complete two-sided dated pricing covers only the qualified subset; entries are per-season archived packages, not unique managers or all league transactions."
@@ -1269,7 +1288,7 @@
               "bench": 343,
               "starterPointsReported": 2518.4799999999996,
               "benchPointsReported": 1192.2200000000003,
-              "replacementAdjustedTotal": -1767.9524000000004
+              "replacementAdjustedTotal": -1767.2922
             },
             "titles": [],
             "record": {
@@ -1973,7 +1992,7 @@
             "bench": 343,
             "starterPointsReported": 2518.4799999999996,
             "benchPointsReported": 1192.2200000000003,
-            "replacementAdjustedTotal": -1767.9524000000004
+            "replacementAdjustedTotal": -1767.2922
           },
           "draftSelections": 39,
           "currentDescendantsFromSelections": {
@@ -2314,7 +2333,7 @@
           "note": "Gold 2026 selected case: 23 Skat Pack trades; classifications reuse existing joint portfolio allocation and at-trade marks. Not evidence of a timing edge."
         }
       },
-      "interpretation": "Across all three league-holdout years, the weaker-prior-return package wins at below-50% rates at 7 and 30 days in every year and is near or below 50% at 90 days; pooled observed rates are below 50%. 2026 90-day coverage is partly immature. Complete two-sided dated pricing covers only 616,652 of 6,079,976 archived packages (10.14%), and 3,597,594 mixed entries lack a base price. Timing does not show a reliable preservation edge; missing prices are never treated as zero.",
+      "interpretation": "Across all three league-holdout years, the weaker-prior-return package wins at below-50% rates at 7 and 30 days in every year and is near or below 50% at 90 days; pooled observed rates are below 50%. 2026 90-day coverage is partly immature. Same-date positive two-sided pricing covers 2,365,814 of 6,079,976 valid archived packages (38.91%; 38.12% of 6,205,551 archive entries). A separate relative-timing filter also needs a prior-day baseline and non-weak spread, leaving 616,652 of 6,079,976 packages qualified (10.14%); 3,725,447 packages lack a base price, including 3,597,594 mixed packages. Timing does not show a reliable preservation edge; missing prices are never treated as zero.",
       "causalOrPredictiveClaim": false
     },
     "valueSacrificeVsPlayoffProbability": {
@@ -3556,7 +3575,7 @@
             "bench": 343,
             "starterPointsReported": 2518.4799999999996,
             "benchPointsReported": 1192.2200000000003,
-            "replacementAdjustedTotal": -1767.9524000000004
+            "replacementAdjustedTotal": -1767.2922
           },
           "titles": [],
           "record": {
@@ -3769,7 +3788,7 @@
     "assessment": "Chronological separation holds at the year level for aggregate league-holdout timing cohorts and at the chain level for the three selected longitudinal leagues. Gold 2026 is the only chain with clean owner custody (no drop-owner or current-roster mismatch warnings); historical chains carry disclosed cross-season roster relabeling warnings, so they validate engine feasibility and format handling, not clean multi-season custody continuity. No cross-league predictive model is fitted."
   },
   "populationLimits": [
-    "The full archive scan is complete, but complete two-sided dated pricing covers only 616,652 of 6,079,976 packages (10.14%); 3,725,447 packages lack a base price and 3,597,594 of those are mixed packages.",
+    "The full archive scan is complete (6,205,551 entries; 6,079,976 valid packages). Same-date positive two-sided pricing covers 2,365,814 valid packages (38.91% of valid; 38.12% of archive entries). A separate relative-timing filter also needs a prior-day baseline and non-weak spread: 616,652 of 6,079,976 packages qualify (10.14%). 3,725,447 packages lack a base price, including 3,597,594 mixed packages.",
     "Archived entries are per-season package rows, not a cross-season unique transaction or manager census; cohorts overlap and share players, picks and leagues.",
     "Aggregate findings/team-outcome receipts are older (findings updated 2026-11-05; team-outcomes built 2026-12-09; research receipts built 2026-12-23/24) and use different vintages; they are neither pooled nor treated as independent trials.",
     "Bounded comparables are bottom-k samples without league identifiers and are not used for population inference.",

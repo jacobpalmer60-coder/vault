@@ -179,7 +179,8 @@ async function loadDraftLifecycle(){
  draftLifecycleState='loading';draftLifecycleError='';renderDraftLifecycle();
  try{
   const [res]=await Promise.all([Vault.fetchAndGradeAllTrades(leagueId,{includeOutcomes:true,includeManagerPortfolio:true}),ensureAssetLifecycle()]);
-  draftLifecycleModel=AssetLifecycle.buildLifecycle({lifecycle:res.lifecycle,allGraded:res.allGraded,managerPortfolio:res.managerPortfolio,managerPlayoffPortfolio:res.managerPlayoffPortfolio,seasonMetricsByFranchise:res.seasonMetricsByFranchise},{vault:Vault,asOf:Date.now()});
+  const draftLifecycleAsOf=Number.isFinite(res.lifecycle?.builtAt)?res.lifecycle.builtAt:null;
+  draftLifecycleModel=AssetLifecycle.buildLifecycle({lifecycle:res.lifecycle,allGraded:res.allGraded,managerPortfolio:res.managerPortfolio,managerPlayoffPortfolio:res.managerPlayoffPortfolio,seasonMetricsByFranchise:res.seasonMetricsByFranchise},draftLifecycleAsOf!=null?{vault:Vault,asOf:draftLifecycleAsOf}:{vault:Vault});
   window._assetLifecycleModel=draftLifecycleModel;
   draftLifecycleState='ready';
  }catch(e){ draftLifecycleState='error';draftLifecycleError=e&&e.message?e.message:'Asset lifecycle history unavailable.';console.warn(e); }

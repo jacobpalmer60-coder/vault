@@ -24,8 +24,10 @@
   const PICK_RE = /^pick:(\d+)-(\d+)-(.+)$/;
   const PLAYER_RE = /^player:(.+)$/;
 
+  const Contracts = (typeof module === 'object' && module.exports) ? require('./vault-contracts.js') : root.VaultContracts;
+  if (!Contracts) throw Error('vault-contracts.js must load before asset-lifecycle.js');
   const finite = v => typeof v === 'number' && Number.isFinite(v);
-  const numOrNull = v => finite(v) ? v : (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  const numOrNull = v => Contracts.numberOrNull(v);
   const round = (v, d = 2) => finite(v) ? Math.round(v * 10 ** d) / 10 ** d : null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (v, d = 0) => {
@@ -66,11 +68,12 @@
      older than the configured freshness window. Missing/stale/future quotes are
      disclosed and never turned into zero. */
   function classifyQuote(q, ms, freshDays, extra) {
-    if (!q || !finite(Number(q.value)) || Number(q.value) <= 0) {
+    const value = q ? Contracts.positiveNumber(q.value) : null;
+    if (!q || value == null) {
       return { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, ...extra };
     }
-    const value = Number(q.value);
-    const quoteAt = finite(Number(q.at)) ? Number(q.at) : null;
+    // Missing/empty timestamps stay undated instead of becoming epoch zero.
+    const quoteAt = Contracts.timestampOrNull(q.at);
     const ageDays = quoteAt != null && finite(ms) ? (ms - quoteAt) / DAY : null;
     let status = 'dated';
     if (ageDays == null) status = 'undated';
@@ -90,9 +93,9 @@
       const q = typeof lc.playerQuote === 'function' ? lc.playerQuote(pm[1], ms) : null;
       return classifyQuote(q, ms, freshDays, {});
     }
-    const km = PICK_RE.exec(assetKey);
-    if (km) {
-      const q = typeof lc.pickQuote === 'function' ? lc.pickQuote(+km[1], +km[2], km[3], ms, slotMeta || null) : null;
+    const parsedPick = Contracts.parsePickKey(assetKey);
+    if (parsedPick) {
+      const q = typeof lc.pickQuote === 'function' ? lc.pickQuote(parsedPick.season, parsedPick.round, parsedPick.originalHandle, ms, slotMeta || null) : null;
       return classifyQuote(q, ms, freshDays, { ktcRound: q?.ktcRound ?? null, ktcTier: q?.tier ?? null, slotBasis: q?.basis ?? null });
     }
     return { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, reason: 'unknown asset type' };
@@ -153,24 +156,26 @@
   }
 
   function normalizeExistingTiming(mark) {
-    if (!mark || !mark.base || !finite(Number(mark.base.value)) || Number(mark.base.value) <= 0) return null;
-    const baseValue = Number(mark.base.value), baseMs = finite(Number(mark.base.at)) ? Number(mark.base.at) : null;
+    if (!mark || !mark.base) return null;
+    const baseValue = Contracts.positiveNumber(mark.base.value);
+    if (baseValue == null) return null;
+    const baseMs = Contracts.timestampOrNull(mark.base.at);
     const rows = HORIZONS.map(days => {
       const h = (mark.horizons || []).find(x => Number(x.days) === days);
       if (!h) return { days, mature: false, status: 'unavailable', value: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null };
-      const valObj = h.mature && h.value && finite(Number(h.value.value)) ? h.value : null;
+      const valObj = h.mature && h.value && Contracts.positiveNumber(h.value.value) != null ? h.value : null;
       if (!valObj) return { days, mature: !!h.mature, status: h.mature ? 'missing-quote' : 'immature', value: null, change: null, changePct: null, avoidedDepreciation: null, missedAppreciation: null };
-      const val = Number(valObj.value), change = val - baseValue;
+      const val = Contracts.positiveNumber(valObj.value), change = val - baseValue;
       return {
         days, mature: true, status: 'dated', value: val, quoteDate: valObj.date || null, quoteAt: valObj.at ?? null,
-        change, changePct: finite(Number(h.change)) ? round(Number(h.change), 2) : (baseValue > 0 ? round(100 * change / baseValue, 2) : null),
+        change, changePct: Contracts.numberOrNull(h.change) != null ? round(Contracts.numberOrNull(h.change), 2) : (baseValue > 0 ? round(100 * change / baseValue, 2) : null),
         avoidedDepreciation: change < 0 ? -change : 0, missedAppreciation: change > 0 ? change : 0
       };
     });
     return {
       status: 'known', source: 'existing trade timing mark (Vault.tradeTimingIndex)', baseValue, baseMs,
       baseQuoteDate: mark.base.date || null, prior30: numOrNull(mark.prior30), priorDate: mark.priorDate || null,
-      range: mark.range && finite(Number(mark.range.low)) && finite(Number(mark.range.high)) ? { low: Number(mark.range.low), high: Number(mark.range.high), days: mark.range.days ?? null, position: numOrNull(mark.range.position) } : null,
+      range: mark.range && Contracts.numberOrNull(mark.range.low) != null && Contracts.numberOrNull(mark.range.high) != null ? { low: Contracts.numberOrNull(mark.range.low), high: Contracts.numberOrNull(mark.range.high), days: mark.range.days ?? null, position: numOrNull(mark.range.position) } : null,
       horizons: rows
     };
   }
@@ -235,14 +240,17 @@
       let a = assets.get(assetKey);
       if (a) { if (meta.slotMeta && !a.meta.lastSlotMeta) a.meta.lastSlotMeta = meta.slotMeta; return a; }
       let type = 'player', name = null, position = null, pick = null;
-      const pm = PLAYER_RE.exec(assetKey);
-      const km = PICK_RE.exec(assetKey);
+      const pm = typeof assetKey === 'string' ? PLAYER_RE.exec(assetKey) : null;
+      const parsedPick = !pm ? Contracts.parsePickKey(assetKey) : null;
       if (pm) {
         const pid = pm[1], info = playerInfo[pid] || {};
         type = 'player'; name = meta.name || info.name || `Player ${pid}`; position = info.fantasyPos || info.position || null;
-      } else if (km) {
-        type = 'pick'; pick = { season: +km[1], round: +km[2], originalHandle: km[3] };
+      } else if (parsedPick) {
+        type = 'pick'; pick = { season: parsedPick.season, round: parsedPick.round, originalHandle: parsedPick.originalHandle };
         name = `Round ${pick.round} pick (${pick.season}, ${teamName(pick.originalHandle)})`; position = 'PICK';
+      } else {
+        // Malformed keys are never coerced into a player asset.
+        return null;
       }
       a = { assetKey, type, name, position, pick, spells: [], spellIds: [], timeline: [], meta: { ...(meta.slotMeta ? { lastSlotMeta: meta.slotMeta } : {}) }, origin: null };
       assets.set(assetKey, a);
@@ -344,6 +352,11 @@
       if (owner == null) { addIssue('missing-owner-for-add', 'warning', { assetKey, eventId: ev?.id || null }); return null; }
       const own = String(owner);
       const asset = ensureAsset(assetKey, { slotMeta: info.slotMeta || null });
+      if (!asset) {
+        addIssue('invalid-asset-key', 'error', { assetKey: assetKey == null ? null : String(assetKey), eventId: ev?.id || null });
+        if (ev) { ev.issues.push('invalid-asset-key'); (ev.ignored ||= []).push({ assetKey: assetKey == null ? null : String(assetKey), reason: 'invalid asset key' }); }
+        return null;
+      }
       const existing = openByAsset.get(assetKey);
       let forcedIncomplete = !!info.provenanceIncomplete, impliedExit = false;
       if (existing) {
@@ -375,7 +388,7 @@
     /* ---------- Event normalization ---------- */
     const rawTx = [], rawSelections = [];
     const draftsById = new Map((lc.drafts || []).map(d => [String(d.draftId), d]));
-    const draftWindows = (lc.drafts || []).filter(d => finite(Number(d.startTime)) && finite(Number(d.lastPicked))).map(d => ({ draftId: String(d.draftId), kind: d.kind, season: Number(d.season), startTime: Number(d.startTime), lastPicked: Number(d.lastPicked) }));
+    const draftWindows = (lc.drafts || []).filter(d => Contracts.timestampOrNull(d.startTime) != null && Contracts.timestampOrNull(d.lastPicked) != null).map(d => ({ draftId: String(d.draftId), kind: d.kind, season: Contracts.seasonOrNull(d.season), startTime: Contracts.timestampOrNull(d.startTime), lastPicked: Contracts.timestampOrNull(d.lastPicked) }));
     for (const s of seasons) {
       const seasonNum = Number(s.season);
       for (const tx of s.transactions || []) rawTx.push({ season: seasonNum, leagueId: String(s.leagueId), tx });
@@ -520,34 +533,39 @@
       if (sel.draftKind === 'rookie' && sel.originalHandle != null) {
         const pickKey = `pick:${sel.season}-${sel.round}-${sel.originalHandle}`;
         pickAsset = ensureAsset(pickKey);
-        let open = openSpellOfAsset(pickKey);
-        if (!open) {
-          if (pickAsset.spells.length === 0) {
-            const own = String(sel.originalHandle) === selecting;
-            open = createSpell(pickAsset, selecting, null, {
-              acquiredAt: null, acquisitionType: own ? 'original-own-pick' : 'prior-transfer-unobserved', acquisitionSeason: null,
-              acquisitionCost: own ? { type: 'own-draft-capital', draftSeason: pickAsset.pick?.season, draftRound: pickAsset.pick?.round, known: true, basis: 'Original own future pick right held before observed events' } : { type: 'unobserved-prior-acquisition', known: false },
-              provenanceIncomplete: !own, slotMeta: pickAsset.meta.lastSlotMeta || null, originHeldAtObservationStart: true
-            });
-            if (!own) addIssue('draft-pick-right-transfer-unobserved', 'warning', { assetKey: pickKey, eventId: ev.id, selectingHandle: selecting, originalHandle: String(sel.originalHandle) });
-          } else {
-            addIssue('draft-pick-custody-reopened', 'warning', { assetKey: pickKey, eventId: ev.id, selectingHandle: selecting });
-            ev.issues.push('draft-pick-custody-reopened');
-            open = createSpell(pickAsset, selecting, null, {
-              acquiredAt: null, acquisitionType: 'custody-reopened-unverified', acquisitionSeason: null, acquisitionCost: { type: 'unknown', known: false },
-              provenanceIncomplete: true, slotMeta: pickAsset.meta.lastSlotMeta || null, originHeldAtObservationStart: true
-            });
+        if (!pickAsset) {
+          addIssue('invalid-pick-key', 'error', { assetKey: pickKey, eventId: ev.id, season: sel.season, round: sel.round, originalHandle: sel.originalHandle });
+          ev.issues.push('invalid-pick-key');
+        } else {
+          let open = openSpellOfAsset(pickKey);
+          if (!open) {
+            if (pickAsset.spells.length === 0) {
+              const own = String(sel.originalHandle) === selecting;
+              open = createSpell(pickAsset, selecting, null, {
+                acquiredAt: null, acquisitionType: own ? 'original-own-pick' : 'prior-transfer-unobserved', acquisitionSeason: null,
+                acquisitionCost: own ? { type: 'own-draft-capital', draftSeason: pickAsset.pick?.season, draftRound: pickAsset.pick?.round, known: true, basis: 'Original own future pick right held before observed events' } : { type: 'unobserved-prior-acquisition', known: false },
+                provenanceIncomplete: !own, slotMeta: pickAsset.meta.lastSlotMeta || null, originHeldAtObservationStart: true
+              });
+              if (!own) addIssue('draft-pick-right-transfer-unobserved', 'warning', { assetKey: pickKey, eventId: ev.id, selectingHandle: selecting, originalHandle: String(sel.originalHandle) });
+            } else {
+              addIssue('draft-pick-custody-reopened', 'warning', { assetKey: pickKey, eventId: ev.id, selectingHandle: selecting });
+              ev.issues.push('draft-pick-custody-reopened');
+              open = createSpell(pickAsset, selecting, null, {
+                acquiredAt: null, acquisitionType: 'custody-reopened-unverified', acquisitionSeason: null, acquisitionCost: { type: 'unknown', known: false },
+                provenanceIncomplete: true, slotMeta: pickAsset.meta.lastSlotMeta || null, originHeldAtObservationStart: true
+              });
+            }
           }
+          if (open && open.owner !== selecting) {
+            addIssue('draft-pick-custody-mismatch', 'warning', { assetKey: pickKey, eventId: ev.id, holder: open.owner, selectingHandle: selecting });
+            ev.issues.push('draft-pick-custody-mismatch');
+            closeSpell(open, ev, { dispositionType: 'draft-conversion', toHandle: selecting, inferred: true, note: 'draft-custody-mismatch', dispositionSlotMeta: open.slotMeta || pickAsset.meta.lastSlotMeta || null });
+          } else if (open) {
+            closeSpell(open, ev, { dispositionType: 'draft-conversion', toHandle: selecting, inferred: false, dispositionSlotMeta: open.slotMeta || pickAsset.meta.lastSlotMeta || null });
+          }
+          pickSpell = open;
+          noteTouch(pickKey, ev);
         }
-        if (open && open.owner !== selecting) {
-          addIssue('draft-pick-custody-mismatch', 'warning', { assetKey: pickKey, eventId: ev.id, holder: open.owner, selectingHandle: selecting });
-          ev.issues.push('draft-pick-custody-mismatch');
-          closeSpell(open, ev, { dispositionType: 'draft-conversion', toHandle: selecting, inferred: true, note: 'draft-custody-mismatch', dispositionSlotMeta: open.slotMeta || pickAsset.meta.lastSlotMeta || null });
-        } else if (open) {
-          closeSpell(open, ev, { dispositionType: 'draft-conversion', toHandle: selecting, inferred: false, dispositionSlotMeta: open.slotMeta || pickAsset.meta.lastSlotMeta || null });
-        }
-        pickSpell = open;
-        noteTouch(pickKey, ev);
       }
       const playerKey = 'player:' + sel.playerId;
       const sp = acquireAsset(playerKey, selecting, ev, {
@@ -625,6 +643,7 @@
         if (receiver == null) { addIssue('pick-transfer-missing-receiver', 'warning', { assetKey, eventId: ev.id }); ev.issues.push('pick-transfer-missing-receiver'); continue; }
         if (sender != null && sender === receiver) { addIssue('self-pick-transfer', 'info', { assetKey, eventId: ev.id, owner: sender }); continue; }
         const asset = ensureAsset(assetKey, { slotMeta: pk.slot || null });
+        if (!asset) { addIssue('invalid-pick-key', 'error', { assetKey, eventId: ev.id, source: 'transaction-draft-pick' }); ev.issues.push('invalid-pick-key'); continue; }
         const slotMeta = pk.slot || asset.meta.lastSlotMeta || null;
         let open = openSpellOfAsset(assetKey);
         if (!open) {
@@ -738,8 +757,9 @@
     const snapshotPickKeys = new Set();
     for (const cp of lc.currentPicks || []) {
       const key = cp.assetKey || `pick:${cp.season}-${cp.round}-${cp.originalHandle}`;
-      snapshotPickKeys.add(key);
       const asset = ensureAsset(key);
+      if (!asset) { addIssue('invalid-pick-key', 'error', { assetKey: key, source: 'currentPicks' }); continue; }
+      snapshotPickKeys.add(key);
       const owner = String(cp.ownerHandle), original = String(cp.originalHandle);
       asset.meta.currentSnapshotValue = finite(cp.value) ? cp.value : null;
       asset.meta.currentSnapshotOwner = owner;

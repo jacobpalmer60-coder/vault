@@ -67,6 +67,11 @@ function main() {
   const oldGold = readJson(path.join(DIR, 'dynasty-intelligence-gold.json'));
   const liveDI = readJson(path.join(DIR, 'dynasty-intelligence-live-validation.json'));
   const lcGold = readJson(path.join(DIR, 'asset-lifecycle-gold.json'));
+  const fullCensusRows = Array.isArray(full.census) ? full.census : [];
+  const fullPricedEntries = fullCensusRows.reduce((n, x) => n + (Number.isFinite(x.priced) ? x.priced : 0), 0);
+  const fullValidEntries = fullCensusRows.reduce((n, x) => n + (Number.isFinite(x.valid) ? x.valid : 0), 0);
+  const fullArchiveEntries = fullCensusRows.reduce((n, x) => n + (Number.isFinite(x.entries) ? x.entries : 0), 0);
+  const fullCountsRow = full.relativeTimingCounts || {};
 
   // Complete recursive inventory of existing market-history records.
   const files = walkJson(DIR).filter(rel => rel !== 'asset-lifecycle-research.json');
@@ -259,7 +264,7 @@ function main() {
         return { tradeClassifications: cs, knownOutcomeValueSacrificeTrades: list.filter(x => x.classification === 'value-sacrificed-for-competitive-gain' || x.classification === 'value-sacrificed-without-competitive-benefit').length, note: 'Gold 2026 selected case: 23 Skat Pack trades; classifications reuse existing joint portfolio allocation and at-trade marks. Not evidence of a timing edge.' };
       })()
     },
-    interpretation: 'Across all three league-holdout years, the weaker-prior-return package wins at below-50% rates at 7 and 30 days in every year and is near or below 50% at 90 days; pooled observed rates are below 50%. 2026 90-day coverage is partly immature. Complete two-sided dated pricing covers only 616,652 of 6,079,976 archived packages (10.14%), and 3,597,594 mixed entries lack a base price. Timing does not show a reliable preservation edge; missing prices are never treated as zero.',
+    interpretation: `Across all three league-holdout years, the weaker-prior-return package wins at below-50% rates at 7 and 30 days in every year and is near or below 50% at 90 days; pooled observed rates are below 50%. 2026 90-day coverage is partly immature. Same-date positive two-sided pricing covers ${fullPricedEntries.toLocaleString()} of ${fullValidEntries.toLocaleString()} valid archived packages (${pct(fullPricedEntries, fullValidEntries)}%; ${pct(fullPricedEntries, fullArchiveEntries)}% of ${fullArchiveEntries.toLocaleString()} archive entries). A separate relative-timing filter also needs a prior-day baseline and non-weak spread, leaving ${(fullCountsRow.qualified ?? 0).toLocaleString()} of ${(fullCountsRow.packages ?? 0).toLocaleString()} packages qualified (${pct(fullCountsRow.qualified, fullCountsRow.packages)}%); ${(fullCountsRow.missingBase ?? 0).toLocaleString()} packages lack a base price, including ${(fullCountsRow.byMix?.mixed?.missingBase ?? 0).toLocaleString()} mixed packages. Timing does not show a reliable preservation edge; missing prices are never treated as zero.`,
     causalOrPredictiveClaim: false
   };
 
@@ -373,7 +378,7 @@ function main() {
       assessment: 'Chronological separation holds at the year level for aggregate league-holdout timing cohorts and at the chain level for the three selected longitudinal leagues. Gold 2026 is the only chain with clean owner custody (no drop-owner or current-roster mismatch warnings); historical chains carry disclosed cross-season roster relabeling warnings, so they validate engine feasibility and format handling, not clean multi-season custody continuity. No cross-league predictive model is fitted.'
     },
     populationLimits: [
-      'The full archive scan is complete, but complete two-sided dated pricing covers only 616,652 of 6,079,976 packages (10.14%); 3,725,447 packages lack a base price and 3,597,594 of those are mixed packages.',
+      `The full archive scan is complete (${fullArchiveEntries.toLocaleString()} entries; ${fullValidEntries.toLocaleString()} valid packages). Same-date positive two-sided pricing covers ${fullPricedEntries.toLocaleString()} valid packages (${pct(fullPricedEntries, fullValidEntries)}% of valid; ${pct(fullPricedEntries, fullArchiveEntries)}% of archive entries). A separate relative-timing filter also needs a prior-day baseline and non-weak spread: ${(fullCountsRow.qualified ?? 0).toLocaleString()} of ${(fullCountsRow.packages ?? 0).toLocaleString()} packages qualify (${pct(fullCountsRow.qualified, fullCountsRow.packages)}%). ${(fullCountsRow.missingBase ?? 0).toLocaleString()} packages lack a base price, including ${(fullCountsRow.byMix?.mixed?.missingBase ?? 0).toLocaleString()} mixed packages.`,
       'Archived entries are per-season package rows, not a cross-season unique transaction or manager census; cohorts overlap and share players, picks and leagues.',
       'Aggregate findings/team-outcome receipts are older (findings updated 2026-11-05; team-outcomes built 2026-12-09; research receipts built 2026-12-23/24) and use different vintages; they are neither pooled nor treated as independent trials.',
       'Bounded comparables are bottom-k samples without league identifiers and are not used for population inference.',

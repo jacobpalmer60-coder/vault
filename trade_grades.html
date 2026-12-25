@@ -64,7 +64,8 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=feb10022"></script>
+<script src="vault-core.js?v=3e24eb2f"></script>
+<script src="vault-contracts.js?v=bf4a6a7c"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
@@ -73,7 +74,7 @@
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
 <script src="trade-outcomes.js?v=55a5a98a"></script>
-<script src="dynasty-intelligence.js?v=8b3b8c83"></script>
+<script src="dynasty-intelligence.js?v=55d0a04d"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -839,7 +840,8 @@ async function loadAssetLifecycle(){
   try{
     await ensureAssetLifecycle();
     if(!window.AssetLifecycle||!lifecycleInput) return;
-    window._assetLifecycleModel = AssetLifecycle.buildLifecycle(lifecycleInput, { vault: Vault, asOf: Date.now() });
+    const asOf = Number.isFinite(lifecycleInput?.lifecycle?.builtAt) ? lifecycleInput.lifecycle.builtAt : null;
+    window._assetLifecycleModel = AssetLifecycle.buildLifecycle(lifecycleInput, asOf != null ? { vault: Vault, asOf } : { vault: Vault });
     AssetLifecycle.setActiveModel(window._assetLifecycleModel);
     if (Vault.popupOpen() && typeof showGrade === 'function') showGrade(gradeAt);
   }catch(e){ console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; }

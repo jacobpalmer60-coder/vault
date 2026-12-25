@@ -10,7 +10,10 @@ on:
     branches: [main]
     paths:
       - vault-core.js
+      - vault-contracts.js
+      - team-impact.js
       - league-intelligence.js
+      - today.html
       - market-data.js
       - coach.js
       - negotiation.js
@@ -50,6 +53,10 @@ jobs:
           node-version: '20'
       - run: node scripts/check-core-loads.js
       - run: node scripts/check-math.js
+      - run: node scripts/check-foundation-contracts.js
+      - run: node scripts/check-foundation-parity.js
+      - run: node scripts/check-foundation-property.js
+      - run: node scripts/check-foundation-research.js
       - run: node scripts/check-provisional-pnd.js
       - run: node scripts/check-historical-strategy.cjs
       - run: node scripts/check-competitive-intelligence.cjs

@@ -13,6 +13,11 @@ on:
     paths:
       - '**.html'
       - vault-core.js
+      - vault-contracts.js
+      - team-impact.js
+      - league-intelligence.js
+      - dynasty-intelligence.js
+      - asset-lifecycle.js
       - roster-plan.js
       - trade-evidence.js
       - coach.js
