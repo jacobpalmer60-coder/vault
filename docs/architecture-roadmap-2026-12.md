@@ -15,6 +15,10 @@ The current release remains the recalibrated VBA market price and provisional co
 
 This inventory comes from source inspection and symbol references, not a proof of runtime reachability. The older tradeSideValues interface still has references from active modules and implements the underlying marketSideValues calculation; it must not be deleted wholesale. Research and diagnostic scripts are not automatically dead code.
 
+## Vault 4.4 foundation update
+
+The authoritative architecture, data-contract, temporal, research, testing, performance and release rules are consolidated in [Vault 4.4](vault-4-4.md). `vault-contracts.js` is the shared strict value/date/season/pick contract for `team-impact.js`, `league-intelligence.js`, `dynasty-intelligence.js` and `asset-lifecycle.js`; `vault-core.js` remains self-contained for VM/Node loading. Every page that loads those engines loads `vault-contracts.js` after `vault-core.js` and before the engine. Shared parity tests (`check-foundation-parity.js`, `check-foundation-property.js`) enforce roster value, pick value, age, lineup, replacement and trade-impact agreement. No pricing formula or official grading weight changed.
+
 ## Independent model integration boundary (design, not activation)
 - Price provider: format, explicit as-of timestamp, asset identity and pick tier -> price, provider/model version, available evidence and confidence; unavailable is null. Package comparison belongs to the same price provider.
 - Roster provider: immutable pre/post-trade membership, scoring, positions, projection availability and pick entitlement -> independent roster change and evidence coverage.
