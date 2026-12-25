@@ -1,0 +1,83 @@
+VAULT 4.6 — DECISION QUALITY, PRODUCT CONSOLIDATION & PERFORMANCE — HANDOFF (SAFE CHECKPOINT)
+Repository: jacobpalmer60-coder/vault
+Baseline / production main: 502dd1a8 (Vault 4.5.1)
+Branch: feature/vault-4-6-decision-quality
+Milestone commit: bfebb4b0 (unified optimizer core, deterministic benchmarks, optimizer-quality.json 351-assertion run after later fixes is uncommitted). Current worktree contains uncommitted engine/UI/test/doc changes. Branch has NOT been pushed, merged or deployed. Rollback baseline: 502dd1a8.
+Scope protection: No Vault Values, official pricing, grading weights, scheduled workflow schedules, API limits/permissions, crawler rollout, bulk collection, paid service, private database or actual league transaction changes. feature/crawler-lifecycle-readiness remains separate and unmerged. Scheduled data updates preserved.
+
+1. STATUS AND HONEST RESULT
+- Completed and validated in Node: one shared deterministic optimizer core; bounded search quality fixes; dominance-audit fixes; objective/sensitivity audit; partner incomplete-evidence known-subtotal handling; UI rendering changes in strategy-ui.js (syntax only, not browser-run); asset stamping; architecture inventory; before/after Node benchmark; docs/handoff/roadmap/patch notes.
+- NOT completed: independent browser validation of the 4.6 UI, hosted WebKit, visual before/after screenshot audit at 320/375/390/430/768/1024/1280/1920, sitewide consolidation, Calculator/Coach/Strategy Lab route unification, progressive-disclosure IA beyond collapsed alternatives, asset-lifecycle branching UI, live Gold/Skat Pack validation, league-transition/historical-research guardrails, full test suite, push/PR/merge/deploy/live verification.
+- Do NOT describe Vault 4.6 as released, deployed, fully validated or complete.
+
+2. CONFIRMED IMPROVEMENTS AND FIXES
+- Optimizer: optimizeTrades and createOptimizerJob share createOptimizerSearch (vault-strategy-4.6.0). Sync/job parity, cancellation and determinism passed.
+- Quality: deterministic budgets 80/240/600 with 60s deadline; fast/balanced/thorough all reach exhaustive best on 4×4 (7.1119), 6×6 (6.09134), 8×8 (1.39676), 10×10 (1.3257) and 12×12 (1.23706) fixtures. 4.5.1 medium balanced was 0.76033 with 0/13 frontier overlap.
+- All 8 objectives match exhaustive best on 8×8; recommendations are non-dominated. Frontier recall on 8×8: most objectives 15/136; acquire_undervalued fast/balanced/thorough 12/11/14 of 136.
+- Formats: superflex TE-premium 4.0652, 6-point 2QB 9.33963, all presets equal exhaustive. League sizes 8–32: 220 evaluations per size in this run (about 150–360 ms).
+- Dominance audit reserve is 20 for budgets ≥80 with two waves; send/receive swap neighbors (6 receive/3 send/1 add for waveLimit≥8) fixed demonstrated dominated-but-higher-policy-utility packages (12×12 send swap; 8×8 acquire_undervalued chain reaching 1.23226).
+- Six-dimensional Pareto contract preserved (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta) because check-strategy-engine.js independently checks it.
+- Partner intelligence: when only partner evidence is incomplete, manager-complete measured packages are ranked with partnerEvidenceComplete:false, partnerKnownSubtotal:true, twoSidedCategory:'partner-impact-incomplete', partial components and mutual:false. Incomplete packages are never shown as measured zero benefit and never called mutual. Manager-incomplete evidence still blocks.
+- UI (strategy-ui.js, uncommitted, syntax checked, not browser-run): separate market price vs utility, two-sided decision label/note, incomplete-partner warning, recommendation partner disclosure, provisional-policy sensitivity warning (data-sensitivity), top 5 alternatives visible plus collapsed <details> for the rest.
+- Assets: node scripts/stamp-assets.js refreshed all 8 strategy pages.
+
+3. OBJECTIVE AND SENSITIVITY AUDIT
+- 8 objective weight policies are distinct profiles, all with positive depreciation and undervalued weights; weights remain provisional, not probabilities or calibrated beliefs.
+- Only 3 unique top package keys across the 8 objectives on the 8×8 fixture (contend/consolidate agree; retool/rebuild/maintain/accumulate_picks/sell_depreciating agree; acquire_undervalued differs). Sensitivity warning is unstable in 15 of 24 preset×objective runs. This is disclosed, not hidden.
+- No official grading weights or pricing were changed. Companion-policy outcomes remain explanatory, not official grades.
+
+4. PERFORMANCE BEFORE (502dd1a8) / AFTER (4.6 working tree) — Node synthetic, docs/audit/vault46/performance-46.json
+- Small exhaustive 196 packages: 175.05→171.75 ms, same best 13.29642, frontier 23/dominated 173, top-15 overlap 15/15.
+- Medium exhaustive 1,296 packages: 1,654.51→1,700.11 ms, same best 1.39676, frontier 136/dominated 1,160.
+- Medium balanced 240/350ms limit: baseline 52 evals, 96.68 ms, best 0.76033 → after 235 evals, 328.42 ms, best 1.39676 (matches exhaustive best; truncated:true, searchComplete:false, no global optimality claim).
+- assessLeague 10 teams: 14.37→19.90 ms. optimizeTrades 8 teams (240/350ms): 117.36→370.77 ms (overshoots deadline; regression, more work, higher quality). optimizeTrades 14-team: 369.80→369.75 ms. partnerIntelligence 10 teams: 27.65→12.60 ms. scenario fresh+3 trades: 25.49→68.85 ms (regression). transitionPlan 10→8: 5.49→2.11 ms.
+- Payload: strategy-engine.js 299,288 raw/68,854 gzip → 308,064/74,112; strategy-ui.js 58,315/15,343 → 61,062/16,092. Engine+UI on 8 eager pages: 369,126 raw/90,204 gzip per page.
+- Stored League of Gold/Skat Pack receipt preserved: chain passed both, chain counts equal, allocated net regular wins equal. Not a fresh live Gold validation.
+- Architecture: 23 public pages; engine+UI eagerly loaded on 8 (trade, today, team-analyzer, player_rankings, market, managers, draft, compare); trade.html loads 25 scripts. No lazy-load/split shipped. Repeated fetch paths remain.
+
+5. CHECKS RUN AND RESULTS
+- node scripts/check-vault46-optimizer.js: 351 passed, 0 failed; wrote docs/audit/vault46/optimizer-quality.json. Covers 4/6/8/10/12 grids, 8 objectives, formats, evidence cases incl. partner incomplete/own incomplete, league scaling, sync/job parity, cancellation, determinism, wall presets.
+- node scripts/audit-vault46-architecture.js: generated architecture-inventory.json (23 pages, 8 engine pages, trade 25 scripts, engine+UI 369,126 raw/90,204 gzip).
+- node --expose-gc scripts/benchmark-vault46.cjs: passed; generated performance-46.json.
+- Earlier passing runs on this branch: check-vault451-strategy.js 19/19; check-strategy-engine.js 17/17; check-vault45-validation.js 7 groups (then restore data/market-history/vault45-strategy-validation.json); check-core-loads.js EXIT 0; check-math.js "Math unchanged".
+- node --check strategy-ui.js passed earlier and stamp-assets.js completed. These must be re-run in the final batch after doc edits.
+- NOT RUN: local Chromium/WebKit browser acceptance; hosted CI; screenshots; full check-site list; live URL checks. Reason: Playwright Chromium download succeeded but system libraries (libglib-2.0.so.0 etc.) are missing and apt install is not permitted in this sandbox.
+
+6. COMMANDS FOR NEXT AGENT / CI
+- node scripts/check-vault46-optimizer.js
+- node scripts/audit-vault46-architecture.js
+- node --expose-gc scripts/benchmark-vault46.cjs
+- node scripts/check-vault451-strategy.js --json
+- node scripts/check-strategy-engine.js --json
+- node scripts/check-vault45-validation.js && git restore data/market-history/vault45-strategy-validation.json
+- node scripts/check-core-loads.js && node scripts/check-math.js
+- node scripts/check-html-scripts.js && node scripts/stamp-assets.js --check
+- Hosted: node scripts/check-vault451-browser.cjs chromium (and webkit workflow_dispatch); add assertions for 4.6 markup first.
+
+7. KEY FILES
+- strategy-engine.js (shared core, partner handling, sensitivity/two-sided helpers; uncommitted changes after bfebb4b0)
+- strategy-ui.js (uncommitted UI rendering changes)
+- scripts/check-vault46-optimizer.js (351 assertions; uncommitted fixes)
+- docs/audit/vault46/optimizer-quality.json (351-assertion receipt)
+- docs/audit/vault46/performance-46.json, architecture-inventory.json
+- scripts/audit-vault46-architecture.js, scripts/benchmark-vault46.cjs
+- docs/vault-4-6.md, docs/audit/vault46/architecture-audit.md, docs/ROADMAP.md, patch_notes.html
+
+8. UNRESOLVED RISKS
+- UI is not browser-verified; selectors/markup may fail existing browser scripts. Do not claim responsive/visual success.
+- Runtime regression on 8-team optimizer and scenario workloads, and larger eager payload, are unresolved. No performance improvement is claimed for those paths.
+- No screenshots, no width sweep, no hosted WebKit.
+- Bounded search can be truncated (balanced medium truncated:true) and must not claim global optimality.
+- Synthetic and selected-league fixtures are not population evidence; probabilities/official grading/pricing remain unchanged.
+
+9. COMMIT SHAS, RELEASE STATUS AND EXACT NEXT STEPS
+- 502dd1a8: rollback baseline / production main (Vault 4.5.1).
+- bfebb4b0: unified optimizer core + deterministic benchmark + optimizer-quality receipt (earlier 343-assertion version).
+- Current uncommitted work: engine audit/quota/partner fixes, 351-assertion check, UI rendering, stamped 8 HTML pages, docs and audit artifacts; commit these on feature/vault-4-6-decision-quality before pushing.
+- Status: CHECKPOINT ONLY — NOT PUSHED, NOT MERGED, NOT DEPLOYED.
+Exact next steps:
+1) Commit the worktree, push branch, open PR; run hosted check-site, Chromium and hosted WebKit.
+2) Add/fix browser assertions for two-sided labels, incomplete-partner known subtotal warning, sensitivity warning and collapsed alternatives; run real Gold Chromium/WebKit at 390 and 1280 plus width sweep 320/375/390/430/768/1024/1280/1920; capture and review before/after screenshots.
+3) Fix runtime regressions (8-team optimizer deadline overshoot, scenario path) and lazy-load/split strategy-engine/UI on non-optimizer pages; re-measure and record real payload/web-vitals; do not claim speedup without measurement.
+4) Complete remaining Vault 4.6 phases: route/Calculator/Coach/Strategy Lab unification, sitewide consolidation, progressive-disclosure IA, asset-lifecycle branching UI, live Gold/Skat Pack validation, league transition and historical-research guardrails.
+5) Merge only after independent validation, deploy via existing main release path, verify live Pages assets/routes and record rollback revision. Keep feature/crawler-lifecycle-readiness isolated; make no Vault Values/pricing/grading-weight/API-limit/crawler changes without explicit scope.

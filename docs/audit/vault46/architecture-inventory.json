@@ -1,0 +1,623 @@
+{
+  "schemaVersion": "vault46-architecture-inventory-v1",
+  "generated": "2026-12-25T17:52:37.356Z",
+  "baseRevision": "bfebb4b0cb33fb7af18998d80a202d2b0c184299",
+  "sourceMainAtBranchStart": "502dd1a8",
+  "pages": {
+    "count": 23,
+    "list": [
+      "activity.html",
+      "app.html",
+      "compare.html",
+      "draft.html",
+      "grade.html",
+      "how_we_grade.html",
+      "index.html",
+      "league_history.html",
+      "managers.html",
+      "market.html",
+      "offline.html",
+      "patch_notes.html",
+      "player_rankings.html",
+      "playoffs.html",
+      "proof.html",
+      "status.html",
+      "team-analyzer.html",
+      "today.html",
+      "trade.html",
+      "trade_database.html",
+      "trade_grades.html",
+      "trade_lab.html",
+      "weekly_recap.html"
+    ],
+    "scriptsByPage": {
+      "activity.html": [
+        "vault-core.js",
+        "vault-nav.js",
+        "activity-model.js",
+        "activity.js"
+      ],
+      "app.html": [
+        "vault-core.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "compare.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "strategy-engine.js",
+        "strategy-ui.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js",
+        "stat-catalog.js"
+      ],
+      "draft.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "vault-nav.js",
+        "dynasty-intelligence.js",
+        "strategy-engine.js",
+        "strategy-ui.js",
+        "draft-rules.js",
+        "draft-center.js"
+      ],
+      "grade.html": [
+        "vault-core.js",
+        "package-pricing.js",
+        "vault-nav.js",
+        "market-data.js"
+      ],
+      "how_we_grade.html": [
+        "vault-core.js",
+        "vault-nav.js"
+      ],
+      "index.html": [
+        "vault-core.js",
+        "vault-analytics.js"
+      ],
+      "league_history.html": [
+        "vault-core.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "managers.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "league-intelligence.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js",
+        "trade-evidence.js",
+        "manager-audit.js",
+        "trade-outcomes.js",
+        "dynasty-intelligence.js",
+        "strategy-engine.js",
+        "strategy-ui.js"
+      ],
+      "market.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "strategy-engine.js",
+        "strategy-ui.js",
+        "vault-nav.js",
+        "vault-public-data.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "offline.html": [],
+      "patch_notes.html": [
+        "vault-core.js",
+        "vault-nav.js"
+      ],
+      "player_rankings.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "strategy-engine.js",
+        "strategy-ui.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "playoffs.html": [
+        "vault-core.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "proof.html": [
+        "vault-core.js",
+        "vault-nav.js"
+      ],
+      "status.html": [
+        "vault-core.js",
+        "vault-nav.js",
+        "vault-performance.js",
+        "vault-public-data.js"
+      ],
+      "team-analyzer.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "strategy-engine.js",
+        "roster-plan.js",
+        "dynasty-intelligence.js",
+        "league-intelligence.js",
+        "vault-nav.js",
+        "season-report.js",
+        "market-data.js",
+        "player-card.js",
+        "timeline.js",
+        "strategy-ui.js"
+      ],
+      "today.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "strategy-engine.js",
+        "strategy-ui.js",
+        "activity-model.js",
+        "league-intelligence.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "trade.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "strategy-engine.js",
+        "vault-public-data.js",
+        "vault-comparable-evidence.js",
+        "vault-package-evidence.js",
+        "trade-archive-client.js",
+        "calculator-research.js",
+        "vault-performance.js",
+        "package-pricing.js",
+        "roster-plan.js",
+        "league-intelligence.js",
+        "vault-nav.js",
+        "trade-policy.js",
+        "trade-price-audit-ui.js",
+        "team-impact.js",
+        "trade-stress.js",
+        "share-image.js",
+        "negotiation.js",
+        "market-data.js",
+        "player-card.js",
+        "market.js",
+        "dynasty-intelligence.js",
+        "coach.js",
+        "strategy-ui.js"
+      ],
+      "trade_database.html": [
+        "vault-core.js",
+        "package-pricing.js",
+        "vault-nav.js",
+        "vault-public-data.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "trade_grades.html": [
+        "vault-core.js",
+        "vault-contracts.js",
+        "package-pricing.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js",
+        "season-report.js",
+        "trade-evidence.js",
+        "manager-audit.js",
+        "trade-outcomes.js",
+        "dynasty-intelligence.js"
+      ],
+      "trade_lab.html": [
+        "vault-core.js",
+        "vault-nav.js",
+        "vault-public-data.js",
+        "vault-comparable-evidence.js",
+        "market-data.js",
+        "player-card.js"
+      ],
+      "weekly_recap.html": [
+        "vault-core.js",
+        "vault-nav.js",
+        "market-data.js",
+        "player-card.js",
+        "share-image.js",
+        "season-report.js"
+      ]
+    }
+  },
+  "engines": {
+    "strategy-engine.js": {
+      "version": "vault-strategy-4.6.0",
+      "source": "Shared strategy, optimizer, partner, scenario, transition, evidence, draft/manager analytical functions. Loaded eagerly by script tag on pages below.",
+      "pages": [
+        "compare.html",
+        "draft.html",
+        "managers.html",
+        "market.html",
+        "player_rankings.html",
+        "team-analyzer.html",
+        "today.html",
+        "trade.html"
+      ],
+      "size": {
+        "rawBytes": 308064,
+        "gzipBytes": 74112
+      }
+    },
+    "strategy-ui.js": {
+      "source": "Shared Strategy Lab, optimizer rendering, partner rendering, scenario UI and evidence HTML helpers.",
+      "pages": [
+        "compare.html",
+        "draft.html",
+        "managers.html",
+        "market.html",
+        "player_rankings.html",
+        "team-analyzer.html",
+        "today.html",
+        "trade.html"
+      ],
+      "size": {
+        "rawBytes": 61062,
+        "gzipBytes": 16092
+      }
+    },
+    "vault-core.js": {
+      "source": "Shared Vault lineup/lineup-math, scoring, pricing/grading display, generic UI helpers. Official pricing/grading contracts live here and in package-pricing.js/trade-policy.js.",
+      "pages": 22,
+      "size": {
+        "rawBytes": 638689,
+        "gzipBytes": 206079
+      }
+    },
+    "coach.js": {
+      "source": "Trade/Coach workflow UI and discovery; consumes strategy engine and shared pricing.",
+      "pages": [
+        "trade.html"
+      ],
+      "size": {
+        "rawBytes": 156983,
+        "gzipBytes": 48462
+      }
+    },
+    "package-pricing.js": {
+      "source": "Package price/grading calculation (unchanged in 4.6).",
+      "pages": [
+        "grade.html",
+        "trade.html",
+        "trade_database.html",
+        "trade_grades.html"
+      ],
+      "size": {
+        "rawBytes": 3097,
+        "gzipBytes": 1475
+      }
+    }
+  },
+  "pagesLoadingStrategyEngine": [
+    "compare.html",
+    "draft.html",
+    "managers.html",
+    "market.html",
+    "player_rankings.html",
+    "team-analyzer.html",
+    "today.html",
+    "trade.html"
+  ],
+  "pagesLoadingStrategyEngineAndUI": [
+    "compare.html",
+    "draft.html",
+    "managers.html",
+    "market.html",
+    "player_rankings.html",
+    "team-analyzer.html",
+    "today.html",
+    "trade.html"
+  ],
+  "eagerStrategyPayloadOnEnginePages": {
+    "rawBytesPerPageFromEngineAndUI": 369126,
+    "gzipBytesPerPageFromEngineAndUI": 90204
+  },
+  "duplicateFunctionDefinitionsInStrategyEngine": {
+    "optimizeTrades": 1,
+    "createOptimizerJob": 1,
+    "createOptimizerSearch": 1,
+    "computePareto": 1,
+    "assessLeague": 1,
+    "assessTeam": 1,
+    "validateTrade": 1,
+    "applyTrade": 1,
+    "partnerIntelligence": 1,
+    "createScenario": 1,
+    "playerEvidence": 1,
+    "draftIntelligence": 0,
+    "managerEffectiveness": 1,
+    "transitionPlan": 1,
+    "probabilityResearch": 1
+  },
+  "sourceOwnershipHits": {
+    "pricing/grading": {},
+    "player evidence rendering": {
+      "player-card.js": 1,
+      "scripts/check-strategy-engine.js": 3,
+      "strategy-engine.js": 5,
+      "strategy-ui.js": 4
+    },
+    "team assessment rendering": {
+      "strategy-ui.js": 4
+    },
+    "draft intelligence": {
+      "draft-center.js": 1,
+      "scripts/check-strategy-engine.js": 1
+    },
+    "manager effectiveness": {
+      "scripts/check-strategy-engine.js": 3,
+      "strategy-engine.js": 1
+    }
+  },
+  "fetchSites": {
+    "calculator-research.js": {
+      "staticFetchCount": 2,
+      "literalUrls": []
+    },
+    "coach.js": {
+      "staticFetchCount": 1,
+      "literalUrls": [
+        "data/market-history/findings.json"
+      ]
+    },
+    "draft-center.js": {
+      "staticFetchCount": 2,
+      "literalUrls": [
+        "data/rookie-production/"
+      ]
+    },
+    "market-data.js": {
+      "staticFetchCount": 3,
+      "literalUrls": [
+        "data/market-history/peer-baseline.json",
+        "data/market-history/${f}-${qb}.json"
+      ]
+    },
+    "market.js": {
+      "staticFetchCount": 2,
+      "literalUrls": [
+        "data/history/injuries-index.json",
+        "data/history/"
+      ]
+    },
+    "player-card.js": {
+      "staticFetchCount": 4,
+      "literalUrls": [
+        "data/weekly/${leagueObj?.season}.json",
+        "data/history/player-stats.json",
+        "https://api.sleeper.app/v1/league/${Vault.getLeagueId()}",
+        "data/ktc-values.json"
+      ]
+    },
+    "scripts/build-slim-data.js": {
+      "staticFetchCount": 1,
+      "literalUrls": [
+        "https://api.sleeper.app/v1/players/nfl"
+      ]
+    },
+    "scripts/build-weekly-stats.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/check-league-recent-trades.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/check-live-trade-parity.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/crawl-sleeper-trades.js": {
+      "staticFetchCount": 2,
+      "literalUrls": []
+    },
+    "scripts/fetch-dynasty-daddy.js": {
+      "staticFetchCount": 2,
+      "literalUrls": []
+    },
+    "scripts/fetch-injury-details.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/fetch-ktc-trades.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/fetch-ktc.js": {
+      "staticFetchCount": 2,
+      "literalUrls": []
+    },
+    "scripts/fetch-player-history.js": {
+      "staticFetchCount": 2,
+      "literalUrls": [
+        "https://api.sleeper.app/v1/players/nfl",
+        "https://api.sleeper.app/v1/stats/nfl/regular/${season}"
+      ]
+    },
+    "scripts/fetch-projections.js": {
+      "staticFetchCount": 3,
+      "literalUrls": [
+        "https://api.sleeper.app/projections/nfl/${season}?season_type=regular",
+        "https://api.sleeper.app/projections/nfl/${season}/${week}?season_type=regular",
+        "https://api.sleeper.app/v1/state/nfl"
+      ]
+    },
+    "scripts/market-history/build-dynasty-gold-case.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/pull-league-deltas.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/smoke.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "scripts/snapshot-value-history.js": {
+      "staticFetchCount": 2,
+      "literalUrls": [
+        "${RANKINGS_URL}/players/${slug}"
+      ]
+    },
+    "season-report.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "trade-archive-client.js": {
+      "staticFetchCount": 1,
+      "literalUrls": []
+    },
+    "vault-core.js": {
+      "staticFetchCount": 6,
+      "literalUrls": [
+        "data/grade-values-history/${key}.json",
+        "https://rosteraudit.com/wp-json/ra/v1/${path}",
+        "data/weekly/"
+      ]
+    },
+    "vault-nav.js": {
+      "staticFetchCount": 2,
+      "literalUrls": [
+        "https://api.sleeper.app/v1/state/nfl"
+      ]
+    },
+    "vault-public-data.js": {
+      "staticFetchCount": 4,
+      "literalUrls": [
+        "data/market-history/public-manifest.json"
+      ]
+    },
+    "vault-sw.js": {
+      "staticFetchCount": 2,
+      "literalUrls": []
+    },
+    "worker/roster-audit-verdict.js": {
+      "staticFetchCount": 2,
+      "literalUrls": []
+    }
+  },
+  "largeScripts": [
+    {
+      "file": "vault-core.js",
+      "rawBytes": 638689,
+      "gzipBytes": 206079
+    },
+    {
+      "file": "strategy-engine.js",
+      "rawBytes": 308064,
+      "gzipBytes": 74112
+    },
+    {
+      "file": "asset-lifecycle.js",
+      "rawBytes": 266414,
+      "gzipBytes": 62308
+    },
+    {
+      "file": "dynasty-intelligence.js",
+      "rawBytes": 176362,
+      "gzipBytes": 44247
+    },
+    {
+      "file": "scripts/validate-asset-lifecycle.js",
+      "rawBytes": 160268,
+      "gzipBytes": 40209
+    },
+    {
+      "file": "coach.js",
+      "rawBytes": 156983,
+      "gzipBytes": 48462
+    },
+    {
+      "file": "scripts/check-dynasty-intelligence.js",
+      "rawBytes": 87785,
+      "gzipBytes": 22142
+    },
+    {
+      "file": "scripts/check-asset-lifecycle.js",
+      "rawBytes": 83705,
+      "gzipBytes": 20369
+    },
+    {
+      "file": "trade-outcomes.js",
+      "rawBytes": 69662,
+      "gzipBytes": 21353
+    },
+    {
+      "file": "player-card.js",
+      "rawBytes": 63340,
+      "gzipBytes": 20321
+    },
+    {
+      "file": "strategy-ui.js",
+      "rawBytes": 61062,
+      "gzipBytes": 16092
+    },
+    {
+      "file": "scripts/check-strategy-engine.js",
+      "rawBytes": 58625,
+      "gzipBytes": 16021
+    },
+    {
+      "file": "scripts/check-vault451-strategy.js",
+      "rawBytes": 53342,
+      "gzipBytes": 13653
+    },
+    {
+      "file": "negotiation.js",
+      "rawBytes": 52929,
+      "gzipBytes": 17176
+    },
+    {
+      "file": "season-report.js",
+      "rawBytes": 48460,
+      "gzipBytes": 15462
+    },
+    {
+      "file": "vault-nav.js",
+      "rawBytes": 46030,
+      "gzipBytes": 15174
+    },
+    {
+      "file": "scripts/research-asset-lifecycle.js",
+      "rawBytes": 44882,
+      "gzipBytes": 12479
+    },
+    {
+      "file": "market-data.js",
+      "rawBytes": 44802,
+      "gzipBytes": 15540
+    },
+    {
+      "file": "timeline.js",
+      "rawBytes": 44642,
+      "gzipBytes": 14821
+    },
+    {
+      "file": "scripts/check-vault46-optimizer.js",
+      "rawBytes": 42679,
+      "gzipBytes": 10571
+    }
+  ],
+  "confirmedFindings": [
+    "strategy-engine.js and strategy-ui.js are loaded eagerly on 8 public pages each (trade, today, team-analyzer, player_rankings, market, managers, draft, compare), even where optimization is not the immediate page task.",
+    "optimizeTrades and createOptimizerJob are thin wrappers over one createOptimizerSearch core (one definition each); duplicate optimizer implementations were removed in 4.6.",
+    "trade.html loads 25 distinct scripts, including pricing, evidence, archive, strategy, market, coach and negotiation scripts; this is the heaviest route in the inventory.",
+    "Player evidence is exposed through one shared strategy-ui helper consumed by player-card.js (Market, Player Rankings, Managers, Today, etc.); compare.html has a separate compact evidence line adapter using the same shared contract.",
+    "Market evidence, historical charts and player cards each call fetch directly in several places; cache/dedupe is partial (documented as an unresolved performance item, not claimed as fixed).",
+    "Official pricing and grading code (vault-core.js, package-pricing.js, trade-policy.js) was not changed by Vault 4.6."
+  ],
+  "unresolvedPerformanceAndConsolidationWork": [
+    "No lazy loader or lightweight split of strategy-engine.js was shipped in this checkpoint; the 8 eager pages remain.",
+    "No sitewide page-template redesign or consolidated Coach/Calculator/Strategy Lab route was shipped in this checkpoint.",
+    "Repeated fetch/cache consolidation across market-data.js/player-card.js/vault-public-data.js remains to be measured and refactored."
+  ]
+}

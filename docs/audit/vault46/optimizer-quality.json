@@ -25,13 +25,13 @@
         "bestKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
         "frontierCount": 20,
         "dominatedCount": 80,
-        "runtimeMs": 145.37,
+        "runtimeMs": 169.02,
         "searchComplete": true
       },
       "presets": {
         "fast": {
           "evaluations": 62,
-          "runtimeMs": 67.26,
+          "runtimeMs": 72.32,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -90,7 +90,7 @@
         },
         "balanced": {
           "evaluations": 100,
-          "runtimeMs": 240.03,
+          "runtimeMs": 90.2,
           "truncated": false,
           "truncationReason": null,
           "searchComplete": true,
@@ -143,7 +143,7 @@
         },
         "thorough": {
           "evaluations": 100,
-          "runtimeMs": 105.28,
+          "runtimeMs": 70.35,
           "truncated": false,
           "truncationReason": null,
           "searchComplete": true,
@@ -207,13 +207,13 @@
         "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
         "frontierCount": 58,
         "dominatedCount": 383,
-        "runtimeMs": 526.05,
+        "runtimeMs": 447.67,
         "searchComplete": true
       },
       "presets": {
         "fast": {
           "evaluations": 68,
-          "runtimeMs": 72.08,
+          "runtimeMs": 83.52,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -269,7 +269,7 @@
         },
         "balanced": {
           "evaluations": 220,
-          "runtimeMs": 349.59,
+          "runtimeMs": 259.42,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -327,7 +327,7 @@
         },
         "thorough": {
           "evaluations": 441,
-          "runtimeMs": 474.07,
+          "runtimeMs": 589.64,
           "truncated": false,
           "truncationReason": null,
           "searchComplete": false,
@@ -396,13 +396,13 @@
         "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
         "frontierCount": 136,
         "dominatedCount": 1160,
-        "runtimeMs": 1718.63,
+        "runtimeMs": 1499.46,
         "searchComplete": true
       },
       "presets": {
         "fast": {
           "evaluations": 80,
-          "runtimeMs": 96.39,
+          "runtimeMs": 121.57,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -458,7 +458,7 @@
         },
         "balanced": {
           "evaluations": 235,
-          "runtimeMs": 300.52,
+          "runtimeMs": 326.42,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -520,7 +520,7 @@
         },
         "thorough": {
           "evaluations": 581,
-          "runtimeMs": 737.09,
+          "runtimeMs": 1189.87,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -604,12 +604,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 1853.28
+          "runtimeMs": 2456.32
         },
         "presets": {
           "fast": {
             "evaluations": 80,
-            "runtimeMs": 128.91,
+            "runtimeMs": 79.97,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -724,7 +724,7 @@
           },
           "balanced": {
             "evaluations": 235,
-            "runtimeMs": 367.36,
+            "runtimeMs": 334.56,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -845,7 +845,7 @@
           },
           "thorough": {
             "evaluations": 581,
-            "runtimeMs": 811.92,
+            "runtimeMs": 1535.35,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -984,12 +984,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 1562.91
+          "runtimeMs": 2287.55
         },
         "presets": {
           "fast": {
             "evaluations": 69,
-            "runtimeMs": 49.58,
+            "runtimeMs": 159.82,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1092,7 +1092,7 @@
           },
           "balanced": {
             "evaluations": 220,
-            "runtimeMs": 246.84,
+            "runtimeMs": 623.03,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1199,7 +1199,7 @@
           },
           "thorough": {
             "evaluations": 580,
-            "runtimeMs": 881.47,
+            "runtimeMs": 1203.9,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1325,12 +1325,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 1576.03
+          "runtimeMs": 2594.84
         },
         "presets": {
           "fast": {
             "evaluations": 69,
-            "runtimeMs": 80.87,
+            "runtimeMs": 82.1,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1449,7 +1449,7 @@
           },
           "balanced": {
             "evaluations": 220,
-            "runtimeMs": 270.27,
+            "runtimeMs": 334.45,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1574,7 +1574,7 @@
           },
           "thorough": {
             "evaluations": 580,
-            "runtimeMs": 799.18,
+            "runtimeMs": 1005.95,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1716,12 +1716,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 1872.78
+          "runtimeMs": 1920.73
         },
         "presets": {
           "fast": {
             "evaluations": 74,
-            "runtimeMs": 51.5,
+            "runtimeMs": 73.86,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1852,7 +1852,7 @@
           },
           "balanced": {
             "evaluations": 223,
-            "runtimeMs": 159.01,
+            "runtimeMs": 519.44,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -1990,7 +1990,7 @@
           },
           "thorough": {
             "evaluations": 580,
-            "runtimeMs": 588.64,
+            "runtimeMs": 1078.04,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -2146,12 +2146,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 2164.24
+          "runtimeMs": 1814.97
         },
         "presets": {
           "fast": {
             "evaluations": 76,
-            "runtimeMs": 127.98,
+            "runtimeMs": 130.49,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -2280,7 +2280,7 @@
           },
           "balanced": {
             "evaluations": 230,
-            "runtimeMs": 326.99,
+            "runtimeMs": 357.6,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -2415,7 +2415,7 @@
           },
           "thorough": {
             "evaluations": 583,
-            "runtimeMs": 788.25,
+            "runtimeMs": 780.09,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -2568,12 +2568,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 1617
+          "runtimeMs": 1479.21
         },
         "presets": {
           "fast": {
             "evaluations": 74,
-            "runtimeMs": 143.98,
+            "runtimeMs": 73.96,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -2674,7 +2674,7 @@
           },
           "balanced": {
             "evaluations": 224,
-            "runtimeMs": 260.91,
+            "runtimeMs": 372.42,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -2784,7 +2784,7 @@
           },
           "thorough": {
             "evaluations": 580,
-            "runtimeMs": 940.99,
+            "runtimeMs": 983.5,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -2910,12 +2910,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 1955.68
+          "runtimeMs": 1390.15
         },
         "presets": {
           "fast": {
             "evaluations": 69,
-            "runtimeMs": 124.43,
+            "runtimeMs": 124.08,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -3018,7 +3018,7 @@
           },
           "balanced": {
             "evaluations": 220,
-            "runtimeMs": 317.53,
+            "runtimeMs": 335.87,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -3127,7 +3127,7 @@
           },
           "thorough": {
             "evaluations": 580,
-            "runtimeMs": 761.24,
+            "runtimeMs": 748.82,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -3253,12 +3253,12 @@
           "frontierCount": 136,
           "dominatedCount": 1160,
           "evaluations": 1296,
-          "runtimeMs": 1778.62
+          "runtimeMs": 1912.31
         },
         "presets": {
           "fast": {
             "evaluations": 79,
-            "runtimeMs": 94.44,
+            "runtimeMs": 152.26,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -3420,7 +3420,7 @@
           },
           "balanced": {
             "evaluations": 233,
-            "runtimeMs": 219.89,
+            "runtimeMs": 429.71,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -3587,7 +3587,7 @@
           },
           "thorough": {
             "evaluations": 582,
-            "runtimeMs": 484.27,
+            "runtimeMs": 1002.25,
             "truncated": true,
             "truncationReason": "max-evaluations",
             "searchComplete": false,
@@ -3776,13 +3776,13 @@
       "bestUtility": 1.23706,
       "bestKey": "pick:2027-2-1=>pick:2027-1-2|player:q2-rb1",
       "frontierCount": 176,
-      "runtimeMs": 18673.78,
+      "runtimeMs": 22735.2,
       "searchComplete": true
     },
     "presets": {
       "fast": {
         "evaluations": 80,
-        "runtimeMs": 80.03,
+        "runtimeMs": 99.25,
         "truncated": true,
         "truncationReason": "max-evaluations",
         "searchComplete": false,
@@ -3838,7 +3838,7 @@
       },
       "balanced": {
         "evaluations": 240,
-        "runtimeMs": 568.21,
+        "runtimeMs": 339.05,
         "truncated": true,
         "truncationReason": "max-evaluations",
         "searchComplete": false,
@@ -3903,7 +3903,7 @@
       },
       "thorough": {
         "evaluations": 600,
-        "runtimeMs": 1161.86,
+        "runtimeMs": 864.9,
         "truncated": true,
         "truncationReason": "max-evaluations",
         "searchComplete": false,
@@ -4039,12 +4039,12 @@
         "bestUtility": 4.0652,
         "bestKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
         "frontierCount": 117,
-        "runtimeMs": 1113.27
+        "runtimeMs": 1174.37
       },
       "presets": {
         "fast": {
           "evaluations": 68,
-          "runtimeMs": 88.31,
+          "runtimeMs": 57.09,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -4100,7 +4100,7 @@
         },
         "balanced": {
           "evaluations": 220,
-          "runtimeMs": 250.49,
+          "runtimeMs": 343.67,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -4160,7 +4160,7 @@
         },
         "thorough": {
           "evaluations": 580,
-          "runtimeMs": 902.79,
+          "runtimeMs": 733.97,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -4245,12 +4245,12 @@
         "bestUtility": 9.33963,
         "bestKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
         "frontierCount": 92,
-        "runtimeMs": 1176.13
+        "runtimeMs": 934
       },
       "presets": {
         "fast": {
           "evaluations": 69,
-          "runtimeMs": 142.14,
+          "runtimeMs": 115.4,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -4306,7 +4306,7 @@
         },
         "balanced": {
           "evaluations": 220,
-          "runtimeMs": 343.46,
+          "runtimeMs": 166.89,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -4364,7 +4364,7 @@
         },
         "thorough": {
           "evaluations": 580,
-          "runtimeMs": 828.3,
+          "runtimeMs": 643.81,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -4426,7 +4426,7 @@
   "evidenceCases": {
     "partnerIncomplete": {
       "evaluations": 232,
-      "runtimeMs": 378.66,
+      "runtimeMs": 586.41,
       "truncated": true,
       "truncationReason": "max-evaluations",
       "searchComplete": false,
@@ -4523,9 +4523,61 @@
         "note": "Market price, provisional strategic usefulness and measured competitive improvement are separate. No acceptance probability is inferred."
       }
     },
+    "partnerIntelligenceIncomplete": {
+      "teamId": 2,
+      "packages": 3,
+      "incompletePackages": 3,
+      "mutualPackages": 0,
+      "evidenceBlocked": false,
+      "packageSearch": {
+        "evidenceBlocked": false,
+        "partnerEvidenceIncompletePackages": 5,
+        "reason": null
+      },
+      "twoSidedCategories": [
+        "partner-impact-incomplete"
+      ],
+      "sampleDecision": {
+        "twoSidedCategory": "partner-impact-incomplete",
+        "twoSidedLabel": "Partner impact not fully measured",
+        "twoSidedNote": "Your measured gain is ranked only on complete manager evidence; partner benefit and cost list measured components only. Willingness is unknown.",
+        "managerBenefitMeasured": true,
+        "partnerBenefitMeasured": false,
+        "partnerKnownSubtotal": true,
+        "managerUtility": 1.3087,
+        "partnerUtility": null,
+        "marketPrice": {
+          "basis": "additive current market values of the package assets; separate from strategic usefulness and competitive improvement",
+          "complete": true,
+          "giveValue": 2600,
+          "getValue": 4000,
+          "netValue": 1400,
+          "ratio": 1.5385,
+          "note": "Market price is not a fairness verdict or acceptance probability; an unknown price is never treated as a free asset."
+        },
+        "strategicUsefulness": {
+          "objective": "contend",
+          "objectiveLabel": "Championship contention",
+          "utility": 1.3087,
+          "provisionalPolicyWeights": true
+        },
+        "competitiveImprovement": {
+          "lineupDelta": 5,
+          "depthDelta": 0.7857,
+          "futureDelta": 8.562,
+          "capitalDelta": 0,
+          "youthDelta": -0.3128,
+          "marketValueDelta": 1400,
+          "replacementAdjustedDelta": null
+        },
+        "acceptanceProbability": null,
+        "willingness": "unknown",
+        "note": "Market price, provisional strategic usefulness and measured competitive improvement are separate. No acceptance probability is inferred."
+      }
+    },
     "ownIncomplete": {
       "evaluations": 220,
-      "runtimeMs": 403.89,
+      "runtimeMs": 156.21,
       "truncated": true,
       "truncationReason": "max-evaluations",
       "searchComplete": false,
@@ -4570,6 +4622,11 @@
       "evidenceBlockedAttempts": 220,
       "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation."
     },
+    "partnerIntelligenceOwnIncomplete": {
+      "eligible": 2,
+      "allPackageListsEmpty": true,
+      "evidenceBlockedPartners": 2
+    },
     "vacancies": {
       "eligiblePartners": 5,
       "excluded": [
@@ -4595,73 +4652,73 @@
     "8": {
       "teams": 8,
       "evaluations": 220,
-      "runtimeMs": 372.68,
-      "wallMs": 377,
+      "runtimeMs": 151.7,
+      "wallMs": 154,
       "truncated": true,
       "recommendation": "trade",
       "alternatives": 15,
       "recommendationUtility": 6.09118,
-      "heapDeltaBytes": 11260464,
+      "heapDeltaBytes": 14163408,
       "globalOptimalityClaimed": false
     },
     "10": {
       "teams": 10,
       "evaluations": 220,
-      "runtimeMs": 348.46,
-      "wallMs": 353,
+      "runtimeMs": 244.43,
+      "wallMs": 248,
       "truncated": true,
       "recommendation": "trade",
       "alternatives": 15,
       "recommendationUtility": 6.09118,
-      "heapDeltaBytes": 6876912,
+      "heapDeltaBytes": 8065576,
       "globalOptimalityClaimed": false
     },
     "12": {
       "teams": 12,
       "evaluations": 220,
-      "runtimeMs": 210.28,
-      "wallMs": 217,
+      "runtimeMs": 349.49,
+      "wallMs": 355,
       "truncated": true,
       "recommendation": "trade",
       "alternatives": 15,
       "recommendationUtility": 6.09126,
-      "heapDeltaBytes": 9723456,
+      "heapDeltaBytes": 11418400,
       "globalOptimalityClaimed": false
     },
     "14": {
       "teams": 14,
       "evaluations": 220,
-      "runtimeMs": 253.33,
-      "wallMs": 259,
+      "runtimeMs": 264.84,
+      "wallMs": 273,
       "truncated": true,
       "recommendation": "trade",
       "alternatives": 15,
       "recommendationUtility": 6.0901,
-      "heapDeltaBytes": -71635344,
+      "heapDeltaBytes": -48554192,
       "globalOptimalityClaimed": false
     },
     "16": {
       "teams": 16,
       "evaluations": 220,
-      "runtimeMs": 265.41,
-      "wallMs": 271,
+      "runtimeMs": 147.42,
+      "wallMs": 152,
       "truncated": true,
       "recommendation": "trade",
       "alternatives": 15,
       "recommendationUtility": 6.08736,
-      "heapDeltaBytes": 17555720,
+      "heapDeltaBytes": 17818912,
       "globalOptimalityClaimed": false
     },
     "32": {
       "teams": 32,
       "evaluations": 220,
-      "runtimeMs": 215.91,
-      "wallMs": 236,
+      "runtimeMs": 282.79,
+      "wallMs": 301,
       "truncated": true,
       "recommendation": "trade",
       "alternatives": 15,
       "recommendationUtility": 6.51056,
-      "heapDeltaBytes": -18110264,
+      "heapDeltaBytes": 46188272,
       "globalOptimalityClaimed": false
     }
   },
@@ -4677,7 +4734,7 @@
     "evaluations": 105,
     "synchronous": {
       "evaluations": 105,
-      "runtimeMs": 148.15,
+      "runtimeMs": 213.6,
       "truncated": true,
       "truncationReason": "max-evaluations",
       "searchComplete": false,
@@ -4733,7 +4790,7 @@
     },
     "incremental": {
       "evaluations": 105,
-      "runtimeMs": 133.7,
+      "runtimeMs": 142.57,
       "truncated": true,
       "truncationReason": "max-evaluations",
       "searchComplete": false,
@@ -4811,13 +4868,13 @@
             "partnerAssets": 8
           }
         },
-        "evaluations": 79,
-        "runtimeMs": 123.28,
+        "evaluations": 80,
+        "runtimeMs": 88.01,
         "truncated": true,
         "truncationReason": "max-evaluations",
         "searchComplete": false,
         "globalOptimalityClaimed": false,
-        "validCandidates": 79,
+        "validCandidates": 80,
         "alternatives": 15,
         "recommendation": "trade",
         "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
@@ -4846,23 +4903,23 @@
           "distinctIncomingAssets": 8,
           "packageShapes": {
             "1v1": 30,
-            "1v2": 47,
+            "1v2": 48,
             "2v1": 1,
             "2v2": 1
           },
           "packagesWithPicks": 19,
-          "packagesWithThreeOrMoreAssets": 49,
+          "packagesWithThreeOrMoreAssets": 50,
           "alternativesOnFrontier": 15
         },
         "coverage": {
           "poolSpace": 1296,
           "eligiblePoolSpace": 1296,
-          "evaluated": 79,
+          "evaluated": 80,
           "phaseCounts": {
             "single-piece": 30,
             "beam-add-receive": 29,
             "beam-add-send": 1,
-            "dominance-audit": 19
+            "dominance-audit": 20
           }
         }
       },
@@ -4878,13 +4935,13 @@
             "partnerAssets": 8
           }
         },
-        "evaluations": 183,
-        "runtimeMs": 354.34,
+        "evaluations": 235,
+        "runtimeMs": 310.96,
         "truncated": true,
-        "truncationReason": "deadline",
+        "truncationReason": "max-evaluations",
         "searchComplete": false,
         "globalOptimalityClaimed": false,
-        "validCandidates": 183,
+        "validCandidates": 235,
         "alternatives": 15,
         "recommendation": "trade",
         "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
@@ -4897,44 +4954,45 @@
         "frontierRecallCount": 15,
         "frontierRecallPct": 11,
         "frontierPrecisionPct": 100,
-        "exhaustiveTop15Overlap": 10,
-        "exhaustiveTop15OverlapPct": 66.7,
+        "exhaustiveTop15Overlap": 13,
+        "exhaustiveTop15OverlapPct": 86.7,
         "twoSidedCategories": [
           "benefits-you-partner-unfavorable"
         ],
         "partnerKnownSubtotalAlternatives": 0,
         "top3Keys": [
           "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
-          "player:q1-rb3=>player:q2-qb1|player:q2-rb1",
-          "player:q1-rb3=>pick:2027-1-2|player:q2-rb1"
+          "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+          "player:q1-rb3=>player:q2-qb1|player:q2-rb1"
         ],
         "diversity": {
           "distinctOutgoingAssets": 8,
           "distinctIncomingAssets": 8,
           "packageShapes": {
             "1v1": 64,
-            "1v2": 47,
-            "2v1": 30,
-            "2v2": 42
+            "1v2": 69,
+            "2v1": 44,
+            "2v2": 58
           },
-          "packagesWithPicks": 61,
-          "packagesWithThreeOrMoreAssets": 119,
+          "packagesWithPicks": 69,
+          "packagesWithThreeOrMoreAssets": 171,
           "alternativesOnFrontier": 15
         },
         "coverage": {
           "poolSpace": 1296,
           "eligiblePoolSpace": 1296,
-          "evaluated": 183,
+          "evaluated": 235,
           "phaseCounts": {
             "single-piece": 64,
             "beam-add-receive": 29,
             "beam-add-send": 29,
             "beam-swap-send": 3,
             "beam-swap-receive": 4,
-            "consolidate-depth": 28,
+            "consolidate-depth": 42,
             "lower-cost": 1,
             "multi-need": 2,
-            "portfolio-pair": 23
+            "portfolio-pair": 46,
+            "dominance-audit": 15
           }
         }
       },
@@ -4950,13 +5008,13 @@
             "partnerAssets": 8
           }
         },
-        "evaluations": 575,
-        "runtimeMs": 959.49,
+        "evaluations": 576,
+        "runtimeMs": 965.69,
         "truncated": true,
         "truncationReason": "deadline",
         "searchComplete": false,
         "globalOptimalityClaimed": false,
-        "validCandidates": 575,
+        "validCandidates": 576,
         "alternatives": 15,
         "recommendation": "trade",
         "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
@@ -4987,16 +5045,16 @@
             "1v1": 64,
             "1v2": 168,
             "2v1": 168,
-            "2v2": 175
+            "2v2": 176
           },
-          "packagesWithPicks": 205,
-          "packagesWithThreeOrMoreAssets": 511,
+          "packagesWithPicks": 206,
+          "packagesWithThreeOrMoreAssets": 512,
           "alternativesOnFrontier": 15
         },
         "coverage": {
           "poolSpace": 1296,
           "eligiblePoolSpace": 1296,
-          "evaluated": 575,
+          "evaluated": 576,
           "phaseCounts": {
             "single-piece": 64,
             "beam-add-receive": 29,
@@ -5006,7 +5064,7 @@
             "consolidate-depth": 166,
             "lower-cost": 1,
             "multi-need": 2,
-            "portfolio-pair": 273
+            "portfolio-pair": 274
           }
         }
       }
@@ -5054,12 +5112,12 @@
       16,
       32
     ],
-    "passedAssertions": 343,
+    "passedAssertions": 351,
     "failedAssertions": 0,
     "failed": false
   },
   "assertions": {
-    "passed": 343,
+    "passed": 351,
     "failed": 0,
     "failures": []
   },
@@ -5072,13 +5130,13 @@
         "bestUtility": 1.3257,
         "bestKey": "pick:2027-2-1=>pick:2027-1-2|player:q2-rb1",
         "frontierCount": 139,
-        "runtimeMs": 4140.38,
+        "runtimeMs": 8927.63,
         "searchComplete": true
       },
       "presets": {
         "fast": {
           "evaluations": 80,
-          "runtimeMs": 104.15,
+          "runtimeMs": 101.71,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -5134,7 +5192,7 @@
         },
         "balanced": {
           "evaluations": 240,
-          "runtimeMs": 392.13,
+          "runtimeMs": 344.38,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -5198,7 +5256,7 @@
         },
         "thorough": {
           "evaluations": 600,
-          "runtimeMs": 957.8,
+          "runtimeMs": 967.16,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -5319,13 +5377,13 @@
         "bestUtility": 1.23706,
         "bestKey": "pick:2027-2-1=>pick:2027-1-2|player:q2-rb1",
         "frontierCount": 176,
-        "runtimeMs": 18673.78,
+        "runtimeMs": 22735.2,
         "searchComplete": true
       },
       "presets": {
         "fast": {
           "evaluations": 80,
-          "runtimeMs": 80.03,
+          "runtimeMs": 99.25,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -5381,7 +5439,7 @@
         },
         "balanced": {
           "evaluations": 240,
-          "runtimeMs": 568.21,
+          "runtimeMs": 339.05,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,
@@ -5446,7 +5504,7 @@
         },
         "thorough": {
           "evaluations": 600,
-          "runtimeMs": 1161.86,
+          "runtimeMs": 864.9,
           "truncated": true,
           "truncationReason": "max-evaluations",
           "searchComplete": false,

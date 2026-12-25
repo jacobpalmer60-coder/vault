@@ -309,12 +309,45 @@ for (const [key, cfg] of Object.entries({
   ok(rp.alternatives.every(a => ![a.give, a.get].flat().some(x => x.valueKnown === false)), 'missing partner evidence: unpriced assets never enter priced packages');
   report.evidenceCases.partnerIncomplete = { ...sp, partnerKnownSubtotalAlternatives: sp.partnerKnownSubtotalAlternatives, explicitPartnerImpactIncomplete: anyPartnerKnownSubtotal, sampleDecision: (rp.alternatives.find(a => a.partner && a.partner.knownSubtotal) || {}).decision || null };
 
+  /* Partner intelligence must not withhold every package when only the partner
+     roster has unrelated incomplete evidence, and must label known subtotals. */
+  const pSlots = ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX'];
+  const pLeague = { league_id: 'vault46-partner-incomplete', season: 2026, name: 'Vault 4.6 partner fixture', roster_positions: pSlots.concat(Array(10).fill('BN')), scoring_settings: { rec: 1, pass_td: 4 } };
+  const pPlayer = (id, name, pos, age, ppg, value) => ({ id, name, pos, age, ppg, value, projected: true });
+  const pMine = { rosterId: 1, teamName: 'Mine', ownerId: 'u1', record: { wins: 8, losses: 4, ties: 0 }, strategySeason: 2026, picks: [K(2027, 1, 1, 3000)], plist: [pPlayer('cm1', 'QB1', 'QB', 27, 22, 5200), pPlayer('cm2', 'RB1', 'RB', 25, 16, 4500), pPlayer('cm3', 'RB2', 'RB', 24, 12, 3200), pPlayer('cm4', 'RB3', 'RB', 23, 10, 2600), pPlayer('cm5', 'RB4', 'RB', 22, 8, 1800), pPlayer('cm6', 'RB5', 'RB', 21, 7, 1300), pPlayer('cm7', 'WR1', 'WR', 26, 15, 4000), pPlayer('cm8', 'WR2', 'WR', 23, 9, 1800), pPlayer('cm9', 'TE1', 'TE', 26, 10, 2000)] };
+  const pPartner = { rosterId: 2, teamName: 'Partner', ownerId: 'u2', record: { wins: 5, losses: 7, ties: 0 }, strategySeason: 2026, picks: [K(2027, 1, 2, 3000)], plist: [pPlayer('cp1', 'QBa', 'QB', 27, 21, 4800), pPlayer('cp2', 'QBb', 'QB', 24, 15, 1800), pPlayer('cp3', 'RBa', 'RB', 25, 17, 4500), pPlayer('cp4', 'WRa', 'WR', 26, 17, 4800), pPlayer('cp5', 'WRb', 'WR', 25, 15, 4000), pPlayer('cp6', 'WRc', 'WR', 23, 13, 3200), pPlayer('cp7', 'WRd', 'WR', 22, 10, 2000), pPlayer('cp8', 'WRe', 'WR', 21, 8, 1400), pPlayer('cp9', 'TEa', 'TE', 25, 13, 3000)] };
+  const pOther = (id) => ({ rosterId: id, teamName: 'Other' + id, ownerId: 'uo' + id, record: { wins: 6 + (id % 3), losses: 6 - (id % 3), ties: 0 }, strategySeason: 2026, picks: [], plist: [pPlayer('o' + id + 'q', 'Other QB', 'QB', 27, 21, 4800), pPlayer('o' + id + 'r1', 'Other RB1', 'RB', 25, 15, 3500), pPlayer('o' + id + 'r2', 'Other RB2', 'RB', 24, 12, 2500), pPlayer('o' + id + 'w1', 'Other WR1', 'WR', 25, 15, 4000), pPlayer('o' + id + 'w2', 'Other WR2', 'WR', 24, 12, 2800), pPlayer('o' + id + 'w3', 'Other WR3', 'WR', 23, 9, 1800), pPlayer('o' + id + 't', 'Other TE', 'TE', 26, 11, 2400)] });
+  const pTeamsComplete = [clone(pMine), clone(pPartner), pOther(3)];
+  const pFull = S.partnerIntelligence({ teams: pTeamsComplete, slots: pSlots, league: pLeague, myRosterId: 1, options: { deadlineMs: 15000, weekly: false } });
+  ok((pFull.partners.find(x => String(x.teamId) === '2') || {}).packages.some(k => k.mutual), 'partnerIntelligence control: complete partner fixture has a mutual measured package');
+  const pTeamsInc = clone(pTeamsComplete);
+  const victim = pTeamsInc[1].plist.find(x => x.id === 'cp8');
+  delete victim.ppg; delete victim.age; delete victim.value; delete victim.projected;
+  const piInc = S.partnerIntelligence({ teams: pTeamsInc, slots: pSlots, league: pLeague, myRosterId: 1, objective: 'contend', options: { weekly: false, deadlineMs: 15000 } });
+  const p2 = piInc.partners.find(x => String(x.teamId) === '2');
+  const incPkgs = (p2 && p2.packages) || [];
+  const hasIncomplete = incPkgs.some(k => k.partnerEvidenceComplete === false && k.partnerKnownSubtotal === true);
+  ok(p2 && incPkgs.length > 0, 'partnerIntelligence: incomplete partner still yields measured manager-favorable packages');
+  ok(hasIncomplete, 'partnerIntelligence: incomplete partner packages are flagged partnerEvidenceComplete=false and partnerKnownSubtotal=true');
+  ok(incPkgs.every(k => k.mutual === false || k.partnerEvidenceComplete === true), 'partnerIntelligence: incomplete partner package is never labeled mutual');
+  ok(incPkgs.every(k => k.acceptanceAssumption === false && !(k.decision && k.decision.acceptanceProbability != null)), 'partnerIntelligence: no acceptance probability or assumption on incomplete packages');
+  ok(p2 && p2.packageSearch && p2.packageSearch.evidenceBlocked === false && p2.packageSearch.partnerEvidenceIncompletePackages > 0, 'partnerIntelligence: packageSearch reports incomplete-partner known subtotals rather than blocking everything');
+  ok(incPkgs.filter(k => k.partnerKnownSubtotal === true).every(k => k.twoSidedCategory === 'partner-impact-incomplete' || (k.decision && k.decision.twoSidedCategory === 'partner-impact-incomplete')), 'partnerIntelligence: incomplete partner decisions carry partner-impact-incomplete category');
+  report.evidenceCases.partnerIntelligenceIncomplete = { teamId: 2, packages: incPkgs.length, incompletePackages: incPkgs.filter(k => k.partnerKnownSubtotal).length, mutualPackages: incPkgs.filter(k => k.mutual).length, evidenceBlocked: p2 && p2.packageSearch.evidenceBlocked, packageSearch: p2 && p2.packageSearch && { evidenceBlocked: p2.packageSearch.evidenceBlocked, partnerEvidenceIncompletePackages: p2.packageSearch.partnerEvidenceIncompletePackages, reason: p2.packageSearch.reason }, twoSidedCategories: [...new Set(incPkgs.map(k => k.twoSidedCategory || (k.decision && k.decision.twoSidedCategory)))], sampleDecision: incPkgs[0] && incPkgs[0].decision || null };
+
   const fxMine = makeLeague(6, 8, { missingMine: true });
   const rm = runBudget(fxMine, 'balanced', 'contend');
   ok(rm.recommendation.action === 'do-nothing' && rm.alternatives.length === 0, 'missing own evidence: no trade is recommended from incomplete manager evidence');
   ok(rm.search.evidenceBlockedAttempts > 0, 'missing own evidence: blocked attempts are counted');
   ok(!rm.alternatives.some(a => a.utility != null && !isNum(a.utility)), 'missing own evidence: no NaN or zero-substituted utility');
   report.evidenceCases.ownIncomplete = { ...summaryResult(rm, null), evidenceBlockedAttempts: rm.search.evidenceBlockedAttempts, rationale: rm.recommendation.rationale };
+
+  const pTeamsMine = clone(pTeamsComplete);
+  const victimMine = pTeamsMine[0].plist.find(x => x.id === 'cm9');
+  delete victimMine.ppg; delete victimMine.age; delete victimMine.value; delete victimMine.projected;
+  const piMine = S.partnerIntelligence({ teams: pTeamsMine, slots: pSlots, league: pLeague, myRosterId: 1, objective: 'contend', options: { weekly: false, deadlineMs: 15000 } });
+  ok(piMine.partners.every(x => (x.packages || []).length === 0) && piMine.partners.some(x => x.packageSearch && x.packageSearch.evidenceBlocked === true), 'partnerIntelligence: incomplete manager evidence still withholds packages');
+  report.evidenceCases.partnerIntelligenceOwnIncomplete = { eligible: piMine.summary.eligibleFranchisesEvaluated, allPackageListsEmpty: piMine.partners.every(x => (x.packages || []).length === 0), evidenceBlockedPartners: piMine.partners.filter(x => x.packageSearch && x.packageSearch.evidenceBlocked).length };
 
   const fxVacant = makeLeague(8, 8, { vacant: [7, 8] });
   const pi = S.partnerIntelligence({ teams: fxVacant.teams, slots: fxVacant.slots, league: fxVacant.league, myRosterId: 1, options: { weekly: false, maxPartnerEvaluations: 8, deadlineMs: 4000 } });
