@@ -16,6 +16,12 @@ on:
       - today.html
       - market-data.js
       - coach.js
+      - strategy-engine.js
+      - strategy-ui.js
+      - player-card.js
+      - compare.html
+      - market.html
+      - player_rankings.html
       - negotiation.js
       - trade.html
       - trade_grades.html
@@ -60,6 +66,8 @@ jobs:
       - run: node scripts/check-foundation-property.js
       - run: node scripts/check-foundation-research.js
       - run: node scripts/check-foundation-441.js
+      - run: node scripts/check-strategy-engine.js --json
+      - run: node scripts/check-vault45-validation.js
       - run: node scripts/check-production-resilience-441.js
       - run: node scripts/check-workflow-security-441.js
       - run: node scripts/check-performance-budget-441.js

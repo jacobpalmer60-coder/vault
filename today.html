@@ -107,11 +107,13 @@
 
 <script src="vault-core.js?v=96f11828"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
+<script src="strategy-engine.js?v=a8077b67"></script>
+<script src="strategy-ui.js?v=c528e5cc"></script>
 <script src="activity-model.js?v=3b3133c2"></script>
 <script src="league-intelligence.js?v=82036bd6"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=f4607e82"></script>
+<script src="player-card.js?v=26697bcd"></script>
 <script>
 document.getElementById('myTradeResultsLink').href=Vault.linkTo('team-analyzer.html')+'#trades';
 /* ============================================================
@@ -328,6 +330,7 @@ function renderRosterMap(me,teams,profile){
       overviewTile('Projected lineup',lineupRank===null?'Not enough data':ord(lineupRank)+' of '+teams.length)+
       overviewTile('Roster value',Number.isFinite(me.overall)?Math.round(me.overall).toLocaleString():'Unavailable')+
       overviewTile('Roster needs',needs.length?needs.join(' / '):'No clear need')+'</div><p class="mt-2 text-[12px] text-zinc-400">Based on current roster and projections. You can change your team plan in the Team Analyzer.</p>';
+    try { if (window.VaultStrategyUI) $('teamOutlook').insertAdjacentHTML('beforeend', VaultStrategyUI.strategyGlanceHtml(me, teams, { league, href: Vault.linkTo('trade.html', leagueId) + '&coach=discover' })); } catch (e) { console.warn('Strategy assessment unavailable', e); }
     const actions=VaultLeagueIntelligence.rosterActions(me,teams,profile,suggestions.slice(0,3),mode).slice(0,3);
     $('actionBox').innerHTML='<h2 class="dash-section-title">Your next steps</h2>'+list(actions.length?actions.map(a=>row('<div class="text-[14px] font-medium text-zinc-100">'+esc(a.title)+'</div><div class="text-[13px] text-zinc-400 mt-1">'+esc(a.detail)+'</div>')):[row('Review your roster before making a move.')]);
     $('discoverLink').href=Vault.linkTo('trade.html',leagueId)+'&coach=discover';

@@ -21,6 +21,9 @@ on:
       - roster-plan.js
       - trade-evidence.js
       - coach.js
+      - player-card.js
+      - strategy-engine.js
+      - strategy-ui.js
       - trade-policy.js
       - draft.html
       - draft-rules.js

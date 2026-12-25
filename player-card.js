@@ -257,6 +257,7 @@
       </div>
       <div class="flex flex-wrap gap-2 mb-3">${cardActions(r)}</div>
       <div id="pcHolder" class="text-[12px] text-zinc-400 mb-3 empty:hidden"></div>
+      <div id="pcEvidence" class="mb-4 empty:hidden"></div>
       <div class="grid grid-cols-4 gap-2 text-center py-3 border-y border-white/10 mb-4">
         <div><div class="mono text-[15px] text-zinc-100">${fmtInt(r.value)}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5"><span data-term="value">Value</span></div></div>
         <div><div class="mono text-[15px] text-zinc-100">${r.posRank ? '#' + r.posRank + ' of ' + r.posCount : '—'}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5">${r.pos || 'Pos'} Rank</div></div>
@@ -322,6 +323,14 @@
     const stat = (v, label) => `<div><div class="mono text-[14px] text-zinc-100">${v}</div><div class="text-[11px] text-zinc-400 mt-0.5">${label}</div></div>`;
     return `<div class="grid grid-cols-3 gap-2 text-center mt-2">${stat(Math.max(...pts).toFixed(1), 'Best')}${stat(Math.min(...pts).toFixed(1), 'Worst')}${line != null ? stat(`${pts.filter(p => p > line).length} of ${pts.length}`, Vault.term('starterLine', 'Over a starter')) : ''}</div>`;
   }
+  // Shared player evidence contract (Vault 4.5): one evidence view across card pages.
+  function renderEvidence(r) {
+    const box = document.getElementById('pcEvidence');
+    if (!box || !r || !window.VaultStrategyUI) return;
+    const pool = (allRows || []).filter(x => x && x.player).map(x => ({ name: x.player, pos: x.pos, age: x.age, value: x.value, seasonPpg: x.seasonHistory ? (Object.keys(x.seasonHistory).sort().reverse().map(k => x.seasonHistory[k] && x.seasonHistory[k].ppg).find(v => Number.isFinite(v)) ?? null) : null }));
+    const threshold = Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null;
+    box.innerHTML = VaultStrategyUI.playerEvidenceHtml(r, { currentSeason: leagueObj?.season, weeklyPoints: r._weeklyPlayed || null, starterThreshold: threshold, playerPool: pool, tradeStats: r._tradeStats || null });
+  }
   function renderWeekly(r) {
     const box = document.getElementById('pcWeekly');
     if (!box || !r.pid || !leagueObj) return;
@@ -337,6 +346,8 @@
       });
       const played = weeks.filter(w => w.played);
       if (!played.length) return;
+      r._weeklyPlayed = weeks.map(w => ({ week: w.week, pts: w.pts, played: !!w.played }));
+      renderEvidence(r);
       const avg = l => l.reduce((s, w) => s + w.pts, 0) / l.length, recent = played.slice(-4);
       const W = 460, H = 96, B = 16, T = 12, max = Math.max(...played.map(w => w.pts), 1), step = W / weeks.length, y = v => T + (1 - v / max) * (H - B - T);
       const bars = weeks.map((w, i) => {
@@ -694,7 +705,7 @@
   function drawCard(r) {
     body().innerHTML = r.isPick ? renderPickCard(r) : renderPlayerCard(r);
     box.firstElementChild.scrollTop = 0;
-    if (!r.isPick) { renderPlayerMarket(r); renderWeekly(r); renderHolder(r); }
+    if (!r.isPick) { renderPlayerMarket(r); renderWeekly(r); renderHolder(r); renderEvidence(r); }
   }
   async function open(norm, name = '') {
     show();

@@ -1,0 +1,129 @@
+{
+  "schema": "vault45-browser-acceptance-v1",
+  "generated": "2026-12-25T03:35:54.973Z",
+  "league": "The League of Gold",
+  "myRosterId": "1",
+  "chromium": "161.0.8219.4",
+  "pages": {
+    "trade-lab-390": {
+      "errors": []
+    },
+    "trade-lab-1280": {
+      "errors": []
+    },
+    "team-analyzer-390": {
+      "newSectionFound": true,
+      "excerpt": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #2 of 10current lineup strength is top-of-league and the projection windo",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "errors": []
+    },
+    "today-390": {
+      "newSectionFound": true,
+      "excerpt": "Strategy assessment Championship contention · lineup #2 of 10 (182.0 PPG) · reserve 12.3 · future 157.4 · picks 31,548current lineup strength is top-of-league a",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "errors": []
+    },
+    "compare-390": {
+      "newSectionFound": true,
+      "excerpt": "Shared evidence: value 8,702 · 2025 actual 19.6 PPG · VORP 9.6 · -4.0% 90d · weekly consistency not loaded here",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "errors": []
+    },
+    "player_rankings-390": {
+      "newSectionFound": true,
+      "excerpt": "Shared player evidencevalue 9,599 · 2025 actual 21.6 PPG · VORP 16.8Market: 9,599 · 30/90d 30d +0.5% · 90d -0.5%Actual: 2025 · 21.6 PPG · 17 gp · pos #3 · Proje",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "errors": []
+    },
+    "market-390": {
+      "newSectionFound": true,
+      "excerpt": "Shared player evidencevalue 9,599 · 14 trades loadedMarket: 9,599 · 30/90d 30d +0.5% · 90d -0.5%Actual: no completed-season sample · Projected: unavailableRepla",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "errors": []
+    },
+    "draft-390": {
+      "newSectionFound": true,
+      "excerpt": "Draft intelligence · descriptive onlyMatched format: 48 cohort rows across 5 classes (2021, 2022, 2023, 2024, 2025) · 509763 selections · 475474 covered (93%).R",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "errors": []
+    },
+    "managers-390": {
+      "newSectionFound": true,
+      "excerpt": "Decision vs outcome · separate measures, no composite gradeDecision evidence: 19 of 23 attributable trades have market verification; 10 positive / 9 negative at",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "errors": []
+    }
+  },
+  "tradeLab": {
+    "390": {
+      "optWallMs": 1344,
+      "optimizerText": "Trade optimizer · Championship contention103 evaluated · 354.3 ms · truncated (deadline) · 103 legal packagesRecommended next step: Best measured alternative inside the search boun",
+      "candidates": 5,
+      "scan": {
+        "partners": 9,
+        "text": "League-wide partner scan9 eligible · 0 excluded · 2 with a mutual package · 23 evaluations · 68.8 msEvery eligible franc"
+      },
+      "labWidth": 366,
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "initialScenarioMessage": "Added hypothetical trade: send 2027 Round 1 pick · 8 · receive Bijan Robinson. Real roster unchanged.",
+      "repeatedCycles": {
+        "count": 20,
+        "p50Ms": 104,
+        "maxMs": 114
+      },
+      "afterCycles": {
+        "stepsText": true,
+        "baselineVisible": true
+      },
+      "emptyFormMessage": "Choose at least one asset from each side.",
+      "requests": 92,
+      "bytes": 11657184,
+      "errors": []
+    },
+    "1280": {
+      "optWallMs": 933,
+      "optimizerText": "Trade optimizer · Championship contention112 evaluated · 353.6 ms · truncated (deadline) · 112 legal packagesRecommended next step: Best measured alternative inside the search boun",
+      "candidates": 5,
+      "scan": {
+        "partners": 9,
+        "text": "League-wide partner scan9 eligible · 0 excluded · 2 with a mutual package · 23 evaluations · 76.8 msEvery eligible franc"
+      },
+      "labWidth": 1014,
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "initialScenarioMessage": "Added hypothetical trade: send 2027 Round 1 pick · 8 · receive Bijan Robinson. Real roster unchanged.",
+      "repeatedCycles": {
+        "count": 20,
+        "p50Ms": 100,
+        "maxMs": 109
+      },
+      "afterCycles": {
+        "stepsText": true,
+        "baselineVisible": true
+      },
+      "emptyFormMessage": "Choose at least one asset from each side.",
+      "requests": 70,
+      "bytes": 11382730,
+      "errors": []
+    }
+  },
+  "repeatedScenario": {},
+  "accessibility": {
+    "tradeLab-390": [],
+    "tradeLab-1280": []
+  },
+  "limitations": [
+    "Chromium headless only here; hosted WebKit is run by the Browser UI smoke workflow.",
+    "Local static server without production compression/CDN; transfer counts are unminified local bytes and request counts.",
+    "Single-run lab measurements; no production field web-vitals claim.",
+    "No physical devices or screen readers."
+  ]
+}

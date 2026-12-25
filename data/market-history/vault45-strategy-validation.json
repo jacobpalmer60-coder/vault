@@ -1,0 +1,341 @@
+{
+  "schema": "vault45-strategy-validation-v1",
+  "generated": "2026-12-25T03:39:15.170Z",
+  "baseline": "6a5b891b",
+  "engineVersion": "vault-strategy-4.5.0",
+  "scope": "Gold/Skat Pack from stored receipt (zero new API requests); Gold8/Montana/unusual formats are synthetic format fixtures, not population evidence or real manager data.",
+  "passed": true,
+  "failureCount": 0,
+  "failures": [],
+  "results": {
+    "goldSkatPack": {
+      "stored receipt validated; chain facts": {
+        "ok": true,
+        "detail": {
+          "passed": true,
+          "checks": 12,
+          "counts": {
+            "assets": 5,
+            "spells": 12,
+            "components": 4,
+            "trades": 3
+          }
+        }
+      },
+      "Skat Pack portfolio and JT/Nico separated": {
+        "ok": true,
+        "detail": {
+          "chainPassed": true,
+          "allocatedNetRegularWinsAllTrades": 0,
+          "jtNicoJointAllocatedRegularWins": 5.3928,
+          "nonJtAllocatedNetRegularWins": -5.3928,
+          "offsettingTrades": 7,
+          "jtNicoDirectReversal": {
+            "weeks": 14,
+            "weeksWithChangedOutcome": 4,
+            "headChangedWeeks": 3,
+            "medianChangedWeeks": 2,
+            "headWins": 3,
+            "medianWins": 2,
+            "totalWins": 5,
+            "gameLedgerNet": 5,
+            "note": "Direct reversal removes only this trade from weekly lineups; a counterfactual scenario estimate, not proof of causation.",
+            "computedChangedWeeks": 4,
+            "computedHeadChangedWeeks": 3,
+            "computedMedianChangedWeeks": 2
+          },
+          "marketValueSacrifice": {
+            "tradesWithPositiveMarketValueSacrifice": 12,
+            "totalAtTradeMarkSacrifice": 15887,
+            "jtNicoSacrifice": 6014,
+            "classifications": {
+              "value-sacrificed-outcome-unknown": 5,
+              "value-sacrificed-without-competitive-benefit": 5,
+              "no-market-value-sacrifice": 11,
+              "value-sacrificed-for-competitive-gain": 2
+            },
+            "atTimeGradeBuckets": {
+              "Fair": 14,
+              "Lopsided": 8,
+              "Unfair": 1
+            },
+            "realizedProduction": {
+              "starterPointsReported": 2518.4799999999996,
+              "benchPointsReported": 1192.2200000000003,
+              "replacementAdjusted": {
+                "status": "known",
+                "starter": 737.4661999999997,
+                "bench": -2546.9455000000003,
+                "total": -1809.4793000000002,
+                "knownSpells": 49,
+                "partialSpells": 0,
+                "unavailableSpells": 0
+              },
+              "starterPointsComplete": false
+            },
+            "note": "Market-mark sacrifice at trade time, realized points and allocated wins are separate measures. A mark sacrifice is not a realized cash loss."
+          },
+          "contemporaneousFit": "partial-unavailable-for-full-roster-needs",
+          "futureInfoExcluded": true,
+          "source": "stored validated Gold receipt; zero new API requests"
+        }
+      },
+      "Gold chain and earlier Charbonnet spell preserved": {
+        "ok": true,
+        "detail": {
+          "assets": 5,
+          "spells": 12,
+          "components": 4,
+          "trades": 3,
+          "earlier": {
+            "spellId": "spell:player:9753:1:30",
+            "acquisitionType": "startup-draft",
+            "acquisitionDate": "2026-02-06",
+            "dispositionDate": "2026-04-13",
+            "dispositionValue": 3667
+          },
+          "later": {
+            "spellId": "spell:player:9753:1:595",
+            "acquisitionType": "trade",
+            "acquisitionDate": "2026-12-06",
+            "status": "open"
+          }
+        }
+      }
+    },
+    "formats": {
+      "gold8Format assessment": {
+        "ok": true,
+        "detail": {
+          "teams": 8,
+          "selectedSlotSupport": {
+            "starters": 9,
+            "leagueRanking": [
+              {
+                "team": "Franchise 1",
+                "rank": 2,
+                "lineupPpg": 169.43,
+                "recommended": "contend"
+              },
+              {
+                "team": "Franchise 2",
+                "rank": 1,
+                "lineupPpg": 170.05,
+                "recommended": "retool"
+              },
+              {
+                "team": "Franchise 3",
+                "rank": 5,
+                "lineupPpg": 164.25,
+                "recommended": "consolidate"
+              }
+            ]
+          }
+        }
+      },
+      "gold8Format optimizer + partner scan": {
+        "ok": true,
+        "detail": {
+          "evaluations": 60,
+          "runtimeMs": 194.08,
+          "truncated": true,
+          "alternatives": 15,
+          "recommendation": "trade",
+          "partnerCount": 7,
+          "mutualPackages": 0
+        }
+      },
+      "montanaFormat assessment": {
+        "ok": true,
+        "detail": {
+          "teams": 10,
+          "selectedSlotSupport": {
+            "starters": 10,
+            "leagueRanking": [
+              {
+                "team": "Franchise 1",
+                "rank": 5,
+                "lineupPpg": 166.08,
+                "recommended": "contend"
+              },
+              {
+                "team": "Franchise 2",
+                "rank": 2,
+                "lineupPpg": 170.86,
+                "recommended": "contend"
+              },
+              {
+                "team": "Franchise 3",
+                "rank": 3,
+                "lineupPpg": 169.16,
+                "recommended": "contend"
+              }
+            ]
+          }
+        }
+      },
+      "montanaFormat optimizer + partner scan": {
+        "ok": true,
+        "detail": {
+          "evaluations": 60,
+          "runtimeMs": 164.51,
+          "truncated": true,
+          "alternatives": 15,
+          "recommendation": "trade",
+          "partnerCount": 9,
+          "mutualPackages": 0
+        }
+      },
+      "unusualFormat assessment": {
+        "ok": true,
+        "detail": {
+          "teams": 14,
+          "selectedSlotSupport": {
+            "starters": 13,
+            "leagueRanking": [
+              {
+                "team": "Franchise 1",
+                "rank": 4,
+                "lineupPpg": 224.78,
+                "recommended": "contend"
+              },
+              {
+                "team": "Franchise 2",
+                "rank": 13,
+                "lineupPpg": 212.28,
+                "recommended": "consolidate"
+              },
+              {
+                "team": "Franchise 3",
+                "rank": 12,
+                "lineupPpg": 212.78,
+                "recommended": "rebuild"
+              }
+            ]
+          }
+        }
+      },
+      "unusualFormat optimizer + partner scan": {
+        "ok": true,
+        "detail": {
+          "evaluations": 60,
+          "runtimeMs": 147.52,
+          "truncated": true,
+          "alternatives": 15,
+          "recommendation": "do-nothing",
+          "partnerCount": 13,
+          "mutualPackages": 2
+        }
+      }
+    },
+    "vacantFranchise": {
+      "vacant team excluded from partner scan and handled in assessment": {
+        "ok": true,
+        "detail": {
+          "eligible": 5,
+          "excluded": [
+            "vacant-or-archived-franchise",
+            "vacant-or-archived-franchise"
+          ]
+        }
+      },
+      "vacant teams rejected as trade partners": {
+        "ok": true,
+        "detail": {
+          "ok": false,
+          "errorCodes": [
+            "vacant-franchise"
+          ]
+        }
+      }
+    },
+    "missingEvidence": {
+      "missing value/age/projection and unpriced picks stay unknown": {
+        "ok": true,
+        "detail": {
+          "unknownPlayer": {
+            "valueKnown": false,
+            "value": 0,
+            "ageKnown": false,
+            "ppgKnown": false
+          },
+          "unresolvedRights": 1,
+          "unpricedPicks": 1,
+          "evaluations": 30
+        }
+      }
+    },
+    "contractionDispersal": {
+      "10-to-8 contraction with partial explicit dispersal preserves conservation and unresolved rights": {
+        "ok": true,
+        "detail": {
+          "activeTeams": 8,
+          "explicitAssignments": 6,
+          "unresolvedAssets": 29,
+          "unresolvedFuturePickRights": 1,
+          "assetCounts": {
+            "beforePlayers": 160,
+            "appliedRookieSelections": 0,
+            "afterActivePlayers": 134,
+            "dissolvedPlayers": 32,
+            "inactiveSnapshotPlayers": 32,
+            "unresolvedDissolvedPlayers": 26,
+            "conserved": true
+          },
+          "inactiveFranchises": [
+            9,
+            10
+          ],
+          "rosterIdChanges": 1
+        }
+      },
+      "dispersal board + auction budgets + void pick treatment": {
+        "ok": true,
+        "detail": {
+          "boardSlots": 36,
+          "budgetError": [
+            "dispersal-budget-exceeded"
+          ]
+        }
+      }
+    },
+    "scenarioSequential": {
+      "sequential trades, undo/reset, double-count and ownership protection": {
+        "ok": true,
+        "detail": {
+          "firstOk": true,
+          "duplicateRejected": true,
+          "duplicateCodes": [
+            "asset-not-owned-or-unknown",
+            "empty-side-a"
+          ],
+          "secondSequentialOk": true,
+          "stepsBeforeUndo": 2,
+          "afterUndo": 1,
+          "afterReset": 0,
+          "realRosterUnchanged": true
+        }
+      }
+    },
+    "optimizerReference": {
+      "exhaustive optimizer matches independent reconstruction on unusual-format fixture": {
+        "ok": true,
+        "detail": {
+          "evaluated": 49,
+          "expected": 49,
+          "validCandidates": 49,
+          "frontier": 11,
+          "dominated": 38,
+          "recommendation": "trade",
+          "runtimeMs": 47.01
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Synthetic fixtures validate engine behavior and unusual formats; they are not representative league evidence.",
+    "Skat Pack contemporaneous roster-need fit remains partial/unavailable because the stored receipt has no dated full pre-trade rosters; no future information was used.",
+    "Unresolved future picks and missing values remain unknown and are never converted to zero.",
+    "No private database, bulk collection, pricing or grading-weight change."
+  ]
+}

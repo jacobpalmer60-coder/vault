@@ -155,11 +155,22 @@ async function renderRookieProduction(){
   if(!cohortBooks.has(cls))cohortBooks.set(cls,fetch('data/rookie-production/'+cls+'.json').then(r=>{
    if(!r.ok)throw Error();return r.json();
   }).catch(e=>{cohortBooks.delete(cls);throw e;}));
-  const book=await cohortBooks.get(cls);
+  const classes=[2025,2024,2023,2022,2021];
+  const books=await Promise.all(classes.map(c=>{ if(!cohortBooks.has(c))cohortBooks.set(c,fetch('data/rookie-production/'+c+'.json').then(r=>{if(!r.ok)throw Error();return r.json();}).catch(e=>{cohortBooks.delete(c);throw e;})); return cohortBooks.get(c); }));
   if(select.value!==cls)return;
+  const book=books[classes.indexOf(+cls)]||cohortBooks.get(cls);
+  if(!book)return;
   const scoring=league.scoring_settings||{},qb=league.roster_positions?.includes('SUPER_FLEX')||league.roster_positions?.filter(s=>s==='QB').length>1?2:1;
   const rows=book.results.filter(r=>r.size===teams.length&&r.qb===qb&&r.ppr===(scoring.rec??0)&&r.tep===(scoring.bonus_rec_te??0)).sort((a,b)=>a.year-b.year||a.round-b.round);
-  box.innerHTML=rows.length?rows.map(r=>'<p class="vault-meta">'+esc(r.year)+' · round '+esc(r.round)+' · '+esc(r.ppg??'—')+' points/game · '+esc(r.useful??'—')+' useful weeks per covered selection · '+esc(r.covered)+'/'+esc(r.selections)+' selections covered</p>').join(''):'No matching completed production season with verified selections.';
+  let intel='';
+  if(window.VaultStrategy&&window.VaultStrategyUI){
+   try{
+    const subject=selected!=='all'?teams.find(t=>String(t.rosterId)===selected):Vault.myTeam(teams);
+    const report=VaultStrategy.draftIntelligence({books,filter:{size:teams.length,qb,ppr:scoring.rec??0,tep:scoring.bonus_rec_te??0},season:+league.season,team:subject||undefined});
+    intel=VaultStrategyUI.draftIntelHtml(report,{teamName:subject?subject.teamName:'Selected team'});
+   }catch(e){console.warn('Draft intelligence unavailable',e);}
+  }
+  box.innerHTML=(rows.length?rows.map(r=>'<p class="vault-meta">'+esc(r.year)+' · round '+esc(r.round)+' · '+esc(r.ppg??'—')+' points/game · '+esc(r.useful??'—')+' useful weeks per covered selection · '+esc(r.covered)+'/'+esc(r.selections)+' selections covered</p>').join(''):'No matching completed production season with verified selections.')+intel;
  }catch{if(select.value===cls)box.textContent='Class evidence unavailable.';}
 }
 function renderDraftLifecycle(){

@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-25",
+  "summary": {
+    "passed": 17,
+    "failed": 0,
+    "total": 17
+  },
+  "results": [
+    {
+      "name": "normalization: missing values stay unknown; explicit known zero is preserved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy engine: all eight objectives exposed with transparent weights",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "team assessment: relative league context, selected objective separate and record not sole classifier",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade validation: ownership, duplicates, picks, vacant team and roster cap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade application: pure inputs, verified ownership and shared Vault lineup math",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "optimizer: independent exhaustive enumeration count, Pareto frontier and outcome vectors",
+      "ok": true,
+      "detail": {
+        "evaluated": 196,
+        "frontier": 23,
+        "dominated": 174,
+        "alternativesChecked": 15
+      }
+    },
+    {
+      "name": "optimizer: default bounds, truncation flags and category discovery",
+      "ok": true,
+      "detail": {
+        "evaluated": 77,
+        "runtimeMs": 146.86,
+        "truncatedBound": "max-evaluations"
+      }
+    },
+    {
+      "name": "partner intelligence: every eligible franchise, measured compatibility, mutual package and unknown willingness",
+      "ok": true,
+      "detail": {
+        "eligible": 3,
+        "mutual": 1,
+        "evaluations": 11
+      }
+    },
+    {
+      "name": "scenario simulator: sequential hypothetical trades, illegal trade rejection, undo/reset/replay and comparison",
+      "ok": true,
+      "detail": {
+        "changedSlots": 3,
+        "delta": 13,
+        "compared": 2
+      }
+    },
+    {
+      "name": "unified player evidence: descriptive contract, missingness and HTML escaping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "draft intelligence: independent weighted aggregation, missing dimensions and unresolved rights",
+      "ok": true,
+      "detail": {
+        "selections": 382235,
+        "rounds": 4,
+        "unresolved": 1
+      }
+    },
+    {
+      "name": "manager effectiveness: real scorecard wrap, contribution bridge, no composite grade or FAIR-as-zero",
+      "ok": true,
+      "detail": {
+        "net": 1.6,
+        "reconciliation": 0,
+        "standaloneNotSummed": null
+      }
+    },
+    {
+      "name": "league transitions: vacancy, replacement, roster-ID change, expansion and history preservation",
+      "ok": true,
+      "detail": {
+        "teamCount": 5,
+        "continuity": 3
+      }
+    },
+    {
+      "name": "contraction and dispersal: explicit assignments, auction budgets, pick treatment and unresolved rights",
+      "ok": true,
+      "detail": {
+        "unresolvedAssets": 12,
+        "unresolvedPickRights": 1,
+        "conserved": true
+      }
+    },
+    {
+      "name": "League of Gold stored chain verification and Skat Pack portfolio independent recomputation",
+      "ok": true,
+      "detail": {
+        "allocatedNet": 0,
+        "jtAllocated": 5.3928,
+        "jtDirectChangedGames": 4,
+        "jtDirectWins": 5,
+        "offsettingCount": 7
+      }
+    },
+    {
+      "name": "probability research: audit stays offline; deterministic outlook publishes no new percentages",
+      "ok": true,
+      "detail": {
+        "rows": 4,
+        "probabilitiesPublished": false
+      }
+    },
+    {
+      "name": "property: optimizer results never mutate source teams and always bound search",
+      "ok": true,
+      "detail": null
+    }
+  ]
+}

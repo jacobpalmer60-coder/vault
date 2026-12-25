@@ -122,10 +122,13 @@
 <div id="chartTip" class="hidden fixed z-50 px-2.5 py-1.5 rounded-lg border border-white/10 bg-[#121418] text-[12px] text-zinc-200 pointer-events-none shadow-xl"></div>
 
 <script src="vault-core.js?v=96f11828"></script>
+<script src="vault-contracts.js?v=41e0aafe"></script>
+<script src="strategy-engine.js?v=a8077b67"></script>
+<script src="strategy-ui.js?v=c528e5cc"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=f4607e82"></script>
+<script src="player-card.js?v=26697bcd"></script>
 <script>
 /* ============================================================
    PLAYER MARKET
@@ -445,7 +448,17 @@ async function lookUp(norm) {
       <span class="text-[15px] font-semibold text-zinc-100">${Vault.assetLink(who)}${Vault.metaSpan(who)}</span>
       <span class="text-[12px] text-zinc-400 basis-full flex flex-wrap items-end gap-x-8 gap-y-2 mt-1"><span><span class="num text-[28px] text-zinc-100 block">${Vault.fmtInt(who.value)}</span>KTC value</span>${read ? `<span><span class="num text-[28px] text-zinc-100 block">${Vault.fmtInt(who.value * (1 + mp.adj / 100))}${(Math.abs(read.premium) > MARKET_ADJ_CAP ? '+' : '')}</span>market price, <span title="${MARKET_PEER_TIP}" class="cursor-help ${Math.abs(marketPeerPct(mp) ?? 0) < 3 ? 'text-zinc-300' : marketPeerPct(mp) > 0 ? 'text-emerald-300' : 'text-orange-300'}">${marketPeerPhrase(mp)}</span></span> <span class="text-zinc-500">from ${read.n} trades, leagues like yours (${esc(read.like)})</span>` : ' · <span class="text-zinc-500">not enough completed trades for a market value yet</span>'}</span>
     </div>${facts.length ? `<div class="grid sm:grid-cols-3 gap-x-6 gap-y-3 mt-1 mb-3">${facts.map(factTile).join('')}</div>` : ''}`;
-  if (series.length < 2) { box.innerHTML = head + actions + '<div class="text-zinc-500">No KTC history in this range.</div>'; return; }
+  let evidenceHtml = '';
+  if (!isPick && window.VaultStrategy) {
+    try {
+      const ev = VaultStrategy.playerEvidence({ name: who.name, pos: who.pos, value: who.value, age: who.age, ppg: null }, {
+        trendSeries: series, currentSeason: league?.season, playerPool: [...byNorm.values()].filter(x => x.pos !== 'Pick').map(x => ({ name: x.name, pos: x.pos, age: x.age, value: x.value })),
+        tradeStats: read && Number.isFinite(read.n) ? { count: read.n, windowDays: 45, source: 'completed trades headlining this player in the loaded format sample' } : null
+      });
+      evidenceHtml = `<div class="mt-3 mb-3">${VaultStrategy.renderPlayerEvidenceHtml(ev)}</div>`;
+    } catch (e) { evidenceHtml = ''; }
+  }
+  if (series.length < 2) { box.innerHTML = head + actions + evidenceHtml + '<div class="text-zinc-500">No KTC history in this range.</div>'; return; }
   const W = Math.max(240, box.clientWidth || 720), H = W < 620 ? 265 : 230, ML = 40, MR = 12, MT = 10, MB = 22, pw = W - ML - MR, ph = H - MT - MB;
   const all = [...series.map(p => p.value), ...market.map(m => m.value), ...trend.filter(Boolean).map(t => t.value)];
   const lo = minOf(all), hi = maxOf(all), pad = (hi - lo) * 0.05 || hi * 0.1;
@@ -460,7 +473,7 @@ async function lookUp(norm) {
   // Small, see-through dots under the lines (user, 2026-10-08: a busy player's
   // year of daily dots buried the KTC line and the trend).
   const dots = market.map(m => `<circle cx="${x(m.i)}" cy="${y(m.value)}" r="${Math.min(3.5, 1.6 + 0.6 * Math.log2(m.n))}" fill="${MARKET}" fill-opacity="0.3"/>`).join('');
-  box.innerHTML = head + actions + `<svg id="lookupChart" viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${esc(who.name)}: KTC value and market points">${grid}${dots}
+  box.innerHTML = head + actions + evidenceHtml + `<svg id="lookupChart" viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${esc(who.name)}: KTC value and market points">${grid}${dots}
       <polyline points="${series.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')}" fill="none" stroke="${lineColor}" stroke-width="2" stroke-linejoin="round"/>${joins}
       <text x="${ML}" y="${H - 6}" font-size="10" fill="currentColor" class="text-zinc-400">${series[0].date}</text><text x="${W - MR}" y="${H - 6}" text-anchor="end" font-size="10" fill="currentColor" class="text-zinc-400">${series[series.length - 1].date}</text>
       <rect x="${ML}" y="${MT}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/></svg>
