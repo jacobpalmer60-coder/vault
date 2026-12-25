@@ -614,14 +614,15 @@ function verifyInvestmentLedger() {
   ok(A.investmentLedger.verified.reconciliation.reconciled, 'verified manager segment reconciles');
   // Manager and inspector renderers show complete ledger without bad tokens.
   const mgrA = AL.renderManagerLifecycleHtml(model, 'A', { open: false });
-  for (const label of ['Lifetime investment ledger · verified', 'Original capital introduced', 'Additional capital in connected packages', 'Holding-period appreciation', 'Trade execution gain / loss', 'Draft conversion impact', 'Current verified descendants', 'Net lifetime nominal return', 'Approximate / excluded investments', 'Ownership-period market change (not complete lifetime return)']) ok(mgrA.includes(label), 'manager ledger has ' + label);
+  for (const label of ['Investment ledger · verified accounting', 'Original capital introduced', 'Additional capital in connected packages', 'Holding-period appreciation', 'Trade execution gain / loss', 'Draft conversion impact', 'Current verified descendants', 'Net observed-period nominal return', 'Net lifetime nominal return', 'Approximate / excluded investments', 'Ownership-period market change (not complete lifetime return)']) ok(mgrA.includes(label), 'manager ledger has ' + label);
   noBad(mgrA, 'manager ledger render');
   const p9C = spellOf(model, 'player:P9', s => s.owner === 'C');
   const insC = AL.renderInspectorHtml(model, p9C.spellId);
-  for (const label of ['Complete lifetime investment summary · verified', 'Original draft-day / acquisition value', 'Additional capital (connected packages)', 'Capital roots · 1', 'Intermediate transactions · 1', 'Current descendants · 1', 'Net lifetime investment return', 'Ledger One', 'Ledger Two', 'Ledger Three']) ok(insC.includes(label) || ['Ledger One', 'Ledger Two', 'Ledger Three'].includes(label), 'verified inspector ledger has ' + label);
+  for (const label of ['Observed-period investment summary · verified', 'Original draft-day / acquisition value', 'Additional capital (connected packages)', 'Capital roots · 1', 'Intermediate transactions · 1', 'Current descendants · 1', 'Net observed-period investment return', 'Net lifetime investment return', '— · withheld', 'Return scope: observed period', 'Ledger One', 'Ledger Two', 'Ledger Three']) ok(insC.includes(label) || ['Ledger One', 'Ledger Two', 'Ledger Three'].includes(label), 'verified observed-period inspector ledger has ' + label);
+  ok(!insC.includes('Complete lifetime investment summary'), 'original-own-pick first-observed baseline is not labelled complete lifetime');
   noBad(insC, 'verified inspector ledger render');
   const ins13 = AL.renderInspectorHtml(model, p13A.spellId);
-  ok(ins13.includes('Complete lifetime investment summary · approximate / excluded') && ins13.includes('Excluded from verified totals'), 'inspector shows approximate exclusion');
+  ok(ins13.includes('Observed-period investment summary · approximate / excluded') && ins13.includes('Excluded from verified totals'), 'inspector shows approximate exclusion and observed-period scope');
   noBad(ins13, 'inspector approximate render');
   // No double counting of merged package roots or conversion roots: each component spell and root appears once.
   const allSpellIds = inv.components.flatMap(c => c.spellIds), allRootIds = inv.components.flatMap(c => c.roots.map(r => r.spellId));
@@ -660,7 +661,7 @@ function verifyInvestmentLedger() {
   for (const label of ['Complete lifetime investment summary · verified', 'Original draft-day / acquisition value', 'Capital roots · 2', 'Intermediate transactions · 2', 'release', 'proceeds 0', 'Net lifetime investment return', 'reconciled']) ok(insRel.includes(label), 'release inspector ledger has ' + label);
   noBad(insRel, 'release inspector ledger render');
   const mgrRel = AL.renderManagerLifecycleHtml(relModel, 'A', { open: false });
-  ok(mgrRel.includes('Lifetime investment ledger · verified') && mgrRel.includes('Waiver / release write-offs') && mgrRel.includes('Ownership-period market change (not complete lifetime return)'), 'manager release ledger render'); noBad(mgrRel, 'release manager ledger render');
+  ok(mgrRel.includes('Investment ledger · verified accounting · lifetime') && mgrRel.includes('Waiver / release write-offs') && mgrRel.includes('Ownership-period market change (not complete lifetime return)'), 'manager release ledger render'); noBad(mgrRel, 'release manager ledger render');
 
   // Duplicate/missing fixture: unresolved origin and inferred provenance must stay approximate.
   const bad = AL.buildLifecycle(buildInvalidDuplicateFixture(), { vault: V, asOf: ASOF });

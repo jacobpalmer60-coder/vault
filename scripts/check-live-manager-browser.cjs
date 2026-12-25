@@ -71,8 +71,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   const panel=await page.locator('#manager-detail-'+rosterId).innerText();
   assert.ok(panel.includes(target),'Recent completed trade '+target+' missing from Manager history');
   const managerLedger=await page.locator('#manager-detail-'+rosterId+' [data-investment-ledger="verified"]').first().innerText();
-  assert.ok(managerLedger.includes('Lifetime investment ledger · verified') && managerLedger.includes('Original capital introduced') && managerLedger.includes('Reconciled identity'),'Deferred lifetime investment ledger missing from manager detail');
+  assert.ok(managerLedger.includes('Investment ledger · verified accounting') && /observed period|lifetime/.test(managerLedger) && managerLedger.includes('Original capital introduced') && managerLedger.includes('Reconciled identity'),'Verified investment ledger missing from manager detail');
   assert.match(managerLedger,/reconciled and complete/,'Manager verified ledger is not reconciled');
+  if(managerLedger.includes('observed period')){
+   assert.ok(managerLedger.includes('Net lifetime nominal return') && managerLedger.includes('— · withheld'),'Observed-period manager ledger must disclose withheld lifetime return');
+   assert.ok(managerLedger.includes('first-observed original-own-pick baseline'),'Observed-period manager ledger must disclose first-observed original-own-pick roots');
+  }
   // These views intentionally hide *grades* lacking historical prices.
   // Their raw count must still be displayed; not every trade should get a
   // fabricated grade just to make the UI look complete.

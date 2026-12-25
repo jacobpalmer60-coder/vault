@@ -8,10 +8,13 @@ const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { loadVault } = require('./lib-market');
 const Vault = loadVault();
-const AL = require('../asset-lifecycle.js');
-const LI = require('../league-intelligence.js');
-const DI = require('../dynasty-intelligence.js');
-const TI = require('../team-impact.js');
+// VAULT_ENGINE_ROOT lets the 4.4.1 comparison harness run this exact workload
+// against the frozen Vault 4.4 engine files extracted from the baseline commit.
+const engineRoot = process.env.VAULT_ENGINE_ROOT ? path.resolve(process.env.VAULT_ENGINE_ROOT) : path.join(__dirname, '..');
+const AL = require(path.join(engineRoot, 'asset-lifecycle.js'));
+const LI = require(path.join(engineRoot, 'league-intelligence.js'));
+const DI = require(path.join(engineRoot, 'dynasty-intelligence.js'));
+const TI = require(path.join(engineRoot, 'team-impact.js'));
 
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
@@ -83,6 +86,56 @@ function bench(name, fn, iterations) {
   return { name, iterations, medianMs: Math.round(ms * 1000) / 1000, msPerOp: Math.round((ms / iterations) * 1e6) / 1e6, runs: times.map(x => Math.round(x * 1000) / 1000) };
 }
 
+function makeLifecycleFixture() {
+  const DAY = 86400000, ASOF = Date.UTC(2026, 11, 31), LASTQ = Date.UTC(2026, 11, 28), D0 = Date.UTC(2026, 0, 30), T = Date.UTC(2026, 1, 1);
+  const info = {
+    P1: { id: 'P1', name: 'Lifecycle Fixture QB', position: 'QB', fantasyPos: Vault.fantasyPos('QB', 'Lifecycle Fixture QB'), yearsExp: 1 },
+    P2: { id: 'P2', name: 'Lifecycle Fixture RB', position: 'RB', fantasyPos: Vault.fantasyPos('RB', 'Lifecycle Fixture RB'), yearsExp: 1 }
+  };
+  const series = { P1: [[D0, 100], [T, 120], [LASTQ, 150]], P2: [[D0, 50], [T, 60], [LASTQ, 70]] };
+  const playerQuote = (pid, ms) => {
+    const arr = series[pid]; if (!arr) return null;
+    let best = null; for (const [at, value] of arr) if (at <= ms && (!best || at >= best.at)) best = { at, value };
+    return best ? { value: best.value, at: best.at, date: new Date(best.at).toISOString().slice(0, 10) } : null;
+  };
+  const pickSeries = [[T, 200], [LASTQ, 300]];
+  const pickQuote = (season, round, original, ms) => {
+    if (Number(season) !== 2027 || Number(round) !== 1 || String(original) !== 'A') return null;
+    let best = null; for (const [at, value] of pickSeries) if (at <= ms && (!best || at >= best.at)) best = { at, value };
+    return best ? { value: best.value, at: best.at, date: new Date(best.at).toISOString().slice(0, 10) } : null;
+  };
+  const selections = [
+    { season: 2026, leagueId: 'LBENCH', draftId: 'LDBENCH', draftKind: 'startup', round: 1, slot: 1, overall: 1, originalHandle: 'A', selectingHandle: 'A', playerId: 'P1', playerName: info.P1.name, position: 'QB', yearsExp: 1, at: D0, pickedAt: D0, atBasis: 'pick timestamp', draftStart: D0 - 1000, draftLastPicked: D0 },
+    { season: 2026, leagueId: 'LBENCH', draftId: 'LDBENCH', draftKind: 'startup', round: 1, slot: 2, overall: 2, originalHandle: 'B', selectingHandle: 'B', playerId: 'P2', playerName: info.P2.name, position: 'RB', yearsExp: 1, at: D0, pickedAt: D0, atBasis: 'pick timestamp', draftStart: D0 - 1000, draftLastPicked: D0 }
+  ];
+  const trade = {
+    transactionId: 'TRBENCH1', type: 'trade', status: 'complete', at: T, rosterIds: ['A', 'B'], rosterCount: 2, multiTeam: false,
+    adds: [{ playerId: 'P2', toHandle: 'A', fromHandle: 'B' }], drops: [{ playerId: 'P2', fromHandle: 'B' }],
+    draftPicks: [{ season: 2027, round: 1, originalHandle: 'A', previousOwnerHandle: 'A', ownerHandle: 'B', key: 'pick:2027-1-A', slot: { round: 1, tier: 'Mid', rank: 2, basis: 'benchmark slot' } }],
+    waiverBudget: 0, uncertain: false
+  };
+  const owners = {
+    A: { primary: 'MA', coOwners: [], year: 2026, localRosterId: 1, teamName: 'A' },
+    B: { primary: 'MB', coOwners: [], year: 2026, localRosterId: 2, teamName: 'B' }
+  };
+  const finalRosters = { A: ['P1', 'P2'], B: [] };
+  const drafts = [{ draftId: 'LDBENCH', kind: 'startup', season: 2026, startTime: D0 - 1000, lastPicked: D0 }];
+  const season = {
+    leagueId: 'LBENCH', season: 2026, owners, finalRosters, transactions: [trade], drafts, selections,
+    evidence: { season: 2026, through: 0, playoffThrough: 0, matchups: new Map(), missingWeeks: [], settings: { start_week: 1 }, rosterByOwner: new Map([['MA', 1], ['MB', 2]]) },
+    settings: { start_week: 1 }, slots: ['QB', 'RB', 'WR', 'TE'], draftRounds: 1
+  };
+  return {
+    schema: 'vault-asset-lifecycle-input-v1', leagueId: 'L-BENCH441', leagueName: 'Lifecycle Benchmark Fixture', currentSeason: 2026, isSF: false, teamCount: 2, draftRounds: 1,
+    builtAt: ASOF, settings: { draft_rounds: 1 }, scoringSettings: {}, slots: ['QB', 'RB', 'WR', 'TE'],
+    seasons: [season], drafts, selections, excludedDrafts: [], ambiguousDraftKeys: [],
+    currentPicks: [{ assetKey: 'pick:2027-1-A', season: 2027, round: 1, originalHandle: 'A', ownerHandle: 'B', value: 300 }],
+    currentTeams: [{ handle: 'A', rosterId: 1, teamName: 'A', rosterPlayers: finalRosters.A }, { handle: 'B', rosterId: 2, teamName: 'B', rosterPlayers: finalRosters.B }],
+    franchiseNames: { A: 'A', B: 'B' }, playerInfo: info, replacementLevels: { QB: 10, RB: 8, WR: 6, TE: 4 },
+    pricingMeta: { quoteFreshnessDays: 10, source: 'synthetic dated quotes' }, playerQuote, pickQuote
+  };
+}
+
 async function main() {
   if (typeof global.gc !== 'function' && !args.includes('--allow-no-gc')) {
     throw Error('Run with node --expose-gc (or pass --allow-no-gc).');
@@ -106,6 +159,24 @@ async function main() {
     };
     AL.buildLifecycle(state, { asOf: Date.UTC(2026, 9, 2) });
   }, 80));
+  const lifecycleFixture = makeLifecycleFixture();
+  results.push(bench('asset-lifecycle build (populated fixture)', () => {
+    AL.buildLifecycle(lifecycleFixture, { vault: Vault, asOf: Date.UTC(2026, 11, 31) });
+  }, 60));
+  const actionBase = {
+    before: { A: { opt: 100, total: 3000, picksValue: 1000 }, B: { opt: 98, total: 3200, picksValue: 1200 } },
+    after: { A: { opt: 106, total: 3100, picksValue: 500 }, B: { opt: 94, total: 3100, picksValue: 1700 } },
+    resA: { dDepth: 1.5, dPicks: -500, dAge: 1.2, dVorp: 2.1, mode: 'contend' },
+    resB: { dDepth: -1, dPicks: 500, dAge: -1.2, dVorp: -2.1, mode: 'rebuild' }
+  };
+  const actionOpts = { teamName: 'Benchmark', improvement: { level: 'good' }, give: [{ value: 1000 }], get: [{ value: 1200 }] };
+  results.push(bench('dynastyIntelligence.tradeActionBrief', () => {
+    DI.tradeActionBrief(actionBase, 'A', actionOpts);
+  }, 200));
+  const rebuildBase = { ...actionBase, after: { ...actionBase.after, A: { ...actionBase.after.A, opt: 100, picksValue: 1600 } }, resA: { ...actionBase.resA, dDepth: 0, dPicks: 600, mode: 'rebuild' } };
+  results.push(bench('dynastyIntelligence.tradeActionBrief rebuild', () => {
+    DI.tradeActionBrief(rebuildBase, 'A', { ...actionOpts, improvement: { level: 'good' }, give: [{ type: 'pick', value: 1000 }], get: [{ type: 'pick', value: 1600 }] });
+  }, 200));
 
   // Cache growth: the managers page previously passed Date.now() as asOf on every
   // render, so a new cache entry was allocated per render. Compare fixed vs varying.

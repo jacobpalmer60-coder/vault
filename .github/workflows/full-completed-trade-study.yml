@@ -19,8 +19,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Download existing archive (read only)
@@ -34,7 +34,7 @@ jobs:
         run: |
           node scripts/market-history/full-completed-trade-study.js "$RUNNER_TEMP/full-trade-study.json"
           node -e 'const d=require(process.env.RUNNER_TEMP+"/full-trade-study.json"); console.log("## Archive census"); for(const c of d.census) console.log("- "+c.year+": "+c.entries.toLocaleString()+" entries; "+c.priced.toLocaleString()+" priced"); console.log(d.rows.length+" aggregate cohorts"); console.log("## Relative timing (original player packages; not manager wins)");console.log(JSON.stringify(d.relativeTiming.counts));for(const x of d.relativeTiming.cohorts.filter(x=>x.dimension==="overall"&&x.trend==="all"&&x.split==="league-holdout")){console.log("- "+x.year+": "+x.trades.toLocaleString()+" trade entries; "+x.horizons.map(h=>h.days+"d: "+(h.dipWinPct===null?"insufficient evidence":h.dipWinPct+"% better relative gap")+" ("+h.observed+" complete)").join("; "))}' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: full-completed-trade-study
           path: ${{ runner.temp }}/full-trade-study.json

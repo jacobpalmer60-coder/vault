@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-ktc-'));
 fs.mkdirSync(path.join(tmp,'scripts'),{recursive:true});
 fs.copyFileSync(path.join(root,'scripts/fetch-ktc.js'),path.join(tmp,'scripts/fetch-ktc.js'));
+fs.copyFileSync(path.join(root,'scripts/lib-atomic-write.cjs'),path.join(tmp,'scripts/lib-atomic-write.cjs'));
 const mock = String.raw`
 const value = n => ({blendValue:n,tep:{blendValue:n+3},tepp:{blendValue:n+6}});
 const players = Array.from({length:320}, (_,i) => ({

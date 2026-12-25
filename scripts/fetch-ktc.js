@@ -16,6 +16,7 @@
 // naming regex below) didn't change, just the data's containing element — no
 // other part of this script needed touching once the extraction match itself
 // pulls from the right place.
+import atomic from './lib-atomic-write.cjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -185,6 +186,10 @@ async function main() {
   if (picks.length < 20) {
     throw new Error(`Only got ${picks.length} draft picks — page shape probably changed, refusing to overwrite`);
   }
+  const pricedPlayers = players.filter(p => Number.isFinite(p.oneQB) && p.oneQB > 0 && Number.isFinite(p.sf) && p.sf > 0).length;
+  if (pricedPlayers < 200) {
+    throw new Error(`Only got ${pricedPlayers} usable priced players — refusing to overwrite`);
+  }
 
   const payload = {
     source: 'keeptradecut.com/dynasty-rankings',
@@ -197,8 +202,7 @@ async function main() {
   };
 
   const outPath = path.join(__dirname, '..', 'data', 'ktc-values.json');
-  await fs.mkdir(path.dirname(outPath), { recursive: true });
-  await fs.writeFile(outPath, JSON.stringify(payload));
+  await atomic.atomicWriteJson(outPath, payload);
   console.log(`Wrote ${players.length} players and ${picks.length} picks to ${outPath}`);
 }
 

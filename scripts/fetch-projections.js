@@ -42,6 +42,7 @@
 // denominator regardless of which of a player's 17 real-life games falls in NFL
 // week 18 (outside this league's season).
 import verifyCoverage from './projection-coverage.cjs';
+import atomic from './lib-atomic-write.cjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -167,8 +168,7 @@ async function main() {
     throw error;
   });
   verifyCoverage(payload, prior, FANTASY_WEEKS);
-  await fs.mkdir(path.dirname(outPath), { recursive: true });
-  await fs.writeFile(outPath, JSON.stringify(payload));
+  await atomic.atomicWriteJson(outPath, payload);
   console.log(`Wrote ${count} players (season ${season}, rest of season from week ${fromWeek}) to ${outPath} — ${weeklyCount} from real weekly sums (${rosCount} rest of season), ${count - weeklyCount} from season-long fallback.`);
 }
 

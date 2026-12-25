@@ -21,8 +21,6 @@
   const INPUT_SCHEMA = 'vault-asset-lifecycle-input-v1';
   const DAY = 86400000;
   const HORIZONS = [7, 30, 90, 365, 730];
-  const PICK_RE = /^pick:(\d+)-(\d+)-(.+)$/;
-  const PLAYER_RE = /^player:(.+)$/;
 
   const Contracts = (typeof module === 'object' && module.exports) ? require('./vault-contracts.js') : root.VaultContracts;
   if (!Contracts) throw Error('vault-contracts.js must load before asset-lifecycle.js');
@@ -80,7 +78,7 @@
     else if (ageDays < -1e-9) status = 'future-quote';
     else if (ageDays > freshDays) status = 'stale';
     return {
-      status, value, date: q.date || (quoteAt != null ? isoDate(quoteAt) : null),
+      status, value, date: Contracts.validIsoDate(q.date) ? q.date : (quoteAt != null ? isoDate(quoteAt) : null),
       quoteAt: quoteAt != null ? Math.round(quoteAt) : null,
       ageDays: ageDays != null ? Math.round(ageDays * 100) / 100 : null,
       basis: q.basis || null, ...extra
@@ -88,9 +86,9 @@
   }
   function quoteAt(lc, assetKey, ms, slotMeta, freshDays) {
     if (!finite(ms)) return { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, reason: 'no dated event time' };
-    const pm = PLAYER_RE.exec(assetKey);
+    const pm = Contracts.parsePlayerKey(assetKey);
     if (pm) {
-      const q = typeof lc.playerQuote === 'function' ? lc.playerQuote(pm[1], ms) : null;
+      const q = typeof lc.playerQuote === 'function' ? lc.playerQuote(pm.playerId, ms) : null;
       return classifyQuote(q, ms, freshDays, {});
     }
     const parsedPick = Contracts.parsePickKey(assetKey);
@@ -101,6 +99,15 @@
     return { status: 'unavailable', value: null, date: null, quoteAt: null, ageDays: null, reason: 'unknown asset type' };
   }
   const usableQuote = q => !!q && q.status === 'dated' && finite(q.value) && q.value > 0;
+  /* A quote's observation date is the actual dated mark time. Display dates are
+     used only when no timestamp exists (for example snapshot-only values). */
+  const quoteObservationDate = q => {
+    if (!q) return null;
+    const at = Contracts.timestampOrNull(q.quoteAt ?? q.at);
+    if (at != null) return isoDate(at);
+    return Contracts.validIsoDate(q.date) ? q.date : null;
+  };
+  const quoteTimestamp = q => q ? Contracts.timestampOrNull(q.quoteAt ?? q.at) : null;
 
   function marketChangeOf(acq, end, realized) {
     const acqOk = usableQuote(acq), endOk = usableQuote(end);
@@ -138,8 +145,8 @@
   }
 
   function computeHorizonSet(lc, assetKey, baseQuote, baseMs, asOf, freshDays, slotMeta, opts = {}) {
-    const pick = PICK_RE.exec(assetKey);
-    const expiry = pick ? Date.UTC(Number(pick[1]), 0, 1) : Infinity;
+    const pick = Contracts.parsePickKey(assetKey);
+    const expiry = pick ? Date.UTC(pick.season, 0, 1) : Infinity;
     const convertedAt = finite(opts.convertedAt) ? opts.convertedAt : null;
     const rows = HORIZONS.map(days => {
       const target = finite(baseMs) ? baseMs + days * DAY : null;
@@ -240,10 +247,10 @@
       let a = assets.get(assetKey);
       if (a) { if (meta.slotMeta && !a.meta.lastSlotMeta) a.meta.lastSlotMeta = meta.slotMeta; return a; }
       let type = 'player', name = null, position = null, pick = null;
-      const pm = typeof assetKey === 'string' ? PLAYER_RE.exec(assetKey) : null;
+      const pm = Contracts.parsePlayerKey(assetKey);
       const parsedPick = !pm ? Contracts.parsePickKey(assetKey) : null;
       if (pm) {
-        const pid = pm[1], info = playerInfo[pid] || {};
+        const pid = pm.playerId, info = playerInfo[pid] || {};
         type = 'player'; name = meta.name || info.name || `Player ${pid}`; position = info.fantasyPos || info.position || null;
       } else if (parsedPick) {
         type = 'pick'; pick = { season: parsedPick.season, round: parsedPick.round, originalHandle: parsedPick.originalHandle };
@@ -933,7 +940,7 @@
         const ev = events.find(e => e.id === sp.acquisitionEventId);
         if (ev) sp.acquisitionSeason = Number(ev.season);
       }
-      sp.acquisitionManagerId = managerAtSeason(lc, sp.owner, sp.acquisitionSeason);
+      if (sp.acquisitionManagerId == null) sp.acquisitionManagerId = managerAtSeason(lc, sp.owner, sp.acquisitionSeason);
       // Acquisition quote and market value.
       if (sp.acquisitionQuote === undefined) {
         sp.acquisitionMarketValue = sp.acquiredAt == null
@@ -1097,36 +1104,48 @@
         for (const code of list) addIssue(code, { spellId: sp.spellId, assetKey: sp.assetKey });
       }
       const rootsRaw = groupSpells.filter(sp => !(invIncoming.get(sp.spellId) || []).length);
-      const rootOpeningMs = sp => finite(sp.acquiredAt) ? sp.acquiredAt : (sp.status === 'closed' && finite(sp.dispositionMarketValue?.quoteAt) ? sp.dispositionMarketValue.quoteAt : (usableQuote(sp.currentMarketValue) ? sp.currentMarketValue.quoteAt : null));
+      const datedQuote = q => usableQuote(q) && quoteObservationDate(q) != null;
+      const rootOpeningMs = sp => finite(sp.acquiredAt) ? sp.acquiredAt : (finite(quoteTimestamp(sp.dispositionMarketValue)) ? quoteTimestamp(sp.dispositionMarketValue) : (finite(quoteTimestamp(sp.currentMarketValue)) ? quoteTimestamp(sp.currentMarketValue) : null));
       const rootsSorted = rootsRaw.slice().sort((a, b) => (rootOpeningMs(a) ?? Infinity) - (rootOpeningMs(b) ?? Infinity) || a.seq - b.seq);
       const rootSet = new Set(rootsRaw.map(s => s.spellId));
       if (!rootsSorted.length) addIssue('missing-investment-root', { spellId: groupSpells[0]?.spellId || null });
       const start = new Map(), end = new Map();
       for (const sp of groupSpells) {
         const isRoot = rootSet.has(sp.spellId);
-        let startVal = null, startBasis = null, startStatus = null;
+        let startVal = null, startBasis = null, startStatus = null, startDate = null, startQuoteAt = null, openingObserved = false;
         if (isRoot) {
           if (sp.acquisitionType === 'original-own-pick') {
-            startBasis = 'first-observed-opening-pick-value';
-            if (sp.status === 'closed' && usableQuote(sp.dispositionMarketValue)) { startVal = sp.dispositionMarketValue.value; startStatus = sp.dispositionMarketValue.status; }
-            else if (sp.status === 'open' && usableQuote(sp.currentMarketValue)) { startVal = sp.currentMarketValue.value; startStatus = sp.currentMarketValue.status; }
-            else startStatus = sp.status === 'open' ? (sp.currentMarketValue?.status || 'unavailable') : (sp.dispositionMarketValue?.status || 'unavailable');
-          } else if (usableQuote(sp.acquisitionMarketValue)) {
-            startVal = sp.acquisitionMarketValue.value; startStatus = sp.acquisitionMarketValue.status;
-            startBasis = ['startup-draft', 'rookie-draft'].includes(sp.acquisitionType) ? 'draft-day-value' : (WAIVER_ACQUISITION_TYPES.has(sp.acquisitionType) ? 'waiver-acquisition-value' : 'acquisition-quote');
+            const acq = sp.acquisitionMarketValue;
+            if (datedQuote(acq)) {
+              // An explicit dated acquisition quote is a genuine observed opening.
+              startVal = acq.value; startStatus = acq.status; startDate = quoteObservationDate(acq); startQuoteAt = quoteTimestamp(acq);
+              startBasis = 'observed-original-own-pick-opening'; openingObserved = true;
+            } else {
+              // Original own pick rights existed before loaded events. If no
+              // acquisition mark exists, use the first later dated mark ONLY as
+              // an observed-period baseline; never claim a complete lifetime.
+              startBasis = 'first-observed-post-acquisition-pick-value';
+              const fallback = sp.status === 'closed' && datedQuote(sp.dispositionMarketValue) ? sp.dispositionMarketValue : (sp.status === 'open' && datedQuote(sp.currentMarketValue) ? sp.currentMarketValue : null);
+              if (fallback) { startVal = fallback.value; startStatus = fallback.status; startDate = quoteObservationDate(fallback); startQuoteAt = quoteTimestamp(fallback); }
+              else startStatus = sp.status === 'open' ? (sp.currentMarketValue?.status || 'unavailable') : (sp.dispositionMarketValue?.status || 'unavailable');
+              openingObserved = false;
+            }
           } else {
-            startStatus = sp.acquisitionMarketValue?.status || 'unavailable';
-            startBasis = ['startup-draft', 'rookie-draft'].includes(sp.acquisitionType) ? 'draft-day-value' : 'acquisition-quote';
+            const acq = sp.acquisitionMarketValue;
+            startBasis = ['startup-draft', 'rookie-draft'].includes(sp.acquisitionType) ? 'draft-day-value' : (WAIVER_ACQUISITION_TYPES.has(sp.acquisitionType) ? 'waiver-acquisition-value' : 'acquisition-quote');
+            if (datedQuote(acq)) { startVal = acq.value; startStatus = acq.status; startDate = quoteObservationDate(acq); startQuoteAt = quoteTimestamp(acq); openingObserved = true; }
+            else startStatus = acq?.status || 'unavailable';
           }
         } else {
           const incoming = invIncoming.get(sp.spellId) || [];
           const viaDraft = incoming.some(e => e.kind === 'draft-conversion');
           startBasis = viaDraft ? 'draft-day-value' : 'trade-acquisition-value';
-          if (usableQuote(sp.acquisitionMarketValue)) { startVal = sp.acquisitionMarketValue.value; startStatus = sp.acquisitionMarketValue.status; }
-          else startStatus = sp.acquisitionMarketValue?.status || 'unavailable';
+          const acq = sp.acquisitionMarketValue;
+          if (datedQuote(acq)) { startVal = acq.value; startStatus = acq.status; startDate = quoteObservationDate(acq); startQuoteAt = quoteTimestamp(acq); openingObserved = true; }
+          else startStatus = acq?.status || 'unavailable';
         }
         if (!isPositiveValue(startVal)) addIssue('missing-opening-value', { spellId: sp.spellId, assetKey: sp.assetKey, status: startStatus, basis: startBasis });
-        start.set(sp.spellId, { value: startVal, basis: startBasis, status: startStatus, isRoot });
+        start.set(sp.spellId, { value: startVal, basis: startBasis, status: startStatus, isRoot, date: startDate, quoteAt: startQuoteAt, openingObserved });
         const e = spellEndInfo(sp);
         if (!isPositiveValue(e.value)) addIssue(sp.status === 'open' ? 'missing-current-value' : 'missing-disposition-value', { spellId: sp.spellId, assetKey: sp.assetKey, status: e.status });
         else if (sp.status === 'open' && e.status !== 'dated') addIssue('snapshot-only-current-value', { spellId: sp.spellId, assetKey: sp.assetKey, status: e.status });
@@ -1142,13 +1161,29 @@
       const sidesForGroup = invTradeSides.get(groupKey) || [];
       for (const row of sidesForGroup) {
         const { ev, owner: sideOwner, sentIds, recvIds } = row;
-        const sentVals = sentIds.map(id => ({ spellId: id, sp: spells.get(id), value: end.get(id)?.value ?? null, status: end.get(id)?.status || 'unavailable' }));
-        const recvVals = recvIds.map(id => ({ spellId: id, sp: spells.get(id), value: start.get(id)?.value ?? null, status: start.get(id)?.status || 'unavailable' }));
+        const markVal = (id, info) => {
+          const sp = spells.get(id), value = info?.value ?? null, status = info?.status || 'unavailable';
+          const obsDate = info && finite(info.quoteAt) ? isoDate(info.quoteAt) : (info && Contracts.validIsoDate(info.date) ? info.date : null);
+          return { spellId: id, sp, value, status, quoteAt: finite(info?.quoteAt) ? info.quoteAt : null, observationDate: obsDate };
+        };
+        const sentVals = sentIds.map(id => markVal(id, end.get(id)));
+        const recvVals = recvIds.map(id => markVal(id, start.get(id)));
         const sentSum = sentVals.length && sentVals.every(x => isPositiveValue(x.value)) ? sentVals.reduce((n, x) => n + x.value, 0) : null;
         const recvSum = recvVals.length && recvVals.every(x => isPositiveValue(x.value)) ? recvVals.reduce((n, x) => n + x.value, 0) : null;
-        const matched = sentSum != null && recvSum != null && sentVals.length > 0 && recvVals.length > 0;
-        if (matched) tradeExecution += recvSum - sentSum; else { tradeMissing = true; addIssue('unmatched-trade-side', { eventId: ev.id, transactionId: ev.transactionId || null, owner: sideOwner, sent: sentVals.length, received: recvVals.length, spellId: sentIds[0] || recvIds[0] || null }); }
-        eventRows.push({ kind: 'trade', at: ev.at, date: isoDate(ev.at), eventId: ev.id, transactionId: ev.transactionId || null, label: ev.label || 'Trade', multiTeam: !!ev.txSummary?.multiTeam, owner: sideOwner, partnerHandles: Object.keys(ev.sides || {}).filter(h => String(h) !== sideOwner), sent: sentVals.map(x => ({ spellId: x.spellId, assetKey: x.sp?.assetKey || null, name: x.sp?.assetName || null, type: x.sp?.assetType || null, value: x.value, status: x.status })), received: recvVals.map(x => ({ spellId: x.spellId, assetKey: x.sp?.assetKey || null, name: x.sp?.assetName || null, type: x.sp?.assetType || null, value: x.value, status: x.status })), tradeExecutionGain: matched ? recvSum - sentSum : null });
+        const priceMatched = sentSum != null && recvSum != null && sentVals.length > 0 && recvVals.length > 0;
+        const allMarks = [...sentVals, ...recvVals];
+        const observationDates = [...new Set(allMarks.map(x => x.observationDate).filter(Boolean))].sort();
+        const missingDate = allMarks.some(x => isPositiveValue(x.value) && !x.observationDate);
+        const commonDate = observationDates.length === 1 && !missingDate ? observationDates[0] : null;
+        const dateConsistent = priceMatched && commonDate != null;
+        const matched = priceMatched && dateConsistent;
+        if (matched) tradeExecution += recvSum - sentSum; else {
+          tradeMissing = true;
+          if (!priceMatched) addIssue('unmatched-trade-side', { eventId: ev.id, transactionId: ev.transactionId || null, owner: sideOwner, sent: sentVals.length, received: recvVals.length, spellId: sentIds[0] || recvIds[0] || null });
+          else if (missingDate) addIssue('trade-execution-observation-date-missing', { eventId: ev.id, transactionId: ev.transactionId || null, owner: sideOwner, dates: observationDates, missing: allMarks.filter(x => !x.observationDate).map(x => x.spellId) });
+          else addIssue('trade-execution-observation-date-mismatch', { eventId: ev.id, transactionId: ev.transactionId || null, owner: sideOwner, dates: observationDates });
+        }
+        eventRows.push({ kind: 'trade', at: ev.at, date: isoDate(ev.at), eventId: ev.id, transactionId: ev.transactionId || null, label: ev.label || 'Trade', multiTeam: !!ev.txSummary?.multiTeam, owner: sideOwner, partnerHandles: Object.keys(ev.sides || {}).filter(h => String(h) !== sideOwner), observationDates, executionObservationDate: matched ? commonDate : null, sent: sentVals.map(x => ({ spellId: x.spellId, assetKey: x.sp?.assetKey || null, name: x.sp?.assetName || null, type: x.sp?.assetType || null, value: x.value, status: x.status, observationDate: x.observationDate })), received: recvVals.map(x => ({ spellId: x.spellId, assetKey: x.sp?.assetKey || null, name: x.sp?.assetName || null, type: x.sp?.assetType || null, value: x.value, status: x.status, observationDate: x.observationDate })), tradeExecutionGain: matched ? recvSum - sentSum : null });
       }
       tradeExecution = tradeMissing ? null : tradeExecution;
       // Draft conversion impact: drafted player value at draft minus pick-right value at conversion.
@@ -1184,8 +1219,10 @@
       const roots = rootsSorted.map((sp, idx) => {
         const s = start.get(sp.spellId);
         const rawOk = !(perSpellIssues.get(sp.spellId) || []).length;
-        return { spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, acquisitionDate: isoDate(sp.acquiredAt), openingValue: s.value, openingBasis: s.basis, openingStatus: s.status, isFounding: idx === 0, isWaiverOrFreeAgent: WAIVER_ACQUISITION_TYPES.has(sp.acquisitionType), isOpeningOwnPick: sp.acquisitionType === 'original-own-pick', verified: rawOk && isPositiveValue(s.value) };
+        return { spellId: sp.spellId, assetKey: sp.assetKey, name: sp.assetName, type: sp.assetType, acquisitionType: sp.acquisitionType, acquiredAt: sp.acquiredAt, acquisitionDate: isoDate(sp.acquiredAt), openingValue: s.value, openingBasis: s.basis, openingStatus: s.status, openingObserved: !!s.openingObserved, openingDate: s.date || null, observedFrom: s.openingObserved ? null : (s.date || null), isFounding: idx === 0, isWaiverOrFreeAgent: WAIVER_ACQUISITION_TYPES.has(sp.acquisitionType), isOpeningOwnPick: sp.acquisitionType === 'original-own-pick', verified: rawOk && isPositiveValue(s.value) };
       });
+      const openingComplete = roots.length > 0 && roots.every(r => r.openingObserved === true);
+      const observedFromDate = roots.filter(r => !r.openingObserved && r.observedFrom).map(r => r.observedFrom).sort()[0] || null;
       const foundingRoot = roots.find(r => r.isFounding) || null;
       const originalCapital = foundingRoot ? foundingRoot.openingValue : null;
       const additionalRoots = roots.filter(r => !r.isFounding);
@@ -1213,9 +1250,17 @@
       const reconciled = finite(residual) && Math.abs(residual) <= 0.01;
       if (allLinesFinite && !reconciled) addIssue('reconciliation-residual', { spellId: groupSpells[0]?.spellId || null, residual: round(residual, 4) });
       const verified = issues.length === 0 && allLinesFinite && reconciled && allTerminalsVerified;
-      const lifetimeNominalReturn = allLinesFinite ? terminalReported - totalCapital : null;
-      const lifetimeFlowReturn = [holding, tradeExecution, conversion, releaseWriteOffs].every(finite) ? holding + tradeExecution + conversion + releaseWriteOffs : null;
-      const lifetimeNominalReturnPct = finite(lifetimeNominalReturn) && isPositiveValue(totalCapital) ? round(100 * lifetimeNominalReturn / totalCapital, 4) : null;
+      // Accounting return measured from the observed opening marks. For an
+      // original-own pick with no dated acquisition mark, the opening is the
+      // first later dated value: this supports verified observed-period returns
+      // only, never a complete lifetime return or lifetime percentage.
+      const observedPeriodNominalReturn = allLinesFinite ? terminalReported - totalCapital : null;
+      const observedPeriodFlowReturn = [holding, tradeExecution, conversion, releaseWriteOffs].every(finite) ? holding + tradeExecution + conversion + releaseWriteOffs : null;
+      const observedPeriodReturnPct = finite(observedPeriodNominalReturn) && isPositiveValue(totalCapital) ? round(100 * observedPeriodNominalReturn / totalCapital, 4) : null;
+      const lifetimeNominalReturn = openingComplete && finite(observedPeriodNominalReturn) ? observedPeriodNominalReturn : null;
+      const lifetimeFlowReturn = openingComplete && finite(observedPeriodFlowReturn) ? observedPeriodFlowReturn : null;
+      const lifetimeNominalReturnPct = openingComplete && finite(lifetimeNominalReturn) && isPositiveValue(totalCapital) ? round(100 * lifetimeNominalReturn / totalCapital, 4) : null;
+      const returnScope = openingComplete ? 'complete-lifetime' : 'observed-period';
       const componentId = `inv:${owner || 'unknown'}:${foundingRoot?.spellId || groupSpells[0].spellId}`;
       const allSpellsSorted = groupSpells.slice().sort((a, b) => (a.acquiredAt ?? Infinity) - (b.acquiredAt ?? Infinity) || a.seq - b.seq);
       const openingRows = roots.map(r => ({ kind: 'opening', at: r.acquiredAt, date: r.acquisitionDate, eventId: null, acquisitionType: r.acquisitionType, spellId: r.spellId, assetKey: r.assetKey, name: r.name, openingValue: r.openingValue, basis: r.openingBasis, isFounding: r.isFounding, isWaiverOrFreeAgent: r.isWaiverOrFreeAgent, isOpeningOwnPick: r.isOpeningOwnPick }));
@@ -1223,14 +1268,17 @@
       const issueCounts = {}; for (const i of issues) issueCounts[i.code] = (issueCounts[i.code] || 0) + 1;
       const comp = {
         componentId, owner, ownerName: groupSpells[0]?.ownerName || (owner != null ? teamName(owner) : 'Unknown team'),
-        verificationStatus: verified ? 'verified' : 'approximate', verified, completeness: verified ? 'complete' : 'incomplete-or-unverified', issues, issueCounts,
+        verificationStatus: verified ? 'verified' : 'approximate', verified, completeness: verified ? (openingComplete ? 'complete-lifetime' : 'verified-observed-period') : 'incomplete-or-unverified', issues, issueCounts,
+        returnScope, openingComplete, lifetimeComplete: openingComplete, observedFrom: observedFromDate,
         foundingRootSpellId: foundingRoot?.spellId || null, roots, rootCount: roots.length, spellIds: allSpellsSorted.map(s => s.spellId), spellCount: groupSpells.length,
         assetKeys: [...new Set(groupSpells.map(s => s.assetKey))].sort(),
         originalCapitalIntroduced: originalCapital, additionalCapitalIntroduced: additionalCapital, totalCapitalIntroduced: totalCapital,
         waiverAcquisitions, openingInventoryCapital,
         holdingPeriodAppreciation: holding, tradeExecutionGainsLosses: tradeExecution, draftConversionImpact: conversion,
         releaseWriteOffs, waiverReleases, otherReleaseWriteOffs: otherReleases,
+        observedPeriodNominalReturn, observedPeriodFlowReturn, observedPeriodReturnPct,
         lifetimeNominalReturn, lifetimeFlowReturn, lifetimeNominalReturnPct,
+        returns: { scope: returnScope, openingComplete, observedFrom: observedFromDate, observedPeriodNominalReturn, observedPeriodFlowReturn, observedPeriodReturnPct, lifetimeNominalReturn, lifetimeFlowReturn, lifetimeNominalReturnPct },
         currentDescendantValue: terminalReported, currentVerifiedDescendantValue: allTerminalsVerified ? terminalReported : terminalVerifiedValue,
         currentDescendantVerified: allTerminalsVerified, terminals: terminalEntries,
         reconciliation: { computedEndingValue, endingValue: terminalReported, residual, reconciled: finite(residual) && reconciled, identity: 'original + additional capital + holding appreciation + trade execution + draft conversion + release write-offs = current descendants value', complete: allLinesFinite && reconciled && allTerminalsVerified },
@@ -1240,7 +1288,8 @@
         basisNotes: [
           'Trade packages and draft conversions are shared consideration graphs; root capital is counted once per component.',
           'Reacquisitions use asset continuity only and never merge into a previous investment component.',
-          'Opening original-own pick rights with no dated acquisition use the first dated market value when traded, exercised or valued; holding appreciation before that date is zero.',
+          'Opening original-own pick rights with no dated acquisition use the first later dated market value as an observed-period baseline. Holding appreciation before that date is not observed, so complete-lifetime return and lifetime percentage are withheld for that component.',
+          'Trade execution values require one common observation date across every outgoing and incoming mark; differing or undated marks withhold execution gain/loss.',
           'Releases have zero proceeds; the release market mark is a negative write-off, not a sale proceed.'
         ]
       };
@@ -1253,6 +1302,14 @@
       let sum = 0, known = 0, missing = 0;
       for (const c of comps) { const v = getter(c); if (finite(v)) { sum += v; known++; } else missing++; }
       return { value: missing === 0 && known > 0 ? sum : null, reportedValue: known > 0 ? sum : null, complete: missing === 0, known, missing };
+    }
+    function matchedReturnPct(comps, returnGetter, capitalGetter) {
+      let ret = 0, cap = 0, matched = 0, unmatched = 0;
+      for (const c of comps) {
+        const r = returnGetter(c), k = capitalGetter(c);
+        if (finite(r) && isPositiveValue(k)) { ret += r; cap += k; matched++; } else unmatched++;
+      }
+      return { pct: matched > 0 && unmatched === 0 && cap > 0 ? round(100 * ret / cap, 4) : null, matchedComponents: matched, unmatchedComponents: unmatched, matchedReturn: matched ? round(ret, 4) : null, matchedCapital: matched ? round(cap, 4) : null };
     }
     function aggregateProduction(list) {
       const out = { playerSpells: 0, starts: 0, bench: 0, starterPointsReported: 0, benchPointsReported: 0, starterPointsComplete: true, benchPointsComplete: true, coveredWeeks: 0, missingWeeks: 0, replacementAdjusted: { status: 'unavailable', starter: 0, bench: 0, total: 0, knownSpells: 0, partialSpells: 0, unavailableSpells: 0 } };
@@ -1288,11 +1345,18 @@
       const computed = line(c => c.reconciliation.computedEndingValue);
       const residual = line(c => c.reconciliation.residual);
       const lifetime = line(c => c.lifetimeNominalReturn), flowReturn = line(c => c.lifetimeFlowReturn);
+      const observedReturn = line(c => c.observedPeriodNominalReturn), observedFlow = line(c => c.observedPeriodFlowReturn);
       const issueCounts = {}; for (const c of list) for (const [k, v] of Object.entries(c.issueCounts || {})) issueCounts[k] = (issueCounts[k] || 0) + v;
       const complete = list.length > 0 ? list.every(c => c.reconciliation.complete && c.verified === (label === 'verified' ? true : c.verified)) : true;
       const allLinesComplete = [original, additional, totalCap, holding, execution, conversion, releases, terminalReported, computed, residual].every(x => x.complete);
       const reconciled = label === 'verified' ? allLinesComplete && finite(totalCap.reportedValue) && Math.abs(totalCap.reportedValue + holding.reportedValue + execution.reportedValue + conversion.reportedValue + releases.reportedValue - terminalReported.reportedValue) <= 0.01 && residual.reportedValue != null && Math.abs(residual.reportedValue) <= 0.01 : (allLinesComplete && residual.reportedValue != null && Math.abs(residual.reportedValue) <= 0.01);
-      const lifetimePct = finite(lifetime.value) && isPositiveValue(totalCap.value) ? round(100 * lifetime.value / totalCap.value, 4) : (finite(lifetime.reportedValue) && isPositiveValue(totalCap.reportedValue) ? round(100 * lifetime.reportedValue / totalCap.reportedValue, 4) : null);
+      // Percentages use matched components only. If any selected component lacks
+      // a finite return or positive capital for that scope, withhold the ratio.
+      const lifetimePct = matchedReturnPct(list, c => c.lifetimeNominalReturn, c => c.totalCapitalIntroduced);
+      const observedPct = matchedReturnPct(list, c => c.observedPeriodNominalReturn, c => c.totalCapitalIntroduced);
+      const lifetimeCompleteCount = list.filter(c => c.openingComplete === true).length;
+      const observedPeriodOnlyCount = list.filter(c => c.openingComplete === false).length;
+      const returnScope = list.length === 0 ? 'empty' : (observedPeriodOnlyCount === 0 ? 'complete-lifetime' : lifetimeCompleteCount === 0 ? 'observed-period' : 'mixed-observed-period');
       return {
         label: label || 'all', componentCount: list.length, verifiedComponentCount: verifiedComps.length, approximateComponentCount: approxComps.length,
         roots: list.reduce((n, c) => n + c.rootCount, 0), spells: list.reduce((n, c) => n + c.spellCount, 0), assets: new Set(list.flatMap(c => c.assetKeys)).size,
@@ -1300,8 +1364,10 @@
         capital: { originalCapitalIntroduced: original, additionalCapitalIntroduced: additional, totalCapitalIntroduced: totalCap, waiverAcquisitions: waiverAcq, openingInventoryCapital: openingPicks },
         flows: { holdingPeriodAppreciation: holding, tradeExecutionGainsLosses: execution, draftConversionImpact: conversion, releaseWriteOffs: releases, waiverReleases: waiverRel, otherReleaseWriteOffs: otherRel },
         terminal: { currentDescendantValue: terminalReported, currentVerifiedDescendantValue: terminalVerified, complete: terminalReported.complete },
-        lifetimeNominalReturn: lifetime, lifetimeFlowReturn: flowReturn, lifetimeNominalReturnPct: lifetimePct,
-        reconciliation: { computedEndingValue: computed, endingValue: terminalReported, residual, reconciled, complete: complete && allLinesComplete && reconciled, identity: 'original + additional capital + holding appreciation + trade execution + draft conversion + release write-offs = current descendants value' },
+        observedPeriodNominalReturn: observedReturn, observedPeriodFlowReturn: observedFlow, observedPeriodReturnPct: observedPct.pct, observedPeriodPctPopulation: observedPct,
+        lifetimeNominalReturn: lifetime, lifetimeFlowReturn: flowReturn, lifetimeNominalReturnPct: lifetimePct.pct, lifetimePctPopulation: lifetimePct,
+        lifetimeCompleteComponentCount: lifetimeCompleteCount, observedPeriodOnlyComponentCount: observedPeriodOnlyCount, returnScope,
+        reconciliation: { computedEndingValue: computed, endingValue: terminalReported, residual, reconciled, complete: complete && allLinesComplete && reconciled, lifetimeComplete: complete && allLinesComplete && reconciled && observedPeriodOnlyCount === 0, identity: 'original + additional capital + holding appreciation + trade execution + draft conversion + release write-offs = current descendants value' },
         production: aggregateProduction(list), issueCounts, issues: list.flatMap(c => c.issues),
         componentIds: list.map(c => c.componentId),
         note: label === 'verified' ? 'Verified ownership and dated valuation only: excludes disputed custody, inferred transfers, unresolved origin/provenance and incomplete price marks. Trading packages and draft conversions are connected once; reacquisitions stay separate.' : label === 'approximate' ? 'Approximate/excluded segment: contains disputed custody, inferred transfers, unresolved provenance or incomplete price marks. Values are reported separately and are never added to verified totals.' : 'All investment components.'
@@ -2011,7 +2077,7 @@
         investmentLedger: {
           verified: investmentLedgerVerified, approximate: investmentLedgerApproximate, all: investmentLedgerAll,
           componentCount: franchiseComponents.length,
-          note: 'Reconciled lifetime investment ledger. Verified totals include only complete components with dated acquisition/terminal values and verified custody (no disputed custody, inferred transfers or unresolved provenance). Approximate components are reported separately and never added to verified totals. Additional capital in connected packages is the opening value of extra independent roots merged into the same trade/conversion component; original plus additional capital equals total root capital and is counted once. Releases have zero proceeds.'
+          note: 'Reconciled investment ledger. Verified accounting components have dated marks and verified custody (no disputed custody, inferred transfers or unresolved provenance); components using a first-observed original-own-pick baseline are verified for observed-period accounting only and withhold complete-lifetime return and lifetime percentage. Approximate components are reported separately and never added to verified totals. Additional capital in connected packages is the opening value of extra independent roots merged into the same trade/conversion component; original plus additional capital equals total root capital and is counted once. Releases have zero proceeds.'
         },
         draftCapital,
         buying, selling, valueSacrifice: sacrifice,
@@ -2055,7 +2121,11 @@
     const openPlayer = [...spells.values()].filter(sp => sp.assetType === 'player' && sp.status === 'open').length;
     const openPick = [...spells.values()].filter(sp => sp.assetType === 'pick' && sp.status === 'open').length;
     const convertedPick = [...assets.values()].filter(a => a.type === 'pick' && a.meta.convertedAt != null).length;
-    const invVerifiedCount = invComponents.filter(c => c.verified).length;
+    const invVerifiedComponents = invComponents.filter(c => c.verified);
+    const invVerifiedCount = invVerifiedComponents.length;
+    const invCompleteLifetimeCount = invVerifiedComponents.filter(c => c.openingComplete).length;
+    const invObservedPeriodOnlyCount = invVerifiedComponents.length - invCompleteLifetimeCount;
+    const invRootsObservedOpening = invComponents.reduce((n, c) => n + c.roots.filter(r => r.openingObserved).length, 0);
     const invIssueCounts = {}; for (const c of invComponents) for (const [k, v] of Object.entries(c.issueCounts || {})) invIssueCounts[k] = (invIssueCounts[k] || 0) + v;
     model.coverage = {
       seasons: seasons.map(s => ({ season: Number(s.season), leagueId: String(s.leagueId) })),
@@ -2072,7 +2142,7 @@
       currentPicksSnapshot: (lc.currentPicks || []).length, openPicksMissingFromSnapshot: pickSnapshotMissing,
       exactDuplicateTransactions, conflictingDuplicateTransactions,
       currentRosterPlaceholders: [...spells.values()].filter(sp => sp.originUnobserved).length,
-      investmentLedger: { components: invComponents.length, verifiedComponents: invVerifiedCount, approximateComponents: invComponents.length - invVerifiedCount, roots: invComponents.reduce((n, c) => n + c.rootCount, 0), openingInventoryPickRoots: invComponents.reduce((n, c) => n + c.roots.filter(r => r.isOpeningOwnPick).length, 0), issueCounts: invIssueCounts }
+      investmentLedger: { components: invComponents.length, verifiedComponents: invVerifiedCount, approximateComponents: invComponents.length - invVerifiedCount, verifiedCompleteLifetimeComponents: invCompleteLifetimeCount, verifiedObservedPeriodOnlyComponents: invObservedPeriodOnlyCount, roots: invComponents.reduce((n, c) => n + c.rootCount, 0), rootsWithObservedOpening: invRootsObservedOpening, rootsWithFirstObservedOpeningOnly: invComponents.reduce((n, c) => n + c.rootCount, 0) - invRootsObservedOpening, openingInventoryPickRoots: invComponents.reduce((n, c) => n + c.roots.filter(r => r.isOpeningOwnPick).length, 0), issueCounts: invIssueCounts }
     };
     model.integrity = {
       status: errorCount > 0 ? 'issues' : (Object.keys(issueCounts).length ? 'warnings-or-notes' : 'clean'),
@@ -2090,7 +2160,7 @@
       production: 'Player production calls Vault.ownershipProduction with the existing weekly lineup evidence. Only fully observed weeks during ownership count; mixed acquisition/departure weeks are withheld. Bench points and replacement-adjusted starter/bench totals use observed points minus existing positional replacement levels.',
       timing: 'Existing trade timing marks (Vault.tradeTimingIndex) are reused when available. Otherwise the same dated Vault price series is sampled at 7/30/90/365/730 days. Horizons are evaluated separately, never summed. At-time reasonableness uses only trade-date grade/price/strategy data; eventual outcomes are separate fields.',
       counterfactuals: 'Joint portfolio wins and playoff outcomes reuse Vault.managerTradePortfolio allocations. They are event-level, never split per asset, and never added to another overlapping counterfactual. Current descendant values are deduplicated unions and are never added into portfolio totals.',
-      investmentLedger: 'Ownership spells are partitioned into connected components using same-owner trade-consideration and draft-conversion edges only; asset continuity (reacquisition) never merges components. Each component counts its founding root opening value as original capital and the opening value of extra independent roots merged into the same packages as additional capital in connected packages. Total capital introduced is counted once. Holding-period appreciation is each spell end mark minus opening mark. Trade execution gain/loss is incoming package market value at execution minus outgoing package market value at execution. Draft conversion impact is drafted-player value at draft minus pick-right value at conversion. Releases have zero proceeds and are a negative write-off of the release market mark. Current verified descendant value is the sum of open terminal dated marks in the component. Identity: original + additional capital + holding appreciation + trade execution + draft conversion + release write-offs = current descendants value. Verified components exclude disputed custody, inferred transfers, unresolved origin/provenance and incomplete price marks; approximate components are reported separately. sumMarketSpells remains ownership-period market change only, never complete lifetime return.',
+      investmentLedger: 'Ownership spells are partitioned into connected components using same-owner trade-consideration and draft-conversion edges only; asset continuity (reacquisition) never merges components. Each component counts its founding root opening value as original capital and the opening value of extra independent roots merged into the same packages as additional capital in connected packages. Total capital introduced is counted once. Holding-period appreciation is each spell end mark minus opening mark. Trade execution gain/loss requires one common observation date across every outgoing and incoming mark; differing or undated marks withhold execution gain/loss and keep the component approximate. Draft conversion impact is drafted-player value at draft minus pick-right value at conversion. Releases have zero proceeds and are a negative write-off of the release market mark. Current verified descendant value is the sum of open terminal dated marks in the component. Identity: original + additional capital + holding appreciation + trade execution + draft conversion + release write-offs = current descendants value. Verified components exclude disputed custody, inferred transfers, unresolved origin/provenance and incomplete price marks; approximate components are reported separately. Original-own pick roots without a dated acquisition mark use the first later dated value as an observed-period baseline; those components are verified for observed-period accounting only and withhold complete-lifetime return and lifetime percentage. Aggregate percentages use matched components only and are withheld if any selected component lacks a matching return and positive capital. sumMarketSpells remains ownership-period market change only, never complete lifetime return.',
       manager: 'Manager tenure and inherited status use the season-level primary owner snapshot from the existing franchise index plus acquisition season. Mid-season owner changes are therefore approximate at the season boundary.',
       evidence: 'Descriptive accounting only. Small league samples do not establish causal or predictive claims.'
     };
@@ -2101,9 +2171,10 @@
       'Dated quotes are bounded by Vault player/pick history coverage and the freshness rule; missing or stale prices leave market change unavailable and are counted in coverage.',
       'Manager attribution uses season-level primary owners; a mid-season manager change can be approximate. Created/lineup actions are not a substitute for ownership evidence.',
       'Current descendant values are accounting unions of reachable assets, not additive portfolio totals; overlapping branches are counted once per union.',
-      'Original-own future pick rights existed before observed events and have no dated acquisition quote; their opening capital uses the first dated market value when traded, exercised or valued, with zero holding appreciation before that date. Unresolved prior-transfer or custody-reopened rights are excluded from verified totals.',
+      'Original-own future pick rights existed before observed events and have no dated acquisition quote. Their first later dated market value is an observed-period baseline, not a complete-lifetime opening: holding appreciation before that date is unobserved and complete-lifetime return and lifetime percentage are withheld for those components. Unresolved prior-transfer or custody-reopened rights are excluded from verified totals.',
       'A released/dropped player contributes zero proceeds; the release market mark is a negative write-off. Inferred exits and disputed drop-owner matches are approximate and excluded from verified investment totals.',
-      'Verified investment totals include only complete components with dated acquisition/terminal values and verified custody. Approximate components are disclosed separately and are never added to verified totals.',
+      'Verified investment totals include components with dated marks and verified custody. Components whose only opening is an original-own pick first-observed baseline are verified for observed-period accounting only. Complete-lifetime return and lifetime percentage are withheld for them; aggregate percentages are computed only when every selected component matches the same return scope and positive capital. Approximate components are disclosed separately and are never added to verified totals.',
+      'Trade execution gain/loss requires every outgoing and incoming mark to share one observation date. Differing or undated marks withhold execution gain/loss and make the component approximate; values are never treated as if struck on the transaction date.',
       'Historical league samples are small and heterogeneous; findings are descriptive and do not establish causal or predictive relationships.'
     ];
     delete model.builtFrom;
@@ -2419,7 +2490,9 @@
     'missing-current-value': 'current value unavailable', 'snapshot-only-current-value': 'snapshot-only current value', 'unmatched-trade-side': 'trade side unmatched/incomplete',
     'unmatched-draft-conversion': 'draft conversion unmatched', 'missing-draft-conversion-value': 'draft conversion value unavailable', 'missing-release-value': 'release value unavailable',
     'unmatched-trade-disposition': 'trade disposition unmatched', 'missing-investment-root': 'investment root missing', 'reconciliation-residual': 'reconciliation residual',
-    'missing-opening-draft-value': 'opening draft value unavailable'
+    'missing-opening-draft-value': 'opening draft value unavailable',
+    'trade-execution-observation-date-mismatch': 'trade marks dated on different observations',
+    'trade-execution-observation-date-missing': 'trade mark observation date missing'
   };
   function investmentIssueText(code) { return INVESTMENT_ISSUE_LABELS[code] || String(code || 'issue').replace(/-/g, ' '); }
   function invLineValue(line) { return line ? (finite(line.value) ? line.value : (finite(line.reportedValue) ? line.reportedValue : null)) : null; }
@@ -2445,7 +2518,7 @@
       ${a.componentCount > 8 ? `<p class="text-[11px] text-zinc-500">Showing 8 of ${a.componentCount} approximate components in the manager summary; open an asset inspector for its full component detail.</p>` : ''}
     </details>` : '';
     return `<div data-investment-ledger="verified">
-      <div class="flex items-baseline justify-between gap-2 flex-wrap"><h4 class="text-[13px] font-semibold text-zinc-100">Lifetime investment ledger · verified</h4><span class="text-[11px] text-zinc-500">${esc(String(v.componentCount ?? 0))} component(s) · ${esc(String(v.roots ?? 0))} root(s) · ${esc(String(v.spells ?? 0))} ownership spell(s)</span></div>
+      <div class="flex items-baseline justify-between gap-2 flex-wrap"><h4 class="text-[13px] font-semibold text-zinc-100">Investment ledger · verified accounting${v.returnScope === 'complete-lifetime' ? ' · lifetime' : ' · observed period'}</h4><span class="text-[11px] text-zinc-500">${esc(String(v.componentCount ?? 0))} component(s) · ${esc(String(v.roots ?? 0))} root(s) · ${esc(String(v.spells ?? 0))} ownership spell(s)${v.observedPeriodOnlyComponentCount > 0 ? ' · ' + esc(String(v.observedPeriodOnlyComponentCount)) + ' observed-period only' : ''}</span></div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
         ${valueTile('Original capital introduced', invValText(cap.originalCapitalIntroduced))}
         ${valueTile('Additional capital in connected packages', invValText(cap.additionalCapitalIntroduced))}
@@ -2456,10 +2529,11 @@
         ${valueTile('Waiver acquisitions (in capital above)', invValText(cap.waiverAcquisitions))}
         ${valueTile('Waiver / release write-offs', invValText(flows.releaseWriteOffs, true), liveTone(invLineValue(flows.releaseWriteOffs)))}
         ${valueTile('Current verified descendants', invValText(v.terminal?.currentDescendantValue), liveTone(invLineValue(v.terminal?.currentDescendantValue)))}
-        ${valueTile('Net lifetime nominal return', invValText(v.lifetimeNominalReturn, true) + (v.lifetimeNominalReturnPct == null ? '' : ' · ' + pct(v.lifetimeNominalReturnPct)), liveTone(invLineValue(v.lifetimeNominalReturn)))}
+        ${valueTile('Net observed-period nominal return', invValText(v.observedPeriodNominalReturn, true) + (v.observedPeriodReturnPct == null ? '' : ' · ' + pct(v.observedPeriodReturnPct)), liveTone(invLineValue(v.observedPeriodNominalReturn)))}
+        ${valueTile('Net lifetime nominal return', v.lifetimeNominalReturn?.value == null ? '— · withheld' : invValText(v.lifetimeNominalReturn, true) + (v.lifetimeNominalReturnPct == null ? '' : ' · ' + pct(v.lifetimeNominalReturnPct)), liveTone(invLineValue(v.lifetimeNominalReturn)))}
       </div>
-      <p class="text-[11px] text-zinc-400 mt-1">Reconciled identity: original capital ${invValText(cap.originalCapitalIntroduced)} + additional capital ${invValText(cap.additionalCapitalIntroduced)} + holding appreciation ${invValText(flows.holdingPeriodAppreciation, true)} + trade execution ${invValText(flows.tradeExecutionGainsLosses, true)} + draft conversion ${invValText(flows.draftConversionImpact, true)} + release write-offs ${invValText(flows.releaseWriteOffs, true)} = current descendants ${invValText(v.terminal?.currentDescendantValue)} · residual ${invValText(rec.residual, true, 2)} · ${rec.reconciled && rec.complete ? 'reconciled and complete' : 'not complete'}. Verified excludes disputed custody, inferred transfers, unresolved origin/provenance and incomplete price marks.</p>
-      <p class="text-[11px] text-zinc-500 mt-1">Original capital is the founding root's draft-day/acquisition value (or first dated value for pre-existing original-own pick rights). Additional capital is the opening value of extra independent roots merged into the same trade/conversion component; it is counted once, never added on top of original capital twice. Waiver/free-agent acquisitions are included in capital introduced (shown separately, not added again). Releases have zero proceeds: the release market mark is a negative write-off. Reacquisitions stay in separate components via asset continuity only.${finite(invLineValue(cap.openingInventoryCapital)) ? ' Opening own draft capital ' + invValText(cap.openingInventoryCapital) + ' uses the first dated value, with zero pre-observation holding appreciation.' : ''}</p>
+      <p class="text-[11px] text-zinc-400 mt-1">Reconciled identity: original capital ${invValText(cap.originalCapitalIntroduced)} + additional capital ${invValText(cap.additionalCapitalIntroduced)} + holding appreciation ${invValText(flows.holdingPeriodAppreciation, true)} + trade execution ${invValText(flows.tradeExecutionGainsLosses, true)} + draft conversion ${invValText(flows.draftConversionImpact, true)} + release write-offs ${invValText(flows.releaseWriteOffs, true)} = current descendants ${invValText(v.terminal?.currentDescendantValue)} · residual ${invValText(rec.residual, true, 2)} · ${rec.reconciled && rec.complete ? 'reconciled and complete for observed-period accounting' : 'not complete'}${v.observedPeriodOnlyComponentCount > 0 ? ' · complete-lifetime return is withheld for ' + esc(String(v.observedPeriodOnlyComponentCount)) + ' component(s) with a first-observed original-own-pick baseline' : ''}. Verified excludes disputed custody, inferred transfers, unresolved origin/provenance and incomplete price marks.</p>
+      <p class="text-[11px] text-zinc-500 mt-1">Original capital is the founding root's draft-day/acquisition value; for pre-existing original-own pick rights with no dated acquisition quote, it is the first later dated value and serves as an observed-period baseline only. Additional capital is the opening value of extra independent roots merged into the same trade/conversion component; it is counted once, never added on top of original capital twice. Waiver/free-agent acquisitions are included in capital introduced (shown separately, not added again). Releases have zero proceeds: the release market mark is a negative write-off. Reacquisitions stay in separate components via asset continuity only. Trade execution gain/loss is counted only when all marks share one observation date. Percentages are withheld unless every selected component matches the return scope with positive capital.${finite(invLineValue(cap.openingInventoryCapital)) ? ' Opening own draft capital ' + invValText(cap.openingInventoryCapital) + ' uses first-observed dated values; pre-observation appreciation is not claimed.' : ''}</p>
       <p class="text-[11px] text-zinc-400 mt-1">${esc(productionLine)}${opts && opts.includeMarketNote ? ' Ownership-period market change below is not lifetime return.' : ''}</p>
       ${opts && opts.includeMarketNote ? '<p class="text-[11px] text-zinc-500 mt-1">Approximate segment: ' + (a ? a.componentCount + ' component(s) excluded; reported current value ' + invValText(a.terminal.currentDescendantValue) + '; verified descendants inside it ' + invValText(a.terminal.currentVerifiedDescendantValue) + '.' : 'none') + '</p>' : ''}
       ${approxHtml}
@@ -2484,7 +2558,7 @@
     const p = comp.production || {};
     const prodLine = p.playerSpells ? `${fmt(p.starts || 0)} starts / ${fmt(p.bench || 0)} bench weeks · ${p.starterPointsComplete === false ? fmt(p.starterPointsReported || 0, 1) + '*' : fmt(p.starterPointsReported || 0, 1)} starter points · ${fmt(p.benchPointsReported || 0, 1)} bench points · replacement-adjusted ${p.replacementAdjusted?.total == null ? 'unavailable' : signed(p.replacementAdjusted.total, 1) + (p.replacementAdjusted.status === 'partial' ? ' (partial)' : '')}.` : 'No player production in this component (picks only or no observed usage).';
     return `<section class="mt-2 rounded-lg border ${verified ? 'border-emerald-500/25' : 'border-amber-500/30'} p-2" data-investment-component="${esc(comp.componentId)}" data-investment-status="${esc(comp.verificationStatus)}">
-      <div class="flex items-baseline justify-between gap-2 flex-wrap"><h4 class="text-[13px] font-semibold text-zinc-100">Complete lifetime investment summary · ${verified ? 'verified' : 'approximate / excluded'}</h4><span class="text-[11px] text-zinc-500">${esc(comp.componentId)}</span></div>
+      <div class="flex items-baseline justify-between gap-2 flex-wrap"><h4 class="text-[13px] font-semibold text-zinc-100">${comp.returnScope === 'complete-lifetime' ? 'Complete lifetime investment summary' : 'Observed-period investment summary'} · ${verified ? 'verified' : 'approximate / excluded'}</h4><span class="text-[11px] text-zinc-500">${esc(comp.componentId)}</span></div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
         ${valueTile('Original draft-day / acquisition value', fmt(comp.originalCapitalIntroduced))}
         ${valueTile('Additional capital (connected packages)', fmt(comp.additionalCapitalIntroduced))}
@@ -2493,9 +2567,10 @@
         ${valueTile('Draft conversion impact', signed(comp.draftConversionImpact), liveTone(comp.draftConversionImpact))}
         ${valueTile('Waiver acquisitions / releases', fmt(comp.waiverAcquisitions) + ' / ' + signed(comp.releaseWriteOffs), liveTone(comp.releaseWriteOffs))}
         ${valueTile('Current descendants', fmt(comp.currentVerifiedDescendantValue), liveTone(comp.currentVerifiedDescendantValue))}
-        ${valueTile('Net lifetime investment return', signed(comp.lifetimeNominalReturn) + (comp.lifetimeNominalReturnPct == null ? '' : ' · ' + pct(comp.lifetimeNominalReturnPct)), liveTone(comp.lifetimeNominalReturn))}
+        ${valueTile('Net observed-period investment return', signed(comp.observedPeriodNominalReturn) + (comp.observedPeriodReturnPct == null ? '' : ' · ' + pct(comp.observedPeriodReturnPct)), liveTone(comp.observedPeriodNominalReturn))}
+        ${valueTile('Net lifetime investment return', comp.lifetimeNominalReturn == null ? '— · withheld' : signed(comp.lifetimeNominalReturn) + (comp.lifetimeNominalReturnPct == null ? '' : ' · ' + pct(comp.lifetimeNominalReturnPct)), liveTone(comp.lifetimeNominalReturn))}
       </div>
-      <p class="text-[11px] text-zinc-400 mt-1">${capText} Waiver/free-agent acquisitions ${fmt(comp.waiverAcquisitions)} are included in capital introduced, not added again. Releases have zero proceeds; the release market mark is a negative write-off. Reconciliation: original ${fmt(comp.originalCapitalIntroduced)} + additional ${fmt(comp.additionalCapitalIntroduced)} + appreciation ${signed(comp.holdingPeriodAppreciation)} + execution ${signed(comp.tradeExecutionGainsLosses)} + conversion ${signed(comp.draftConversionImpact)} + releases ${signed(comp.releaseWriteOffs)} = ${fmt(comp.reconciliation?.computedEndingValue)} vs current descendants ${fmt(comp.currentDescendantValue)} · residual ${fmt(comp.reconciliation?.residual, 2)} · ${comp.reconciliation?.reconciled && comp.reconciliation?.complete ? 'reconciled' : 'not fully reconciled'}. ${verified ? 'Ownership and dated valuation verified.' : 'Excluded from verified totals: ' + esc(investmentIssueSummary(comp.issueCounts)) + '.'}</p>
+      <p class="text-[11px] text-zinc-400 mt-1">${capText} Waiver/free-agent acquisitions ${fmt(comp.waiverAcquisitions)} are included in capital introduced, not added again. Releases have zero proceeds; the release market mark is a negative write-off. Reconciliation: original ${fmt(comp.originalCapitalIntroduced)} + additional ${fmt(comp.additionalCapitalIntroduced)} + appreciation ${signed(comp.holdingPeriodAppreciation)} + execution ${signed(comp.tradeExecutionGainsLosses)} + conversion ${signed(comp.draftConversionImpact)} + releases ${signed(comp.releaseWriteOffs)} = ${fmt(comp.reconciliation?.computedEndingValue)} vs current descendants ${fmt(comp.currentDescendantValue)} · residual ${fmt(comp.reconciliation?.residual, 2)} · ${comp.reconciliation?.reconciled && comp.reconciliation?.complete ? 'reconciled' : 'not fully reconciled'}. ${verified ? 'Ownership and dated valuation verified.' : 'Excluded from verified totals: ' + esc(investmentIssueSummary(comp.issueCounts)) + '.'}${comp.returnScope === 'observed-period' ? ' Return scope: observed period from ' + esc(comp.observedFrom || 'first dated marks') + '; complete-lifetime return and percentage are withheld because an original-own-pick root has no dated acquisition opening.' : ' Return scope: complete lifetime from dated acquisition openings.'}</p>
       <p class="text-[11px] text-zinc-400 mt-1">Fantasy production earned: ${esc(prodLine)}</p>
       <details class="mt-1 text-[12px]" ${opts.open === true ? 'open' : ''}><summary class="cursor-pointer font-medium">Capital roots · ${comp.roots.length}</summary><ul class="mt-1">${rootsHtml}</ul></details>
       <details class="mt-1 text-[12px]" open><summary class="cursor-pointer font-medium">Intermediate transactions · ${comp.intermediateTransactions.length}</summary><ul class="mt-1">${txHtml || '<li class="text-zinc-500">No intermediate transactions; the root was held through the cutoff or released without a trade/conversion.</li>'}</ul></details>
