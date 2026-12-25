@@ -1,0 +1,119 @@
+VAULT 4.5 — DYNASTY STRATEGY, SIMULATION AND OPTIMIZATION — HANDOFF
+Repository: jacobpalmer60-coder/vault
+Baseline: deployed Vault 4.4.1 main 6a5b891b (6a5b891bce1000c867802083cdacb469da75a7e4)
+Branch: feature/vault-4-5-strategy-simulation
+Milestone commits: 8bfc250b (engine + checks), a561efbc (validation/benchmarks/browser artifacts), 2a40f9ba (UI/page integration + asset stamps), ade06883 (CI wiring), docs/handoff commit recorded in git log at HEAD of this branch.
+Hosted/release status: pending hosted CI, hosted WebKit, merge and Pages deployment verification at time of this file's first commit; final status is appended in the release section and docs/ROADMAP.md.
+Rollback baseline: 6a5b891b. feature/crawler-lifecycle-readiness remains separate, unmerged and undeployed. No Vault Values, official pricing, grading weights, scheduled updates, API limits, crawler, bulk collection, paid service or private database access changes.
+
+1. COMPLETED, PARTIAL AND UNFINISHED MILESTONES
+Completed:
+- Phase 1 shared strategy engine: 8 objectives, league-relative team metrics, legal lineups, depth/age/picks/scarcity/standings/schedule/projections/concentration, manager objective separated from engine assessment; no win-loss-only classification, no invented confidence or probabilities.
+- Phase 2 actual trade optimizer: do-nothing baseline, proposed trade, lower-cost/removal/substitution/expendable, comparable-cheaper, consolidation, multi-need, pick-retention, veteran-to-capital, undervalued acquisition, depth protection; ownership/roster legality via shared math; cooperative evaluation/deadline budgets; Pareto frontier including do-nothing; dominated packages identified; acceptance never assumed; no official pricing/grading change.
+- Phase 3 partner intelligence: every active franchise assessed; complementary needs/surpluses, contenders with future capital, rebuilders with veterans, expendable depth, mutual packages; measured compatibility separated from unknown willingness; vacancies excluded/rejected.
+- Phase 4 hypothetical scenario simulator: embedded workspace with sequential trades, undo, reset, save/load/switch, compare vs keep roster, lineup/depth/needs/age/picks/market/concentration deltas, limitations; duplicate/illegal ownership/invalid pick movement/double-count prevention; real roster never modified.
+- Phase 6 unified player evidence contract: market value/trend, production, starter-quality weeks, replacement-adjusted/VORP, consistency, availability/injury, age/career, positional scarcity, observed trade activity/liquidity, comparables, return vs acquisition price; rendered across Player Rankings/cards, Compare, Market lookup, Calculator/Coach and Team Analyzer; missing evidence explicit; no unsupported future projections.
+- Phase 9 Gold/Skat Pack stored-receipt benchmark (zero new API requests): chain verified, earlier Charbonnet spell preserved, Taylor/Nico +5.3928 allocated regular-season win equivalents, non-JT -5.3928, 7 offsetting trades, direct reversal 14 weeks/4 changed/3 head/2 median/5 games, 12 positive-sacrifice trades 15,887 (JT/Nico 6,014), classifications/at-time buckets preserved; contemporaneous fit partial-unavailable with future info excluded.
+- Phase 10 transitions/dispersal (generic hypothetical): vacant franchises, manager replacement/co-ownership fields, contraction/expansion, explicit dispersal assignments, snake/auction boards and budgets, dissolved-franchise picks, roster-ID changes, continuity, conservation; missing rules raise errors.
+- Phase 12 engineering protection: strict contracts and unknown handling reused; verified ownership; shared lineup math; independent reconstruction/property tests; deterministic fixtures; atomic/scheduled/crawler protections untouched.
+- Phase 14 validation: 17/17 engine checks; 7 validation groups across Gold/Skat Pack stored receipt, synthetic Gold8/Montana/unusual formats, vacancies, missing evidence, contraction/dispersal, sequential scenarios and exhaustive optimizer reference.
+- Phase 15 local validation: full local check-site list, foundation/security/performance budgets, Chromium UI/phase-two/long-session, real-league browser checks, axe and responsive checks; separate commits.
+- Phase 16 handoff: this file.
+
+Partial or unfinished:
+- Phase 5 probability research: audit completed; new probability publication kept offline. No calibrated chronological league-separated holdout exists; existing simulateSeason/simulateBracket are not empirically calibrated for new claims. No new percentages published. Deterministic zero-variance outlook only. Calibrated playoff/seeding/championship/remaining-season/transaction-improvement/contention-window probabilities remain offline.
+- Phase 7 draft intelligence: descriptive multi-class rookie cohort analysis by round/class/format, draft capital concentration/HHI, unresolved rights, supported/unsupported questions. Partial: public cohort files lack position and exact slot; startup-draft performance, drafting vs established veterans, trading up/down, acquired-pick outcomes without supplied lifecycle receipt, and championship roster-construction recommendations are not established. No bulk collection.
+- Phase 8 manager effectiveness: decision-vs-outcome bridge, at-trade market edge/timing evidence, joint portfolio reconciliation, per-trade contributions, direct-vs-joint separation, no composite grade, complete-lifetime vs observed-period separation. Partial: deep draft effectiveness, FAAB efficiency, roster churn and franchise-development metrics remain in existing scorecard rather than a new unified manager model.
+- Phase 9 concurrence: full contemporaneous roster-need assessment of Skat Pack is partial-unavailable because stored receipt has no dated pre-trade rosters/projections; no synthetic replacement or future information used.
+- Phase 11 product consolidation: partial. Trade Lab integrated into existing Trade/Calculator/Coach flow; shared evidence line; compact overview blocks; progressive detail; deep links preserved. Legacy duplicate sections/calculations across 23 pages were not fully removed.
+- Optimizer is bounded heuristic outside exhaustive mode/tiny complete pools; deadlines are cooperative wall-clock checks with a few ms post-search assembly overhead. Default objective weights are transparent provisional policies, not calibrated predictions.
+- Hosted WebKit and deployment verification: see Release section (filled after push/merge).
+
+2. ACTUAL IMPLEMENTED FUNCTIONALITY
+- strategy-engine.js (UMD factory, pure/non-mutating): normalizeTeam(s), computeTeamMetrics, assessLeague, assessTeam, validateTrade, applyTrade, optimizeTrades, partnerIntelligence, scenario API (create/replay/apply/undo/reset/evaluate/compare), playerEvidence/render, rookieProductionAnalysis/unresolvedFutureDraftRights/draftCapitalConcentration/draftIntelligence, managerEffectiveness/render, dispersalBoard/transitionPlan/applyDispersal, probabilityResearch, deterministicOutlook, validateGoldReceipt, evaluateSkatPackPortfolio. Defaults: 240 candidate evaluations/350 ms; partner 48/500 ms; 24 scenario steps; tiny pool (<=400 combinations, size <=4) complete enumeration inside same budget.
+- strategy-ui.js: dynamic full-width #strategyLab after #builder in Trade; partner selection, optimize, league-wide scan, alternatives/proposed cards with Load in calculator and Add to scenario, partner compatibility list, hypothetical trade builder, sequential trades, undo/reset, localStorage save/load/delete, comparison; shared player evidence/compare line/team assessment/draft intelligence/manager bridge renderers. Primary actions use compiled btn-gold-solid.
+- Page integration: trade.html; coach.js work-view Optimize in Strategy Lab; player-card.js #pcEvidence; compare.html; team-analyzer.html; today.html; draft.html + draft-center.js; managers.html; market.html lookup evidence; player_rankings.html. Asset stamps refreshed on direct and hash-dependent pages.
+- CI: check-site.yml runs check-strategy-engine.js --json and check-vault45-validation.js and path triggers include new files; browser-smoke.yml paths include engine/UI/player-card.
+- Scripts/artifacts: scripts/check-strategy-engine.js, scripts/check-vault45-validation.js, scripts/benchmark-45-strategy.cjs, scripts/check-vault45-browser.cjs; docs/audit/vault45/{strategy-engine-check,strategy-performance-45,performance-foundation-45,browser-45}.json; data/market-history/vault45-strategy-validation.json.
+
+3. DEMONSTRATED BUGS AND CORRECTIONS
+- Browser UMD failed "Vault core is required" because vault-core.js declares Vault as a classic-script lexical binding; fixed UMD tail to read lexical Vault as well as window property.
+- Trade Lab initially rendered inside a narrow calculator column; fixed with gridColumn:'1 / -1' full-width span.
+- Primary button contrast and later axe target-size findings (small action buttons and checkbox labels under 24 px) corrected with btn-gold-solid and larger padding; final axe 0 violations at 390 and 1280.
+- Small-pool bounded search missed some exhaustive top candidates; added complete small-pool enumeration inside the same budget; bounded now equals exhaustive on the 4x4 fixture (225 evals, same 7 frontier/218 dominated, 15/15 overlap).
+- Benchmark measure initially mislabelled total batch ms as medianMs; now records totalMs and perOpMs/msPerOp (numbers in docs cite per-operation values).
+- Draft intelligence test initially set open/dispatched toggle without a real summary click; real summary click test verified section rendering. Market evidence test initially clicked an unrelated table row causing an existing history.pushState error; changed to the actual lookup path and added shared evidence in Market lookup.
+- Browser script CORS noise from existing workers.dev endpoint filtered; not a new page error.
+
+4. MATHEMATICAL METHODOLOGIES
+- Team metrics: legal lineup via shared Vault slot logic; projected lineup PPG, depth/reserve, positional starter quality/need shares, age profile/cliffs, known vs unpriced picks, concentration, standings/schedule context; unknown stays unknown (no zero coercion). Selected objective vs engine recommendedObjective/criteria kept separate.
+- Objective policies: 8 transparent provisional weight vectors over measured deltas; not probabilities or official grading weights.
+- Trade legality: canonical ownership, duplicate checks, roster limits, legal pick movement/chains, active franchise requirement; applyTrade revalidates on independent normalized copies.
+- Optimizer: category proposals + generic single/two-for-one coverage + optional exhaustive/all small pool; each candidate produces factual outcome and utility; Pareto non-domination over utility dimensions including do-nothing; dominated candidates keep dominator keys; recommendation = best measured alternative or do-nothing with acceptanceAssumption false.
+- Partner: complementarity of needs/surpluses, age/capital direction, expendable depth, mutual package search; compatibility measured, willingness unknown.
+- Scenario: isolated copies, replayable validated steps, undo/reset, baseline comparison; saved steps in browser localStorage scoped by league and roster.
+- Player evidence: descriptive sections with explicit observation windows and unknown reasons; trend from supplied series; comparables from supplied pool; trade stats from supplied sample; no unsupported future projection.
+- Draft: cohort weighted descriptive PPG and useful weeks per covered selection, coverage/uncovered counts, no independence/confidence claim; pick HHI/top shares over known values only, unpriced rights separate; unsupported questions listed.
+- Manager: DI.managerScorecard + tradeInvestment; at-trade edge/timing evidence separated from outcome; allocation bridge positive + negative = net portfolio (residual checked); standalone direct reversal and joint allocation separate; no composite grade.
+- Transitions: conservation of counts/rights, explicit assignments or board slots, auction budget check, unresolved assets listed, canonical asset keys required; void/unknown picks explicit.
+- Probability: audit of fixed sigmaPct draws/shared draws/aggregate calibration; decision offline; deterministic zero-variance single mean-score scenario explicitly not odds.
+- Gold/Skat Pack: stored receipt chain and portfolio recomputation; allocated regular-season win equivalents vs direct reversal kept separate; not causal.
+
+5. OPTIMIZER AND SIMULATOR RESULTS
+- Small 4x4 fixture: exhaustive 225 evaluations, ~168 ms, 7 frontier/218 dominated, best utility 10.04538; bounded equals 225 evals, ~160 ms, same frontier/dominated/utility, 15/15 overlap, truncated false.
+- Unusual-format exhaustive reference: 49 evaluated = 49 expected valid candidates, 11 frontier, 38 dominated, runtime ~47 ms.
+- Real League of Gold Trade Lab: 103-112 evaluations, 353.6-354.3 ms engine runtime, truncated by deadline; 5 candidate cards; partner scan 9 eligible, 0 excluded, 2 mutual-package franchises, 23 evaluations (~69-77 ms).
+- Repeated scenario 40 cycles: 40 applied, 0 rejected, p50 14.4 ms, p95 16.2 ms, max 16.6 ms, steps 0 after undo, baseline unchanged. Memory after warm 9.41 MB, peak 68.05 MB, after GC 9.43 MB, retained 0.023 MB.
+- Browser 20 real DOM add/undo cycles preserved baseline, empty form rejected; test wall includes Playwright waits (not an engine latency metric).
+
+6. GOLD/SKAT PACK AND OTHER LEAGUE RESULTS
+- Gold receipt validates: 12 chain checks; 5 assets, 12 spells, 4 components, 3 trades; chain startup 10.06 Jared Goff, rookie 3.03 Kaytron Allen, Goff+Allen -> Rashee Rice, startup 18.06 Kenny Gainwell, Rice+Gainwell -> Zach Charbonnet + 2027 R3 + 2028 R2; earlier Charbonnet startup spell 2026-04-13 distinct from later trade reacquisition 2026-12-06.
+- Skat Pack 2026 stored-receipt portfolio: allocated net across all trades 0; Taylor/Nico joint +5.3928; non-JT -5.3928; 7 offsetting negative trades. Direct reversal: 14 weeks, 4 changed weeks, 3 head-to-head, 2 median, 5 changed games. Market sacrifice: 12 positive trades totaling 15,887; JT/Nico 6,014. Classifications: 5 value-sacrificed-outcome-unknown, 5 value-sacrificed-without-competitive-benefit, 11 no-market-value-sacrifice, 2 value-sacrificed-for-competitive-gain; at-time buckets Fair 14, Lopsided 8, Unfair 1. Realized production starter 2,518.48 / bench 1,192.22 reported in receipt; replacement-adjusted details stored in validation artifact.
+- Gold8 (8-team SF 0.5 TEP), Montana (10-team 1QB K/DEF) and unusual 14-team 2QB/6pt pass TD/0.25 PPR/1.5 TEP/K/DEF/IDP are synthetic format fixtures for engine verification, not historical simulations or population evidence.
+- Vacant fixture: 5 eligible of 7, 2 vacant excluded, vacant partner rejected. 10->8 contraction fixture: 160 players before, 134 active + 32 inactive snapshot after, conserved; 26 unresolved dissolved players + 1 unresolved future right listed; 36-slot snake board; over-budget auction rejected; roster-ID change handled.
+
+7. HISTORICAL RESEARCH FINDINGS AND LIMITATIONS
+- Existing probability simulation uses fixed relative dispersion, blended team-week strength, shared draws for head-to-head/median dependence, seeded bracket draws and aggregate calibration only; no chronological league-separated holdout calibration. New probabilities withheld. Deterministic outlook is not probability.
+- Draft cohort evidence descriptive only; public rows lack position/slot; selections within cohort dependent; weeks 1-14, up to 3 seasons; selected leagues/cohorts not population evidence.
+- Gold/Skat Pack are selected cases, not representative population evidence. Direct reversal and joint portfolio are counterfactual estimates, not causal proof. Complete-lifetime vs observed-period kept separate; market-mark accounting vs realized production separated.
+- Contemporaneous Skat Pack fit partial-unavailable without dated pre-trade rosters; future information excluded.
+
+8. BEFORE-AND-AFTER PERFORMANCE
+- Foundation identical-harness benchmark baseline 6a5b891b (3 pairs x 5 rounds; all 11 budgets pass): optimalLineupDetail 3.332->3.138 ms; simulateTrade 35.108->35.098; weekPpgs cache hit 0.255->0.280; missedGameCost cache hit 0.452->0.422; rosterConstruction 2.385->1.861; liveEvidence+leagueSummary 7.791->8.323; teamImpact.pieces 0.205->0.101; lifecycle build 12 teams 0.818->1.000; lifecycle populated 34.966->33.567; tradeActionBrief 2.632->2.540; rebuild brief 2.794->2.388. Caches preserved (1 build/199 hits; varying 200 builds). Memory after warm 9.92 MB, peak 17.94, retained 0.
+- Strategy engine workload last run per op: assessLeague 14.08 ms; optimize 8-team 241.20 ms; optimize 14-team 363.98 ms (cooperative 350 ms deadline; 310-364 across runs); partner scan 12.21 ms; scenario fresh+3 trades 29.15 ms; playerEvidence 0.039 ms; transition 1.07 ms.
+- Payload: strategy-engine.js 186,797 raw / 46,476 gzip; strategy-ui.js 46,796 raw / 12,508 gzip. Page sizes in strategy-performance-45.json.
+- Real-league browser: 70 requests / 11,382,730 bytes at 1280; 92 requests / 11,657,184 bytes at 390 on local static unminified server (includes public data/third-party; not production CDN transfer). 0 axe violations; no overflow at 390 on modified pages. No production web-vitals remeasurement; no speedup claim beyond measured before/after figures.
+
+9. TESTS PASSED, FAILED, NOT RUN
+Passed locally:
+- check-strategy-engine.js --json 17/17; check-vault45-validation.js 7/7; check-vault45-browser.cjs real-league Chromium pass; check-core-loads, check-math ("Math unchanged"), check-html-scripts (24 blocks/23 pages), stamp-assets --check.
+- Extracted full check-site workflow list 71 steps exit 0 (including 20-test raw loop, syntax loop, foundation/security/performance budgets, site assets, product/decision/trade regressions).
+- check-browser-ui.cjs 12/12 across 320/390/768/1280; check-phase-two-browser.cjs pass; check-long-session-441.cjs chromium pass (118 interactions, p95 99 ms, max 115 ms, DOM max 1,482, heap 8.05->15.64 MB, 0 errors).
+- benchmark-45-strategy.cjs and benchmark-441-compare.cjs completed; 11/11 foundation budgets pass.
+Failed: none in final local runs. Earlier temporary test/script issues listed in section 3 were fixed.
+Not run / not verifiable locally: hosted WebKit (dispatched after push), local WebKit/Safari, Firefox, physical devices, screen readers, production web-vitals, private database/importer tests, new crawler runs. See Release section for hosted status.
+
+10. REMAINING FLAWS
+- Probability calibration absent and deliberately offline.
+- Draft position/slot and startup/strategy evidence incomplete.
+- Manager deep waiver/FAAB/churn metrics not unified.
+- Page-level duplicate legacy reports/calculations remain across 23 pages (Phase 11 partial).
+- Optimizer heuristic coverage outside exhaustive/tiny pools; cooperative deadline can overshoot by post-search assembly (~14 ms observed); policy weights provisional.
+- Skat Pack contemporaneous fit unavailable from stored receipt.
+- Local static network measurements not production; old pages' pre-existing CORS console noise remains.
+- No production web-vitals rerun; no physical-device/screen-reader checks.
+- Dispersal allocation is explicit/board-based; no automatic optimal allocation inference.
+
+11. BRANCHES, COMMITS, PUSH/MERGE/DEPLOYMENT
+- Branch: feature/vault-4-5-strategy-simulation; baseline 6a5b891b.
+- Commits: 8bfc250b, a561efbc, 2a40f9ba, ade06883, plus docs/handoff commit at branch HEAD (recorded in git log; update release status below after PR/merge).
+- Push/PR/merge/deploy: pending at first handoff commit; final release section appended after hosted validation. feature/crawler-lifecycle-readiness untouched/separate.
+
+12. EXACT RECOMMENDED NEXT STEPS
+1) Complete hosted validation: push branch, open PR, confirm Check site and Browser UI smoke (Chromium), run hosted WebKit workflow_dispatch on merged main (or PR as supported), merge with latest main preserving scheduled updates, verify Pages deployment, then fetch live assets and confirm strategy-engine.js/strategy-ui.js hashes, new sections, docs/roadmap/patch notes availability, and scheduled data updates preserved.
+2) Before any probability publication, run chronological league-separated holdout calibration with league-clustered uncertainty, realistic correlated scoring and separate schedule/player variance; keep offline until validated.
+3) Collect position/slot-level draft history and verified acquired-pick receipts only if needed; otherwise keep unsupported draft strategy answers offline; no bulk collection.
+4) Complete Phase 11 consolidation audit: map 23 pages, remove duplicate calculations/report sections, preserve deep links, rerun browser regressions.
+5) Extend manager effectiveness only with dated verified evidence; no composite grade.
+6) If contemporaneous Skat Pack roster-need evaluation is needed, supply dated pre-trade roster/projection snapshots explicitly.
+7) Keep crawler branch separate; run private importer/DB tests on research computer before any crawler merge.
