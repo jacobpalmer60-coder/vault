@@ -1,12 +1,12 @@
 {
   "schema": "vault-asset-lifecycle-validation-v1",
   "kind": "asset-lifecycle-gold-validation",
-  "builtAt": "2026-12-25T01:22:01.292Z",
+  "builtAt": "2026-12-25T01:49:18.334Z",
   "leagueId": "1313454100225990656",
   "leagueName": "The League of Gold",
   "source": "Sleeper public API v1 via the existing bounded Vault pipeline plus direct raw draft/transaction/roster/traded-picks spot checks. Official pick ledgers and observed pick-transfer chains checked against the model; weekly matchup roster membership and observed transactions collected as dated custody evidence. Independent recomputation of ownership-week production from raw weekly matchup rows. No private database, no paid service, no bulk collection, no Vault Values change.",
-  "asOf": 1798161716515,
-  "asOfIso": "2026-12-25T01:21:56.515Z",
+  "asOf": 1798163352901,
+  "asOfIso": "2026-12-25T01:49:12.901Z",
   "checks": {
     "goldPipelineCompleted": true,
     "goldModelCoverage": true,
@@ -31,17 +31,17 @@
   },
   "passed": true,
   "performance": {
-    "processWallMs": 8996,
+    "processWallMs": 9629,
     "gold": {
-      "pipelineMs": 4120,
-      "modelBuildMs": 151,
-      "ledgerVerificationMs": 5,
-      "rssAfterPipelineMB": 378.8,
-      "rssAfterModelMB": 386.9,
-      "heapUsedAfterModelMB": 551.9,
+      "pipelineMs": 4092,
+      "modelBuildMs": 135,
+      "ledgerVerificationMs": 4,
+      "rssAfterPipelineMB": 363.2,
+      "rssAfterModelMB": 365.7,
+      "heapUsedAfterModelMB": 559.5,
       "cache": {
-        "buildMs": 118.977,
-        "hitMs": 13.4571,
+        "buildMs": 132.252,
+        "hitMs": 15.0366,
         "stats": {
           "builds": 1,
           "hits": 1,
@@ -54,7 +54,7 @@
           "remote": 51,
           "local": 11,
           "total": 62,
-          "bytesMB": 9.02
+          "bytesMB": 9.09
         },
         "independentVerification": {
           "remote": 7,
@@ -71,23 +71,23 @@
     "otherLeagues": [
       {
         "key": "gold8_2025_2024",
-        "runtimeMs": 2481,
+        "runtimeMs": 2666,
         "requests": {
           "remote": 89,
-          "local": 13,
-          "total": 102
+          "local": 11,
+          "total": 100
         },
-        "rssMB": 542
+        "rssMB": 535.8
       },
       {
         "key": "montana_2025_2023",
-        "runtimeMs": 1234,
+        "runtimeMs": 1755,
         "requests": {
           "remote": 133,
-          "local": 15,
-          "total": 148
+          "local": 12,
+          "total": 145
         },
-        "rssMB": 687.7
+        "rssMB": 687.9
       }
     ]
   },
@@ -96,7 +96,7 @@
       "remote": 51,
       "local": 11,
       "total": 62,
-      "bytesMB": 9.02
+      "bytesMB": 9.09
     },
     "goldIndependentVerification": {
       "remote": 7,
@@ -113,22 +113,22 @@
         "key": "gold8_2025_2024",
         "requests": {
           "remote": 89,
-          "local": 13,
-          "total": 102
+          "local": 11,
+          "total": 100
         }
       },
       {
         "key": "montana_2025_2023",
         "requests": {
           "remote": 133,
-          "local": 15,
-          "total": 148
+          "local": 12,
+          "total": 145
         }
       }
     ],
     "totalRemote": 280,
-    "totalLocal": 39,
-    "totalBytesMB": 9.21
+    "totalLocal": 34,
+    "totalBytesMB": 9.27
   },
   "benchmark": {
     "verified": true,
@@ -2497,13 +2497,13 @@
             "bench": 343,
             "starterPointsReported": 2518.4799999999996,
             "benchPointsReported": 1192.2200000000003,
-            "raTotal": -1810.1678000000002
+            "raTotal": -1809.4793000000002
           },
           "summedSpells": {
             "starts": 158,
             "bench": 343,
             "points": 2518.479999999999,
-            "ra": -1810.1678,
+            "ra": -1809.4793,
             "spellsWithUsage": 49
           },
           "spellsWithUsage": 49
@@ -2537,9 +2537,9 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "known",
-            "starter": 737.2876999999997,
-            "bench": -2547.4555,
-            "total": -1810.1678000000002,
+            "starter": 737.4661999999997,
+            "bench": -2546.9455000000003,
+            "total": -1809.4793000000002,
             "knownSpells": 49,
             "partialSpells": 0,
             "unavailableSpells": 0
@@ -2564,9 +2564,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 737.2876999999997,
-              "bench": -2547.4555,
-              "total": -1810.1678000000002,
+              "starter": 737.4661999999997,
+              "bench": -2546.9455000000003,
+              "total": -1809.4793000000002,
               "knownSpells": 49,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2644,9 +2644,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 460.5834,
-              "bench": -311.5709,
-              "total": 149.0125,
+              "starter": 460.7448999999999,
+              "bench": -311.47740000000005,
+              "total": 149.26749999999996,
               "knownSpells": 10,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2670,9 +2670,9 @@
             "missingWeeks": 0,
             "replacementAdjusted": {
               "status": "known",
-              "starter": 288.38230000000004,
-              "bench": -875.6113,
-              "total": -587.229,
+              "starter": 288.3993,
+              "bench": -875.4923,
+              "total": -587.093,
               "knownSpells": 18,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2697,8 +2697,8 @@
             "replacementAdjusted": {
               "status": "known",
               "starter": -4.165000000000001,
-              "bench": -567.9465,
-              "total": -572.1115000000001,
+              "bench": -567.8444999999999,
+              "total": -572.0095,
               "knownSpells": 5,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2723,8 +2723,8 @@
             "replacementAdjusted": {
               "status": "known",
               "starter": 0,
-              "bench": -561.1037999999999,
-              "total": -561.1037999999999,
+              "bench": -560.9083,
+              "total": -560.9083,
               "knownSpells": 12,
               "partialSpells": 0,
               "unavailableSpells": 0
@@ -2801,9 +2801,9 @@
           "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 737.2876999999997,
-            "bench": -2547.4555,
-            "total": -1810.1678000000002,
+            "starter": 737.4661999999997,
+            "bench": -2546.9455000000003,
+            "total": -1809.4793000000002,
             "eligibleStarts": 158,
             "eligibleBench": 343,
             "missing": 0
@@ -2827,9 +2827,9 @@
           "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 737.2876999999997,
-            "bench": -2547.4555,
-            "total": -1810.1678000000002,
+            "starter": 737.4661999999997,
+            "bench": -2546.9455000000003,
+            "total": -1809.4793000000002,
             "eligibleStarts": 158,
             "eligibleBench": 343,
             "missing": 0
@@ -2847,9 +2847,9 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 737.2877,
-            "bench": -2132.771,
-            "total": -1395.4833,
+            "starter": 737.4662,
+            "bench": -2132.2610000000004,
+            "total": -1394.7948,
             "knownSpells": 33,
             "partialSpells": 0,
             "unavailableSpells": 15
@@ -3011,14 +3011,14 @@
               "replacementAdjusted": {
                 "status": "known",
                 "starter": 0,
-                "bench": -46.82400000000002,
-                "total": -46.82400000000002,
+                "bench": -46.72200000000002,
+                "total": -46.72200000000002,
                 "eligibleStarts": 0,
                 "eligibleBench": 12,
                 "missing": 0,
                 "partial": false,
                 "position": "TE",
-                "replacementLevel": 9.902000000000001,
+                "replacementLevel": 9.893500000000001,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 12,
@@ -4136,15 +4136,15 @@
               "benchPoints": 16.1,
               "replacementAdjusted": {
                 "status": "known",
-                "starter": 137.67399999999998,
-                "bench": -3.7040000000000006,
-                "total": 133.96999999999997,
+                "starter": 137.78449999999995,
+                "bench": -3.687000000000001,
+                "total": 134.09749999999994,
                 "eligibleStarts": 13,
                 "eligibleBench": 2,
                 "missing": 0,
                 "partial": false,
                 "position": "TE",
-                "replacementLevel": 9.902000000000001,
+                "replacementLevel": 9.893500000000001,
                 "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
               },
               "covered": 15,
@@ -4636,9 +4636,9 @@
           "coveredWeeks": 501,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 737.2876999999997,
-            "bench": -2547.4555,
-            "total": -1810.1678000000002,
+            "starter": 737.4661999999997,
+            "bench": -2546.9455000000003,
+            "total": -1809.4793000000002,
             "eligibleStarts": 158,
             "eligibleBench": 343,
             "missing": 0
@@ -5772,9 +5772,9 @@
           "missingWeeks": 0,
           "replacementAdjusted": {
             "status": "partial",
-            "starter": 737.2877,
-            "bench": -2132.771,
-            "total": -1395.4833,
+            "starter": 737.4662,
+            "bench": -2132.2610000000004,
+            "total": -1394.7948,
             "knownSpells": 33,
             "partialSpells": 0,
             "unavailableSpells": 15
@@ -11637,7 +11637,7 @@
         "starterPointsReported": 2518.4799999999996,
         "benchPointsReported": 1192.2200000000003,
         "raStatus": "known",
-        "raTotal": -1810.1678000000002,
+        "raTotal": -1809.4793000000002,
         "starterPointsComplete": false
       },
       "market": {
@@ -11685,7 +11685,7 @@
         "starterPointsReported": 2015.9,
         "benchPointsReported": 890.9,
         "raStatus": "known",
-        "raTotal": -2695.0209999999997,
+        "raTotal": -2694.6384999999996,
         "starterPointsComplete": false
       },
       "market": {
@@ -11733,7 +11733,7 @@
         "starterPointsReported": 2643.7000000000003,
         "benchPointsReported": 1144.0800000000004,
         "raStatus": "known",
-        "raTotal": -1635.2030999999993,
+        "raTotal": -1634.6165999999992,
         "starterPointsComplete": false
       },
       "market": {
@@ -11781,7 +11781,7 @@
         "starterPointsReported": 2597.58,
         "benchPointsReported": 1571.3600000000004,
         "raStatus": "known",
-        "raTotal": -1559.8377,
+        "raTotal": -1558.8262,
         "starterPointsComplete": false
       },
       "market": {
@@ -11829,7 +11829,7 @@
         "starterPointsReported": 2533.02,
         "benchPointsReported": 1398.5599999999995,
         "raStatus": "known",
-        "raTotal": -2300.7919000000006,
+        "raTotal": -2299.907900000002,
         "starterPointsComplete": false
       },
       "market": {
@@ -11877,7 +11877,7 @@
         "starterPointsReported": 1934.54,
         "benchPointsReported": 1345.6399999999999,
         "raStatus": "known",
-        "raTotal": -2874.5527999999995,
+        "raTotal": -2873.7708,
         "starterPointsComplete": false
       },
       "market": {
@@ -11925,7 +11925,7 @@
         "starterPointsReported": 2306.72,
         "benchPointsReported": 1227.9999999999998,
         "raStatus": "known",
-        "raTotal": -1792.4025000000001,
+        "raTotal": -1792.0539999999999,
         "starterPointsComplete": false
       },
       "market": {
@@ -11973,7 +11973,7 @@
         "starterPointsReported": 2315.7599999999998,
         "benchPointsReported": 1304.16,
         "raStatus": "known",
-        "raTotal": -1608.6793000000005,
+        "raTotal": -1608.0248000000004,
         "starterPointsComplete": false
       },
       "market": {
@@ -12021,7 +12021,7 @@
         "starterPointsReported": 1744.46,
         "benchPointsReported": 547.82,
         "raStatus": "known",
-        "raTotal": -3022.3883,
+        "raTotal": -3021.6063,
         "starterPointsComplete": false
       },
       "market": {
@@ -12069,7 +12069,7 @@
         "starterPointsReported": 1688.2199999999998,
         "benchPointsReported": 880.02,
         "raStatus": "partial",
-        "raTotal": -2850.8323999999993,
+        "raTotal": -2850.0249,
         "starterPointsComplete": false
       },
       "market": {
@@ -12116,12 +12116,12 @@
       "pipeline": {
         "requests": {
           "remote": 89,
-          "local": 13,
-          "total": 102
+          "local": 11,
+          "total": 100
         },
-        "bytesMB": 10.39,
-        "runtimeMs": 2342,
-        "rssMB": 542,
+        "bytesMB": 10.44,
+        "runtimeMs": 2551,
+        "rssMB": 535.8,
         "weekErrors": 0,
         "gradedTrades": 23,
         "metricsFranchises": 12
@@ -12711,7 +12711,7 @@
           "allComponentsClassified": true
         }
       },
-      "runtimeMs": 2481
+      "runtimeMs": 2666
     },
     {
       "key": "montana_2025_2023",
@@ -12729,12 +12729,12 @@
       "pipeline": {
         "requests": {
           "remote": 133,
-          "local": 15,
-          "total": 148
+          "local": 12,
+          "total": 145
         },
-        "bytesMB": 11.94,
-        "runtimeMs": 987,
-        "rssMB": 687.7,
+        "bytesMB": 11.95,
+        "runtimeMs": 1517,
+        "rssMB": 687.9,
         "weekErrors": 0,
         "gradedTrades": 23,
         "metricsFranchises": 14
@@ -13343,7 +13343,7 @@
           "allComponentsClassified": true
         }
       },
-      "runtimeMs": 1234
+      "runtimeMs": 1755
     }
   ],
   "investmentLedger": {
@@ -32208,8 +32208,8 @@
           "replacementAdjusted": {
             "status": "known",
             "starter": -12.509,
-            "bench": -353.33900000000006,
-            "total": -365.848,
+            "bench": -353.2115,
+            "total": -365.7205000000001,
             "knownSpells": 6,
             "partialSpells": 0,
             "unavailableSpells": 0
