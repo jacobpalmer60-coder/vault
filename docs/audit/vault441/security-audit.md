@@ -1,7 +1,7 @@
 # Vault 4.4.1 Security, Dependency and Release-Permission Audit
 
 Date: 2026-12-25. Branch: `feature/vault-4-4-1-hardening` (baseline `main` @ `c9e6c4f40a999ef000c44f35905e4a176e2c00d3`).
-Automated guard: `node scripts/check-workflow-security-441.js` (638 assertions; also runs in `check-site.yml`).
+Automated guard: `node scripts/check-workflow-security-441.js` (639 assertions; also runs in `check-site.yml`).
 
 ## Browser-testing dependencies and reproducible installs
 
