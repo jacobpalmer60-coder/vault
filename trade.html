@@ -466,6 +466,25 @@
   </div>
 
   <div id="workspace" class="hidden">
+  <div id="tradeContextBar" class="hidden mb-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-[12px] text-zinc-300" data-trade-context="1" aria-label="Trading journey context">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+      <span class="text-[11px] uppercase tracking-wider text-amber-300/80 shrink-0">Trading journey</span>
+      <span data-context-team class="min-w-0 break-words">Team: —</span>
+      <span class="text-zinc-600" aria-hidden="true">·</span>
+      <span data-context-objective class="min-w-0 break-words">Objective: Engine default</span>
+      <span class="text-zinc-600" aria-hidden="true">·</span>
+      <span data-context-partner class="min-w-0 break-words">Partner: none</span>
+      <span class="text-zinc-600" aria-hidden="true">·</span>
+      <span data-context-assets class="min-w-0 break-words">Assets: 0 sent / 0 received</span>
+      <span data-context-scenario class="hidden min-w-0 break-words"></span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+      <button type="button" onclick="vaultTradeContextJump('calculator')" data-context-jump="calculator" class="text-[11px] px-2.5 py-2 rounded border border-white/15 text-zinc-200 hover:bg-white/5">Calculator</button>
+      <button type="button" onclick="vaultTradeContextJump('coach')" data-context-jump="coach" class="text-[11px] px-2.5 py-2 rounded border border-white/15 text-zinc-200 hover:bg-white/5">Coach</button>
+      <button type="button" onclick="vaultTradeContextJump('lab')" data-context-jump="lab" class="text-[11px] px-2.5 py-2 rounded border border-white/15 text-zinc-200 hover:bg-white/5">Strategy Lab</button>
+      <button type="button" onclick="vaultTradeContextClear()" data-context-clear class="text-[11px] px-2.5 py-2 rounded border border-white/15 text-zinc-400 hover:text-rose-200 hover:border-rose-400/40">Clear context</button>
+    </div>
+  </div>
   <div id="tools">
   <div class="trade-intro mb-3 text-[13px] text-zinc-400" aria-label="How to use the calculator">Choose teams in the roster headers, then select players or picks. Grades update automatically.</div>
   <div class="flex flex-wrap items-center gap-2 mb-3 text-[12px]" aria-label="Trade workspace controls">
@@ -696,7 +715,10 @@
 </script>
 <script src="vault-core.js?v=fce2f9aa"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="strategy-engine.js?v=c5f0936f"></script>
+<script src="trade-context.js?v=d59c7f4a"></script>
+<script src="strategy-core.js?v=3e7b3602"></script>
+<script src="strategy-optimizer.js?v=c6e86830"></script>
+<script src="strategy-engine.js?v=4805dee6"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -738,6 +760,7 @@ function setView(v) {
   if (typeof renderVerdictDock === 'function') renderVerdictDock();
   if (open && was !== v) { syncCoachParams(true); coachEntryAdd(); document.getElementById('coachPanel').focus({ preventScroll: true }); }
   if (!open && was !== v) { syncCoachParams(false); coachEntryDrop(); Coach.shownStep = null; document.getElementById('coachLauncher').focus({ preventScroll: true }); }
+  try { if (typeof tradeContextRender === 'function') tradeContextRender(); } catch (e) {}
 }
 // Roster sections (QB, RB, WR, TE, Picks, All) open on each side; all start closed.
 const openSections = { A: new Set(), B: new Set() };
@@ -885,6 +908,139 @@ function loadPriceMarks(isSF, bonusRecTe) {
   }).catch(e => console.warn('Price marks unavailable', e));
 }
 
+/* ---------- Vault 4.6 trading journey context (shared with Strategy Lab and Coach) ----------
+   Advisory client context only: team, objective, partner, canonical give/get keys, scenario
+   label. URL query keys are namespaced vctx_* so shared trade parameters keep working. */
+function tradeContextModule(){ try { return window.VaultTradeContext || null; } catch(e){ return null; } }
+function tradeContextLeague(){ try { return String(Vault.getLeagueId() || ''); } catch(e){ return ''; } }
+function tradeContextAdoptUrl() {
+  const TC = tradeContextModule(); if (!TC) return;
+  try {
+    if (!/[?&]vctx_/.test(location.search)) return;
+    const leagueId = tradeContextLeague();
+    const ctx = TC.fromQuery(location.search, leagueId);
+    TC.patch({ leagueId, myTeamId: ctx.myTeamId, partnerId: ctx.partnerId, objective: ctx.objective, give: ctx.give, get: ctx.get, scenarioLabel: ctx.scenarioLabel }, { leagueId });
+  } catch (e) {}
+}
+function tradeContextSyncUrl(ctx) {
+  const TC = tradeContextModule();
+  try {
+    const url = new URL(location.href);
+    for (const k of [...url.searchParams.keys()]) if (k.indexOf('vctx_') === 0) url.searchParams.delete(k);
+    const q = TC && ctx ? TC.toQuery(ctx) : {};
+    for (const [k, v] of Object.entries(q)) url.searchParams.set(k, v);
+    const next = url.pathname + (url.search ? url.search : '') + url.hash;
+    if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state || null, '', next);
+  } catch (e) {}
+}
+function tradeContextSyncFromCalculator(explicit) {
+  const TC = tradeContextModule(); if (!TC) return;
+  try {
+    const ws = document.getElementById('workspace'); if (!ws || ws.classList.contains('hidden')) return;
+    const a = typeof teamOf === 'function' ? teamOf('A') : null, b = typeof teamOf === 'function' ? teamOf('B') : null;
+    if (!a) return;
+    const leagueId = tradeContextLeague();
+    const cur = TC.read(leagueId);
+    const give = [...selectedA].filter(k => (a.assets || []).some(x => x.key === k));
+    const get = b ? [...selectedB].filter(k => (b.assets || []).some(x => x.key === k)) : [];
+    const patch = { leagueId, myTeamId: String(a.rosterId), partnerId: b ? String(b.rosterId) : '' };
+    const hasCalcSelection = give.length > 0 || get.length > 0;
+    if (b) {
+      if (explicit || hasCalcSelection || !cur || cur.partnerId !== String(b.rosterId)) {
+        patch.give = give.map(k => TC.canonicalKey(k)).filter(Boolean);
+        patch.get = get.map(k => TC.canonicalKey(k)).filter(Boolean);
+      }
+    } else if (explicit) { patch.give = []; patch.get = []; }
+    else return;
+    const same = cur && cur.myTeamId === patch.myTeamId && cur.partnerId === patch.partnerId &&
+      (patch.give === undefined || (cur.give.join('|') === patch.give.join('|') && cur.get.join('|') === patch.get.join('|')));
+    if (!same) TC.patch(patch, { leagueId });
+    tradeContextRender();
+  } catch (e) { /* context is advisory; never break calculator updates */ }
+}
+function tradeContextRestoreToCalculator() {
+  const TC = tradeContextModule(); if (!TC) return false;
+  try {
+    const ws = document.getElementById('workspace');
+    if (!ws || ws.classList.contains('hidden')) return false;
+    const url = new URLSearchParams(location.search);
+    if (url.get('b') || url.get('give_a') || url.get('give_b')) return false;
+    const ctx = TC.read(tradeContextLeague());
+    if (!ctx || !ctx.partnerId) return false;
+    const selA = document.getElementById('teamA'), selB = document.getElementById('teamB');
+    if (!selA || !selB || !selB.options.length) return false;
+    const b = teams.find(t => String(t.rosterId) === String(ctx.partnerId));
+    const a = teamOf('A');
+    if (!b || !a || String(b.rosterId) === String(a.rosterId)) return false;
+    if (selB.value !== String(b.rosterId)) { selB.value = String(b.rosterId); if (typeof selB.onchange === 'function') selB.onchange(); }
+    const teamNowA = teamOf('A'), teamNowB = teamOf('B');
+    const toLegacy = (keys, team) => (keys || []).map(k => TC.legacyKey(k)).filter(k => team && (team.assets || []).some(x => x.key === k));
+    const give = toLegacy(ctx.give, teamNowA), get = toLegacy(ctx.get, teamNowB);
+    if ((give.length || get.length) && typeof negLoad === 'function') negLoad(give, get);
+    tradeContextRender();
+    return true;
+  } catch (e) { return false; }
+}
+function tradeContextRender() {
+  const bar = document.getElementById('tradeContextBar'); if (!bar) return;
+  const ws = document.getElementById('workspace');
+  if (!ws || ws.classList.contains('hidden')) { bar.classList.add('hidden'); return; }
+  const TC = tradeContextModule(); if (!TC) { bar.classList.add('hidden'); return; }
+  const ctx = TC.read(tradeContextLeague());
+  let a = null, b = null; try { a = teamOf('A'); b = teamOf('B'); } catch (e) {}
+  const teamId = ctx.myTeamId || (a ? String(a.rosterId) : '');
+  const partnerId = ctx.partnerId || (b ? String(b.rosterId) : '');
+  const team = teams.find(t => String(t.rosterId) === String(teamId));
+  const partner = teams.find(t => String(t.rosterId) === String(partnerId));
+  const S = window.VaultStrategy;
+  const objLabel = ctx.objective ? ((S && S.OBJECTIVES && S.OBJECTIVES[ctx.objective] && S.OBJECTIVES[ctx.objective].label) || ctx.objective) : 'Engine default';
+  const setText = (sel, text) => { const el = bar.querySelector(sel); if (el) el.textContent = text; };
+  setText('[data-context-team]', 'Team: ' + (team ? team.teamName : (teamId || 'not selected')));
+  setText('[data-context-objective]', 'Objective: ' + objLabel);
+  setText('[data-context-partner]', 'Partner: ' + (partner ? partner.teamName : (partnerId || 'none')));
+  setText('[data-context-assets]', 'Assets: ' + ctx.give.length + ' sent / ' + ctx.get.length + ' received');
+  const sc = bar.querySelector('[data-context-scenario]');
+  if (sc) { if (ctx.scenarioLabel) { sc.textContent = 'Scenario: ' + ctx.scenarioLabel; sc.classList.remove('hidden'); } else { sc.textContent = ''; sc.classList.add('hidden'); } }
+  bar.dataset.ctxTeam = teamId; bar.dataset.ctxObjective = ctx.objective || ''; bar.dataset.ctxPartner = partnerId; bar.dataset.ctxAssets = String(ctx.give.length + ctx.get.length);
+  bar.classList.remove('hidden');
+  const clearBtn = bar.querySelector('[data-context-clear]');
+  if (clearBtn) clearBtn.disabled = !(ctx.partnerId || ctx.give.length || ctx.get.length || ctx.objective || ctx.scenarioLabel);
+  tradeContextSyncUrl(ctx);
+}
+window.vaultTradeContextClear = function () {
+  const TC = tradeContextModule(); if (!TC) return;
+  try {
+    TC.clear({ leagueId: tradeContextLeague() });
+    if (typeof negReset === 'function') negReset();
+    selectedA.clear(); selectedB.clear();
+    const selB = document.getElementById('teamB');
+    if (selB) { selB.value = ''; if (typeof selB.onchange === 'function') selB.onchange(); }
+    if (window.VaultStrategyUI && typeof window.VaultStrategyUI.clearJourneyContext === 'function') window.VaultStrategyUI.clearJourneyContext();
+    if (typeof render === 'function') { render('A', true); render('B'); }
+  } catch (e) {}
+  tradeContextRender();
+};
+window.vaultTradeContextJump = function (target) {
+  try { tradeContextRender(); } catch (e) {}
+  if (target === 'coach') {
+    // A Strategy Lab refresh failure must never block opening the Coach panel.
+    try { if (window.VaultStrategyUI && typeof window.VaultStrategyUI.refreshTradeLab === 'function') window.VaultStrategyUI.refreshTradeLab(); } catch (e) {}
+    try { if (typeof openCoach === 'function') openCoach('coach'); } catch (e) {}
+    return;
+  }
+  try {
+    if (typeof setView === 'function') setView('builder');
+    if (target === 'lab') {
+      try { if (window.VaultStrategyUI && typeof window.VaultStrategyUI.refreshTradeLab === 'function') window.VaultStrategyUI.refreshTradeLab(); } catch (e) {}
+      const lab = document.getElementById('strategyLab');
+      if (lab) { lab.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); const h = lab.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+      return;
+    }
+    const builder = document.getElementById('builder');
+    if (builder) builder.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  } catch (e) {}
+};
+
 async function init() {
   try {
     const start=performance.now();
@@ -947,6 +1103,7 @@ async function init() {
       selectedA.clear(); openSections.A.clear(); render('A');
       if (typeof coachStart === 'function') coachStart(); // trade options for the new team
       if (window.VaultStrategyUI) window.VaultStrategyUI.refreshTradeLab();
+      try { tradeContextSyncFromCalculator(true); } catch (e) {}
     };
     selB.onchange = () => {
       if (typeof negReset === 'function') negReset();
@@ -954,6 +1111,7 @@ async function init() {
       prevB = selB.value;
       selectedB.clear(); openSections.B.clear(); render('B',true); render('A');
       if (window.VaultStrategyUI) window.VaultStrategyUI.refreshTradeLab();
+      try { tradeContextSyncFromCalculator(true); } catch (e) {}
     };
 
 
@@ -999,6 +1157,7 @@ async function init() {
     const loadMarks=()=>{if(teams===markTeams&&Vault.getLeagueId()===leagueId)loadPriceMarks(built.isSF,bonusRecTe);};
     if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(loadMarks,{timeout:1200});
     else setTimeout(loadMarks,150);
+    tradeContextAdoptUrl();
     renderCompare(); // trades pinned on an earlier visit
     if (!applyTradeFromUrl()) {
       const coachFromLink = () => {
@@ -1028,7 +1187,15 @@ async function init() {
       }
     }
     workspaceStart();
+    try {
+      if (window.VaultTradeContext && !window.__vaultTradeCtxWired) {
+        window.__vaultTradeCtxWired = true;
+        window.VaultTradeContext.subscribe(function () { setTimeout(function () { try { tradeContextRender(); } catch (e) {} }, 0); });
+      }
+    } catch (e) {}
+    tradeContextRestoreToCalculator();
     if (window.VaultStrategyUI) window.VaultStrategyUI.refreshTradeLab();
+    tradeContextRender();
   } catch (e) {
     document.getElementById('status').textContent = Vault.loadError(e);
     document.getElementById('status').className = 'text-[13px] text-rose-400 mt-1';
@@ -1053,6 +1220,7 @@ function syncTradeUrl() {
   if (selectedB.size) p.set('give_b', [...selectedB].join(','));
   if (offeredBy) p.set('by', offeredBy);
   for (const k of ['coach', 'coach_for', 'with', 'player']) if (current.get(k)) p.set(k, current.get(k));
+  for (const [k, v] of current) if (k.indexOf('vctx_') === 0 && v) p.set(k, v);
   const url = `${location.pathname}?${p.toString().replace(/%2C/g, ',')}${location.hash || ''}`;
   if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state || null, '', url);
 }
@@ -1488,6 +1656,7 @@ function toggle(side, key) {
   set.has(key) ? set.delete(key) : set.add(key);
   const team=teamOf(side);if(team)renderRosterAssets(side,team);
   updateTrade();
+  try { tradeContextSyncFromCalculator(true); } catch (e) {}
   VaultPerformance.record('asset-selection',performance.now()-start);
 }
 
@@ -1498,6 +1667,7 @@ function resetTrade() {
   Object.assign(stressSettings,{player:'',pick:'',decline:0,missed:0,tier:'current'});
   stressContext=null;
   render('A',true); render('B');
+  try { tradeContextSyncFromCalculator(true); } catch (e) {}
 }
 
 
@@ -3026,6 +3196,7 @@ function updateTradeNow() {
   rememberTrade();
   renderRecent();
   const teamA = teamOf('A'), teamB = teamOf('B');
+  try { tradeContextSyncFromCalculator(false); } catch (e) {}
   document.getElementById('offeredByWrap').classList.toggle('hidden', !teamB);
   if (!teamB) {
     window.VaultPackageEvidence?.set(null,null,false);
@@ -3835,7 +4006,8 @@ addEventListener('DOMContentLoaded', init, {once:true});
 <script src="player-card.js?v=367f8b37"></script>
 <script src="market.js?v=2c84b709"></script>
 <script src="dynasty-intelligence.js?v=a0f81d06"></script>
-<script src="coach.js?v=119f4c16"></script>
-<script src="strategy-ui.js?v=f23f606e"></script>
+<script src="coach.js?v=f973c978"></script>
+<script src="strategy-evidence-ui.js?v=00ea4d66"></script>
+<script src="strategy-ui.js?v=dac3803e"></script>
 </body>
 </html>

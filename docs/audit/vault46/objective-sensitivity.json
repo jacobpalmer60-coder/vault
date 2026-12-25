@@ -1,0 +1,2215 @@
+{
+  "schemaVersion": "vault46-objective-sensitivity-v1",
+  "generated": "2026-12-25T22:16:54.804Z",
+  "engineVersion": "vault-strategy-4.6.0",
+  "fixture": {
+    "description": "Synthetic 6-team, 8 assets per side (7 players + 1 pick), maxPackageSize 2, 1296 packages, 8x8 expressive trade space",
+    "teams": 6,
+    "assetsPerSide": 8,
+    "packages": 1296,
+    "objectives": "contend, retool, rebuild, maintain, consolidate, accumulate_picks, sell_depreciating, acquire_undervalued"
+  },
+  "methodology": {
+    "exhaustiveReference": "Each objective is evaluated with exhaustive:true over all 1296 packages; the six-dimensional Pareto frontier is objective-independent and was verified identical across all 8 objectives.",
+    "componentNormalisation": {
+      "lineup": {
+        "min": -1.5681,
+        "max": 1.0729,
+        "range": 2.641,
+        "mean": 0.0957,
+        "sd": 0.7397,
+        "count": 44
+      },
+      "depth": {
+        "min": -0.3816,
+        "max": 1.5648,
+        "range": 1.9464,
+        "mean": 0.5881,
+        "sd": 0.4569,
+        "count": 44
+      },
+      "future": {
+        "min": -0.2829,
+        "max": 1.0459,
+        "range": 1.3288,
+        "mean": 0.5968,
+        "sd": 0.2531,
+        "count": 44
+      },
+      "capital": {
+        "min": -1.8571,
+        "max": 1.8709,
+        "range": 3.728,
+        "mean": 0.6384,
+        "sd": 0.9714,
+        "count": 44
+      },
+      "youth": {
+        "min": -0.4213,
+        "max": 0.5519,
+        "range": 0.9732,
+        "mean": -0.0542,
+        "sd": 0.2576,
+        "count": 44
+      },
+      "depreciation": {
+        "min": -2.8819,
+        "max": 2.8583,
+        "range": 5.7402,
+        "mean": 0.2523,
+        "sd": 2.1904,
+        "count": 44
+      },
+      "undervalued": {
+        "min": -1.1811,
+        "max": 1.1811,
+        "range": 2.3622,
+        "mean": -0.2147,
+        "sd": 0.5782,
+        "count": 44
+      }
+    },
+    "effectiveLeverage": "effective leverage = declared objective weight x observed component range across the union of exhaustive top-15 alternatives. It measures how far a component can move utility under the objective, not a probability or calibrated preference.",
+    "sensitivity": "Each provisional weight is perturbed by ±25% one at a time and the measured non-dominated set is re-scored; baselineMargin is the utility gap between the top two non-dominated alternatives. Sensitivity reports fragility of the top choice to the provisional policy, not measurement uncertainty.",
+    "noPolicyTuning": "Policy weights were not changed to manufacture different recommendations."
+  },
+  "frontier": {
+    "count": 136,
+    "identicalAcrossObjectives": true
+  },
+  "componentScales": {
+    "lineup": {
+      "min": -1.5681,
+      "max": 1.0729,
+      "range": 2.641,
+      "mean": 0.0957,
+      "sd": 0.7397,
+      "count": 44
+    },
+    "depth": {
+      "min": -0.3816,
+      "max": 1.5648,
+      "range": 1.9464,
+      "mean": 0.5881,
+      "sd": 0.4569,
+      "count": 44
+    },
+    "future": {
+      "min": -0.2829,
+      "max": 1.0459,
+      "range": 1.3288,
+      "mean": 0.5968,
+      "sd": 0.2531,
+      "count": 44
+    },
+    "capital": {
+      "min": -1.8571,
+      "max": 1.8709,
+      "range": 3.728,
+      "mean": 0.6384,
+      "sd": 0.9714,
+      "count": 44
+    },
+    "youth": {
+      "min": -0.4213,
+      "max": 0.5519,
+      "range": 0.9732,
+      "mean": -0.0542,
+      "sd": 0.2576,
+      "count": 44
+    },
+    "depreciation": {
+      "min": -2.8819,
+      "max": 2.8583,
+      "range": 5.7402,
+      "mean": 0.2523,
+      "sd": 2.1904,
+      "count": 44
+    },
+    "undervalued": {
+      "min": -1.1811,
+      "max": 1.1811,
+      "range": 2.3622,
+      "mean": -0.2147,
+      "sd": 0.5782,
+      "count": 44
+    }
+  },
+  "componentRangeVsLineup": {
+    "lineup": 1,
+    "depth": 0.74,
+    "future": 0.5,
+    "capital": 1.41,
+    "youth": 0.37,
+    "depreciation": 2.17,
+    "undervalued": 0.89
+  },
+  "objectives": {
+    "contend": {
+      "label": "Championship contention",
+      "weights": {
+        "lineup": 1,
+        "depth": 0.45,
+        "future": 0.25,
+        "capital": 0.25,
+        "youth": 0.1,
+        "depreciation": 0.1,
+        "undervalued": 0.12,
+        "consolidationBonus": 0
+      },
+      "usefulWeightSum": 2.27,
+      "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "topUtility": 1.39676,
+      "topComponents": {
+        "lineup": 0.9904,
+        "depth": 1.2519,
+        "future": 0.6933,
+        "capital": 0,
+        "youth": -0.4213,
+        "depreciation": -2.8819,
+        "undervalued": 0
+      },
+      "topOutcome": {
+        "lineupDelta": 3.6,
+        "depthDelta": 4.5508,
+        "futureDelta": 19.387,
+        "capitalDelta": 0,
+        "draftQualityDelta": 0,
+        "youthDelta": -0.6873,
+        "marketValueDelta": 5700,
+        "knownMarketValueDelta": 5700,
+        "knownCapitalDelta": 0,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 25.62,
+        "top3ShareAfter": 0.5049,
+        "futureProductionAfter": 67.818,
+        "draftQualityAfter": 1,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 2.7408,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "WR",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "RB"
+        ]
+      },
+      "secondKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+      "secondUtility": 1.34106,
+      "topTwoMargin": 0.0557,
+      "sensitivity": {
+        "recommendationStable": false,
+        "changedWeights": [
+          "depth",
+          "capital"
+        ],
+        "changeCount": 2,
+        "changes": [
+          {
+            "component": "depth",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "capital",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          }
+        ]
+      },
+      "weightedContributions": {
+        "lineup": 0.9904,
+        "depth": 0.5634,
+        "future": 0.1733,
+        "capital": 0,
+        "youth": -0.0421,
+        "depreciation": -0.2882,
+        "undervalued": 0
+      },
+      "weightedContributionShare": {
+        "lineup": 0.709,
+        "depth": 0.403,
+        "future": 0.124,
+        "capital": 0,
+        "youth": -0.03,
+        "depreciation": -0.206,
+        "undervalued": 0
+      },
+      "effectiveLeverage": {
+        "lineup": 2.641,
+        "depth": 0.8759,
+        "future": 0.3322,
+        "capital": 0.932,
+        "youth": 0.0973,
+        "depreciation": 0.574,
+        "undervalued": 0.2835
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.46,
+        "depth": 0.153,
+        "future": 0.058,
+        "capital": 0.162,
+        "youth": 0.017,
+        "depreciation": 0.1,
+        "undervalued": 0.049
+      },
+      "declaredWeightRank": [
+        "lineup",
+        "depth",
+        "capital",
+        "future",
+        "undervalued",
+        "depreciation",
+        "youth"
+      ],
+      "effectiveLeverageRank": [
+        "lineup",
+        "capital",
+        "depth",
+        "depreciation",
+        "future",
+        "undervalued",
+        "youth"
+      ],
+      "rankChangedComponents": [
+        "depth",
+        "future",
+        "capital",
+        "depreciation",
+        "undervalued"
+      ],
+      "top15Keys": [
+        "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb3=>player:q2-qb1|player:q2-rb1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-te1",
+        "player:q1-rb2=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb3=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-wr1",
+        "player:q1-rb3=>player:q2-rb1|player:q2-te1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>player:q2-rb1|player:q2-wr1",
+        "player:q1-te1=>player:q2-rb1|player:q2-te1",
+        "player:q1-rb3=>player:q2-rb1|player:q2-wr1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-wr2"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 1045.82
+    },
+    "retool": {
+      "label": "Retooling",
+      "weights": {
+        "lineup": 0.55,
+        "depth": 0.4,
+        "future": 0.65,
+        "capital": 0.55,
+        "youth": 0.4,
+        "depreciation": 0.35,
+        "undervalued": 0.25,
+        "consolidationBonus": 0.05
+      },
+      "usefulWeightSum": 3.15,
+      "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+      "topUtility": 2.32922,
+      "topComponents": {
+        "lineup": -0.5227,
+        "depth": 0.1433,
+        "future": 0.7786,
+        "capital": 1.8709,
+        "youth": 0.0599,
+        "depreciation": 2.8583,
+        "undervalued": 0
+      },
+      "topOutcome": {
+        "lineupDelta": -1.9,
+        "depthDelta": 0.5208,
+        "futureDelta": 21.0867,
+        "capitalDelta": 2850,
+        "draftQualityDelta": 1,
+        "youthDelta": 0.1382,
+        "marketValueDelta": 4250,
+        "knownMarketValueDelta": 4250,
+        "knownCapitalDelta": 2850,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 24.931,
+        "top3ShareAfter": 0.6117,
+        "futureProductionAfter": 68.028,
+        "draftQualityAfter": 2,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 0.4608000000000003,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "QB",
+          "RB",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "WR"
+        ]
+      },
+      "secondKey": "player:q1-rb1=>pick:2027-1-2|player:q2-qb1",
+      "secondUtility": 2.14674,
+      "topTwoMargin": 0.18248,
+      "sensitivity": {
+        "recommendationStable": true,
+        "changedWeights": [],
+        "changeCount": 0,
+        "changes": []
+      },
+      "weightedContributions": {
+        "lineup": -0.2875,
+        "depth": 0.0573,
+        "future": 0.5061,
+        "capital": 1.029,
+        "youth": 0.024,
+        "depreciation": 1.0004,
+        "undervalued": 0
+      },
+      "weightedContributionShare": {
+        "lineup": -0.123,
+        "depth": 0.025,
+        "future": 0.217,
+        "capital": 0.442,
+        "youth": 0.01,
+        "depreciation": 0.429,
+        "undervalued": 0
+      },
+      "effectiveLeverage": {
+        "lineup": 1.4526,
+        "depth": 0.7786,
+        "future": 0.8637,
+        "capital": 2.0504,
+        "youth": 0.3893,
+        "depreciation": 2.0091,
+        "undervalued": 0.5906
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.179,
+        "depth": 0.096,
+        "future": 0.106,
+        "capital": 0.252,
+        "youth": 0.048,
+        "depreciation": 0.247,
+        "undervalued": 0.073
+      },
+      "declaredWeightRank": [
+        "future",
+        "capital",
+        "lineup",
+        "depth",
+        "youth",
+        "depreciation",
+        "undervalued"
+      ],
+      "effectiveLeverageRank": [
+        "capital",
+        "depreciation",
+        "lineup",
+        "future",
+        "depth",
+        "undervalued",
+        "youth"
+      ],
+      "rankChangedComponents": [
+        "depth",
+        "future",
+        "capital",
+        "youth",
+        "depreciation",
+        "undervalued"
+      ],
+      "top15Keys": [
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-te1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr2",
+        "player:q1-rb1=>player:q2-wr1|player:q2-wr2",
+        "player:q1-rb1=>player:q2-te1|player:q2-wr1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr2"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 913.37
+    },
+    "rebuild": {
+      "label": "Rebuilding",
+      "weights": {
+        "lineup": 0.1,
+        "depth": 0.25,
+        "future": 0.85,
+        "capital": 0.75,
+        "youth": 0.65,
+        "depreciation": 0.45,
+        "undervalued": 0.25,
+        "consolidationBonus": 0
+      },
+      "usefulWeightSum": 3.3,
+      "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+      "topUtility": 3.37362,
+      "topComponents": {
+        "lineup": -0.5227,
+        "depth": 0.1433,
+        "future": 0.7786,
+        "capital": 1.8709,
+        "youth": 0.0599,
+        "depreciation": 2.8583,
+        "undervalued": 0
+      },
+      "topOutcome": {
+        "lineupDelta": -1.9,
+        "depthDelta": 0.5208,
+        "futureDelta": 21.0867,
+        "capitalDelta": 2850,
+        "draftQualityDelta": 1,
+        "youthDelta": 0.1382,
+        "marketValueDelta": 4250,
+        "knownMarketValueDelta": 4250,
+        "knownCapitalDelta": 2850,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 24.931,
+        "top3ShareAfter": 0.6117,
+        "futureProductionAfter": 68.028,
+        "draftQualityAfter": 2,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 0.4608000000000003,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "QB",
+          "RB",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "WR"
+        ]
+      },
+      "secondKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+      "secondUtility": 3.33777,
+      "topTwoMargin": 0.03585,
+      "sensitivity": {
+        "recommendationStable": false,
+        "changedWeights": [
+          "future",
+          "youth"
+        ],
+        "changeCount": 2,
+        "changes": [
+          {
+            "component": "future",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+            "alternativeId": "c87"
+          },
+          {
+            "component": "youth",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+            "alternativeId": "c87"
+          }
+        ]
+      },
+      "weightedContributions": {
+        "lineup": -0.0523,
+        "depth": 0.0358,
+        "future": 0.6618,
+        "capital": 1.4032,
+        "youth": 0.0389,
+        "depreciation": 1.2862,
+        "undervalued": 0
+      },
+      "weightedContributionShare": {
+        "lineup": -0.016,
+        "depth": 0.011,
+        "future": 0.196,
+        "capital": 0.416,
+        "youth": 0.012,
+        "depreciation": 0.381,
+        "undervalued": 0
+      },
+      "effectiveLeverage": {
+        "lineup": 0.2641,
+        "depth": 0.4866,
+        "future": 1.1295,
+        "capital": 2.796,
+        "youth": 0.6326,
+        "depreciation": 2.5831,
+        "undervalued": 0.5906
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.031,
+        "depth": 0.057,
+        "future": 0.133,
+        "capital": 0.33,
+        "youth": 0.075,
+        "depreciation": 0.305,
+        "undervalued": 0.07
+      },
+      "declaredWeightRank": [
+        "future",
+        "capital",
+        "youth",
+        "depreciation",
+        "depth",
+        "undervalued",
+        "lineup"
+      ],
+      "effectiveLeverageRank": [
+        "capital",
+        "depreciation",
+        "future",
+        "youth",
+        "undervalued",
+        "depth",
+        "lineup"
+      ],
+      "rankChangedComponents": [
+        "depth",
+        "future",
+        "capital",
+        "youth",
+        "depreciation",
+        "undervalued"
+      ],
+      "top15Keys": [
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-te1",
+        "player:q1-rb1|player:q1-wr1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb1=>player:q2-rb3|player:q2-wr2",
+        "player:q1-rb1=>player:q2-wr1|player:q2-wr2",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr2",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>player:q2-rb2|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>player:q2-te1|player:q2-wr1"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 775.98
+    },
+    "maintain": {
+      "label": "Maintaining the current roster",
+      "weights": {
+        "lineup": 0.65,
+        "depth": 0.55,
+        "future": 0.5,
+        "capital": 0.5,
+        "youth": 0.3,
+        "depreciation": 0.2,
+        "undervalued": 0.15,
+        "consolidationBonus": 0
+      },
+      "usefulWeightSum": 2.85,
+      "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+      "topUtility": 1.65338,
+      "topComponents": {
+        "lineup": -0.5227,
+        "depth": 0.1433,
+        "future": 0.7786,
+        "capital": 1.8709,
+        "youth": 0.0599,
+        "depreciation": 2.8583,
+        "undervalued": 0
+      },
+      "topOutcome": {
+        "lineupDelta": -1.9,
+        "depthDelta": 0.5208,
+        "futureDelta": 21.0867,
+        "capitalDelta": 2850,
+        "draftQualityDelta": 1,
+        "youthDelta": 0.1382,
+        "marketValueDelta": 4250,
+        "knownMarketValueDelta": 4250,
+        "knownCapitalDelta": 2850,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 24.931,
+        "top3ShareAfter": 0.6117,
+        "futureProductionAfter": 68.028,
+        "draftQualityAfter": 2,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 0.4608000000000003,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "QB",
+          "RB",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "WR"
+        ]
+      },
+      "secondKey": "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+      "secondUtility": 1.6308,
+      "topTwoMargin": 0.02258,
+      "sensitivity": {
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "depreciation",
+          "undervalued"
+        ],
+        "changeCount": 4,
+        "changes": [
+          {
+            "component": "lineup",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+            "alternativeId": "c122"
+          },
+          {
+            "component": "depth",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb3=>pick:2027-1-2|player:q2-qb1",
+            "alternativeId": "c153"
+          },
+          {
+            "component": "depreciation",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+            "alternativeId": "c122"
+          },
+          {
+            "component": "undervalued",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb3=>pick:2027-1-2|player:q2-wr1",
+            "alternativeId": "c158"
+          }
+        ]
+      },
+      "weightedContributions": {
+        "lineup": -0.3398,
+        "depth": 0.0788,
+        "future": 0.3893,
+        "capital": 0.9355,
+        "youth": 0.018,
+        "depreciation": 0.5717,
+        "undervalued": 0
+      },
+      "weightedContributionShare": {
+        "lineup": -0.206,
+        "depth": 0.048,
+        "future": 0.235,
+        "capital": 0.566,
+        "youth": 0.011,
+        "depreciation": 0.346,
+        "undervalued": 0
+      },
+      "effectiveLeverage": {
+        "lineup": 1.7167,
+        "depth": 1.0705,
+        "future": 0.6644,
+        "capital": 1.864,
+        "youth": 0.292,
+        "depreciation": 1.148,
+        "undervalued": 0.3543
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.241,
+        "depth": 0.151,
+        "future": 0.093,
+        "capital": 0.262,
+        "youth": 0.041,
+        "depreciation": 0.161,
+        "undervalued": 0.05
+      },
+      "declaredWeightRank": [
+        "lineup",
+        "depth",
+        "capital",
+        "future",
+        "youth",
+        "depreciation",
+        "undervalued"
+      ],
+      "effectiveLeverageRank": [
+        "capital",
+        "lineup",
+        "depreciation",
+        "depth",
+        "future",
+        "undervalued",
+        "youth"
+      ],
+      "rankChangedComponents": [
+        "lineup",
+        "depth",
+        "future",
+        "capital",
+        "youth",
+        "depreciation",
+        "undervalued"
+      ],
+      "top15Keys": [
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb2=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb3=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-te1"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 885.77
+    },
+    "consolidate": {
+      "label": "Consolidating depth",
+      "weights": {
+        "lineup": 0.9,
+        "depth": 0.4,
+        "future": 0.25,
+        "capital": 0.2,
+        "youth": 0.1,
+        "depreciation": 0.15,
+        "undervalued": 0.15,
+        "consolidationBonus": 0.28
+      },
+      "usefulWeightSum": 2.15,
+      "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "topUtility": 1.09103,
+      "topComponents": {
+        "lineup": 0.9904,
+        "depth": 1.2519,
+        "future": 0.6933,
+        "capital": 0,
+        "youth": -0.4213,
+        "depreciation": -2.8819,
+        "undervalued": 0
+      },
+      "topOutcome": {
+        "lineupDelta": 3.6,
+        "depthDelta": 4.5508,
+        "futureDelta": 19.387,
+        "capitalDelta": 0,
+        "draftQualityDelta": 0,
+        "youthDelta": -0.6873,
+        "marketValueDelta": 5700,
+        "knownMarketValueDelta": 5700,
+        "knownCapitalDelta": 0,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 25.62,
+        "top3ShareAfter": 0.5049,
+        "futureProductionAfter": 67.818,
+        "draftQualityAfter": 1,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 2.7408,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "WR",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "RB"
+        ]
+      },
+      "secondKey": "player:q1-rb2=>player:q2-qb1|player:q2-wr1",
+      "secondUtility": 1.07367,
+      "topTwoMargin": 0.01736,
+      "sensitivity": {
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "capital",
+          "depreciation"
+        ],
+        "changeCount": 4,
+        "changes": [
+          {
+            "component": "lineup",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>player:q2-qb1|player:q2-wr1",
+            "alternativeId": "c128"
+          },
+          {
+            "component": "depth",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "capital",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "depreciation",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>player:q2-qb1|player:q2-wr1",
+            "alternativeId": "c128"
+          }
+        ]
+      },
+      "weightedContributions": {
+        "lineup": 0.8914,
+        "depth": 0.5008,
+        "future": 0.1733,
+        "capital": 0,
+        "youth": -0.0421,
+        "depreciation": -0.4323,
+        "undervalued": 0
+      },
+      "weightedContributionShare": {
+        "lineup": 0.817,
+        "depth": 0.459,
+        "future": 0.159,
+        "capital": 0,
+        "youth": -0.039,
+        "depreciation": -0.396,
+        "undervalued": 0
+      },
+      "effectiveLeverage": {
+        "lineup": 2.3769,
+        "depth": 0.7786,
+        "future": 0.3322,
+        "capital": 0.7456,
+        "youth": 0.0973,
+        "depreciation": 0.861,
+        "undervalued": 0.3543
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.429,
+        "depth": 0.14,
+        "future": 0.06,
+        "capital": 0.134,
+        "youth": 0.018,
+        "depreciation": 0.155,
+        "undervalued": 0.064
+      },
+      "declaredWeightRank": [
+        "lineup",
+        "depth",
+        "future",
+        "capital",
+        "depreciation",
+        "undervalued",
+        "youth"
+      ],
+      "effectiveLeverageRank": [
+        "lineup",
+        "depreciation",
+        "depth",
+        "capital",
+        "undervalued",
+        "future",
+        "youth"
+      ],
+      "rankChangedComponents": [
+        "depth",
+        "future",
+        "depreciation",
+        "undervalued"
+      ],
+      "top15Keys": [
+        "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "player:q1-rb2=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb3=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>player:q2-rb1|player:q2-wr1",
+        "player:q1-rb3=>player:q2-qb1|player:q2-rb1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-te1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb2=>player:q2-te1|player:q2-wr1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-wr1",
+        "player:q1-rb1=>player:q2-qb1|player:q2-rb1",
+        "pick:2027-1-1=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb3=>player:q2-te1|player:q2-wr1"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 961.05
+    },
+    "accumulate_picks": {
+      "label": "Accumulating draft capital",
+      "weights": {
+        "lineup": 0.2,
+        "depth": 0.25,
+        "future": 0.6,
+        "capital": 1,
+        "youth": 0.35,
+        "depreciation": 0.35,
+        "undervalued": 0.15,
+        "consolidationBonus": 0
+      },
+      "usefulWeightSum": 2.9,
+      "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+      "topUtility": 3.29064,
+      "topComponents": {
+        "lineup": -0.5227,
+        "depth": 0.1433,
+        "future": 0.7786,
+        "capital": 1.8709,
+        "youth": 0.0599,
+        "depreciation": 2.8583,
+        "undervalued": 0
+      },
+      "topOutcome": {
+        "lineupDelta": -1.9,
+        "depthDelta": 0.5208,
+        "futureDelta": 21.0867,
+        "capitalDelta": 2850,
+        "draftQualityDelta": 1,
+        "youthDelta": 0.1382,
+        "marketValueDelta": 4250,
+        "knownMarketValueDelta": 4250,
+        "knownCapitalDelta": 2850,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 24.931,
+        "top3ShareAfter": 0.6117,
+        "futureProductionAfter": 68.028,
+        "draftQualityAfter": 2,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 0.4608000000000003,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "QB",
+          "RB",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "WR"
+        ]
+      },
+      "secondKey": "player:q1-rb1=>pick:2027-1-2|player:q2-qb1",
+      "secondUtility": 3.194,
+      "topTwoMargin": 0.09664,
+      "sensitivity": {
+        "recommendationStable": true,
+        "changedWeights": [],
+        "changeCount": 0,
+        "changes": []
+      },
+      "weightedContributions": {
+        "lineup": -0.1045,
+        "depth": 0.0358,
+        "future": 0.4672,
+        "capital": 1.8709,
+        "youth": 0.021,
+        "depreciation": 1.0004,
+        "undervalued": 0
+      },
+      "weightedContributionShare": {
+        "lineup": -0.032,
+        "depth": 0.011,
+        "future": 0.142,
+        "capital": 0.569,
+        "youth": 0.006,
+        "depreciation": 0.304,
+        "undervalued": 0
+      },
+      "effectiveLeverage": {
+        "lineup": 0.5282,
+        "depth": 0.4866,
+        "future": 0.7973,
+        "capital": 3.728,
+        "youth": 0.3406,
+        "depreciation": 2.0091,
+        "undervalued": 0.3543
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.064,
+        "depth": 0.059,
+        "future": 0.097,
+        "capital": 0.452,
+        "youth": 0.041,
+        "depreciation": 0.244,
+        "undervalued": 0.043
+      },
+      "declaredWeightRank": [
+        "capital",
+        "future",
+        "depreciation",
+        "youth",
+        "depth",
+        "lineup",
+        "undervalued"
+      ],
+      "effectiveLeverageRank": [
+        "capital",
+        "depreciation",
+        "future",
+        "lineup",
+        "depth",
+        "undervalued",
+        "youth"
+      ],
+      "rankChangedComponents": [
+        "lineup",
+        "future",
+        "youth",
+        "depreciation",
+        "undervalued"
+      ],
+      "top15Keys": [
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-te1",
+        "player:q1-rb1|player:q1-wr1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb3=>pick:2027-1-2|player:q2-te1",
+        "player:q1-wr1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr1"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 780.61
+    },
+    "sell_depreciating": {
+      "label": "Selling depreciating assets",
+      "weights": {
+        "lineup": 0.3,
+        "depth": 0.25,
+        "future": 0.45,
+        "capital": 0.85,
+        "youth": 0.45,
+        "depreciation": 0.8,
+        "undervalued": 0.1,
+        "consolidationBonus": 0.05
+      },
+      "usefulWeightSum": 3.2,
+      "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+      "topUtility": 4.13316,
+      "topComponents": {
+        "lineup": -0.5227,
+        "depth": 0.1433,
+        "future": 0.7786,
+        "capital": 1.8709,
+        "youth": 0.0599,
+        "depreciation": 2.8583,
+        "undervalued": 0
+      },
+      "topOutcome": {
+        "lineupDelta": -1.9,
+        "depthDelta": 0.5208,
+        "futureDelta": 21.0867,
+        "capitalDelta": 2850,
+        "draftQualityDelta": 1,
+        "youthDelta": 0.1382,
+        "marketValueDelta": 4250,
+        "knownMarketValueDelta": 4250,
+        "knownCapitalDelta": 2850,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 24.931,
+        "top3ShareAfter": 0.6117,
+        "futureProductionAfter": 68.028,
+        "draftQualityAfter": 2,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 0.4608000000000003,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "QB",
+          "RB",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "WR"
+        ]
+      },
+      "secondKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+      "secondUtility": 4.06869,
+      "topTwoMargin": 0.06447,
+      "sensitivity": {
+        "recommendationStable": true,
+        "changedWeights": [],
+        "changeCount": 0,
+        "changes": []
+      },
+      "weightedContributions": {
+        "lineup": -0.1568,
+        "depth": 0.0358,
+        "future": 0.3504,
+        "capital": 1.5903,
+        "youth": 0.027,
+        "depreciation": 2.2866,
+        "undervalued": 0
+      },
+      "weightedContributionShare": {
+        "lineup": -0.038,
+        "depth": 0.009,
+        "future": 0.085,
+        "capital": 0.385,
+        "youth": 0.007,
+        "depreciation": 0.553,
+        "undervalued": 0
+      },
+      "effectiveLeverage": {
+        "lineup": 0.7923,
+        "depth": 0.4866,
+        "future": 0.598,
+        "capital": 3.1688,
+        "youth": 0.4379,
+        "depreciation": 4.5922,
+        "undervalued": 0.2362
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.077,
+        "depth": 0.047,
+        "future": 0.058,
+        "capital": 0.307,
+        "youth": 0.042,
+        "depreciation": 0.445,
+        "undervalued": 0.023
+      },
+      "declaredWeightRank": [
+        "capital",
+        "depreciation",
+        "future",
+        "youth",
+        "lineup",
+        "depth",
+        "undervalued"
+      ],
+      "effectiveLeverageRank": [
+        "depreciation",
+        "capital",
+        "lineup",
+        "future",
+        "depth",
+        "youth",
+        "undervalued"
+      ],
+      "rankChangedComponents": [
+        "lineup",
+        "depth",
+        "future",
+        "capital",
+        "youth",
+        "depreciation"
+      ],
+      "top15Keys": [
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-te1",
+        "player:q1-rb1|player:q1-wr1=>pick:2027-1-2|player:q2-wr2",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb1=>player:q2-qb1|player:q2-wr2",
+        "player:q1-rb1=>player:q2-wr1|player:q2-wr2",
+        "player:q1-rb1=>player:q2-te1|player:q2-wr1",
+        "player:q1-rb1=>player:q2-rb2|player:q2-wr1",
+        "player:q1-rb1=>player:q2-rb3|player:q2-wr2",
+        "player:q1-rb1=>player:q2-te1|player:q2-wr2",
+        "player:q1-rb1=>player:q2-rb2|player:q2-wr2",
+        "player:q1-rb1=>player:q2-qb1|player:q2-te1",
+        "player:q1-rb1|player:q1-te1=>player:q2-te1|player:q2-wr2"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 734.63
+    },
+    "acquire_undervalued": {
+      "label": "Acquiring productive undervalued assets",
+      "weights": {
+        "lineup": 0.85,
+        "depth": 0.35,
+        "future": 0.35,
+        "capital": 0.25,
+        "youth": 0.15,
+        "depreciation": 0.1,
+        "undervalued": 0.75,
+        "consolidationBonus": 0.08
+      },
+      "usefulWeightSum": 2.8,
+      "topKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+      "topUtility": 1.23226,
+      "topComponents": {
+        "lineup": 0.11,
+        "depth": 0.2845,
+        "future": 0.3447,
+        "capital": 0,
+        "youth": 0.218,
+        "depreciation": 0,
+        "undervalued": 1.1811
+      },
+      "topOutcome": {
+        "lineupDelta": 0.4,
+        "depthDelta": 1.034,
+        "futureDelta": 9.028,
+        "capitalDelta": 0,
+        "draftQualityDelta": 0,
+        "youthDelta": 0.3828,
+        "marketValueDelta": 1900,
+        "knownMarketValueDelta": 1900,
+        "knownCapitalDelta": 0,
+        "replacementAdjustedDelta": null,
+        "ageWeightedAfter": 24.758,
+        "top3ShareAfter": 0.542,
+        "futureProductionAfter": 67.585,
+        "draftQualityAfter": 1,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 1.1640000000000006,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "QB",
+          "TE"
+        ],
+        "surplusesAfter": [
+          "WR"
+        ]
+      },
+      "secondKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+      "secondUtility": 1.22986,
+      "topTwoMargin": 0.0024,
+      "sensitivity": {
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "future",
+          "capital",
+          "youth",
+          "depreciation",
+          "undervalued"
+        ],
+        "changeCount": 8,
+        "changes": [
+          {
+            "component": "lineup",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "depth",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "depth",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+            "alternativeId": "c124"
+          },
+          {
+            "component": "future",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "capital",
+            "factor": 1.25,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "youth",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "depreciation",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          },
+          {
+            "component": "undervalued",
+            "factor": 0.75,
+            "alternativeKey": "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+            "alternativeId": "c118"
+          }
+        ]
+      },
+      "weightedContributions": {
+        "lineup": 0.0935,
+        "depth": 0.0996,
+        "future": 0.1206,
+        "capital": 0,
+        "youth": 0.0327,
+        "depreciation": 0,
+        "undervalued": 0.8858
+      },
+      "weightedContributionShare": {
+        "lineup": 0.076,
+        "depth": 0.081,
+        "future": 0.098,
+        "capital": 0,
+        "youth": 0.027,
+        "depreciation": 0,
+        "undervalued": 0.719
+      },
+      "effectiveLeverage": {
+        "lineup": 2.2449,
+        "depth": 0.6812,
+        "future": 0.4651,
+        "capital": 0.932,
+        "youth": 0.146,
+        "depreciation": 0.574,
+        "undervalued": 1.7717
+      },
+      "effectiveLeverageShare": {
+        "lineup": 0.329,
+        "depth": 0.1,
+        "future": 0.068,
+        "capital": 0.137,
+        "youth": 0.021,
+        "depreciation": 0.084,
+        "undervalued": 0.26
+      },
+      "declaredWeightRank": [
+        "lineup",
+        "undervalued",
+        "depth",
+        "future",
+        "capital",
+        "youth",
+        "depreciation"
+      ],
+      "effectiveLeverageRank": [
+        "lineup",
+        "undervalued",
+        "capital",
+        "depth",
+        "depreciation",
+        "future",
+        "youth"
+      ],
+      "rankChangedComponents": [
+        "depth",
+        "future",
+        "capital",
+        "youth",
+        "depreciation"
+      ],
+      "top15Keys": [
+        "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-wr1",
+        "player:q1-rb2=>player:q2-qb1|player:q2-wr1",
+        "player:q1-rb1=>player:q2-rb1|player:q2-wr1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-wr1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-te1",
+        "player:q1-te1=>player:q2-rb1|player:q2-te1",
+        "player:q1-rb2=>player:q2-rb1|player:q2-wr2",
+        "player:q1-rb2=>pick:2027-1-2|player:q2-qb1",
+        "player:q1-rb1=>pick:2027-1-2|player:q2-rb1",
+        "player:q1-rb2=>player:q2-te1|player:q2-wr1",
+        "player:q1-te1=>player:q2-te1|player:q2-wr1",
+        "pick:2027-1-1=>pick:2027-1-2|player:q2-rb1"
+      ],
+      "frontierCount": 136,
+      "exhaustiveRuntimeMs": 726.42
+    }
+  },
+  "agreement": {
+    "uniqueTopKeys": 3,
+    "groups": [
+      {
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "members": [
+          "retool",
+          "rebuild",
+          "maintain",
+          "accumulate_picks",
+          "sell_depreciating"
+        ],
+        "objectiveCount": 5,
+        "weightCosineMean": 0.88,
+        "weightCosineMin": 0.789,
+        "top15OverlapMean": 9.7,
+        "topComponents": {
+          "lineup": -0.5227,
+          "depth": 0.1433,
+          "future": 0.7786,
+          "capital": 1.8709,
+          "youth": 0.0599,
+          "depreciation": 2.8583,
+          "undervalued": 0
+        },
+        "memberMargins": [
+          {
+            "objective": "retool",
+            "topTwoMargin": 0.18248,
+            "stable": true
+          },
+          {
+            "objective": "rebuild",
+            "topTwoMargin": 0.03585,
+            "stable": false
+          },
+          {
+            "objective": "maintain",
+            "topTwoMargin": 0.02258,
+            "stable": false
+          },
+          {
+            "objective": "accumulate_picks",
+            "topTwoMargin": 0.09664,
+            "stable": true
+          },
+          {
+            "objective": "sell_depreciating",
+            "topTwoMargin": 0.06447,
+            "stable": true
+          }
+        ]
+      },
+      {
+        "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "members": [
+          "contend",
+          "consolidate"
+        ],
+        "objectiveCount": 2,
+        "weightCosineMean": 0.964,
+        "weightCosineMin": 0.964,
+        "top15OverlapMean": 11,
+        "topComponents": {
+          "lineup": 0.9904,
+          "depth": 1.2519,
+          "future": 0.6933,
+          "capital": 0,
+          "youth": -0.4213,
+          "depreciation": -2.8819,
+          "undervalued": 0
+        },
+        "memberMargins": [
+          {
+            "objective": "contend",
+            "topTwoMargin": 0.0557,
+            "stable": false
+          },
+          {
+            "objective": "consolidate",
+            "topTwoMargin": 0.01736,
+            "stable": false
+          }
+        ]
+      },
+      {
+        "topKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+        "members": [
+          "acquire_undervalued"
+        ],
+        "objectiveCount": 1,
+        "weightCosineMean": null,
+        "weightCosineMin": null,
+        "top15OverlapMean": 15,
+        "topComponents": {
+          "lineup": 0.11,
+          "depth": 0.2845,
+          "future": 0.3447,
+          "capital": 0,
+          "youth": 0.218,
+          "depreciation": 0,
+          "undervalued": 1.1811
+        },
+        "memberMargins": [
+          {
+            "objective": "acquire_undervalued",
+            "topTwoMargin": 0.0024,
+            "stable": false
+          }
+        ]
+      }
+    ],
+    "pairwiseTop15Overlap": {
+      "contend": {
+        "contend": 15,
+        "retool": 2,
+        "rebuild": 2,
+        "maintain": 5,
+        "consolidate": 11,
+        "accumulate_picks": 2,
+        "sell_depreciating": 0,
+        "acquire_undervalued": 9
+      },
+      "retool": {
+        "contend": 2,
+        "retool": 15,
+        "rebuild": 12,
+        "maintain": 12,
+        "consolidate": 2,
+        "accumulate_picks": 12,
+        "sell_depreciating": 8,
+        "acquire_undervalued": 3
+      },
+      "rebuild": {
+        "contend": 2,
+        "retool": 12,
+        "rebuild": 15,
+        "maintain": 9,
+        "consolidate": 2,
+        "accumulate_picks": 10,
+        "sell_depreciating": 11,
+        "acquire_undervalued": 2
+      },
+      "maintain": {
+        "contend": 5,
+        "retool": 12,
+        "rebuild": 9,
+        "maintain": 15,
+        "consolidate": 5,
+        "accumulate_picks": 12,
+        "sell_depreciating": 5,
+        "acquire_undervalued": 5
+      },
+      "consolidate": {
+        "contend": 11,
+        "retool": 2,
+        "rebuild": 2,
+        "maintain": 5,
+        "consolidate": 15,
+        "accumulate_picks": 2,
+        "sell_depreciating": 0,
+        "acquire_undervalued": 8
+      },
+      "accumulate_picks": {
+        "contend": 2,
+        "retool": 12,
+        "rebuild": 10,
+        "maintain": 12,
+        "consolidate": 2,
+        "accumulate_picks": 15,
+        "sell_depreciating": 6,
+        "acquire_undervalued": 3
+      },
+      "sell_depreciating": {
+        "contend": 0,
+        "retool": 8,
+        "rebuild": 11,
+        "maintain": 5,
+        "consolidate": 0,
+        "accumulate_picks": 6,
+        "sell_depreciating": 15,
+        "acquire_undervalued": 0
+      },
+      "acquire_undervalued": {
+        "contend": 9,
+        "retool": 3,
+        "rebuild": 2,
+        "maintain": 5,
+        "consolidate": 8,
+        "accumulate_picks": 3,
+        "sell_depreciating": 0,
+        "acquire_undervalued": 15
+      }
+    },
+    "weightCosineMatrix": {
+      "contend": {
+        "contend": 1,
+        "retool": 0.785,
+        "rebuild": 0.451,
+        "maintain": 0.887,
+        "consolidate": 0.964,
+        "accumulate_picks": 0.522,
+        "sell_depreciating": 0.539,
+        "acquire_undervalued": 0.854
+      },
+      "retool": {
+        "contend": 0.785,
+        "retool": 1,
+        "rebuild": 0.903,
+        "maintain": 0.966,
+        "consolidate": 0.788,
+        "accumulate_picks": 0.89,
+        "sell_depreciating": 0.878,
+        "acquire_undervalued": 0.796
+      },
+      "rebuild": {
+        "contend": 0.451,
+        "retool": 0.903,
+        "rebuild": 1,
+        "maintain": 0.789,
+        "consolidate": 0.46,
+        "accumulate_picks": 0.938,
+        "sell_depreciating": 0.9,
+        "acquire_undervalued": 0.541
+      },
+      "maintain": {
+        "contend": 0.887,
+        "retool": 0.966,
+        "rebuild": 0.789,
+        "maintain": 1,
+        "consolidate": 0.863,
+        "accumulate_picks": 0.819,
+        "sell_depreciating": 0.792,
+        "acquire_undervalued": 0.815
+      },
+      "consolidate": {
+        "contend": 0.964,
+        "retool": 0.788,
+        "rebuild": 0.46,
+        "maintain": 0.863,
+        "consolidate": 1,
+        "accumulate_picks": 0.512,
+        "sell_depreciating": 0.555,
+        "acquire_undervalued": 0.861
+      },
+      "accumulate_picks": {
+        "contend": 0.522,
+        "retool": 0.89,
+        "rebuild": 0.938,
+        "maintain": 0.819,
+        "consolidate": 0.512,
+        "accumulate_picks": 1,
+        "sell_depreciating": 0.927,
+        "acquire_undervalued": 0.546
+      },
+      "sell_depreciating": {
+        "contend": 0.539,
+        "retool": 0.878,
+        "rebuild": 0.9,
+        "maintain": 0.792,
+        "consolidate": 0.555,
+        "accumulate_picks": 0.927,
+        "sell_depreciating": 1,
+        "acquire_undervalued": 0.529
+      },
+      "acquire_undervalued": {
+        "contend": 0.854,
+        "retool": 0.796,
+        "rebuild": 0.541,
+        "maintain": 0.815,
+        "consolidate": 0.861,
+        "accumulate_picks": 0.546,
+        "sell_depreciating": 0.529,
+        "acquire_undervalued": 1
+      }
+    },
+    "uniqueWeightProfiles": 8
+  },
+  "sensitivity": {
+    "boundedRuns": [
+      {
+        "objective": "contend",
+        "preset": "fast",
+        "evaluations": 80,
+        "runtimeMs": 51.47,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "topUtility": 1.39676,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.0557,
+        "recommendationStable": false,
+        "changedWeights": [
+          "depth",
+          "capital"
+        ]
+      },
+      {
+        "objective": "contend",
+        "preset": "balanced",
+        "evaluations": 235,
+        "runtimeMs": 149.24,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "topUtility": 1.39676,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.0557,
+        "recommendationStable": false,
+        "changedWeights": [
+          "depth",
+          "capital"
+        ]
+      },
+      {
+        "objective": "contend",
+        "preset": "thorough",
+        "evaluations": 581,
+        "runtimeMs": 360.79,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "topUtility": 1.39676,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.0557,
+        "recommendationStable": false,
+        "changedWeights": [
+          "depth",
+          "capital"
+        ]
+      },
+      {
+        "objective": "retool",
+        "preset": "fast",
+        "evaluations": 69,
+        "runtimeMs": 60.12,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 2.32922,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.18248,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "retool",
+        "preset": "balanced",
+        "evaluations": 220,
+        "runtimeMs": 159.53,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 2.32922,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.18248,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "retool",
+        "preset": "thorough",
+        "evaluations": 580,
+        "runtimeMs": 379.72,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 2.32922,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.18248,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "rebuild",
+        "preset": "fast",
+        "evaluations": 69,
+        "runtimeMs": 45.92,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 3.37362,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.03585,
+        "recommendationStable": false,
+        "changedWeights": [
+          "future",
+          "youth"
+        ]
+      },
+      {
+        "objective": "rebuild",
+        "preset": "balanced",
+        "evaluations": 220,
+        "runtimeMs": 159.2,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 3.37362,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.03585,
+        "recommendationStable": false,
+        "changedWeights": [
+          "future",
+          "youth"
+        ]
+      },
+      {
+        "objective": "rebuild",
+        "preset": "thorough",
+        "evaluations": 580,
+        "runtimeMs": 365.23,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 3.37362,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.03585,
+        "recommendationStable": false,
+        "changedWeights": [
+          "future",
+          "youth"
+        ]
+      },
+      {
+        "objective": "maintain",
+        "preset": "fast",
+        "evaluations": 74,
+        "runtimeMs": 42.7,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 1.65338,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.02258,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "depreciation",
+          "undervalued"
+        ]
+      },
+      {
+        "objective": "maintain",
+        "preset": "balanced",
+        "evaluations": 223,
+        "runtimeMs": 130.87,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 1.65338,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.02258,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "depreciation",
+          "undervalued"
+        ]
+      },
+      {
+        "objective": "maintain",
+        "preset": "thorough",
+        "evaluations": 580,
+        "runtimeMs": 330.78,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 1.65338,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.02258,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "depreciation",
+          "undervalued"
+        ]
+      },
+      {
+        "objective": "consolidate",
+        "preset": "fast",
+        "evaluations": 76,
+        "runtimeMs": 40.34,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "topUtility": 1.09103,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.01736,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "capital",
+          "depreciation"
+        ]
+      },
+      {
+        "objective": "consolidate",
+        "preset": "balanced",
+        "evaluations": 230,
+        "runtimeMs": 140.62,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "topUtility": 1.09103,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.01736,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "capital",
+          "depreciation"
+        ]
+      },
+      {
+        "objective": "consolidate",
+        "preset": "thorough",
+        "evaluations": 583,
+        "runtimeMs": 360.08,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "topUtility": 1.09103,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.01736,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "capital",
+          "depreciation"
+        ]
+      },
+      {
+        "objective": "accumulate_picks",
+        "preset": "fast",
+        "evaluations": 74,
+        "runtimeMs": 43.09,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 3.29064,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.09664,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "accumulate_picks",
+        "preset": "balanced",
+        "evaluations": 224,
+        "runtimeMs": 153.35,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 3.29064,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.09664,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "accumulate_picks",
+        "preset": "thorough",
+        "evaluations": 580,
+        "runtimeMs": 416.93,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 3.29064,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.09664,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "sell_depreciating",
+        "preset": "fast",
+        "evaluations": 69,
+        "runtimeMs": 41.43,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 4.13316,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.06447,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "sell_depreciating",
+        "preset": "balanced",
+        "evaluations": 220,
+        "runtimeMs": 133.06,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 4.13316,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.06447,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "sell_depreciating",
+        "preset": "thorough",
+        "evaluations": 580,
+        "runtimeMs": 320.76,
+        "truncated": true,
+        "topKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "topUtility": 4.13316,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.06447,
+        "recommendationStable": true,
+        "changedWeights": []
+      },
+      {
+        "objective": "acquire_undervalued",
+        "preset": "fast",
+        "evaluations": 79,
+        "runtimeMs": 63.37,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+        "topUtility": 1.23226,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.0024,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "future",
+          "capital",
+          "youth",
+          "depreciation",
+          "undervalued"
+        ]
+      },
+      {
+        "objective": "acquire_undervalued",
+        "preset": "balanced",
+        "evaluations": 233,
+        "runtimeMs": 157.56,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+        "topUtility": 1.23226,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.0024,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "future",
+          "capital",
+          "youth",
+          "depreciation",
+          "undervalued"
+        ]
+      },
+      {
+        "objective": "acquire_undervalued",
+        "preset": "thorough",
+        "evaluations": 582,
+        "runtimeMs": 469.56,
+        "truncated": true,
+        "topKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+        "topUtility": 1.23226,
+        "matchesExhaustiveBest": true,
+        "objectiveRegret": 0,
+        "margin": 0.0024,
+        "recommendationStable": false,
+        "changedWeights": [
+          "lineup",
+          "depth",
+          "future",
+          "capital",
+          "youth",
+          "depreciation",
+          "undervalued"
+        ]
+      }
+    ],
+    "presetSummary": {
+      "fast": {
+        "runs": 8,
+        "unstableRuns": 5,
+        "matchesExhaustiveTop": 8,
+        "medianEvaluations": 74,
+        "medianRuntimeMs": 45.92,
+        "uniqueTopKeys": 3
+      },
+      "balanced": {
+        "runs": 8,
+        "unstableRuns": 5,
+        "matchesExhaustiveTop": 8,
+        "medianEvaluations": 224,
+        "medianRuntimeMs": 153.35,
+        "uniqueTopKeys": 3
+      },
+      "thorough": {
+        "runs": 8,
+        "unstableRuns": 5,
+        "matchesExhaustiveTop": 8,
+        "medianEvaluations": 580,
+        "medianRuntimeMs": 365.23,
+        "uniqueTopKeys": 3
+      }
+    },
+    "unstableRuns": 15,
+    "totalRuns": 24,
+    "exhaustiveMargins": {
+      "min": 0.0024,
+      "median": 0.0557,
+      "max": 0.18248
+    },
+    "unstableByObjective": {
+      "contend": 3,
+      "retool": 0,
+      "rebuild": 3,
+      "maintain": 3,
+      "consolidate": 3,
+      "accumulate_picks": 0,
+      "sell_depreciating": 0,
+      "acquire_undervalued": 3
+    }
+  },
+  "findings": [
+    {
+      "question": "Is agreement between objectives legitimate?",
+      "evidence": "3 unique top package key(s) across 8 distinct provisional weight profiles. Groups: [retool, rebuild, maintain, accumulate_picks, sell_depreciating] (weight cosine 0.88, top-15 overlap mean 9.7/15); [contend, consolidate] (weight cosine 0.964, top-15 overlap mean 11/15); [acquire_undervalued] (weight cosine null, top-15 overlap mean 15/15).",
+      "conclusion": "PARTLY LEGITIMATE AGREEMENT, PARTLY INSUFFICIENT DIFFERENTIATION: the five objectives sharing the top package have correlated weights (mean cosine 0.88, mean within-group top-15 overlap 9.7/15) and share the same future/capital/depreciation direction, so one dominant package (send an aging RB for a 2027 first-round pick plus a WR) is genuinely best for all five. Those same profiles differ sharply from contend (top-15 overlap 0-5/15), so the agreement is not a scoring bug; it reflects that several provisional profiles were written with the same direction rather than orthogonal preferences. contend/consolidate also share a top key (weight cosine 0.964, top-15 overlap 11/15). acquire_undervalued is the most distinct profile (unique winner, top-15 overlap 9/15 with contend)."
+    },
+    {
+      "question": "Do objectives differ enough?",
+      "evidence": "top-15 overlap with contend ranges 0/15 to 15/15; declared weights differ for all 8 profiles (8 unique profiles).",
+      "conclusion": "Weight profiles are distinct and change the ranked alternative lists, but on this fixture one package (send an aging RB for a 2027 first-round pick plus a WR) leads five future-oriented objectives. Objective differentiation is real in the alternative ordering, limited at the very top."
+    },
+    {
+      "question": "Is there a normalisation issue?",
+      "evidence": "Component ranges across the top-15 union differ by 2.17x relative to lineup (lineup 2.64, depth 1.95, future 1.33, capital 3.73, youth 0.97, depreciation 5.74, undervalued 2.36). Effective leverage ranks differ from declared weights for: lineup 3/8 objectives, depth 7/8 objectives, future 8/8 objectives, capital 6/8 objectives, youth 6/8 objectives, depreciation 8/8 objectives, undervalued 6/8 objectives.",
+      "conclusion": "YES, a measurable normalisation asymmetry exists: components are scaled by different denominators (lineup/depth by 5% of lineup PPG, capital/depreciation/undervalued by 5% of known team value, future by a mixed denominator, youth in raw years/share). Declared weights are therefore not equal units of influence. This was NOT tuned in 4.6 because changing component scaling would alter every measured recommendation, break the validated 4.6 receipts, and requires an explicit policy decision; it is disclosed here and in docs/vault-4-6.md."
+    },
+    {
+      "question": "Are utility policies fragile?",
+      "evidence": "Sensitivity is unstable in 15/24 bounded preset×objective runs. Exhaustive top-two utility margins are 0.0024 to 0.18248 (median 0.0557). Unstable runs by objective: contend 3/3, retool 0/3, rebuild 3/3, maintain 3/3, consolidate 3/3, accumulate_picks 0/3, sell_depreciating 0/3, acquire_undervalued 3/3.",
+      "conclusion": "YES: top-two margins are small (as low as 0.0024 on acquire_undervalued) so a ±25% single-weight change often swaps near-tied non-dominated packages. That is honest policy fragility around near-ties, not evidence that the measurements are wrong or that another package is clearly better. The UI discloses this with data-sensitivity."
+    }
+  ],
+  "recommendation": "Do not tune the weight profiles merely to manufacture different recommendations. Keep the provisional-policy warning and sensitivity disclosure. If policy weights are to become comparable units of influence, schedule an explicit, versioned normalisation/policy review (not part of 4.6) that re-derives receipts and UI evidence."
+}

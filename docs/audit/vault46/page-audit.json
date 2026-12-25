@@ -1,0 +1,272 @@
+{
+  "schema": "vault46-page-audit-v1",
+  "generated": "2026-12-25T00:00:00.000Z",
+  "pageCount": 23,
+  "strategyLoading": {
+    "evidenceOnlyPages": ["compare.html", "draft.html", "managers.html", "market.html", "player_rankings.html", "team-analyzer.html", "today.html"],
+    "optimizerPages": ["trade.html"],
+    "noStrategyModules": ["activity.html", "app.html", "grade.html", "how_we_grade.html", "index.html", "league_history.html", "offline.html", "patch_notes.html", "playoffs.html", "proof.html", "status.html", "trade_database.html", "trade_grades.html", "trade_lab.html", "weekly_recap.html"],
+    "evidenceOnlyLoad": ["strategy-core.js", "strategy-evidence-ui.js"],
+    "optimizerLoad": ["strategy-core.js", "strategy-optimizer.js", "strategy-engine.js", "strategy-evidence-ui.js", "strategy-ui.js"],
+    "note": "Evidence-only pages no longer initialize the trade optimizer, partner search, scenario workspace, transitions or Trade Lab UI. trade-context.js is loaded on trade.html only."
+  },
+  "pages": [
+    {
+      "page": "activity.html",
+      "title": "League Activity",
+      "primaryPurpose": "Chronological feed of completed league transactions: trades, waivers, free-agent moves and draft selections.",
+      "overlappingWith": ["trade_database.html", "weekly_recap.html", "managers.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as the league-specific event timeline; verified trade links keep routing to league trade grades and manager pages.",
+      "notes": "Overlap with weekly_recap is temporal (week slice) rather than duplicated calculation; no shared calculator logic."
+    },
+    {
+      "page": "app.html",
+      "title": "League Overview — Team Rankings",
+      "primaryPurpose": "League-wide team rankings now and long term; entry point to league tools and each franchise.",
+      "overlappingWith": ["team-analyzer.html", "today.html", "playoffs.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as league landing/overview; deeper team and strategy evidence stays on Team Analyzer, Today and Strategy Lab.",
+      "notes": "Roster and value summaries overlap by design; the shared value/roster math is unchanged and not duplicated in this work."
+    },
+    {
+      "page": "compare.html",
+      "title": "Compare Players",
+      "primaryPurpose": "Side-by-side player comparison with value history, production and shared evidence line.",
+      "overlappingWith": ["player_rankings.html", "market.html", "today.html"],
+      "strategyModules": ["strategy-core.js", "strategy-evidence-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Shared compare evidence line now comes from the lightweight evidence UI helper; no optimizer or Trade Lab code is loaded.",
+      "notes": "Overlap with player_rankings is comparative vs ranked views; same authoritative player evidence contract."
+    },
+    {
+      "page": "draft.html",
+      "title": "Draft Center",
+      "primaryPurpose": "Rookie draft order, pick ownership, Max Points For, draft-capital and resolved/unresolved future draft rights.",
+      "overlappingWith": ["team-analyzer.html", "trade.html", "trade_grades.html"],
+      "strategyModules": ["strategy-core.js", "strategy-evidence-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Draft intelligence renders through the shared evidence helper; detailed support/limitations stay inside a collapsed details element; rookie lifecycle loads on demand.",
+      "notes": "Draft pick values and unresolved-rights rules stay in strategy-core; the optimizer is not initialized on this page."
+    },
+    {
+      "page": "grade.html",
+      "title": "Grade a Trade",
+      "primaryPurpose": "Free no-league trade grader using pricing and grading evidence for quick standalone checks.",
+      "overlappingWith": ["trade.html", "trade_grades.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as the low-friction, no-league entry point; league-specific grading, Coach and Strategy Lab stay on trade.html.",
+      "notes": "Deliberate acquisition overlap with trade.html calculator; no duplicated strategy optimizer on this page."
+    },
+    {
+      "page": "how_we_grade.html",
+      "title": "How We Grade",
+      "primaryPurpose": "Methodology and evidence explanation for Vault grades, prices and limitations.",
+      "overlappingWith": ["proof.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Static explanation page retained; detailed evidence stays on proof.html and research routes.",
+      "notes": "No interactive overlap."
+    },
+    {
+      "page": "index.html",
+      "title": "The Vault — landing",
+      "primaryPurpose": "Product landing and navigation into league tools.",
+      "overlappingWith": [],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Static landing retained; no trade tooling duplicated.",
+      "notes": "No overlap beyond navigation."
+    },
+    {
+      "page": "league_history.html",
+      "title": "League History",
+      "primaryPurpose": "Champions, all-time records and head-to-head history for the Sleeper league.",
+      "overlappingWith": ["app.html", "playoffs.html", "weekly_recap.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as historical league record; current-season views stay on League Overview, Playoff Race and Weekly Recap.",
+      "notes": "Historical records are read-only and use existing league-history modules; no strategy duplication."
+    },
+    {
+      "page": "managers.html",
+      "title": "Managers",
+      "primaryPurpose": "Manager trade behavior, outcomes, effectiveness and manager-level asset lifecycle evidence.",
+      "overlappingWith": ["trade_grades.html", "trade_database.html", "trade.html"],
+      "strategyModules": ["strategy-core.js", "strategy-evidence-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Manager effectiveness uses shared strategy-core evidence and collapsed support details; large lifecycle engine remains lazy-loaded on demand.",
+      "notes": "Personality/behavioral evidence complements trade grades; no optimizer initialized."
+    },
+    {
+      "page": "market.html",
+      "title": "Player Market",
+      "primaryPurpose": "Observed real trade prices versus KeepTradeCut, with player-card evidence and market history.",
+      "overlappingWith": ["player_rankings.html", "compare.html", "trade_database.html"],
+      "strategyModules": ["strategy-core.js", "strategy-evidence-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Player evidence renders through the shared evidence UI helper; detailed evidence stays inside player card/details; optimizer not loaded.",
+      "notes": "Market pricing research is distinct from trade calculator grading; cross-links retained."
+    },
+    {
+      "page": "offline.html",
+      "title": "Offline access",
+      "primaryPurpose": "Static offline fallback page.",
+      "overlappingWith": [],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Static fallback; no duplication.",
+      "notes": "Service-worker fallback only."
+    },
+    {
+      "page": "patch_notes.html",
+      "title": "Patch Notes",
+      "primaryPurpose": "Release history of visible product changes.",
+      "overlappingWith": [],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as release record; current release notes link to docs and audit receipts.",
+      "notes": "No interactive overlap."
+    },
+    {
+      "page": "player_rankings.html",
+      "title": "Player Rankings",
+      "primaryPurpose": "League-scored dynasty player rankings with value, projected production, VORP and player-card evidence.",
+      "overlappingWith": ["market.html", "compare.html", "team-analyzer.html"],
+      "strategyModules": ["strategy-core.js", "strategy-evidence-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Rankings stay primary; full player evidence is progressively disclosed via the player card using shared evidence helpers; optimizer not loaded.",
+      "notes": "Shared evidence contract avoids duplicated player evidence rendering."
+    },
+    {
+      "page": "playoffs.html",
+      "title": "Playoff Race",
+      "primaryPurpose": "League playoff odds and this week's relevant games.",
+      "overlappingWith": ["app.html", "league_history.html", "weekly_recap.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained for playoff simulation/odds; weekly results stay on Weekly Recap.",
+      "notes": "Distinct deterministic odds model, no strategy duplication."
+    },
+    {
+      "page": "proof.html",
+      "title": "Does It Work?",
+      "primaryPurpose": "Evidence, limitations and archived historical validation for Vault pricing.",
+      "overlappingWith": ["how_we_grade.html", "trade_lab.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as evidence hub linking to detailed research routes; no interactive tooling.",
+      "notes": "No functional overlap."
+    },
+    {
+      "page": "status.html",
+      "title": "Vault Control Center",
+      "primaryPurpose": "Freshness status of each data source and published collection coverage.",
+      "overlappingWith": [],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Status only; kept separate from analysis pages.",
+      "notes": "No functional overlap."
+    },
+    {
+      "page": "team-analyzer.html",
+      "title": "Team Analyzer",
+      "primaryPurpose": "In-depth analysis of one dynasty team: rankings, season outlook, roster construction and strategy assessment.",
+      "overlappingWith": ["today.html", "app.html", "trade.html", "draft.html"],
+      "strategyModules": ["strategy-core.js", "strategy-evidence-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Team assessment uses shared assessTeam evidence; lineup/roster details stay collapsible; strategy deep-dive links to trade.html while preserving journey context via contract; optimizer not loaded.",
+      "notes": "Strategy assessment panel is an evidence summary, not a second optimizer."
+    },
+    {
+      "page": "today.html",
+      "title": "Your Team Today",
+      "primaryPurpose": "Daily dashboard: changes, next game, injuries, needs and compact strategy glance.",
+      "overlappingWith": ["team-analyzer.html", "playoffs.html", "player_rankings.html"],
+      "strategyModules": ["strategy-core.js", "strategy-evidence-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Strategy glance is a compact assessment footer linking to Strategy Lab; no optimizer or Trade Lab UI loaded.",
+      "notes": "Daily summary vs Team Analyzer deep dive; shared authoritative assessment."
+    },
+    {
+      "page": "trade.html",
+      "title": "Trade Calculator (with Trade Coach and Strategy Lab)",
+      "primaryPurpose": "Trading journey hub: calculator build/grades, Trade Coach guidance, and Strategy Lab bounded optimizer, partner scan and hypothetical scenario workspace.",
+      "overlappingWith": ["grade.html", "trade_grades.html", "team-analyzer.html", "trade_database.html"],
+      "strategyModules": ["strategy-core.js", "strategy-optimizer.js", "strategy-engine.js", "strategy-evidence-ui.js", "strategy-ui.js"],
+      "decision": "consolidated-in-4.6",
+      "progressiveDisclosure": "Advanced constraints and search effort collapsed by default; optimizer alternatives beyond top 5 collapsed; scenario builder collapsed once steps exist; method/limitations and scenario logs in details; Coach remains an overlay, not a separate route.",
+      "notes": "Vault 4.6 adds a shared Trading journey context bar (team, objective, partner, asset counts, scenario label) with Calculator/Coach/Strategy Lab jumps and Clear context. Context is persisted in trade-context.js and restored across the journey. This is the only page that loads the optimizer/scenario/transition modules."
+    },
+    {
+      "page": "trade_database.html",
+      "title": "Trade Database",
+      "primaryPurpose": "Searchable archive of real completed dynasty trades for leagues with similar format.",
+      "overlappingWith": ["trade_lab.html", "market.html", "activity.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as searchable transaction archive with owner-local search notes; research summaries stay on Trade Lab and league events on Activity.",
+      "notes": "Consolidation with trade_lab.html deferred: one answers 'what did this asset fetch' and the other summarizes population findings; both verified evidence."
+    },
+    {
+      "page": "trade_grades.html",
+      "title": "Trade Grades",
+      "primaryPurpose": "Trade-date price grades for completed transactions in your Sleeper league with missing-evidence disclosure.",
+      "overlappingWith": ["trade.html", "managers.html", "activity.html", "grade.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as league-specific completed-trade grading; trade detail lifecycle remains lazy-loaded and collapsible. Live hypothetical grading and planning stay on trade.html.",
+      "notes": "Different question from calculator (graded history vs prospective trade); no duplicate optimizer."
+    },
+    {
+      "page": "trade_lab.html",
+      "title": "Trade Lab (research)",
+      "primaryPurpose": "Research findings from archival dynasty trades: market behavior, pricing evidence, picks and rookie drafts.",
+      "overlappingWith": ["trade_database.html", "market.html", "proof.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Research summaries only; tables/details and evidence notes remain; no interactive optimizer or duplicate quote history UI.",
+      "notes": "Distinct from the in-page 'Strategy Lab' hypothetical optimizer inside trade.html; naming overlap is documented in the audit, route stays research."
+    },
+    {
+      "page": "weekly_recap.html",
+      "title": "Weekly Recap",
+      "primaryPurpose": "Single-week league summary: results, odds swings, lineup calls and trades.",
+      "overlappingWith": ["activity.html", "playoffs.html", "league_history.html"],
+      "strategyModules": [],
+      "decision": "retained",
+      "progressiveDisclosure": "Retained as weekly digest; detailed event feed and season history stay on their pages.",
+      "notes": "Reuses league/odds evidence without duplicating strategy engine."
+    }
+  ],
+  "summary": {
+    "totalPages": 23,
+    "evidenceOnlyStrategyPages": 7,
+    "optimizerPages": 1,
+    "noStrategyPages": 15,
+    "consolidatedIn46": ["trade.html", "compare.html", "draft.html", "managers.html", "market.html", "player_rankings.html", "team-analyzer.html", "today.html"],
+    "retainedUsefulPages": 15,
+    "duplicationFindings": [
+      "Before 4.6, eight pages eagerly loaded the full strategy engine (with optimizer, partner search, scenario workspace and transitions) plus the Trade Lab UI. Seven evidence-only pages now load strategy-core.js + strategy-evidence-ui.js (~34.6 KB gzip) and never initialize or download the optimizer/UI (trade page ~95.7 KB gzip including the new context store).",
+      "Player/team/manager/draft evidence rendering was previously duplicated in strategy-ui.js while evidence pages loaded the whole trade UI. The five evidence helpers now live in strategy-evidence-ui.js and are shared by those pages, player-card.js and trade.html.",
+      "Calculator (selectedA/selectedB, teamB), Coach (Coach.work) and Strategy Lab (UI objective/partner/sel/scenario) each kept separate local selections with only one-way links. Vault 4.6 adds trade-context.js, a single versioned per-league store (localStorage + sessionStorage fallback + namespaced URL query) shared across all three, with a visible context bar and Clear context.",
+      "Trade Lab (research) and Strategy Lab (hypothetical optimizer) had overlapping names but different jobs; the audit records both and keeps research findings separate from the optimizer without deleting verified evidence.",
+      "Trade Database, Trade Grades, Activity and Weekly Recap overlap around completed trades but answer distinct questions (search archive, league grading, chronological feed, weekly digest). No verified page or evidence was removed; cross-links and progressive disclosure are retained."
+    ],
+    "changes": [
+      "Loaded trade-context.js on trade.html before strategy modules, Coach and Strategy Lab; added the compact Trading journey context bar with Calculator/Coach/Strategy Lab jumps and Clear context.",
+      "Strategy Lab objective/partner/assets/scenario updates persist to VaultTradeContext; initialization restores stored objective/partner/selections when valid; Calculator partner changes sync into Strategy Lab.",
+      "Calculator restores partner/selected assets from stored journey context when no explicit shared trade URL and no URL offer is present; selection/team changes update context.",
+      "Coach resumes stored partner/assets when no explicit URL override (coach_for/with/player) exists; Coach work trade edits update context.",
+      "All 7 evidence-only pages now avoid the optimizer and Trade Lab UI; only trade.html loads full strategy modules."
+    ],
+    "deferred": [
+      "Consolidating trade_lab.html research and trade_database.html archive into one route: both hold distinct verified evidence and remain cross-linked; no page removed.",
+      "Fetch/cache deduplication across market-data.js, player-card.js and vault-public-data.js remains tracked by the architecture audit, not changed here.",
+      "Coach does not apply Strategy Lab policy weights to its own verdict model; context objective is preserved and displayed in the journey bar, not injected into Coach's independent grading logic."
+    ]
+  }
+}

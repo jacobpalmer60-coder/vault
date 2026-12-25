@@ -1,0 +1,244 @@
+{
+  "schema": "vault46-lifecycle-branching-v1",
+  "generated": "2026-12-25T22:17:21.861Z",
+  "receipt": {
+    "file": "data/market-history/asset-lifecycle-gold.json",
+    "leagueName": "The League of Gold",
+    "assets": [
+      {
+        "label": "Goff",
+        "assetKey": "player:3163",
+        "spells": 2,
+        "currentHolder": "4"
+      },
+      {
+        "label": "Allen",
+        "assetKey": "player:13405",
+        "spells": 2,
+        "currentHolder": "4"
+      },
+      {
+        "label": "Rice",
+        "assetKey": "player:10229",
+        "spells": 3,
+        "currentHolder": "8"
+      },
+      {
+        "label": "Gainwell",
+        "assetKey": "player:7567",
+        "spells": 2,
+        "currentHolder": "8"
+      },
+      {
+        "label": "Charbonnet",
+        "assetKey": "player:9753",
+        "spells": 3,
+        "currentHolder": "1"
+      }
+    ],
+    "counts": {
+      "assets": 5,
+      "spells": 12,
+      "packages": 3,
+      "unresolved": 11,
+      "sharedPackageSpells": 0
+    },
+    "evidenceCounts": {
+      "dated": 23,
+      "no-observed-weeks": 4,
+      "component-verified": 8,
+      "known": 8,
+      "component-approximate": 4,
+      "unresolved-pick": 11
+    },
+    "components": {
+      "total": 4,
+      "verified": 2,
+      "approximate": 2
+    },
+    "packages": [
+      {
+        "id": "1349238361511985152",
+        "date": "2026-04-13",
+        "kind": "bundle",
+        "sent": [
+          "Noah Gray",
+          "Zach Charbonnet",
+          "Adonai Mitchell"
+        ],
+        "received": [
+          "Round 3 pick (2026, Team 7)",
+          "Round 2 pick (2026, Salt Factory)",
+          "Round 3 pick (2026, Salt Factory)"
+        ],
+        "pickKeys": []
+      },
+      {
+        "id": "1376499959444049920",
+        "date": "2026-06-29",
+        "kind": "join",
+        "sent": [
+          "Jared Goff",
+          "Kaytron Allen"
+        ],
+        "received": [
+          "Rashee Rice"
+        ],
+        "pickKeys": []
+      },
+      {
+        "id": "1435045049179045888",
+        "date": "2026-12-06",
+        "kind": "bundle",
+        "sent": [
+          "Kenny Gainwell",
+          "Rashee Rice"
+        ],
+        "received": [
+          "Zach Charbonnet",
+          "Round 3 pick (2027, Salt Factory)",
+          "Round 2 pick (2028, Salt Factory)"
+        ],
+        "pickKeys": [
+          "pick:2027-3-8",
+          "pick:2028-2-8"
+        ]
+      }
+    ]
+  },
+  "renderer": {
+    "api": "AssetLifecycle.renderBranchingHtml(input, opts)",
+    "helpers": [
+      "buildBranchGraph",
+      "renderManagerBranchingHtml"
+    ],
+    "receiptBytes": 44698,
+    "modelBytes": 14877,
+    "dataAttributes": [
+      "data-lifecycle-branching",
+      "data-branch-source",
+      "data-branch-asset",
+      "data-branch-node",
+      "data-branch-package",
+      "data-package-ref",
+      "data-package-kind",
+      "data-unresolved-rights",
+      "data-evidence-class"
+    ]
+  },
+  "host": {
+    "page": "managers.html",
+    "mount": "#lifecycleBranchingBenchmark / #lifecycleBenchmarkBody",
+    "button": "#loadLifecycleBenchmark (loadBranchingBenchmark)",
+    "liveManagerEmbedding": "renderManagerLifecycleHtml appends an embedded collapsible branching block for the selected manager"
+  },
+  "checks": {
+    "passed": 97,
+    "failed": 0,
+    "failures": [],
+    "names": [
+      "branching renderer is exported by asset-lifecycle.js",
+      "receipt graph source is receipt",
+      "receipt graph has 5 benchmark assets",
+      "benchmark asset order is Goff, Allen, Rice, Gainwell, Charbonnet",
+      "receipt graph has 3 shared trade packages",
+      "receipt graph has 11 unresolved future picks",
+      "receipt graph has 12 ownership spells",
+      "packages classify branch join and multi-asset bundle",
+      "receipt output has branching data attributes",
+      "summary counts attribute matches receipt graph",
+      "asset lane exists for Goff",
+      "asset name appears for Goff",
+      "asset lane exists for Allen",
+      "asset name appears for Allen",
+      "asset lane exists for Rice",
+      "asset name appears for Rice",
+      "asset lane exists for Gainwell",
+      "asset name appears for Gainwell",
+      "asset lane exists for Charbonnet",
+      "asset name appears for Charbonnet",
+      "12 spell nodes are rendered",
+      "3 shared package cards are rendered",
+      "Goff+Allen -> Rice package is rendered as a branch join",
+      "Gainwell+Rice -> Charbonnet+picks package is rendered as a multi-asset bundle",
+      "spell cards reference their shared packages",
+      "package cards render sent and received branches",
+      "joint package attribution note is present",
+      "join package kind label shows 2 sent to 1 received",
+      "draft-day price labels are rendered",
+      "draft-day price 4,478 is present",
+      "draft-day price 2,288 is present",
+      "draft-day price 5,898 is present",
+      "draft-day price 2,832 is present",
+      "draft-day price 3,732 is present",
+      "trade-day price labels are rendered",
+      "trade-day price 4,736 is present",
+      "trade-day price 2,490 is present",
+      "trade-day price 4,840 is present",
+      "trade-day price 4,174 is present",
+      "trade-day price 2,408 is present",
+      "trade-day price 3,667 is present",
+      "trade-day price 3,557 is present",
+      "current value labels are rendered",
+      "current value 4,983 is present",
+      "current value 1,845 is present",
+      "current value 3,915 is present",
+      "current value 2,323 is present",
+      "current value 4,259 is present",
+      "dated acquisition mark date is preserved",
+      "current holders are preserved for all chain assets",
+      "ownership production labels are rendered",
+      "observed ownership production for Goff post-trade spell is preserved",
+      "observed ownership production for Rice while at Skat Pack is preserved",
+      "no-observed-weeks production class is explicit, not zero points",
+      "unavailable production rows are not collapsed to zero points",
+      "11 unresolved right rows are rendered",
+      "trade-received 2027 R3 pick right is tracked",
+      "trade-received 2028 R2 pick right is tracked",
+      "unresolved rights status and conversion state are labelled",
+      "unresolved pick retains dated value where available",
+      "unresolved rights summary count is shown",
+      "spell evidence includes dated class",
+      "spell evidence includes no-observed-weeks class",
+      "component verified and approximate classes are represented",
+      "evidence chips are rendered for dated and known marks",
+      "component verification summary uses receipt counts",
+      "evidence classification disclosure is present",
+      "progressive-disclosure details for evidence and unresolved rights are present",
+      "branch lanes sit in an accessible horizontal scroll region",
+      "receipt output contains no literal undefined or NaN",
+      "receipt output contains no raw script or image tags",
+      "malicious receipt strings do not produce raw script or image tags",
+      "malicious receipt strings are HTML-escaped",
+      "unknown current value renders as unavailable, not zero",
+      "missing production renders as unavailable, not zero",
+      "unknown current value is never rendered as 0",
+      "unknown-value output has no undefined or NaN",
+      "chain-only receipt fallback still renders benchmark assets",
+      "chain-only receipt labels missing marks unavailable",
+      "chain-only receipt fallback has no undefined or NaN",
+      "chain-only fallback derives unresolved pick rights from trade packages",
+      "missing input degrades to a clear unavailable note",
+      "live model renders a branching visualization",
+      "live model renders ownership spell nodes",
+      "live model renders pick branch and shared package",
+      "live model shows draft-day, trade-day and current values",
+      "live model preserves production and incomplete-production text",
+      "live model carries the partial production evidence class",
+      "live model unresolved rights are shown without zero valuation",
+      "live model component verification summary is shown",
+      "live model output has no undefined or NaN",
+      "manager branching helper returns an embedded collapsible details block",
+      "managers.html includes the benchmark mount section",
+      "managers.html loads the stored receipt and calls the shared branching renderer",
+      "managers.html fetch path points at the stored public receipt",
+      "managers.html inline scripts parse",
+      "live manager lifecycle embeds branching for the selected manager"
+    ]
+  },
+  "limitations": [
+    "Node vm render check only for the branching markup; browser rendering and screenshot review are covered by the Vault 4.6 browser acceptance run, not by this script.",
+    "Stored League of Gold / Skat Pack is a selected benchmark case, not population evidence; live manager branching is bounded to the five most recently active assets with lifecycle spells for that manager.",
+    "Trade packages are shown as shared consideration and are never split into asset-to-asset prices. Values reuse dated Vault marks in the receipt; unknown or unpriced marks stay unavailable and are not zero."
+  ]
+}

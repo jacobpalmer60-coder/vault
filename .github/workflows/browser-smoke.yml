@@ -22,8 +22,12 @@ on:
       - trade-evidence.js
       - coach.js
       - player-card.js
+      - strategy-core.js
+      - strategy-optimizer.js
       - strategy-engine.js
+      - strategy-evidence-ui.js
       - strategy-ui.js
+      - trade-context.js
       - trade-policy.js
       - draft.html
       - draft-rules.js
@@ -38,6 +42,7 @@ on:
       - scripts/check-phase-two-browser.cjs
       - scripts/check-long-session-441.cjs
       - scripts/check-vault451-browser.cjs
+      - scripts/check-vault46-browser.cjs
       - package.json
       - package-lock.json
       - vault-public-data.js
@@ -75,6 +80,9 @@ jobs:
       - name: Test Vault 4.5.1 strategy, coach and market history
         if: inputs.webkit_only != true
         run: node scripts/check-vault451-browser.cjs chromium
+      - name: Test Vault 4.6 module split, journey context, sensitivity and lifecycle branching
+        if: inputs.webkit_only != true
+        run: node scripts/check-vault46-browser.cjs chromium
       - name: Run the same interactions in WebKit
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -82,6 +90,7 @@ jobs:
           node scripts/check-phase-two-browser.cjs webkit
           node scripts/check-long-session-441.cjs webkit
           node scripts/check-vault451-browser.cjs webkit
+          node scripts/check-vault46-browser.cjs webkit
       - name: Verify public Pages assets and mobile navigation
         if: github.event_name == 'push' && github.repository == 'jacobpalmer60-coder/vault'
         timeout-minutes: 4

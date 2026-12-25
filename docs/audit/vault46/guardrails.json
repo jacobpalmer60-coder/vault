@@ -1,0 +1,364 @@
+{
+  "schemaVersion": "vault46-guardrails-v1",
+  "generated": "2026-12-25T22:17:22.121Z",
+  "engineVersion": "vault-strategy-4.6.0",
+  "assertions": {
+    "passed": 173,
+    "failed": 0,
+    "total": 173
+  },
+  "status": "pass",
+  "failures": [],
+  "tests": [
+    {
+      "name": "dispersalBoard validates participants, rounds and preserves explicit-only meaning",
+      "assertions": 7,
+      "failed": 0,
+      "detail": {
+        "snake": [
+          "1",
+          "2",
+          "2",
+          "1"
+        ],
+        "linear": [
+          "1",
+          "2",
+          "1",
+          "2"
+        ],
+        "errors": [
+          "At least one participating franchise is required.",
+          "Participating franchises must be unique.",
+          "Dispersal board rounds are bounded to 20."
+        ]
+      }
+    },
+    {
+      "name": "missing transition rules report requiresRules and do not invent teams, owners or allocations",
+      "assertions": 29,
+      "failed": 0,
+      "detail": {
+        "countOnlyContraction": {
+          "ok": true,
+          "requiresRules": [
+            "contraction-dissolved-franchises"
+          ]
+        },
+        "dissolutionWithoutDispersal": {
+          "ok": true,
+          "requiresRules": [
+            "dispersal-method"
+          ],
+          "unresolvedAssets": 12
+        },
+        "countOnlyExpansion": {
+          "ok": true,
+          "requiresRules": [
+            "expansion-franchise-definition"
+          ],
+          "unresolvedExpansion": [
+            {
+              "requestedAdditionalTeams": 2,
+              "status": "ownership-and-roster-rules-required"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invalid expansion franchises fail explicitly without silent drops",
+      "assertions": 5,
+      "failed": 0,
+      "detail": {
+        "duplicateRosterId": [
+          "expansion-roster-id-collision"
+        ],
+        "duplicateAsset": [
+          "conflicting-asset-ownership",
+          "conflicting-asset-ownership",
+          "duplicate-active-asset",
+          "player-conservation-failed"
+        ],
+        "missingId": [
+          "invalid-expansion-franchise"
+        ]
+      }
+    },
+    {
+      "name": "dispersal assignments reject unknown assets, active assets, unknown recipients and malformed rows",
+      "assertions": 9,
+      "failed": 0,
+      "detail": {
+        "codes": [
+          "dispersal-asset-not-in-dissolved-pool",
+          "dispersal-recipient-invalid",
+          "invalid-dispersal-assignment",
+          "invalid-dispersal-assignments"
+        ]
+      }
+    },
+    {
+      "name": "auction dispersal requires explicit prices, validates supplied budgets and never infers them",
+      "assertions": 7,
+      "failed": 0,
+      "detail": {
+        "rejected": [
+          "dispersal-price-missing",
+          "dispersal-budget-missing",
+          "dispersal-budget-exceeded"
+        ],
+        "budgetsUsed": {
+          "1": 60
+        },
+        "budgetsSupplied": true
+      }
+    },
+    {
+      "name": "pick treatment validates explicit reassignment/void and unresolved future rights stay listed and unpriced",
+      "assertions": 19,
+      "failed": 0,
+      "detail": {
+        "actions": [
+          [
+            {
+              "pickKey": "pick:2027-1-1",
+              "action": "explicit-reassignment",
+              "fromRosterId": 1,
+              "toRosterId": 3
+            }
+          ],
+          [
+            {
+              "pickKey": "pick:2027-1-1",
+              "action": "explicit-void",
+              "fromRosterId": 1
+            }
+          ]
+        ],
+        "unresolvedFuturePickRights": [
+          {
+            "pickKey": "pick:2027-1-6",
+            "originalFranchise": "6",
+            "currentOwnerRosterId": 1,
+            "season": 2027,
+            "round": 1,
+            "valueKnown": true,
+            "value": 2500,
+            "status": "original-franchise-dissolved",
+            "treatment": "ownership-rule-not-inferred"
+          },
+          {
+            "pickKey": "pick:2028-1-6",
+            "originalFranchise": "6",
+            "currentOwnerRosterId": 1,
+            "season": 2028,
+            "round": 1,
+            "valueKnown": false,
+            "value": null,
+            "status": "original-franchise-dissolved",
+            "treatment": "ownership-rule-not-inferred"
+          }
+        ],
+        "voidedPicks": 1
+      }
+    },
+    {
+      "name": "partial dissolution partitions active + unresolved assets exactly and preserves inactive history",
+      "assertions": 31,
+      "failed": 0,
+      "detail": {
+        "assetCounts": {
+          "beforePlayers": 24,
+          "appliedRookieSelections": 0,
+          "rookiesAdded": 0,
+          "convertedRookiePicks": 0,
+          "expansionPlayers": 0,
+          "expansionPicks": 0,
+          "expectedPlayers": 24,
+          "expectedPicks": 12,
+          "afterActivePlayers": 20,
+          "activePlayers": 20,
+          "afterActivePicks": 8,
+          "activePicks": 8,
+          "dissolvedPlayers": 8,
+          "inactiveSnapshotPlayers": 8,
+          "unresolvedDissolvedPlayers": 4,
+          "unresolvedPlayers": 4,
+          "unresolvedPicks": 4,
+          "voidedPicks": 0,
+          "beforePicks": 12,
+          "inactiveSnapshotAssets": 12,
+          "conserved": true,
+          "playersConserved": true,
+          "picksConserved": true
+        },
+        "unresolvedAssets": 8,
+        "inactiveSnapshot": {
+          "count": 2,
+          "assetsListed": 12,
+          "players": 8,
+          "picks": 4,
+          "historicalOnly": true,
+          "excludedFromActiveCounts": true
+        }
+      }
+    },
+    {
+      "name": "transitions are deterministic, accept frozen inputs, and applyDispersal matches transitionPlan",
+      "assertions": 6,
+      "failed": 0,
+      "detail": {
+        "deterministic": true,
+        "frozenInputAccepted": true,
+        "applyDispersalConserved": true
+      }
+    },
+    {
+      "name": "existing historical research checks pass (at-time isolation, future exclusion, missing evidence)",
+      "assertions": 7,
+      "failed": 0,
+      "detail": {
+        "suites": [
+          {
+            "script": "scripts/check-historical-strategy.cjs",
+            "exitCode": 0,
+            "passLines": 11,
+            "durationMs": 77,
+            "outputTail": "PASS price-normalized production, forecast residuals and verified single-week championship game impact | PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates",
+            "error": null
+          },
+          {
+            "script": "scripts/check-league-history.js",
+            "exitCode": 0,
+            "passLines": 4,
+            "durationMs": 25,
+            "outputTail": "PASS rejects ambiguous equally strong continuations | All multi-owner league history tests passed.",
+            "error": null
+          },
+          {
+            "script": "scripts/check-historical-price-panel.cjs",
+            "exitCode": 0,
+            "passLines": 1,
+            "durationMs": 40,
+            "outputTail": "PASS compact bilateral layout, simple explanations and prior bar regressions",
+            "error": null
+          }
+        ],
+        "historicalStrategyOutput": "PASS price-normalized production, forecast residuals and verified single-week championship game impact | PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates"
+      }
+    },
+    {
+      "name": "probability outputs remain deterministic and unvalidated probabilities stay offline",
+      "assertions": 11,
+      "failed": 0,
+      "detail": {
+        "probabilityStatus": "new-probability-publication-offline",
+        "outlook": {
+          "status": "deterministic",
+          "sigmaPct": 0,
+          "note": "Single mean-score deterministic scenario with zero variance. It is not a probability and does not express uncertainty or championship odds."
+        }
+      }
+    },
+    {
+      "name": "unknown player/manager evidence stays unavailable or ungraded, not zero or record-only judgment",
+      "assertions": 10,
+      "failed": 0,
+      "detail": {
+        "playerEvidence": {
+          "actual": "unavailable",
+          "projectedPpg": null,
+          "market": "unavailable"
+        },
+        "manager": {
+          "noCompositeGrade": true,
+          "compositeGrade": null
+        }
+      }
+    },
+    {
+      "name": "historical research docs and receipts preserve limitations, as-of scope and selected-case status",
+      "assertions": 32,
+      "failed": 0,
+      "detail": {
+        "docs": [
+          "historical-strategy-evidence.md",
+          "historical-strategy-estimate.md"
+        ],
+        "receipts": [
+          "asset-lifecycle-research.json",
+          "dynasty-intelligence-research.json",
+          "dynasty-intelligence-full-study.json",
+          "asset-lifecycle-gold.json"
+        ],
+        "limitationsCounts": {
+          "lifecycleResearch": 8,
+          "dynastyResearch": 5,
+          "fullStudy": 5,
+          "gold": 15
+        }
+      }
+    }
+  ],
+  "existingHistoricalSuites": [
+    {
+      "script": "scripts/check-historical-strategy.cjs",
+      "exitCode": 0,
+      "passLines": 11,
+      "durationMs": 77,
+      "outputTail": "PASS price-normalized production, forecast residuals and verified single-week championship game impact | PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates",
+      "error": null
+    },
+    {
+      "script": "scripts/check-league-history.js",
+      "exitCode": 0,
+      "passLines": 4,
+      "durationMs": 25,
+      "outputTail": "PASS rejects ambiguous equally strong continuations | All multi-owner league history tests passed.",
+      "error": null
+    },
+    {
+      "script": "scripts/check-historical-price-panel.cjs",
+      "exitCode": 0,
+      "passLines": 1,
+      "durationMs": 40,
+      "outputTail": "PASS compact bilateral layout, simple explanations and prior bar regressions",
+      "error": null
+    }
+  ],
+  "coveredRequirements": [
+    "Dispersal board validates participants/rounds and infers no preferences or prospect values.",
+    "Missing transition rules (count-only contraction, missing dispersal method, generic vacancy flag, count-only expansion) are reported through requiresRules/unresolvedExpansion without inventing teams, owners or allocations.",
+    "Explicit expansion franchises validate roster-ID collision, duplicate asset identity and missing identity; valid expansion conserves assets and history.",
+    "Explicit dispersal assignments reject unknown/active assets, unknown/dissolved recipients, malformed rows, non-array assignments, missing/invalid auction prices and missing/exceeded budgets.",
+    "Pick treatment rejects unknown picks, duplicate voids, incomplete rules, no-op reassignments and inactive recipients; explicit reassignment/void are recorded and conserved.",
+    "Unresolved future draft rights whose original franchise dissolved remain listed with origin, current owner, season/round and value (or valueKnown:false/value:null when unpriced); ownership rules are never inferred.",
+    "Partial dissolution partitions players into active + unresolved and picks into active + unresolved + explicitly voided with exact canonical-set equality; inactive franchise snapshots are historical-only and excluded from active counts; active/dissolved history fingerprints are preserved; input baseline is unchanged.",
+    "transitionPlan is deterministic and accepts deep-frozen inputs; applyDispersal matches equivalent transitionPlan output and does not mutate inputs.",
+    "Probability models stay offline; deterministicOutlook uses zero variance/one trial, disclaims probability/odds and returns no probability fields.",
+    "Unknown player evidence stays unavailable/null; manager effectiveness creates no composite grade and separates decision quality from eventual outcomes; missing evidence stays unknown.",
+    "Historical research docs/receipts preserve limitations, selected-case vs population status, no-side-effect declarations, at-time/eventual separation, no future-first-price fallback and UI disclaimers.",
+    "Existing historical strategy, league-history discovery and historical price-panel checks pass."
+  ],
+  "contractObservations": [
+    {
+      "area": "auction dispersal budgets object optional",
+      "observation": "When dispersal.budgets is omitted entirely, a priced auction assignment is accepted and budgetsUsed records the price; dispersal-budget-missing/budget-exceeded apply only when a budgets map is supplied. No budgets are inferred or invented; callers that need budget enforcement must supply budgets explicitly.",
+      "semantics": "budgets is an optional explicit rule map, not an inferred constraint."
+    },
+    {
+      "area": "transitionPlan ok flag with requiresRules",
+      "observation": "A plan can return ok:true while requiresRules is non-empty and the requested contraction/expansion was not performed (count-only contraction: ok=true, afterTeamCount stayed 6; dissolution without dispersal: ok=true, 12 assets unresolved; count-only expansion: ok=true, unresolvedExpansion listed). The contract reports requiresRules/unresolvedAssets/unresolvedExpansion explicitly and invents nothing, so these guardrails accept it; any caller that checks only ok without requiresRules could mistake an incomplete plan for a completed transition. No engine change was made.",
+      "semantics": "requiresRules is the completion gate; ok means no validation/conservation errors, not that all requested rules were supplied."
+    }
+  ],
+  "remainingGaps": [
+    "No UI/browser rendering assertion for transition plans (engine outputs are covered; no page currently renders transitionPlan in the audited surface).",
+    "Historical as-of isolation is covered by the existing deterministic historical strategy check and receipt contracts, not by replaying live Sleeper archives in this offline check.",
+    "Guardrails do not validate a real league contraction/expansion against live Sleeper data; fixtures are deterministic synthetic cases."
+  ],
+  "notes": [
+    "No network requests, no engine/math/pricing/weights changes; only new check script and audit receipt."
+  ]
+}

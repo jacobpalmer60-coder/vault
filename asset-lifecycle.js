@@ -2346,7 +2346,8 @@
   function ensureInternalSpellIndex(model) {
     if (!model) return new Map();
     // buildLifecycle attaches the full spell map non-enumerably.
-    if (model.__spells instanceof Map) return model.__spells;
+    // Duck-typed collection check also supports models built in another realm (worker/vm/test harness).
+    if (model.__spells instanceof Map || (model.__spells && typeof model.__spells.get === 'function' && typeof model.__spells.has === 'function')) return model.__spells;
     return new Map();
   }
   function currentDescendantSpells(model, targetId) {
@@ -2650,6 +2651,7 @@
         <p class="text-[11px] uppercase text-zinc-400 mt-2">Performance by season</p><ul>${seasonHtml || '<li class="text-zinc-500">No season metrics</li>'}</ul>
         <p class="text-[11px] text-zinc-500">Inherited assets are those acquired before the current manager's continuous tenure; season-level ownership can approximate mid-season changes. Titles/playoff recognition is not a market-trading classification.</p>
       </details>
+      ${(() => { try { return opts.embeddedBranching === false ? '' : renderBranchingHtml(model, { handle: String(handle), embedded: true, assetLimit: 5 }); } catch (e) { return ''; } })()}
     </section>`;
   }
 
@@ -2845,12 +2847,449 @@
     return overlay;
   }
 
+  /* ============================================================
+     UNIVERSAL ASSET-LIFECYCLE BRANCHING VISUALIZATION
+     Renders origin -> shared trade package -> current holder lanes for any
+     built lifecycle model or stored Gold validation receipt. Joint package
+     attribution is never split into invented asset-to-asset pairings; unknown
+     or unpriced values are shown as unavailable, never zero.
+     ============================================================ */
+  const BRANCH_EVIDENCE_LABELS = {
+    dated: 'dated', known: 'known', verified: 'verified', 'component-verified': 'component verified',
+    'component-approximate': 'component approximate', 'component-unavailable': 'component unavailable',
+    'snapshot-only': 'snapshot-only', partial: 'partial', approximate: 'approximate',
+    unavailable: 'unavailable', unpriced: 'unpriced', 'no-observed-weeks': 'no observed weeks',
+    'not-applicable': 'not applicable', 'unresolved-pick': 'unresolved pick', 'not-converted': 'not converted',
+    'origin-unobserved': 'origin unobserved', 'custody-unverified': 'custody unverified'
+  };
+  function branchBadge(token) {
+    const t = String(token || 'unavailable');
+    const label = BRANCH_EVIDENCE_LABELS[t] || t.replace(/-/g, ' ');
+    const tone = /^(dated|known|verified|component-verified)$/.test(t) ? 'text-emerald-300'
+      : /^(snapshot-only|partial|approximate|component-approximate|unresolved-pick|custody-unverified)$/.test(t) ? 'text-amber-300'
+      : 'text-zinc-400';
+    return `<span class="inline-block rounded border border-white/10 px-1.5 py-0.5 text-[10px] ${tone}" data-evidence-chip="${esc(t)}">${esc(label)}</span>`;
+  }
+  function branchQuoteStatus(q) {
+    if (!q) return 'unavailable';
+    if (q.status) return String(q.status);
+    return finite(q.value) ? 'known' : 'unavailable';
+  }
+  function branchQuoteHtml(q, unknownLabel = '— (unavailable)') {
+    const st = branchQuoteStatus(q);
+    const valued = q && finite(q.value) && ['dated', 'known', 'snapshot-only'].includes(st);
+    if (!valued) {
+      return `<span class="text-zinc-400">${esc(unknownLabel)}</span> <span class="text-[10px] text-zinc-500">(${esc(st)})</span>`;
+    }
+    const dateBit = q.date ? ' · ' + esc(String(q.date)) : '';
+    return `${fmt(q.value)} <span class="text-[10px] text-zinc-500">(${esc(st)}${dateBit})</span>`;
+  }
+  function branchSafeDate(dateText, ms) {
+    if (dateText && String(dateText) !== '—' && String(dateText) !== 'null') return String(dateText);
+    if (finite(ms)) return isoDate(ms);
+    return null;
+  }
+  function branchTypeLabel(t) { return String(t || 'unknown').replace(/-/g, ' '); }
+  function branchIsReceipt(input) {
+    return !!(input && typeof input === 'object' && input.investmentChain && (input.skatPack || input.benchmark) && input.schema !== SCHEMA);
+  }
+  function branchSpellEvidence(sp) {
+    const out = [];
+    const add = t => { if (t && !out.includes(t)) out.push(t); };
+    const aq = branchQuoteStatus(sp.acquisitionQuote), dq = branchQuoteStatus(sp.dispositionQuote), cq = branchQuoteStatus(sp.currentQuote);
+    if (sp.acquisitionQuote) add(aq);
+    if (sp.dispositionQuote) add(dq);
+    if (sp.status === 'open' && sp.currentQuote) add(cq);
+    if (sp.production) add(String(sp.production.status || (finite(sp.production.starts) ? 'known' : 'unavailable')));
+    if (sp.componentVerified === true) add('component-verified');
+    else if (sp.componentVerified === false) add('component-approximate');
+    else add('component-unavailable');
+    if (sp.status === 'open' && !sp.currentQuote) add('unpriced');
+    return out;
+  }
+  function branchPackageKind(p) {
+    const nSent = (p.sent || []).length, nRecv = (p.received || []).length;
+    if (nSent > 1 && nRecv === 1) return 'join';
+    if (nSent === 1 && nRecv > 1) return 'split';
+    if (nSent > 1 && nRecv > 1) return 'bundle';
+    return 'swap';
+  }
+  function branchPackageKindLabel(p) {
+    const kind = branchPackageKind(p), nSent = (p.sent || []).length, nRecv = (p.received || []).length;
+    const names = { join: 'branch join', split: 'branch split', bundle: 'multi-asset bundle', swap: 'direct swap' };
+    return `${names[kind] || kind} (${nSent} sent → ${nRecv} received)`;
+  }
+  function branchAssetFromSpell(sp, assetKey) {
+    const q = (rich, chainVal, statusWhenKnown) => {
+      if (rich) return rich;
+      if (chainVal !== undefined && chainVal !== null) return finite(chainVal) ? { status: statusWhenKnown, value: chainVal } : { status: 'unavailable', value: null };
+      return null;
+    };
+    const comp = sp.componentVerified;
+    return {
+      spellId: sp.spellId || sp.acquisitionEventId || sp.acquisitionTxId || null,
+      assetKey: assetKey || sp.assetKey || null,
+      owner: sp.owner != null ? String(sp.owner) : null,
+      ownerName: sp.ownerName || (sp.owner != null ? 'Team ' + sp.owner : 'Unknown team'),
+      acquisitionType: sp.acquisitionType || 'unknown',
+      acquisitionDate: sp.acquiredDate || sp.acquisitionDate || branchSafeDate(null, sp.acquiredAt),
+      acquisitionQuote: q(sp.acquisitionMarketValue, sp.acquisitionValue, 'dated'),
+      status: sp.status || (sp.departedAt || sp.dispositionDate ? 'closed' : 'open'),
+      dispositionType: sp.dispositionType || null,
+      dispositionDate: sp.dispositionDate || sp.departedDate || branchSafeDate(null, sp.departedAt),
+      dispositionToHandle: sp.dispositionToHandle != null ? String(sp.dispositionToHandle) : null,
+      dispositionQuote: q(sp.dispositionMarketValue, sp.dispositionValue, 'dated'),
+      currentQuote: (sp.status === 'open' || (!sp.status && !sp.departedAt && !sp.dispositionDate)) ? (sp.currentMarketValue || q(null, sp.currentValue, 'dated')) : (sp.currentMarketValue || null),
+      production: sp.production || null,
+      market: sp.market || null,
+      classifications: sp.classifications || null,
+      componentId: sp.componentId || null,
+      componentVerified: typeof comp === 'boolean' ? comp : (typeof sp.componentVerified === 'boolean' ? sp.componentVerified : null),
+      componentOwner: sp.componentOwner || null
+    };
+  }
+  function receiptBranchGraph(receipt, opts = {}) {
+    const chain = receipt.investmentChain || {};
+    const chainAssets = Array.isArray(chain.assets) ? chain.assets : [];
+    const benchAssets = Array.isArray(receipt.skatPack?.benchmarkAssets) ? receipt.skatPack.benchmarkAssets : [];
+    const chainByKey = new Map();
+    for (const c of chainAssets) if (c && c.assetKey) chainByKey.set(String(c.assetKey), c);
+    const focalHandle = receipt.skatPack?.summary?.handle != null ? String(receipt.skatPack.summary.handle) : null;
+    const handleNames = new Map();
+    const rememberName = (h, n) => { if (h != null && n && !handleNames.has(String(h))) handleNames.set(String(h), String(n)); };
+    for (const c of chainAssets) for (const s of (c.spells || [])) rememberName(s.owner, s.ownerName);
+    for (const a of benchAssets) for (const s of (a.spells || [])) rememberName(s.owner, s.ownerName);
+    for (const h of Object.keys(receipt.franchises || {})) rememberName(h, receipt.franchises[h]?.teamName || receipt.franchises[h]?.name);
+    const focalName = opts.focalName || (focalHandle && handleNames.get(focalHandle)) || receipt.skatPack?.summary?.teamName || 'Skat Pack';
+    const assets = [];
+    const seen = new Set();
+    const mergeSpells = (richList, chainList, assetKey) => {
+      if (richList && richList.length) {
+        return richList.map((r, i) => {
+          const c = (chainList && chainList.find(x => x.spellId && r.spellId && x.spellId === r.spellId)) || (chainList && chainList[i]) || null;
+          const merged = branchAssetFromSpell({ ...(c || {}), ...(r || {}) }, assetKey);
+          merged.componentId = c?.componentId || r.componentId || null;
+          merged.componentVerified = typeof c?.componentVerified === 'boolean' ? c.componentVerified : (typeof r.componentVerified === 'boolean' ? r.componentVerified : null);
+          merged.componentOwner = c?.componentOwner || r.componentOwner || null;
+          return merged;
+        });
+      }
+      return (chainList || []).map(c => branchAssetFromSpell(c, assetKey));
+    };
+    for (const b of benchAssets) {
+      const key = String(b.assetKey || b.label || b.name || 'asset-' + assets.length);
+      const c = chainByKey.get(key) || null;
+      const label = b.label || (b.name || key).split(' ').slice(-1)[0] || key;
+      assets.push({ label, name: b.name || c?.name || label, assetKey: key, type: 'player', currentHolder: b.currentHolder ?? c?.currentHolder ?? null, spells: mergeSpells(b.spells || [], c?.spells || [], key) });
+      seen.add(key);
+    }
+    for (const c of chainAssets) {
+      if (!c) continue;
+      const key = String(c.assetKey || c.label || c.name || 'asset-' + assets.length);
+      if (seen.has(key)) continue;
+      const label = c.label || (c.name || key).split(' ').slice(-1)[0] || key;
+      assets.push({ label, name: c.name || label, assetKey: key, type: /^pick:/.test(key) ? 'pick' : 'player', currentHolder: c.currentHolder ?? c.owner ?? null, spells: mergeSpells([], c.spells || [], key) });
+      seen.add(key);
+    }
+    const labelByName = new Map();
+    for (const a of assets) { labelByName.set(String(a.name).toLowerCase(), a.label); labelByName.set(String(a.label).toLowerCase(), a.label); }
+    const packages = [];
+    const usedIds = new Set();
+    const benchTrades = [receipt.benchmark?.trade1, receipt.benchmark?.trade2].filter(Boolean);
+    const addPackage = (t, bt) => {
+      if (!t && !bt) return;
+      const rawId = t?.transactionId ?? bt?.transactionId ?? null;
+      const id = String(rawId || ('package-' + (packages.length + 1)));
+      if (usedIds.has(id)) return; usedIds.add(id);
+      const sent = Array.isArray(t?.sent) ? t.sent.map(String) : (Array.isArray(bt?.sentNames) ? bt.sentNames.map(String) : []);
+      const received = Array.isArray(t?.received) ? t.received.map(String) : (Array.isArray(bt?.receivedNames) ? bt.receivedNames.map(String) : []);
+      const pickKeys = Array.isArray(bt?.receivedPickAssetKeys) ? bt.receivedPickAssetKeys.map(String) : [];
+      const sentPickKeys = Array.isArray(bt?.sentPickAssetKeys) ? bt.sentPickAssetKeys.map(String) : [];
+      const p = {
+        id, transactionId: rawId != null ? String(rawId) : null,
+        date: t?.date || bt?.date || (finite(t?.at) ? isoDate(t.at) : (finite(bt?.at) ? isoDate(bt.at) : null)),
+        partners: Array.isArray(t?.partners) ? t.partners.map(String) : (bt?.partners ? [].concat(bt.partners).map(String) : []),
+        sent: sent.map(name => ({ name, kind: /pick/i.test(name) || /^pick:/.test(name) ? 'pick' : 'asset', label: labelByName.get(String(name).toLowerCase()) || null })),
+        received: received.map(name => ({ name, kind: /pick/i.test(name) || /^pick:/.test(name) ? 'pick' : 'asset', label: labelByName.get(String(name).toLowerCase()) || null })),
+        pickKeys, sentPickKeys, sharedPackage: true, perspective: focalName
+      };
+      p.kind = branchPackageKind(p);
+      packages.push(p);
+    };
+    for (const t of (Array.isArray(chain.trades) ? chain.trades : [])) {
+      const bt = benchTrades.find(b => t.transactionId != null && String(b.transactionId) === String(t.transactionId)) || null;
+      addPackage(t, bt);
+    }
+    for (const bt of benchTrades) addPackage(null, bt);
+    const futurePicks = Array.isArray(receipt.benchmark?.futurePicks) ? receipt.benchmark.futurePicks : [];
+    const unresolved = futurePicks.map(p => {
+      const key = String(p.key || p.assetKey || 'pick');
+      const val = finite(p.value) ? { value: p.value, status: p.valueStatus || 'known' } : null;
+      const pkg = packages.find(pk => pk.pickKeys.includes(key)) || null;
+      return {
+        key, label: opts.pickLabel ? opts.pickLabel(p) : key,
+        status: p.status || 'unresolved-pick', converted: !!p.converted,
+        ownerHandle: p.ownerHandle != null ? String(p.ownerHandle) : null,
+        ownerName: p.ownerHandle != null ? (handleNames.get(String(p.ownerHandle)) || null) : null,
+        valueQuote: val, provenanceNote: p.provenanceNote || null,
+        fromPackage: pkg ? pkg.id : null,
+        evidence: [p.valueStatus || (val ? 'known' : 'unavailable'), p.status === 'unresolved-pick' || !p.converted ? 'unresolved-pick' : 'known']
+      };
+    });
+    if (!unresolved.length) {
+      // Universal fallback: pick names received in packages are unresolved rights, even when no future-pick ledger exists.
+      for (const p of packages) {
+        for (const item of p.received) {
+          if (item.kind !== 'pick') continue;
+          unresolved.push({ key: 'pick:' + item.name, label: item.name, status: 'unresolved-pick', converted: false, ownerHandle: focalHandle, ownerName: focalName, valueQuote: null, provenanceNote: 'Pick name recorded in the trade package; no dated pick value is available in this input.', fromPackage: p.id, evidence: ['unavailable', 'unresolved-pick'] });
+        }
+        for (const key of p.pickKeys) {
+          if (unresolved.some(u => u.key === key)) continue;
+          unresolved.push({ key, label: key, status: 'unresolved-pick', converted: false, ownerHandle: focalHandle, ownerName: focalName, valueQuote: null, provenanceNote: 'Pick right referenced in a package; no dated value is available in this input.', fromPackage: p.id, evidence: ['unavailable', 'unresolved-pick'] });
+        }
+      }
+    }
+    const evidenceCounts = {};
+    const bump = t => { if (!t) return; evidenceCounts[t] = (evidenceCounts[t] || 0) + 1; };
+    for (const a of assets) for (const s of a.spells) for (const t of branchSpellEvidence(s)) bump(t);
+    for (const u of unresolved) for (const t of u.evidence) bump(t);
+    const comps = chain.components || [];
+    const verifiedComponents = Array.isArray(comps) ? comps.filter(c => c && (c.verified === true || c.verificationStatus === 'verified')).length : 0;
+    const approxComponents = Array.isArray(comps) ? comps.length - verifiedComponents : 0;
+    const limitations = [];
+    for (const lim of (Array.isArray(receipt.limitations) ? receipt.limitations : []).slice(0, 2)) limitations.push(String(lim));
+    limitations.push('Stored receipt only: draft-day and trade-day marks are dated Vault prices from the receipt; unpriced or unavailable marks are displayed as unavailable, never zero.');
+    limitations.push('Joint trade packages are shared consideration and are not divided into asset-to-asset prices. Ownership production covers observed weeks while each owner held the asset, not before acquisition or after departure.');
+    return {
+      source: 'receipt', title: opts.title || `${focalName} investment chain · asset lifecycle branching`,
+      subtitle: [receipt.leagueName || 'Stored receipt', receipt.asOfIso || (finite(receipt.asOf) ? isoDate(receipt.asOf) : null)].filter(Boolean).join(' · '),
+      focalName, focalHandle, assets, packages, unresolved, evidenceCounts,
+      components: { total: Array.isArray(comps) ? comps.length : 0, verified: verifiedComponents, approximate: approxComponents },
+      counts: { assets: assets.length, spells: assets.reduce((n, a) => n + a.spells.length, 0), packages: packages.length, unresolved: unresolved.length, sharedPackageSpells: 0 },
+      limitations,
+      integrityIssues: Array.isArray(receipt.integrity?.issues) ? receipt.integrity.issues.length : null,
+      open: opts.open === true
+    };
+  }
+  function branchSpellFromModel(model, sp) {
+    const ledger = model.__investmentLedger?.bySpell?.get(sp.spellId) || null;
+    const base = branchAssetFromSpell(sp, sp.assetKey);
+    base.componentId = ledger?.componentId || sp.investmentComponentId || null;
+    base.componentVerified = typeof ledger?.verified === 'boolean' ? ledger.verified : (typeof sp.componentVerified === 'boolean' ? sp.componentVerified : null);
+    if (sp.status === 'open') {
+      if (usableQuote(sp.currentMarketValue)) base.currentQuote = sp.currentMarketValue;
+      else if (finite(sp.displayCurrentValue?.value)) base.currentQuote = { status: sp.displayCurrentValue.status || 'snapshot-only', value: sp.displayCurrentValue.value, date: sp.displayCurrentValue.date || null };
+      else base.currentQuote = sp.currentMarketValue || null;
+    } else base.currentQuote = null;
+    return base;
+  }
+  function withModelPackageRefs(sp, asset, packages) {
+    const match = direction => packages.filter(p => (direction === 'in' ? p.received : p.sent).some(item => String(item.name) === String(asset.name) || String(item.name) === String(asset.label))).map(p => p.id);
+    return { ...sp, acquiredPackages: match('in'), disposedPackages: match('out') };
+  }
+  function modelBranchGraph(model, opts = {}) {
+    const index = ensureInternalSpellIndex(model);
+    const assetsMap = model.assets || {};
+    const handle = opts.handle != null ? String(opts.handle) : null;
+    const events = Array.isArray(model.events) ? model.events : [];
+    const allAssets = Object.values(assetsMap).filter(a => {
+      if (!handle) return true;
+      if (String(a.currentOwner ?? '') === handle) return true;
+      return (a.spellIds || []).some(id => String(index.get(id)?.owner) === handle);
+    }).map(a => {
+      const spells = (a.spellIds || []).map(id => index.get(id)).filter(Boolean).map(sp => branchSpellFromModel(model, sp));
+      return { assetKey: String(a.assetKey || ''), label: (a.name || a.assetKey || 'Asset'), name: a.name || a.assetKey || 'Asset', type: a.type || 'asset', currentHolder: a.currentOwner ?? null, spells };
+    }).filter(a => a.assetKey && a.spells.length);
+    let list = allAssets;
+    if (handle) {
+      list = allAssets.filter(a => String(a.currentHolder ?? '') === handle || a.spells.some(s => s.owner === handle));
+      const owns = a => a.spells.some(s => s.owner === handle && s.status === 'open');
+      list = list.slice().sort((x, y) => (owns(y) ? 1 : 0) - (owns(x) ? 1 : 0));
+    }
+    const totalCandidateAssets = list.length;
+    const limit = Number.isInteger(opts.assetLimit) ? opts.assetLimit : (opts.embedded ? 5 : 8);
+    const shown = list.slice(0, limit);
+    const indexPath = id => index.get(id);
+    const packages = [];
+    for (const ev of events) {
+      if (!ev || ev.kind !== 'transaction' || ev.eventType !== 'trade') continue;
+      const sides = ev.sides || {};
+      const sideKeys = Object.keys(sides);
+      if (!sideKeys.length) continue;
+      if (handle && !sides[handle]) {
+        const connected = sideKeys.some(h => (sides[h]?.sentSpells || []).concat(sides[h]?.receivedSpells || []).some(id => shown.some(a => a.spells.some(s => s.spellId === id))));
+        if (!connected) continue;
+      }
+      const focus = handle && sides[handle] ? handle : sideKeys[0];
+      const side = sides[focus] || {};
+      const names = ids => (ids || []).map(id => { const sp = indexPath(id); return sp ? { name: sp.assetName || sp.assetKey, kind: sp.assetType === 'pick' ? 'pick' : 'asset', label: null } : { name: String(id), kind: 'asset', label: null }; });
+      const sent = names(side.sentSpells || side.sent || []);
+      const received = names(side.receivedSpells || side.received || []);
+      if (!sent.length && !received.length) continue;
+      const p = { id: String(ev.transactionId || ev.id || ev.eventId || 'event-' + packages.length), transactionId: ev.transactionId != null ? String(ev.transactionId) : null, date: finite(ev.at) ? isoDate(ev.at) : null, partners: sideKeys.filter(h => h !== focus), sent, received, pickKeys: [], sentPickKeys: [], sharedPackage: true, perspective: (model.franchiseNames?.[focus] || (model.franchises?.[focus]?.teamName) || 'Team ' + focus) };
+      p.kind = branchPackageKind(p);
+      packages.push(p);
+    }
+    const packagesForRender = (handle ? packages.filter(p => p.sent.concat(p.received).some(item => shown.some(a => String(item.name) === String(a.name) || String(item.name) === String(a.label)))) : packages).slice(0, 8);
+    const unresolved = [];
+    const fr = handle ? model.franchises?.[handle] : null;
+    for (const u of (fr?.unresolvedFutureInvestments || [])) {
+      const key = String(u.assetKey || u.spellId || u.name || 'unresolved-' + unresolved.length);
+      unresolved.push({ key, label: u.name || u.assetKey || 'Unresolved future pick', status: 'unresolved-pick', converted: false, ownerHandle: handle, ownerName: u.ownerName || null, valueQuote: finite(u.currentValue) ? { value: u.currentValue, status: 'known' } : (u.currentMarketValue || null), provenanceNote: u.verified === false ? 'custody unverified' : null, fromPackage: null, evidence: [u.verified === false ? 'custody-unverified' : (finite(u.currentValue) ? 'known' : 'unavailable'), 'unresolved-pick'] });
+    }
+    if (!unresolved.length) {
+      for (const a of shown) if (a.type === 'pick') {
+        const last = a.spells[a.spells.length - 1];
+        if (last && last.status === 'open') unresolved.push({ key: a.assetKey, label: a.name, status: 'unresolved-pick', converted: false, ownerHandle: last.owner, ownerName: last.ownerName, valueQuote: last.currentQuote, provenanceNote: null, fromPackage: null, evidence: ['unresolved-pick'].concat(last.currentQuote ? [branchQuoteStatus(last.currentQuote)] : ['unavailable']) });
+      }
+    }
+    const evidenceCounts = {};
+    const bump = t => { if (t) evidenceCounts[t] = (evidenceCounts[t] || 0) + 1; };
+    for (const a of shown) for (const s of a.spells) for (const t of branchSpellEvidence(s)) bump(t);
+    for (const u of unresolved) for (const t of u.evidence) bump(t);
+    const ledgerOwner = handle ? model.__investmentLedger?.byOwner?.get(handle) : null;
+    const evs = Array.isArray(ledgerOwner) ? ledgerOwner : [];
+    const verifiedComponents = evs.filter(c => c && c.verified === true).length;
+    const limitations = [
+      'Live lifecycle model: values reuse existing Vault dated pricing and ownership spells; missing or unpriced marks are displayed as unavailable, never zero.',
+      'Joint trade packages are shared consideration and are not divided into asset-to-asset prices. Production covers observed weeks while each owner held the asset.'
+    ];
+    return {
+      source: 'model', title: opts.title || 'Asset lifecycle branching · origin → packages → current',
+      subtitle: handle ? `${model.franchiseNames?.[handle] || fr?.teamName || 'Manager ' + handle}${totalCandidateAssets > shown.length ? ' · showing ' + shown.length + ' of ' + totalCandidateAssets + ' assets with lifecycle spells' : ''}` : `${shown.length} asset${shown.length === 1 ? '' : 's'}`,
+      focalName: handle ? (model.franchiseNames?.[handle] || fr?.teamName || 'Team ' + handle) : null, focalHandle: handle,
+      assets: shown.map(a => ({ ...a, spells: a.spells.map(s => withModelPackageRefs(s, a, packagesForRender)) })),
+      packages: packagesForRender, unresolved, evidenceCounts,
+      components: { total: evs.length, verified: verifiedComponents, approximate: Math.max(0, evs.length - verifiedComponents) },
+      counts: { assets: shown.length, spells: shown.reduce((n, a) => n + a.spells.length, 0), packages: packagesForRender.length, unresolved: unresolved.length, sharedPackageSpells: 0, candidateAssets: totalCandidateAssets },
+      limitations, integrityIssues: null, open: opts.open === true || opts.embedded !== true
+    };
+  }
+  function buildBranchGraph(input, opts = {}) {
+    if (branchIsReceipt(input)) return receiptBranchGraph(input, opts);
+    if (input && typeof input === 'object' && input.investmentChain) return receiptBranchGraph(input, opts);
+    const model = resolveModel(input, opts);
+    if (!model) return null;
+    return modelBranchGraph(model, opts);
+  }
+  function renderBranchingHtml(input, opts = {}) {
+    let graph = null;
+    try { graph = buildBranchGraph(input, opts); } catch (e) { graph = null; }
+    if (!graph || (!graph.assets.length && !graph.packages.length && !graph.unresolved.length)) {
+      if (opts.embedded === true) return '';
+      return `<section class="mt-3 rounded-xl border border-white/10 p-3 text-[12px] text-zinc-400" data-lifecycle-branching="unavailable" role="status"><h3 class="text-[14px] font-semibold text-zinc-100">Asset lifecycle branching</h3><p class="mt-1">Branching history is unavailable for this input: no asset-lifecycle model or stored receipt was supplied, or no ownership spells could be resolved. Missing values stay unavailable and are never shown as zero.</p></section>`;
+    }
+    const packageById = new Map((graph.packages || []).map(p => [p.id, p]));
+    const packageRefs = (a, sp) => {
+      const refs = [];
+      if (Array.isArray(sp.acquiredPackages)) for (const id of sp.acquiredPackages) refs.push({ dir: 'in', p: packageById.get(id) });
+      if (Array.isArray(sp.disposedPackages)) for (const id of sp.disposedPackages) refs.push({ dir: 'out', p: packageById.get(id) });
+      if (graph.source === 'receipt') {
+        const name = String(a.name || '').toLowerCase(), label = String(a.label || '').toLowerCase();
+        for (const p of graph.packages || []) {
+          const matches = item => { const n = String(item.name || '').toLowerCase(); return n === name || n === label || (item.label && String(item.label).toLowerCase() === label); };
+          if (sp.acquisitionDate && p.date === sp.acquisitionDate && (p.received || []).some(matches) && !refs.some(r => r.p.id === p.id)) refs.push({ dir: 'in', p });
+          if (sp.dispositionDate && p.date === sp.dispositionDate && (p.sent || []).some(matches) && !refs.some(r => r.p.id === p.id)) refs.push({ dir: 'out', p });
+        }
+      }
+      return refs;
+    };
+    const token = String(opts.prefix || 'lc-branch').replace(/[^a-zA-Z0-9_-]/g, '');
+    const holderName = (a) => {
+      if (a.currentHolder == null) return 'holder unavailable';
+      const h = String(a.currentHolder);
+      const openSpell = (a.spells || []).slice().reverse().find(s => s.status === 'open' || !s.dispositionType);
+      if (openSpell && openSpell.owner === h && openSpell.ownerName) return openSpell.ownerName;
+      const sp = (a.spells || []).find(s => s.owner === h && s.ownerName);
+      return sp ? sp.ownerName : (h === '1' && a.spells?.some(s => s.ownerName === 'Skat Pack') ? 'Skat Pack' : 'Team ' + h);
+    };
+    const statusLabel = sp => sp.status === 'open' ? 'open' : (sp.status === 'closed' ? 'closed' : (sp.status || 'unknown'));
+    const evidenceSummaryHtml = Object.keys(graph.evidenceCounts || {}).sort().map(t => branchBadge(t) + `<span class="text-[10px] text-zinc-500">×${graph.evidenceCounts[t]}</span>`).join(' ');
+    const laneHtml = a => `<article id="${esc(token)}-${esc(String(a.assetKey).replace(/[^a-zA-Z0-9_-]/g, '-'))}" data-branch-asset="${esc(a.assetKey)}" data-branch-label="${esc(a.label || a.name || '')}" style="flex:0 0 272px;min-width:248px;display:flex;flex-direction:column;gap:6px;border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:10px;background:rgba(0,0,0,.18);min-width:0">
+      <div class="flex items-baseline justify-between gap-2 flex-wrap"><h4 class="text-[13px] font-semibold text-zinc-100">${esc(a.label || a.name || a.assetKey)} <span class="text-[11px] font-normal text-zinc-400">${esc(a.name || a.assetKey)}</span></h4><span class="text-[10px] uppercase tracking-wide text-zinc-500">${esc(a.type || 'asset')}</span></div>
+      <p class="text-[11px] text-zinc-400">Current holder: <span class="text-zinc-200">${esc(holderName(a))}</span>${a.currentHolder != null ? ' · <span class="text-zinc-500">handle ' + esc(String(a.currentHolder)) + '</span>' : ''}</p>
+      <p class="text-[10px] text-zinc-500">Origin → transitions → current holder</p>
+      <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+        ${(a.spells || []).map((sp, i) => {
+          const ev = branchSpellEvidence(sp);
+          const refs = packageRefs(a, sp);
+          const isOrigin = i === 0;
+          const isDraft = /draft/.test(String(sp.acquisitionType || ''));
+          const prod = sp.production ? prodText(sp.production) : 'unavailable';
+          const transition = isOrigin ? '' : `<li aria-hidden="true" data-branch-edge="${esc(String(sp.spellId || (a.assetKey + ':edge:' + i)))}" style="margin-left:10px;padding:2px 0 2px 9px;border-left:1px solid rgba(255,255,255,.22);font-size:10px;color:#a1a1aa">↓ ${esc(branchTypeLabel(sp.acquisitionType))}${sp.acquisitionDate ? ' · ' + esc(sp.acquisitionDate) : ' · date unavailable'}</li>`;
+          const currentOrExit = sp.status === 'open'
+            ? `<div class="text-[11px] text-zinc-300"><span class="text-zinc-500 text-[10px]">Current value</span> ${branchQuoteHtml(sp.currentQuote, '— (current value unavailable)')}</div>`
+            : `<div class="text-[11px] text-zinc-300"><span class="text-zinc-500 text-[10px]">Trade-day price (${esc(branchTypeLabel(sp.dispositionType || 'disposition'))})</span> ${branchQuoteHtml(sp.dispositionQuote, '— (trade-day price unavailable)')}</div>`;
+          const acquireLine = `<div class="text-[11px] text-zinc-300"><span class="text-zinc-500 text-[10px]">${isDraft ? 'Draft-day price' : (isOrigin ? 'Acquisition price' : 'Acquired (trade-day) price')}</span> ${branchQuoteHtml(sp.acquisitionQuote, isDraft ? '— (draft-day price unavailable)' : '— (acquisition price unavailable)')}</div>`;
+          const pkgLine = refs.length ? refs.map(r => `<p class="text-[10px] text-amber-300/90 mt-1" data-package-ref="${esc(r.p.id)}">${r.dir === 'in' ? 'Branch in' : 'Branch out'}: shared package ${esc(r.p.date || 'date unavailable')} · ${esc(branchPackageKindLabel(r.p))}${r.p.perspective ? ' · ' + esc(r.p.perspective) : ''}</p>`).join('') : '';
+          const compLine = sp.componentVerified === true ? `<p class="text-[10px] text-emerald-300/90 mt-1">Component verified${sp.componentId ? ' · ' + esc(sp.componentId) : ''}</p>` : sp.componentVerified === false ? `<p class="text-[10px] text-amber-300/90 mt-1">Component approximate / excluded${sp.componentId ? ' · ' + esc(sp.componentId) : ''}</p>` : '';
+          const chipList = sp.classifications ? classificationChips({ classifications: sp.classifications }) : [];
+          const extraClass = chipList.length ? `<p class="text-[10px] text-zinc-500 mt-1">${esc(chipList.join(' · '))}</p>` : '';
+          return `${transition}<li data-branch-node="${esc(String(sp.spellId || (a.assetKey + ':' + i)))}" data-evidence-class="${esc(ev.join(','))}" data-spell-status="${esc(statusLabel(sp))}" style="border:1px solid ${sp.status === 'open' ? 'rgba(52,211,153,.25)' : 'rgba(255,255,255,.10)'};border-radius:10px;padding:8px;background:rgba(9,9,11,.45);margin-top:2px">
+            <div class="flex justify-between gap-2 items-baseline"><span class="text-[12px] font-medium text-zinc-100">${esc(sp.ownerName || 'Unknown team')}</span><span class="text-[10px] uppercase tracking-wide text-zinc-500">${esc(branchTypeLabel(sp.acquisitionType))}</span></div>
+            <p class="text-[10px] text-zinc-500">${esc(sp.acquisitionDate || 'date unavailable')}${sp.status === 'open' ? ' → current' : (sp.dispositionDate ? ' → ' + esc(sp.dispositionDate) : '')} · ${esc(statusLabel(sp))}</p>
+            <div class="mt-1 flex flex-col gap-0.5">${acquireLine}${currentOrExit}<div class="text-[11px] text-zinc-300"><span class="text-zinc-500 text-[10px]">Production while owned</span> ${esc(prod)}</div></div>
+            <div class="mt-1 flex flex-wrap gap-1">${ev.map(branchBadge).join(' ')}</div>
+            ${pkgLine}${compLine}${extraClass}
+          </li>`;
+        }).join('')}
+      </ol>
+    </article>`;
+    const pkgCard = p => {
+      const side = (title, items, dir) => `<div data-package-side="${esc(dir)}"><p class="text-[10px] uppercase tracking-wide text-zinc-500">${esc(title)} (${items.length})</p><ul class="mt-0.5">${items.map(it => `<li class="text-[11px] text-zinc-200">${esc(it.label ? it.label + ' — ' : '')}${esc(it.name)}${it.kind === 'pick' ? ' <span class="text-[10px] text-amber-300">pick right</span>' : ''}</li>`).join('') || '<li class="text-[11px] text-zinc-500">none recorded</li>'}</ul></div>`;
+      const pickBits = (p.pickKeys || []).map(key => {
+        const u = (graph.unresolved || []).find(x => x.key === key);
+        return u ? `<li>${esc(u.label)} · ${esc(u.status)} · ${branchQuoteHtml(u.valueQuote, '— (unpriced / unavailable)')}</li>` : `<li>${esc(key)} · unresolved right · — (unpriced / unavailable)</li>`;
+      }).join('');
+      return `<article data-branch-package="${esc(p.id)}" data-package-kind="${esc(p.kind)}" data-package-perspective="${esc(p.perspective || '')}" style="border:1px solid rgba(255,255,255,.10);border-radius:10px;padding:8px;background:rgba(0,0,0,.18);min-width:0">
+        <div class="flex items-baseline justify-between gap-2 flex-wrap"><h4 class="text-[12px] font-semibold text-zinc-100">${esc(p.date || 'date unavailable')} · ${esc(branchPackageKindLabel(p))}</h4><span class="text-[10px] text-zinc-500">${esc(p.id)}${p.partners && p.partners.length ? ' · partners ' + esc(p.partners.join(', ')) : ''}</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">${side(p.perspective ? 'Sent by ' + p.perspective : 'Sent in package', p.sent || [], 'sent')}<div aria-hidden="true" class="text-[10px] text-zinc-500" style="padding-left:6px;border-left:1px solid rgba(255,255,255,.2)">↓ shared package ↓</div>${side(p.perspective ? 'Received by ' + p.perspective : 'Received in package', p.received || [], 'received')}</div>
+        ${pickBits ? `<p class="text-[10px] uppercase tracking-wide text-zinc-500 mt-1">Pick rights in this package</p><ul class="mt-0.5">${pickBits}</ul>` : ''}
+        <p class="text-[10px] text-zinc-500 mt-1">Joint package attribution: consideration is shared across the package; no outgoing asset is paired to one incoming asset.${p.transactionId ? ' Transaction ' + esc(p.transactionId) + '.' : ''}</p>
+      </article>`;
+    };
+    const unresolvedHtml = (graph.unresolved || []).map(u => `<li data-unresolved-rights="${esc(u.key)}" data-evidence-class="${esc((u.evidence || []).join(','))}" class="py-1 border-t border-white/5 first:border-t-0 text-[12px]"><span class="font-medium text-zinc-200">${esc(u.label)}</span> <span class="text-zinc-500">· ${esc(u.status)} · owner ${esc(u.ownerName || (u.ownerHandle != null ? 'Team ' + u.ownerHandle : 'unavailable'))} · ${u.converted ? 'converted' : 'not converted'}</span><span class="block text-[11px] text-zinc-400">Value: ${branchQuoteHtml(u.valueQuote, '— (unpriced / unavailable)')}${u.fromPackage ? ' · received in shared package ' + esc(u.fromPackage) : ''}${u.provenanceNote ? ' · ' + esc(u.provenanceNote) : ''}</span></li>`).join('');
+    const detailsOpen = graph.open === true ? 'open' : '';
+    const inner = `
+      <div class="flex items-baseline justify-between gap-2 flex-wrap"><h3 class="text-[15px] font-semibold text-zinc-100">${esc(graph.title)}</h3><span class="text-[11px] text-zinc-500">${esc(graph.subtitle || '')}</span></div>
+      <p class="text-[12px] text-zinc-400 mt-1">Branching view of origins, shared trade packages and current holders. Draft-day, trade-day and current prices use dated Vault marks; empty or unpriced marks are shown as unavailable, never zero.</p>
+      <p class="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500" data-branch-summary="1" data-branch-counts="assets:${graph.counts.assets},spells:${graph.counts.spells},packages:${graph.counts.packages},unresolved:${graph.counts.unresolved}"><span>${esc(String(graph.counts.assets))} assets</span> · <span>${esc(String(graph.counts.spells))} ownership spells</span> · <span>${esc(String(graph.counts.packages))} shared packages</span> · <span>${esc(String(graph.counts.unresolved))} unresolved rights</span> · <span>${esc(String(graph.components?.verified ?? 0))} verified / ${esc(String(graph.components?.approximate ?? 0))} approximate components</span>${graph.counts.candidateAssets != null && graph.counts.candidateAssets > graph.counts.assets ? ' · <span>showing ' + esc(String(graph.counts.assets)) + ' of ' + esc(String(graph.counts.candidateAssets)) + ' assets</span>' : ''}</p>
+      <div role="region" aria-label="Asset lifecycle branches; scroll horizontally on narrow screens" tabindex="0" style="overflow-x:auto;max-width:100%;padding:2px 0 6px;margin-top:6px">
+        <div style="display:flex;gap:10px;align-items:stretch;min-width:min-content">
+          ${(graph.assets || []).map(laneHtml).join('')}
+        </div>
+      </div>
+      <h4 class="text-[13px] font-semibold text-zinc-100 mt-2">Shared trade packages <span class="text-[11px] font-normal text-zinc-400">· branch joins and splits, not asset-to-asset pairings</span></h4>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-top:6px" data-branch-packages="1">
+        ${(graph.packages || []).map(pkgCard).join('') || '<p class="text-[12px] text-zinc-500">No shared packages were recorded for these branches.</p>'}
+      </div>
+      <details class="mt-2 text-[12px]" data-branch-unresolved="1" ${detailsOpen}>
+        <summary class="cursor-pointer font-medium">Unresolved rights and future picks · ${esc(String((graph.unresolved || []).length))}</summary>
+        <p class="text-[11px] text-zinc-400 mt-1">Unconverted pick rights stay separate from current player values. Unpriced or unavailable marks are never valued as zero; ownership and conversion status are shown separately.</p>
+        <ul class="mt-1">${unresolvedHtml || '<li class="text-zinc-500">No unresolved rights were recorded for this input.</li>'}</ul>
+      </details>
+      <details class="mt-2 text-[12px]" data-branch-evidence="1">
+        <summary class="cursor-pointer font-medium">Evidence classifications and limitations</summary>
+        <p class="mt-1 flex flex-wrap gap-1 items-center">${evidenceSummaryHtml || '<span class="text-zinc-500">No evidence classes recorded.</span>'}</p>
+        <p class="text-[11px] text-zinc-400 mt-1">Evidence classes describe the source of each mark separately: acquisition (including draft-day), trade-day disposition, current value, ownership production and component verification. A class is not a probability or a grade.</p>
+        <ul class="list-disc pl-4 mt-1 text-[11px] text-zinc-400">${(graph.limitations || []).map(x => `<li>${esc(String(x))}</li>`).join('')}${graph.integrityIssues ? `<li>Receipt integrity issues recorded: ${esc(String(graph.integrityIssues))}.</li>` : ''}</ul>
+      </details>`;
+    if (opts.embedded === true) {
+      return `<details class="mt-2 text-[12px]" data-lifecycle-branching="1" data-branch-source="${esc(graph.source)}"><summary class="cursor-pointer font-medium">Asset lifecycle branching · origin → shared packages → current holder</summary><div class="mt-2 min-w-0">${inner}</div></details>`;
+    }
+    return `<section class="mt-3 rounded-xl border border-white/10 p-3 min-w-0" data-lifecycle-branching="1" data-branch-source="${esc(graph.source)}" aria-label="Asset lifecycle branching visualization">${inner}</section>`;
+  }
+  function renderManagerBranchingHtml(modelInput, handle, opts = {}) {
+    return renderBranchingHtml(modelInput, { ...opts, handle: handle != null ? String(handle) : opts.handle, embedded: opts.embedded !== false });
+  }
+
   return {
     SCHEMA, INPUT_SCHEMA, HORIZONS,
     buildLifecycle, buildCached, createLifecycleCache, cacheKeyFor, lifecycleRevision, setActiveModel,
     forwardTree, backwardTree, currentDescendantSpells, relatedSpells, getSpellById, tradeTimingReport,
     investmentLedgerFor, investmentComponentForSpell,
     renderManagerLifecycleHtml, renderTradeLifecycleHtml, renderDraftLifecycleHtml, renderInspectorHtml,
+    renderBranchingHtml, renderManagerBranchingHtml, buildBranchGraph,
     openInspector, closeInspector,
     _internal: { classifyQuote, marketChangeOf, horizonRow, normalizeExistingTiming, HORIZONS, esc }
   };

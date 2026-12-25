@@ -1,0 +1,743 @@
+{
+  "schema": "vault46-consolidation-check-v1",
+  "generated": "2026-12-25T22:15:26.052Z",
+  "passed": 147,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "trade-context.js exposes VaultTradeContext in a classic-script browser context",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "no Node module leakage in browser context",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API version",
+      "ok": true,
+      "detail": "actual=1 expected=1"
+    },
+    {
+      "name": "API exposes read",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes write",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes patch",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes clear",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes subscribe",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes toQuery",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes fromQuery",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes canonicalKey",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes legacyKey",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes normalizeAssets",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes describe",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "API exposes storageKey",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "canonical player legacy key",
+      "ok": true,
+      "detail": "actual=\"player:123\" expected=\"player:123\""
+    },
+    {
+      "name": "canonical pick legacy key",
+      "ok": true,
+      "detail": "actual=\"pick:2027-1-2\" expected=\"pick:2027-1-2\""
+    },
+    {
+      "name": "canonical key id stable",
+      "ok": true,
+      "detail": "actual=\"player:3163\" expected=\"player:3163\""
+    },
+    {
+      "name": "canonical key rejects junk",
+      "ok": true,
+      "detail": "actual=\"\" expected=\"\""
+    },
+    {
+      "name": "canonical key rejects commas",
+      "ok": true,
+      "detail": "actual=\"\" expected=\"\""
+    },
+    {
+      "name": "legacy player key",
+      "ok": true,
+      "detail": "actual=\"p_123\" expected=\"p_123\""
+    },
+    {
+      "name": "legacy pick key",
+      "ok": true,
+      "detail": "actual=\"k_2027-1-2\" expected=\"k_2027-1-2\""
+    },
+    {
+      "name": "legacy key accepts canonical and returns legacy",
+      "ok": true,
+      "detail": "actual=\"p_55\" expected=\"p_55\""
+    },
+    {
+      "name": "normalizeAssets canonicalizes, dedupes and drops junk",
+      "ok": true,
+      "detail": "actual=[\"player:1\",\"pick:2027-1-2\",\"player:2\"] expected=[\"player:1\",\"pick:2027-1-2\",\"player:2\"]"
+    },
+    {
+      "name": "normalizeAssets handles non-array",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "normalizeAssets caps at 80",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "normalizeAssets accepts object entries",
+      "ok": true,
+      "detail": "actual=[\"player:7\",\"pick:2028-2-4\",\"player:9\"] expected=[\"player:7\",\"pick:2028-2-4\",\"player:9\"]"
+    },
+    {
+      "name": "empty read league id",
+      "ok": true,
+      "detail": "actual=\"L1\" expected=\"L1\""
+    },
+    {
+      "name": "empty read shape",
+      "ok": true,
+      "detail": "actual={\"version\":1,\"myTeamId\":\"\",\"partnerId\":\"\",\"objective\":\"\",\"give\":[],\"get\":[],\"scenarioLabel\":\"\",\"updatedAt\":0} expected={\"version\":1,\"myTeamId\":\"\",\"partnerId\":\"\",\"objective\":\"\",\"give\":[],\"get\":[],\"scenarioLabel\":\"\",\"updatedAt\":0}"
+    },
+    {
+      "name": "storageKey local",
+      "ok": true,
+      "detail": "actual=\"vault_trade_context_v1_L1\" expected=\"vault_trade_context_v1_L1\""
+    },
+    {
+      "name": "storageKey session",
+      "ok": true,
+      "detail": "actual=\"vault_trade_context_session_v1_L1\" expected=\"vault_trade_context_session_v1_L1\""
+    },
+    {
+      "name": "write normalizes fields",
+      "ok": true,
+      "detail": "actual={\"myTeamId\":\"101\",\"partnerId\":\"202\",\"objective\":\"contend\",\"give\":[\"player:1\",\"pick:2027-1-2\"],\"get\":[\"player:2\",\"pick:2028-1-3\"],\"scenarioLabel\":\"My plan\",\"updatedAt\":111} expected={\"myTeamId\":\"101\",\"partnerId\":\"202\",\"objective\":\"contend\",\"give\":[\"player:1\",\"pick:2027-1-2\"],\"get\":[\"player:2\",\"pick:2028-1-3\"],\"scenarioLabel\":\"My plan\",\"updatedAt\":111}"
+    },
+    {
+      "name": "localStorage holds versioned JSON under league key",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "sessionStorage mirrors context",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "read round trip",
+      "ok": true,
+      "detail": "actual={\"version\":1,\"leagueId\":\"L1\",\"myTeamId\":\"101\",\"partnerId\":\"202\",\"objective\":\"contend\",\"give\":[\"player:1\",\"pick:2027-1-2\"],\"get\":[\"player:2\",\"pick:2028-1-3\"],\"scenarioLabel\":\"My plan\",\"updatedAt\":111} expected={\"version\":1,\"leagueId\":\"L1\",\"myTeamId\":\"101\",\"partnerId\":\"202\",\"objective\":\"contend\",\"give\":[\"player:1\",\"pick:2027-1-2\"],\"get\":[\"player:2\",\"pick:2028-1-3\"],\"scenarioLabel\":\"My plan\",\"updatedAt\":111}"
+    },
+    {
+      "name": "league isolation",
+      "ok": true,
+      "detail": "actual=\"\" expected=\"\""
+    },
+    {
+      "name": "no cross-league storage write",
+      "ok": true,
+      "detail": "actual=null expected=null"
+    },
+    {
+      "name": "write updates timestamp via injected clock",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "write with missing league uses global key",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "partner equal to my team is cleared",
+      "ok": true,
+      "detail": "actual=\"\" expected=\"\""
+    },
+    {
+      "name": "invalid objective is cleared",
+      "ok": true,
+      "detail": "actual=\"\" expected=\"\""
+    },
+    {
+      "name": "scenario label is capped at 80 chars",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "patch merges untouched fields and replaces arrays",
+      "ok": true,
+      "detail": "actual={\"myTeamId\":\"101\",\"partnerId\":\"303\",\"objective\":\"rebuild\",\"give\":[\"player:9\"],\"get\":[\"player:2\",\"pick:2028-1-3\"],\"scenarioLabel\":\"My plan\",\"updatedAt\":222} expected={\"myTeamId\":\"101\",\"partnerId\":\"303\",\"objective\":\"rebuild\",\"give\":[\"player:9\"],\"get\":[\"player:2\",\"pick:2028-1-3\"],\"scenarioLabel\":\"My plan\",\"updatedAt\":222}"
+    },
+    {
+      "name": "patch can clear partner and assets explicitly",
+      "ok": true,
+      "detail": "actual={\"partnerId\":\"\",\"get\":[\"player:2\",\"pick:2028-1-3\"]} expected={\"partnerId\":\"\",\"get\":[\"player:2\",\"pick:2028-1-3\"]}"
+    },
+    {
+      "name": "patch accepts teamId and scenarioName aliases",
+      "ok": true,
+      "detail": "actual={\"myTeamId\":\"404\",\"scenarioLabel\":\"Alias plan\"} expected={\"myTeamId\":\"404\",\"scenarioLabel\":\"Alias plan\"}"
+    },
+    {
+      "name": "patch on a new league starts from empty context",
+      "ok": true,
+      "detail": "actual={\"leagueId\":\"L2\",\"myTeamId\":\"\",\"partnerId\":\"77\",\"give\":[]} expected={\"leagueId\":\"L2\",\"myTeamId\":\"\",\"partnerId\":\"77\",\"give\":[]}"
+    },
+    {
+      "name": "subscribe receives write/patch/clear including with a throwing sibling listener",
+      "ok": true,
+      "detail": "actual=[[\"write\",\"LS\",\"2\"],[\"patch\",\"LS\",\"2\"],[\"clear\",\"LS\",\"\"]] expected=[[\"write\",\"LS\",\"2\"],[\"patch\",\"LS\",\"2\"],[\"clear\",\"LS\",\"\"]]"
+    },
+    {
+      "name": "unsubscribe stops delivery",
+      "ok": true,
+      "detail": "actual=3 expected=3"
+    },
+    {
+      "name": "subscribe rejects non-functions safely",
+      "ok": true,
+      "detail": "actual=\"function\" expected=\"function\""
+    },
+    {
+      "name": "corrupt localStorage falls back to sessionStorage mirror",
+      "ok": true,
+      "detail": "actual={\"partnerId\":\"2\",\"objective\":\"retain\",\"give\":[\"player:9\"],\"updatedAt\":50} expected={\"partnerId\":\"2\",\"objective\":\"retain\",\"give\":[\"player:9\"],\"updatedAt\":50}"
+    },
+    {
+      "name": "wrong stored version is ignored and session fallback is used",
+      "ok": true,
+      "detail": "actual=\"2\" expected=\"2\""
+    },
+    {
+      "name": "both storages corrupt returns empty default",
+      "ok": true,
+      "detail": "actual={\"partnerId\":\"\",\"give\":[],\"get\":[],\"updatedAt\":0} expected={\"partnerId\":\"\",\"give\":[],\"get\":[],\"updatedAt\":0}"
+    },
+    {
+      "name": "unknown stored fields are dropped and valid stored default shape is read",
+      "ok": true,
+      "detail": "actual={\"partnerId\":\"55\",\"hasWhat\":false} expected={\"partnerId\":\"55\",\"hasWhat\":false}"
+    },
+    {
+      "name": "patch params override options league id",
+      "ok": true,
+      "detail": "actual=\"LF\" expected=\"LF\""
+    },
+    {
+      "name": "localStorage quota/write failure does not throw",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "sessionStorage serves as fallback after local write failure",
+      "ok": true,
+      "detail": "actual=\"4\" expected=\"4\""
+    },
+    {
+      "name": "blocked localStorage get/set/remove does not throw",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "unavailable storage never throws and still returns normalized context",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "throwing default storage property getters are handled safely",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "clear returns empty context",
+      "ok": true,
+      "detail": "actual={\"leagueId\":\"LC\",\"partnerId\":\"\",\"give\":[],\"get\":[],\"objective\":\"\",\"scenarioLabel\":\"\"} expected={\"leagueId\":\"LC\",\"partnerId\":\"\",\"give\":[],\"get\":[],\"objective\":\"\",\"scenarioLabel\":\"\"}"
+    },
+    {
+      "name": "clear removes local and session keys for league",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "clear leaves other leagues untouched",
+      "ok": true,
+      "detail": "actual=\"9\" expected=\"9\""
+    },
+    {
+      "name": "read after clear is default",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "toQuery namespaced keys",
+      "ok": true,
+      "detail": "actual=[\"vctx_get\",\"vctx_give\",\"vctx_objective\",\"vctx_partner\",\"vctx_scenario\",\"vctx_team\"] expected=[\"vctx_get\",\"vctx_give\",\"vctx_objective\",\"vctx_partner\",\"vctx_scenario\",\"vctx_team\"]"
+    },
+    {
+      "name": "fromQuery round trips context while ignoring existing trade params",
+      "ok": true,
+      "detail": "actual={\"myTeamId\":\"11\",\"partnerId\":\"22\",\"objective\":\"acquire_undervalued\",\"give\":[\"player:1\",\"pick:2027-1-2\"],\"get\":[\"player:7\"],\"scenarioLabel\":\"My plan & review\",\"leagueId\":\"L1\"} expected={\"myTeamId\":\"11\",\"partnerId\":\"22\",\"objective\":\"acquire_undervalued\",\"give\":[\"player:1\",\"pick:2027-1-2\"],\"get\":[\"player:7\"],\"scenarioLabel\":\"My plan & review\",\"leagueId\":\"L1\"}"
+    },
+    {
+      "name": "fromQuery accepts URLSearchParams-like input",
+      "ok": true,
+      "detail": "actual={\"leagueId\":\"L2\",\"myTeamId\":\"5\",\"partnerId\":\"6\",\"give\":[\"player:3\",\"player:4\"],\"get\":[\"pick:2028-1-2\"],\"objective\":\"retool\",\"scenarioLabel\":\"\"} expected={\"leagueId\":\"L2\",\"myTeamId\":\"5\",\"partnerId\":\"6\",\"give\":[\"player:3\",\"player:4\"],\"get\":[\"pick:2028-1-2\"],\"objective\":\"retool\",\"scenarioLabel\":\"\"}"
+    },
+    {
+      "name": "fromQuery drops malformed asset keys",
+      "ok": true,
+      "detail": "actual=[\"player:1\",\"pick:2029-2-3\"] expected=[\"player:1\",\"pick:2029-2-3\"]"
+    },
+    {
+      "name": "fromQuery with missing vctx params returns empty context",
+      "ok": true,
+      "detail": "actual={\"myTeamId\":\"\",\"give\":[]} expected={\"myTeamId\":\"\",\"give\":[]}"
+    },
+    {
+      "name": "toQuery of empty context has no vctx keys",
+      "ok": true,
+      "detail": "actual={} expected={}"
+    },
+    {
+      "name": "fromQuery parses leading ? and plain query string",
+      "ok": true,
+      "detail": "actual=\"8\" expected=\"8\""
+    },
+    {
+      "name": "fromQuery decodes plus and percent encodings",
+      "ok": true,
+      "detail": "actual=\"Plan A&B\" expected=\"Plan A&B\""
+    },
+    {
+      "name": "describe returns counts and readable summary",
+      "ok": true,
+      "detail": "actual={\"giveCount\":1,\"getCount\":2,\"assetCount\":3,\"hasSummary\":true} expected={\"giveCount\":1,\"getCount\":2,\"assetCount\":3,\"hasSummary\":true}"
+    },
+    {
+      "name": "trade.html loads trade-context.js",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade-context.js loads before strategy modules, Coach and Strategy Lab UI",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-trade-context",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-team",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-objective",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-partner",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-assets",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-clear",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-jump calculator",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-jump coach",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context bar exposes data-context-jump lab",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines tradeContextModule",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines tradeContextAdoptUrl",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines tradeContextSyncUrl",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines tradeContextSyncFromCalculator",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines tradeContextRestoreToCalculator",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines tradeContextRender",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines vaultTradeContextClear",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html defines vaultTradeContextJump",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html preserves vctx_* params in share URL sync",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html syncs calculator state into context",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html applies context restore and adoption in init",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html subscribes to context updates",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade.html context and strategy script stamps match current file hashes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "trade.html inline scripts parse",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js restores context into scenario",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js persists objective and partner",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js persists scenario partner and toggleAsset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js persists loaded candidate, applied trade and scenario label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js syncs partner from calculator",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js exports clearJourneyContext and preserves export merge style",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js scenario name input restores stored label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "coach.js reads context in discover only without URL override",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "coach.js resumes stored trade or partner",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "coach.js persists work trade and builder load",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "coach.js persists work mutations (package, tweak, edit)",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "git lists exactly 23 HTML pages",
+      "ok": true,
+      "detail": "23"
+    },
+    {
+      "name": "page-audit.json parses",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "page audit pageCount matches pages",
+      "ok": true,
+      "detail": "actual=23 expected=23"
+    },
+    {
+      "name": "page audit covers every HTML page exactly once",
+      "ok": true,
+      "detail": "actual=[\"activity.html\",\"app.html\",\"compare.html\",\"draft.html\",\"grade.html\",\"how_we_grade.html\",\"index.html\",\"league_history.html\",\"managers.html\",\"market.html\",\"offline.html\",\"patch_notes.html\",\"player_rankings.html\",\"playoffs.html\",\"proof.html\",\"status.html\",\"team-analyzer.html\",\"today.html\",\"trade.html\",\"trade_database.html\",\"trade_grades.html\",\"trade_lab.html\",\"weekly_recap.html\"] expected=[\"activity.html\",\"app.html\",\"compare.html\",\"draft.html\",\"grade.html\",\"how_we_grade.html\",\"index.html\",\"league_history.html\",\"managers.html\",\"market.html\",\"offline.html\",\"patch_notes.html\",\"player_rankings.html\",\"playoffs.html\",\"proof.html\",\"status.html\",\"team-analyzer.html\",\"today.html\",\"trade.html\",\"trade_database.html\",\"trade_grades.html\",\"trade_lab.html\",\"weekly_recap.html\"]"
+    },
+    {
+      "name": "each page has primary purpose and valid decision",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "no duplicate page entries",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade-context.js is loaded only on trade.html",
+      "ok": true,
+      "detail": "actual=[\"trade.html\"] expected=[\"trade.html\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for activity.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for app.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for compare.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-evidence-ui.js\"] expected=[\"strategy-core.js\",\"strategy-evidence-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for draft.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-evidence-ui.js\"] expected=[\"strategy-core.js\",\"strategy-evidence-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for grade.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for how_we_grade.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for index.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for league_history.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for managers.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-evidence-ui.js\"] expected=[\"strategy-core.js\",\"strategy-evidence-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for market.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-evidence-ui.js\"] expected=[\"strategy-core.js\",\"strategy-evidence-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for offline.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for patch_notes.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for player_rankings.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-evidence-ui.js\"] expected=[\"strategy-core.js\",\"strategy-evidence-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for playoffs.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for proof.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for status.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for team-analyzer.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-evidence-ui.js\"] expected=[\"strategy-core.js\",\"strategy-evidence-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for today.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-evidence-ui.js\"] expected=[\"strategy-core.js\",\"strategy-evidence-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for trade.html",
+      "ok": true,
+      "detail": "actual=[\"strategy-core.js\",\"strategy-engine.js\",\"strategy-evidence-ui.js\",\"strategy-optimizer.js\",\"strategy-ui.js\"] expected=[\"strategy-core.js\",\"strategy-engine.js\",\"strategy-evidence-ui.js\",\"strategy-optimizer.js\",\"strategy-ui.js\"]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for trade_database.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for trade_grades.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for trade_lab.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "audited strategy modules match actual script tags for weekly_recap.html",
+      "ok": true,
+      "detail": "actual=[] expected=[]"
+    },
+    {
+      "name": "7 evidence-only pages match audit",
+      "ok": true,
+      "detail": "actual=[\"compare.html\",\"draft.html\",\"managers.html\",\"market.html\",\"player_rankings.html\",\"team-analyzer.html\",\"today.html\"] expected=[\"compare.html\",\"draft.html\",\"managers.html\",\"market.html\",\"player_rankings.html\",\"team-analyzer.html\",\"today.html\"]"
+    },
+    {
+      "name": "only trade.html loads the optimizer",
+      "ok": true,
+      "detail": "actual=[\"trade.html\"] expected=[\"trade.html\"]"
+    },
+    {
+      "name": "all 7 evidence pages avoid optimizer/UI/facade",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "page-audit.md mentions all 23 pages",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "page audit summary counts are consistent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "page audit records 4.6 consolidation changes and deferred items",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "trade-context.js passes node --check",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "coach.js passes node --check",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "strategy-ui.js passes node --check",
+      "ok": true,
+      "detail": null
+    }
+  ]
+}

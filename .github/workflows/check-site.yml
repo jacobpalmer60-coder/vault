@@ -16,8 +16,12 @@ on:
       - today.html
       - market-data.js
       - coach.js
+      - strategy-core.js
+      - strategy-optimizer.js
       - strategy-engine.js
+      - strategy-evidence-ui.js
       - strategy-ui.js
+      - trade-context.js
       - player-card.js
       - compare.html
       - market.html
@@ -70,7 +74,11 @@ jobs:
       - run: node scripts/check-vault45-validation.js
       - run: node scripts/check-vault451-strategy.js --json
       - run: node scripts/audit-vault46-architecture.js
+      - run: node scripts/audit-vault46-sensitivity.js
       - run: node scripts/check-vault46-optimizer.js
+      - run: node scripts/check-vault46-consolidation.cjs
+      - run: node scripts/check-vault46-lifecycle-ui.js
+      - run: node scripts/check-vault46-guardrails.js
       - run: node scripts/check-production-resilience-441.js
       - run: node scripts/check-workflow-security-441.js
       - run: node scripts/check-performance-budget-441.js

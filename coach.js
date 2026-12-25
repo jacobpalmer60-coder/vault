@@ -376,11 +376,33 @@ function coachDefaultPos() {
   return (order.find(p => needs.includes(p)) || order[0] || 'rb').toUpperCase();
 }
 
+/* Vault 4.6 trading journey context (trade-context.js): Coach reads the preserved partner/assets
+   when no explicit URL override exists and records partner/assets as the Coach trade changes. */
+function coachJourneyStore() { try { return (typeof VaultTradeContext !== 'undefined' && VaultTradeContext) || (typeof window !== 'undefined' && window.VaultTradeContext) || null; } catch (e) { return null; } }
+function coachJourneyWrite(patch) {
+  const C = coachJourneyStore(); if (!C) return;
+  try {
+    const leagueId = (typeof Vault !== 'undefined' && Vault.getLeagueId) ? String(Vault.getLeagueId() || '') : '';
+    const me = (typeof coachMe === 'function') ? coachMe() : null;
+    const cur = C.read(leagueId) || {};
+    const next = Object.assign({}, cur, patch, { leagueId, myTeamId: me ? String(me.rosterId) : (cur.myTeamId || '') });
+    C.write(next, { leagueId });
+  } catch (e) {}
+}
+function coachCanonicalAssets(list) {
+  const C = coachJourneyStore();
+  return (list || []).map(a => { const k = a && typeof a === 'object' ? (a.key || a.assetKey || '') : a; return C && C.canonicalKey ? C.canonicalKey(k) : k; }).filter(Boolean);
+}
+function coachPersistWork(w) {
+  if (!w || !w.partner) return;
+  coachJourneyWrite({ partnerId: String(w.partner.rosterId), give: coachCanonicalAssets(w.give), get: coachCanonicalAssets(w.get) });
+}
 function coachLoadTrade(o) {
   if (!o) return;
   const selB = document.getElementById('teamB');
   if (selB.value !== String(o.partner.rosterId)) { selB.value = String(o.partner.rosterId); selB.onchange(); }
   negLoad(negKeys(o.give), negKeys(o.get));
+  coachJourneyWrite({ partnerId: String(o.partner.rosterId), give: coachCanonicalAssets(o.give), get: coachCanonicalAssets(o.get) });
 }
 
 /* ---------- Your side / Their side ---------- */
@@ -441,6 +463,7 @@ function coachWorkUsePackage(k) {
   const w = Coach.work, p = w?.packages?.[k]; if (!p) return;
   coachPush();
   w.give = [...p.give]; w.get = [...p.get]; w.packages = null;
+  coachPersistWork(w);
   renderCoach(); coachWorkTweaks();
 }
 async function coachWorkTweaks() {
@@ -532,6 +555,7 @@ function coachWorkApply(kind, k) {
   if (!c) return;
   coachPush();
   w.give = [...c.give]; w.get = [...c.get];
+  coachPersistWork(w);
   renderCoach(); coachWorkTweaks();
 }
 function coachWorkEdit(side, key, add) {
@@ -541,6 +565,7 @@ function coachWorkEdit(side, key, add) {
   coachPush();
   if (add) { if (!w[side].includes(a)) w[side] = [...w[side], a]; }
   else w[side] = w[side].filter(x => x !== a);
+  coachPersistWork(w);
   renderCoach(); coachWorkTweaks();
 }
 // The trade as it stands, into the builder (your team as Team A).
@@ -735,6 +760,7 @@ function coachRestore(i) {
   Coach.flow = { ...s.f, trail: trail.slice(0, i), recs: s.f.recs?.list ? s.f.recs : null, aimRun: s.f.aimRun?.list ? s.f.aimRun : null };
   // A new object, so anything still running for the trade you left stops.
   Coach.work = s.work && { ...s.work, tweaks: null, packages: null, season: null, seq: 0 };
+  if (Coach.work) coachPersistWork(Coach.work);
   Coach.option = 'coach';
   renderCoach();
   if (Coach.work && Coach.flow.step === 'build') coachWorkTweaks();
@@ -756,6 +782,7 @@ function coachBuildFrom(partner, give, get, goal = null, lock = give) {
   coachPush();
   Coach.option = 'coach';
   Coach.work = { partner, give: [...give], get: [...get], option: 'build', goal, lock: goal ? negKeys(lock) : [], lockGet: negKeys(get), tweaks: null, seq: 0 };
+  coachPersistWork(Coach.work);
   coachFlow().step = 'build';
   if (!coachOpen()) setView('coach');
   renderCoach();
@@ -1086,6 +1113,31 @@ function coachTimingLoad() {
 }
 const coachTimingText = () => (coachTimingRead?.pos || []).map(p => `${p.pos}s`).join(' and ');
 function coachDiscoverStart() {
+  // Vault 4.6: resume the preserved journey context unless a URL explicitly overrides it.
+  let explicit = false;
+  try { const q = new URLSearchParams(location.search); explicit = !!(q.get('coach_for') || q.get('with') || q.get('player')); } catch (e) {}
+  if (!explicit) {
+    const C = coachJourneyStore();
+    if (C) {
+      try {
+        const leagueId = String(Vault.getLeagueId() || '');
+        const ctx = C.read(leagueId);
+        const me = coachMe();
+        if (ctx && ctx.partnerId && me && String(ctx.partnerId) !== String(me.rosterId)) {
+          const t = teams.find(x => String(x.rosterId) === String(ctx.partnerId));
+          if (t) {
+            const same = (a, k) => a.key === k || (C.canonicalKey && C.canonicalKey(a.key) === k);
+            const give = (ctx.give || []).map(k => me.assets.find(a => same(a, k))).filter(Boolean);
+            const get = (ctx.get || []).map(k => t.assets.find(a => same(a, k))).filter(Boolean);
+            coachFresh();
+            if (give.length || get.length) coachBuildFrom(t, give, get);
+            else coachPickTeam(t.rosterId);
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+  }
   coachFresh();
   coachGo('pick', f => Object.assign(f, { what: 'aim', aim: 'discover', startName: 'Discover opportunities', aimRun: null }));
 }

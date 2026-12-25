@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "vault46-architecture-inventory-v1",
-  "generated": "2026-12-25T17:52:37.356Z",
-  "baseRevision": "bfebb4b0cb33fb7af18998d80a202d2b0c184299",
+  "schemaVersion": "vault46-architecture-inventory-v2",
+  "generated": "2026-12-25T22:13:00.216Z",
+  "baseRevision": "c6822daf7dcbf0aab15e572431b8f9210269d334",
   "sourceMainAtBranchStart": "502dd1a8",
   "pages": {
     "count": 23,
@@ -46,8 +46,8 @@
       "compare.html": [
         "vault-core.js",
         "vault-contracts.js",
-        "strategy-engine.js",
-        "strategy-ui.js",
+        "strategy-core.js",
+        "strategy-evidence-ui.js",
         "vault-nav.js",
         "market-data.js",
         "player-card.js",
@@ -58,8 +58,8 @@
         "vault-contracts.js",
         "vault-nav.js",
         "dynasty-intelligence.js",
-        "strategy-engine.js",
-        "strategy-ui.js",
+        "strategy-core.js",
+        "strategy-evidence-ui.js",
         "draft-rules.js",
         "draft-center.js"
       ],
@@ -94,14 +94,14 @@
         "manager-audit.js",
         "trade-outcomes.js",
         "dynasty-intelligence.js",
-        "strategy-engine.js",
-        "strategy-ui.js"
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
       ],
       "market.html": [
         "vault-core.js",
         "vault-contracts.js",
-        "strategy-engine.js",
-        "strategy-ui.js",
+        "strategy-core.js",
+        "strategy-evidence-ui.js",
         "vault-nav.js",
         "vault-public-data.js",
         "market-data.js",
@@ -115,8 +115,8 @@
       "player_rankings.html": [
         "vault-core.js",
         "vault-contracts.js",
-        "strategy-engine.js",
-        "strategy-ui.js",
+        "strategy-core.js",
+        "strategy-evidence-ui.js",
         "vault-nav.js",
         "market-data.js",
         "player-card.js"
@@ -140,22 +140,22 @@
       "team-analyzer.html": [
         "vault-core.js",
         "vault-contracts.js",
-        "strategy-engine.js",
         "roster-plan.js",
         "dynasty-intelligence.js",
+        "strategy-core.js",
         "league-intelligence.js",
         "vault-nav.js",
         "season-report.js",
         "market-data.js",
         "player-card.js",
         "timeline.js",
-        "strategy-ui.js"
+        "strategy-evidence-ui.js"
       ],
       "today.html": [
         "vault-core.js",
         "vault-contracts.js",
-        "strategy-engine.js",
-        "strategy-ui.js",
+        "strategy-core.js",
+        "strategy-evidence-ui.js",
         "activity-model.js",
         "league-intelligence.js",
         "vault-nav.js",
@@ -165,6 +165,9 @@
       "trade.html": [
         "vault-core.js",
         "vault-contracts.js",
+        "trade-context.js",
+        "strategy-core.js",
+        "strategy-optimizer.js",
         "strategy-engine.js",
         "vault-public-data.js",
         "vault-comparable-evidence.js",
@@ -187,6 +190,7 @@
         "market.js",
         "dynasty-intelligence.js",
         "coach.js",
+        "strategy-evidence-ui.js",
         "strategy-ui.js"
       ],
       "trade_database.html": [
@@ -229,9 +233,8 @@
     }
   },
   "engines": {
-    "strategy-engine.js": {
-      "version": "vault-strategy-4.6.0",
-      "source": "Shared strategy, optimizer, partner, scenario, transition, evidence, draft/manager analytical functions. Loaded eagerly by script tag on pages below.",
+    "strategy-core.js": {
+      "source": "Shared normalization, Vault lineup metrics, assessLeague/assessTeam, validateTrade/applyTrade and player/team/manager/draft evidence. No optimizer, partner search, scenario workspace or transitions.",
       "pages": [
         "compare.html",
         "draft.html",
@@ -243,60 +246,62 @@
         "trade.html"
       ],
       "size": {
-        "rawBytes": 308064,
-        "gzipBytes": 74112
+        "rawBytes": 117757,
+        "gzipBytes": 30769
+      }
+    },
+    "strategy-optimizer.js": {
+      "source": "Bounded optimizer (fast/balanced/thorough presets), deterministic search core and job cancellation, partner intelligence, hypothetical scenario workspace and league transition planning. Depends on strategy-core.js internals.",
+      "pages": [
+        "trade.html"
+      ],
+      "size": {
+        "rawBytes": 198207,
+        "gzipBytes": 46414
+      }
+    },
+    "strategy-engine.js": {
+      "source": "Thin facade composing strategy-core.js + strategy-optimizer.js into the single Node VaultStrategy API. Loaded only by trade.html in the browser.",
+      "pages": [
+        "trade.html"
+      ],
+      "size": {
+        "rawBytes": 3635,
+        "gzipBytes": 1273
+      }
+    },
+    "strategy-evidence-ui.js": {
+      "source": "Lightweight evidence rendering helpers (player evidence, compare evidence line, strategy glance, team assessment, draft intelligence). Does not initialize optimizer/scenario UI.",
+      "pages": [
+        "compare.html",
+        "draft.html",
+        "managers.html",
+        "market.html",
+        "player_rankings.html",
+        "team-analyzer.html",
+        "today.html",
+        "trade.html"
+      ],
+      "size": {
+        "rawBytes": 11360,
+        "gzipBytes": 3844
       }
     },
     "strategy-ui.js": {
-      "source": "Shared Strategy Lab, optimizer rendering, partner rendering, scenario UI and evidence HTML helpers.",
-      "pages": [
-        "compare.html",
-        "draft.html",
-        "managers.html",
-        "market.html",
-        "player_rankings.html",
-        "team-analyzer.html",
-        "today.html",
-        "trade.html"
-      ],
-      "size": {
-        "rawBytes": 61062,
-        "gzipBytes": 16092
-      }
-    },
-    "vault-core.js": {
-      "source": "Shared Vault lineup/lineup-math, scoring, pricing/grading display, generic UI helpers. Official pricing/grading contracts live here and in package-pricing.js/trade-policy.js.",
-      "pages": 22,
-      "size": {
-        "rawBytes": 638689,
-        "gzipBytes": 206079
-      }
-    },
-    "coach.js": {
-      "source": "Trade/Coach workflow UI and discovery; consumes strategy engine and shared pricing.",
+      "source": "Trade Lab optimizer controls, partner discovery, scenario workspace and saved scenarios. Consumed on trade.html only; merges into VaultStrategyUI with evidence helpers.",
       "pages": [
         "trade.html"
       ],
       "size": {
-        "rawBytes": 156983,
-        "gzipBytes": 48462
-      }
-    },
-    "package-pricing.js": {
-      "source": "Package price/grading calculation (unchanged in 4.6).",
-      "pages": [
-        "grade.html",
-        "trade.html",
-        "trade_database.html",
-        "trade_grades.html"
-      ],
-      "size": {
-        "rawBytes": 3097,
-        "gzipBytes": 1475
+        "rawBytes": 55900,
+        "gzipBytes": 14533
       }
     }
   },
   "pagesLoadingStrategyEngine": [
+    "trade.html"
+  ],
+  "pagesLoadingStrategyCore": [
     "compare.html",
     "draft.html",
     "managers.html",
@@ -305,20 +310,125 @@
     "team-analyzer.html",
     "today.html",
     "trade.html"
+  ],
+  "pagesLoadingStrategyOptimizer": [
+    "trade.html"
+  ],
+  "evidenceOnlyPages": [
+    "compare.html",
+    "draft.html",
+    "managers.html",
+    "market.html",
+    "player_rankings.html",
+    "team-analyzer.html",
+    "today.html"
   ],
   "pagesLoadingStrategyEngineAndUI": [
-    "compare.html",
-    "draft.html",
-    "managers.html",
-    "market.html",
-    "player_rankings.html",
-    "team-analyzer.html",
-    "today.html",
     "trade.html"
   ],
-  "eagerStrategyPayloadOnEnginePages": {
-    "rawBytesPerPageFromEngineAndUI": 369126,
-    "gzipBytesPerPageFromEngineAndUI": 90204
+  "strategyPayloadByPage": {
+    "compare.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytes": 129117,
+      "gzipBytes": 34613
+    },
+    "draft.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytes": 129117,
+      "gzipBytes": 34613
+    },
+    "managers.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytes": 129117,
+      "gzipBytes": 34613
+    },
+    "market.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytes": 129117,
+      "gzipBytes": 34613
+    },
+    "player_rankings.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytes": 129117,
+      "gzipBytes": 34613
+    },
+    "team-analyzer.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytes": 129117,
+      "gzipBytes": 34613
+    },
+    "today.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytes": 129117,
+      "gzipBytes": 34613
+    },
+    "trade.html": {
+      "files": [
+        "strategy-core.js",
+        "strategy-optimizer.js",
+        "strategy-engine.js",
+        "strategy-evidence-ui.js",
+        "strategy-ui.js"
+      ],
+      "rawBytes": 386859,
+      "gzipBytes": 96833
+    }
+  },
+  "payload": {
+    "oldCheckpointPerPage": {
+      "gzipBytes": 91673,
+      "note": "Old checkpoint payload measured at c6822daf before the 4.6 module split: strategy-engine.js 75,581 gzip + strategy-ui.js 16,092 gzip (raw 312,875 + 61,062)."
+    },
+    "evidenceOnlyPages": {
+      "count": 7,
+      "files": [
+        "strategy-core.js",
+        "strategy-evidence-ui.js"
+      ],
+      "rawBytesRange": [
+        129117,
+        129117
+      ],
+      "gzipBytesRange": [
+        34613,
+        34613
+      ],
+      "reductionPctVsOld": 62
+    },
+    "fullTradePage": {
+      "page": "trade.html",
+      "files": [
+        "strategy-core.js",
+        "strategy-optimizer.js",
+        "strategy-engine.js",
+        "strategy-evidence-ui.js",
+        "strategy-ui.js"
+      ],
+      "rawBytes": 386859,
+      "gzipBytes": 96833,
+      "note": "Trade route keeps optimizer, scenario workspace, transitions and Trade Lab UI."
+    }
   },
   "duplicateFunctionDefinitionsInStrategyEngine": {
     "optimizeTrades": 1,
@@ -332,29 +442,34 @@
     "partnerIntelligence": 1,
     "createScenario": 1,
     "playerEvidence": 1,
-    "draftIntelligence": 0,
+    "draftIntelligence": 1,
     "managerEffectiveness": 1,
     "transitionPlan": 1,
     "probabilityResearch": 1
   },
+  "facadeFunctionDefinitions": 2,
   "sourceOwnershipHits": {
     "pricing/grading": {},
     "player evidence rendering": {
+      "strategy-core.js": 5,
+      "strategy-evidence-ui.js": 4,
       "player-card.js": 1,
+      "scripts/audit-vault46-architecture.js": 3,
       "scripts/check-strategy-engine.js": 3,
-      "strategy-engine.js": 5,
-      "strategy-ui.js": 4
+      "strategy-engine.js": 4
     },
     "team assessment rendering": {
-      "strategy-ui.js": 4
+      "strategy-evidence-ui.js": 4,
+      "scripts/audit-vault46-architecture.js": 2
     },
     "draft intelligence": {
       "draft-center.js": 1,
       "scripts/check-strategy-engine.js": 1
     },
     "manager effectiveness": {
-      "scripts/check-strategy-engine.js": 3,
-      "strategy-engine.js": 1
+      "scripts/check-vault46-guardrails.js": 1,
+      "strategy-core.js": 1,
+      "scripts/check-strategy-engine.js": 3
     }
   },
   "fetchSites": {
@@ -512,14 +627,14 @@
       "gzipBytes": 206079
     },
     {
-      "file": "strategy-engine.js",
-      "rawBytes": 308064,
-      "gzipBytes": 74112
+      "file": "asset-lifecycle.js",
+      "rawBytes": 306247,
+      "gzipBytes": 72076
     },
     {
-      "file": "asset-lifecycle.js",
-      "rawBytes": 266414,
-      "gzipBytes": 62308
+      "file": "strategy-optimizer.js",
+      "rawBytes": 198207,
+      "gzipBytes": 46414
     },
     {
       "file": "dynasty-intelligence.js",
@@ -533,8 +648,13 @@
     },
     {
       "file": "coach.js",
-      "rawBytes": 156983,
-      "gzipBytes": 48462
+      "rawBytes": 159781,
+      "gzipBytes": 49308
+    },
+    {
+      "file": "strategy-core.js",
+      "rawBytes": 117757,
+      "gzipBytes": 30769
     },
     {
       "file": "scripts/check-dynasty-intelligence.js",
@@ -557,14 +677,14 @@
       "gzipBytes": 20321
     },
     {
-      "file": "strategy-ui.js",
-      "rawBytes": 61062,
-      "gzipBytes": 16092
-    },
-    {
       "file": "scripts/check-strategy-engine.js",
       "rawBytes": 58625,
       "gzipBytes": 16021
+    },
+    {
+      "file": "strategy-ui.js",
+      "rawBytes": 55900,
+      "gzipBytes": 14533
     },
     {
       "file": "scripts/check-vault451-strategy.js",
@@ -587,6 +707,11 @@
       "gzipBytes": 15174
     },
     {
+      "file": "scripts/check-vault46-guardrails.js",
+      "rawBytes": 45804,
+      "gzipBytes": 12060
+    },
+    {
       "file": "scripts/research-asset-lifecycle.js",
       "rawBytes": 44882,
       "gzipBytes": 12479
@@ -595,29 +720,20 @@
       "file": "market-data.js",
       "rawBytes": 44802,
       "gzipBytes": 15540
-    },
-    {
-      "file": "timeline.js",
-      "rawBytes": 44642,
-      "gzipBytes": 14821
-    },
-    {
-      "file": "scripts/check-vault46-optimizer.js",
-      "rawBytes": 42679,
-      "gzipBytes": 10571
     }
   ],
   "confirmedFindings": [
-    "strategy-engine.js and strategy-ui.js are loaded eagerly on 8 public pages each (trade, today, team-analyzer, player_rankings, market, managers, draft, compare), even where optimization is not the immediate page task.",
-    "optimizeTrades and createOptimizerJob are thin wrappers over one createOptimizerSearch core (one definition each); duplicate optimizer implementations were removed in 4.6.",
-    "trade.html loads 25 distinct scripts, including pricing, evidence, archive, strategy, market, coach and negotiation scripts; this is the heaviest route in the inventory.",
-    "Player evidence is exposed through one shared strategy-ui helper consumed by player-card.js (Market, Player Rankings, Managers, Today, etc.); compare.html has a separate compact evidence line adapter using the same shared contract.",
-    "Market evidence, historical charts and player cards each call fetch directly in several places; cache/dedupe is partial (documented as an unresolved performance item, not claimed as fixed).",
+    "Module split shipped: 7 evidence-only pages (compare.html, draft.html, managers.html, market.html, player_rankings.html, team-analyzer.html, today.html) load strategy-core.js + strategy-evidence-ui.js (34613-34613 bytes gzip; payload is identical per evidence-only page) and never load the trade optimizer, scenario workspace, transitions or Trade Lab UI.",
+    "The full facade strategy-engine.js is now 3635 raw bytes / 1273 gzip bytes (a thin composition layer with 2 internal helper definitions). Node callers and trade.html use the same full API.",
+    "trade.html remains the only page that loads strategy-optimizer.js and strategy-ui.js; its strategy payload is 96833 gzip bytes across 5 strategy files, plus trade-context.js (3395 gzip bytes).",
+    "optimizeTrades and createOptimizerJob are thin wrappers over one createOptimizerSearch core (one definition each across core + optimizer + facade); duplicate optimizer implementations were removed in 4.6.",
+    "Shared authoritative calculations are preserved: strategy-optimizer.js reads the same Vault lineup normalization and assessLeague/computeTeamMetrics/validateTrade/applyTrade internals from strategy-core.js instead of copying them.",
+    "Player evidence is exposed through one shared evidence helper consumed by player-card.js (Market, Player Rankings, Managers, Today, etc.); compare.html uses the shared compact evidence line adapter.",
+    "Market evidence, historical charts and player cards each call fetch directly in several places; cache/dedupe consolidation is partial (documented as an unresolved performance item, not claimed as fixed).",
     "Official pricing and grading code (vault-core.js, package-pricing.js, trade-policy.js) was not changed by Vault 4.6."
   ],
   "unresolvedPerformanceAndConsolidationWork": [
-    "No lazy loader or lightweight split of strategy-engine.js was shipped in this checkpoint; the 8 eager pages remain.",
-    "No sitewide page-template redesign or consolidated Coach/Calculator/Strategy Lab route was shipped in this checkpoint.",
-    "Repeated fetch/cache consolidation across market-data.js/player-card.js/vault-public-data.js remains to be measured and refactored."
+    "Repeated fetch/cache consolidation across market-data.js/player-card.js/vault-public-data.js remains to be measured and refactored.",
+    "Merging trade_lab.html research and trade_database.html archive is deferred: both hold distinct verified evidence and remain cross-linked. Coach keeps its independent verdict model and does not apply provisional Strategy Lab policy weights."
   ]
 }

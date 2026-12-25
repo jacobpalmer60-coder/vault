@@ -2,7 +2,7 @@
    scenario workspace. Nothing here writes to Sleeper or changes official grades/pricing. */
 (function (root) {
   'use strict';
-  const UI = { scenario: null, saved: [], objective: '', partnerId: '', lastOpt: null, lastPartners: null, myId: null, teamsRef: null, sel: { partnerId: '', give: new Set(), get: new Set() }, message: '', lastCalc: null, constraints: {}, searchPreset: 'balanced', job: null, optimizing: false, advancedOpen: false };
+  const UI = { scenario: null, saved: [], objective: '', partnerId: '', lastOpt: null, lastPartners: null, myId: null, teamsRef: null, sel: { partnerId: '', give: new Set(), get: new Set() }, message: '', lastCalc: null, constraints: {}, searchPreset: 'balanced', job: null, optimizing: false, advancedOpen: false, scenarioLabel: '', contextRestoredFor: '' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v, d = 1) => typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d) : '—';
   const signed = (v, d = 1) => typeof v === 'number' && Number.isFinite(v) ? (v > 0 ? '+' : '') + v.toFixed(d) : '—';
@@ -26,6 +26,46 @@
   };
   const opts = () => ({ weekly: false, season: getLeague() ? getLeague().season : undefined });
   const savedKey = () => 'vault_strategy_scenarios_v1_' + (V() && V().getLeagueId ? V().getLeagueId() : '') + '_' + UI.myId;
+  /* Vault 4.6 trading journey context shared with Calculator and Coach (trade-context.js).
+     Context is advisory: invalid/unknown assets are dropped, never invented. */
+  const TC = () => root.VaultTradeContext || null;
+  const journeyLeague = () => { try { return String((V() && V().getLeagueId ? V().getLeagueId() : '') || (getLeague() && getLeague().league_id) || ''); } catch { return ''; } };
+  function journeyRead() { const C = TC(); if (!C) return null; try { return C.read(journeyLeague()); } catch (e) { return null; } }
+  function journeyPatch(patch) { const C = TC(); if (!C) return; try { C.patch({ ...patch, leagueId: journeyLeague(), myTeamId: UI.myId || '' }, { leagueId: journeyLeague() }); } catch (e) {} }
+  function journeyAssets() { return { give: [...UI.sel.give], get: [...UI.sel.get] }; }
+  function restoreJourneyContext() {
+    const Sx = S(); const sc = UI.scenario; if (!Sx || !sc) return;
+    const key = journeyLeague() + '|' + String(UI.myId || '');
+    if (UI.contextRestoredFor === key) return;
+    UI.contextRestoredFor = key;
+    const ctx = journeyRead(); if (!ctx) return;
+    if (ctx.objective && Sx.OBJECTIVES && Sx.OBJECTIVES[ctx.objective]) UI.objective = ctx.objective;
+    const choices = partnerChoices();
+    if (ctx.partnerId && String(ctx.partnerId) !== String(UI.myId) && choices.some(p => String(p.id) === String(ctx.partnerId))) {
+      UI.partnerId = String(ctx.partnerId); UI.sel.partnerId = String(ctx.partnerId);
+    }
+    if (ctx.scenarioLabel) UI.scenarioLabel = ctx.scenarioLabel;
+    const scTeams = sc.teams || [];
+    const myNorm = scTeams.find(t => String(t.rosterId) === String(UI.myId));
+    const pid = UI.sel.partnerId || UI.partnerId || defaultPartner();
+    const partnerNorm = scTeams.find(t => String(t.rosterId) === String(pid));
+    const mineKeys = new Set(normAssetList(myNorm).map(a => a.key)), theirKeys = new Set(normAssetList(partnerNorm).map(a => a.key));
+    const give = (ctx.give || []).filter(k => mineKeys.has(k)), get = (ctx.get || []).filter(k => theirKeys.has(k));
+    if (give.length || get.length) { UI.sel.partnerId = pid; if (give.length) UI.sel.give = new Set(give); if (get.length) UI.sel.get = new Set(get); }
+  }
+  // Calculator partner changes flow into the Strategy Lab partner without disturbing saved scenario steps.
+  function syncFromCalculatorPartner() {
+    if (!UI.scenario) return;
+    try {
+      const selB = typeof document !== 'undefined' ? document.getElementById('teamB') : null;
+      if (!selB || !selB.value) return;
+      const bId = String(selB.value);
+      if (bId === String(UI.myId) || !partnerChoices().some(p => String(p.id) === bId)) return;
+      if (String(UI.partnerId) !== bId) { UI.partnerId = bId; UI.lastOpt = null; }
+      const hasSteps = !!(UI.scenario && UI.scenario.steps && UI.scenario.steps.length);
+      if (String(UI.sel.partnerId) !== bId && !hasSteps) { UI.sel.partnerId = bId; UI.sel.give = new Set(); UI.sel.get = new Set(); }
+    } catch (e) {}
+  }
 
   function ensureHost() {
     let host = document.getElementById('strategyLab');
@@ -50,8 +90,11 @@
       UI.myId = String(me.rosterId); UI.teamsRef = ts; UI.leagueId = String(lg.league_id || lg.season);
       UI.scenario = Sx.createScenario({ teams: ts, slots: getSlots(), league: lg, myRosterId: me.rosterId, options: opts() });
       UI.sel = { partnerId: '', give: new Set(), get: new Set() }; UI.lastOpt = null; UI.lastPartners = null; UI.lastCalc = null; UI.message = '';
+      UI.scenarioLabel = ''; UI.contextRestoredFor = '';
       if (changedMyTeam) { UI.saved = []; }
       try { const raw = JSON.parse(localStorage.getItem(savedKey()) || '[]'); UI.saved = Array.isArray(raw) ? raw.slice(0, 12) : []; } catch { UI.saved = []; }
+      restoreJourneyContext();
+      syncFromCalculatorPartner();
     }
     return UI.scenario;
   }
@@ -224,7 +267,7 @@
         <button type="button" onclick="VaultStrategyUI.applyForm()" class="mt-2 text-[12px] px-3 py-1.5 rounded-lg btn-gold-solid text-[12px]">Apply hypothetical trade</button>
       </details>
       ${evHtml}
-      <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[11px] uppercase tracking-wider text-zinc-500">Save / switch scenarios</div><div class="flex flex-wrap items-center gap-2 mt-1"><input id="scenarioName" type="text" maxlength="40" placeholder="Scenario name" aria-label="Scenario name" class="bg-black/40 border border-white/10 text-zinc-100 text-[12px] px-2 py-1.5 rounded-lg w-40"><button type="button" onclick="VaultStrategyUI.saveScenario()" class="text-[11px] px-2.5 py-1.5 rounded border border-white/15 text-zinc-200 hover:bg-white/5">Save current</button>${UI.saved.length ? `<select id="savedScenarioSelect" aria-label="Saved scenarios" class="bg-black/40 border border-white/10 text-zinc-100 text-[12px] px-2 py-1.5 rounded-lg">${savedOpts}</select><button type="button" onclick="VaultStrategyUI.loadSavedScenario()" class="text-[11px] px-2.5 py-1.5 rounded border border-white/15 text-zinc-200 hover:bg-white/5">Load</button><button type="button" onclick="VaultStrategyUI.deleteSavedScenario()" class="text-[11px] px-2.5 py-1.5 rounded border border-white/15 text-rose-300 hover:bg-white/5">Delete</button>` : ''}</div>${UI.saved.length ? `<p class="text-[12px] text-zinc-300 mt-2">${savedComparison()}</p>` : ''}<p class="text-[11px] text-zinc-500 mt-1">Saved scenarios stay in this browser only and store trade steps, not Sleuth/Sleeper changes.</p></div></section>`;
+      <div class="mt-3 pt-3 border-t border-white/10"><div class="text-[11px] uppercase tracking-wider text-zinc-500">Save / switch scenarios</div><div class="flex flex-wrap items-center gap-2 mt-1"><input id="scenarioName" type="text" maxlength="40" placeholder="Scenario name" aria-label="Scenario name" value="${esc(UI.scenarioLabel || '')}" class="bg-black/40 border border-white/10 text-zinc-100 text-[12px] px-2 py-1.5 rounded-lg w-40"><button type="button" onclick="VaultStrategyUI.saveScenario()" class="text-[11px] px-2.5 py-1.5 rounded border border-white/15 text-zinc-200 hover:bg-white/5">Save current</button>${UI.saved.length ? `<select id="savedScenarioSelect" aria-label="Saved scenarios" class="bg-black/40 border border-white/10 text-zinc-100 text-[12px] px-2 py-1.5 rounded-lg">${savedOpts}</select><button type="button" onclick="VaultStrategyUI.loadSavedScenario()" class="text-[11px] px-2.5 py-1.5 rounded border border-white/15 text-zinc-200 hover:bg-white/5">Load</button><button type="button" onclick="VaultStrategyUI.deleteSavedScenario()" class="text-[11px] px-2.5 py-1.5 rounded border border-white/15 text-rose-300 hover:bg-white/5">Delete</button>` : ''}</div>${UI.saved.length ? `<p class="text-[12px] text-zinc-300 mt-2">${savedComparison()}</p>` : ''}<p class="text-[11px] text-zinc-500 mt-1">Saved scenarios stay in this browser only and store trade steps, not Sleuth/Sleeper changes.</p></div></section>`;
   }
   function bindScenarioForm() { /* checkboxes use inline handlers; no extra listeners */ }
   function savedComparison() {
@@ -239,11 +282,19 @@
     return rows.map(r => `<span class="inline-block mr-3">${esc(r.label)}: <span class="mono">${num(r.lineup)} PPG (${signed(r.delta, 2)})</span>, picks ${int(r.capital)}</span>`).join(' · ');
   }
 
-  function refresh() { try { renderTradeLab(); } catch (e) { console.warn('Strategy lab unavailable', e); const b = document.getElementById('strategyLabBody'); if (b) b.innerHTML = `<p class="text-[12px] text-rose-300">Strategy lab could not render: ${esc(e.message || e)}</p>`; } }
-  function setObjective(v) { UI.objective = v || ''; UI.lastOpt = null; refresh(); }
-  function setPartner(v) { UI.partnerId = String(v || ''); UI.lastOpt = null; refresh(); }
-  function setScenarioPartner(v) { UI.sel.partnerId = String(v || ''); UI.sel.give = new Set(); UI.sel.get = new Set(); UI.message = ''; refresh(); }
-  function toggleAsset(side, key, on) { if (side !== 'give' && side !== 'get') return; if (on) UI.sel[side].add(key); else UI.sel[side].delete(key); }
+  function refresh() { try { syncFromCalculatorPartner(); renderTradeLab(); } catch (e) { console.warn('Strategy lab unavailable', e); const b = document.getElementById('strategyLabBody'); if (b) b.innerHTML = `<p class="text-[12px] text-rose-300">Strategy lab could not render: ${esc(e.message || e)}</p>`; } }
+  function setObjective(v) { UI.objective = v || ''; UI.lastOpt = null; journeyPatch({ objective: UI.objective }); refresh(); }
+  function setPartner(v) { UI.partnerId = String(v || ''); UI.lastOpt = null; journeyPatch({ partnerId: UI.partnerId }); refresh(); }
+  function setScenarioPartner(v) { UI.sel.partnerId = String(v || ''); UI.sel.give = new Set(); UI.sel.get = new Set(); UI.message = ''; journeyPatch({ partnerId: UI.sel.partnerId, ...journeyAssets() }); refresh(); }
+  function toggleAsset(side, key, on) { if (side !== 'give' && side !== 'get') return; if (on) UI.sel[side].add(key); else UI.sel[side].delete(key); journeyPatch({ partnerId: UI.sel.partnerId || UI.partnerId || '', ...journeyAssets() }); }
+  function clearJourneyContext() {
+    const Sx = S();
+    UI.objective = ''; UI.partnerId = ''; UI.sel = { partnerId: '', give: new Set(), get: new Set() };
+    UI.lastOpt = null; UI.lastPartners = null; UI.lastCalc = null; UI.message = ''; UI.scenarioLabel = ''; UI.contextRestoredFor = '';
+    const ts = getTeams(), lg = getLeague(), me = myTeam();
+    if (Sx && ts.length && lg && me && UI.myId) UI.scenario = Sx.createScenario({ teams: ts, slots: getSlots(), league: lg, myRosterId: me.rosterId, options: opts() });
+    refresh();
+  }
   function setJobStatus(msg) { const el = document.getElementById('strategyJobStatus'); if (el) el.textContent = msg; }
   function optimize() {
     const Sx = S(); const sc = ensureScenario(); if (!Sx || !sc) return;
@@ -310,6 +361,7 @@
         if (selB2) { selB2.value = String(partnerId); if (selB2.onchange) selB2.onchange(); }
       }
       UI.message = '';
+      journeyPatch({ partnerId: String(partnerId || ''), give: (c.give || []).map(a => a.key || legacyKey(a)), get: (c.get || []).map(a => a.key || legacyKey(a)) });
       const bar = document.getElementById('tradeBar'); if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) { UI.message = 'Could not load into calculator: ' + (e.message || e); refresh(); }
   }
@@ -323,6 +375,7 @@
     if (!res.ok) { UI.message = 'Trade rejected: ' + (res.errors || []).map(e => e.message || e.code).join(' '); refresh(); return false; }
     UI.message = `Added hypothetical trade: send ${(res.trade.giveA || []).map(a => a.name).join(', ')} · receive ${(res.trade.giveB || []).map(a => a.name).join(', ')}. Real roster unchanged.`;
     UI.sel.give = new Set(); UI.sel.get = new Set();
+    journeyPatch({ partnerId: String(t.partnerId || UI.sel.partnerId || UI.partnerId || ''), ...journeyAssets() });
     refresh(); return true;
   }
   function applyForm() {
@@ -334,11 +387,14 @@
       const b = (typeof teamOf === 'function') ? teamOf('B') : null;
       if (!b) { UI.message = 'Pick a trade partner in the calculator first.'; refresh(); return; }
       if (!selectedA.size || !selectedB.size) { UI.message = 'Select at least one asset on each side in the calculator first.'; refresh(); return; }
-      applyTrade({ partnerId: b.rosterId, give: [...selectedA], get: [...selectedB], label: 'Calculator offer' });
+      const giveKeys = [...selectedA], getKeys = [...selectedB];
+      const ok = applyTrade({ partnerId: b.rosterId, give: giveKeys, get: getKeys, label: 'Calculator offer' });
+      // The calculator still holds this offer after it is added to the scenario; keep it in journey context.
+      if (ok) journeyPatch({ partnerId: String(b.rosterId), give: giveKeys, get: getKeys });
     } catch (e) { UI.message = 'Could not read calculator selection: ' + (e.message || e); refresh(); }
   }
   function undo() { const Sx = S(); if (!Sx || !UI.scenario) return; const r = Sx.undoScenario(UI.scenario); UI.message = r.ok ? 'Undid the last hypothetical trade.' : 'Nothing to undo.'; refresh(); }
-  function reset() { const Sx = S(); if (!Sx || !UI.scenario) return; Sx.resetScenario(UI.scenario); UI.message = 'Scenario reset to the current roster.'; UI.sel.give = new Set(); UI.sel.get = new Set(); refresh(); }
+  function reset() { const Sx = S(); if (!Sx || !UI.scenario) return; Sx.resetScenario(UI.scenario); UI.message = 'Scenario reset to the current roster.'; UI.sel.give = new Set(); UI.sel.get = new Set(); UI.scenarioLabel = ''; journeyPatch({ ...journeyAssets(), scenarioLabel: '' }); refresh(); }
   function saveScenario() {
     const Sx = S(); if (!UI.scenario || !Sx) return; if (!UI.scenario.steps.length) { UI.message = 'Add a hypothetical trade before saving a scenario.'; refresh(); return; }
     const input = document.getElementById('scenarioName'); const label = (input && input.value.trim()) || ('Scenario ' + (UI.saved.length + 1));
@@ -346,6 +402,8 @@
     const check = Sx.validateSavedScenario(rec, { teams: getTeams(), slots: getSlots(), league: getLeague(), options: opts() });
     if (!check.valid) { UI.message = 'Cannot save scenario: ' + check.errors.map(e => e.message || e.code).join(' '); refresh(); return; }
     UI.saved = [rec, ...UI.saved.filter(s => s.label !== label)].slice(0, 12);
+    UI.scenarioLabel = label.slice(0, 40);
+    journeyPatch({ scenarioLabel: UI.scenarioLabel });
     persistSaved(); UI.message = `Saved scenario "${label.slice(0, 40)}" in this browser.`; refresh();
   }
   function loadSavedScenario() {
@@ -354,67 +412,11 @@
     if (!check.valid) { UI.scenario = Sx.createScenario({ teams: getTeams(), slots: getSlots(), league: getLeague(), myRosterId: UI.myId, options: opts() }); UI.message = 'Saved scenario rejected: ' + check.errors.map(e => e.message || e.code).join(' '); refresh(); return; }
     UI.scenario = Sx.replayScenario({ teams: getTeams(), slots: getSlots(), league: getLeague(), myRosterId: UI.myId, options: opts(), steps: s.steps, sourceRevision: s.sourceRevision, requireSourceRevision: true });
     if (UI.scenario.replayError) UI.message = 'Replay failed: ' + (UI.scenario.replayError.errors || []).map(e => e.message || e.code).join(' ');
-    else { UI.message = `Loaded scenario "${s.label}" from its validated source revision.`; UI.sel.give = new Set(); UI.sel.get = new Set(); }
+    else { UI.message = `Loaded scenario "${s.label}" from its validated source revision.`; UI.sel.give = new Set(); UI.sel.get = new Set(); UI.scenarioLabel = s.label || ''; journeyPatch({ ...journeyAssets(), scenarioLabel: UI.scenarioLabel }); }
     refresh();
   }
-  function deleteSavedScenario() { const sel = document.getElementById('savedScenarioSelect'); const i = sel ? Number(sel.value) : 0; if (UI.saved[i]) { UI.message = `Deleted saved scenario "${UI.saved[i].label}".`; UI.saved.splice(i, 1); persistSaved(); refresh(); } }
+  function deleteSavedScenario() { const sel = document.getElementById('savedScenarioSelect'); const i = sel ? Number(sel.value) : 0; if (UI.saved[i]) { const gone = UI.saved[i].label; UI.message = `Deleted saved scenario "${gone}".`; UI.saved.splice(i, 1); if (UI.scenarioLabel === gone) { UI.scenarioLabel = ''; journeyPatch({ scenarioLabel: '' }); } persistSaved(); refresh(); } }
 
-  /* ---------- Shared evidence / compact assessment helpers for other pages ---------- */
-  function playerEvidenceHtml(r, ctx = {}) {
-    const Sx = S(); if (!Sx || !r) return '';
-    try {
-      const e = Sx.playerEvidence({ pid: r.pid, name: r.player || r.name, pos: r.pos, age: r.age, value: r.value, ppg: r.ppg, healthyPpg: r.healthyPpg, vorp: r.vorp, yearsExp: r.yearsExp, out: r.out, bench: r.bench, gamesLeft: r.gamesLeft, weeksLeft: r.weeksLeft, injury: r.inj, seasonHistory: r.seasonHistory, trendSeries: r.trendSeries }, {
-        currentSeason: ctx.currentSeason, trendSeries: r.trendSeries, seasonHistory: r.seasonHistory, weeklyPoints: ctx.weeklyPoints, starterThreshold: ctx.starterThreshold,
-        playerPool: ctx.playerPool, comparables: ctx.comparables, acquisition: ctx.acquisition, tradeStats: ctx.tradeStats
-      });
-      return Sx.renderPlayerEvidenceHtml(e);
-    } catch (e) { return `<p class="text-[11px] text-zinc-500">Shared evidence unavailable: ${esc(e.message || e)}</p>`; }
-  }
-  function compareEvidenceLine(p, ctx = {}) {
-    const Sx = S(); if (!Sx || !p) return '';
-    try {
-      const seasonHistory = {};
-      for (const [yr, st] of Object.entries(p.seasons || {})) {
-        if (!st) continue; const gp = ContractsNumber(st.gp), pts = ctx.score ? ctx.score(st) : null;
-        if (!gp || pts == null) continue; seasonHistory[yr] = { points: +pts.toFixed(1), ppg: +(pts / gp).toFixed(2), gp };
-      }
-      const e = Sx.playerEvidence({ pid: p.pid, name: p.name, pos: p.pos, age: p.age, value: p.value, ppg: p.ppg, vorp: p.vorp, yearsExp: p.exp, seasonHistory, trendSeries: ctx.trendSeries }, { currentSeason: ctx.currentSeason, trendSeries: ctx.trendSeries, seasonHistory, playerPool: ctx.playerPool, comparables: ctx.comparables, acquisition: ctx.acquisition });
-      const act = e.production.actual, tr = e.historicalMarket;
-      const window90 = tr && tr.status === 'known' && tr.windows && tr.windows[90] && tr.windows[90].pct != null ? `${tr.windows[90].pct >= 0 ? '+' : ''}${tr.windows[90].pct.toFixed(1)}% 90d` : '90d trend unavailable';
-      return `<div class="text-[11px] text-zinc-400 mt-2 leading-relaxed" data-compare-evidence="1">Shared evidence: ${esc(Sx.playerEvidenceSummary(e))}${act.status !== 'known' ? ' · completed-season actual unavailable' : ''} · ${esc(window90)}${e.production.starterQualityWeeks != null ? ' · ' + e.production.starterQualityWeeks + ' starter-quality wk' : ' · weekly consistency not loaded here'}</div>`;
-    } catch (err) { return ''; }
-  }
-  function ContractsNumber(v) { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? n : null; }
-  function strategyGlanceHtml(team, teams, ctx = {}) {
-    const Sx = S(); if (!Sx || !team || !teams || !teams.length) return '';
-    try {
-      const slots = ctx.slots || (ctx.league && ctx.league.roster_positions || []).filter(s => !['BN', 'IR', 'TAXI'].includes(s));
-      const row = Sx.assessTeam(team, teams, { slots, league: ctx.league || {}, options: { weekly: false } });
-      const ass = row.assessment, m = row.metrics;
-      const label = Sx.OBJECTIVES[ass.recommendedObjective].label;
-      const href = ctx.href || (V() && V().linkTo ? V().linkTo('trade.html') + '&coach=discover' : 'trade.html');
-      return `<div class="mt-3 pt-3 border-t border-white/10 text-[12px] text-zinc-300" data-strategy-assessment="1"><span class="text-[11px] uppercase tracking-wider text-amber-300/80">Strategy assessment</span> <strong class="text-zinc-100">${esc(label)}</strong> <span class="text-zinc-400">· lineup #${row.leagueContext.rank} of ${row.leagueContext.teamCount} (${num(m.lineupPpg)} PPG) · reserve ${num(m.depth.reserve)} · future ${num(m.future.production)} · picks ${int(m.capital.knownValue)}${m.capital.unpricedPicks ? ' (' + m.capital.unpricedPicks + ' unpriced)' : ''}</span><p class="text-[11px] text-zinc-400 mt-1">${esc((ass.rationale || []).join(' '))} Relative to this league; separate from your selected plan; not a probability. <a class="vault-link" href="${esc(href)}">Open Strategy Lab</a></p></div>`;
-    } catch (e) { return ''; }
-  }
-  function teamAssessmentHtml(team, teams, ctx = {}) {
-    const Sx = S(); if (!Sx || !team || !teams || !teams.length) return '';
-    try {
-      const slots = ctx.slots || (ctx.league && ctx.league.roster_positions || []).filter(s => !['BN', 'IR', 'TAXI'].includes(s));
-      const row = Sx.assessTeam(team, teams, { slots, league: ctx.league || {}, options: { weekly: false } });
-      const ass = row.assessment, m = row.metrics; const label = Sx.OBJECTIVES[ass.recommendedObjective].label;
-      const href = ctx.href || (V() && V().linkTo ? V().linkTo('trade.html') + '&coach=discover&coach_for=' + encodeURIComponent(team.rosterId) : 'trade.html');
-      const cell = (l, v) => `<div class="rounded-lg border border-white/10 bg-black/20 p-2"><div class="text-[11px] text-zinc-500">${esc(l)}</div><div class="text-[14px] mono text-zinc-100">${v}</div></div>`;
-      return `<section class="card rounded-vault p-4 mb-4" data-strategy-assessment="1" aria-label="Dynasty strategy assessment"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="text-[11px] uppercase tracking-wider text-amber-300/80">Strategy assessment · relative to this league</div><h2 class="text-[17px] font-semibold mt-1">${esc(label)} <span class="text-[12px] font-normal text-zinc-400">· lineup strength #${row.leagueContext.rank} of ${row.leagueContext.teamCount}</span></h2><p class="text-[12px] text-zinc-400 mt-1">${esc((ass.rationale || []).join(' '))}</p></div><a class="vault-btn vault-btn-muted" href="${esc(href)}">Open Strategy Lab</a></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-[12px]">${cell('Legal lineup', num(m.lineupPpg) + ' PPG')}${cell('Replacement-adjusted', num(m.replacementAdjusted))}${cell('Reserve depth', num(m.depth.reserve))}${cell('Future production', num(m.future.production))}${cell('Age (value-weighted)', num(m.age.weighted))}${cell('Known pick value', int(m.capital.knownValue) + (m.capital.unpricedPicks ? ' · ' + m.capital.unpricedPicks + ' unpriced' : ''))}${cell('Top-3 concentration', m.market.top3Share != null ? Math.round(m.market.top3Share * 100) + '%' : '—')}${cell('Needs / surplus', esc((m.needs || []).join(', ') || 'none') + ' / ' + ((m.surpluses || []).join(', ') || 'none'))}</div><p class="text-[11px] text-zinc-500 mt-2">Engine assessment is separate from the manager-selected plan and never uses win-loss record alone. Deterministic shared Vault projections; no probability is produced. Unknown ages, projections and unpriced picks stay unknown.</p></section>`;
-    } catch (e) { console.warn('Strategy assessment unavailable', e); return ''; }
-  }
-  function draftIntelHtml(report, ctx = {}) {
-    if (!report) return ''; const prod = report.production || {};
-    const rounds = (prod.rounds || []).map(r => `<tr><td class="py-1">Round ${esc(r.round)}</td><td class="py-1 text-right">${r.seasonCount}</td><td class="py-1 text-right">${r.selections}</td><td class="py-1 text-right">${r.covered}${r.coverageRate != null ? ` (${Math.round(r.coverageRate * 100)}%)` : ''}</td><td class="py-1 text-right">${r.weightedPpg != null ? r.weightedPpg : '—'}</td><td class="py-1 text-right">${r.weightedUsefulWeeksPerCoveredSelection != null ? r.weightedUsefulWeeksPerCoveredSelection : '—'}</td></tr>`).join('');
-    const rights = report.unresolvedRights;
-    const conc = report.concentration;
-    const rightsHtml = rights ? (rights.rows || []).filter(r => r.unresolved).slice(0, 12).map(r => `<li>${esc(r.name || r.key)} · ${r.status}${r.valueKnown ? '' : ' · unpriced'}${r.partialOpportunity ? ' · partial opportunity' : ''}</li>`).join('') : '';
-    return `<div class="mt-4 pt-4 border-t border-white/10 text-[12px] text-zinc-300" data-draft-intelligence="1"><h3 class="text-[14px] font-semibold text-zinc-100">Draft intelligence · descriptive only</h3><p class="text-[11px] text-zinc-400 mt-1">Matched format: ${prod.matched ? `${esc(prod.totals.rows)} cohort rows across ${prod.years.length} classes (${prod.years.join(', ')}) · ${prod.totals.selections} selections · ${prod.totals.covered} covered${prod.totals.coverageRate != null ? ' (' + Math.round(prod.totals.coverageRate * 100) + '%)' : ''}` : 'no matching cohort rows'}.</p>${rounds ? `<div class="overflow-x-auto mt-2"><table class="w-full"><thead><tr class="text-[11px] text-zinc-500"><th class="text-left font-medium">Round</th><th class="text-right font-medium">Classes</th><th class="text-right font-medium">Selections</th><th class="text-right font-medium">Covered</th><th class="text-right font-medium">Weighted PPG</th><th class="text-right font-medium">Useful wks / cov. sel.</th></tr></thead><tbody>${rounds}</tbody></table></div>` : ''}${conc ? `<p class="mt-2">${esc(ctx.teamName || 'Selected team')}: ${conc.pickCount} known pick right${conc.pickCount === 1 ? '' : 's'} · known value ${int(conc.knownValue)} · ${conc.unpricedCount} unpriced · top-pick share ${conc.topPickShare != null ? Math.round(conc.topPickShare * 100) + '%' : '—'} · HHI ${conc.hhi != null ? conc.hhi : '—'}.</p>` : ''}${rights ? `<p class="mt-2">Unresolved future draft rights: ${rights.unresolvedCount} of ${rights.totalPicks} (never valued as zero).</p>${rightsHtml ? `<ul class="list-disc pl-4 mt-1 text-zinc-400">${rightsHtml}</ul>` : ''}` : ''}<details class="mt-2"><summary class="cursor-pointer text-zinc-400">Evidence support, missingness and limitations</summary><ul class="list-disc pl-4 mt-1 text-[11px] text-zinc-400">${(report.supported || []).map(x => `<li><strong>${esc(x.question)}</strong> · ${esc(x.status)}</li>`).join('')}${(report.unsupported || []).map(x => `<li class="text-zinc-500"><strong>${esc(x.question)}</strong> · ${esc(x.status.replace(/-/g, ' '))}${x.reason ? ': ' + esc(x.reason) : ''}</li>`).join('')}</ul><p class="mt-1 text-[11px] text-zinc-500">${esc((report.limitations || []).join(' '))} Sample selections are dependent within cohorts; descriptive rates are not forecasts.</p></details></div>`;
-  }
-
-  root.VaultStrategyUI = { refreshTradeLab: refresh, refresh, optimize, cancelOptimizer, scanPartners, collectConstraints, setAdvancedOpen, setObjective, setPartner, setScenarioPartner, toggleAsset, loadCandidate, addCandidate, applyForm, applyCalculatorOffer, undo, reset, saveScenario, loadSavedScenario, deleteSavedScenario, playerEvidenceHtml, compareEvidenceLine, strategyGlanceHtml, teamAssessmentHtml, draftIntelHtml, legacyKey, normKey };
+  const tradeUi = { refreshTradeLab: refresh, refresh, optimize, cancelOptimizer, scanPartners, collectConstraints, setAdvancedOpen, setObjective, setPartner, setScenarioPartner, toggleAsset, loadCandidate, addCandidate, applyForm, applyCalculatorOffer, undo, reset, saveScenario, loadSavedScenario, deleteSavedScenario, clearJourneyContext, legacyKey, normKey };
+  root.VaultStrategyUI = Object.assign(root.VaultStrategyUI || {}, tradeUi);
 })(typeof window !== 'undefined' ? window : globalThis);
