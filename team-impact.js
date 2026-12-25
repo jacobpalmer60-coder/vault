@@ -4,22 +4,31 @@
  * Draft capital uses CURRENT pick prices, not promised rookie outcomes.
  */
 (function (root, factory) {
-  const api = factory();
+  const contracts = (typeof module === 'object' && module.exports) ? require('./vault-contracts.js') : root.VaultContracts;
+  if (!contracts) throw Error('vault-contracts.js must load before team-impact.js');
+  const api = factory(contracts);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VaultTradeImpact = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Contracts) {
   'use strict';
-  const val = n => Number.isFinite(Number(n)) ? Number(n) : 0;
-  const sum = list => (list || []).reduce((s, p) => s + Math.max(0, val(p.value)), 0);
+  const valueOf = a => Contracts.positiveNumber(a && a.value);
+  const sumKnown = list => list.length === 0 ? 0 : (list.every(a => valueOf(a) != null) ? list.reduce((s, a) => s + valueOf(a), 0) : null);
   const pickKey = p => [p.season, p.round, p.original].join('-');
-  const pieces = list => ({
-    players: (list || []).filter(a => a && a.type === 'player').length,
-    picks: (list || []).filter(a => a && a.type === 'pick').length,
-    playerValue: sum((list || []).filter(a => a && a.type === 'player')),
-    pickValue: sum((list || []).filter(a => a && a.type === 'pick'))
-  });
+  const pieces = list => {
+    const assets = (list || []).filter(a => a && (a.type === 'player' || a.type === 'pick'));
+    const players = assets.filter(a => a.type === 'player');
+    const picks = assets.filter(a => a.type === 'pick');
+    return {
+      players: players.length,
+      picks: picks.length,
+      playerValue: sumKnown(players),
+      pickValue: sumKnown(picks),
+      unpricedPlayers: players.filter(a => valueOf(a) == null).length,
+      unpricedPicks: picks.filter(a => valueOf(a) == null).length
+    };
+  };
   const currentLineup = t => t.projectionSeasonMatches !== false && Number.isFinite(t.opt) ? t.opt : null;
-  const known = v => Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null;
+  const known = v => Contracts.numberOrNull(v);
   function side(before, after, incoming, outgoing) {
     if (!before || !after) throw Error('Trade impact requires real before/after team snapshots');
     const incomingParts = pieces(incoming), outgoingParts = pieces(outgoing);

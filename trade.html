@@ -694,7 +694,8 @@
  apply();
 })();
 </script>
-<script src="vault-core.js?v=feb10022"></script>
+<script src="vault-core.js?v=3e24eb2f"></script>
+<script src="vault-contracts.js?v=bf4a6a7c"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
 <script src="vault-comparable-evidence.js?v=b4aabffc"></script>
 <script src="vault-package-evidence.js?v=b68b3aff"></script>
@@ -703,11 +704,11 @@
 <script src="vault-performance.js?v=a67368d1"></script>
 <script src="package-pricing.js?v=c3ec9c2d"></script>
 <script src="roster-plan.js?v=3e3a4655"></script>
-<script src="league-intelligence.js?v=7f2d06b1"></script>
+<script src="league-intelligence.js?v=82036bd6"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="trade-policy.js?v=5d311484"></script>
 <script src="trade-price-audit-ui.js?v=3ed634e4"></script>
-<script src="team-impact.js?v=da209dbd"></script>
+<script src="team-impact.js?v=c530ecdb"></script>
 <script src="trade-stress.js?v=65136d98"></script>
 <script>
 let teams = [], league = null, slots = [], rosterCap = 0;
@@ -3238,12 +3239,13 @@ function updateTradeNow() {
 
 function analyzeSide(before, after) {
   const mode = Vault.teamMode(before);
-  const dAge = after.age - before.age;
-  const dPicks = after.picksValue - before.picksValue;
-  const dOpt = after.opt - before.opt;
-  const dVorp = after.vorpTotal - before.vorpTotal;
-  const dValue = after.total - before.total;
-  const dArchScore = after.archScore - before.archScore;
+  const diff = (a, b) => Number.isFinite(a) && Number.isFinite(b) ? a - b : null;
+  const dAge = diff(after.age, before.age);
+  const dPicks = diff(after.picksValue, before.picksValue);
+  const dOpt = diff(after.opt, before.opt);
+  const dVorp = diff(after.vorpTotal, before.vorpTotal);
+  const dValue = diff(after.total, before.total);
+  const dArchScore = diff(after.archScore, before.archScore);
   const notes = [];
   let fit = 0;
 
@@ -3610,12 +3612,14 @@ function paintHabitLine(team, gets, gives) {
 // assumption about the user's selected team. A and B receive identical rules.
 function teamImpactLedgerHtml(impact) {
   const signed = (n, decimals = 0) => {
+    if (!Number.isFinite(n)) return '—';
     if (Math.abs(n) < (decimals ? 0.05 : 0.5)) return decimals ? '0.0' : '0';
     return (n > 0 ? '+' : '−') + Math.abs(n).toLocaleString(undefined, {maximumFractionDigits: decimals,minimumFractionDigits: decimals});
   };
-  const tone = n => n > 0.05 ? 'text-emerald-400' : n < -0.05 ? 'text-rose-400' : 'text-zinc-400';
+  const fmtMetric = (v, decimals = 0) => Number.isFinite(v) ? v.toLocaleString(undefined,{minimumFractionDigits:decimals,maximumFractionDigits:decimals}) : '—';
+  const tone = n => !Number.isFinite(n) ? 'text-zinc-400' : n > 0.05 ? 'text-emerald-400' : n < -0.05 ? 'text-rose-400' : 'text-zinc-400';
   const metric = (title, prior, now, change, decimals = 0) =>
-    `<div class="min-w-0"><div class="text-[11px] text-zinc-400">${title}</div><div class="text-[13px] mono text-zinc-100">${Number(prior).toLocaleString(undefined,{minimumFractionDigits:decimals,maximumFractionDigits:decimals})} → ${Number(now).toLocaleString(undefined,{minimumFractionDigits:decimals,maximumFractionDigits:decimals})}</div><div class="text-[12px] mono ${tone(change)}">${signed(change,decimals)}</div></div>`;
+    `<div class="min-w-0"><div class="text-[11px] text-zinc-400">${title}</div><div class="text-[13px] mono text-zinc-100">${fmtMetric(prior,decimals)} → ${fmtMetric(now,decimals)}</div><div class="text-[12px] mono ${tone(change)}">${signed(change,decimals)}</div></div>`;
   const d=impact.change,b=impact.before,a=impact.after;
   return `<div class="pt-3 mt-3 border-t border-white/5">
     <div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">Roster impact · before → after</div>
@@ -3792,7 +3796,7 @@ function renderAnalysis(teamA, teamB, aAssets, bAssets, aValAdj, bValAdj, analys
         <div class="grid grid-cols-4 gap-2 text-center pt-3 border-t border-white/5">
           <div><div class="text-[14px] font-mono">${aft.age.toFixed(1)}</div><div class="text-[12px] leading-tight h-4 text-zinc-400">${Math.abs(aft.age - bef.age) >= 0.05 ? `was ${bef.age.toFixed(1)}` : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('age', 'Age')}</div></div>
           <div><div class="text-[14px] font-mono">${impactBySide[side].change.lineupPpg===null?'—':aft.opt.toFixed(1)}</div><div class="text-[12px] leading-tight h-4 ${res.dOpt > 0.05 ? 'text-emerald-400' : res.dOpt < -0.05 ? 'text-rose-400' : 'text-zinc-400'}">${impactBySide[side].change.lineupPpg!==null && Math.abs(res.dOpt) > 0.05 ? Vault.signed(res.dOpt, x => x.toFixed(1)) : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('lineupPpg', 'Lineup PPG')}</div></div>
-          <div><div class="text-[14px] font-mono">${Vault.num1(aft.vorpTotal)}</div><div class="text-[12px] leading-tight h-4 ${res.dVorp > 0.05 ? 'text-emerald-400' : res.dVorp < -0.05 ? 'text-rose-400' : 'text-zinc-400'}">${Math.abs(res.dVorp) > 0.05 ? Vault.signed(res.dVorp, x => x.toFixed(1)) : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('vorpTeam', 'VORP')}</div></div>
+          <div><div class="text-[14px] font-mono">${Number.isFinite(aft.vorpTotal) ? Vault.num1(aft.vorpTotal) : '—'}</div><div class="text-[12px] leading-tight h-4 ${res.dVorp > 0.05 ? 'text-emerald-400' : res.dVorp < -0.05 ? 'text-rose-400' : 'text-zinc-400'}">${Number.isFinite(res.dVorp) && Math.abs(res.dVorp) > 0.05 ? Vault.signed(res.dVorp, x => x.toFixed(1)) : ''}</div><div class="text-[12px] text-zinc-400">${Vault.term('vorpTeam', 'VORP')}</div></div>
           <div><div class="text-[14px] font-mono whitespace-nowrap">${win.hasWindow ? Vault.windowYearsText(win) : 'None'}</div><div class="h-4"></div><div class="text-[12px] text-zinc-400">${Vault.term('window', 'Window')}</div></div>
         </div>
         <div class="mt-3 p-3 rounded-lg bg-white/[0.03] border border-white/10" aria-label="What this trade does for ${Vault.escapeHtml(bef.teamName)}">
@@ -3824,7 +3828,7 @@ addEventListener('DOMContentLoaded', init, {once:true});
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="market.js?v=6bd43527"></script>
-<script src="dynasty-intelligence.js?v=8b3b8c83"></script>
+<script src="dynasty-intelligence.js?v=55d0a04d"></script>
 <script src="coach.js?v=a2a6220e"></script>
 </body>
 </html>
