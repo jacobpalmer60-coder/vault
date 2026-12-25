@@ -30,6 +30,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadVault, summarize, ROOT } = require('./lib-market');
+const { atomicWriteJsonSync } = require('./lib-atomic-write.cjs');
 
 const DATA = path.join(ROOT, 'data');
 const OUT = path.join(DATA, 'market');
@@ -54,15 +55,21 @@ function main() {
     });
     byDay.forEach((trades, d) => {
       const file = path.join(OUT, `${field}-${d.slice(0, 7)}.json`);
-      const doc = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { format: field, days: {} };
+      let doc;
+      if (fs.existsSync(file)) {
+        try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
+        catch (err) { console.warn(`Market snapshot: keeping unreadable existing file ${path.basename(file)} (${err.message})`); return; }
+        if (!doc || typeof doc !== 'object' || !doc.days || typeof doc.days !== 'object' || Array.isArray(doc.days)) { console.warn(`Market snapshot: keeping malformed existing file ${path.basename(file)}`); return; }
+      } else doc = { format: field, days: {} };
       // Only trades where every piece has a KTC price.
       const priced = trades.map(t => ({ s1: t.t1.map(id => price.get(id) && { ...price.get(id), id }), s2: t.t2.map(id => price.get(id) && { ...price.get(id), id }) }))
         .filter(t => t.s1.every(Boolean) && t.s2.every(Boolean));
       const summary = summarize(Vault, priced);
+      if (!summary || !Number.isFinite(summary.n) || summary.n < 0) { console.warn(`Market snapshot: invalid summary for ${field} ${d}; not written`); return; }
       if (doc.days[d] && doc.days[d].n >= summary.n) return; // an earlier run saw more of this day
       doc.days[d] = summary;
       doc.days = Object.fromEntries(Object.entries(doc.days).sort(([a], [b]) => a.localeCompare(b)));
-      fs.writeFileSync(file, JSON.stringify(doc));
+      atomicWriteJsonSync(file, doc, { trailingNewline: false });
       written++;
       console.log(`${field} ${d}: ${summary.n} priced trades`);
     });

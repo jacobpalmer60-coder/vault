@@ -866,7 +866,7 @@ const Vault = {
      nothing if the slim one is missing (the full file isn't published since 2026-11-05). */
   async fetchKtcTrades(qbs) {
     try {
-      const res = await fetch(`data/ktc-trades-${qbs === 2 ? 'sf' : 'oneQB'}.json`);
+      const res = await Vault.publicDataResponse(`data/ktc-trades-${qbs === 2 ? 'sf' : 'oneQB'}.json`);
       if (res.ok) {
         const s = await res.json();
         return { updated: s.updated, count: s.total, trades: s.trades.map(([d, teams, ppr, tep, starters, t1, t2]) => ({ date: s.dates[d], teams, qbs, ppr, tep, starters, t1: t1.map(String), t2: t2.map(String) })) };
@@ -881,6 +881,20 @@ const Vault = {
   // sheets must be revalidated, not silently replaced by stale cached data.
   async publicDataResponse(url) {
     return fetch(url,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(20000)});
+  },
+  // Read only injury logs that actually exist. The index prevents optional
+  // historical files (for example injuries-2025.jsonl) from producing 404s.
+  async loadInjuryBooks(replayYears, fetchImpl) {
+    const get = fetchImpl || fetch;
+    const years = [...new Set((replayYears || []).map(Number).filter(y => Number.isInteger(y) && y >= 2018))];
+    const books = new Map();
+    if (!years.length) return books;
+    const index = await get('data/history/injuries-index.json').then(r => r && r.ok ? r.json() : null).catch(() => null);
+    const seasons = index?.schema === 'vault-injuries-index-v1' && index.seasons && typeof index.seasons === 'object' && !Array.isArray(index.seasons) ? index.seasons : null;
+    const present = years.filter(y => { const f = seasons?.[String(y)]; return typeof f === 'string' && /^injuries-\d{4}\.jsonl$/.test(f); });
+    await Promise.all(present.map(async y => books.set(y, await get('data/history/' + seasons[String(y)]).then(r => r && r.ok ? r.text() : '').then(t => t.split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } })).catch(() => []))));
+    for (const y of years) if (!books.has(y)) books.set(y, []);
+    return books;
   },
   async fetchKtcValues() {
     const res = await Vault.publicDataResponse(VAULT_CONFIG.KTC_URL);
@@ -7939,7 +7953,7 @@ const Vault = {
     const replayYears=[...new Set(allGraded.filter(g=>g.valuedAt==='trade'&&!g.anyMissingValue&&g.tx._rosterReplay?.rostersBefore).flatMap(g=>[Number(g.tx.season),Number(g.tx.season)-1]))].filter(y=>Number.isInteger(y)&&y>=2018&&y<=Number(league.season));
     const books=new Map(await Promise.all(replayYears.map(async y=>[y,await fetch('data/weekly/'+y+'.json').then(r=>r.ok?r.json():null).catch(()=>null)])));
     const configs=new Map(seasonChain.map(s=>[Number(s.season),s]));
-    const injuryBooks=new Map(await Promise.all([...new Set(replayYears)].map(async y=>[y,await fetch('data/history/injuries-'+y+'.jsonl').then(r=>r.ok?r.text():'').then(t=>t.split('\n').filter(Boolean).flatMap(l=>{try{return [JSON.parse(l)]}catch{return []}})).catch(()=>[])])));
+    const injuryBooks=await Vault.loadInjuryBooks(replayYears);
 
     for(const g of allGraded){
       const y=Number(g.tx.season),cfg=configs.get(y);

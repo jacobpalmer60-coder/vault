@@ -16,17 +16,21 @@
    ============================================================ */
 const fs = require('fs');
 const path = require('path');
+const { atomicWriteJsonSync } = require('./lib-atomic-write.cjs');
 
 const DATA = path.join(__dirname, '..', 'data');
 const full = JSON.parse(fs.readFileSync(path.join(DATA, 'ktc-trades.json'), 'utf8'));
+if (!full || typeof full !== 'object' || !Array.isArray(full.trades) || !full.updated) throw new Error('ktc-trades input is missing trades or updated timestamp');
 const id = x => (/^\d+$/.test(x) ? +x : x);
 [[2, 'sf'], [1, 'oneQB']].forEach(([qbs, name]) => {
-  const trades = (full.trades || []).filter(t => t.qbs === qbs);
+  const trades = full.trades.filter(t => t && t.qbs === qbs && Array.isArray(t.t1) && Array.isArray(t.t2) && Number.isFinite(Date.parse(t.date)));
+  if (!trades.length) throw new Error(`No valid ${name} trades; refusing to replace known-good slim file`);
   const dates = [...new Set(trades.map(t => String(t.date).slice(0, 10)))].sort();
   const at = new Map(dates.map((d, i) => [d, i]));
   const out = { updated: full.updated, total: full.count, qbs, dates,
     trades: trades.map(t => [at.get(String(t.date).slice(0, 10)), t.teams, t.ppr, t.tep, t.starters, t.t1.map(id), t.t2.map(id)]) };
+  if (!Array.isArray(out.trades) || out.trades.length !== trades.length) throw new Error(`Invalid ${name} slim trade list`);
   const file = path.join(DATA, `ktc-trades-${name}.json`);
-  fs.writeFileSync(file, JSON.stringify(out));
+  atomicWriteJsonSync(file, out, { trailingNewline: false });
   console.log(`${name}: ${trades.length} trades, ${Math.round(fs.statSync(file).size / 1024)} KB`);
 });

@@ -92,7 +92,12 @@ function realTradesHtml(aAssets, bAssets, m) {
 const HURT_SAY = { IR: 'went on IR', Out: 'was ruled out', Doubtful: 'turned doubtful' };
 const HURT_DAYS = 14;
 let hurtLog = null;
-const loadHurtLog = () => (hurtLog ||= fetch(`data/history/injuries-${new Date().getFullYear()}.jsonl`).then(r => (r.ok ? r.text() : '')).then(t => t.trim().split('\n').filter(Boolean).map(l => JSON.parse(l))).catch(() => []));
+const loadHurtLog = () => (hurtLog ||= fetch('data/history/injuries-index.json').then(r => (r.ok ? r.json() : null)).catch(() => null).then(index => {
+  const year = new Date().getFullYear();
+  const file = index?.schema === 'vault-injuries-index-v1' && index.seasons && typeof index.seasons[String(year)] === 'string' && /^injuries-\d{4}\.jsonl$/.test(index.seasons[String(year)]) ? index.seasons[String(year)] : null;
+  if (!file) return [];
+  return fetch('data/history/' + file).then(r => (r.ok ? r.text() : '')).then(t => t.trim().split('\n').filter(Boolean).flatMap(l => { try { const row = JSON.parse(l); return row && typeof row === 'object' ? [row] : []; } catch { return []; } })).catch(() => []);
+}));
 // The first logged day of his current spell, or null if it began before the log did.
 function hurtSince(log, id) {
   let day = null;

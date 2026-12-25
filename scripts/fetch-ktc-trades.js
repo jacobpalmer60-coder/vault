@@ -6,6 +6,7 @@
 // later" — but filter by the loaded league's settings client-side in trade_database.html
 // instead, using this file as the source of truth. Same CORS constraint as fetch-ktc.js:
 // keeptradecut.com sends no CORS headers, so this can't run from a browser on another origin.
+import atomic from './lib-atomic-write.cjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +29,11 @@ async function main() {
   if (!res.ok) throw new Error(`Fetch failed: ${res.status} ${res.statusText}`);
   const all = await res.json();
 
-  if (all.length < 5000) {
-    throw new Error(`Only got ${all.length} trades — endpoint shape probably changed, refusing to overwrite`);
+  if (!Array.isArray(all) || all.length < 5000) {
+    throw new Error(`Only got ${Array.isArray(all) ? all.length : 'non-array'} trades — endpoint shape probably changed, refusing to overwrite`);
+  }
+  if (!all.every(t => t && Array.isArray(t.teamOne?.playerIds) && Array.isArray(t.teamTwo?.playerIds))) {
+    throw new Error('Trade rows are missing side assets — refusing to overwrite');
   }
 
   // Trim to exactly what trade_database.html needs — the full response carries a lot
@@ -55,8 +59,7 @@ async function main() {
   };
 
   const outPath = path.join(__dirname, '..', 'data', 'ktc-trades.json');
-  await fs.mkdir(path.dirname(outPath), { recursive: true });
-  await fs.writeFile(outPath, JSON.stringify(payload));
+  await atomic.atomicWriteJson(outPath, payload);
   console.log(`Wrote ${trades.length} trades to ${outPath}`);
 }
 
