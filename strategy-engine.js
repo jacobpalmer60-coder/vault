@@ -7,7 +7,7 @@
     Contracts = Contracts || root.VaultContracts;
     if (!Contracts) throw new Error('Vault contracts are required');
     deps = deps || {};
-    const VERSION = 'vault-strategy-4.5.1';
+    const VERSION = 'vault-strategy-4.6.0';
     const isNum = v => typeof v === 'number' && Number.isFinite(v);
     const finite = isNum;
     const numOrNull = v => Contracts.numberOrNull(v);
@@ -1036,13 +1036,32 @@
         ageWeightedAfter: roundOrNull(afterPartnerM.age.weighted, 3)
       };
       const outcomeVectorMissing = outcomeVector({ outcome }).some(v => !isNum(v));
+      const twoSided = classifyTwoSidedDecision(myUtility, partnerUtility, partnerEvidenceComplete, benefitComponents, costComponents);
+      const marketPrice = marketPriceFor(giveA, giveB);
+      const decision = {
+        twoSidedCategory: twoSided.category,
+        twoSidedLabel: twoSided.label,
+        twoSidedNote: twoSided.note,
+        managerBenefitMeasured: evidenceComplete,
+        partnerBenefitMeasured: partnerEvidenceComplete,
+        partnerKnownSubtotal: !partnerEvidenceComplete,
+        managerUtility: roundOrNull(myUtility, 4),
+        partnerUtility: roundOrNull(partnerUtility, 4),
+        marketPrice,
+        strategicUsefulness: { objective: ctx.objective, objectiveLabel: OBJECTIVES[ctx.objective].label, utility: roundOrNull(myUtility, 4), provisionalPolicyWeights: true },
+        competitiveImprovement: { lineupDelta: outcome.lineupDelta, depthDelta: outcome.depthDelta, futureDelta: outcome.futureDelta, capitalDelta: outcome.capitalDelta, youthDelta: outcome.youthDelta, marketValueDelta: outcome.marketValueDelta, replacementAdjustedDelta: outcome.replacementAdjustedDelta },
+        acceptanceProbability: null,
+        willingness: 'unknown',
+        note: 'Market price, provisional strategic usefulness and measured competitive improvement are separate. No acceptance probability is inferred.'
+      };
       return {
         valid: true, errors: [],
         give: giveA.map(assetBrief), get: giveB.map(assetBrief),
         giveKeys: giveA.map(assetKey), getKeys: giveB.map(assetKey),
         objectiveUtility: isNum(myUtility) ? round(myUtility, 5) : null, components: roundComponents(myEval.components),
         missingComponents: myEval.missingComponents, evidenceComplete, evidenceMissing, outcomeVectorMissing,
-        outcome, partner: { ...partnerImpact, objective: ctx.partnerObjective, outcome: partnerOutcome, components: partnerEval.components },
+        outcome, partner: { ...partnerImpact, objective: ctx.partnerObjective, outcome: partnerOutcome, components: partnerEval.components, twoSidedCategory: twoSided.category, twoSidedLabel: twoSided.label, managerUtility: roundOrNull(myUtility, 4) },
+        decision,
         guardrails: myEval.guardrails, depthProtected: myEval.depthProtected,
         after: { my: compactMetrics(afterMyM), partner: compactMetrics(afterPartnerM) },
         loss: { vulnerable: myEval.guardrails.some(g => g.code === 'depth-vulnerability') },
@@ -1082,8 +1101,83 @@
       return [...new Set(list.map(assetKey))].filter(Boolean).sort().join('|') + '#' + k;
     }
 
-    function optimizeTrades(input = {}) {
-      const t0 = clock();
+    function optimizerWeightSensitivity(objective, candidates, baselineCandidate) {
+      const baseWeights = OBJECTIVES[objective].weights;
+      const components = ['lineup', 'depth', 'future', 'capital', 'youth', 'depreciation', 'undervalued'];
+      const baselineKey = baselineCandidate ? baselineCandidate.key : null;
+      const changes = [];
+      const margin = (() => {
+        if (!baselineCandidate || candidates.length < 2) return null;
+        const ranked = [...candidates].sort((a, b) => Number(b.utility) - Number(a.utility) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id));
+        return ranked[1] && isNum(ranked[0].utility) && isNum(ranked[1].utility) ? round(ranked[0].utility - ranked[1].utility, 5) : null;
+      })();
+      for (const comp of components) {
+        const w = baseWeights[comp];
+        if (!isNum(w) || w === 0) continue;
+        for (const factor of [0.75, 1.25]) {
+          const deltaW = w * (factor - 1);
+          const scored = candidates.map(c => ({ c, u: Number(c.utility) + deltaW * (isNum(c.components && c.components[comp]) ? c.components[comp] : 0) }));
+          scored.sort((a, b) => b.u - a.u || String(a.c.key || '').localeCompare(String(b.c.key || '')) || a.c.id.localeCompare(b.c.id));
+          const topKey = scored[0] ? scored[0].c.key : null;
+          if (topKey !== baselineKey) changes.push({ component: comp, factor, alternativeKey: topKey, alternativeId: scored[0] ? scored[0].c.id : null });
+        }
+      }
+      return {
+        status: 'provisional-policy-sensitivity',
+        perturbation: 0.25,
+        baselineKey,
+        recommendationStable: changes.length === 0,
+        changedWeights: [...new Set(changes.map(x => x.component))],
+        changes: changes.slice(0, 12),
+        baselineMargin: margin,
+        note: 'Sensitivity re-scores the measured, non-dominated candidates after changing one provisional policy weight by ±25%. It reports how fragile the top choice is to the provisional policy; it is not a probability or confidence estimate.'
+      };
+    }
+
+    function classifyTwoSidedDecision(managerUtility, partnerUtility, partnerEvidenceComplete, benefitComponents, costComponents) {
+      const managerMeasured = isNum(managerUtility) && managerUtility > 0.02;
+      if (!partnerEvidenceComplete) {
+        return {
+          category: 'partner-impact-incomplete',
+          label: 'Partner impact not fully measured',
+          note: 'Your measured gain is ranked only on complete manager evidence; partner benefit and cost list measured components only. Willingness is unknown.'
+        };
+      }
+      if (!managerMeasured) {
+        return { category: 'not-a-measured-manager-improvement', label: 'Not a measured improvement for your team', note: 'No recommendation is based on this package.' };
+      }
+      if (isNum(partnerUtility) && partnerUtility > 0.01) {
+        if ((benefitComponents || []).length > 0 && (costComponents || []).length > 0) {
+          return { category: 'competing-strategic-benefits', label: 'Competing strategic benefits (both gain, with measured trade-offs)', note: 'Both sides have positive measured roster utility, and each side gains some dimensions while paying others.' };
+        }
+        return { category: 'benefits-both', label: 'Benefits both teams on complete evidence', note: 'Both sides have positive measured roster utility on complete evidence. Willingness to trade is still unknown.' };
+      }
+      if (isNum(partnerUtility) && partnerUtility < -0.15) {
+        return { category: 'benefits-you-partner-unfavorable', label: 'Benefits you; measured unfavorable to partner', note: 'Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.' };
+      }
+      return { category: 'benefits-your-team-only', label: 'Benefits your team; partner neutral or minor measured cost', note: 'Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.' };
+    }
+
+    function marketPriceFor(giveAssets, getAssets) {
+      const known = list => list.every(a => a.valueKnown && isNum(a.value));
+      const sumKnown = list => sum(list.filter(a => a.valueKnown && isNum(a.value)).map(a => a.value));
+      const giveValue = sumKnown(giveAssets), getValue = sumKnown(getAssets);
+      const complete = known(giveAssets) && known(getAssets);
+      return {
+        basis: 'additive current market values of the package assets; separate from strategic usefulness and competitive improvement',
+        complete,
+        giveValue: giveAssets.some(a => a.valueKnown && isNum(a.value)) ? giveValue : null,
+        getValue: getAssets.some(a => a.valueKnown && isNum(a.value)) ? getValue : null,
+        netValue: complete ? getValue - giveValue : null,
+        ratio: complete && giveValue > 0 ? round(getValue / giveValue, 4) : null,
+        note: 'Market price is not a fairness verdict or acceptance probability; an unknown price is never treated as a free asset.'
+      };
+    }
+
+    /* Shared optimizer preparation, deterministic candidate source, evaluation and
+       finalization. optimizeTrades() and createOptimizerJob() are thin wrappers so
+       synchronous and incremental searches cannot drift in ordering or scoring. */
+    function createOptimizerSearch(input = {}) {
       const options = input.options || {};
       const slots = input.slots || options.slots || [];
       const league = input.league || {};
@@ -1093,407 +1187,6 @@
       const searchPreset = SEARCH_PRESETS[searchPresetName] || SEARCH_PRESETS.balanced;
       const rawConstraints = { ...((options && options.constraints) || {}), ...((input && input.constraints) || {}) };
       const constraints = normalizeConstraints(rawConstraints);
-      const preparedNorm = normalizeTeams(rawTeams, slots, league, options);
-      const prepared = { norm: preparedNorm, ownershipErrors: auditLeagueOwnership(preparedNorm) };
-      prepared.ownershipClean = prepared.ownershipErrors.length === 0;
-      const myId = input.myRosterId ?? input.teamAId ?? (input.proposed && input.proposed.teamAId);
-      const A = findTeam(preparedNorm, myId);
-      const assessments = assessLeague(preparedNorm, { slots, league, ...options });
-      const assessmentById = new Map(assessments.map(r => [String(r.teamId), r]));
-      const objectiveSource = input.objective ? 'manager-selected' : 'engine-assessment';
-      const recommended = assessmentById.get(String(A.rosterId)).assessment;
-      const objective = objectiveId(input.objective, recommended.recommendedObjective);
-      let B = null;
-      let partnerAutoSelected = false;
-      if (input.partnerRosterId != null && String(input.partnerRosterId) !== '') B = findTeam(preparedNorm, input.partnerRosterId);
-      else if (input.teamBId != null) B = findTeam(preparedNorm, input.teamBId);
-      else {
-        const choices = preparedNorm.filter(t => String(t.rosterId) !== String(A.rosterId) && !t.vacant);
-        if (choices.length) { B = choices[0]; partnerAutoSelected = true; }
-      }
-      if (!B) throw new Error('No eligible partner franchise available');
-      if (String(B.rosterId) === String(A.rosterId)) throw new Error('Partner must be a different franchise');
-      if (partnerAutoSelected) {
-        let best = B, bestScore = -Infinity;
-        const myNeeds = assessmentById.get(String(A.rosterId)).fullMetrics.needs;
-        const mySurplus = assessmentById.get(String(A.rosterId)).fullMetrics.surpluses;
-        const orderedChoices = preparedNorm.filter(t => String(t.rosterId) !== String(A.rosterId) && !t.vacant).sort((a, b) => String(a.rosterId).localeCompare(String(b.rosterId)));
-        for (const cand of orderedChoices) {
-          const m = assessmentById.get(String(cand.rosterId)).fullMetrics;
-          const s = myNeeds.filter(p => m.surpluses.includes(p)).length + mySurplus.filter(p => m.needs.includes(p)).length + (m.capital.knownValue > 0 ? 0.1 : 0) + (m.evidenceComplete ? 0.15 : 0);
-          if (s > bestScore) { bestScore = s; best = cand; }
-        }
-        B = best;
-      }
-      const beforeMy = assessmentById.get(String(A.rosterId)).fullMetrics;
-      const beforePartner = assessmentById.get(String(B.rosterId)).fullMetrics;
-      const partnerObjective = objectiveId(input.partnerObjective, assessmentById.get(String(B.rosterId)).assessment.recommendedObjective);
-      const medians = leagueProductionMedians(preparedNorm);
-      const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
-      const maxEvaluations = Number.isInteger(options.maxEvaluations) && options.maxEvaluations > 0 ? options.maxEvaluations : searchPreset.maxEvaluations;
-      const deadlineMs = isNum(options.deadlineMs) && options.deadlineMs > 0 ? options.deadlineMs : searchPreset.deadlineMs;
-      const maxPerSide = Contracts.positiveInteger(options.maxPerSide) || 3;
-      const exhaustive = options.exhaustive === true;
-      const wantMax = Contracts.positiveInteger(options.maxPackageSize) || maxPerSide;
-      const startedAt = clock();
-      let evaluations = 0, generated = 0, pruned = 0, evidenceBlocked = 0, truncated = false, truncationReason = null, invalidCount = 0;
-      const candidateMap = new Map();
-      const candidates = [];
-      const invalidAttempts = [];
-      let smallPoolComplete = false, smallPoolSpace = null;
-      const keySort = (a, b) => String(assetKey(a)).localeCompare(String(assetKey(b)));
-      const budgetLeft = () => {
-        if (evaluations >= maxEvaluations) { truncated = true; truncationReason = truncationReason || 'max-evaluations'; return false; }
-        if (clock() - startedAt >= deadlineMs) { truncated = true; truncationReason = truncationReason || 'deadline'; return false; }
-        return true;
-      };
-      function tagsFor(give, get, tags, result) {
-        const set = new Set(tags || []);
-        if (!give.some(a => a.type === 'pick')) set.add('retain-picks');
-        if (give.some(a => a.type === 'player' && isDepreciatingAsset(a))) set.add('sell-depreciating');
-        if (get.some(a => isUndervaluedAsset(a, medians))) set.add('acquire-undervalued');
-        const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
-        if (give.length && give.every(a => a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos)) && give.some(a => a.type === 'pick' || (a.type === 'player' && !starterIds.has(String(a.id))))) set.add('substitute-expendable');
-        if (result && result.depthProtected && result.outcome && isNum(result.outcome.lineupDelta) && result.outcome.lineupDelta >= 0) set.add('protect-depth');
-        return [...set];
-      }
-      function consider(tag, rawGive, rawGet, extraTags) {
-        if (!rawGive.length || !rawGet.length) return null;
-        const give = [...rawGive].sort(keySort), get = [...rawGet].sort(keySort);
-        const gKeys = give.map(assetKey), rKeys = get.map(assetKey);
-        if (gKeys.some(k => !k) || rKeys.some(k => !k)) return null;
-        if (new Set(gKeys).size !== gKeys.length || new Set(rKeys).size !== rKeys.length) return null;
-        const gk = [...gKeys].sort().join('|'), rk = [...rKeys].sort().join('|');
-        const key = gk + '=>' + rk;
-        if (candidateMap.has(key)) { const old = candidateMap.get(key); for (const x of [...(extraTags || []), tag]) if (x && !old.tags.includes(x)) old.tags.push(x); return old; }
-        generated++;
-        /* Safe pruning before any roster simulation: protected assets, package-size
-           caps, target requirements and unpriced trade assets cannot become valid
-           packages later in the search. */
-        if (constraints.maxTotalAssets != null && give.length + get.length > constraints.maxTotalAssets) { pruned++; return null; }
-        if (give.some(a => isProtectedAsset(a, constraints))) { pruned++; return null; }
-        if (constraints.targetPlayerKeys.length || constraints.targetPositions.length) {
-          const incomingPlayers = get.filter(a => a.type === 'player');
-          const keyHit = constraints.targetPlayerKeys.length && incomingPlayers.some(a => assetInKeyList(a, constraints.targetPlayerKeys));
-          const posHit = constraints.targetPositions.length && incomingPlayers.some(a => constraints.targetPositions.includes(a.pos));
-          if (!keyHit && !posHit) { pruned++; return null; }
-        }
-        if (constraints.requireKnownValuations && [...give, ...get].some(a => !a.valueKnown || !isNum(a.value))) { pruned++; return null; }
-        if (!budgetLeft()) return null;
-        const res = evaluateOptimizerCandidate(prepared, A, B, give, get, ctx);
-        evaluations++;
-        if (!res.valid) {
-          invalidCount++;
-          if (res.errors.some(e => ['incomplete-evidence', 'unpriced-trade-asset', 'incomplete-partner-evidence'].includes(e.code))) evidenceBlocked++;
-          if (invalidAttempts.length < 25) invalidAttempts.push({ tag, errors: res.errors });
-          return null;
-        }
-        const item = { id: 'c' + (candidates.length + 1), key, ...res, tags: tagsFor(give, get, [tag, ...(extraTags || [])], res) };
-        item.utility = item.objectiveUtility;
-        item.improvesOverDoNothing = isNum(item.utility) && item.utility > 0.02;
-        item.acceptanceAssumption = false;
-        candidateMap.set(key, item); candidates.push(item);
-        return item;
-      }
-
-      const proposedIn = input.proposed || input.trade || null;
-      let proposedResolved = null, proposedRecord = null;
-      if (proposedIn) {
-        const check = validateTrade(preparedNorm, { teamAId: A.rosterId, teamBId: B.rosterId, giveA: proposedIn.giveA ?? proposedIn.give ?? [], giveB: proposedIn.giveB ?? proposedIn.get ?? [] }, { ...options, slots, league });
-        if (check.valid) {
-          proposedResolved = { give: check.resolved.giveA, get: check.resolved.giveB };
-          const p = consider('proposed', proposedResolved.give, proposedResolved.get, ['proposed']);
-          proposedRecord = p || null;
-        } else {
-          proposedRecord = { id: 'proposed', valid: false, tags: ['proposed'], errors: check.errors, give: [], get: [], acceptanceAssumption: false };
-        }
-      }
-
-      if (exhaustive) {
-        const myPool = [...A.assets].sort(keySort);
-        const theirPool = [...B.assets].sort(keySort);
-        outer: for (let gs = 1; gs <= Math.min(wantMax, myPool.length); gs++) {
-          for (const g of combos(myPool, gs)) {
-            for (let rs = 1; rs <= Math.min(wantMax, theirPool.length); rs++) {
-              for (const r of combos(theirPool, rs)) {
-                consider('exhaustive', g.slice(), r.slice(), ['exhaustive']);
-                if (truncated) break outer;
-              }
-            }
-          }
-        }
-      } else {
-        const give = proposedResolved ? proposedResolved.give : [];
-        const get = proposedResolved ? proposedResolved.get : [];
-        if (proposedResolved) {
-          for (let i = 0; i < give.length && !truncated; i++) if (give.length > 1) consider('remove-compensation', give.filter((_, j) => j !== i), get, ['remove-compensation']);
-          for (let i = 0; i < get.length && !truncated; i++) if (get.length > 1) consider('remove-compensation', give, get.filter((_, j) => j !== i), ['remove-compensation']);
-          for (const g of give) {
-            if (truncated) break;
-            const subs = A.assets.filter(a => a.type === g.type && (g.type === 'pick' || a.pos === g.pos) && assetKey(a) !== assetKey(g) && valueOf(a) < valueOf(g) * 0.92 && valueOf(a) >= valueOf(g) * 0.35).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
-            for (const sub of subs) { consider('lower-cost', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['lower-cost']); consider('substitute-expendable', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['substitute-expendable']); }
-          }
-          for (const r of get) {
-            if (truncated) break;
-            const cheaper = B.assets.filter(a => a.type === 'player' && r.type === 'player' && a.pos === r.pos && assetKey(a) !== assetKey(r) && valueOf(a) > 0 && valueOf(a) <= valueOf(r) * 0.9 && (!r.ppgKnown || !a.ppgKnown || a.ppg >= r.ppg * 0.75)).sort((x, y) => valueOf(x) - valueOf(y)).slice(0, 2);
-            for (const sub of cheaper) { consider('lower-cost', give, get.map(x => assetKey(x) === assetKey(r) ? sub : x), ['lower-cost', 'comparable-cheaper']); consider('comparable-cheaper', give, get.map(x => assetKey(x) === assetKey(r) ? sub : x), ['comparable-cheaper']); }
-            const subPick = r.type === 'player' ? B.picks.find(pk => pk.valueKnown && pk.value > 0 && pk.value <= valueOf(r) * 0.85 && pk.value >= valueOf(r) * 0.35) : null;
-            if (subPick) consider('lower-cost', give, get.map(x => assetKey(x) === assetKey(r) ? subPick : x), ['lower-cost']);
-          }
-          const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
-          for (const g of give) {
-            if (truncated) break;
-            if (g.type === 'player' && starterIds.has(String(g.id))) {
-              const bench = A.assets.filter(a => a.type === 'player' && !starterIds.has(String(a.id)) && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.15).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
-              for (const sub of bench) consider('substitute-expendable', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['substitute-expendable']);
-            }
-            if (g.type === 'pick') {
-              const players = A.assets.filter(a => a.type === 'player' && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2).sort((x, y) => valueOf(x) - valueOf(y)).slice(0, 2);
-              for (const sub of players) consider('retain-picks', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['retain-picks']);
-            }
-            if (g.type === 'player' && !starterIds.has(String(g.id))) {
-              const alt = A.assets.find(a => a.type === 'pick' && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2) || A.assets.find(a => a.type === 'player' && a.pos !== g.pos && beforeMy.surpluses.includes(a.pos) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2);
-              if (alt) consider('protect-depth', give.map(x => assetKey(x) === assetKey(g) ? alt : x), get, ['protect-depth']);
-            }
-          }
-        }
-
-        const isRequestedTarget = a => a && a.type === 'player' && ((constraints.targetPlayerKeys.length && assetInKeyList(a, constraints.targetPlayerKeys)) || (constraints.targetPositions.length && constraints.targetPositions.includes(a.pos)));
-        const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
-        const benchA = A.assets.filter(a => (a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos)) && !isProtectedAsset(a, constraints));
-        const expendableA = (benchA.length >= 2 ? benchA : A.assets.slice().filter(a => !isProtectedAsset(a, constraints))).sort((a, b) => (a.type === 'pick' ? 0 : 1) - (b.type === 'pick' ? 0 : 1) || valueOf(a) - valueOf(b) || keySort(a, b)).slice(0, 12);
-        const theirPlayers = B.assets.filter(a => a.type === 'player' && !isProtectedAsset(a, constraints)).sort((a, b) => (isRequestedTarget(b) ? 1 : 0) - (isRequestedTarget(a) ? 1 : 0) || (beforeMy.needs.includes(b.pos) ? 1 : 0) - (beforeMy.needs.includes(a.pos) ? 1 : 0) || valueOf(b) - valueOf(a) || keySort(a, b));
-        const theirPool = [...theirPlayers.slice(0, 9), ...B.picks.slice(0, 4)];
-        const targets = theirPlayers.slice(0, 10);
-        const needs = beforeMy.needs.length ? beforeMy.needs : Object.entries(beforeMy.posPct || {}).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => k.toUpperCase());
-        const starterQualityAt = pos => beforeMy.positions[pos]?.starterQuality ?? null;
-        /* Explicit target players/positions run first so bounded presets do not
-           spend their evaluation budget on untargeted upgrades. */
-        const requestedTargets = B.assets.filter(isRequestedTarget).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
-        for (const t of requestedTargets.slice(0, 8)) {
-          if (truncated) break;
-          const maxK = Math.min(wantMax, expendableA.length);
-          for (let k = 1; k <= maxK; k++) {
-            for (const c of closestCombos(expendableA, k, valueOf(t) * 0.95, 3)) if (c.total >= valueOf(t) * 0.4) consider('target-player', c.combo, [t], ['target-player']);
-            if (truncated) break;
-          }
-        }
-
-        for (const t of targets.slice(0, 8)) {
-          if (truncated) break;
-          const current = starterQualityAt(t.pos);
-          const isUpgrade = needs.includes(t.pos) || (t.ppgKnown && (current == null || t.ppg > current + 0.5));
-          if (!isUpgrade) continue;
-          for (const k of [2, 3]) {
-            if (expendableA.length < k) continue;
-            for (const c of closestCombos(expendableA, k, valueOf(t) * 0.92, 2)) if (c.total >= valueOf(t) * 0.55) consider('consolidate-depth', c.combo, [t], ['consolidate-depth']);
-            if (truncated) break;
-          }
-        }
-        if (needs.length >= 2) {
-          const first = theirPlayers.filter(p => p.pos === needs[0]).slice(0, 2);
-          const second = theirPlayers.filter(p => p.pos === needs[1]).slice(0, 2);
-          for (const a of first) for (const b of second) {
-            if (truncated) break;
-            const target = valueOf(a) + valueOf(b);
-            for (const k of [1, 2]) {
-              if (expendableA.length < k) continue;
-              for (const c of closestCombos(expendableA, k, target * 0.92, 2)) if (c.total >= target * 0.55) consider('multi-need', c.combo, [a, b], ['multi-need']);
-            }
-          }
-        }
-        for (const t of targets.slice(0, 7)) {
-          if (truncated) break;
-          for (const c of closestCombos(expendableA, 1, valueOf(t) * 0.9, 2)) if (c.total >= valueOf(t) * 0.55) consider('single-upgrade', c.combo, [t], ['single-upgrade']);
-          const cheaper = B.assets.filter(a => a.type === 'player' && a.pos === t.pos && assetKey(a) !== assetKey(t) && valueOf(a) > 0 && valueOf(a) <= valueOf(t) * 0.85 && (!t.ppgKnown || !a.ppgKnown || a.ppg >= t.ppg * 0.7)).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
-          for (const alt of cheaper) {
-            for (const c of closestCombos(expendableA, 1, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) consider('comparable-cheaper', c.combo, [alt], ['comparable-cheaper']);
-            for (const c of closestCombos(expendableA, 2, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) consider('lower-cost', c.combo, [alt], ['lower-cost']);
-          }
-          const playersOnly = A.assets.filter(a => a.type === 'player' && assetKey(a) !== assetKey(t));
-          for (const c of closestCombos(playersOnly.slice(0, 10), 1, valueOf(t) * 0.9, 1)) if (c.total >= valueOf(t) * 0.55) consider('retain-picks', c.combo, [t], ['retain-picks']);
-          if (!A.picks.length) consider('retain-picks', [A.assets.filter(a => a.type === 'player')[0]].filter(Boolean), [t], ['retain-picks']);
-        }
-        const myVets = A.assets.filter(a => a.type === 'player' && a.ageKnown && (isDepreciatingAsset(a) || (CLIFF[a.pos] != null && a.age >= CLIFF[a.pos] - 2))).sort((a, b) => b.age - a.age || valueOf(b) - valueOf(a)).slice(0, 5);
-        const theirFuture = [...B.picks.filter(p => p.valueKnown && p.value > 0).sort((a, b) => valueOf(b) - valueOf(a)), ...theirPlayers.filter(p => p.ageKnown && p.age <= 24).sort((a, b) => valueOf(b) - valueOf(a))].slice(0, 8);
-        for (const v of myVets) {
-          if (truncated) break;
-          for (const c of closestCombos(theirFuture, 1, valueOf(v) * 0.85, 2)) consider('vet-to-capital', [v], c.combo, ['vet-to-capital', 'sell-depreciating']);
-          if (theirFuture.length >= 2) for (const c of closestCombos(theirFuture, 2, valueOf(v) * 0.95, 1)) consider('vet-to-capital', [v], c.combo, ['vet-to-capital', 'sell-depreciating']);
-        }
-        const undervalued = B.assets.filter(a => isUndervaluedAsset(a, medians)).sort((a, b) => valueOf(b) - valueOf(a)).slice(0, 5);
-        for (const u of undervalued) {
-          if (truncated) break;
-          for (const k of [1, 2]) {
-            if (expendableA.length < k) continue;
-            for (const c of closestCombos(expendableA, k, valueOf(u) * 0.9, 1)) if (c.total >= valueOf(u) * 0.55) consider('acquire-undervalued', c.combo, [u], ['acquire-undervalued']);
-          }
-        }
-        for (const t of targets.slice(0, 4)) {
-          if (truncated) break;
-          const cheaper = B.assets.filter(a => a.type === 'player' && a.pos === (t.pos || '') && assetKey(a) !== assetKey(t) && valueOf(a) > 0 && valueOf(a) <= valueOf(t) * 0.92).sort((a, b) => valueOf(b) - valueOf(a))[0];
-          if (cheaper) {
-            const mine = expendableA.filter(a => valueOf(a) > 0 && valueOf(a) <= valueOf(cheaper) * 0.95).sort((a, b) => valueOf(b) - valueOf(a))[0];
-            if (mine) consider('lower-cost', [mine], [cheaper], ['lower-cost']);
-          }
-        }
-        // Generic single-piece and two-for-one coverage: catches legal improvements in
-        // small pools or shallow need profiles where the specialised categories find few
-        // candidates. Runs last so the bounded deadline still prioritises the categories.
-        const genericGets = [...theirPlayers.slice(0, 8), ...B.picks.filter(pk => pk.valueKnown && pk.value > 0).slice(0, 4)];
-        for (const g of expendableA.slice(0, 8)) {
-          if (truncated) break;
-          for (const r of genericGets) {
-            if (truncated) break;
-            const ratio = valueOf(g) / Math.max(1, valueOf(r));
-            if (ratio >= 0.45 && ratio <= 1.65) consider('single-piece', [g], [r], ['lower-cost']);
-          }
-        }
-        for (const r of genericGets.slice(0, 8)) {
-          if (truncated) break;
-          if (expendableA.length < 2) continue;
-          for (const c of closestCombos(expendableA, 2, valueOf(r) * 0.92, 1)) if (c.total >= valueOf(r) * 0.5) consider('consolidate-depth', c.combo, [r], ['consolidate-depth']);
-          if (expendableA.length >= 2) {
-            const pair = expendableA.slice(0, 2);
-            if (valueOf(pair[0]) + valueOf(pair[1]) >= valueOf(r) * 0.45) consider('two-for-one', pair, [r], ['consolidate-depth']);
-          }
-        }
-        // When the legal package space is tiny, finish it completely inside the same
-        // bounds and report that the small-pool search was complete.
-        const nC = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
-        const smallLimit = Number.isInteger(options.smallPoolLimit) && options.smallPoolLimit > 0 ? options.smallPoolLimit : 400;
-        const smallMyPool = [...A.assets].sort(keySort), smallTheirPool = [...B.assets].sort(keySort);
-        const myN = smallMyPool.length, theirN = smallTheirPool.length;
-        let space = 0; for (let gs = 1; gs <= Math.min(wantMax, myN); gs++) for (let rs = 1; rs <= Math.min(wantMax, theirN); rs++) space += nC(myN, gs) * nC(theirN, rs);
-        smallPoolSpace = space;
-        if (space > 0 && space <= smallLimit && !truncated) {
-          smallPoolComplete = true; outerSmall: for (let gs = 1; gs <= Math.min(wantMax, myN); gs++) {
-            for (const g of combos(smallMyPool, gs)) {
-              for (let rs = 1; rs <= Math.min(wantMax, theirN); rs++) {
-                for (const r of combos(smallTheirPool, rs)) {
-                  consider('small-pool-complete', g.slice(), r.slice(), ['small-pool-complete']);
-                  if (truncated) { smallPoolComplete = false; break outerSmall; }
-                }
-              }
-            }
-          }
-        }
-        void theirPool;
-      }
-
-      // Pareto efficiency over measured, valid trade candidates plus doing nothing.
-      /* Constraint-violating packages are rejected before this point. Candidates
-         with incomplete evidence, missing outcome dimensions or no utility are
-         never ranked, never marked as improvement and never Pareto-efficient. */
-      const allValidCandidates = candidates.filter(c => c.valid);
-      const validCandidates = allValidCandidates.filter(c => c.evidenceComplete === true && c.utility != null && isNum(c.objectiveUtility));
-      const doNothingTemp = { id: 'do-nothing', key: 'do-nothing', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
-      const paretoAll = computePareto([...validCandidates, doNothingTemp]);
-      const doNothingDominated = paretoAll.dominated.includes('do-nothing');
-      const doNothing = summaryDoNothing(beforeMy);
-      doNothing.paretoEfficient = !doNothingDominated;
-      const candidateById = new Map([...validCandidates, doNothingTemp].map(c => [c.id, c]));
-      const keyOfId = id => (candidateById.get(id)?.key) || (id === 'do-nothing' ? 'do-nothing' : null);
-      doNothing.pareto = { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId), dominatedKeys: paretoAll.dominated.map(keyOfId), dimensions: paretoAll.dimensions, includesDoNothing: true };
-      for (const c of allValidCandidates) {
-        c.improvesOverDoNothing = validCandidates.includes(c) && isNum(c.utility) && c.utility > 0.02 && !(c.dominatedBy || []).includes('do-nothing');
-      }
-      const proposedCandidate = allValidCandidates.find(c => c.tags.includes('proposed')) || null;
-      if (proposedCandidate) proposedRecord = proposedCandidate;
-      else if (proposedIn && !proposedRecord) proposedRecord = { id: 'proposed', valid: false, errors: [{ code: 'invalid-proposed', message: 'Proposed package is invalid, violates an explicit constraint, or cannot be measured on complete evidence.' }], tags: ['proposed'], acceptanceAssumption: false };
-      const hardGuardrail = c => !!(c && ((c.guardrails && c.guardrails.length) || c.coveragePreserved === false || (c.loss && c.loss.vulnerable)));
-      const partnerSafe = c => !!(c && c.partner && !c.partner.damagesPartner);
-      const measuredAndNonDominated = c => !!(c && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
-      const recommendable = validCandidates.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c));
-      const scoreSort = (a, b) => (Number(b.utility) + (b.partner && b.partner.damagesPartner ? -1 : 0)) - (Number(a.utility) + (a.partner && a.partner.damagesPartner ? -1 : 0)) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id);
-      const ranked = [...validCandidates].sort(scoreSort);
-      const bestSafe = [...recommendable].sort(scoreSort)[0] || null;
-      const bestAny = ranked[0] || null;
-      const bestRecommended = bestSafe;
-      const categoriesDef = [
-        ['lower-cost', 'lower-cost'], ['remove-compensation', 'remove-compensation'], ['substitute-expendable', 'substitute-expendable'],
-        ['comparable-cheaper', 'comparable-cheaper'], ['consolidate-depth', 'consolidate-depth'], ['multi-need', 'multi-need'],
-        ['retain-picks', 'retain-picks'], ['vet-to-capital', 'vet-to-capital'], ['protect-depth', 'protect-depth'],
-        ['sell-depreciating', 'sell-depreciating'], ['acquire-undervalued', 'acquire-undervalued']
-      ];
-      const pickBest = list => [...list].sort(scoreSort)[0] || null;
-      const categories = { 'do-nothing': doNothing, proposed: proposedRecord };
-      const categoryStatus = {};
-      for (const [key, tag] of categoriesDef) {
-        const matching = validCandidates.filter(c => c.tags.includes(tag) && !c.tags.includes('exhaustive'));
-        let eligibleMatching = matching.filter(c => !hardGuardrail(c) && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
-        const strictlyRecommendableCount = eligibleMatching.length;
-        if (!eligibleMatching.length) eligibleMatching = matching.filter(c => !hardGuardrail(c));
-        if (!eligibleMatching.length) eligibleMatching = matching;
-        const hit = pickBest(eligibleMatching);
-        categories[key] = hit || null;
-        categoryStatus[key] = hit ? {
-          status: 'found', candidateId: hit.id, utility: hit.utility,
-          recommendable: strictlyRecommendableCount > 0 && eligibleMatching.includes(hit),
-          dominatedBy: hit.dominatedBy || [], partnerDamagesPartner: !!(hit.partner && hit.partner.damagesPartner),
-          guardrails: (hit.guardrails || []).map(g => g.code),
-          dominatedExcluded: matching.length - strictlyRecommendableCount
-        } : { status: exhaustive ? 'not-present-in-exhaustive-set' : 'no-valid-candidate-within-bounds', reason: matching.length ? 'Packages of this type were generated but none passed safety checks.' : 'No legal package of this type was generated inside the runtime and pool limits.' };
-      }
-      const alternatives = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c)).slice(0, 15);
-      const o = bestRecommended ? bestRecommended.outcome : null;
-      const recommendation = bestRecommended ? {
-        action: 'trade', candidateId: bestRecommended.id,
-        rationale: `Best measured non-dominated alternative inside the search bounds (${OBJECTIVES[objective].label}): lineup ${isNum(o.lineupDelta) ? `${o.lineupDelta >= 0 ? '+' : ''}${o.lineupDelta.toFixed(2)} PPG` : 'unknown'}, depth ${isNum(o.depthDelta) ? `${o.depthDelta >= 0 ? '+' : ''}${o.depthDelta.toFixed(2)}` : 'unknown'}, known draft-capital change ${isNum(o.capitalDelta) ? Math.round(o.capitalDelta).toLocaleString('en-US') : 'unknown'}.`, acceptanceAssumption: false,
-        evidenceComplete: true, dominatedBy: [], partnerDisclosure: { measuredBenefit: bestRecommended.partner.measuredBenefit, benefitComponents: bestRecommended.partner.benefitComponents, costComponents: bestRecommended.partner.costComponents, note: bestRecommended.partner.note }
-      } : {
-        action: 'do-nothing', candidateId: 'do-nothing',
-        rationale: (validCandidates.length === 0 && evidenceBlocked > 0) ? 'No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation.' : (prepared.ownershipClean === false ? 'The league ownership snapshot has conflicting or duplicate rights; no trade is recommended until ownership is repaired.' : (allValidCandidates.length === 0 && (constraints.protectPlayerKeys.length || constraints.protectPickYears.length || constraints.protectPickRounds.length || constraints.protectPickKeys.length || constraints.targetPlayerKeys.length || constraints.targetPositions.length || constraints.maxTotalAssets != null || constraints.preserveDepth || constraints.minLineupImprovement != null || constraints.maxMarketValueSacrifice != null) ? 'No legal package satisfied every explicit constraint and evidence requirement inside the search bounds.' : (bestAny ? (hardGuardrail(bestAny) || !partnerSafe(bestAny) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.') : 'No valid trade alternative was found inside the search bounds.'))), acceptanceAssumption: false
-      };
-      const runtimeMs = Math.max(0, clock() - startedAt);
-      const searchComplete = !truncated && (exhaustive || smallPoolComplete);
-      return {
-        schemaVersion: 'vault-strategy-optimizer-v1', engineVersion: VERSION,
-        myRosterId: A.rosterId, partnerRosterId: B.rosterId, partnerAutoSelected,
-        objective: { selected: objective, label: OBJECTIVES[objective].label, source: objectiveSource, weights: OBJECTIVES[objective].weights, weightsStatus: 'provisional policy weights, not calibrated probabilities' },
-        assessment: { myTeam: { assessment: assessmentById.get(String(A.rosterId)).assessment, leagueContext: assessmentById.get(String(A.rosterId)).leagueContext, metrics: compactMetrics(beforeMy) }, partner: { assessment: assessmentById.get(String(B.rosterId)).assessment, leagueContext: assessmentById.get(String(B.rosterId)).leagueContext, metrics: compactMetrics(beforePartner) } },
-        constraints: { ...constraints, applied: true, note: 'Explicit manager constraints are applied before a package can be recommended; protected assets are never sent.' },
-        doNothing, proposed: proposedRecord,
-        alternatives, categories, categoryStatus,
-        pareto: { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId).filter(Boolean), dominatedKeys: paretoAll.dominated.map(keyOfId).filter(Boolean), dominatedCount: paretoAll.dominated.filter(id => id !== 'do-nothing').length, frontierCount: paretoAll.frontier.filter(id => id !== 'do-nothing').length, doNothingParetoEfficient: !doNothingDominated, dimensions: paretoAll.dimensions, dimensionsNote: 'Lineup PPG, depth proxy, future projection, known pick value, youth and known market value; each is a separate dimension, not a composite grade.' },
-        recommendation,
-        bestAlternative: bestSafe ? bestSafe.id : null,
-        bestRankedAny: bestAny ? bestAny.id : null,
-        search: {
-          evaluations, validCandidates: validCandidates.length, unmeasuredValidCandidates: allValidCandidates.length - validCandidates.length,
-          candidatesGenerated: generated, pruned, invalidAttempts: invalidCount, invalidAttemptSamples: invalidAttempts.length, evidenceBlockedAttempts: evidenceBlocked,
-          truncated, truncationReason, runtimeMs: round(runtimeMs, 2), exhaustive, smallPoolComplete, smallPoolSpace,
-          searchPreset: searchPreset.id, searchPresetLabel: searchPreset.label, searchComplete, globalOptimalityClaimed: false,
-          searchScope: exhaustive ? `all non-empty packages up to ${wantMax} assets per side` : (smallPoolComplete ? `all non-empty packages up to ${wantMax} assets per side (small-pool complete enumeration)` : `bounded ${searchPreset.label.toLowerCase()} category coverage (not exhaustive)`),
-          limits: { maxEvaluations, deadlineMs, maxPerSide, maxPackageSize: wantMax, smallPoolLimit: Number.isInteger(options.smallPoolLimit) && options.smallPoolLimit > 0 ? options.smallPoolLimit : 400, pools: { myAssets: A.assets.length, partnerAssets: B.assets.length } },
-          method: exhaustive ? 'complete enumeration of all non-empty packages up to maxPackageSize per side' : 'deterministic bounded category search with precomputed assessment metrics, cached normalization, de-duplication, safe constraint pruning and small-pool completion when the eligible package space fits the limit'
-        },
-        limitations: [
-          'Policy weights are transparent provisional preferences, not historically calibrated predictions.',
-          'Opposing-manager willingness is unknown; measured partner fit is not acceptance.',
-          'The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search.',
-          'Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement.',
-          'Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking.',
-          'Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner measured benefit and cost components are always disclosed; any measured partner cost is flagged and never hidden.',
-          'Future projection years come from the existing Vault contention-window model; no championship probability is produced here.',
-          'No official pricing, grading weights or Vault Values are changed.'
-        ]
-      };
-    }
-
-    /* ---------- Incremental, cancellable optimizer job ----------
-       The browser runs step() in short timer slices so evaluation never blocks
-       interaction. The same precomputed metrics, constraint pruning, evidence
-       gating and recommendation rules are applied as in optimizeTrades(). */
-    function createOptimizerJob(input = {}) {
-      const options = input.options || {};
-      const slots = input.slots || options.slots || [];
-      const league = input.league || {};
-      const rawTeams = input.teams || [];
-      if (!Array.isArray(rawTeams) || rawTeams.length < 2) throw new Error('At least two teams are required');
-      const searchPresetName = String(input.searchPreset || input.search || options.searchPreset || options.search || 'balanced').toLowerCase();
-      const searchPreset = SEARCH_PRESETS[searchPresetName] || SEARCH_PRESETS.balanced;
-      const constraints = normalizeConstraints({ ...((options && options.constraints) || {}), ...((input && input.constraints) || {}) });
       const preparedNorm = normalizeTeams(rawTeams, slots, league, options);
       const prepared = { norm: preparedNorm, ownershipErrors: auditLeagueOwnership(preparedNorm) };
       prepared.ownershipClean = prepared.ownershipErrors.length === 0;
@@ -1528,43 +1221,92 @@
       const beforePartner = assessmentById.get(String(B.rosterId)).fullMetrics;
       const partnerObjective = objectiveId(input.partnerObjective, assessmentById.get(String(B.rosterId)).assessment.recommendedObjective);
       const medians = leagueProductionMedians(preparedNorm);
-      const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
+      const season = seasonOf(options, league, A);
       const maxEvaluations = Number.isInteger(options.maxEvaluations) && options.maxEvaluations > 0 ? options.maxEvaluations : searchPreset.maxEvaluations;
+      const fastSeedSplit = searchPreset.id === 'fast' && maxEvaluations < 180;
       const deadlineMs = isNum(options.deadlineMs) && options.deadlineMs > 0 ? options.deadlineMs : searchPreset.deadlineMs;
       const maxPerSide = Contracts.positiveInteger(options.maxPerSide) || 3;
-      const wantMax = Contracts.positiveInteger(options.maxPackageSize) || maxPerSide;
       const exhaustive = options.exhaustive === true;
+      const wantMax = Contracts.positiveInteger(options.maxPackageSize) || maxPerSide;
       const smallLimit = Number.isInteger(options.smallPoolLimit) && options.smallPoolLimit > 0 ? options.smallPoolLimit : 400;
-      let startedAt = null;
-      const elapsedMs = () => round(Math.max(0, clock() - (startedAt == null ? clock() : startedAt)), 2);
-      let evaluations = 0, generated = 0, pruned = 0, evidenceBlocked = 0, invalidCount = 0;
-      let truncated = false, truncationReason = null, cancelled = false, done = false, iteratorDone = false, smallPoolComplete = false, smallPoolSpace = null;
-      const candidates = [], invalidSamples = [];
-      const keySort = (a, b) => String(assetKey(a)).localeCompare(String(assetKey(b)));
-      const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
-      const isRequestedTarget = a => a && a.type === 'player' && ((constraints.targetPlayerKeys.length && assetInKeyList(a, constraints.targetPlayerKeys)) || (constraints.targetPositions.length && constraints.targetPositions.includes(a.pos)));
-      const myPoolBase = A.assets.filter(a => !isProtectedAsset(a, constraints));
-      const benchA = myPoolBase.filter(a => a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos));
-      const expendableA = (benchA.length >= 2 ? benchA : myPoolBase.slice()).sort((a, b) => (a.type === 'pick' ? 0 : 1) - (b.type === 'pick' ? 0 : 1) || valueOf(a) - valueOf(b) || keySort(a, b)).slice(0, 12);
-      const theirPlayers = B.assets.filter(a => a.type === 'player' && !isProtectedAsset(a, constraints)).sort((a, b) => (isRequestedTarget(b) ? 1 : 0) - (isRequestedTarget(a) ? 1 : 0) || (beforeMy.needs.includes(b.pos) ? 1 : 0) - (beforeMy.needs.includes(a.pos) ? 1 : 0) || valueOf(b) - valueOf(a) || keySort(a, b));
-      const theirPicks = B.picks.filter(p => !isProtectedAsset(p, constraints) && p.valueKnown && p.value > 0).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
-      const needs = beforeMy.needs.length ? beforeMy.needs : Object.entries(beforeMy.posPct || {}).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => k.toUpperCase());
       const nC = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
-      const smallMyPool = [...A.assets].sort(keySort), smallTheirPool = [...B.assets].sort(keySort);
-      let space = 0; for (let gs = 1; gs <= Math.min(wantMax, smallMyPool.length); gs++) for (let rs = 1; rs <= Math.min(wantMax, smallTheirPool.length); rs++) space += nC(smallMyPool.length, gs) * nC(smallTheirPool.length, rs);
-      smallPoolSpace = space;
-      const completeMode = exhaustive || (space > 0 && space <= smallLimit);
-      smallPoolComplete = completeMode && !exhaustive;
+      const packageSpace = (aN, bN) => { let total = 0; for (let gs = 1; gs <= Math.min(wantMax, aN); gs++) for (let rs = 1; rs <= Math.min(wantMax, bN); rs++) total += nC(aN, gs) * nC(bN, rs); return total; };
+      const poolSpace = packageSpace(A.assets.length, B.assets.length);
+      const allowedA = A.assets.filter(a => !isProtectedAsset(a, constraints) && (!constraints.requireKnownValuations || (a.valueKnown && isNum(a.value))));
+      const allowedB = B.assets.filter(a => !constraints.requireKnownValuations || (a.valueKnown && isNum(a.value)));
+      const targetConstrained = constraints.targetPlayerKeys.length > 0 || constraints.targetPositions.length > 0;
+      const isTargetAsset = a => a && a.type === 'player' && ((constraints.targetPlayerKeys.length && assetInKeyList(a, constraints.targetPlayerKeys)) || (constraints.targetPositions.length && constraints.targetPositions.includes(a.pos)));
+      const allowedBForPackages = targetConstrained ? allowedB.filter(isTargetAsset) : allowedB;
+      const eligiblePoolSpace = packageSpace(allowedA.length, allowedBForPackages.length);
+      const smallPoolEligible = eligiblePoolSpace > 0 && eligiblePoolSpace <= smallLimit;
+      const completeMode = exhaustive || (smallPoolEligible && eligiblePoolSpace <= maxEvaluations);
+      /* Reserve a small deterministic slice for a final dominance audit around the
+         provisional top measured packages. Complete enumerations need no audit. */
+      /* Dominance audit reserve is 20 evaluations for bounded searches with at least
+           80 evaluations (the maximum of the 12-20 reserve range). A 12-evaluation
+           fast reserve missed a sixth-ranked receive-swap dominator on two-trade
+           chains; 20 covers two waves of receive-focused swaps plus send swaps. */
+      const auditReserve = completeMode || maxEvaluations < 80 ? 0 : Math.min(20, Math.max(20, Math.round(maxEvaluations * 0.15)));
+      const mainEvaluationBudget = Math.max(1, maxEvaluations - auditReserve);
+      const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
       const proposedIn = input.proposed || input.trade || null;
       let proposedResolved = null, proposedRecord = null;
       if (proposedIn) {
-        const check = validateTrade(preparedNorm, { teamAId: A.rosterId, teamBId: B.rosterId, giveA: proposedIn.giveA ?? proposedIn.give ?? [], giveB: proposedIn.giveB ?? proposedIn.get ?? [] }, { ...options, slots, league, _ownershipAlreadyAudited: prepared.ownershipClean });
+        const check = validateTrade(preparedNorm, { teamAId: A.rosterId, teamBId: B.rosterId, giveA: proposedIn.giveA ?? proposedIn.give ?? [], giveB: proposedIn.giveB ?? proposedIn.get ?? [] }, { ...options, slots, league, _ownershipAlreadyAudited: prepared.ownershipClean === true });
         if (check.valid) proposedResolved = { give: check.resolved.giveA, get: check.resolved.giveB };
         else proposedRecord = { id: 'proposed', valid: false, tags: ['proposed'], errors: check.errors, give: [], get: [], acceptanceAssumption: false };
       }
-      function* rawCandidates() {
+      const keySort = (a, b) => String(assetKey(a)).localeCompare(String(assetKey(b)));
+      const state = { evaluations: 0, generated: 0, pruned: 0, evidenceBlocked: 0, invalidCount: 0, candidates: [], invalidSamples: [], phaseCounts: {} };
+      const rawAssetsByItem = new WeakMap();
+      const evaluatedKeys = new Set();
+      let startedAt = null, done = false, cancelled = false, truncated = false, truncationReason = null, sourceDone = false;
+      const elapsedMs = () => round(Math.max(0, clock() - (startedAt == null ? clock() : startedAt)), 2);
+
+      const weights = OBJECTIVES[objective].weights;
+      const lScaleProxy = Math.max(2, Math.abs(isNum(beforeMy.lineupPpg) ? beforeMy.lineupPpg : 0) * 0.05);
+      const totalProxyBase = Math.max(1000, (isNum(beforeMy.market.totalKnownValue) ? beforeMy.market.totalKnownValue : 0) * 0.05);
+      const proxyTotal = Math.max(1000, beforeMy.market.totalKnownValue || 0);
+      const incomingAssetProxy = a => {
+        const val = valueOf(a);
+        const vn = val / totalProxyBase;
+        let s = weights.future * 0.24 * (val / Math.max(1000, proxyTotal * 0.1)) + weights.depth * 0.18 * vn + weights.lineup * 0.12 * vn;
+        if (a.type === 'pick') {
+          const o = pickOpportunity(a, season);
+          s += weights.capital * (0.7 * vn + 0.3 * (isNum(o.resourceQuality) ? o.resourceQuality : 0));
+        } else {
+          if (a.ageKnown) s += weights.youth * ((25.5 - a.age) / 3.5) * 0.35 - (isDepreciatingAsset(a) ? weights.depreciation * 1.1 : 0) * vn;
+          if (isUndervaluedAsset(a, medians)) s += weights.undervalued * 0.7;
+          if (a.ppgKnown) {
+            const need = beforeMy.needs.includes(a.pos);
+            const curQ = beforeMy.positions[a.pos] && beforeMy.positions[a.pos].starterQuality;
+            const gain = need ? Math.max(0.5, a.ppg - (curQ != null ? curQ * 0.8 : 0)) : Math.max(0, a.ppg - (curQ != null ? curQ : 0));
+            s += weights.lineup * (gain / lScaleProxy) * 0.75 + weights.depth * (Math.max(0, a.ppg) / (lScaleProxy * 5)) * 0.45;
+          }
+        }
+        return s;
+      };
+      const proxyPairScore = (give, get) => sum(get.map(incomingAssetProxy)) - sum(give.map(incomingAssetProxy));
+      const proxyKey = (give, get) => [...give.map(assetKey)].sort().join('|') + '=>' + [...get.map(assetKey)].sort().join('|');
+
+      function tagsFor(give, get, tags, result) {
+        const set = new Set(tags || []);
+        if (!give.some(a => a.type === 'pick')) set.add('retain-picks');
+        if (give.some(a => a.type === 'player' && isDepreciatingAsset(a))) set.add('sell-depreciating');
+        if (get.some(a => isUndervaluedAsset(a, medians))) set.add('acquire-undervalued');
+        const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
+        if (give.length && give.every(a => a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos)) && give.some(a => a.type === 'pick' || (a.type === 'player' && !starterIds.has(String(a.id))))) set.add('substitute-expendable');
+        if (result && result.depthProtected && result.outcome && isNum(result.outcome.lineupDelta) && result.outcome.lineupDelta >= 0) set.add('protect-depth');
+        if (get.length > give.length) set.add('consolidate-depth');
+        if (get.some(a => a.type === 'player' && beforeMy.needs.includes(a.pos))) set.add('multi-need');
+        if (get.length === 1 && give.length === 1) set.add('single-piece');
+        if (give.length === 2 && get.length === 1) set.add('two-for-one');
+        return [...set];
+      }
+
+      function createSource() {
         const emitted = new Set();
-        const prep = (tag, give, get, tags) => {
+        const wrap = (tag, give, get, extraTags) => {
           if (!give.length || !get.length) return null;
           const g = [...give].sort(keySort), r = [...get].sort(keySort);
           const gKeys = g.map(assetKey), rKeys = r.map(assetKey);
@@ -1573,139 +1315,520 @@
           const key = [...gKeys].sort().join('|') + '=>' + [...rKeys].sort().join('|');
           if (emitted.has(key)) return null;
           emitted.add(key);
-          return { tag, give: g, get: r, extraTags: tags || [], key };
+          return { tag, give: g, get: r, extraTags: extraTags || [], key };
         };
-        const one = function* (tag, give, get, extraTags) { const p = prep(tag, give, get, extraTags); if (p) yield p; };
-        const proposedGive = proposedResolved ? proposedResolved.give : [];
-        const proposedGet = proposedResolved ? proposedResolved.get : [];
-        if (proposedResolved) yield* one('proposed', proposedGive, proposedGet, ['proposed']);
-        if (exhaustive) {
-          for (let gs = 1; gs <= Math.min(wantMax, smallMyPool.length); gs++) for (const g of combos(smallMyPool, gs)) {
-            for (let rs = 1; rs <= Math.min(wantMax, smallTheirPool.length); rs++) for (const r of combos(smallTheirPool, rs)) yield* one('exhaustive', g.slice(), r.slice(), ['exhaustive']);
+        const expand = list => list.map(x => wrap(x.tag, x.give, x.get, x.extraTags)).filter(Boolean);
+        const closest = (list, k, target, limit = 2) => closestCombos(list, k, target, limit);
+        const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
+        const benchA = allowedA.filter(a => a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos));
+        const expendableA = (benchA.length >= 2 ? benchA : allowedA.slice()).sort((a, b) => (a.type === 'pick' ? 0 : 1) - (b.type === 'pick' ? 0 : 1) || valueOf(a) - valueOf(b) || keySort(a, b)).slice(0, 12);
+        const theirPlayersAll = allowedB.filter(a => a.type === 'player').sort((a, b) => (isTargetAsset(b) ? 1 : 0) - (isTargetAsset(a) ? 1 : 0) || (beforeMy.needs.includes(b.pos) ? 1 : 0) - (beforeMy.needs.includes(a.pos) ? 1 : 0) || valueOf(b) - valueOf(a) || keySort(a, b));
+        const theirPicks = B.picks.filter(p => !isProtectedAsset(p, constraints) && p.valueKnown && p.value > 0).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
+        const needs = beforeMy.needs.length ? beforeMy.needs : Object.entries(beforeMy.posPct || {}).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => k.toUpperCase());
+
+        function proposedCandidates() {
+          const out = [];
+          if (proposedResolved) {
+            const give = proposedResolved.give, get = proposedResolved.get;
+            out.push({ tag: 'proposed', give, get, extraTags: ['proposed'] });
+            for (let i = 0; i < give.length; i++) if (give.length > 1) out.push({ tag: 'remove-compensation', give: give.filter((_, j) => j !== i), get, extraTags: ['remove-compensation'] });
+            for (let i = 0; i < get.length; i++) if (get.length > 1) out.push({ tag: 'remove-compensation', give, get: get.filter((_, j) => j !== i), extraTags: ['remove-compensation'] });
+            for (const g of give) {
+              const subs = allowedA.filter(a => a.type === g.type && (g.type === 'pick' || a.pos === g.pos) && assetKey(a) !== assetKey(g) && valueOf(a) < valueOf(g) * 0.92 && valueOf(a) >= valueOf(g) * 0.35).sort((x, y) => valueOf(y) - valueOf(x) || keySort(x, y)).slice(0, 2);
+              for (const sub of subs) {
+                const next = give.map(x => assetKey(x) === assetKey(g) ? sub : x);
+                out.push({ tag: 'lower-cost', give: next, get, extraTags: ['lower-cost'] });
+                out.push({ tag: 'substitute-expendable', give: next, get, extraTags: ['substitute-expendable'] });
+              }
+            }
+            for (const r of get) {
+              const cheaper = allowedB.filter(a => a.type === 'player' && r.type === 'player' && a.pos === r.pos && assetKey(a) !== assetKey(r) && valueOf(a) > 0 && valueOf(a) <= valueOf(r) * 0.9 && (!r.ppgKnown || !a.ppgKnown || a.ppg >= r.ppg * 0.72)).sort((x, y) => valueOf(x) - valueOf(y) || keySort(x, y)).slice(0, 2);
+              for (const sub of cheaper) {
+                const next = get.map(x => assetKey(x) === assetKey(r) ? sub : x);
+                out.push({ tag: 'lower-cost', give, get: next, extraTags: ['lower-cost', 'comparable-cheaper'] });
+                out.push({ tag: 'comparable-cheaper', give, get: next, extraTags: ['comparable-cheaper'] });
+              }
+              const subPick = r.type === 'player' ? allowedB.find(pk => pk.type === 'pick' && pk.valueKnown && pk.value > 0 && pk.value <= valueOf(r) * 0.85 && pk.value >= valueOf(r) * 0.35) : null;
+              if (subPick) out.push({ tag: 'lower-cost', give, get: get.map(x => assetKey(x) === assetKey(r) ? subPick : x), extraTags: ['lower-cost'] });
+            }
+            for (const g of give) {
+              if (g.type === 'player' && starterIds.has(String(g.id))) {
+                const bench = allowedA.filter(a => a.type === 'player' && !starterIds.has(String(a.id)) && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.15).sort((x, y) => valueOf(y) - valueOf(x) || keySort(x, y)).slice(0, 2);
+                for (const sub of bench) out.push({ tag: 'substitute-expendable', give: give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, extraTags: ['substitute-expendable'] });
+              }
+              if (g.type === 'pick') {
+                const players = allowedA.filter(a => a.type === 'player' && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2).sort((x, y) => valueOf(x) - valueOf(y) || keySort(x, y)).slice(0, 2);
+                for (const sub of players) out.push({ tag: 'retain-picks', give: give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, extraTags: ['retain-picks'] });
+              }
+              if (g.type === 'player' && !starterIds.has(String(g.id))) {
+                const alt = allowedA.find(a => a.type === 'pick' && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2) || allowedA.find(a => a.type === 'player' && a.pos !== g.pos && beforeMy.surpluses.includes(a.pos) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2);
+                if (alt) out.push({ tag: 'protect-depth', give: give.map(x => assetKey(x) === assetKey(g) ? alt : x), get, extraTags: ['protect-depth'] });
+              }
+            }
           }
-          return;
+          return expand(out);
         }
-        if (proposedResolved) {
-          const give = proposedGive, get = proposedGet;
-          for (let i = 0; i < give.length; i++) if (give.length > 1) yield* one('remove-compensation', give.filter((_, j) => j !== i), get, ['remove-compensation']);
-          for (let i = 0; i < get.length; i++) if (get.length > 1) yield* one('remove-compensation', give, get.filter((_, j) => j !== i), ['remove-compensation']);
-          for (const g of give) {
-            const subs = A.assets.filter(a => a.type === g.type && (g.type === 'pick' || a.pos === g.pos) && assetKey(a) !== assetKey(g) && valueOf(a) < valueOf(g) * 0.92 && valueOf(a) >= valueOf(g) * 0.35).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
-            for (const sub of subs) {
-              const next = give.map(x => assetKey(x) === assetKey(g) ? sub : x);
-              yield* one('lower-cost', next, get, ['lower-cost']);
-              yield* one('substitute-expendable', next, get, ['substitute-expendable']);
-            }
+
+        function completeCandidates() {
+          const out = [];
+          const aPool = [...allowedA].sort(keySort), bPool = targetConstrained ? allowedBForPackages.slice().sort(keySort) : [...allowedB].sort(keySort);
+          for (let gs = 1; gs <= Math.min(wantMax, aPool.length); gs++) for (const g of combos(aPool, gs)) {
+            for (let rs = 1; rs <= Math.min(wantMax, bPool.length); rs++) for (const r of combos(bPool, rs)) out.push({ tag: exhaustive ? 'exhaustive' : 'small-pool-complete', give: g.slice(), get: r.slice(), extraTags: exhaustive ? ['exhaustive'] : ['small-pool-complete'] });
           }
-          for (const r of get) {
-            const cheaper = B.assets.filter(a => a.type === 'player' && r.type === 'player' && a.pos === r.pos && assetKey(a) !== assetKey(r) && valueOf(a) > 0 && valueOf(a) <= valueOf(r) * 0.9 && (!r.ppgKnown || !a.ppgKnown || a.ppg >= r.ppg * 0.72)).sort((x, y) => valueOf(x) - valueOf(y)).slice(0, 2);
-            for (const sub of cheaper) {
-              const next = get.map(x => assetKey(x) === assetKey(r) ? sub : x);
-              yield* one('lower-cost', give, next, ['lower-cost', 'comparable-cheaper']);
-              yield* one('comparable-cheaper', give, next, ['comparable-cheaper']);
-            }
-            const subPick = r.type === 'player' ? B.picks.find(pk => pk.valueKnown && pk.value > 0 && pk.value <= valueOf(r) * 0.85 && pk.value >= valueOf(r) * 0.35) : null;
-            if (subPick) yield* one('lower-cost', give, get.map(x => assetKey(x) === assetKey(r) ? subPick : x), ['lower-cost']);
-          }
-          for (const g of give) {
-            if (g.type === 'player' && starterIds.has(String(g.id))) {
-              const bench = A.assets.filter(a => a.type === 'player' && !starterIds.has(String(a.id)) && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.15).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
-              for (const sub of bench) yield* one('substitute-expendable', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['substitute-expendable']);
-            }
-            if (g.type === 'pick') {
-              const players = A.assets.filter(a => a.type === 'player' && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2).sort((x, y) => valueOf(x) - valueOf(y)).slice(0, 2);
-              for (const sub of players) yield* one('retain-picks', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['retain-picks']);
-            }
-            if (g.type === 'player' && !starterIds.has(String(g.id))) {
-              const alt = A.assets.find(a => a.type === 'pick' && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2) || A.assets.find(a => a.type === 'player' && a.pos !== g.pos && beforeMy.surpluses.includes(a.pos) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2);
-              if (alt) yield* one('protect-depth', give.map(x => assetKey(x) === assetKey(g) ? alt : x), get, ['protect-depth']);
-            }
-          }
+          return expand(out);
         }
-        const requested = B.assets.filter(isRequestedTarget).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
-        for (const t of requested.slice(0, 8)) {
-          const maxK = Math.min(wantMax, expendableA.length);
-          for (let k = 1; k <= maxK; k++) for (const c of closestCombos(expendableA, k, valueOf(t) * 0.95, 3)) if (c.total >= valueOf(t) * 0.4) yield* one('target-player', c.combo, [t], ['target-player']);
-        }
-        const theirPool = [...theirPlayers.slice(0, 9), ...B.picks.slice(0, 4)];
-        const targets = theirPlayers.slice(0, 10);
-        const starterQualityAt = pos => beforeMy.positions[pos]?.starterQuality ?? null;
-        for (const t of targets.slice(0, 8)) {
-          const current = starterQualityAt(t.pos);
-          const isUpgrade = t.type === 'pick' || isRequestedTarget(t) || needs.includes(t.pos) || (t.ppgKnown && (current == null || t.ppg > current + 0.5));
-          if (!isUpgrade) continue;
-          for (const k of [2, 3]) {
-            if (expendableA.length < k || k > wantMax) continue;
-            for (const c of closestCombos(expendableA, k, valueOf(t) * 0.92, 2)) if (c.total >= valueOf(t) * 0.55) yield* one('consolidate-depth', c.combo, [t], ['consolidate-depth']);
+
+        let singleRowsCache = null;
+        function singleRows() {
+          if (singleRowsCache) return singleRowsCache;
+          const bPool = targetConstrained ? allowedBForPackages : allowedB;
+          const rows = [];
+          for (const g of allowedA) for (const r of bPool) {
+            if (g.type === 'player' && r.type === 'player' && g.id === r.id) continue;
+            rows.push({ give: [g], get: [r], score: proxyPairScore([g], [r]), key: proxyKey([g], [r]) });
           }
+          rows.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+          singleRowsCache = rows;
+          return rows;
         }
-        if (needs.length >= 2) {
-          const first = theirPlayers.filter(p => p.pos === needs[0]).slice(0, 2);
-          const second = theirPlayers.filter(p => p.pos === needs[1]).slice(0, 2);
-          for (const a of first) for (const b of second) {
-            const target = valueOf(a) + valueOf(b);
-            for (const k of [1, 2]) {
+        function singleLimit() {
+          const product = singleRows().length;
+          /* Leave room for adaptive beam expansion in the fast preset while
+             keeping the complete single-asset matrix in balanced/thorough and
+             every small/complete enumeration path. */
+          return product <= 96 && maxEvaluations >= 180 ? product : Math.min(product, Math.max(36, Math.round(maxEvaluations * 0.45)));
+        }
+        function singleMatrix(firstOnly = false) {
+          const rows = singleRows();
+          const limit = singleLimit();
+          /* The 24-pair seed slice runs first in every bounded preset. The rest of
+             the single matrix then follows, so balanced/thorough keep every fast
+             seed result while extending coverage instead of crowding out seed
+             beam parents with later high-proxy singles. */
+          const seedCount = Math.min(24, limit);
+          const slice = firstOnly ? rows.slice(0, seedCount) : rows.slice(seedCount, limit);
+          return expand(slice.map(x => ({ tag: 'single-piece', give: x.give, get: x.get, extraTags: ['lower-cost'] })));
+        }
+
+        function targetedCandidates() {
+          const out = [];
+          const requested = B.assets.filter(isTargetAsset).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
+          for (const t of requested.slice(0, 8)) {
+            const maxK = Math.min(wantMax, expendableA.length);
+            for (let k = 1; k <= maxK; k++) for (const c of closest(expendableA, k, valueOf(t) * 0.95, 3)) if (c.total >= valueOf(t) * 0.4) out.push({ tag: 'target-player', give: c.combo, get: [t], extraTags: ['target-player'] });
+          }
+          const targets = theirPlayersAll.slice(0, 10);
+          const starterQualityAt = pos => beforeMy.positions[pos] && isNum(beforeMy.positions[pos].starterQuality) ? beforeMy.positions[pos].starterQuality : null;
+          for (const t of targets.slice(0, 8)) {
+            const current = starterQualityAt(t.pos);
+            const isUpgrade = needs.includes(t.pos) || (t.ppgKnown && (current == null || t.ppg > current + 0.5));
+            if (!isUpgrade) continue;
+            for (const k of [2, 3]) {
               if (expendableA.length < k || k > wantMax) continue;
-              for (const c of closestCombos(expendableA, k, target * 0.92, 2)) if (c.total >= target * 0.55) yield* one('multi-need', c.combo, [a, b], ['multi-need']);
+              for (const c of closest(expendableA, k, valueOf(t) * 0.92, 2)) if (c.total >= valueOf(t) * 0.55) out.push({ tag: 'consolidate-depth', give: c.combo, get: [t], extraTags: ['consolidate-depth'] });
             }
           }
-        }
-        for (const t of targets.slice(0, 7)) {
-          const current = starterQualityAt(t.pos);
-          const isUpgrade = t.type === 'pick' || isRequestedTarget(t) || needs.includes(t.pos) || (t.ppgKnown && (current == null || t.ppg > current + 0.5));
-          for (let k = 1; k <= Math.min(wantMax, expendableA.length); k++) for (const c of closestCombos(expendableA, k, valueOf(t) * 0.92, 2)) if (c.total >= valueOf(t) * 0.55) {
-            yield* one(k === 1 ? 'single-upgrade' : 'consolidate-depth', c.combo, [t], k === 1 ? ['single-upgrade'] : ['consolidate-depth']);
+          for (const t of targets.slice(0, 7)) {
+            for (let k = 1; k <= Math.min(wantMax, expendableA.length); k++) for (const c of closest(expendableA, k, valueOf(t) * 0.92, 2)) if (c.total >= valueOf(t) * 0.55) out.push({ tag: k === 1 ? 'single-upgrade' : 'consolidate-depth', give: c.combo, get: [t], extraTags: [k === 1 ? 'single-upgrade' : 'consolidate-depth'] });
+            const cheaper = allowedB.filter(a => a.type === 'player' && a.pos === t.pos && assetKey(a) !== assetKey(t) && valueOf(a) > 0 && valueOf(a) <= valueOf(t) * 0.85 && (!t.ppgKnown || !a.ppgKnown || a.ppg >= t.ppg * 0.7)).sort((x, y) => valueOf(y) - valueOf(x) || keySort(x, y)).slice(0, 2);
+            for (const alt of cheaper) {
+              for (const c of closest(expendableA, 1, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) out.push({ tag: 'comparable-cheaper', give: c.combo, get: [alt], extraTags: ['comparable-cheaper'] });
+              if (expendableA.length >= 2 && wantMax >= 2) for (const c of closest(expendableA, 2, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) out.push({ tag: 'lower-cost', give: c.combo, get: [alt], extraTags: ['lower-cost'] });
+            }
+            const playersOnly = allowedA.filter(a => a.type === 'player' && assetKey(a) !== assetKey(t));
+            for (const c of closest(playersOnly.slice(0, 10), 1, valueOf(t) * 0.9, 1)) if (c.total >= valueOf(t) * 0.55) out.push({ tag: 'retain-picks', give: c.combo, get: [t], extraTags: ['retain-picks'] });
+            if (!A.picks.length) { const firstPlayer = allowedA.find(a => a.type === 'player'); if (firstPlayer) out.push({ tag: 'retain-picks', give: [firstPlayer], get: [t], extraTags: ['retain-picks'] }); }
           }
-          if (!isUpgrade) continue;
-          const cheaper = B.assets.filter(a => a.type === 'player' && a.pos === t.pos && assetKey(a) !== assetKey(t) && valueOf(a) > 0 && valueOf(a) <= valueOf(t) * 0.85 && (!t.ppgKnown || !a.ppgKnown || a.ppg >= t.ppg * 0.7)).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
-          for (const alt of cheaper) {
-            for (const c of closestCombos(expendableA, 1, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) yield* one('comparable-cheaper', c.combo, [alt], ['comparable-cheaper']);
-            if (expendableA.length >= 2 && wantMax >= 2) for (const c of closestCombos(expendableA, 2, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) yield* one('lower-cost', c.combo, [alt], ['lower-cost']);
+          if (needs.length >= 2) {
+            const first = theirPlayersAll.filter(p => p.pos === needs[0]).slice(0, 2), second = theirPlayersAll.filter(p => p.pos === needs[1]).slice(0, 2);
+            for (const a of first) for (const b of second) {
+              const target = valueOf(a) + valueOf(b);
+              for (let k = 1; k <= Math.min(2, wantMax, expendableA.length); k++) for (const c of closest(expendableA, k, target * 0.92, 2)) if (c.total >= target * 0.55) out.push({ tag: 'multi-need', give: c.combo, get: [a, b], extraTags: ['multi-need'] });
+            }
           }
-          const playersOnly = A.assets.filter(a => a.type === 'player' && assetKey(a) !== assetKey(t) && !isProtectedAsset(a, constraints));
-          for (const c of closestCombos(playersOnly.slice(0, 10), 1, valueOf(t) * 0.9, 1)) if (c.total >= valueOf(t) * 0.55) yield* one('retain-picks', c.combo, [t], ['retain-picks']);
-          if (!A.picks.length) { const firstPlayer = A.assets.find(a => a.type === 'player' && !isProtectedAsset(a, constraints)); if (firstPlayer) yield* one('retain-picks', [firstPlayer], [t], ['retain-picks']); }
+          return expand(out);
         }
-        const myVets = A.assets.filter(a => a.type === 'player' && a.ageKnown && !isProtectedAsset(a, constraints) && (isDepreciatingAsset(a) || (CLIFF[a.pos] != null && a.age >= CLIFF[a.pos] - 2))).sort((a, b) => b.age - a.age || valueOf(b) - valueOf(a) || keySort(a, b)).slice(0, 5);
-        const theirFuture = [...theirPicks, ...theirPlayers.filter(p => p.ageKnown && p.age <= 24).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b))].slice(0, 8);
-        for (const v of myVets) {
-          for (const c of closestCombos(theirFuture, 1, valueOf(v) * 0.85, 2)) yield* one('vet-to-capital', [v], c.combo, ['vet-to-capital', 'sell-depreciating']);
-          if (theirFuture.length >= 2 && wantMax >= 2) for (const c of closestCombos(theirFuture, 2, valueOf(v) * 0.95, 1)) yield* one('vet-to-capital', [v], c.combo, ['vet-to-capital', 'sell-depreciating']);
-        }
-        const undervalued = B.assets.filter(a => isUndervaluedAsset(a, medians)).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b)).slice(0, 5);
-        for (const u of undervalued) for (let k = 1; k <= Math.min(2, wantMax, expendableA.length); k++) for (const c of closestCombos(expendableA, k, valueOf(u) * 0.9, 1)) if (c.total >= valueOf(u) * 0.55) yield* one('acquire-undervalued', c.combo, [u], ['acquire-undervalued']);
-        for (const t of targets.slice(0, 4)) {
-          const cheaper = B.assets.filter(a => a.type === 'player' && a.pos === (t.pos || '') && assetKey(a) !== assetKey(t) && valueOf(a) > 0 && valueOf(a) <= valueOf(t) * 0.92).sort((a, b) => valueOf(b) - valueOf(a))[0];
-          if (cheaper) {
-            const mine = expendableA.filter(a => valueOf(a) > 0 && valueOf(a) <= valueOf(cheaper) * 0.95).sort((a, b) => valueOf(b) - valueOf(a))[0];
-            if (mine) yield* one('lower-cost', [mine], [cheaper], ['lower-cost']);
+
+        function categoryCandidates() {
+          const out = [];
+          const myVets = allowedA.filter(a => a.type === 'player' && a.ageKnown && (isDepreciatingAsset(a) || (CLIFF[a.pos] != null && a.age >= CLIFF[a.pos] - 2))).sort((a, b) => b.age - a.age || valueOf(b) - valueOf(a) || keySort(a, b)).slice(0, 5);
+          const theirFuture = [...theirPicks, ...theirPlayersAll.filter(p => p.ageKnown && p.age <= 24).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b))].slice(0, 8);
+          for (const v of myVets) {
+            for (const c of closest(theirFuture, 1, valueOf(v) * 0.85, 2)) out.push({ tag: 'vet-to-capital', give: [v], get: c.combo, extraTags: ['vet-to-capital', 'sell-depreciating'] });
+            if (theirFuture.length >= 2 && wantMax >= 2) for (const c of closest(theirFuture, 2, valueOf(v) * 0.95, 1)) out.push({ tag: 'vet-to-capital', give: [v], get: c.combo, extraTags: ['vet-to-capital', 'sell-depreciating'] });
           }
-        }
-        const genericGets = [...theirPlayers.slice(0, 8), ...B.picks.filter(pk => pk.valueKnown && pk.value > 0).slice(0, 4)];
-        for (const g of expendableA.slice(0, 8)) for (const r of genericGets) {
-          const ratio = valueOf(g) / Math.max(1, valueOf(r));
-          if (ratio >= 0.45 && ratio <= 1.65) yield* one('single-piece', [g], [r], ['lower-cost']);
-        }
-        for (const r of genericGets.slice(0, 8)) {
-          if (expendableA.length >= 2 && wantMax >= 2) for (const c of closestCombos(expendableA, 2, valueOf(r) * 0.92, 1)) if (c.total >= valueOf(r) * 0.5) yield* one('consolidate-depth', c.combo, [r], ['consolidate-depth']);
-          if (expendableA.length >= 2) {
-            const pair = expendableA.slice(0, 2);
-            if (valueOf(pair[0]) + valueOf(pair[1]) >= valueOf(r) * 0.45) yield* one('two-for-one', pair, [r], ['consolidate-depth']);
+          const undervalued = allowedB.filter(a => isUndervaluedAsset(a, medians)).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b)).slice(0, 5);
+          for (const u of undervalued) for (let k = 1; k <= Math.min(2, wantMax, expendableA.length); k++) for (const c of closest(expendableA, k, valueOf(u) * 0.9, 1)) if (c.total >= valueOf(u) * 0.55) out.push({ tag: 'acquire-undervalued', give: c.combo, get: [u], extraTags: ['acquire-undervalued'] });
+          const genericGets = [...theirPlayersAll.slice(0, 8), ...theirPicks.slice(0, 4)];
+          for (const g of expendableA.slice(0, 8)) for (const r of genericGets) {
+            const ratio = valueOf(g) / Math.max(1, valueOf(r));
+            if (ratio >= 0.45 && ratio <= 1.65) out.push({ tag: 'single-piece', give: [g], get: [r], extraTags: ['lower-cost'] });
           }
-        }
-        void theirPool;
-        if (space > 0 && space <= smallLimit) {
-          for (let gs = 1; gs <= Math.min(wantMax, smallMyPool.length); gs++) for (const g of combos(smallMyPool, gs)) {
-            for (let rs = 1; rs <= Math.min(wantMax, smallTheirPool.length); rs++) for (const r of combos(smallTheirPool, rs)) yield* one('small-pool-complete', g.slice(), r.slice(), ['small-pool-complete']);
+          for (const r of genericGets.slice(0, 8)) {
+            if (expendableA.length >= 2 && wantMax >= 2) for (const c of closest(expendableA, 2, valueOf(r) * 0.92, 1)) if (c.total >= valueOf(r) * 0.5) out.push({ tag: 'consolidate-depth', give: c.combo, get: [r], extraTags: ['consolidate-depth'] });
+            if (expendableA.length >= 2) { const pair = expendableA.slice(0, 2); if (valueOf(pair[0]) + valueOf(pair[1]) >= valueOf(r) * 0.45) out.push({ tag: 'two-for-one', give: pair, get: [r], extraTags: ['consolidate-depth'] }); }
           }
+          return expand(out);
         }
+
+        function bundleFeatures(list) {
+          const value = sum(list.map(valueOf));
+          const players = list.filter(a => a.type === 'player');
+          const picks = list.filter(a => a.type === 'pick');
+          return { value, players, picks };
+        }
+        function bundleSideScore(list, outgoing) {
+          // Rank bundles on the outgoing side by low cost / bench usefulness, and on the incoming side by need, youth and pick value.
+          let s = 0;
+          for (const a of list) {
+            const p = incomingAssetProxy(a);
+            s += outgoing ? -p + (a.type === 'pick' ? 0.02 : 0) - (a.type === 'player' && starterIds.has(String(a.id)) ? 0.15 : 0) : p;
+          }
+          return s;
+        }
+        function pairPortfolio() {
+          const shapeBuckets = new Map();
+          const addPair = (g, r) => {
+            if (targetConstrained && !r.some(isTargetAsset)) return;
+            const shape = g.length + 'v' + r.length;
+            if (!shapeBuckets.has(shape)) shapeBuckets.set(shape, []);
+            shapeBuckets.get(shape).push({ give: g, get: r, score: proxyPairScore(g, r), key: proxyKey(g, r) });
+          };
+          const fullEnumerationFits = allowedA.length <= 10 && allowedB.length <= 10 && poolSpace <= 4000;
+          if (fullEnumerationFits) {
+            const aPool = [...allowedA].sort(keySort), bPool = targetConstrained ? allowedBForPackages.slice().sort(keySort) : [...allowedB].sort(keySort);
+            for (let gs = 1; gs <= Math.min(wantMax, aPool.length); gs++) for (const g of combos(aPool, gs)) {
+              for (let rs = 1; rs <= Math.min(wantMax, bPool.length); rs++) for (const r of combos(bPool, rs)) {
+                if (gs === 1 && rs === 1) continue;
+                addPair(g.slice(), r.slice());
+              }
+            }
+          } else {
+            const topA = [...allowedA].sort((a, b) => bundleSideScore([a], true) - bundleSideScore([b], true) || keySort(a, b)).slice(0, 10);
+            const topB = [...allowedBForPackages].sort((a, b) => bundleSideScore([a], false) - bundleSideScore([b], false) || keySort(a, b)).slice(0, 12);
+            const bundlesOf = (pool, outgoing) => {
+              const rows = [];
+              for (let k = 1; k <= Math.min(wantMax, pool.length); k++) for (const c of combos(pool, k)) rows.push({ combo: c, value: assetValueSum(c), side: bundleSideScore(c, outgoing), key: [...c.map(assetKey)].sort().join('|') });
+              rows.sort((a, b) => b.side - a.side || a.key.localeCompare(b.key));
+              return rows.slice(0, 70);
+            };
+            const aB = bundlesOf(topA, true), bB = bundlesOf(topB, false);
+            const seenPairs = new Set();
+            const sampled = [];
+            const addSampled = (aRow, bRow) => {
+              if (aRow.combo.length === 1 && bRow.combo.length === 1) return;
+              const k = aRow.key + '=>' + bRow.key;
+              if (seenPairs.has(k)) return; seenPairs.add(k);
+              if (targetConstrained && !bRow.combo.some(isTargetAsset)) return;
+              sampled.push({ aRow, bRow, score: proxyPairScore(aRow.combo, bRow.combo), key: k });
+            };
+            for (const aRow of aB) {
+              const target = aRow.value * 0.95;
+              const closestB = bB.slice().sort((x, y) => Math.abs(x.value - target) - Math.abs(y.value - target) || x.key.localeCompare(y.key)).slice(0, 5);
+              const gainB = bB.slice(0, 5);
+              for (const bRow of [...closestB, ...gainB]) addSampled(aRow, bRow);
+            }
+            sampled.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+            for (const x of sampled.slice(0, 2400)) addPair(x.aRow.combo, x.bRow.combo);
+          }
+          const shapes = [...shapeBuckets.keys()].sort();
+          for (const shape of shapes) {
+            const arr = shapeBuckets.get(shape).sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+            /* Stratified seeds: guarantee every outgoing asset (1vN) or incoming
+               asset (Nv1) is represented among the first pairs, and every pair
+               signature at least once for 2v2. Then fill by proxy score. This
+               prevents one high-proxy shape family or asset from crowding out
+               complementary packages before the evaluation budget ends. */
+            const seeds = [], rest = [], seenSeed = new Set();
+            const giveOneCount = new Map(), getOneCount = new Map(), pairSigSeen = new Set();
+            for (const row of arr) {
+              const gk = row.give.map(assetKey).join('|'), rk = row.get.map(assetKey).join('|');
+              let seed = false;
+              if (row.give.length === 1) {
+                const n = giveOneCount.get(gk) || 0;
+                if (n < 4) { giveOneCount.set(gk, n + 1); seed = true; }
+              } else if (row.get.length === 1) {
+                const n = getOneCount.get(rk) || 0;
+                if (n < 4) { getOneCount.set(rk, n + 1); seed = true; }
+              } else {
+                const sig = gk + '=>' + rk;
+                if (!pairSigSeen.has(gk) && !pairSigSeen.has(rk)) { pairSigSeen.add(gk); pairSigSeen.add(rk); seed = true; }
+                else if (!pairSigSeen.has(sig) && pairSigSeen.size < 60) { pairSigSeen.add(sig); seed = true; }
+              }
+              if (seed && !seenSeed.has(row.key)) { seenSeed.add(row.key); seeds.push(row); }
+              else rest.push(row);
+            }
+            shapeBuckets.set(shape, [...seeds, ...rest]);
+          }
+          const out = [];
+          let added = true;
+          for (let idx = 0; added; idx++) {
+            added = false;
+            for (const shape of shapes) {
+              const arr = shapeBuckets.get(shape);
+              if (idx < arr.length) { out.push({ tag: arr[idx].give.length === 2 && arr[idx].get.length === 1 ? 'consolidate-depth' : 'portfolio-pair', give: arr[idx].give, get: arr[idx].get, extraTags: [shape === '2v1' ? 'consolidate-depth' : 'portfolio-pair'] }); added = true; }
+            }
+          }
+          return expand(out);
+        }
+
+        /* Adaptive beam: expands the best measured packages (and the best candidates
+           on each measured component) by adding or swapping one asset at a time. */
+        const beamExpanded = new Set();
+        let beamParentsUsed = 0;
+        function beamCandidates(seedWave = false) {
+          /* Receive-add neighborhood is not artificially clipped below the full
+             small-partner inventory: an omitted 9th-12th receive option was a
+             demonstrated source of higher-budget presets missing fast results.
+             The seed wave uses the same widths in every preset so higher budgets
+             are a superset of fast work, not a different beam path. */
+          const fastWidths = { parents: 3, addB: 12, addA: 5, replaceA: 2, replaceB: 2, cap: 30 };
+          const beamWidths = seedWave ? fastWidths
+            : maxEvaluations >= 500 ? { parents: 8, addB: 12, addA: 8, replaceA: 3, replaceB: 3, cap: 48 }
+              : maxEvaluations >= 180 ? { parents: 6, addB: 12, addA: 6, replaceA: 2, replaceB: 2, cap: 42 }
+                : fastWidths;
+          const measured = state.candidates.filter(c => c.valid && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02);
+          if (!measured.length) return [];
+          const sortCand = (a, b) => Number(b.utility) - Number(a.utility) || String(a.key || '').localeCompare(String(b.key || ''));
+          /* Beam parents are chosen from the measured Pareto frontier first, so a
+             high-utility but dominated local optimum cannot crowd out packages that
+             lead to a non-dominated recommendation. */
+          const probe = computePareto([...measured, { id: '__do-nothing-probe', key: 'do-nothing', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } }]);
+          const frontierIds = new Set(probe.frontier.filter(id => id !== '__do-nothing-probe'));
+          const frontierCandidates = measured.filter(c => frontierIds.has(c.id));
+          const parents = [];
+          const pushed = new Set();
+          const pushParent = c => { if (c && !beamExpanded.has(c.key) && !pushed.has(c.key)) { pushed.add(c.key); parents.push(c); } };
+          for (const c of [...frontierCandidates].sort(sortCand).slice(0, beamWidths.parents)) pushParent(c);
+          for (const c of [...measured].sort(sortCand).slice(0, Math.max(1, Math.ceil(beamWidths.parents / 2)))) pushParent(c);
+          for (const comp of ['lineup', 'depth', 'future', 'capital', 'youth', 'depreciation', 'undervalued']) {
+            const pool = frontierCandidates.length ? frontierCandidates : measured;
+            const topComp = [...pool].filter(c => c.components && isNum(c.components[comp])).sort((a, b) => b.components[comp] - a.components[comp] || sortCand(a, b))[0];
+            if (topComp && parents.length < beamWidths.parents + 4) pushParent(topComp);
+          }
+          const parentQueues = [];
+          for (const parent of parents) {
+            beamExpanded.add(parent.key); beamParentsUsed++;
+            const rawParent = rawAssetsByItem.get(parent);
+            const give = rawParent ? rawParent.give : parent.give, get = rawParent ? rawParent.get : parent.get;
+            const giveKeys = new Set(give.map(a => a.key)), getKeys = new Set(get.map(a => a.key));
+            const local = [];
+            const addMoves = (nextGive, nextGet, tag) => {
+              if (nextGive.length > wantMax || nextGet.length > wantMax || !nextGive.length || !nextGet.length) return;
+              if (constraints.maxTotalAssets != null && nextGive.length + nextGet.length > constraints.maxTotalAssets) return;
+              local.push({ tag, give: nextGive, get: nextGet, extraTags: [tag], score: proxyPairScore(nextGive, nextGet), key: proxyKey(nextGive, nextGet), parent: parent.key });
+            };
+            if (get.length < wantMax) {
+              const adds = allowedB.filter(a => !getKeys.has(assetKey(a)) && (!targetConstrained || get.some(isTargetAsset) || isTargetAsset(a)))
+                .map(a => ({ a, score: proxyPairScore(give, [...get, a]) })).sort((x, y) => y.score - x.score || assetKey(x.a).localeCompare(assetKey(y.a))).slice(0, beamWidths.addB);
+              for (const x of adds) addMoves(give, [...get, x.a], isTargetAsset(x.a) ? 'target-player' : 'beam-add-receive');
+            }
+            if (give.length < wantMax) {
+              const adds = allowedA.filter(a => !giveKeys.has(assetKey(a)))
+                .map(a => ({ a, score: proxyPairScore([...give, a], get) })).sort((x, y) => y.score - x.score || assetKey(x.a).localeCompare(assetKey(y.a))).slice(0, beamWidths.addA);
+              for (const x of adds) addMoves([...give, x.a], get, 'beam-add-send');
+            }
+            const replaceGive = [];
+            for (const old of give) {
+              const alts = allowedA.filter(a => !giveKeys.has(assetKey(a)))
+                .map(a => ({ a, score: proxyPairScore(give.map(x => x === old ? a : x), get) })).sort((x, y) => y.score - x.score || assetKey(x.a).localeCompare(assetKey(y.a))).slice(0, beamWidths.replaceA);
+              for (const x of alts) replaceGive.push({ old, a: x.a, score: x.score });
+            }
+            replaceGive.sort((x, y) => y.score - x.score).slice(0, beamWidths.replaceA * Math.max(1, give.length)).forEach(x => addMoves(give.map(a => a === x.old ? x.a : a), get, 'beam-swap-send'));
+            const replaceGet = [];
+            for (const old of get) {
+              const alts = allowedB.filter(a => !getKeys.has(assetKey(a)) && (!targetConstrained || isTargetAsset(a)))
+                .map(a => ({ a, score: proxyPairScore(give, get.map(x => x === old ? a : x)) })).sort((x, y) => y.score - x.score || assetKey(x.a).localeCompare(assetKey(y.a))).slice(0, beamWidths.replaceB);
+              for (const x of alts) replaceGet.push({ old, a: x.a, score: x.score });
+            }
+            replaceGet.sort((x, y) => y.score - x.score).slice(0, beamWidths.replaceB * Math.max(1, get.length)).forEach(x => addMoves(give, get.map(a => a === x.old ? x.a : a), 'beam-swap-receive'));
+            /* Order each parent's neighborhood with every one-asset receive add
+               first (the complementary additions that produce 1v2/2v2 packages),
+               then send adds, swaps and remaining moves. Tier-one parents get all
+               receive adds evaluated before the shared beam cap is divided. */
+            const byScore = (a, b) => b.score - a.score || a.key.localeCompare(b.key);
+            const recvMoves = local.filter(m => m.tag === 'beam-add-receive' || m.tag === 'target-player').sort(byScore);
+            const sendMoves = local.filter(m => m.tag === 'beam-add-send').sort(byScore);
+            const swapMoves = local.filter(m => m.tag === 'beam-swap-send' || m.tag === 'beam-swap-receive').sort(byScore);
+            const usedMove = new Set();
+            const orderedLocal = [];
+            const take = m => { if (m && !usedMove.has(m.key)) { usedMove.add(m.key); orderedLocal.push(m); } };
+            recvMoves.forEach(take);
+            sendMoves.slice(0, 1).forEach(take);
+            swapMoves.slice(0, 1).forEach(take);
+            let ri = recvMoves.length, si = 1, wi = 1;
+            while (orderedLocal.length < local.length && (si < sendMoves.length || wi < swapMoves.length)) {
+              if (si < sendMoves.length) take(sendMoves[si++]);
+              if (wi < swapMoves.length) take(swapMoves[wi++]);
+            }
+            for (const m of [...recvMoves, ...sendMoves, ...swapMoves]) take(m);
+            if (orderedLocal.length) parentQueues.push(orderedLocal);
+          }
+          /* Interleave within priority tiers: the top frontier parents each get
+             their full one-asset neighborhood evaluated before lower-priority
+             component parents consume the beam cap. Duplicate moves are removed
+             before slicing so they do not waste budget slots. */
+          const interleaved = [];
+          const queuedKeys = new Set();
+          const pushMove = m => { if (m && !queuedKeys.has(m.key)) { queuedKeys.add(m.key); interleaved.push(m); } };
+          const tier1Count = Math.min(beamWidths.parents, Math.max(1, Math.floor(beamWidths.cap / 7)));
+          const tier1 = parentQueues.slice(0, tier1Count);
+          const tier2 = parentQueues.slice(tier1Count);
+          const tier1Target = Math.min(beamWidths.cap, Math.max(0, tier1.length * 7));
+          const addTier = (tier, target) => {
+            const maxLen = tier.reduce((m, q) => Math.max(m, q.length), 0);
+            for (let i = 0; i < maxLen && interleaved.length < target; i++) for (const q of tier) { if (interleaved.length >= target) break; if (i < q.length) pushMove(q[i]); }
+          };
+          addTier(tier1, tier1Target);
+          if (interleaved.length < beamWidths.cap) addTier(tier2, beamWidths.cap);
+          return expand(interleaved.slice(0, beamWidths.cap));
+        }
+
+        /* Final dominance audit: generate same-shape one-asset swaps and adds
+           around the provisional top measured frontier packages. It protects the
+           recommendation from locally Pareto-efficient packages that a nearby,
+           cheaper or more balanced package dominates. */
+        function auditCandidates(waveIndex) {
+          const waveLimit = Math.max(1, Math.ceil(auditReserve / 2));
+          const measured = state.candidates.filter(c => c.valid && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.outcome && !c.outcomeVectorMissing);
+          if (!measured.length) return [];
+          const probe = computePareto([...measured, { id: '__audit-do-nothing', key: 'do-nothing', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } }]);
+          const frontierIds = new Set(probe.frontier.filter(id => id !== '__audit-do-nothing'));
+          const rank = c => Number(c.utility) - (c.partner && c.partner.damagesPartner ? 0.05 : 0);
+          /* Wave 2 re-audits the current top's next-best unevaluated neighbors
+             instead of moving to a different package. The first wave may not have
+             reached a dominating swap; evaluatedKeys dedupe makes regeneration
+             advance through the neighborhood deterministically. If wave 1 found a
+             dominator, the former top is no longer on the frontier and wave 2
+             naturally audits the new top. */
+          const tops = measured.filter(c => frontierIds.has(c.id)).sort((a, b) => rank(b) - rank(a) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id)).slice(0, 1);
+          if (!tops.length) return [];
+          const out = [];
+          const seenNeighbor = new Set();
+          const addNeighbor = (give, get, kindRank, closeness) => {
+            if (!give.length || !get.length || give.length > wantMax || get.length > wantMax) return;
+            if (targetConstrained && !get.some(isTargetAsset)) return;
+            const pk = proxyKey(give, get);
+            if (evaluatedKeys.has(pk) || seenNeighbor.has(pk)) return;
+            seenNeighbor.add(pk);
+            out.push({ tag: 'dominance-audit', give: give.slice(), get: get.slice(), extraTags: [['audit-receive-swap', 'audit-send-swap', 'audit-receive-add', 'audit-send-add'][kindRank] || 'dominance-audit'], kindRank, closeness, score: proxyPairScore(give, get), key: pk });
+          };
+          tops.forEach(top => {
+            const rawTop = rawAssetsByItem.get(top);
+            if (!rawTop) return;
+            const give = rawTop.give, get = rawTop.get;
+            const giveKeys = new Set(give.map(assetKey)), getKeys = new Set(get.map(assetKey));
+            /* Closest-value receive swaps first: swapping an incoming asset for a
+               similarly priced alternative is the cheapest way to find a package
+               that dominates the provisional choice on the measured outcomes. */
+            for (const old of get) {
+              for (const alt of allowedB) {
+                const k = assetKey(alt);
+                if (getKeys.has(k) || (targetConstrained && !get.some(x => x !== old && isTargetAsset(x)) && !isTargetAsset(alt))) continue;
+                const delta = valueOf(alt) - valueOf(old);
+                addNeighbor(give, get.map(x => x === old ? alt : x), 0, delta >= 0 ? delta : 100000 + (-delta));
+              }
+            }
+            for (const old of give) {
+              for (const alt of allowedA) {
+                const k = assetKey(alt);
+                if (giveKeys.has(k)) continue;
+                const delta = valueOf(alt) - valueOf(old);
+                addNeighbor(give.map(x => x === old ? alt : x), get, 1, delta >= 0 ? delta : 100000 + (-delta));
+              }
+            }
+            if (get.length < wantMax) {
+              const adds = allowedB.filter(a => !getKeys.has(assetKey(a)) && (!targetConstrained || get.some(isTargetAsset) || isTargetAsset(a)))
+                .map(a => ({ a, score: proxyPairScore(give, [...get, a]) })).sort((x, y) => y.score - x.score || assetKey(x.a).localeCompare(assetKey(y.a))).slice(0, 8);
+              for (const x of adds) addNeighbor(give, [...get, x.a], 2, -x.score);
+            }
+            if (give.length < wantMax) {
+              const adds = allowedA.filter(a => !giveKeys.has(assetKey(a)))
+                .map(a => ({ a, score: proxyPairScore([...give, a], get) })).sort((x, y) => y.score - x.score || assetKey(x.a).localeCompare(assetKey(y.a))).slice(0, 4);
+              for (const x of adds) addNeighbor([...give, x.a], get, 3, -x.score);
+            }
+          });
+          out.sort((a, b) => a.kindRank - b.kindRank || b.score - a.score || a.closeness - b.closeness || a.key.localeCompare(b.key));
+          /* Reserve most of each audit wave for receive/send swaps, while still
+             sampling adds. Receive swaps alone once consumed an entire wave and
+             missed a send swap dominator on a 12x12 fixture; balanced quotas plus
+             a second wave on the same top also reach the 6th-closest receive swap
+             dominator seen on an 8x8 acquire_undervalued fixture. Within each
+             kind, higher proxy quality comes first (closest value breaks ties). */
+          const kindQueues = [0, 1, 2, 3].map(k => out.filter(x => x.kindRank === k));
+          const interleaved = [];
+          const addChoice = waveIndex % 2 === 0 ? 2 : 3;
+          const quota = waveLimit >= 8
+            ? { 0: 6, 1: 3, [addChoice]: 1 }
+            : { 0: 3, 1: 2, [addChoice]: 1 };
+          const cursor = [0, 0, 0, 0];
+          const takeKind = k => { const q = kindQueues[k]; if (q && cursor[k] < q.length) { interleaved.push(q[cursor[k]++]); return true; } return false; };
+          for (const k of [0, 1, 2, 3]) {
+            const want = quota[k] || 0;
+            for (let n = 0; n < want && interleaved.length < waveLimit; n++) takeKind(Number(k));
+          }
+          /* Fill any unused quota from remaining queues in priority order. */
+          for (const k of [0, 1, 2, 3]) {
+            while (interleaved.length < waveLimit && takeKind(k)) { /* fill */ }
+          }
+          /* Return raw audit items directly: a stage that was cut mid-array may
+             have marked unevaluated neighbors as generated, and those still
+             deserve evaluation by the audit. */
+          return interleaved.map(x => ({ tag: x.tag, give: x.give, get: x.get, extraTags: x.extraTags, key: x.key }));
+        }
+
+        const stageDefs = [];
+        stageDefs.push(() => proposedCandidates());
+        if (completeMode) {
+          stageDefs.push(() => completeCandidates());
+        } else {
+          /* Fast search runs a 24-pair seed slice, one beam wave, then the rest
+             of the single matrix. Balanced/thorough evaluate the full single
+             matrix first. The ordering is deterministic and identical between
+             synchronous and incremental jobs. */
+          stageDefs.push(() => singleMatrix(true));
+          stageDefs.push(() => beamCandidates(true));
+          stageDefs.push(() => singleMatrix(false));
+          if (!fastSeedSplit) stageDefs.push(() => beamCandidates(false));
+          stageDefs.push(() => targetedCandidates());
+          stageDefs.push(() => pairPortfolio());
+          stageDefs.push(() => beamCandidates());
+          stageDefs.push(() => categoryCandidates());
+          stageDefs.push(() => pairPortfolio());
+          stageDefs.push(() => beamCandidates());
+          if (auditReserve > 0) { stageDefs.push(() => auditCandidates(0)); stageDefs.push(() => auditCandidates(1)); }
+        }
+        const auditBlockStart = auditReserve > 0 ? stageDefs.length - 2 : -1;
+        let stageIndex = 0, current = null, currentIndex = 0, currentIsAudit = false;
+        return {
+          next() {
+            while (true) {
+              /* Stop optional main stages at the reserved budget even mid-stage,
+                 so both dominance-audit waves always run on bounded searches.
+                 Complete enumeration never jumps because auditBlockStart is -1. */
+              if (auditBlockStart >= 0 && state.evaluations >= mainEvaluationBudget && !currentIsAudit && stageIndex < auditBlockStart) {
+                current = null; currentIndex = 0;
+                stageIndex = auditBlockStart;
+                truncated = true;
+                truncationReason = truncationReason || 'max-evaluations';
+              }
+              if (current && currentIndex < current.length) return current[currentIndex++];
+              current = null; currentIndex = 0;
+              if (stageIndex >= stageDefs.length) return null;
+              currentIsAudit = stageIndex >= auditBlockStart && auditBlockStart >= 0;
+              current = stageDefs[stageIndex]();
+              stageIndex++;
+              if (!current || !current.length) continue;
+            }
+          }
+        };
       }
-      let iterator = rawCandidates();
-      const oversize = c => constraints.maxTotalAssets != null && c.give.length + c.get.length > constraints.maxTotalAssets;
-      const pruneReason = c => {
-        if (oversize(c)) return 'max-total-assets';
+
+      const source = createSource();
+      function pruneReason(c) {
+        if (constraints.maxTotalAssets != null && c.give.length + c.get.length > constraints.maxTotalAssets) return 'max-total-assets';
         if (c.give.some(a => isProtectedAsset(a, constraints))) return 'protected-asset';
-        if (constraints.targetPlayerKeys.length || constraints.targetPositions.length) {
+        if (targetConstrained) {
           const incomingPlayers = c.get.filter(a => a.type === 'player');
           const keyHit = constraints.targetPlayerKeys.length && incomingPlayers.some(a => assetInKeyList(a, constraints.targetPlayerKeys));
           const posHit = constraints.targetPositions.length && incomingPlayers.some(a => constraints.targetPositions.includes(a.pos));
@@ -1713,24 +1836,89 @@
         }
         if (constraints.requireKnownValuations && [...c.give, ...c.get].some(a => !a.valueKnown || !isNum(a.value))) return 'unpriced-trade-asset';
         return null;
-      };
-      function tagsFor(give, get, tags, result) {
-        const set = new Set(tags || []);
-        if (!give.some(a => a.type === 'pick')) set.add('retain-picks');
-        if (give.some(a => a.type === 'player' && isDepreciatingAsset(a))) set.add('sell-depreciating');
-        if (get.some(a => isUndervaluedAsset(a, medians))) set.add('acquire-undervalued');
-        if (result && result.depthProtected && result.outcome && isNum(result.outcome.lineupDelta) && result.outcome.lineupDelta >= 0) set.add('protect-depth');
-        return [...set];
       }
+      function evaluateRaw(raw) {
+        state.generated++;
+        evaluatedKeys.add(raw.key);
+        const pr = pruneReason(raw);
+        if (pr) { state.pruned++; return 'pruned'; }
+        const res = evaluateOptimizerCandidate(prepared, A, B, raw.give, raw.get, ctx);
+        state.evaluations++;
+        state.phaseCounts[raw.tag] = (state.phaseCounts[raw.tag] || 0) + 1;
+        if (!res.valid) {
+          state.invalidCount++;
+          if (res.errors.some(e => ['incomplete-evidence', 'unpriced-trade-asset', 'incomplete-partner-evidence'].includes(e.code))) state.evidenceBlocked++;
+          if (state.invalidSamples.length < 25) state.invalidSamples.push({ tag: raw.tag, errors: res.errors });
+          return 'invalid';
+        }
+        const item = { id: 'c' + (state.candidates.length + 1), key: raw.key, ...res, tags: tagsFor(raw.give, raw.get, [raw.tag, ...(raw.extraTags || [])], res) };
+        item.utility = item.objectiveUtility;
+        item.acceptanceAssumption = false;
+        item.improvesOverDoNothing = isNum(item.utility) && item.utility > 0.02;
+        /* Keep full normalized assets in a WeakMap for beam/search expansion;
+           public give/get stay compact briefs and candidate object shapes stay stable.
+           Using the briefs for expansion dropped pick tier/opportunity evidence. */
+        rawAssetsByItem.set(item, { give: raw.give, get: raw.get });
+        state.candidates.push(item);
+        return 'evaluated';
+      }
+      function pullNext() {
+        if (done) return 'done';
+        let pulled = 0;
+        while (pulled < 2500) {
+          if (state.evaluations >= maxEvaluations) {
+            const nxt = source.next();
+            if (!nxt) { sourceDone = true; return 'done'; }
+            truncated = true; truncationReason = truncationReason || 'max-evaluations'; return 'budget';
+          }
+          if (startedAt != null && (clock() - startedAt) >= deadlineMs) {
+            truncated = true; truncationReason = truncationReason || 'deadline'; return 'budget';
+          }
+          const raw = source.next();
+          if (!raw) { sourceDone = true; return 'done'; }
+          pulled++;
+          const status = evaluateRaw(raw);
+          if (status === 'evaluated') return 'evaluated';
+        }
+        return 'pruned';
+      }
+      function start() { if (startedAt == null) startedAt = clock(); }
+      function markDoneFrom(status) { if (status === 'budget' || status === 'done') done = true; }
+      function step(stepOptions = {}) {
+        start();
+        if (done) return { done: true, cancelled, evaluations: state.evaluations, validCandidates: state.candidates.filter(c => c.evidenceComplete === true && c.utility != null).length, elapsedMs: elapsedMs(), truncated, truncationReason };
+        if (cancelled) { done = true; return { done: true, cancelled: true, evaluations: state.evaluations, validCandidates: state.candidates.length, elapsedMs: elapsedMs(), truncated, truncationReason }; }
+        const maxMs = isNum(stepOptions.maxMs) ? stepOptions.maxMs : (isNum(stepOptions) ? stepOptions : 8);
+        const maxStepEvals = Number.isInteger(stepOptions.maxEvaluations) && stepOptions.maxEvaluations > 0 ? stepOptions.maxEvaluations : 10;
+        const stepStart = clock();
+        let stepEvals = 0, res = 'pruned';
+        while (!done && !cancelled && stepEvals < maxStepEvals && (clock() - stepStart) < maxMs) {
+          res = pullNext();
+          if (res === 'evaluated') stepEvals++;
+          else if (res === 'budget' || res === 'done') { done = true; break; }
+          else if ((clock() - stepStart) >= maxMs) break;
+        }
+        if (sourceDone && !done) done = true;
+        return { done, cancelled, evaluations: state.evaluations, validCandidates: state.candidates.filter(c => c.evidenceComplete === true && c.utility != null).length, generated: state.generated, pruned: state.pruned, elapsedMs: elapsedMs(), truncated, truncationReason, searchComplete: !cancelled && !truncated && (exhaustive || smallPoolEligible) && sourceDone };
+
+      }
+      function runAll() {
+        start();
+        while (!done && !cancelled) { const r = pullNext(); if (r === 'budget' || r === 'done') break; }
+        done = true;
+        return finalize();
+      }
+      function cancel() { cancelled = true; done = true; return { cancelled: true, evaluations: state.evaluations }; }
+
       function finalize() {
-        const allValidCandidates = candidates.filter(c => c.valid);
+        const allValidCandidates = state.candidates.filter(c => c.valid);
         const validCandidates = allValidCandidates.filter(c => c.evidenceComplete === true && c.utility != null && isNum(c.objectiveUtility));
         const doNothingTemp = { id: 'do-nothing', key: 'do-nothing', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
         const paretoAll = computePareto([...validCandidates, doNothingTemp]);
         const doNothingDominated = paretoAll.dominated.includes('do-nothing');
         const doNothing = summaryDoNothing(beforeMy); doNothing.paretoEfficient = !doNothingDominated;
         const candidateById = new Map([...validCandidates, doNothingTemp].map(c => [c.id, c]));
-        const keyOfId = id => (candidateById.get(id)?.key) || (id === 'do-nothing' ? 'do-nothing' : null);
+        const keyOfId = id => (candidateById.get(id) && candidateById.get(id).key) || (id === 'do-nothing' ? 'do-nothing' : null);
         doNothing.pareto = { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId), dominatedKeys: paretoAll.dominated.map(keyOfId), dimensions: paretoAll.dimensions, includesDoNothing: true };
         for (const c of allValidCandidates) c.improvesOverDoNothing = validCandidates.includes(c) && isNum(c.utility) && c.utility > 0.02 && !(c.dominatedBy || []).includes('do-nothing');
         const proposedCandidate = allValidCandidates.find(c => c.tags.includes('proposed')) || null;
@@ -1739,30 +1927,72 @@
         const hardGuardrail = c => !!(c && ((c.guardrails && c.guardrails.length) || c.coveragePreserved === false || (c.loss && c.loss.vulnerable)));
         const partnerSafe = c => !!(c && c.partner && !c.partner.damagesPartner);
         const measuredAndNonDominated = c => !!(c && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
-        const scoreSort = (a, b) => (Number(b.utility) + (b.partner && b.partner.damagesPartner ? -1 : 0)) - (Number(a.utility) + (a.partner && a.partner.damagesPartner ? -1 : 0)) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id);
+        /* Measured objective utility is the primary ranking. Partner damage is a
+           disclosed two-sided classification, not an arbitrary one-point penalty
+           that could lift a much weaker package above a stronger measured one. */
+        const partnerTiebreak = c => (c.partner && c.partner.damagesPartner ? 0.05 : 0);
+        const scoreSort = (a, b) => (Number(b.utility) - partnerTiebreak(b)) - (Number(a.utility) - partnerTiebreak(a)) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id);
         const ranked = [...validCandidates].sort(scoreSort);
         const recommendable = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c));
-        const bestRecommended = recommendable[0] || null;
-        const alternatives = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c)).slice(0, 15);
+        const bestRecommended = cancelled ? null : recommendable[0] || null;
+        const alternatives = cancelled ? [] : ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c)).slice(0, 15);
+        const sensitivity = optimizerWeightSensitivity(objective, recommendable, bestRecommended);
         const o = bestRecommended ? bestRecommended.outcome : null;
+        const runtimeMs = startedAt == null ? 0 : Math.max(0, clock() - startedAt);
+        const searchComplete = !cancelled && !truncated && (exhaustive || smallPoolEligible) && sourceDone;
+        const hasExplicitConstraint = !!(constraints.protectPlayerKeys.length || constraints.protectPickYears.length || constraints.protectPickRounds.length || constraints.protectPickKeys.length || constraints.targetPlayerKeys.length || constraints.targetPositions.length || constraints.maxTotalAssets != null || constraints.preserveDepth || constraints.minLineupImprovement != null || constraints.maxMarketValueSacrifice != null);
+        let doNothingReason;
+        if (cancelled) doNothingReason = 'Search was cancelled before completion; no recommendation is made from partial search results.';
+        else if (validCandidates.length === 0 && state.evidenceBlocked > 0) doNothingReason = 'No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation.';
+        else if (prepared.ownershipClean === false) doNothingReason = 'The league ownership snapshot has conflicting or duplicate rights; no trade is recommended until ownership is repaired.';
+        else if (allValidCandidates.length === 0 && hasExplicitConstraint) doNothingReason = 'No legal package satisfied every explicit constraint and evidence requirement inside the search bounds.';
+        else if (ranked[0]) doNothingReason = (hardGuardrail(ranked[0]) || !partnerSafe(ranked[0])) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.';
+        else doNothingReason = 'No valid trade alternative was found inside the search bounds.';
         const recommendation = bestRecommended ? {
           action: 'trade', candidateId: bestRecommended.id,
-          rationale: `Best measured non-dominated alternative inside the completed search slice (${OBJECTIVES[objective].label}): lineup ${isNum(o.lineupDelta) ? `${o.lineupDelta >= 0 ? '+' : ''}${o.lineupDelta.toFixed(2)} PPG` : 'unknown'}, depth ${isNum(o.depthDelta) ? `${o.depthDelta >= 0 ? '+' : ''}${o.depthDelta.toFixed(2)}` : 'unknown'}, known draft-capital change ${isNum(o.capitalDelta) ? Math.round(o.capitalDelta).toLocaleString('en-US') : 'unknown'}.`, acceptanceAssumption: false, evidenceComplete: true, dominatedBy: [], partnerDisclosure: { measuredBenefit: bestRecommended.partner.measuredBenefit, benefitComponents: bestRecommended.partner.benefitComponents, costComponents: bestRecommended.partner.costComponents, note: bestRecommended.partner.note }
-        } : { action: 'do-nothing', candidateId: 'do-nothing', rationale: cancelled ? 'Search was cancelled before completion; no recommendation is made from partial search results.' : (validCandidates.length === 0 && evidenceBlocked > 0 ? 'No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation.' : (prepared.ownershipClean === false ? 'The league ownership snapshot has conflicting or duplicate rights; no trade is recommended until ownership is repaired.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the completed search bounds.')), acceptanceAssumption: false };
+          rationale: `Best measured non-dominated alternative inside the ${searchComplete ? 'completed' : 'bounded'} search slice (${OBJECTIVES[objective].label}): lineup ${isNum(o.lineupDelta) ? `${o.lineupDelta >= 0 ? '+' : ''}${o.lineupDelta.toFixed(2)} PPG` : 'unknown'}, depth ${isNum(o.depthDelta) ? `${o.depthDelta >= 0 ? '+' : ''}${o.depthDelta.toFixed(2)}` : 'unknown'}, known draft-capital change ${isNum(o.capitalDelta) ? Math.round(o.capitalDelta).toLocaleString('en-US') : 'unknown'}.${sensitivity.recommendationStable ? '' : ' Provisional policy sensitivity: shifting one policy weight by 25% changes the top choice.'}`, acceptanceAssumption: false,
+          evidenceComplete: true, dominatedBy: [],
+          twoSidedCategory: bestRecommended.decision && bestRecommended.decision.twoSidedCategory,
+          twoSidedLabel: bestRecommended.decision && bestRecommended.decision.twoSidedLabel,
+          partnerDisclosure: { measuredBenefit: bestRecommended.partner.measuredBenefit, benefitComponents: bestRecommended.partner.benefitComponents, costComponents: bestRecommended.partner.costComponents, evidenceComplete: bestRecommended.partner.evidenceComplete, knownSubtotal: bestRecommended.partner.knownSubtotal, twoSidedCategory: bestRecommended.decision && bestRecommended.decision.twoSidedCategory, twoSidedLabel: bestRecommended.decision && bestRecommended.decision.twoSidedLabel, note: bestRecommended.partner.note }
+        } : { action: 'do-nothing', candidateId: 'do-nothing', rationale: doNothingReason, acceptanceAssumption: false };
+        const categoriesDef = [
+          ['lower-cost', 'lower-cost'], ['remove-compensation', 'remove-compensation'], ['substitute-expendable', 'substitute-expendable'],
+          ['comparable-cheaper', 'comparable-cheaper'], ['consolidate-depth', 'consolidate-depth'], ['multi-need', 'multi-need'],
+          ['retain-picks', 'retain-picks'], ['vet-to-capital', 'vet-to-capital'], ['protect-depth', 'protect-depth'],
+          ['sell-depreciating', 'sell-depreciating'], ['acquire-undervalued', 'acquire-undervalued'], ['target-player', 'target-player'],
+          ['single-upgrade', 'single-upgrade'], ['single-piece', 'single-piece'], ['portfolio-pair', 'portfolio-pair'], ['beam-add-receive', 'beam-add-receive'], ['beam-swap-receive', 'beam-swap-receive']
+        ];
+        const pickBest = list => [...list].sort(scoreSort)[0] || null;
         const categories = { 'do-nothing': doNothing, proposed: proposedRecord };
         const categoryStatus = {};
-        const tags = [...new Set(candidates.flatMap(c => c.tags || []))].filter(t => !['proposed', 'exhaustive', 'small-pool-complete'].includes(t));
-        for (const tag of tags) {
-          const matching = validCandidates.filter(c => c.tags.includes(tag));
-          let eligible = matching.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c) && partnerSafe(c));
-          const strictCount = eligible.length;
-          if (!eligible.length) eligible = matching.filter(c => !hardGuardrail(c));
-          if (!eligible.length) eligible = matching;
-          const hit = [...eligible].sort(scoreSort)[0] || null;
-          categories[tag] = hit; categoryStatus[tag] = hit ? { status: 'found', candidateId: hit.id, utility: hit.utility, recommendable: strictCount > 0 && eligible.includes(hit), dominatedBy: hit.dominatedBy || [], partnerDamagesPartner: !!(hit.partner && hit.partner.damagesPartner), guardrails: (hit.guardrails || []).map(g => g.code) } : { status: 'no-valid-candidate-within-bounds' };
+        for (const [key, tag] of categoriesDef) {
+          const matching = validCandidates.filter(c => c.tags.includes(tag) && !c.tags.includes('exhaustive') && !c.tags.includes('small-pool-complete'));
+          let eligibleMatching = matching.filter(c => !hardGuardrail(c) && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
+          const strictlyRecommendableCount = eligibleMatching.length;
+          if (!eligibleMatching.length) eligibleMatching = matching.filter(c => !hardGuardrail(c));
+          if (!eligibleMatching.length) eligibleMatching = matching;
+          const hit = pickBest(eligibleMatching);
+          categories[key] = hit || null;
+          categoryStatus[key] = hit ? {
+            status: 'found', candidateId: hit.id, utility: hit.utility,
+            recommendable: strictlyRecommendableCount > 0 && eligibleMatching.includes(hit),
+            dominatedBy: hit.dominatedBy || [], partnerDamagesPartner: !!(hit.partner && hit.partner.damagesPartner),
+            guardrails: (hit.guardrails || []).map(g => g.code),
+            dominatedExcluded: matching.length - strictlyRecommendableCount
+          } : { status: exhaustive ? 'not-present-in-exhaustive-set' : 'no-valid-candidate-within-bounds', reason: matching.length ? 'Packages of this type were generated but none passed safety checks.' : 'No legal package of this type was generated inside the runtime and pool limits.' };
         }
-        const runtimeMs = startedAt == null ? 0 : Math.max(0, clock() - startedAt);
-        const searchComplete = !cancelled && (exhaustive || (smallPoolComplete && iteratorDone && !truncated));
+        const diversity = (() => {
+          const outAssets = new Set(), inAssets = new Set(), shapes = {}; let picksInvolved = 0, multiPlayer = 0;
+          for (const c of validCandidates) {
+            for (const a of c.give) outAssets.add(a.key); for (const a of c.get) inAssets.add(a.key);
+            const shape = c.give.length + 'v' + c.get.length; shapes[shape] = (shapes[shape] || 0) + 1;
+            if ([...c.give, ...c.get].some(a => a.type === 'pick')) picksInvolved++;
+            if ((c.give.length + c.get.length) >= 3) multiPlayer++;
+          }
+          return { distinctOutgoingAssets: outAssets.size, distinctIncomingAssets: inAssets.size, packageShapes: shapes, packagesWithPicks: picksInvolved, packagesWithThreeOrMoreAssets: multiPlayer, alternativesOnFrontier: alternatives.length };
+        })();
+        const planComplete = exhaustive || smallPoolEligible;
         return {
           schemaVersion: 'vault-strategy-optimizer-v1', engineVersion: VERSION,
           myRosterId: A.rosterId, partnerRosterId: B.rosterId, partnerAutoSelected,
@@ -1771,76 +2001,53 @@
           constraints: { ...constraints, applied: true, note: 'Explicit manager constraints are applied before a package can be recommended; protected assets are never sent.' },
           doNothing, proposed: proposedRecord, alternatives, categories, categoryStatus,
           pareto: { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId).filter(Boolean), dominatedKeys: paretoAll.dominated.map(keyOfId).filter(Boolean), dominatedCount: paretoAll.dominated.filter(id => id !== 'do-nothing').length, frontierCount: paretoAll.frontier.filter(id => id !== 'do-nothing').length, doNothingParetoEfficient: !doNothingDominated, dimensions: paretoAll.dimensions, dimensionsNote: 'Lineup PPG, depth proxy, future projection, known pick value, youth and known market value; each is a separate dimension, not a composite grade.' },
-          recommendation, bestAlternative: bestRecommended ? bestRecommended.id : null, bestRankedAny: ranked[0] ? ranked[0].id : null, cancelled,
+          sensitivity,
+          recommendation,
+          bestAlternative: bestRecommended ? bestRecommended.id : null,
+          bestRankedAny: ranked[0] ? ranked[0].id : null,
+          cancelled,
           search: {
-            evaluations, validCandidates: validCandidates.length, unmeasuredValidCandidates: allValidCandidates.length - validCandidates.length, candidatesGenerated: generated, pruned, invalidAttempts: invalidCount, invalidAttemptSamples: invalidSamples.length, evidenceBlockedAttempts: evidenceBlocked,
-            truncated, truncationReason, cancelled, runtimeMs: round(runtimeMs, 2), exhaustive, smallPoolComplete, smallPoolSpace, searchPreset: searchPreset.id, searchPresetLabel: searchPreset.label, searchComplete, globalOptimalityClaimed: false,
-            searchScope: exhaustive ? `all non-empty packages up to ${wantMax} assets per side` : (smallPoolComplete ? `all non-empty packages up to ${wantMax} assets per side (small-pool complete enumeration)` : `bounded ${searchPreset.label.toLowerCase()} category coverage (not exhaustive)`),
+            evaluations: state.evaluations, validCandidates: validCandidates.length, unmeasuredValidCandidates: allValidCandidates.length - validCandidates.length,
+            candidatesGenerated: state.generated, pruned: state.pruned, invalidAttempts: state.invalidCount, invalidAttemptSamples: state.invalidSamples.length, evidenceBlockedAttempts: state.evidenceBlocked,
+            truncated, truncationReason, cancelled, runtimeMs: round(runtimeMs, 2), exhaustive, smallPoolComplete: !exhaustive && smallPoolEligible && searchComplete, smallPoolSpace: eligiblePoolSpace,
+            searchPreset: searchPreset.id, searchPresetLabel: searchPreset.label, searchComplete, globalOptimalityClaimed: false,
+            searchScope: exhaustive ? `all non-empty packages up to ${wantMax} assets per side` : (smallPoolEligible && searchComplete ? `all non-empty packages up to ${wantMax} assets per side (small-pool complete enumeration)` : `bounded ${searchPreset.label.toLowerCase()} stratified portfolio and adaptive beam coverage (not exhaustive)`),
             limits: { maxEvaluations, deadlineMs, maxPerSide, maxPackageSize: wantMax, smallPoolLimit: smallLimit, pools: { myAssets: A.assets.length, partnerAssets: B.assets.length } },
-            method: 'incremental cancellable search using the same precomputed metrics, cached normalization, de-duplication, safe constraint pruning and evidence gating as optimizeTrades'
+            coverage: {
+              poolSpace, eligiblePoolSpace, evaluated: state.evaluations,
+              evaluatedPctOfPool: poolSpace > 0 && !planComplete ? round(Math.min(100, state.evaluations / poolSpace * 100), 3) : (searchComplete ? 100 : null),
+              phaseCounts: { ...state.phaseCounts },
+              note: 'poolSpace is the number of non-empty asset combinations up to maxPackageSize from the owned inventories before constraints; evaluated counts completed package evaluations, including invalid/evidence-blocked attempts. Bounded coverage is not a quality guarantee.'
+            },
+            diversity,
+            method: 'one shared deterministic search core: single-asset matrix, need/value/low-cost seeds, proxy-ranked stratified two-sided bundle portfolio and adaptive beam expansion from the best measured packages and best measured components; synchronous and incremental searches use the same ordering and scoring',
+            globalOptimalityNote: planComplete && searchComplete ? 'The eligible owned-package space was fully enumerated; no claim is made about packages outside the stated limits or opponent willingness.' : 'Bounded search; no global optimality is claimed for any unevaluated package.'
           },
           limitations: [
-            'Policy weights are transparent provisional preferences, not historically calibrated predictions.',
-            'Opposing-manager willingness is unknown; measured partner fit is not acceptance.',
-            'An incremental bounded search does not claim global optimality; searchComplete is reported separately from whether a search was truncated or cancelled.',
+            'Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice.',
+            'Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced.',
+            'The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search.',
             'Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement.',
-            'Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner measured benefit and cost components are always disclosed; any measured partner cost is flagged and never hidden.',
+            'Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking.',
+            'Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately.',
+            'Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence.',
             'No official pricing, grading weights or Vault Values are changed.'
           ]
         };
       }
-      function step(stepOptions = {}) {
-        if (startedAt == null) startedAt = clock();
-        if (done) return { done: true, cancelled, evaluations, validCandidates: candidates.length, elapsedMs: elapsedMs(), truncated, truncationReason };
-        if (cancelled) { done = true; return { done: true, cancelled: true, evaluations, validCandidates: candidates.length, elapsedMs: elapsedMs(), truncated, truncationReason }; }
-        const maxMs = isNum(stepOptions.maxMs) ? stepOptions.maxMs : (isNum(stepOptions) ? stepOptions : 8);
-        const maxStepEvals = Number.isInteger(stepOptions.maxEvaluations) && stepOptions.maxEvaluations > 0 ? stepOptions.maxEvaluations : 10;
-        const stepStart = clock();
-        let stepEvals = 0, pulled = 0;
-        while (!done && !cancelled && stepEvals < maxStepEvals && (clock() - stepStart) < maxMs) {
-          if (evaluations >= maxEvaluations) { truncated = true; truncationReason = truncationReason || 'max-evaluations'; done = true; break; }
-          if (startedAt != null && (clock() - startedAt) >= deadlineMs) { truncated = true; truncationReason = truncationReason || 'deadline'; done = true; break; }
-          if (iteratorDone) { done = true; break; }
-          pulled++;
-          let raw;
-          while (true) {
-            const nxt = iterator.next();
-            if (nxt.done) { iteratorDone = true; break; }
-            raw = nxt.value;
-            // Respect budget before expensive work; pruned candidates do not consume evaluation budget.
-            const pr = pruneReason(raw);
-            if (pr) { generated++; pruned++; raw = null; continue; }
-            break;
-          }
-          if (iteratorDone && !raw) { done = true; break; }
-          if (!raw) continue;
-          generated++;
-          const res = evaluateOptimizerCandidate(prepared, A, B, raw.give, raw.get, ctx);
-          evaluations++; stepEvals++;
-          if (!res.valid) {
-            invalidCount++;
-            if (res.errors.some(e => ['incomplete-evidence', 'unpriced-trade-asset', 'incomplete-partner-evidence'].includes(e.code))) evidenceBlocked++;
-            if (invalidSamples.length < 25) invalidSamples.push({ tag: raw.tag, errors: res.errors });
-          } else {
-            const item = { id: 'c' + (candidates.length + 1), key: raw.key, ...res, tags: tagsFor(raw.give, raw.get, [raw.tag, ...raw.extraTags], res) };
-            item.utility = item.objectiveUtility; item.acceptanceAssumption = false;
-            item.improvesOverDoNothing = isNum(item.utility) && item.utility > 0.02;
-            candidates.push(item);
-          }
-          if (pulled > 2000) break;
-        }
-        if (!iteratorDone && evaluations >= maxEvaluations) { truncated = true; truncationReason = truncationReason || 'max-evaluations'; done = true; }
-        if (!iteratorDone && startedAt != null && (clock() - startedAt) >= deadlineMs) { truncated = true; truncationReason = truncationReason || 'deadline'; done = true; }
-        if (iteratorDone) done = true;
-        return { done, cancelled, evaluations, validCandidates: candidates.filter(c => c.evidenceComplete === true && c.utility != null).length, generated, pruned, elapsedMs: elapsedMs(), truncated, truncationReason, searchComplete: !cancelled && (exhaustive || (smallPoolComplete && iteratorDone && !truncated)) };
-      }
+      function result() { return done ? finalize() : null; }
       return {
-        step,
-        runAll() { while (!done && !cancelled) step({ maxMs: Math.max(50, deadlineMs), maxEvaluations: Math.max(25, maxEvaluations) }); return done ? finalize() : null; },
-        cancel() { cancelled = true; done = true; return { cancelled: true, evaluations }; },
-        result() { return done ? finalize() : null; },
-        get progress() { return { done, cancelled, evaluations, validCandidates: candidates.length, truncated, truncationReason, elapsedMs: elapsedMs(), searchPreset: searchPreset.id, limits: { maxEvaluations, deadlineMs } }; }
+        step, runAll, cancel, result, start,
+        get progress() { return { done, cancelled, evaluations: state.evaluations, validCandidates: state.candidates.length, truncated, truncationReason, elapsedMs: elapsedMs(), searchPreset: searchPreset.id, limits: { maxEvaluations, deadlineMs } }; }
       };
+    }
+
+    function optimizeTrades(input = {}) {
+      return createOptimizerSearch(input).runAll();
+    }
+
+    function createOptimizerJob(input = {}) {
+      return createOptimizerSearch(input);
     }
 
     /* ---------- League-wide measured partner intelligence ---------- */
@@ -1897,7 +2104,7 @@
         if (bm.capital.knownValue > 0) reasons.push(`holds ${bm.capital.pickCount} future pick${bm.capital.pickCount === 1 ? '' : 's'} (${bm.capital.unpricedPicks} unpriced)`);
         const partnerEvidenceComplete = !!(beforeMy.evidenceComplete && bm.evidenceComplete);
         if (!beforeMy.evidenceComplete) reasons.push('your roster evidence is incomplete; package recommendations are withheld');
-        if (!bm.evidenceComplete) reasons.push('partner roster evidence is incomplete; package recommendations are withheld');
+        if (!bm.evidenceComplete) reasons.push('partner roster evidence is incomplete; partner fit is disclosed only as a known measured subtotal');
         if (!reasons.length) reasons.push('no measured positional complement found');
         const ageGap = isNum(beforeMy.age.weighted) && isNum(bm.age.weighted) ? Math.abs(beforeMy.age.weighted - bm.age.weighted) : null;
         const capGap = isNum(bm.capital.draftQuality) && isNum(beforeMy.capital.draftQuality) ? bm.capital.draftQuality - beforeMy.capital.draftQuality : null;
@@ -1912,7 +2119,11 @@
         const packages = [];
         const packageSeen = new Set();
         const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner: bm, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
-        const evidenceBlockedPartner = !!(constraints.requireKnownValuations && !partnerEvidenceComplete) || prepared.ownershipClean === false;
+        /* Manager-side complete evidence is required. Incomplete partner evidence
+           no longer withholds every package: measured manager gain can be ranked
+           with partner benefit/cost shown as a known subtotal and an explicit
+           partner-impact-incomplete category, never as measured zero benefit. */
+        const evidenceBlockedPartner = prepared.ownershipClean === false || (constraints.requireKnownValuations && !beforeMy.evidenceComplete);
         const pkgAttempts = { attempted: 0, invalid: 0, evidenceRejected: 0, partnerDamaging: 0, guardrail: 0, measuredAccepted: 0, paretoRemoved: 0, doNothingDominated: 0, lowUtility: 0 };
         const tryPackage = (tag, give, get) => {
           if (truncated || !give.length || !get.length || evidenceBlockedPartner) return;
@@ -1932,7 +2143,9 @@
           const mineU = res.objectiveUtility;
           if (!isNum(mineU)) { pkgAttempts.evidenceRejected++; return; }
           pkgAttempts.measuredAccepted++;
-          packages.push({ id: 'p' + (packages.length + 1), key, tag, give: res.give, get: res.get, objectiveUtility: mineU, utility: mineU, evidenceComplete: true, partnerUtility: res.partner.utility, partnerImpact: res.partner.classification, measuredPartnerBenefit: res.partner.measuredBenefit, partnerBenefitComponents: res.partner.benefitComponents, partnerCostComponents: res.partner.costComponents, mutual: mineU > 0.01 && isNum(res.partner.utility) && res.partner.utility > 0.01, outcome: res.outcome, partnerOutcome: res.partner.outcome, guardrails: res.guardrails, acceptanceAssumption: false });
+          const partnerComplete = res.partner.evidenceComplete === true;
+          if (!partnerComplete) pkgAttempts.partnerKnownSubtotal = (pkgAttempts.partnerKnownSubtotal || 0) + 1;
+          packages.push({ id: 'p' + (packages.length + 1), key, tag, give: res.give, get: res.get, objectiveUtility: mineU, utility: mineU, evidenceComplete: true, partnerEvidenceComplete: partnerComplete, partnerKnownSubtotal: !partnerComplete, partnerUtility: res.partner.utility, partnerImpact: res.partner.classification, measuredPartnerBenefit: res.partner.measuredBenefit, partnerBenefitComponents: res.partner.benefitComponents, partnerCostComponents: res.partner.costComponents, mutual: partnerComplete && mineU > 0.01 && isNum(res.partner.utility) && res.partner.utility > 0.01, twoSidedCategory: res.decision && res.decision.twoSidedCategory, twoSidedLabel: res.decision && res.decision.twoSidedLabel, decision: res.decision, outcome: res.outcome, partnerOutcome: res.partner.outcome, guardrails: res.guardrails, acceptanceAssumption: false });
         };
         // Directed 1-for-1 swaps that fit both observable positional profiles.
         for (const dir of swapDirections.slice(0, 4)) {
@@ -1984,7 +2197,7 @@
           expendable: theirExpendable.slice(0, 5).map(assetBrief),
           mutualNeeds: { iReceive: myNeedsPartnerFills, theyReceive: partnerNeedsIFill },
           packages: measuredPackages.slice(0, 3),
-          packageSearch: { evaluated: packages.length, recommendable: measuredPackages.length, evidenceBlocked: evidenceBlockedPartner, reason: evidenceBlockedPartner ? (prepared.ownershipClean === false ? 'league-ownership-conflict' : 'incomplete-evidence') : null, attempts: pkgAttempts, truncated: truncated || undefined, willingness: 'unknown', note: 'Packages are non-dominated measured alternatives with partner benefit and cost components disclosed; acceptance is not assumed.' }
+          packageSearch: { evaluated: packages.length, recommendable: measuredPackages.length, evidenceBlocked: evidenceBlockedPartner, reason: evidenceBlockedPartner ? (prepared.ownershipClean === false ? 'league-ownership-conflict' : 'incomplete-evidence') : null, partnerEvidenceIncompletePackages: measuredPackages.filter(p => p.partnerEvidenceComplete === false).length, attempts: pkgAttempts, truncated: truncated || undefined, willingness: 'unknown', note: 'Packages are non-dominated measured alternatives with partner benefit and cost components disclosed; partner-impact-incomplete packages show a known subtotal only. Acceptance is not assumed.' }
         });
       }
       partners.sort((a, b) => b.compatibility.score - a.compatibility.score || b.packages.filter(p => p.mutual).length - a.packages.filter(p => p.mutual).length || String(a.teamName).localeCompare(String(b.teamName)));
@@ -1996,7 +2209,7 @@
         partners, excluded,
         summary: { eligibleFranchisesEvaluated: partners.length, excluded: excluded.length, withMeasuredComplement: partners.filter(p => p.compatibility.band !== 'limited-measured-complement').length, withMutualPackages: partners.filter(p => p.packages.some(x => x.mutual)).length, withIncompleteEvidence: partners.filter(p => p.compatibility.evidenceComplete !== true).length, willingnessKnown: false },
         search: { evaluations, runtimeMs: round(Math.max(0, clock() - startedAt), 2), truncated, truncationReason, searchPreset: partnerPreset.id, searchPresetLabel: partnerPreset.id === 'fast' ? 'Fast bounded partner scan' : partnerPreset.id === 'thorough' ? 'Thorough bounded partner scan' : 'Balanced bounded partner scan', searchComplete: !truncated, globalOptimalityClaimed: false, limits: { maxPartnerEvaluations: maxEvaluations, deadlineMs }, ownershipClean: prepared.ownershipClean },
-        limitations: ['Compatibility is measured from observable roster shape, lineup, age and draft capital. Willingness to trade is unknown for every franchise.', 'Package suggestions are bounded hypotheticals and do not assume acceptance; no global optimality is claimed when partner search is truncated.', 'Partners or managers with incomplete roster/pick/value/age/projection evidence have package recommendations withheld rather than ranking unknown improvements.', 'Partner benefit and cost components are measured roster fit only, not acceptance probabilities.', 'Every eligible franchise is assessed; package evaluation may be truncated by the reported budget.']
+        limitations: ['Compatibility is measured from observable roster shape, lineup, age and draft capital. Willingness to trade is unknown for every franchise.', 'Package suggestions are bounded hypotheticals and do not assume acceptance; no global optimality is claimed when partner search is truncated.', 'Managers with incomplete roster/pick/value/age/projection evidence have package recommendations withheld; packages with incomplete partner evidence disclose only a known measured subtotal and are labeled partner-impact-incomplete, never measured zero benefit.', 'Partner benefit and cost components are measured roster fit only, not acceptance probabilities.', 'Every eligible franchise is assessed; package evaluation may be truncated by the reported budget.']
       };
     }
 
