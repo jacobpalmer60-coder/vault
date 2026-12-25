@@ -45,4 +45,17 @@ All 11 workloads are within their regression caps. Budgets are `after <= before 
 
 ## Production web vitals
 
-`scripts/collect-web-vitals-441.cjs` collects TTFB, FCP, LCP, CLS, event-timing INP proxy, long tasks, DOM load timing and transfer size from `https://jacobpalmer60-coder.github.io/vault/` in Chromium where the PerformanceObserver entry type is supported. The saved artifact is budget-checked by `check-performance-budget-441.js` (TTFB ≤ 2000ms, FCP ≤ 3000ms, LCP ≤ 4000ms, CLS ≤ 0.25, INP ≤ 500ms). Production numbers are appended after the live deployment in this release; the artifact is absent before first deployment and becomes required validation once committed.
+`scripts/collect-web-vitals-441.cjs` collects TTFB, FCP, LCP, CLS, event-timing INP proxy, long tasks, DOM load timing and transfer size from `https://jacobpalmer60-coder.github.io/vault/` in Chromium where the PerformanceObserver entry type is supported. The saved artifact (`docs/audit/vault441/web-vitals.json`) is collected from live production Pages on 2026-12-25T02:00:13Z in Chromium 161.0.8219.4 at 1365×900 and budget-checked by `check-performance-budget-441.js` (TTFB ≤ 2000ms, FCP ≤ 3000ms, LCP ≤ 4000ms, CLS ≤ 0.25, INP ≤ 500ms):
+
+| Production metric | Measured | Budget |
+| --- | ---: | ---: |
+| TTFB | 90.6 ms | 2000 ms |
+| FCP | 372 ms | 3000 ms |
+| LCP | 372 ms | 4000 ms |
+| CLS | 0.018 (1 shift) | 0.25 |
+| INP proxy (p98 event duration) | none ≥16ms observed (event supported, 0 qualifying events) | 500 ms |
+| Long tasks | 0 (0 ms) | — |
+| DOMContentLoaded / load | 357.4 / 431.9 ms | — |
+| Resources / transfer | 8 requests / 266.1 KB | — |
+
+The production page carried the deployed 4.4.1 asset stamps (`vault-core.js?v=96f11828`, `vault-contracts.js?v=41e0aafe`, `dynasty-intelligence.js?v=a0f81d06`, `asset-lifecycle.js?v=028f9873`).
