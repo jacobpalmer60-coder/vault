@@ -33,6 +33,9 @@ on:
       - scripts/check-browser-ui.cjs
       - scripts/check-published-site.cjs
       - scripts/check-phase-two-browser.cjs
+      - scripts/check-long-session-441.cjs
+      - package.json
+      - package-lock.json
       - vault-public-data.js
       - vault-archive-search-worker.js
       - negotiation.js
@@ -47,12 +50,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install browser test runner
-        run: npm install --no-save playwright axe-core
+        run: npm ci --ignore-scripts
       - name: Install Chromium test dependencies
         if: inputs.webkit_only != true
         run: npx playwright install --with-deps chromium
@@ -62,18 +65,22 @@ jobs:
       - name: Test diagnostics, archives and calculator isolation
         if: inputs.webkit_only != true
         run: node scripts/check-phase-two-browser.cjs
+      - name: Test long browser session and repeated interactions
+        if: inputs.webkit_only != true
+        run: node scripts/check-long-session-441.cjs chromium
       - name: Run the same interactions in WebKit
         if: github.event_name == 'workflow_dispatch'
         run: |
           npx playwright install --with-deps webkit
           node scripts/check-phase-two-browser.cjs webkit
+          node scripts/check-long-session-441.cjs webkit
       - name: Verify public Pages assets and mobile navigation
         if: github.event_name == 'push' && github.repository == 'jacobpalmer60-coder/vault'
         timeout-minutes: 4
         run: node scripts/check-published-site.cjs
       - name: Upload browser screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: vault-browser-smoke-screenshots
           path: browser-smoke-artifacts/

@@ -27,9 +27,7 @@ on:
       - .github/workflows/crawl-sleeper.yml
 
 permissions:
-  contents: write
-  actions: write   # to start the next run
-  id-token: write  # short-lived OIDC credential for the private registry only
+  contents: read
 
 concurrency:
   # Preserve the old crawler concurrency lock through cutover; do not overlap
@@ -39,6 +37,10 @@ concurrency:
 
 jobs:
   crawl:
+    permissions:
+      contents: write  # release assets and data commits
+      actions: write    # start the next scheduled run
+      id-token: write   # short-lived OIDC credential for the private registry only
     # Maintenance can explicitly wait for the normal chain or hourly backup.
     if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[scheduled-ingestion]')
     runs-on: ubuntu-latest
@@ -52,16 +54,16 @@ jobs:
       CALLS_PER_MIN: '795'   # reserve five calls/minute for the existing bounded cloud matcher
       SLEEPER_COOLDOWN_FILE: .sleeper-cooldown/sleeper-cooldown.json
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
 
       # The crawl's to-do list. Restored here and saved right after the trades are
       # uploaded (not at the end of the job), so a run that times out while pricing
       # still keeps its progress instead of the next run re-crawling the same leagues.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .crawl
           key: sleeper-crawl-${{ github.run_id }}
@@ -69,7 +71,7 @@ jobs:
 
       # The cooldown is independent of market progress. Persisting it must
       # never advance a failed market upload's crawl checkpoint.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .sleeper-cooldown
           key: sleeper-cooldown-${{ github.run_id }}
@@ -144,7 +146,7 @@ jobs:
       # The old standalone league-pull action is retired. We restore its private
       # progress, gather only changed weeks after the trade phase, then seal full
       # league payloads with the existing research-machine public key.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .league-pull
           key: unified-league-pull-${{ github.run_id }}
@@ -208,7 +210,7 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
       # Save only after uploading, so failed uploads cannot mark leagues complete.
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .league-pull
           key: unified-league-pull-${{ github.run_id }}
@@ -242,14 +244,14 @@ jobs:
           node scripts/crawl-guard.js same "$RUNNER_TEMP/crawl-counts.json"
           node scripts/archive-release.cjs publish sleeper-trades "$RUNNER_TEMP/primary"
 
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: steps.trades.outputs.collected == 'yes'
         with:
           path: .crawl
           key: sleeper-crawl-${{ github.run_id }}
 
       # Persist cooldown after BOTH sequential phases.
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: always() && steps.rate.outcome == 'success'
         with:
           path: .sleeper-cooldown
@@ -295,7 +297,7 @@ jobs:
 
       # Optional registry mirror; never the source of truth for completion or
       # a second crawler. Restore/save only opaque metadata pending receipts.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: registry_cache
         continue-on-error: true
         with:
@@ -313,7 +315,7 @@ jobs:
           REGISTRY_ARCHIVE_NAME: ${{ steps.league_archive.outputs.name }}
         run: node scripts/historical-registry-sync.cjs
 
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: always() && steps.registry_sync.outcome != 'skipped'
         continue-on-error: true
         with:
