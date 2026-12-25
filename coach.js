@@ -1687,12 +1687,12 @@ function coachToTrade() {
   setView('builder');
   if (!coachLeaving) { coachScrollDue = false; coachScrollToTrade(); }
 }
-const coachEntryAdd = () => { if (!coachEntry && !coachLeaving) { history.pushState({ vaultCoach: true }, ''); coachEntry = true; } };
+const coachEntryAdd = () => { if (!coachEntry && !coachLeaving) { window.history.pushState({ vaultCoach: true }, ''); coachEntry = true; } };
 function coachEntryDrop() {
   if (!coachEntry) return;
   coachEntry = false; coachLeaving = true;
-  history.scrollRestoration = 'manual'; // keep the page where it is
-  history.back();
+  window.history.scrollRestoration = 'manual'; // keep the page where it is
+  window.history.back();
 }
 addEventListener('popstate', () => {
   if (coachLeaving) {

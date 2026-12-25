@@ -105,15 +105,15 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=96f11828"></script>
+<script src="vault-core.js?v=fce2f9aa"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="strategy-engine.js?v=a8077b67"></script>
-<script src="strategy-ui.js?v=c528e5cc"></script>
+<script src="strategy-engine.js?v=47781162"></script>
+<script src="strategy-ui.js?v=8b8d6e7b"></script>
 <script src="activity-model.js?v=3b3133c2"></script>
 <script src="league-intelligence.js?v=82036bd6"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=26697bcd"></script>
+<script src="player-card.js?v=367f8b37"></script>
 <script>
 document.getElementById('myTradeResultsLink').href=Vault.linkTo('team-analyzer.html')+'#trades';
 /* ============================================================
@@ -237,12 +237,12 @@ function renderLeagueShift(league,teams,evidence){
   if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!/^\d{1,24}$/.test(r.id)||r.value===null||r.lineup===null)){show('Complete comparable roster and lineup evidence is required; no snapshot saved.');return}
   const identity=rows.map(r=>r.id).sort().join(','),engine=(document.querySelector('script[src^="vault-core.js?"]')?.getAttribute('src')||'').split('?v=')[1]||'unknown';
   if(engine==='unknown'){show('Model version unavailable; no snapshot saved.');return}
-  let history=[];
-  try{const stored=JSON.parse(localStorage.getItem(key)||'null');if(stored?.season===season&&stored.identity===identity&&stored.engine===engine&&Array.isArray(stored.history))history=stored.history.filter(h=>Number.isFinite(h.at)&&h.at<=now&&now-h.at<=90*dayMs&&Array.isArray(h.rows)&&h.rows.length===rows.length&&h.rows.every(r=>/^\d{1,24}$/.test(r.id)&&Number.isFinite(r.value)&&Number.isFinite(r.lineup))).slice(-30)}catch{}
-  const old=history.filter(h=>h.day!==day).at(-1);
+  let savedHistory=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'null');if(stored?.season===season&&stored.identity===identity&&stored.engine===engine&&Array.isArray(stored.history))savedHistory=stored.history.filter(h=>Number.isFinite(h.at)&&h.at<=now&&now-h.at<=90*dayMs&&Array.isArray(h.rows)&&h.rows.length===rows.length&&h.rows.every(r=>/^\d{1,24}$/.test(r.id)&&Number.isFinite(r.value)&&Number.isFinite(r.lineup))).slice(-30)}catch{}
+  const old=savedHistory.filter(h=>h.day!==day).at(-1);
   const current={day,at:now,rows};
   try{
-    const next=[...history.filter(h=>h.day!==day),current].slice(-30);
+    const next=[...savedHistory.filter(h=>h.day!==day),current].slice(-30);
     localStorage.setItem(key,JSON.stringify({season,identity,engine,history:next}));
     const keys=Object.keys(localStorage).filter(k=>k.startsWith(prefix)&&k!==key).map(k=>{let at=0;try{at=JSON.parse(localStorage.getItem(k))?.history?.at(-1)?.at||0}catch{}return {k,at}}).sort((a,b)=>b.at-a.at);
     keys.slice(4).forEach(x=>localStorage.removeItem(x.k));

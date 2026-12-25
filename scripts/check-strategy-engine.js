@@ -50,10 +50,10 @@ const base = makeLeague();
 
 check('normalization: missing values stay unknown; explicit known zero is preserved', () => {
   const t = S.normalizeTeam({ rosterId: 9, teamName: 'N', plist: [{ id: 'u1', name: 'Missing', pos: 'WR' }, { id: 'u2', name: 'KnownZero', pos: 'WR', value: 0, valueKnown: true, age: 0, ppg: 0, projected: true }, { id: 'u3', name: 'KnownAge', pos: 'WR', age: 24, ppg: 0, projected: true }], picks: [{ season: 2027, round: 2, original: 9 }] }, SLOTS, LEAGUE, {});
-  eq(t.plist[0].valueKnown, false, 'missing value flagged unknown'); eq(t.plist[0].value, 0, 'missing numeric storage only');
-  eq(t.plist[1].valueKnown, true, 'explicit known zero value'); eq(t.plist[1].value, 0); eq(t.plist[1].ageKnown, false, 'age 0 unknown'); eq(t.plist[1].ppgKnown, true, 'known zero PPG');
-  eq(t.plist[2].ageKnown, true); eq(t.plist[2].age, 24);
-  eq(t.picks[0].valueKnown, false, 'unpriced pick remains unknown'); eq(t.picks[0].original, '9'); eq(t.picks[0]._key, 'pick:2027-2-9');
+  eq(t.plist[0].valueKnown, false, 'missing value flagged unknown'); eq(t.plist[0].value, null, 'missing value stays null, never zero'); eq(t.plist[0].ageKnown, false); eq(t.plist[0].age, null); eq(t.plist[0].ppgKnown, false); eq(t.plist[0].ppg, null);
+  eq(t.plist[1].valueKnown, true, 'explicit known zero value'); eq(t.plist[1].value, 0); eq(t.plist[1].ageKnown, false, 'age 0 unknown'); eq(t.plist[1].age, null); eq(t.plist[1].ppgKnown, true, 'known zero PPG'); eq(t.plist[1].ppg, 0);
+  eq(t.plist[2].ageKnown, true); eq(t.plist[2].age, 24); eq(t.plist[2].valueKnown, false, 'missing value on second player stays unknown'); eq(t.plist[2].value, null);
+  eq(t.picks[0].valueKnown, false, 'unpriced pick remains unknown'); eq(t.picks[0].value, null); eq(t.picks[0].original, '9'); eq(t.picks[0]._key, 'pick:2027-2-9');
   eq(t.assets.length, 4);
 });
 
@@ -449,7 +449,8 @@ check('property: optimizer results never mutate source teams and always bound se
     if (opt.recommendation.action === 'trade') {
       const hit = opt.alternatives.find(a => a.id === opt.recommendation.candidateId) || Object.values(opt.categories).find(c => c && c.id === opt.recommendation.candidateId);
       assert(hit && hit.valid === true, 'recommended candidate exists and valid for ' + objective);
-      assert(!(hit.partner && hit.partner.damagesPartner), 'recommended candidate does not damage partner for ' + objective);
+      assert(hit.partner && hit.partner.measuredBenefit != null && Array.isArray(hit.partner.benefitComponents) && Array.isArray(hit.partner.costComponents), 'partner measured benefit and cost disclosed for ' + objective);
+      if (hit.partner.damagesPartner) assert(hit.partner.classification === 'damages-partner-measured-outcomes', 'partner cost flagged when present for ' + objective);
     }
   }
 });

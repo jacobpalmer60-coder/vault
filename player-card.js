@@ -691,7 +691,7 @@
     if (returnTo && document.contains(returnTo)) returnTo.focus({ preventScroll: true });
     returnTo = null;
   }
-  function close() { if (!isOpen()) return; hide(); leaving = true; history.back(); }
+  function close() { if (!isOpen()) return; hide(); leaving = true; window.history.back(); }
   function show() {
     if (!box) shell();
     if (isOpen()) return;
@@ -699,7 +699,7 @@
     wasLocked = document.documentElement.classList.contains('overflow-hidden');
     if (!wasLocked) Vault.pageLock(true);
     box.classList.remove('hidden');
-    history.pushState({ vaultCard: true }, '');
+    window.history.pushState({ vaultCard: true }, '');
     box.querySelector('#playerCardClose').focus({ preventScroll: true });
   }
   function drawCard(r) {

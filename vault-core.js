@@ -9079,7 +9079,7 @@ globalThis.addEventListener?.('popstate', e => { if (Vault._cardPop?.()) e.stopI
     document.body.append(box);
     box.addEventListener('click', e => { if (e.target.closest('[data-popup-close]')) Vault.popupClose(); });
     addEventListener('popstate', () => {
-      if (leaving) { leaving = false; if (isOpen()) history.pushState({ vaultPopup: true }, ''); return; } // opened again before it landed
+      if (leaving) { leaving = false; if (isOpen()) window.history.pushState({ vaultPopup: true }, ''); return; } // opened again before it landed
       if (isOpen()) hide();
     });
     document.addEventListener('keydown', e => {
@@ -9097,7 +9097,7 @@ globalThis.addEventListener?.('popstate', e => { if (Vault._cardPop?.()) e.stopI
   Vault.popupClose = () => {
     if (!isOpen()) return;
     hide();
-    if (history.state?.vaultPopup) { leaving = true; history.back(); }
+    if (window.history.state?.vaultPopup) { leaving = true; window.history.back(); }
   };
   Vault.popup = ({ title, html, foot = '' }) => {
     if (!box) build();
@@ -9110,7 +9110,7 @@ globalThis.addEventListener?.('popstate', e => { if (Vault._cardPop?.()) e.stopI
     returnTo = document.activeElement;
     Vault.pageLock(true);
     box.classList.remove('hidden');
-    if (!leaving) history.pushState({ vaultPopup: true }, '');
+    if (!leaving) window.history.pushState({ vaultPopup: true }, '');
     panel().focus({ preventScroll: true });
   };
 })();

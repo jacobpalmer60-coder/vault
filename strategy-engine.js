@@ -7,7 +7,7 @@
     Contracts = Contracts || root.VaultContracts;
     if (!Contracts) throw new Error('Vault contracts are required');
     deps = deps || {};
-    const VERSION = 'vault-strategy-4.5.0';
+    const VERSION = 'vault-strategy-4.5.1';
     const isNum = v => typeof v === 'number' && Number.isFinite(v);
     const finite = isNum;
     const numOrNull = v => Contracts.numberOrNull(v);
@@ -17,6 +17,21 @@
     const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
     const sum = xs => xs.reduce((a, b) => a + b, 0);
     const pct = (a, b) => isNum(a) && isNum(b) && b !== 0 ? a / b : null;
+    const diffOrNull = (a, b) => isNum(a) && isNum(b) ? a - b : null;
+    const roundOrNull = (v, d = 2) => isNum(v) ? round(v, d) : null;
+    const MAX_SCENARIO_STEPS = 24;
+    /* Bounded search presets. Explicit maxEvaluations/deadlineMs options override these. */
+    const SEARCH_PRESETS = Object.freeze({
+      fast: { id: 'fast', label: 'Fast bounded search', maxEvaluations: 80, deadlineMs: 120 },
+      balanced: { id: 'balanced', label: 'Balanced bounded search', maxEvaluations: 240, deadlineMs: 350 },
+      thorough: { id: 'thorough', label: 'Thorough bounded search', maxEvaluations: 600, deadlineMs: 900 }
+    });
+    const DEFAULT_CONSTRAINTS = Object.freeze({
+      protectPlayerKeys: [], protectPickYears: [], protectPickRounds: [], protectPickKeys: [],
+      maxMarketValueSacrifice: null, minLineupImprovement: null, preserveDepth: false,
+      minPositionCounts: {}, targetPlayerKeys: [], targetPositions: [], maxTotalAssets: null,
+      requireKnownValuations: true
+    });
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const clock = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     const SKILL = ['QB', 'RB', 'WR', 'TE'];
@@ -58,7 +73,7 @@
       const season = Contracts.seasonOrNull(p && p.season);
       const roundN = Contracts.positiveInteger(p && p.round);
       const original = p && (p.original ?? p.originalRosterId ?? p.original_roster ?? p.originalTeam ?? p.originalHandle ?? p.original_handle);
-      return season != null && roundN != null && original != null && String(original).trim() !== '' ? `pick:${season}-${roundN}-${String(original)}` : null;
+      return season != null && roundN != null && original != null && String(original).trim() !== '' ? `pick:${season}-${roundN}-${String(original).trim()}` : null;
     }
     function canonicalPlayerKey(p) {
       const id = p && (p.playerId ?? p.id ?? p.player_id);
@@ -92,6 +107,7 @@
       const rawValue = Contracts.positiveNumber(p && p.value);
       const knownZero = p && p.valueKnown === true && p.value === 0;
       const valueKnown = rawValue != null || knownZero;
+      const value = rawValue != null ? rawValue : (knownZero ? 0 : null);
       const ageRaw = Contracts.numberOrNull(p && p.age);
       const ageKnown = ageRaw != null && ageRaw >= 18 && ageRaw <= 50;
       const rawPpg = Contracts.numberOrNull(p && p.ppg);
@@ -107,15 +123,18 @@
         pos,
         name: p && p.name || (p && (p.full_name || `${p.first_name || ''} ${p.last_name || ''}`.trim())) || 'Player',
         _key: canonicalPlayerKey(p),
-        value: rawValue != null ? rawValue : 0,
+        value,
         rawValue,
         valueKnown,
+        valueStatus: valueKnown ? 'known' : 'missing',
         projected,
-        ppg: ppgKnown ? rawPpg : 0,
+        ppg: ppgKnown ? rawPpg : null,
         ppgKnown,
-        age: ageKnown ? ageRaw : 0,
+        ppgStatus: ppgKnown ? 'known' : 'missing',
+        age: ageKnown ? ageRaw : null,
         ageKnown,
-        ageRaw: ageRaw,
+        ageStatus: ageKnown ? 'known' : 'missing',
+        ageRaw,
         vorp: Contracts.numberOrNull(p && p.vorp),
         availability: Contracts.numberOrNull(p && p.availability),
         key: p && p.key || undefined
@@ -130,23 +149,28 @@
       const roundN = Contracts.positiveInteger(p && p.round);
       const originalRaw = p && (p.original ?? p.originalRosterId ?? p.original_roster ?? p.originalTeam ?? p.originalHandle ?? p.original_handle);
       const original = originalRaw == null ? '' : String(originalRaw);
+      const canonicalKey = seasonN != null && roundN != null && original !== '' ? `pick:${seasonN}-${roundN}-${original}` : null;
       const rawValue = Contracts.positiveNumber(p && p.value);
       const knownZero = p && p.valueKnown === true && p.value === 0;
       const valueKnown = rawValue != null || knownZero;
-      const key = seasonN != null && roundN != null && original !== '' ? `pick:${seasonN}-${roundN}-${original}` : (p && p.key ? String(p.key) : null);
+      const value = rawValue != null ? rawValue : (knownZero ? 0 : null);
+      const key = canonicalKey || (p && p.key ? String(p.key) : null);
       const out = {
         ...(p || {}),
         type: 'pick',
         _key: key,
+        canonicalKey,
+        identityComplete: canonicalKey != null,
         season: seasonN,
         round: roundN,
         original,
         originalName: p && (p.originalName || p.originalTeamName || p.original_name) || undefined,
         name: p && p.name || (seasonN != null && roundN != null ? `${seasonN} Round ${roundN} pick · ${original || 'origin unknown'}` : 'Unresolved draft pick'),
         pos: 'PICK',
-        value: rawValue != null ? rawValue : 0,
+        value,
         rawValue,
         valueKnown,
+        valueStatus: valueKnown ? 'known' : 'missing',
         ktcRound: p && p.ktcRound,
         ktcTier: p && p.ktcTier,
         tier: p && p.tier,
@@ -162,73 +186,159 @@
       return Contracts.seasonOrNull(options && options.season) ?? Contracts.seasonOrNull(league && league.season) ?? Contracts.seasonOrNull(team && team.strategySeason) ?? Contracts.seasonOrNull(new Date().getFullYear());
     }
 
+    function projectionKnown(p) {
+      return !!(p && p.ppgKnown !== false && p.projected !== false && isNum(p.ppg) && p.ppg >= 0);
+    }
+
+    /* Shared Vault lineup math with missing projections excluded rather than
+       counted as 0. Returns both the known subtotal and completeness metadata. */
+    function safeLineupData(plist, slots, weeks) {
+      const slotList = Array.isArray(slots) ? slots : [];
+      const playable = plist.filter(projectionKnown);
+      const missingProjections = plist.length - playable.length;
+      if (!slotList.length) {
+        return { total: null, vorpTotal: null, vorpComplete: false, starters: [], unfilledSlots: null, missingProjections, weeks: Array.isArray(weeks) ? weeks.length : 0, byWeek: null, projectionsComplete: missingProjections === 0, complete: false, coverageKnown: false };
+      }
+      let detail = null, unfilledSlots = null;
+      try {
+        if (Array.isArray(weeks) && weeks.length) {
+          detail = Vault.seasonLineupDetail(playable, slotList, weeks);
+          if (Array.isArray(detail.starters) && detail.starters.length === slotList.length) {
+            unfilledSlots = detail.starters.filter(s => !s || s.id == null).length;
+          } else {
+            try { unfilledSlots = Vault.optimalLineupDetail(Vault.typicalPool ? Vault.typicalPool(playable, weeks) : playable, slotList).unfilledSlots; } catch { unfilledSlots = null; }
+          }
+        } else {
+          detail = Vault.seasonLineupDetail(playable, slotList, []);
+          if (isNum(detail.unfilledSlots)) unfilledSlots = detail.unfilledSlots;
+          else { try { unfilledSlots = Vault.optimalLineupDetail(playable, slotList).unfilledSlots; } catch { unfilledSlots = null; } }
+        }
+      } catch {
+        try {
+          const fallback = Vault.optimalLineupDetail(playable, slotList);
+          detail = fallback; unfilledSlots = fallback.unfilledSlots;
+        } catch { detail = null; unfilledSlots = null; }
+      }
+      const total = detail && isNum(detail.total) ? detail.total : null;
+      const starters = detail && Array.isArray(detail.starters) ? detail.starters.map(s => ({
+        slot: s.slot, id: s.id == null ? null : s.id, name: s.name || null, pos: s.pos || null,
+        ppg: s.id == null ? null : (isNum(s.ppg) ? s.ppg : null),
+        projectedPoints: s.id == null ? 0 : (isNum(s.projectedPoints) ? s.projectedPoints : null),
+        starts: s.starts ?? null
+      })) : [];
+      const coverageKnown = isNum(unfilledSlots);
+      const projectionsComplete = missingProjections === 0;
+      return {
+        total, vorpTotal: detail && isNum(detail.vorpTotal) ? detail.vorpTotal : null,
+        vorpComplete: !!(detail && detail.vorpComplete), starters,
+        unfilledSlots: coverageKnown ? unfilledSlots : null, missingProjections,
+        weeks: Array.isArray(weeks) ? weeks.length : 0, byWeek: detail && detail.byWeek ? detail.byWeek : null,
+        projectionsComplete, complete: projectionsComplete && total != null && coverageKnown, coverageKnown
+      };
+    }
+
     function normalizeTeam(team, slots, league, options) {
       if (!team || typeof team !== 'object') throw new Error('Team unavailable');
       const season = seasonOf(options, league, team);
+      const rosterUnknownFlag = team.rosterKnown === false || team.rosterMembershipKnown === false || team.rosterUnknown === true || team.plistUnknown === true;
+      const rosterKnown = !rosterUnknownFlag && (Array.isArray(team.plist) || Array.isArray(team.players) || team.vacant === true);
       const srcPlayers = Array.isArray(team.plist) ? team.plist : (Array.isArray(team.players) ? team.players : []);
+      const pickUnknownFlag = team.pickInventoryKnown === false || team.picksKnown === false || team.picksUnknown === true;
+      const picksInventoryKnown = !pickUnknownFlag && (Array.isArray(team.picks) || team.vacant === true);
       const srcPicks = Array.isArray(team.picks) ? team.picks : [];
       const plist = srcPlayers.filter(Boolean).map(normalizePlayer);
       const picks = srcPicks.filter(Boolean).map(p => normalizePick(p, season));
-      const valueSum = list => sum(list.map(p => p.valueKnown && p.value > 0 ? p.value : 0));
-      const total = valueSum(plist);
-      const qb = valueSum(plist.filter(p => p.pos === 'QB'));
-      const rb = valueSum(plist.filter(p => p.pos === 'RB'));
-      const wr = valueSum(plist.filter(p => p.pos === 'WR'));
-      const te = valueSum(plist.filter(p => p.pos === 'TE'));
+      const knownValue = list => sum(list.filter(p => p.valueKnown && isNum(p.value)).map(p => p.value));
+      const pricedPlayers = plist.filter(p => p.valueKnown && p.value > 0);
+      const unpricedPlayers = plist.filter(p => !p.valueKnown);
+      const total = knownValue(plist);
+      const qb = knownValue(plist.filter(p => p.pos === 'QB'));
+      const rb = knownValue(plist.filter(p => p.pos === 'RB'));
+      const wr = knownValue(plist.filter(p => p.pos === 'WR'));
+      const te = knownValue(plist.filter(p => p.pos === 'TE'));
       const startable = team.startable && SKILL.every(k => isNum(team.startable[k.toLowerCase()])) ? { ...team.startable } : defaultStartable(slots);
       const posFloor = Math.max(300, total * 0.02);
-      const posCount = team.posCount || {
+      /* Recompute roster-derived fields; never trust stale posCount/posPpg/age/lineup. */
+      const posCount = {
         qb: plist.filter(p => p.pos === 'QB' && p.valueKnown && p.value >= posFloor).length,
         rb: plist.filter(p => p.pos === 'RB' && p.valueKnown && p.value >= posFloor).length,
         wr: plist.filter(p => p.pos === 'WR' && p.valueKnown && p.value >= posFloor).length,
         te: plist.filter(p => p.pos === 'TE' && p.valueKnown && p.value >= posFloor).length
       };
       const topPpg = (pos, n) => plist.filter(p => p.pos === pos && p.ppgKnown).map(p => p.ppg * (isNum(p.availability) ? p.availability : Vault.availShare ? Vault.availShare(p) : 1)).sort((a, b) => b - a).slice(0, Math.max(0, Math.round(n))).reduce((s, v) => s + v, 0);
-      const oldPpg = team.posPpg;
-      const posPpg = oldPpg && SKILL.every(p => isNum(oldPpg[p.toLowerCase()])) ? { ...oldPpg } : {
+      const posPpg = {
         qb: topPpg('QB', startable.qb), rb: topPpg('RB', startable.rb), wr: topPpg('WR', startable.wr), te: topPpg('TE', startable.te)
       };
-      const aged = plist.filter(p => p.valueKnown && p.value > 0 && p.ageKnown);
+      const aged = pricedPlayers.filter(p => p.ageKnown);
       const ageValue = sum(aged.map(p => p.value));
-      const age = ageValue ? sum(aged.map(p => p.value * p.age)) / ageValue : (Contracts.numberOrNull(team.age) ?? 0);
-      const picksKnown = picks.filter(p => p.valueKnown).reduce((s, p) => s + p.value, 0);
+      const ageWeighted = ageValue > 0 ? sum(aged.map(p => p.value * p.age)) / ageValue : null;
+      const missingAge = plist.filter(p => !p.ageKnown).length;
+      const missingAgePriced = pricedPlayers.filter(p => !p.ageKnown).length;
+      const ageComplete = rosterKnown && missingAge === 0 && ageValue > 0;
+      const youngCoreShare = ageValue > 0 ? sum(aged.filter(p => p.age <= 24).map(p => p.value)) / ageValue : null;
+      const oldValueShare = ageValue > 0 ? sum(aged.filter(p => { const cliff = DEPRECIATING_AGE[p.pos]; return cliff != null && p.age >= cliff; }).map(p => p.value)) / ageValue : null;
+      const unpricedPicks = picks.filter(p => !p.valueKnown);
+      const picksKnownValue = knownValue(picks);
+      const picksValueComplete = picksInventoryKnown && unpricedPicks.length === 0;
+      const lineup = safeLineupData(plist, slots, lineupWeeks(options));
       const out = {
         ...team,
         _strategyNormalized: VERSION,
+        _strategyCacheKey: teamCacheKey(slots, options),
         rosterId: team.rosterId ?? team.roster_id ?? team.id,
         teamName: team.teamName || team.team_name || (team.rosterId != null ? `Team ${team.rosterId}` : 'Team'),
         ownerId: team.ownerId ?? team.owner_id ?? null,
         coOwners: Array.isArray(team.coOwners) ? [...team.coOwners] : (Array.isArray(team.co_owners) ? [...team.co_owners] : []),
         plist,
         picks,
+        rosterKnown,
+        pickInventoryKnown: picksInventoryKnown,
         total,
         qb, rb, wr, te,
         startable,
         posCount: { ...posCount },
         posPpg,
-        age,
-        picksValue: picksKnown,
-        overall: total + picksKnown,
+        age: ageWeighted,
+        ageComplete,
+        missingAge,
+        missingAgePriced,
+        youngCoreShare,
+        oldValueShare,
+        ageValueKnown: ageValue,
+        picksValue: picksKnownValue,
+        picksValueComplete,
+        unpricedPicks: unpricedPicks.length,
+        unpricedPlayers: unpricedPlayers.length,
+        playerValueComplete: rosterKnown && unpricedPlayers.length === 0,
+        overall: total + picksKnownValue,
+        overallComplete: rosterKnown && picksInventoryKnown && unpricedPlayers.length === 0 && unpricedPicks.length === 0,
+        lineup: rosterKnown ? lineup.starters : [],
+        opt: rosterKnown ? lineup.total : null,
+        optByWeek: rosterKnown ? lineup.byWeek : null,
+        vorpTotal: rosterKnown ? lineup.vorpTotal : null,
+        vorpComplete: rosterKnown ? lineup.vorpComplete : false,
+        unfilledSlots: rosterKnown ? lineup.unfilledSlots : null,
+        lineupComplete: rosterKnown ? lineup.complete : false,
+        lineupProjectionsComplete: rosterKnown ? lineup.projectionsComplete : false,
+        lineupCoverageKnown: rosterKnown ? lineup.coverageKnown : false,
+        missingProjections: rosterKnown ? lineup.missingProjections : null,
         season,
         assets: [...plist, ...picks]
       };
       out.keyOf = null;
       delete out.keyOf;
-      if (!Array.isArray(out.lineup) || !out.lineup.length) {
-        try {
-          const detail = Vault.seasonLineupDetail(plist, slots || [], lineupWeeks(options));
-          out.lineup = (detail.starters || []).map(s => ({ slot: s.slot, id: s.id, name: s.name, pos: s.pos, ppg: s.ppg, projectedPoints: s.projectedPoints, starts: s.starts }));
-          out.opt = detail.total;
-        } catch { out.lineup = Array.isArray(out.lineup) ? out.lineup : []; out.opt = isNum(out.opt) ? out.opt : 0; }
-      } else if (!isNum(out.opt)) {
-        try { out.opt = Vault.seasonLineupDetail(plist, slots || [], lineupWeeks(options)).total; } catch { out.opt = 0; }
-      }
       return out;
+    }
+
+    function teamCacheKey(slots, options) {
+      const w = lineupWeeks(options || {});
+      return JSON.stringify(slots || []) + '|' + (w || []).map(x => (x && typeof x === 'object' ? (x.week ?? x[0] ?? '') : x)).join(',');
     }
 
     function normalizeTeams(teams, slots, league, options) {
       if (!Array.isArray(teams)) throw new Error('Teams must be an array');
-      return teams.map(t => normalizeTeam(t, slots, league, options));
+      const key = teamCacheKey(slots, options);
+      return teams.map(t => (t && t._strategyNormalized === VERSION && t._strategyCacheKey === key) ? t : normalizeTeam(t, slots, league, options));
     }
 
     function teamLabel(team) { return team && (team.teamName || (team.rosterId != null ? `Team ${team.rosterId}` : 'Team')); }
@@ -255,70 +365,92 @@
     /* Core measurable team metrics. Uses the shared Vault lineup, depth,
        positional-profile and contention-window math; never adds probability claims. */
     function computeTeamMetrics(team, pool, slots, league, options = {}) {
-      const season = seasonOf(options, league, team);
-      const weeks = lineupWeeks(options);
-      let detail;
-      try { detail = Vault.seasonLineupDetail(team.plist, slots, weeks); }
-      catch { detail = Vault.optimalLineupDetail(team.plist, slots); }
-      let depth;
-      try { depth = Vault.productionBreakdown(team.plist, slots, p => scoreFn(p)); }
-      catch { depth = { starters: detail.total, loss: null, reserve: null, partial: true }; }
+      const t = team && team._strategyNormalized === VERSION ? team : normalizeTeam(team, slots, league, options);
+      const rawPool = Array.isArray(pool) && pool.length ? pool : [t];
+      const poolNorm = rawPool.map(x => x && x._strategyNormalized === VERSION ? x : normalizeTeam(x, slots, league, options));
+      const season = seasonOf(options, league, t);
+      const lineupPpg = t.rosterKnown === true && isNum(t.opt) ? t.opt : null;
+      const lineupComplete = t.rosterKnown === true && !!t.lineupComplete && isNum(lineupPpg);
+      const lineupCoverageKnown = t.rosterKnown === true && !!t.lineupCoverageKnown && isNum(t.unfilledSlots);
+      let depth = { reserve: null, loss: null, partial: true, complete: false };
+      if (t.rosterKnown === true) try {
+        const d = Vault.productionBreakdown(t.plist, slots, p => scoreFn(p));
+        if (d && isNum(d.reserve) && isNum(d.loss)) {
+          const complete = !d.partial && t.missingProjections === 0 && lineupCoverageKnown;
+          depth = { reserve: complete ? d.reserve : null, loss: complete ? d.loss : null, partial: !!d.partial || !complete, complete };
+        }
+      } catch { depth = { reserve: null, loss: null, partial: true, complete: false }; }
       let window = null;
-      try { window = Vault.contentionWindow(team, pool); } catch { window = null; }
+      try { window = Vault.contentionWindow(t, poolNorm); } catch { window = null; }
       let profile = { posPct: {}, needs: [], surpluses: [] };
-      try { profile = Vault.positionalProfile(team, pool) || profile; } catch {}
+      try { profile = Vault.positionalProfile(t, poolNorm) || profile; } catch {}
       let playoffLine = null;
-      try { playoffLine = Vault.playoffLine(pool).playoffLine; } catch {}
-      const pricedPlayers = team.plist.filter(p => p.valueKnown && p.value > 0);
-      const unpricedPlayers = team.plist.filter(p => !(p.valueKnown && p.value > 0));
+      try { const pl = Vault.playoffLine(poolNorm); if (pl && isNum(pl.playoffLine)) playoffLine = pl.playoffLine; } catch {}
+      const pricedPlayers = t.plist.filter(p => p.valueKnown && p.value > 0);
+      const unpricedPlayers = t.plist.filter(p => !p.valueKnown);
       const playerValue = sum(pricedPlayers.map(p => p.value));
+      const playerValueComplete = t.rosterKnown === true && unpricedPlayers.length === 0;
       const sortedVals = pricedPlayers.map(p => p.value).sort((a, b) => b - a);
       const topSum = n => sum(sortedVals.slice(0, n));
-      const pricedPicks = team.picks.filter(p => p.valueKnown && p.value > 0);
-      const unpricedPicks = team.picks.filter(p => !p.valueKnown);
-      const pickValue = sum(team.picks.filter(p => p.valueKnown).map(p => p.value));
-      let draftQuality = 0, draftPartial = 0, draftUnknown = 0;
+      const pricedPicks = t.picks.filter(p => p.valueKnown && p.value > 0);
+      const unpricedPicks = t.picks.filter(p => !p.valueKnown);
+      const pickValue = sum(t.picks.filter(p => p.valueKnown && isNum(p.value)).map(p => p.value));
+      const picksValueComplete = t.pickInventoryKnown === true && unpricedPicks.length === 0;
+      let draftQuality = 0, draftPartial = 0, draftUnknown = 0, draftQualityComplete = t.pickInventoryKnown === true;
       const pickRights = [];
-      for (const p of team.picks) {
+      for (const p of t.picks) {
         const o = pickOpportunity(p, season);
         if (o.partial) draftPartial++;
         const known = o.resourceQuality != null && isNum(o.resourceQuality);
         if (!known) draftUnknown++; else draftQuality += o.resourceQuality;
+        if (!known || o.partial || !p.identityComplete || p.season == null || p.round == null || p.original === '') draftQualityComplete = false;
         if (!p.valueKnown || !known || o.partial || p.season == null || p.round == null || p.original === '') {
           pickRights.push({ key: p._key, name: p.name, season: p.season, round: p.round, original: p.original || null, valueKnown: p.valueKnown, value: p.valueKnown ? p.value : null, opportunityKnown: known, partial: !!o.partial, reason: !p.valueKnown ? 'market-value-unavailable' : !known ? 'draft-opportunity-unavailable' : 'partial-opportunity' });
         }
       }
+      const capitalComplete = t.pickInventoryKnown === true && picksValueComplete && draftQualityComplete;
       const ageRows = pricedPlayers.filter(p => p.ageKnown);
       const ageDenom = sum(ageRows.map(p => p.value));
       const ageWeighted = ageDenom > 0 ? sum(ageRows.map(p => p.value * p.age)) / ageDenom : null;
+      const missingAge = t.plist.filter(p => !p.ageKnown).length;
+      const missingAgePriced = pricedPlayers.filter(p => !p.ageKnown).length;
+      const ageComplete = t.rosterKnown === true && missingAge === 0 && ageDenom > 0 && isNum(ageWeighted);
       const youngCoreShare = ageDenom > 0 ? sum(ageRows.filter(p => p.age <= 24).map(p => p.value)) / ageDenom : null;
       const oldValueShare = ageDenom > 0 ? sum(ageRows.filter(p => { const cliff = DEPRECIATING_AGE[p.pos]; return cliff != null && p.age >= cliff; }).map(p => p.value)) / ageDenom : null;
       const positions = {};
-      for (const pos of ['QB', 'RB', 'WR', 'TE']) {
-        const at = team.plist.filter(p => p.pos === pos);
+      for (const pos of SKILL) {
+        const at = t.plist.filter(p => p.pos === pos);
         const pricedAt = at.filter(p => p.valueKnown && p.value > 0);
         const knownPpg = at.filter(p => p.ppgKnown).map(p => p.ppg).sort((a, b) => b - a);
         positions[pos] = {
           count: at.length,
+          countComplete: t.rosterKnown === true,
           pricedCount: pricedAt.length,
           value: sum(pricedAt.map(p => p.value)),
-          starterQuality: knownPpg[0] ?? null,
+          starterQuality: knownPpg.length ? knownPpg[0] : null,
           topTwoPpg: knownPpg.slice(0, 2),
           need: !!(profile.needs || []).includes(pos.toLowerCase()),
           surplus: !!(profile.surpluses || []).includes(pos.toLowerCase())
         };
       }
-      const starters = (detail.starters || []).map(s => ({ slot: s.slot, id: s.id == null ? null : String(s.id), name: s.name || null, pos: s.pos || null, projectedPoints: isNum(s.projectedPoints) ? s.projectedPoints : (isNum(s.ppg) ? s.ppg : null), starts: s.starts ?? null }));
+      const starters = (t.lineup || []).map(s => ({ slot: s.slot, id: s.id == null ? null : String(s.id), name: s.name || null, pos: s.pos || null, projectedPoints: isNum(s.projectedPoints) ? s.projectedPoints : null, starts: s.starts ?? null }));
       const winProjPpg = window && Array.isArray(window.projPPG) ? window.projPPG : [];
       const winProjVal = window && Array.isArray(window.proj) ? window.proj : [];
-      const futureProduction = winProjPpg.length > 1 ? mean(winProjPpg.slice(1)) : null;
-      const futureValue = winProjVal.length > 1 ? mean(winProjVal.slice(1)) : null;
-      const rec = team.record || {};
-      const w = Contracts.nonNegativeNumber(rec.wins), l = Contracts.nonNegativeNumber(rec.losses), t = Contracts.nonNegativeNumber(rec.ties);
-      const games = [w, l, t].every(isNum) ? w + l + t : null;
+      const futureYears = winProjPpg.length > 1 ? winProjPpg.slice(1) : [];
+      const futureValYears = winProjVal.length > 1 ? winProjVal.slice(1) : [];
+      const futureProdKnown = futureYears.length && futureYears.every(isNum) ? futureYears : null;
+      const futureValKnown = futureValYears.length && futureValYears.every(isNum) ? futureValYears : null;
+      const futureProductionComplete = !!(futureProdKnown && t.lineupProjectionsComplete === true && t.missingAge === 0 && t.rosterKnown === true);
+      const futureValueComplete = !!(futureValKnown && playerValueComplete && picksValueComplete && t.missingAge === 0);
+      const futureProduction = futureProductionComplete ? mean(futureProdKnown) : null;
+      const futureValueKnownSubtotal = futureValKnown ? mean(futureValKnown) : null;
+      const futureValue = t.rosterKnown === true ? futureValueKnownSubtotal : null;
+      const rec = t.record || {};
+      const w = Contracts.nonNegativeNumber(rec.wins), l = Contracts.nonNegativeNumber(rec.losses), ties = Contracts.nonNegativeNumber(rec.ties);
+      const games = [w, l, ties].every(isNum) ? w + l + ties : null;
       const record = {
-        wins: w, losses: l, ties: t, games,
-        winPct: games ? (w + 0.5 * t) / games : null,
+        wins: w, losses: l, ties, games,
+        winPct: games ? (w + 0.5 * ties) / games : null,
         pointsFor: Contracts.numberOrNull(rec.fpts), pointsAgainst: Contracts.numberOrNull(rec.fptsAgainst),
         pointsForPerGame: games && Contracts.numberOrNull(rec.fpts) != null ? rec.fpts / games : null
       };
@@ -329,30 +461,45 @@
         pickShare: playerValue + pickValue > 0 ? pickValue / (playerValue + pickValue) : null,
         hhi: playerValue > 0 ? sum(sortedVals.map(v => (v / playerValue) ** 2)) : null
       };
-      const missingProjection = team.plist.filter(p => !p.ppgKnown).length;
+      const missingProjection = t.missingProjections ?? t.plist.filter(p => !p.ppgKnown).length;
+      const totalKnownValue = playerValue + pickValue;
+      const totalKnownValueComplete = playerValueComplete && picksValueComplete;
+      const futureComplete = futureProductionComplete && futureValueComplete;
+      const evidence = {
+        rosterMembership: { known: t.rosterKnown === true },
+        pickInventory: { known: t.pickInventoryKnown === true },
+        lineup: { complete: lineupComplete, coverageKnown: lineupCoverageKnown, totalKnown: isNum(lineupPpg), missingProjections: missingProjection },
+        depth: { complete: depth.complete, partial: !!depth.partial },
+        future: { productionComplete: futureProductionComplete, valueComplete: futureValueComplete, complete: futureComplete },
+        capital: { complete: capitalComplete, valueComplete: picksValueComplete, draftQualityComplete },
+        age: { complete: ageComplete, missingAge, missingAgePriced, valuePopulationComplete: playerValueComplete },
+        market: { playerValueComplete, totalKnownValueComplete }
+      };
+      evidence.complete = !!(evidence.rosterMembership.known && evidence.pickInventory.known && lineupComplete && lineupCoverageKnown && depth.complete && futureComplete && capitalComplete && ageComplete && playerValueComplete);
       return {
-        teamId: team.rosterId, teamName: teamLabel(team),
-        lineupPpg: detail.total, replacementAdjusted: isNum(detail.vorpTotal) ? detail.vorpTotal : null,
-        unfilledSlots: detail.unfilledSlots ?? null, starters,
-        depth: { reserve: depth.reserve, loss: depth.loss, partial: !!depth.partial },
-        future: { production: futureProduction, value: futureValue, projPPG: winProjPpg, projValue: winProjVal, inWindowYears: window ? (window.inWindow || []).filter(Boolean).length : null, windowStart: window?.windowStart ?? null, windowEnd: window?.windowEnd ?? null },
-        capital: { knownValue: pickValue, pickCount: team.picks.length, pricedPicks: pricedPicks.length, unpricedPicks: unpricedPicks.length, firsts: team.picks.filter(p => p.round === 1).length, draftQuality, draftPartial, draftUnknown, unresolvedRights: pickRights },
-        market: { playerValue, knownPlayers: pricedPlayers.length, totalPlayers: team.plist.length, unpricedPlayers: unpricedPlayers.length, totalKnownValue: playerValue + pickValue, top3Share: concentration.top3Share, concentration },
-        age: { weighted: ageWeighted, knownPricedAge: ageDenom > 0, missingAge: team.plist.filter(p => !p.ageKnown).length, youngCoreShare, oldValueShare },
+        teamId: t.rosterId, teamName: teamLabel(t),
+        lineupPpg, replacementAdjusted: isNum(t.vorpTotal) ? t.vorpTotal : null,
+        unfilledSlots: lineupCoverageKnown ? t.unfilledSlots : null, starters,
+        lineupComplete, lineupCoverageKnown,
+        depth,
+        future: { production: futureProduction, productionKnownSubtotal: futureProdKnown ? mean(futureProdKnown) : null, value: futureValue, valueKnownSubtotal: futureValueKnownSubtotal, valueComplete: futureValueComplete, productionComplete: futureProductionComplete, complete: futureComplete, projPPG: winProjPpg, projValue: winProjVal, inWindowYears: window ? (window.inWindow || []).filter(Boolean).length : null, windowStart: window?.windowStart ?? null, windowEnd: window?.windowEnd ?? null },
+        capital: { knownValue: pickValue, valueComplete: picksValueComplete, complete: capitalComplete, draftQualityComplete, pickCount: t.picks.length, picksKnown: t.pickInventoryKnown === true, pricedPicks: pricedPicks.length, unpricedPicks: unpricedPicks.length, firsts: t.picks.filter(p => p.round === 1).length, draftQuality, draftPartial, draftUnknown, unresolvedRights: pickRights },
+        market: { playerValue, playerValueComplete, knownPlayers: pricedPlayers.length, totalPlayers: t.plist.length, unpricedPlayers: unpricedPlayers.length, totalKnownValue, totalKnownValueComplete, top3Share: concentration.top3Share, concentration },
+        age: { weighted: ageWeighted, knownPricedAge: ageDenom > 0, knownValue: ageDenom, missingAge, missingAgePriced, complete: ageComplete, valuePopulationComplete: playerValueComplete, youngCoreShare, oldValueShare },
         positions, needs: [...(profile.needs || [])].map(x => String(x).toUpperCase()), surpluses: [...(profile.surpluses || [])].map(x => String(x).toUpperCase()), posPct: { ...(profile.posPct || {}) },
-        record, playoffLine, missingProjection, partial: !!depth.partial || missingProjection > 0 || unpricedPicks.length > 0
+        record, playoffLine, missingProjection, evidence, evidenceComplete: evidence.complete, partial: !evidence.complete
       };
     }
 
     function compactMetrics(m) {
       return {
         teamId: m.teamId, lineupPpg: round(m.lineupPpg, 3), replacementAdjusted: round(m.replacementAdjusted, 3),
-        unfilledSlots: m.unfilledSlots, depth: { reserve: round(m.depth.reserve, 3), loss: round(m.depth.loss, 3) },
-        future: { production: round(m.future.production, 3), value: round(m.future.value, 1), inWindowYears: m.future.inWindowYears, windowStart: m.future.windowStart, windowEnd: m.future.windowEnd },
-        capital: { knownValue: m.capital.knownValue, pickCount: m.capital.pickCount, unpricedPicks: m.capital.unpricedPicks, firsts: m.capital.firsts, draftQuality: round(m.capital.draftQuality, 3), draftPartial: m.capital.draftPartial },
-        market: { playerValue: m.market.playerValue, totalKnownValue: m.market.totalKnownValue, unpricedPlayers: m.market.unpricedPlayers, top3Share: round(m.market.top3Share, 4) },
-        age: { weighted: round(m.age.weighted, 3), youngCoreShare: round(m.age.youngCoreShare, 4), oldValueShare: round(m.age.oldValueShare, 4), missingAge: m.age.missingAge },
-        needs: m.needs, surpluses: m.surpluses, record: m.record, partial: m.partial
+        lineupComplete: m.lineupComplete, lineupCoverageKnown: m.lineupCoverageKnown, unfilledSlots: m.unfilledSlots, depth: { reserve: round(m.depth.reserve, 3), loss: round(m.depth.loss, 3), complete: !!m.depth.complete },
+        future: { production: round(m.future.production, 3), productionComplete: !!m.future.productionComplete, value: round(m.future.value, 1), valueComplete: !!m.future.valueComplete, inWindowYears: m.future.inWindowYears, windowStart: m.future.windowStart, windowEnd: m.future.windowEnd },
+        capital: { knownValue: m.capital.knownValue, valueComplete: !!m.capital.valueComplete, complete: !!m.capital.complete, pickCount: m.capital.pickCount, unpricedPicks: m.capital.unpricedPicks, firsts: m.capital.firsts, draftQuality: round(m.capital.draftQuality, 3), draftPartial: m.capital.draftPartial, draftQualityComplete: !!m.capital.draftQualityComplete },
+        market: { playerValue: m.market.playerValue, playerValueComplete: !!m.market.playerValueComplete, totalKnownValue: m.market.totalKnownValue, totalKnownValueComplete: !!m.market.totalKnownValueComplete, unpricedPlayers: m.market.unpricedPlayers, top3Share: round(m.market.top3Share, 4) },
+        age: { weighted: round(m.age.weighted, 3), complete: !!m.age.complete, youngCoreShare: round(m.age.youngCoreShare, 4), oldValueShare: round(m.age.oldValueShare, 4), missingAge: m.age.missingAge },
+        needs: m.needs, surpluses: m.surpluses, record: m.record, evidenceComplete: !!m.evidenceComplete, partial: m.partial
       };
     }
 
@@ -362,28 +509,36 @@
       const norm = normalizeTeams(teams, slots, league, options);
       const metricsMap = new Map();
       for (const t of norm) metricsMap.set(String(t.rosterId), computeTeamMetrics(t, norm, slots, league, options));
+      const rankLineup = t => { const m = metricsMap.get(String(t.rosterId)); return m.lineupComplete && isNum(m.lineupPpg) ? m.lineupPpg : -Infinity; };
+      const rankReserve = t => { const m = metricsMap.get(String(t.rosterId)); return m.depth.complete && isNum(m.depth.reserve) ? m.depth.reserve : -Infinity; };
       const ordered = [...norm].sort((a, b) => {
-        const ma = metricsMap.get(String(a.rosterId)), mb = metricsMap.get(String(b.rosterId));
-        return (mb.lineupPpg - ma.lineupPpg) || ((mb.depth.reserve || 0) - (ma.depth.reserve || 0)) || String(a.rosterId).localeCompare(String(b.rosterId));
+        const d = (rankLineup(b) - rankLineup(a)) || (rankReserve(b) - rankReserve(a));
+        return d || String(a.rosterId).localeCompare(String(b.rosterId));
       });
       const rankOf = new Map(ordered.map((t, i) => [String(t.rosterId), i + 1]));
       const n = ordered.length;
-      const maxLineup = n ? Math.max(...ordered.map(t => metricsMap.get(String(t.rosterId)).lineupPpg || 0)) : 0;
+      const knownLineups = norm.map(t => metricsMap.get(String(t.rosterId)).lineupPpg).filter((v, i) => isNum(v) && metricsMap.get(String(norm[i].rosterId)).lineupComplete);
+      const maxLineup = knownLineups.length ? Math.max(...knownLineups) : null;
+      const draftQualities = norm.map(t => metricsMap.get(String(t.rosterId)).capital.draftQuality).filter(isNum);
+      const avgDraftQuality = draftQualities.length ? mean(draftQualities) : 0;
       return norm.map(t => {
         const m = metricsMap.get(String(t.rosterId));
         const rank = rankOf.get(String(t.rosterId));
         const percentile = n > 1 ? (n - rank) / (n - 1) * 100 : 50;
         const line = m.playoffLine;
-        const aboveLine = isNum(line) && isNum(m.lineupPpg) ? m.lineupPpg >= line * 0.97 : null;
+        const lineupKnown = m.lineupComplete && isNum(m.lineupPpg);
+        const aboveLine = isNum(line) && lineupKnown ? m.lineupPpg >= line * 0.97 : null;
         const signals = [];
-        const strongNow = (rank <= Math.max(1, Math.ceil(n * 0.3))) || (aboveLine === true && percentile >= 55);
-        const weakNow = rank > Math.max(1, Math.ceil(n * 0.6)) || (aboveLine === false && percentile < 45);
-        const windowYears = m.future.inWindowYears;
-        const young = m.age.youngCoreShare != null && m.age.youngCoreShare >= 0.35;
-        const richPicks = n > 1 ? (() => { const all = norm.map(x => metricsMap.get(String(x.rosterId)).capital.draftQuality); const avg = mean(all) || 0; return m.capital.draftQuality > avg * 1.15; })() : false;
-        const poorPicks = n > 1 ? (() => { const all = norm.map(x => metricsMap.get(String(x.rosterId)).capital.draftQuality); const avg = mean(all) || 0; return m.capital.draftQuality < avg * 0.85; })() : false;
-        const oldCore = m.age.weighted != null && m.age.weighted >= 27.5 || (m.age.oldValueShare != null && m.age.oldValueShare >= 0.35);
-        const thinDepth = isNum(m.depth.reserve) && isNum(m.lineupPpg) && m.lineupPpg > 0 && m.depth.reserve < m.lineupPpg * 0.5;
+        const strongNow = lineupKnown && ((rank <= Math.max(1, Math.ceil(n * 0.3))) || (aboveLine === true && percentile >= 55));
+        const weakNow = lineupKnown && ((rank > Math.max(1, Math.ceil(n * 0.6))) || (aboveLine === false && percentile < 45));
+        const windowKnown = !!m.future.productionComplete && Array.isArray(m.future.projPPG) && m.future.projPPG.length > 1 && m.future.projPPG.slice(1).every(isNum);
+        const windowYears = windowKnown ? m.future.inWindowYears : null;
+        const ageKnown = m.age.complete;
+        const young = ageKnown && m.age.youngCoreShare != null && m.age.youngCoreShare >= 0.35;
+        const richPicks = n > 1 && m.capital.draftQuality > avgDraftQuality * 1.15;
+        const poorPicks = n > 1 && m.capital.draftQuality < avgDraftQuality * 0.85;
+        const oldCore = ageKnown && ((m.age.weighted != null && m.age.weighted >= 27.5) || (m.age.oldValueShare != null && m.age.oldValueShare >= 0.35));
+        const thinDepth = m.depth.complete && isNum(m.depth.reserve) && isNum(m.lineupPpg) && m.lineupPpg > 0 && m.depth.reserve < m.lineupPpg * 0.5;
         let recommended = 'maintain', why = [];
         if (strongNow && (windowYears == null || windowYears >= 2) && !oldCore) { recommended = 'contend'; why.push('current lineup strength is top-of-league and the projection window remains open'); }
         else if (weakNow && (young || richPicks) && (windowYears == null || windowYears === 0 || young)) { recommended = 'rebuild'; why.push('current lineup strength is below the league line while youth or draft capital supports a longer build'); }
@@ -392,11 +547,15 @@
         else if (poorPicks && !strongNow) { recommended = 'accumulate_picks'; why.push('draft opportunity is below the league average while the current lineup is not a leading one'); }
         else if (thinDepth && m.needs.length && (m.surpluses.length || m.capital.knownValue > 0)) { recommended = 'consolidate'; why.push('lineup strength exceeds reserve depth and needs can be addressed from surplus assets'); }
         else if (strongNow) { recommended = 'contend'; why.push('the legal lineup grades among the league leaders on current production'); }
+        else if (!lineupKnown) { why.push('lineup evidence is incomplete or unavailable; no strong direction is inferred from unknown production'); }
         else { why.push('no single direction dominates; keep the roster flexible and require a clear gain before moving assets'); }
         if (m.needs.length) signals.push(`needs ${m.needs.join('/')}`);
         if (m.surpluses.length) signals.push(`surplus ${m.surpluses.join('/')}`);
         if (m.capital.unpricedPicks) signals.push(`${m.capital.unpricedPicks} unresolved priced pick${m.capital.unpricedPicks === 1 ? '' : 's'}`);
+        if (m.market.unpricedPlayers) signals.push(`${m.market.unpricedPlayers} player${m.market.unpricedPlayers === 1 ? '' : 's'} without market value`);
         if (m.age.missingAge) signals.push(`${m.age.missingAge} player age${m.age.missingAge === 1 ? '' : 's'} unknown`);
+        if (m.missingProjection) signals.push(`${m.missingProjection} missing projection${m.missingProjection === 1 ? '' : 's'}`);
+        if (!m.depth.complete) signals.push('depth evidence incomplete');
         if (thinDepth) signals.push('thin reserve depth');
         if (oldCore) signals.push('aging priced core');
         if (richPicks) signals.push('above-average draft opportunity');
@@ -405,7 +564,7 @@
           metrics: compactMetrics(m),
           fullMetrics: m,
           leagueContext: { rank, teamCount: n, strengthPercentile: round(percentile, 1), maxLineupPpg: round(maxLineup, 2), playoffLinePpg: round(line, 2), aboveProjectedPlayoffLine: aboveLine },
-          assessment: { recommendedObjective: recommended, selectedObjective: null, selectionNote: 'Engine assessment uses lineup, depth, age, draft opportunity, scarcity and price evidence. It is separate from a manager-selected objective.', rationale: why, signals, criteria: { strongNow, weakNow, aboveLine, windowYears, young, richPicks, poorPicks, oldCore, thinDepth } }
+          assessment: { recommendedObjective: recommended, selectedObjective: null, selectionNote: 'Engine assessment uses lineup, depth, age, draft opportunity, scarcity and price evidence. It is separate from a manager-selected objective.', rationale: why, signals, criteria: { strongNow, weakNow, aboveLine, lineupKnown, ageKnown, windowKnown, windowYears, young, richPicks, poorPicks, oldCore, thinDepth } }
         };
       });
     }
@@ -421,12 +580,12 @@
       if (!team) return null;
       const list = team.assets || [...team.plist, ...team.picks];
       if (ref && typeof ref === 'object') {
+        /* Object references must resolve to an asset actually owned by this
+           franchise. Never fabricate ownership from an arbitrary asset-shaped
+           object (a stale saved step or a foreign asset payload). */
         const want = assetAliases(ref);
         const hit = list.find(a => assetAliases(a).some(k => want.includes(k)));
-        if (hit) return hit;
-        if (ref.type === 'pick') return normalizePick(ref, team.season);
-        if (ref.type === 'player' || ref.id != null || ref.playerId != null) return normalizePlayer(ref);
-        return null;
+        return hit || null;
       }
       const key = String(ref == null ? '' : ref).trim();
       if (!key) return null;
@@ -463,8 +622,30 @@
       return cap > 0 ? cap : null;
     }
 
+    /* Detect corrupt league ownership snapshots before any trade is applied:
+       duplicate/conflicting pick rights or duplicate player ownership across
+       teams, or duplicate inventory within one team. */
+    function auditLeagueOwnership(norm) {
+      const errors = [], owners = new Map();
+      for (const t of norm) {
+        const tid = String(t.rosterId);
+        for (const a of (t.assets || [])) {
+          const key = assetKey(a);
+          if (!key) continue;
+          if (!owners.has(key)) owners.set(key, { teamId: tid, type: a.type });
+          else {
+            const prev = owners.get(key);
+            if (prev.teamId === tid) errors.push({ code: 'duplicate-inventory-asset', side: 'inventory', asset: key, message: `Asset appears more than once on ${teamLabel(t)}: ${key}` });
+            else errors.push({ code: a.type === 'pick' || prev.type === 'pick' ? 'conflicting-pick-rights' : 'conflicting-asset-ownership', asset: key, message: `Asset is owned by more than one franchise: ${key} (${prev.teamId} and ${tid})` });
+          }
+        }
+      }
+      return errors;
+    }
+
     /* Validate ownership, duplicates, pick movement and roster construction.
-       Unknown values are preserved as unknown; missing picks are never zeroed. */
+       Unknown roster membership, pick inventories and values stay explicitly
+       unknown; missing values are never treated as known zero. */
     function validateTrade(teams, trade, options = {}) {
       const slots = options.slots || [];
       const league = options.league || {};
@@ -479,6 +660,12 @@
       if (!A || !B) return { valid: false, errors, warnings, resolved: null };
       if (String(A.rosterId) === String(B.rosterId)) return { valid: false, errors: [{ code: 'same-team', message: 'A trade needs two different franchises.' }], warnings, resolved: null };
       if (A.vacant === true || B.vacant === true) return { valid: false, errors: [{ code: 'vacant-franchise', message: 'A vacant franchise cannot execute a trade.' }], warnings, resolved: null };
+      for (const [side, team] of [['A', A], ['B', B]]) {
+        if (team.rosterKnown !== true) errors.push({ code: 'roster-membership-unknown', side, teamId: team.rosterId, message: `${teamLabel(team)} has unknown roster membership; ownership cannot be verified.` });
+        if (team.pickInventoryKnown !== true) errors.push({ code: 'pick-inventory-unknown', side, teamId: team.rosterId, message: `${teamLabel(team)} has an unknown pick inventory; pick ownership cannot be verified.` });
+      }
+      if (!options._ownershipAlreadyAudited) errors.push(...auditLeagueOwnership(norm));
+      if (errors.length) return { valid: false, errors, warnings, resolved: null };
       const ra = resolveSide(A, trade.giveA ?? trade.give ?? []);
       const rb = resolveSide(B, trade.giveB ?? trade.get ?? []);
       errors.push(...ra.errors, ...rb.errors);
@@ -493,8 +680,9 @@
           if (keySet.has(key)) errors.push({ code: 'duplicate-asset', side, asset: key, message: `Asset appears more than once in the trade: ${key}` });
           keySet.add(key); allKeys.push(key);
           if (a.type === 'pick') {
-            if (a.season == null || a.round == null || a.original === '') errors.push({ code: 'invalid-pick-identity', side, asset: key, message: `Draft pick is missing season, round or original franchise: ${a.name}` });
+            if (!a.identityComplete || a.season == null || a.round == null || a.original === '') errors.push({ code: 'invalid-pick-identity', side, asset: key, message: `Draft pick is missing season, round or original franchise: ${a.name}` });
           } else if (!a.id) errors.push({ code: 'invalid-player-identity', side, message: 'Player identity is invalid.' });
+          if (!a.valueKnown) warnings.push({ code: 'unknown-valuation', side, asset: key, message: `Market value is unknown for ${a.name}; the package is not a fully priced trade.` });
         }
       }
       if (errors.length) return { valid: false, errors, warnings, resolved: null };
@@ -511,6 +699,21 @@
       return { valid: true, errors, warnings, resolved: { A, B, giveA, giveB, afterRosterSizes: after, rosterCap: cap } };
     }
 
+    /* Apply an exact asset-identity roster change and let normalizeTeam
+       recompute every roster-derived field from the hypothetical roster. */
+    function buildAfterTeamRaw(team, outgoing, incoming) {
+      const outPlayerIds = new Set(outgoing.filter(a => a.type === 'player').map(a => String(a.id)));
+      const outPickKeys = new Set(outgoing.filter(a => a.type === 'pick').map(a => assetKey(a)).filter(Boolean));
+      const incomingPlayers = incoming.filter(a => a.type === 'player').map(a => {
+        const avail = Vault._availById && Vault._availById.get(String(a.id));
+        return { ...(avail || {}), ...a };
+      });
+      const incomingPicks = incoming.filter(a => a.type === 'pick').map(a => ({ ...a }));
+      const plist = [...team.plist.filter(p => !outPlayerIds.has(String(p.id))), ...incomingPlayers];
+      const picks = [...team.picks.filter(p => !outPickKeys.has(assetKey(p))), ...incomingPicks];
+      return { ...team, plist, picks };
+    }
+
     function applyTrade(teams, trade, options = {}) {
       const slots = options.slots || [];
       const league = options.league || {};
@@ -518,18 +721,19 @@
       const check = validateTrade(norm, trade, { ...options, slots, league });
       if (!check.valid) return { ok: false, errors: check.errors, warnings: check.warnings, teams: null, trade: null };
       const { A, B, giveA, giveB } = check.resolved;
-      let sim;
-      try { sim = Vault.simulateTrade(norm, slots, A.rosterId, B.rosterId, giveA, giveB); }
-      catch (e) { return { ok: false, errors: [{ code: 'simulation-error', message: e.message || 'Trade simulation failed.' }], warnings: check.warnings, teams: null, trade: null }; }
-      const afterA = normalizeTeam(sim.after.A, slots, league, options);
-      const afterB = normalizeTeam(sim.after.B, slots, league, options);
-      const nextTeams = norm.map(t => String(t.rosterId) === String(A.rosterId) ? afterA : String(t.rosterId) === String(B.rosterId) ? afterB : t);
-      const tradeRecord = {
-        teamAId: A.rosterId, teamBId: B.rosterId,
-        giveA: giveA.map(assetBrief), giveB: giveB.map(assetBrief),
-        giveAKeys: giveA.map(assetKey), giveBKeys: giveB.map(assetKey)
-      };
-      return { ok: true, errors: [], warnings: check.warnings, teams: nextTeams, trade: tradeRecord, after: { A: afterA, B: afterB }, before: { A, B }, pool: nextTeams };
+      try {
+        const afterA = normalizeTeam(buildAfterTeamRaw(A, giveA, giveB), slots, league, options);
+        const afterB = normalizeTeam(buildAfterTeamRaw(B, giveB, giveA), slots, league, options);
+        const nextTeams = norm.map(t => String(t.rosterId) === String(A.rosterId) ? afterA : String(t.rosterId) === String(B.rosterId) ? afterB : t);
+        const tradeRecord = {
+          teamAId: A.rosterId, teamBId: B.rosterId,
+          giveA: giveA.map(assetBrief), giveB: giveB.map(assetBrief),
+          giveAKeys: giveA.map(assetKey), giveBKeys: giveB.map(assetKey)
+        };
+        return { ok: true, errors: [], warnings: check.warnings, teams: nextTeams, trade: tradeRecord, after: { A: afterA, B: afterB }, before: { A, B }, pool: nextTeams, recalculatedFromRoster: true };
+      } catch (e) {
+        return { ok: false, errors: [{ code: 'simulation-error', message: e.message || 'Trade simulation failed.' }], warnings: check.warnings, teams: null, trade: null };
+      }
     }
 
     function leagueProductionMedians(pool) {
@@ -551,30 +755,164 @@
       return isNum(med) && med > 0 && (a.ppg / a.value * 1000) >= med * 1.15;
     }
 
+    function normalizeConstraints(raw) {
+      const c = raw && typeof raw === 'object' ? raw : {};
+      const keys = v => (Array.isArray(v) ? v : []).map(x => String(x == null ? '' : x).trim()).filter(Boolean);
+      const nums = v => (Array.isArray(v) ? v : []).map(x => Contracts.positiveInteger(x)).filter(x => x != null);
+      const nonNeg = v => { const n = Contracts.numberOrNull(v); return n != null && n >= 0 ? n : null; };
+      const posInt = v => Contracts.positiveInteger(v) || null;
+      const counts = {};
+      const srcCounts = c.minPositionCounts || c.minPositions || {};
+      for (const pos of SKILL) {
+        const n = Contracts.nonNegativeNumber(srcCounts[pos] ?? srcCounts[pos.toLowerCase()]);
+        if (n != null && n > 0) counts[pos] = Math.ceil(n);
+      }
+      const targetPositions = (Array.isArray(c.targetPositions) ? c.targetPositions : []).map(x => String(x).toUpperCase()).filter(x => SKILL.includes(x));
+      return {
+        protectPlayerKeys: keys(c.protectPlayerKeys || c.protectPlayers),
+        protectPickKeys: keys(c.protectPickKeys || c.protectPicks),
+        protectPickYears: nums(c.protectPickYears || c.protectPickYearsList),
+        protectPickRounds: nums(c.protectPickRounds || c.protectPickRoundsList),
+        maxMarketValueSacrifice: nonNeg(c.maxMarketValueSacrifice),
+        minLineupImprovement: nonNeg(c.minLineupImprovement),
+        preserveDepth: c.preserveDepth === true,
+        minPositionCounts: counts,
+        targetPlayerKeys: keys(c.targetPlayerKeys || c.targetPlayers),
+        targetPositions,
+        maxTotalAssets: posInt(c.maxTotalAssets || c.maxPackageComplexity),
+        requireKnownValuations: c.requireKnownValuations !== false && c.allowUnpricedAssets !== true
+      };
+    }
+
+    function assetInKeyList(asset, list) {
+      if (!asset || !Array.isArray(list) || !list.length) return false;
+      const aliases = assetAliases(asset);
+      return list.some(k => aliases.includes(k) || aliases.includes(String(k)));
+    }
+
+    function isProtectedAsset(asset, constraints) {
+      if (!asset) return false;
+      if (asset.type === 'player') return assetInKeyList(asset, constraints.protectPlayerKeys);
+      if (asset.type === 'pick') {
+        if (assetInKeyList(asset, constraints.protectPickKeys)) return true;
+        if (constraints.protectPickYears.includes(asset.season)) return true;
+        if (constraints.protectPickRounds.includes(asset.round)) return true;
+      }
+      return false;
+    }
+
+    function constraintsForCandidate(giveA, getB, myEval, afterMy, beforeMy, constraints, requireKnownValuations) {
+      const errors = [];
+      for (const a of giveA) {
+        if (isProtectedAsset(a, constraints)) errors.push({ code: 'protected-asset', asset: assetKey(a), message: `${a.name || assetKey(a)} is protected by the manager and cannot be sent.` });
+      }
+      if (constraints.maxTotalAssets != null && giveA.length + getB.length > constraints.maxTotalAssets) {
+        errors.push({ code: 'max-total-assets', message: `Package has ${giveA.length + getB.length} assets; the manager limit is ${constraints.maxTotalAssets}.` });
+      }
+      if (constraints.targetPlayerKeys.length || constraints.targetPositions.length) {
+        const incomingPlayers = getB.filter(a => a.type === 'player');
+        const keyHit = constraints.targetPlayerKeys.length ? incomingPlayers.some(a => assetInKeyList(a, constraints.targetPlayerKeys)) : false;
+        const posHit = constraints.targetPositions.length ? incomingPlayers.some(a => constraints.targetPositions.includes(a.pos)) : false;
+        const hasPlayerTarget = constraints.targetPlayerKeys.length > 0 || constraints.targetPositions.length > 0;
+        if (hasPlayerTarget && !keyHit && !posHit) errors.push({ code: 'target-not-included', message: `Package does not acquire a requested target (${[...constraints.targetPlayerKeys, ...constraints.targetPositions].join(', ')}).` });
+      }
+      if (requireKnownValuations) {
+        const unpriced = [...giveA, ...getB].filter(a => !a.valueKnown || !isNum(a.value));
+        if (unpriced.length) errors.push({ code: 'unpriced-trade-asset', message: `Package includes assets without known market value: ${unpriced.map(a => a.name).join(', ')}.` });
+        if (!beforeMy.evidenceComplete || !afterMy.evidenceComplete) {
+          const gaps = [];
+          const e = afterMy.evidence || {};
+          if (!e.market?.playerValueComplete) gaps.push('market values');
+          if (!e.capital?.valueComplete) gaps.push('pick values');
+          if (!e.lineup?.complete) gaps.push('lineup projections');
+          if (!e.depth?.complete) gaps.push('depth calculator');
+          if (!e.future?.complete) gaps.push('future projection');
+          if (!e.capital?.complete) gaps.push('draft opportunity');
+          if (!e.age?.complete) gaps.push('age evidence');
+          if (!beforeMy.evidenceComplete) gaps.push('baseline roster evidence');
+          errors.push({ code: 'incomplete-evidence', message: `Package cannot be measured on a complete evidence basis (${[...new Set(gaps)].join(', ') || 'unknown evidence gap'}).` });
+        }
+      }
+      if (isNum(myEval.lineupDelta) && isNum(constraints.minLineupImprovement) && myEval.lineupDelta + 1e-9 < constraints.minLineupImprovement) {
+        errors.push({ code: 'min-lineup-improvement', message: `Lineup improvement ${myEval.lineupDelta.toFixed(2)} is below the required minimum ${constraints.minLineupImprovement.toFixed(2)}.` });
+      }
+      if (constraints.preserveDepth) {
+        if (!afterMy.depth.complete || !beforeMy.depth.complete) errors.push({ code: 'preserve-depth-evidence', message: 'Depth cannot be verified with current evidence.' });
+        else {
+          if (isNum(afterMy.unfilledSlots) && isNum(beforeMy.unfilledSlots) && afterMy.unfilledSlots > beforeMy.unfilledSlots) errors.push({ code: 'preserve-depth', message: 'Package would leave more unfilled starting slots.' });
+          if (isNum(afterMy.depth.reserve) && isNum(beforeMy.depth.reserve) && afterMy.depth.reserve < beforeMy.depth.reserve - 1e-6) errors.push({ code: 'preserve-depth', message: `Reserve depth falls from ${beforeMy.depth.reserve.toFixed(2)} to ${afterMy.depth.reserve.toFixed(2)}.` });
+        }
+      }
+      for (const pos of SKILL) {
+        const need = constraints.minPositionCounts[pos];
+        if (!need) continue;
+        const have = afterMy.positions[pos]?.count;
+        if (!isNum(have) || have < need) errors.push({ code: 'min-position-count', position: pos, message: `Package leaves ${isNum(have) ? have : 'unknown'} ${pos} players; at least ${need} required.` });
+      }
+      if (isNum(myEval.marketValueDelta) && isNum(constraints.maxMarketValueSacrifice) && Math.max(0, -myEval.marketValueDelta) > constraints.maxMarketValueSacrifice + 1e-6) {
+        errors.push({ code: 'max-market-value-sacrifice', message: `Known market-value sacrifice ${Math.max(0, -myEval.marketValueDelta).toFixed(0)} exceeds the manager limit ${constraints.maxMarketValueSacrifice.toFixed(0)}.` });
+      }
+      return errors;
+    }
+
     function componentsFor(before, after, giveAssets, getAssets, team, objective, medians) {
       const w = OBJECTIVES[objective].weights;
-      const lScale = Math.max(2, Math.abs(before.lineupPpg || 0) * 0.05);
-      const totalBase = Math.max(1000, (before.market.totalKnownValue || 0) * 0.05);
-      const depBefore = before.age.oldValueShare, depAfter = after.age.oldValueShare;
-      const lineup = (after.lineupPpg - before.lineupPpg) / lScale;
-      const depth = ((after.depth.reserve || 0) - (after.depth.loss || 0) * 0.5 - ((before.depth.reserve || 0) - (before.depth.loss || 0) * 0.5)) / lScale;
-      const future = (isNum(after.future.production) && isNum(before.future.production) ? (after.future.production - before.future.production) / lScale * 0.7 : 0) + (isNum(after.future.value) && isNum(before.future.value) ? (after.future.value - before.future.value) / Math.max(1000, (before.market.totalKnownValue || 0) * 0.1) * 0.3 : 0);
-      const capital = (after.capital.knownValue - before.capital.knownValue) / totalBase * 0.7 + (after.capital.draftQuality - before.capital.draftQuality) * 0.3;
-      const youthAge = isNum(before.age.weighted) && isNum(after.age.weighted) ? (before.age.weighted - after.age.weighted) / 2 : 0;
-      const youth = youthAge + ((isNum(after.age.youngCoreShare) ? after.age.youngCoreShare : 0) - (isNum(before.age.youngCoreShare) ? before.age.youngCoreShare : 0));
-      const depGiven = sum(giveAssets.filter(isDepreciatingAsset).map(a => a.valueKnown ? a.value : 0));
-      const depGot = sum(getAssets.filter(isDepreciatingAsset).map(a => a.valueKnown ? a.value : 0));
-      const depreciation = (depGiven - depGot) / totalBase;
-      const underGiven = sum(giveAssets.filter(a => isUndervaluedAsset(a, medians)).map(a => a.valueKnown ? a.value : 0));
-      const underGot = sum(getAssets.filter(a => isUndervaluedAsset(a, medians)).map(a => a.valueKnown ? a.value : 0));
-      const undervalued = (underGot - underGiven) / totalBase;
-      let utility = w.lineup * lineup + w.depth * depth + w.future * future + w.capital * capital + w.youth * youth + w.depreciation * depreciation + w.undervalued * undervalued;
-      if (objective === 'consolidate' && giveAssets.length > getAssets.length && lineup > 0.1) utility += (w.consolidationBonus || 0) * Math.min(2, giveAssets.length - getAssets.length);
-      let guardrails = [];
-      if (after.unfilledSlots > before.unfilledSlots) { utility -= 5; guardrails.push({ code: 'unfilled-lineup-slot', message: 'Trade leaves a starting slot unfilled that was filled before.' }); }
-      const depthDropped = isNum(before.depth.loss) && isNum(after.depth.loss) && isNum(before.depth.reserve) && isNum(after.depth.reserve) && after.depth.loss > before.depth.loss + Math.max(1, before.depth.loss * 0.25) && after.depth.reserve < before.depth.reserve * 0.85 && lineup > 0;
-      if (depthDropped) { utility -= 0.35; guardrails.push({ code: 'depth-vulnerability', message: 'Trade improves the lineup but raises forecast injury/bye-week vulnerability without enough reserve cover.' }); }
-      return { utility, components: { lineup, depth, future, capital, youth, depreciation, undervalued }, weights: w, guardrails, depthProtected: !depthDropped && after.unfilledSlots <= before.unfilledSlots, input: { give: giveAssets.length, get: getAssets.length, depreciatingGiven: depGiven, depreciatingReceived: depGot, undervaluedGiven: underGiven, undervaluedReceived: underGot, oldValueShareBefore: depBefore, oldValueShareAfter: depAfter } };
+      const lScale = Math.max(2, Math.abs(isNum(before.lineupPpg) ? before.lineupPpg : 0) * 0.05);
+      const totalBase = Math.max(1000, (isNum(before.market.totalKnownValue) ? before.market.totalKnownValue : 0) * 0.05);
+      const missing = [];
+      const lineupAvailable = !!(before.lineupComplete && after.lineupComplete && isNum(before.lineupPpg) && isNum(after.lineupPpg));
+      const lineup = lineupAvailable ? (after.lineupPpg - before.lineupPpg) / lScale : null;
+      if (!lineupAvailable) missing.push('lineup');
+      const depthAvailable = !!(before.depth.complete && after.depth.complete && isNum(before.depth.reserve) && isNum(before.depth.loss) && isNum(after.depth.reserve) && isNum(after.depth.loss));
+      const depthMeans = t => t.depth.reserve - t.depth.loss * 0.5;
+      const depth = depthAvailable ? (depthMeans(after) - depthMeans(before)) / lScale : null;
+      if (!depthAvailable) missing.push('depth');
+      const futureAvailable = !!(before.future.complete && after.future.complete && isNum(before.future.production) && isNum(after.future.production) && isNum(before.future.value) && isNum(after.future.value));
+      const future = futureAvailable ? (after.future.production - before.future.production) / lScale * 0.7 + (after.future.value - before.future.value) / Math.max(1000, before.market.totalKnownValue * 0.1) * 0.3 : null;
+      if (!futureAvailable) missing.push('future');
+      const capitalAvailable = !!(before.capital.complete && after.capital.complete && isNum(before.capital.knownValue) && isNum(after.capital.knownValue) && isNum(before.capital.draftQuality) && isNum(after.capital.draftQuality));
+      const capital = capitalAvailable ? (after.capital.knownValue - before.capital.knownValue) / totalBase * 0.7 + (after.capital.draftQuality - before.capital.draftQuality) * 0.3 : null;
+      if (!capitalAvailable) missing.push('capital');
+      const ageAvailable = !!(before.age.complete && after.age.complete && isNum(before.age.weighted) && isNum(after.age.weighted) && isNum(before.age.youngCoreShare) && isNum(after.age.youngCoreShare));
+      const youth = ageAvailable ? (before.age.weighted - after.age.weighted) / 2 + (after.age.youngCoreShare - before.age.youngCoreShare) : null;
+      if (!ageAvailable) missing.push('youth');
+      const depAvailable = !!(before.age.complete && after.age.complete && isNum(before.age.oldValueShare) && isNum(after.age.oldValueShare));
+      const depGiven = depAvailable ? sum(giveAssets.filter(a => isDepreciatingAsset(a) && a.valueKnown).map(a => a.value)) : null;
+      const depGot = depAvailable ? sum(getAssets.filter(a => isDepreciatingAsset(a) && a.valueKnown).map(a => a.value)) : null;
+      const depreciation = depAvailable ? (depGiven - depGot) / totalBase : null;
+      if (!depAvailable) missing.push('depreciation');
+      const allTradePriced = [...giveAssets, ...getAssets].every(a => a.valueKnown && isNum(a.value));
+      const underAvailable = allTradePriced && Object.values(medians || {}).some(isNum);
+      const underGiven = underAvailable ? sum(giveAssets.filter(a => isUndervaluedAsset(a, medians)).map(a => a.value)) : null;
+      const underGot = underAvailable ? sum(getAssets.filter(a => isUndervaluedAsset(a, medians)).map(a => a.value)) : null;
+      const undervalued = underAvailable ? (underGot - underGiven) / totalBase : null;
+      if (!underAvailable) missing.push('undervalued');
+      const comps = { lineup, depth, future, capital, youth, depreciation, undervalued };
+      let utility = null;
+      if (!missing.length) {
+        utility = w.lineup * lineup + w.depth * depth + w.future * future + w.capital * capital + w.youth * youth + w.depreciation * depreciation + w.undervalued * undervalued;
+        if (objective === 'consolidate' && giveAssets.length > getAssets.length && lineup > 0.1) utility += (w.consolidationBonus || 0) * Math.min(2, giveAssets.length - getAssets.length);
+      }
+      const guardrails = [];
+      if (isNum(before.unfilledSlots) && isNum(after.unfilledSlots) && after.unfilledSlots > before.unfilledSlots) {
+        if (utility != null) utility -= 5;
+        guardrails.push({ code: 'unfilled-lineup-slot', message: 'Trade leaves a starting slot unfilled that was filled before.' });
+      }
+      const depthDropped = depthAvailable && isNum(before.unfilledSlots) && isNum(after.unfilledSlots)
+        ? (after.unfilledSlots === before.unfilledSlots && after.depth.loss > before.depth.loss + Math.max(1, before.depth.loss * 0.25) && after.depth.reserve < before.depth.reserve * 0.85 && isNum(lineup) && lineup > 0)
+        : false;
+      if (depthDropped) {
+        if (utility != null) utility -= 0.35;
+        guardrails.push({ code: 'depth-vulnerability', message: 'Trade improves the lineup but raises forecast injury/bye-week vulnerability without enough reserve cover.' });
+      }
+      const marketValueDelta = before.market.totalKnownValueComplete && after.market.totalKnownValueComplete && isNum(before.market.totalKnownValue) && isNum(after.market.totalKnownValue) ? after.market.totalKnownValue - before.market.totalKnownValue : null;
+      const lineupDelta = lineupAvailable ? after.lineupPpg - before.lineupPpg : null;
+      return {
+        utility, components: comps, weights: w, guardrails, missingComponents: missing, evidenceComplete: missing.length === 0,
+        lineupDelta, marketValueDelta, depthAvailable,
+        depthProtected: !depthDropped && isNum(before.unfilledSlots) && isNum(after.unfilledSlots) ? after.unfilledSlots <= before.unfilledSlots : false,
+        input: { give: giveAssets.length, get: getAssets.length, depreciatingGiven: depGiven, depreciatingReceived: depGot, undervaluedGiven: underGiven, undervaluedReceived: underGot, oldValueShareBefore: before.age.oldValueShare, oldValueShareAfter: after.age.oldValueShare }
+      };
     }
 
     function outcomeVector(c) {
@@ -592,7 +930,12 @@
       return strict;
     }
     function computePareto(candidates) {
-      const live = candidates.filter(c => c && c.valid);
+      const measured = c => !!(c && c.valid && c.evidenceComplete !== false && c.utility != null && isNum(c.objectiveUtility) && c.outcome && !c.outcomeVectorMissing);
+      const live = candidates.filter(measured);
+      for (const c of candidates) {
+        if (!c || !c.valid) continue;
+        if (!measured(c)) { c.paretoEfficient = false; c.dominatedBy = []; c.paretoExcluded = c.evidenceComplete === false ? 'incomplete-evidence' : (c.outcomeVectorMissing ? 'missing-outcome-dimension' : 'not-measured'); }
+      }
       const front = [], dominated = [];
       for (const c of live) {
         const by = live.filter(o => o !== c && dominates(o, c)).map(o => o.id);
@@ -604,61 +947,108 @@
     }
 
     function summaryDoNothing(beforeM) {
-      return { id: 'do-nothing', key: 'do-nothing', valid: true, tags: ['do-nothing'], give: [], get: [], utility: 0, objectiveUtility: 0, outcome: null, after: { my: compactMetrics(beforeM) }, improvesOverDoNothing: false, partner: null, acceptanceAssumption: false };
+      return { id: 'do-nothing', key: 'do-nothing', valid: true, tags: ['do-nothing'], give: [], get: [], utility: 0, objectiveUtility: 0, outcome: null, after: { my: compactMetrics(beforeM) }, improvesOverDoNothing: false, partner: null, evidenceComplete: true, acceptanceAssumption: false };
     }
 
     function evaluateOptimizerCandidate(prepared, A, B, giveA, giveB, ctx) {
-      const check = validateTrade(prepared.norm, { teamAId: A.rosterId, teamBId: B.rosterId, giveA, giveB }, { ...ctx.options, slots: ctx.slots, league: ctx.league });
+      const check = validateTrade(prepared.norm, { teamAId: A.rosterId, teamBId: B.rosterId, giveA, giveB }, { ...ctx.options, slots: ctx.slots, league: ctx.league, _ownershipAlreadyAudited: prepared.ownershipClean === true });
       if (!check.valid) return { valid: false, errors: check.errors };
-      let sim;
-      try { sim = Vault.simulateTrade(prepared.norm, ctx.slots, A.rosterId, B.rosterId, giveA, giveB); }
-      catch (e) { return { valid: false, errors: [{ code: 'simulation-error', message: e.message || 'Trade simulation failed.' }] }; }
-      const afterA = normalizeTeam(sim.after.A, ctx.slots, ctx.league, ctx.options);
-      const afterB = normalizeTeam(sim.after.B, ctx.slots, ctx.league, ctx.options);
-      const afterPool = prepared.norm.map(t => String(t.rosterId) === String(A.rosterId) ? afterA : String(t.rosterId) === String(B.rosterId) ? afterB : t);
-      let afterMyM, afterPartnerM;
-      try { afterMyM = computeTeamMetrics(afterA, afterPool, ctx.slots, ctx.league, ctx.options); afterPartnerM = computeTeamMetrics(afterB, afterPool, ctx.slots, ctx.league, ctx.options); }
-      catch (e) { return { valid: false, errors: [{ code: 'metrics-error', message: e.message || 'Metrics failed.' }] }; }
+      let afterA, afterB, afterPool, afterMyM, afterPartnerM;
+      try {
+        afterA = normalizeTeam(buildAfterTeamRaw(A, giveA, giveB), ctx.slots, ctx.league, ctx.options);
+        afterB = normalizeTeam(buildAfterTeamRaw(B, giveB, giveA), ctx.slots, ctx.league, ctx.options);
+        afterPool = prepared.norm.map(t => String(t.rosterId) === String(A.rosterId) ? afterA : String(t.rosterId) === String(B.rosterId) ? afterB : t);
+        afterMyM = computeTeamMetrics(afterA, afterPool, ctx.slots, ctx.league, ctx.options);
+        afterPartnerM = computeTeamMetrics(afterB, afterPool, ctx.slots, ctx.league, ctx.options);
+      } catch (e) { return { valid: false, errors: [{ code: 'metrics-error', message: e.message || 'Metrics failed.' }] }; }
       const myEval = componentsFor(ctx.beforeMy, afterMyM, giveA, giveB, A, ctx.objective, ctx.medians);
       const partnerEval = componentsFor(ctx.beforePartner, afterPartnerM, giveB, giveA, B, ctx.partnerObjective, ctx.medians);
-      const damagesPartner = partnerEval.utility < -0.15;
-      const partnerImpact = { classification: partnerEval.utility > 0.01 ? 'improves-partner-measured-outcomes' : partnerEval.utility >= -0.15 ? 'balanced-or-minor-cost' : 'damages-partner-measured-outcomes', damagesPartner, utility: round(partnerEval.utility, 4), components: roundComponents(partnerEval.components), note: 'Measured roster fit only; willingness to trade is unknown.' };
-      const depthDelta = ((afterMyM.depth.reserve || 0) - (afterMyM.depth.loss || 0) * 0.5) - ((ctx.beforeMy.depth.reserve || 0) - (ctx.beforeMy.depth.loss || 0) * 0.5);
-      const youthDelta = (isNum(ctx.beforeMy.age.weighted) && isNum(afterMyM.age.weighted) ? ctx.beforeMy.age.weighted - afterMyM.age.weighted : 0) + ((isNum(afterMyM.age.youngCoreShare) ? afterMyM.age.youngCoreShare : 0) - (isNum(ctx.beforeMy.age.youngCoreShare) ? ctx.beforeMy.age.youngCoreShare : 0));
+      const requireKnown = ctx.constraints.requireKnownValuations;
+      const constraintErrors = constraintsForCandidate(giveA, giveB, myEval, afterMyM, ctx.beforeMy, ctx.constraints, requireKnown);
+      if (constraintErrors.length) return { valid: false, errors: constraintErrors, constraintViolation: true };
+      /* The manager's own outcome must be measured on complete evidence and every
+         traded asset must have a known value. Unrelated incomplete evidence on the
+         partner roster does not zero-substitute; it makes the partner utility a
+         disclosed known subtotal instead of a complete measured benefit. */
+      const evidenceComplete = !!myEval.evidenceComplete;
+      const evidenceMissing = [...new Set(myEval.missingComponents.map(x => 'my.' + x))];
+      const partnerEvidenceComplete = !!partnerEval.evidenceComplete;
+      const myUtility = evidenceComplete ? myEval.utility : null;
+      const partnerUtility = partnerEvidenceComplete ? partnerEval.utility : null;
+      const damagesPartner = isNum(partnerUtility) && partnerUtility < -0.15;
+      const partnerComps = roundComponents(partnerEval.components);
+      const benefitComponents = Object.entries(partnerEval.components || {}).filter(([, v]) => isNum(v) && v > 0.001).map(([k, v]) => ({ component: k, value: round(v, 4) })).sort((a, b) => b.value - a.value);
+      const costComponents = Object.entries(partnerEval.components || {}).filter(([, v]) => isNum(v) && v < -0.001).map(([k, v]) => ({ component: k, value: round(v, 4) })).sort((a, b) => a.value - b.value);
+      const partnerImpact = {
+        classification: !isNum(partnerUtility) ? 'partner-fit-not-measured' : partnerUtility > 0.01 ? 'improves-partner-measured-outcomes' : partnerUtility >= -0.15 ? 'balanced-or-minor-cost' : 'damages-partner-measured-outcomes',
+        damagesPartner, utility: roundOrNull(partnerUtility, 4), measuredBenefit: roundOrNull(partnerUtility, 4),
+        evidenceComplete: partnerEvidenceComplete, knownSubtotal: !partnerEvidenceComplete,
+        evidenceMissing: partnerEvidenceComplete ? [] : [...new Set((partnerEval.missingComponents || []).map(x => 'partner.' + x))],
+        benefitComponents, costComponents,
+        components: partnerComps,
+        note: partnerEvidenceComplete ? 'Measured roster fit only; willingness to trade is unknown.' : 'Partner roster evidence is incomplete; benefit and cost list only measured components on known evidence, and full partner fit is not measured. Willingness to trade is unknown.'
+      };
+      const depthDelta = myEval.depthAvailable ? ((afterMyM.depth.reserve - afterMyM.depth.loss * 0.5) - (ctx.beforeMy.depth.reserve - ctx.beforeMy.depth.loss * 0.5)) : null;
+      const ageOk = !!(ctx.beforeMy.age.complete && afterMyM.age.complete && isNum(ctx.beforeMy.age.weighted) && isNum(afterMyM.age.weighted) && isNum(ctx.beforeMy.age.youngCoreShare) && isNum(afterMyM.age.youngCoreShare));
+      const youthDelta = ageOk ? (ctx.beforeMy.age.weighted - afterMyM.age.weighted) + (afterMyM.age.youngCoreShare - ctx.beforeMy.age.youngCoreShare) : null;
+      const futureOk = !!(ctx.beforeMy.future.complete && afterMyM.future.complete && isNum(ctx.beforeMy.future.production) && isNum(afterMyM.future.production) && isNum(ctx.beforeMy.future.value) && isNum(afterMyM.future.value) && ctx.beforeMy.market.totalKnownValueComplete && afterMyM.market.totalKnownValueComplete);
+      const futureDelta = futureOk ? (afterMyM.future.production - ctx.beforeMy.future.production) + (afterMyM.future.value - ctx.beforeMy.future.value) / Math.max(1, ctx.beforeMy.market.totalKnownValue) * 100 : null;
+      const capitalValueOk = !!(ctx.beforeMy.capital.valueComplete && afterMyM.capital.valueComplete && isNum(ctx.beforeMy.capital.knownValue) && isNum(afterMyM.capital.knownValue));
+      const capitalDelta = capitalValueOk ? afterMyM.capital.knownValue - ctx.beforeMy.capital.knownValue : null;
+      const knownCapitalDelta = isNum(afterMyM.capital.knownValue) && isNum(ctx.beforeMy.capital.knownValue) ? afterMyM.capital.knownValue - ctx.beforeMy.capital.knownValue : null;
+      const draftQualityOk = !!(ctx.beforeMy.capital.draftQualityComplete && afterMyM.capital.draftQualityComplete && isNum(ctx.beforeMy.capital.draftQuality) && isNum(afterMyM.capital.draftQuality));
+      const marketValueDelta = myEval.marketValueDelta;
+      const knownMarketValueDelta = isNum(afterMyM.market.totalKnownValue) && isNum(ctx.beforeMy.market.totalKnownValue) ? afterMyM.market.totalKnownValue - ctx.beforeMy.market.totalKnownValue : null;
       const outcome = {
-        lineupDelta: round(afterMyM.lineupPpg - ctx.beforeMy.lineupPpg, 4),
-        depthDelta: round(depthDelta, 4),
-        futureDelta: round((isNum(afterMyM.future.production) && isNum(ctx.beforeMy.future.production) ? afterMyM.future.production - ctx.beforeMy.future.production : 0) + (isNum(afterMyM.future.value) && isNum(ctx.beforeMy.future.value) ? (afterMyM.future.value - ctx.beforeMy.future.value) / Math.max(1, ctx.beforeMy.market.totalKnownValue || 1000) * 100 : 0), 4),
-        capitalDelta: afterMyM.capital.knownValue - ctx.beforeMy.capital.knownValue,
-        draftQualityDelta: round(afterMyM.capital.draftQuality - ctx.beforeMy.capital.draftQuality, 4),
-        youthDelta: round(youthDelta, 4),
-        marketValueDelta: afterMyM.market.totalKnownValue - ctx.beforeMy.market.totalKnownValue,
-        replacementAdjustedDelta: isNum(afterMyM.replacementAdjusted) && isNum(ctx.beforeMy.replacementAdjusted) ? round(afterMyM.replacementAdjusted - ctx.beforeMy.replacementAdjusted, 4) : null,
-        ageWeightedAfter: round(afterMyM.age.weighted, 3),
-        top3ShareAfter: round(afterMyM.market.top3Share, 4),
-        futureProductionAfter: round(afterMyM.future.production, 3),
-        draftQualityAfter: round(afterMyM.capital.draftQuality, 3),
+        lineupDelta: roundOrNull(myEval.lineupDelta, 4),
+        depthDelta: roundOrNull(depthDelta, 4),
+        futureDelta: roundOrNull(futureDelta, 4),
+        capitalDelta: capitalDelta,
+        draftQualityDelta: draftQualityOk ? round(afterMyM.capital.draftQuality - ctx.beforeMy.capital.draftQuality, 4) : null,
+        youthDelta: roundOrNull(youthDelta, 4),
+        marketValueDelta: marketValueDelta,
+        knownMarketValueDelta,
+        knownCapitalDelta,
+        replacementAdjustedDelta: diffOrNull(afterMyM.replacementAdjusted, ctx.beforeMy.replacementAdjusted),
+        ageWeightedAfter: roundOrNull(afterMyM.age.weighted, 3),
+        top3ShareAfter: roundOrNull(afterMyM.market.top3Share, 4),
+        futureProductionAfter: roundOrNull(afterMyM.future.production, 3),
+        draftQualityAfter: afterMyM.capital.draftQualityComplete ? roundOrNull(afterMyM.capital.draftQuality, 3) : null,
         unpricedPicksAfter: afterMyM.capital.unpricedPicks,
+        unpricedPlayersAfter: afterMyM.market.unpricedPlayers,
+        unfilledSlotsBefore: ctx.beforeMy.unfilledSlots, unfilledSlotsAfter: afterMyM.unfilledSlots,
+        unfilledSlotsDelta: diffOrNull(afterMyM.unfilledSlots, ctx.beforeMy.unfilledSlots),
+        depthReserveDelta: diffOrNull(afterMyM.depth.reserve, ctx.beforeMy.depth.reserve),
+        evidenceComplete,
         needsAfter: afterMyM.needs, surplusesAfter: afterMyM.surpluses
       };
+      const partnerValueOk = !!(ctx.beforePartner.capital.valueComplete && afterPartnerM.capital.valueComplete && isNum(ctx.beforePartner.capital.knownValue) && isNum(afterPartnerM.capital.knownValue));
+      const partnerDepthOk = !!(ctx.beforePartner.depth.complete && afterPartnerM.depth.complete && isNum(ctx.beforePartner.depth.reserve) && isNum(ctx.beforePartner.depth.loss) && isNum(afterPartnerM.depth.reserve) && isNum(afterPartnerM.depth.loss));
       const partnerOutcome = {
-        lineupDelta: round(afterPartnerM.lineupPpg - ctx.beforePartner.lineupPpg, 4),
-        depthDelta: round((afterPartnerM.depth.reserve || 0) - (afterPartnerM.depth.loss || 0) * 0.5 - ((ctx.beforePartner.depth.reserve || 0) - (ctx.beforePartner.depth.loss || 0) * 0.5), 4),
-        capitalDelta: afterPartnerM.capital.knownValue - ctx.beforePartner.capital.knownValue,
-        futureProduction: round(afterPartnerM.future.production, 3),
+        lineupDelta: ctx.beforePartner.lineupComplete && afterPartnerM.lineupComplete ? roundOrNull(diffOrNull(afterPartnerM.lineupPpg, ctx.beforePartner.lineupPpg), 4) : null,
+        depthDelta: partnerDepthOk ? round(((afterPartnerM.depth.reserve - afterPartnerM.depth.loss * 0.5) - (ctx.beforePartner.depth.reserve - ctx.beforePartner.depth.loss * 0.5)), 4) : null,
+        capitalDelta: partnerValueOk ? afterPartnerM.capital.knownValue - ctx.beforePartner.capital.knownValue : null,
+        knownCapitalDelta: diffOrNull(afterPartnerM.capital.knownValue, ctx.beforePartner.capital.knownValue),
+        marketValueDelta: ctx.beforePartner.market.totalKnownValueComplete && afterPartnerM.market.totalKnownValueComplete ? diffOrNull(afterPartnerM.market.totalKnownValue, ctx.beforePartner.market.totalKnownValue) : null,
+        knownMarketValueDelta: diffOrNull(afterPartnerM.market.totalKnownValue, ctx.beforePartner.market.totalKnownValue),
+        futureProduction: roundOrNull(afterPartnerM.future.production, 3),
         needsAfter: afterPartnerM.needs, surplusesAfter: afterPartnerM.surpluses,
-        ageWeightedAfter: round(afterPartnerM.age.weighted, 3)
+        ageWeightedAfter: roundOrNull(afterPartnerM.age.weighted, 3)
       };
+      const outcomeVectorMissing = outcomeVector({ outcome }).some(v => !isNum(v));
       return {
         valid: true, errors: [],
         give: giveA.map(assetBrief), get: giveB.map(assetBrief),
         giveKeys: giveA.map(assetKey), getKeys: giveB.map(assetKey),
-        objectiveUtility: round(myEval.utility, 5), components: roundComponents(myEval.components),
+        objectiveUtility: isNum(myUtility) ? round(myUtility, 5) : null, components: roundComponents(myEval.components),
+        missingComponents: myEval.missingComponents, evidenceComplete, evidenceMissing, outcomeVectorMissing,
         outcome, partner: { ...partnerImpact, objective: ctx.partnerObjective, outcome: partnerOutcome, components: partnerEval.components },
         guardrails: myEval.guardrails, depthProtected: myEval.depthProtected,
         after: { my: compactMetrics(afterMyM), partner: compactMetrics(afterPartnerM) },
         loss: { vulnerable: myEval.guardrails.some(g => g.code === 'depth-vulnerability') },
+        coveragePreserved: !myEval.guardrails.some(g => g.code === 'unfilled-lineup-slot'),
         needsAddressed: [...new Set(giveB.filter(a => a.type === 'player' && a.pos).map(a => a.pos))].filter(pos => ctx.needsA.includes(pos)),
+        positionsAddressed: [...new Set(giveB.filter(a => a.type === 'player' && a.pos).map(a => a.pos))],
         pickRetention: !giveA.some(a => a.type === 'pick')
       };
     }
@@ -699,8 +1089,13 @@
       const league = input.league || {};
       const rawTeams = input.teams || [];
       if (!Array.isArray(rawTeams) || rawTeams.length < 2) throw new Error('At least two teams are required');
+      const searchPresetName = String(input.searchPreset || input.search || options.searchPreset || options.search || 'balanced').toLowerCase();
+      const searchPreset = SEARCH_PRESETS[searchPresetName] || SEARCH_PRESETS.balanced;
+      const rawConstraints = { ...((options && options.constraints) || {}), ...((input && input.constraints) || {}) };
+      const constraints = normalizeConstraints(rawConstraints);
       const preparedNorm = normalizeTeams(rawTeams, slots, league, options);
-      const prepared = { norm: preparedNorm };
+      const prepared = { norm: preparedNorm, ownershipErrors: auditLeagueOwnership(preparedNorm) };
+      prepared.ownershipClean = prepared.ownershipErrors.length === 0;
       const myId = input.myRosterId ?? input.teamAId ?? (input.proposed && input.proposed.teamAId);
       const A = findTeam(preparedNorm, myId);
       const assessments = assessLeague(preparedNorm, { slots, league, ...options });
@@ -722,9 +1117,10 @@
         let best = B, bestScore = -Infinity;
         const myNeeds = assessmentById.get(String(A.rosterId)).fullMetrics.needs;
         const mySurplus = assessmentById.get(String(A.rosterId)).fullMetrics.surpluses;
-        for (const cand of preparedNorm.filter(t => String(t.rosterId) !== String(A.rosterId) && !t.vacant)) {
+        const orderedChoices = preparedNorm.filter(t => String(t.rosterId) !== String(A.rosterId) && !t.vacant).sort((a, b) => String(a.rosterId).localeCompare(String(b.rosterId)));
+        for (const cand of orderedChoices) {
           const m = assessmentById.get(String(cand.rosterId)).fullMetrics;
-          const s = myNeeds.filter(p => m.surpluses.includes(p)).length + mySurplus.filter(p => m.needs.includes(p)).length + (m.capital.knownValue > 0 ? 0.1 : 0);
+          const s = myNeeds.filter(p => m.surpluses.includes(p)).length + mySurplus.filter(p => m.needs.includes(p)).length + (m.capital.knownValue > 0 ? 0.1 : 0) + (m.evidenceComplete ? 0.15 : 0);
           if (s > bestScore) { bestScore = s; best = cand; }
         }
         B = best;
@@ -733,18 +1129,19 @@
       const beforePartner = assessmentById.get(String(B.rosterId)).fullMetrics;
       const partnerObjective = objectiveId(input.partnerObjective, assessmentById.get(String(B.rosterId)).assessment.recommendedObjective);
       const medians = leagueProductionMedians(preparedNorm);
-      const ctx = { slots, league, options, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
-      const maxEvaluations = Number.isInteger(options.maxEvaluations) && options.maxEvaluations > 0 ? options.maxEvaluations : 240;
-      const deadlineMs = isNum(options.deadlineMs) && options.deadlineMs > 0 ? options.deadlineMs : 350;
+      const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
+      const maxEvaluations = Number.isInteger(options.maxEvaluations) && options.maxEvaluations > 0 ? options.maxEvaluations : searchPreset.maxEvaluations;
+      const deadlineMs = isNum(options.deadlineMs) && options.deadlineMs > 0 ? options.deadlineMs : searchPreset.deadlineMs;
       const maxPerSide = Contracts.positiveInteger(options.maxPerSide) || 3;
       const exhaustive = options.exhaustive === true;
-      const wantMax = options.maxPackageSize ?? maxPerSide;
+      const wantMax = Contracts.positiveInteger(options.maxPackageSize) || maxPerSide;
       const startedAt = clock();
-      let evaluations = 0, generated = 0, truncated = false, truncationReason = null;
+      let evaluations = 0, generated = 0, pruned = 0, evidenceBlocked = 0, truncated = false, truncationReason = null, invalidCount = 0;
       const candidateMap = new Map();
       const candidates = [];
       const invalidAttempts = [];
-      let smallPoolComplete = false;
+      let smallPoolComplete = false, smallPoolSpace = null;
+      const keySort = (a, b) => String(assetKey(a)).localeCompare(String(assetKey(b)));
       const budgetLeft = () => {
         if (evaluations >= maxEvaluations) { truncated = true; truncationReason = truncationReason || 'max-evaluations'; return false; }
         if (clock() - startedAt >= deadlineMs) { truncated = true; truncationReason = truncationReason || 'deadline'; return false; }
@@ -757,22 +1154,43 @@
         if (get.some(a => isUndervaluedAsset(a, medians))) set.add('acquire-undervalued');
         const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
         if (give.length && give.every(a => a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos)) && give.some(a => a.type === 'pick' || (a.type === 'player' && !starterIds.has(String(a.id))))) set.add('substitute-expendable');
-        if (result && result.depthProtected && result.outcome && result.outcome.lineupDelta >= 0) set.add('protect-depth');
+        if (result && result.depthProtected && result.outcome && isNum(result.outcome.lineupDelta) && result.outcome.lineupDelta >= 0) set.add('protect-depth');
         return [...set];
       }
-      function consider(tag, give, get, extraTags) {
-        if (!give.length || !get.length) return null;
-        const gk = give.map(assetKey).filter(Boolean).sort().join('|'), rk = get.map(assetKey).filter(Boolean).sort().join('|');
+      function consider(tag, rawGive, rawGet, extraTags) {
+        if (!rawGive.length || !rawGet.length) return null;
+        const give = [...rawGive].sort(keySort), get = [...rawGet].sort(keySort);
+        const gKeys = give.map(assetKey), rKeys = get.map(assetKey);
+        if (gKeys.some(k => !k) || rKeys.some(k => !k)) return null;
+        if (new Set(gKeys).size !== gKeys.length || new Set(rKeys).size !== rKeys.length) return null;
+        const gk = [...gKeys].sort().join('|'), rk = [...rKeys].sort().join('|');
         const key = gk + '=>' + rk;
         if (candidateMap.has(key)) { const old = candidateMap.get(key); for (const x of [...(extraTags || []), tag]) if (x && !old.tags.includes(x)) old.tags.push(x); return old; }
         generated++;
+        /* Safe pruning before any roster simulation: protected assets, package-size
+           caps, target requirements and unpriced trade assets cannot become valid
+           packages later in the search. */
+        if (constraints.maxTotalAssets != null && give.length + get.length > constraints.maxTotalAssets) { pruned++; return null; }
+        if (give.some(a => isProtectedAsset(a, constraints))) { pruned++; return null; }
+        if (constraints.targetPlayerKeys.length || constraints.targetPositions.length) {
+          const incomingPlayers = get.filter(a => a.type === 'player');
+          const keyHit = constraints.targetPlayerKeys.length && incomingPlayers.some(a => assetInKeyList(a, constraints.targetPlayerKeys));
+          const posHit = constraints.targetPositions.length && incomingPlayers.some(a => constraints.targetPositions.includes(a.pos));
+          if (!keyHit && !posHit) { pruned++; return null; }
+        }
+        if (constraints.requireKnownValuations && [...give, ...get].some(a => !a.valueKnown || !isNum(a.value))) { pruned++; return null; }
         if (!budgetLeft()) return null;
         const res = evaluateOptimizerCandidate(prepared, A, B, give, get, ctx);
         evaluations++;
-        if (!res.valid) { invalidAttempts.push({ tag, errors: res.errors }); return null; }
-        const item = { id: 'c' + (candidates.length + 1), key: gk + '=>' + rk, ...res, tags: tagsFor(give, get, [tag, ...(extraTags || [])], res) };
+        if (!res.valid) {
+          invalidCount++;
+          if (res.errors.some(e => ['incomplete-evidence', 'unpriced-trade-asset', 'incomplete-partner-evidence'].includes(e.code))) evidenceBlocked++;
+          if (invalidAttempts.length < 25) invalidAttempts.push({ tag, errors: res.errors });
+          return null;
+        }
+        const item = { id: 'c' + (candidates.length + 1), key, ...res, tags: tagsFor(give, get, [tag, ...(extraTags || [])], res) };
         item.utility = item.objectiveUtility;
-        item.improvesOverDoNothing = item.utility > 0.02;
+        item.improvesOverDoNothing = isNum(item.utility) && item.utility > 0.02;
         item.acceptanceAssumption = false;
         candidateMap.set(key, item); candidates.push(item);
         return item;
@@ -792,8 +1210,8 @@
       }
 
       if (exhaustive) {
-        const myPool = [...A.assets];
-        const theirPool = [...B.assets];
+        const myPool = [...A.assets].sort(keySort);
+        const theirPool = [...B.assets].sort(keySort);
         outer: for (let gs = 1; gs <= Math.min(wantMax, myPool.length); gs++) {
           for (const g of combos(myPool, gs)) {
             for (let rs = 1; rs <= Math.min(wantMax, theirPool.length); rs++) {
@@ -840,14 +1258,26 @@
           }
         }
 
+        const isRequestedTarget = a => a && a.type === 'player' && ((constraints.targetPlayerKeys.length && assetInKeyList(a, constraints.targetPlayerKeys)) || (constraints.targetPositions.length && constraints.targetPositions.includes(a.pos)));
         const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
-        const benchA = A.assets.filter(a => a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos));
-        const expendableA = (benchA.length >= 2 ? benchA : A.assets.slice()).sort((a, b) => (a.type === 'pick' ? 0 : 1) - (b.type === 'pick' ? 0 : 1) || valueOf(a) - valueOf(b)).slice(0, 12);
-        const theirPlayers = B.assets.filter(a => a.type === 'player').sort((a, b) => (beforeMy.needs.includes(b.pos) ? 1 : 0) - (beforeMy.needs.includes(a.pos) ? 1 : 0) || valueOf(b) - valueOf(a));
+        const benchA = A.assets.filter(a => (a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos)) && !isProtectedAsset(a, constraints));
+        const expendableA = (benchA.length >= 2 ? benchA : A.assets.slice().filter(a => !isProtectedAsset(a, constraints))).sort((a, b) => (a.type === 'pick' ? 0 : 1) - (b.type === 'pick' ? 0 : 1) || valueOf(a) - valueOf(b) || keySort(a, b)).slice(0, 12);
+        const theirPlayers = B.assets.filter(a => a.type === 'player' && !isProtectedAsset(a, constraints)).sort((a, b) => (isRequestedTarget(b) ? 1 : 0) - (isRequestedTarget(a) ? 1 : 0) || (beforeMy.needs.includes(b.pos) ? 1 : 0) - (beforeMy.needs.includes(a.pos) ? 1 : 0) || valueOf(b) - valueOf(a) || keySort(a, b));
         const theirPool = [...theirPlayers.slice(0, 9), ...B.picks.slice(0, 4)];
         const targets = theirPlayers.slice(0, 10);
         const needs = beforeMy.needs.length ? beforeMy.needs : Object.entries(beforeMy.posPct || {}).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => k.toUpperCase());
         const starterQualityAt = pos => beforeMy.positions[pos]?.starterQuality ?? null;
+        /* Explicit target players/positions run first so bounded presets do not
+           spend their evaluation budget on untargeted upgrades. */
+        const requestedTargets = B.assets.filter(isRequestedTarget).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
+        for (const t of requestedTargets.slice(0, 8)) {
+          if (truncated) break;
+          const maxK = Math.min(wantMax, expendableA.length);
+          for (let k = 1; k <= maxK; k++) {
+            for (const c of closestCombos(expendableA, k, valueOf(t) * 0.95, 3)) if (c.total >= valueOf(t) * 0.4) consider('target-player', c.combo, [t], ['target-player']);
+            if (truncated) break;
+          }
+        }
 
         for (const t of targets.slice(0, 8)) {
           if (truncated) break;
@@ -931,13 +1361,16 @@
         // When the legal package space is tiny, finish it completely inside the same
         // bounds and report that the small-pool search was complete.
         const nC = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
-        const myN = A.assets.length, theirN = B.assets.length, cap = Math.min(wantMax, 4);
-        let space = 0; for (let gs = 1; gs <= Math.min(cap, myN); gs++) for (let rs = 1; rs <= Math.min(cap, theirN); rs++) space += nC(myN, gs) * nC(theirN, rs);
-        if (space > 0 && space <= 400 && !truncated) {
-          smallPoolComplete = true; outerSmall: for (let gs = 1; gs <= Math.min(cap, myN); gs++) {
-            for (const g of combos(A.assets, gs)) {
-              for (let rs = 1; rs <= Math.min(cap, theirN); rs++) {
-                for (const r of combos(B.assets, rs)) {
+        const smallLimit = Number.isInteger(options.smallPoolLimit) && options.smallPoolLimit > 0 ? options.smallPoolLimit : 400;
+        const smallMyPool = [...A.assets].sort(keySort), smallTheirPool = [...B.assets].sort(keySort);
+        const myN = smallMyPool.length, theirN = smallTheirPool.length;
+        let space = 0; for (let gs = 1; gs <= Math.min(wantMax, myN); gs++) for (let rs = 1; rs <= Math.min(wantMax, theirN); rs++) space += nC(myN, gs) * nC(theirN, rs);
+        smallPoolSpace = space;
+        if (space > 0 && space <= smallLimit && !truncated) {
+          smallPoolComplete = true; outerSmall: for (let gs = 1; gs <= Math.min(wantMax, myN); gs++) {
+            for (const g of combos(smallMyPool, gs)) {
+              for (let rs = 1; rs <= Math.min(wantMax, theirN); rs++) {
+                for (const r of combos(smallTheirPool, rs)) {
                   consider('small-pool-complete', g.slice(), r.slice(), ['small-pool-complete']);
                   if (truncated) { smallPoolComplete = false; break outerSmall; }
                 }
@@ -948,9 +1381,13 @@
         void theirPool;
       }
 
-      // Pareto efficiency over valid trade candidates plus doing nothing.
-      const validCandidates = candidates.filter(c => c.valid);
-      const doNothingTemp = { id: 'do-nothing', key: 'do-nothing', valid: true, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
+      // Pareto efficiency over measured, valid trade candidates plus doing nothing.
+      /* Constraint-violating packages are rejected before this point. Candidates
+         with incomplete evidence, missing outcome dimensions or no utility are
+         never ranked, never marked as improvement and never Pareto-efficient. */
+      const allValidCandidates = candidates.filter(c => c.valid);
+      const validCandidates = allValidCandidates.filter(c => c.evidenceComplete === true && c.utility != null && isNum(c.objectiveUtility));
+      const doNothingTemp = { id: 'do-nothing', key: 'do-nothing', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
       const paretoAll = computePareto([...validCandidates, doNothingTemp]);
       const doNothingDominated = paretoAll.dominated.includes('do-nothing');
       const doNothing = summaryDoNothing(beforeMy);
@@ -958,16 +1395,21 @@
       const candidateById = new Map([...validCandidates, doNothingTemp].map(c => [c.id, c]));
       const keyOfId = id => (candidateById.get(id)?.key) || (id === 'do-nothing' ? 'do-nothing' : null);
       doNothing.pareto = { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId), dominatedKeys: paretoAll.dominated.map(keyOfId), dimensions: paretoAll.dimensions, includesDoNothing: true };
-      for (const c of validCandidates) if (c.dominatedBy.includes('do-nothing')) c.improvesOverDoNothing = false;
-      const proposedCandidate = validCandidates.find(c => c.tags.includes('proposed')) || null;
+      for (const c of allValidCandidates) {
+        c.improvesOverDoNothing = validCandidates.includes(c) && isNum(c.utility) && c.utility > 0.02 && !(c.dominatedBy || []).includes('do-nothing');
+      }
+      const proposedCandidate = allValidCandidates.find(c => c.tags.includes('proposed')) || null;
       if (proposedCandidate) proposedRecord = proposedCandidate;
-      else if (proposedIn && !proposedRecord) proposedRecord = { id: 'proposed', valid: false, errors: [{ code: 'invalid-proposed', message: 'Proposed package is not a legal trade.' }], tags: ['proposed'], acceptanceAssumption: false };
-      const safe = validCandidates.filter(c => !c.partner.damagesPartner && !(c.outcome.lineupDelta < 0 && c.utility <= 0));
-      const scoreSort = (a, b) => (Number(b.utility) + (b.partner.damagesPartner ? -1 : 0)) - (Number(a.utility) + (a.partner.damagesPartner ? -1 : 0)) || a.id.localeCompare(b.id);
+      else if (proposedIn && !proposedRecord) proposedRecord = { id: 'proposed', valid: false, errors: [{ code: 'invalid-proposed', message: 'Proposed package is invalid, violates an explicit constraint, or cannot be measured on complete evidence.' }], tags: ['proposed'], acceptanceAssumption: false };
+      const hardGuardrail = c => !!(c && ((c.guardrails && c.guardrails.length) || c.coveragePreserved === false || (c.loss && c.loss.vulnerable)));
+      const partnerSafe = c => !!(c && c.partner && !c.partner.damagesPartner);
+      const measuredAndNonDominated = c => !!(c && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
+      const recommendable = validCandidates.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c));
+      const scoreSort = (a, b) => (Number(b.utility) + (b.partner && b.partner.damagesPartner ? -1 : 0)) - (Number(a.utility) + (a.partner && a.partner.damagesPartner ? -1 : 0)) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id);
       const ranked = [...validCandidates].sort(scoreSort);
-      const bestSafe = [...safe].sort(scoreSort)[0] || null;
+      const bestSafe = [...recommendable].sort(scoreSort)[0] || null;
       const bestAny = ranked[0] || null;
-      const bestRecommended = bestSafe && bestSafe.utility > 0.02 ? bestSafe : null;
+      const bestRecommended = bestSafe;
       const categoriesDef = [
         ['lower-cost', 'lower-cost'], ['remove-compensation', 'remove-compensation'], ['substitute-expendable', 'substitute-expendable'],
         ['comparable-cheaper', 'comparable-cheaper'], ['consolidate-depth', 'consolidate-depth'], ['multi-need', 'multi-need'],
@@ -978,38 +1420,426 @@
       const categories = { 'do-nothing': doNothing, proposed: proposedRecord };
       const categoryStatus = {};
       for (const [key, tag] of categoriesDef) {
-        const hit = pickBest(validCandidates.filter(c => c.tags.includes(tag) && !c.tags.includes('exhaustive')));
+        const matching = validCandidates.filter(c => c.tags.includes(tag) && !c.tags.includes('exhaustive'));
+        let eligibleMatching = matching.filter(c => !hardGuardrail(c) && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
+        const strictlyRecommendableCount = eligibleMatching.length;
+        if (!eligibleMatching.length) eligibleMatching = matching.filter(c => !hardGuardrail(c));
+        if (!eligibleMatching.length) eligibleMatching = matching;
+        const hit = pickBest(eligibleMatching);
         categories[key] = hit || null;
-        categoryStatus[key] = hit ? { status: 'found', candidateId: hit.id, utility: hit.utility } : { status: exhaustive ? 'not-present-in-exhaustive-set' : 'no-valid-candidate-within-bounds', reason: 'No legal package of this type was generated inside the runtime and pool limits.' };
+        categoryStatus[key] = hit ? {
+          status: 'found', candidateId: hit.id, utility: hit.utility,
+          recommendable: strictlyRecommendableCount > 0 && eligibleMatching.includes(hit),
+          dominatedBy: hit.dominatedBy || [], partnerDamagesPartner: !!(hit.partner && hit.partner.damagesPartner),
+          guardrails: (hit.guardrails || []).map(g => g.code),
+          dominatedExcluded: matching.length - strictlyRecommendableCount
+        } : { status: exhaustive ? 'not-present-in-exhaustive-set' : 'no-valid-candidate-within-bounds', reason: matching.length ? 'Packages of this type were generated but none passed safety checks.' : 'No legal package of this type was generated inside the runtime and pool limits.' };
       }
-      const alternatives = ranked.slice(0, 15);
+      const alternatives = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c)).slice(0, 15);
+      const o = bestRecommended ? bestRecommended.outcome : null;
       const recommendation = bestRecommended ? {
         action: 'trade', candidateId: bestRecommended.id,
-        rationale: `Best measured alternative inside the search bounds (${OBJECTIVES[objective].label}): lineup ${bestRecommended.outcome.lineupDelta >= 0 ? '+' : ''}${bestRecommended.outcome.lineupDelta.toFixed(2)} PPG, depth ${bestRecommended.outcome.depthDelta >= 0 ? '+' : ''}${bestRecommended.outcome.depthDelta.toFixed(2)}, known draft-capital change ${Math.round(bestRecommended.outcome.capitalDelta).toLocaleString('en-US')}.`, acceptanceAssumption: false
+        rationale: `Best measured non-dominated alternative inside the search bounds (${OBJECTIVES[objective].label}): lineup ${isNum(o.lineupDelta) ? `${o.lineupDelta >= 0 ? '+' : ''}${o.lineupDelta.toFixed(2)} PPG` : 'unknown'}, depth ${isNum(o.depthDelta) ? `${o.depthDelta >= 0 ? '+' : ''}${o.depthDelta.toFixed(2)}` : 'unknown'}, known draft-capital change ${isNum(o.capitalDelta) ? Math.round(o.capitalDelta).toLocaleString('en-US') : 'unknown'}.`, acceptanceAssumption: false,
+        evidenceComplete: true, dominatedBy: [], partnerDisclosure: { measuredBenefit: bestRecommended.partner.measuredBenefit, benefitComponents: bestRecommended.partner.benefitComponents, costComponents: bestRecommended.partner.costComponents, note: bestRecommended.partner.note }
       } : {
         action: 'do-nothing', candidateId: 'do-nothing',
-        rationale: bestAny ? (bestAny.utility > 0.02 ? 'The measured gain required damaging the partner under the engine objective; no recommended trade.' : 'No valid alternative beat doing nothing by the required margin inside the search bounds.') : 'No valid trade alternative was found inside the search bounds.', acceptanceAssumption: false
+        rationale: (validCandidates.length === 0 && evidenceBlocked > 0) ? 'No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation.' : (prepared.ownershipClean === false ? 'The league ownership snapshot has conflicting or duplicate rights; no trade is recommended until ownership is repaired.' : (allValidCandidates.length === 0 && (constraints.protectPlayerKeys.length || constraints.protectPickYears.length || constraints.protectPickRounds.length || constraints.protectPickKeys.length || constraints.targetPlayerKeys.length || constraints.targetPositions.length || constraints.maxTotalAssets != null || constraints.preserveDepth || constraints.minLineupImprovement != null || constraints.maxMarketValueSacrifice != null) ? 'No legal package satisfied every explicit constraint and evidence requirement inside the search bounds.' : (bestAny ? (hardGuardrail(bestAny) || !partnerSafe(bestAny) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.') : 'No valid trade alternative was found inside the search bounds.'))), acceptanceAssumption: false
       };
       const runtimeMs = Math.max(0, clock() - startedAt);
+      const searchComplete = !truncated && (exhaustive || smallPoolComplete);
       return {
         schemaVersion: 'vault-strategy-optimizer-v1', engineVersion: VERSION,
         myRosterId: A.rosterId, partnerRosterId: B.rosterId, partnerAutoSelected,
         objective: { selected: objective, label: OBJECTIVES[objective].label, source: objectiveSource, weights: OBJECTIVES[objective].weights, weightsStatus: 'provisional policy weights, not calibrated probabilities' },
         assessment: { myTeam: { assessment: assessmentById.get(String(A.rosterId)).assessment, leagueContext: assessmentById.get(String(A.rosterId)).leagueContext, metrics: compactMetrics(beforeMy) }, partner: { assessment: assessmentById.get(String(B.rosterId)).assessment, leagueContext: assessmentById.get(String(B.rosterId)).leagueContext, metrics: compactMetrics(beforePartner) } },
+        constraints: { ...constraints, applied: true, note: 'Explicit manager constraints are applied before a package can be recommended; protected assets are never sent.' },
         doNothing, proposed: proposedRecord,
         alternatives, categories, categoryStatus,
         pareto: { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId).filter(Boolean), dominatedKeys: paretoAll.dominated.map(keyOfId).filter(Boolean), dominatedCount: paretoAll.dominated.filter(id => id !== 'do-nothing').length, frontierCount: paretoAll.frontier.filter(id => id !== 'do-nothing').length, doNothingParetoEfficient: !doNothingDominated, dimensions: paretoAll.dimensions, dimensionsNote: 'Lineup PPG, depth proxy, future projection, known pick value, youth and known market value; each is a separate dimension, not a composite grade.' },
         recommendation,
-        bestAlternative: bestAny ? bestAny.id : null,
-        search: { evaluations, validCandidates: validCandidates.length, candidatesGenerated: generated, invalidAttempts: invalidAttempts.length, truncated, truncationReason, runtimeMs: round(runtimeMs, 2), exhaustive, smallPoolComplete, limits: { maxEvaluations, deadlineMs, maxPerSide, maxPackageSize: wantMax, pools: { myAssets: A.assets.length, partnerAssets: B.assets.length } }, method: exhaustive ? 'complete enumeration of all non-empty packages up to maxPackageSize per side' : 'bounded category search: proposed variants, consolidations, multi-need, comparable-cheaper, pick retention, veteran conversion, undervalued acquisition and depth protection' },
+        bestAlternative: bestSafe ? bestSafe.id : null,
+        bestRankedAny: bestAny ? bestAny.id : null,
+        search: {
+          evaluations, validCandidates: validCandidates.length, unmeasuredValidCandidates: allValidCandidates.length - validCandidates.length,
+          candidatesGenerated: generated, pruned, invalidAttempts: invalidCount, invalidAttemptSamples: invalidAttempts.length, evidenceBlockedAttempts: evidenceBlocked,
+          truncated, truncationReason, runtimeMs: round(runtimeMs, 2), exhaustive, smallPoolComplete, smallPoolSpace,
+          searchPreset: searchPreset.id, searchPresetLabel: searchPreset.label, searchComplete, globalOptimalityClaimed: false,
+          searchScope: exhaustive ? `all non-empty packages up to ${wantMax} assets per side` : (smallPoolComplete ? `all non-empty packages up to ${wantMax} assets per side (small-pool complete enumeration)` : `bounded ${searchPreset.label.toLowerCase()} category coverage (not exhaustive)`),
+          limits: { maxEvaluations, deadlineMs, maxPerSide, maxPackageSize: wantMax, smallPoolLimit: Number.isInteger(options.smallPoolLimit) && options.smallPoolLimit > 0 ? options.smallPoolLimit : 400, pools: { myAssets: A.assets.length, partnerAssets: B.assets.length } },
+          method: exhaustive ? 'complete enumeration of all non-empty packages up to maxPackageSize per side' : 'deterministic bounded category search with precomputed assessment metrics, cached normalization, de-duplication, safe constraint pruning and small-pool completion when the eligible package space fits the limit'
+        },
         limitations: [
           'Policy weights are transparent provisional preferences, not historically calibrated predictions.',
           'Opposing-manager willingness is unknown; measured partner fit is not acceptance.',
-          'The default search is bounded by evaluations and wall-clock time; searchComplete is reported as exhaustive=false and truncation is flagged.',
-          'Missing player projections, ages and unpriced picks stay unknown and are not silently converted to zero value.',
+          'The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search.',
+          'Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement.',
+          'Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking.',
+          'Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner measured benefit and cost components are always disclosed; any measured partner cost is flagged and never hidden.',
           'Future projection years come from the existing Vault contention-window model; no championship probability is produced here.',
           'No official pricing, grading weights or Vault Values are changed.'
         ]
+      };
+    }
+
+    /* ---------- Incremental, cancellable optimizer job ----------
+       The browser runs step() in short timer slices so evaluation never blocks
+       interaction. The same precomputed metrics, constraint pruning, evidence
+       gating and recommendation rules are applied as in optimizeTrades(). */
+    function createOptimizerJob(input = {}) {
+      const options = input.options || {};
+      const slots = input.slots || options.slots || [];
+      const league = input.league || {};
+      const rawTeams = input.teams || [];
+      if (!Array.isArray(rawTeams) || rawTeams.length < 2) throw new Error('At least two teams are required');
+      const searchPresetName = String(input.searchPreset || input.search || options.searchPreset || options.search || 'balanced').toLowerCase();
+      const searchPreset = SEARCH_PRESETS[searchPresetName] || SEARCH_PRESETS.balanced;
+      const constraints = normalizeConstraints({ ...((options && options.constraints) || {}), ...((input && input.constraints) || {}) });
+      const preparedNorm = normalizeTeams(rawTeams, slots, league, options);
+      const prepared = { norm: preparedNorm, ownershipErrors: auditLeagueOwnership(preparedNorm) };
+      prepared.ownershipClean = prepared.ownershipErrors.length === 0;
+      const myId = input.myRosterId ?? input.teamAId ?? (input.proposed && input.proposed.teamAId);
+      const A = findTeam(preparedNorm, myId);
+      const assessments = assessLeague(preparedNorm, { slots, league, ...options });
+      const assessmentById = new Map(assessments.map(r => [String(r.teamId), r]));
+      const objectiveSource = input.objective ? 'manager-selected' : 'engine-assessment';
+      const recommended = assessmentById.get(String(A.rosterId)).assessment;
+      const objective = objectiveId(input.objective, recommended.recommendedObjective);
+      let B = null, partnerAutoSelected = false;
+      if (input.partnerRosterId != null && String(input.partnerRosterId) !== '') B = findTeam(preparedNorm, input.partnerRosterId);
+      else if (input.teamBId != null) B = findTeam(preparedNorm, input.teamBId);
+      else {
+        const choices = preparedNorm.filter(t => String(t.rosterId) !== String(A.rosterId) && !t.vacant).sort((a, b) => String(a.rosterId).localeCompare(String(b.rosterId)));
+        if (choices.length) { B = choices[0]; partnerAutoSelected = true; }
+      }
+      if (!B) throw new Error('No eligible partner franchise available');
+      if (String(B.rosterId) === String(A.rosterId)) throw new Error('Partner must be a different franchise');
+      if (partnerAutoSelected) {
+        let best = B, bestScore = -Infinity;
+        const myNeeds = assessmentById.get(String(A.rosterId)).fullMetrics.needs;
+        const mySurplus = assessmentById.get(String(A.rosterId)).fullMetrics.surpluses;
+        for (const cand of preparedNorm.filter(t => String(t.rosterId) !== String(A.rosterId) && !t.vacant).sort((a, b) => String(a.rosterId).localeCompare(String(b.rosterId)))) {
+          const m = assessmentById.get(String(cand.rosterId)).fullMetrics;
+          const s = myNeeds.filter(p => m.surpluses.includes(p)).length + mySurplus.filter(p => m.needs.includes(p)).length + (m.capital.knownValue > 0 ? 0.1 : 0) + (m.evidenceComplete ? 0.15 : 0);
+          if (s > bestScore) { bestScore = s; best = cand; }
+        }
+        B = best;
+      }
+      const beforeMy = assessmentById.get(String(A.rosterId)).fullMetrics;
+      const beforePartner = assessmentById.get(String(B.rosterId)).fullMetrics;
+      const partnerObjective = objectiveId(input.partnerObjective, assessmentById.get(String(B.rosterId)).assessment.recommendedObjective);
+      const medians = leagueProductionMedians(preparedNorm);
+      const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
+      const maxEvaluations = Number.isInteger(options.maxEvaluations) && options.maxEvaluations > 0 ? options.maxEvaluations : searchPreset.maxEvaluations;
+      const deadlineMs = isNum(options.deadlineMs) && options.deadlineMs > 0 ? options.deadlineMs : searchPreset.deadlineMs;
+      const maxPerSide = Contracts.positiveInteger(options.maxPerSide) || 3;
+      const wantMax = Contracts.positiveInteger(options.maxPackageSize) || maxPerSide;
+      const exhaustive = options.exhaustive === true;
+      const smallLimit = Number.isInteger(options.smallPoolLimit) && options.smallPoolLimit > 0 ? options.smallPoolLimit : 400;
+      let startedAt = null;
+      const elapsedMs = () => round(Math.max(0, clock() - (startedAt == null ? clock() : startedAt)), 2);
+      let evaluations = 0, generated = 0, pruned = 0, evidenceBlocked = 0, invalidCount = 0;
+      let truncated = false, truncationReason = null, cancelled = false, done = false, iteratorDone = false, smallPoolComplete = false, smallPoolSpace = null;
+      const candidates = [], invalidSamples = [];
+      const keySort = (a, b) => String(assetKey(a)).localeCompare(String(assetKey(b)));
+      const starterIds = new Set(beforeMy.starters.filter(s => s.id != null).map(s => String(s.id)));
+      const isRequestedTarget = a => a && a.type === 'player' && ((constraints.targetPlayerKeys.length && assetInKeyList(a, constraints.targetPlayerKeys)) || (constraints.targetPositions.length && constraints.targetPositions.includes(a.pos)));
+      const myPoolBase = A.assets.filter(a => !isProtectedAsset(a, constraints));
+      const benchA = myPoolBase.filter(a => a.type === 'pick' || !starterIds.has(String(a.id)) || beforeMy.surpluses.includes(a.pos));
+      const expendableA = (benchA.length >= 2 ? benchA : myPoolBase.slice()).sort((a, b) => (a.type === 'pick' ? 0 : 1) - (b.type === 'pick' ? 0 : 1) || valueOf(a) - valueOf(b) || keySort(a, b)).slice(0, 12);
+      const theirPlayers = B.assets.filter(a => a.type === 'player' && !isProtectedAsset(a, constraints)).sort((a, b) => (isRequestedTarget(b) ? 1 : 0) - (isRequestedTarget(a) ? 1 : 0) || (beforeMy.needs.includes(b.pos) ? 1 : 0) - (beforeMy.needs.includes(a.pos) ? 1 : 0) || valueOf(b) - valueOf(a) || keySort(a, b));
+      const theirPicks = B.picks.filter(p => !isProtectedAsset(p, constraints) && p.valueKnown && p.value > 0).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
+      const needs = beforeMy.needs.length ? beforeMy.needs : Object.entries(beforeMy.posPct || {}).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => k.toUpperCase());
+      const nC = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+      const smallMyPool = [...A.assets].sort(keySort), smallTheirPool = [...B.assets].sort(keySort);
+      let space = 0; for (let gs = 1; gs <= Math.min(wantMax, smallMyPool.length); gs++) for (let rs = 1; rs <= Math.min(wantMax, smallTheirPool.length); rs++) space += nC(smallMyPool.length, gs) * nC(smallTheirPool.length, rs);
+      smallPoolSpace = space;
+      const completeMode = exhaustive || (space > 0 && space <= smallLimit);
+      smallPoolComplete = completeMode && !exhaustive;
+      const proposedIn = input.proposed || input.trade || null;
+      let proposedResolved = null, proposedRecord = null;
+      if (proposedIn) {
+        const check = validateTrade(preparedNorm, { teamAId: A.rosterId, teamBId: B.rosterId, giveA: proposedIn.giveA ?? proposedIn.give ?? [], giveB: proposedIn.giveB ?? proposedIn.get ?? [] }, { ...options, slots, league, _ownershipAlreadyAudited: prepared.ownershipClean });
+        if (check.valid) proposedResolved = { give: check.resolved.giveA, get: check.resolved.giveB };
+        else proposedRecord = { id: 'proposed', valid: false, tags: ['proposed'], errors: check.errors, give: [], get: [], acceptanceAssumption: false };
+      }
+      function* rawCandidates() {
+        const emitted = new Set();
+        const prep = (tag, give, get, tags) => {
+          if (!give.length || !get.length) return null;
+          const g = [...give].sort(keySort), r = [...get].sort(keySort);
+          const gKeys = g.map(assetKey), rKeys = r.map(assetKey);
+          if (gKeys.some(k => !k) || rKeys.some(k => !k)) return null;
+          if (new Set(gKeys).size !== gKeys.length || new Set(rKeys).size !== rKeys.length) return null;
+          const key = [...gKeys].sort().join('|') + '=>' + [...rKeys].sort().join('|');
+          if (emitted.has(key)) return null;
+          emitted.add(key);
+          return { tag, give: g, get: r, extraTags: tags || [], key };
+        };
+        const one = function* (tag, give, get, extraTags) { const p = prep(tag, give, get, extraTags); if (p) yield p; };
+        const proposedGive = proposedResolved ? proposedResolved.give : [];
+        const proposedGet = proposedResolved ? proposedResolved.get : [];
+        if (proposedResolved) yield* one('proposed', proposedGive, proposedGet, ['proposed']);
+        if (exhaustive) {
+          for (let gs = 1; gs <= Math.min(wantMax, smallMyPool.length); gs++) for (const g of combos(smallMyPool, gs)) {
+            for (let rs = 1; rs <= Math.min(wantMax, smallTheirPool.length); rs++) for (const r of combos(smallTheirPool, rs)) yield* one('exhaustive', g.slice(), r.slice(), ['exhaustive']);
+          }
+          return;
+        }
+        if (proposedResolved) {
+          const give = proposedGive, get = proposedGet;
+          for (let i = 0; i < give.length; i++) if (give.length > 1) yield* one('remove-compensation', give.filter((_, j) => j !== i), get, ['remove-compensation']);
+          for (let i = 0; i < get.length; i++) if (get.length > 1) yield* one('remove-compensation', give, get.filter((_, j) => j !== i), ['remove-compensation']);
+          for (const g of give) {
+            const subs = A.assets.filter(a => a.type === g.type && (g.type === 'pick' || a.pos === g.pos) && assetKey(a) !== assetKey(g) && valueOf(a) < valueOf(g) * 0.92 && valueOf(a) >= valueOf(g) * 0.35).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
+            for (const sub of subs) {
+              const next = give.map(x => assetKey(x) === assetKey(g) ? sub : x);
+              yield* one('lower-cost', next, get, ['lower-cost']);
+              yield* one('substitute-expendable', next, get, ['substitute-expendable']);
+            }
+          }
+          for (const r of get) {
+            const cheaper = B.assets.filter(a => a.type === 'player' && r.type === 'player' && a.pos === r.pos && assetKey(a) !== assetKey(r) && valueOf(a) > 0 && valueOf(a) <= valueOf(r) * 0.9 && (!r.ppgKnown || !a.ppgKnown || a.ppg >= r.ppg * 0.72)).sort((x, y) => valueOf(x) - valueOf(y)).slice(0, 2);
+            for (const sub of cheaper) {
+              const next = get.map(x => assetKey(x) === assetKey(r) ? sub : x);
+              yield* one('lower-cost', give, next, ['lower-cost', 'comparable-cheaper']);
+              yield* one('comparable-cheaper', give, next, ['comparable-cheaper']);
+            }
+            const subPick = r.type === 'player' ? B.picks.find(pk => pk.valueKnown && pk.value > 0 && pk.value <= valueOf(r) * 0.85 && pk.value >= valueOf(r) * 0.35) : null;
+            if (subPick) yield* one('lower-cost', give, get.map(x => assetKey(x) === assetKey(r) ? subPick : x), ['lower-cost']);
+          }
+          for (const g of give) {
+            if (g.type === 'player' && starterIds.has(String(g.id))) {
+              const bench = A.assets.filter(a => a.type === 'player' && !starterIds.has(String(a.id)) && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.15).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
+              for (const sub of bench) yield* one('substitute-expendable', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['substitute-expendable']);
+            }
+            if (g.type === 'pick') {
+              const players = A.assets.filter(a => a.type === 'player' && assetKey(a) !== assetKey(g) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2).sort((x, y) => valueOf(x) - valueOf(y)).slice(0, 2);
+              for (const sub of players) yield* one('retain-picks', give.map(x => assetKey(x) === assetKey(g) ? sub : x), get, ['retain-picks']);
+            }
+            if (g.type === 'player' && !starterIds.has(String(g.id))) {
+              const alt = A.assets.find(a => a.type === 'pick' && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2) || A.assets.find(a => a.type === 'player' && a.pos !== g.pos && beforeMy.surpluses.includes(a.pos) && valueOf(a) >= valueOf(g) * 0.5 && valueOf(a) <= valueOf(g) * 1.2);
+              if (alt) yield* one('protect-depth', give.map(x => assetKey(x) === assetKey(g) ? alt : x), get, ['protect-depth']);
+            }
+          }
+        }
+        const requested = B.assets.filter(isRequestedTarget).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b));
+        for (const t of requested.slice(0, 8)) {
+          const maxK = Math.min(wantMax, expendableA.length);
+          for (let k = 1; k <= maxK; k++) for (const c of closestCombos(expendableA, k, valueOf(t) * 0.95, 3)) if (c.total >= valueOf(t) * 0.4) yield* one('target-player', c.combo, [t], ['target-player']);
+        }
+        const theirPool = [...theirPlayers.slice(0, 9), ...B.picks.slice(0, 4)];
+        const targets = theirPlayers.slice(0, 10);
+        const starterQualityAt = pos => beforeMy.positions[pos]?.starterQuality ?? null;
+        for (const t of targets.slice(0, 8)) {
+          const current = starterQualityAt(t.pos);
+          const isUpgrade = t.type === 'pick' || isRequestedTarget(t) || needs.includes(t.pos) || (t.ppgKnown && (current == null || t.ppg > current + 0.5));
+          if (!isUpgrade) continue;
+          for (const k of [2, 3]) {
+            if (expendableA.length < k || k > wantMax) continue;
+            for (const c of closestCombos(expendableA, k, valueOf(t) * 0.92, 2)) if (c.total >= valueOf(t) * 0.55) yield* one('consolidate-depth', c.combo, [t], ['consolidate-depth']);
+          }
+        }
+        if (needs.length >= 2) {
+          const first = theirPlayers.filter(p => p.pos === needs[0]).slice(0, 2);
+          const second = theirPlayers.filter(p => p.pos === needs[1]).slice(0, 2);
+          for (const a of first) for (const b of second) {
+            const target = valueOf(a) + valueOf(b);
+            for (const k of [1, 2]) {
+              if (expendableA.length < k || k > wantMax) continue;
+              for (const c of closestCombos(expendableA, k, target * 0.92, 2)) if (c.total >= target * 0.55) yield* one('multi-need', c.combo, [a, b], ['multi-need']);
+            }
+          }
+        }
+        for (const t of targets.slice(0, 7)) {
+          const current = starterQualityAt(t.pos);
+          const isUpgrade = t.type === 'pick' || isRequestedTarget(t) || needs.includes(t.pos) || (t.ppgKnown && (current == null || t.ppg > current + 0.5));
+          for (let k = 1; k <= Math.min(wantMax, expendableA.length); k++) for (const c of closestCombos(expendableA, k, valueOf(t) * 0.92, 2)) if (c.total >= valueOf(t) * 0.55) {
+            yield* one(k === 1 ? 'single-upgrade' : 'consolidate-depth', c.combo, [t], k === 1 ? ['single-upgrade'] : ['consolidate-depth']);
+          }
+          if (!isUpgrade) continue;
+          const cheaper = B.assets.filter(a => a.type === 'player' && a.pos === t.pos && assetKey(a) !== assetKey(t) && valueOf(a) > 0 && valueOf(a) <= valueOf(t) * 0.85 && (!t.ppgKnown || !a.ppgKnown || a.ppg >= t.ppg * 0.7)).sort((x, y) => valueOf(y) - valueOf(x)).slice(0, 2);
+          for (const alt of cheaper) {
+            for (const c of closestCombos(expendableA, 1, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) yield* one('comparable-cheaper', c.combo, [alt], ['comparable-cheaper']);
+            if (expendableA.length >= 2 && wantMax >= 2) for (const c of closestCombos(expendableA, 2, valueOf(alt) * 0.9, 1)) if (c.total >= valueOf(alt) * 0.55) yield* one('lower-cost', c.combo, [alt], ['lower-cost']);
+          }
+          const playersOnly = A.assets.filter(a => a.type === 'player' && assetKey(a) !== assetKey(t) && !isProtectedAsset(a, constraints));
+          for (const c of closestCombos(playersOnly.slice(0, 10), 1, valueOf(t) * 0.9, 1)) if (c.total >= valueOf(t) * 0.55) yield* one('retain-picks', c.combo, [t], ['retain-picks']);
+          if (!A.picks.length) { const firstPlayer = A.assets.find(a => a.type === 'player' && !isProtectedAsset(a, constraints)); if (firstPlayer) yield* one('retain-picks', [firstPlayer], [t], ['retain-picks']); }
+        }
+        const myVets = A.assets.filter(a => a.type === 'player' && a.ageKnown && !isProtectedAsset(a, constraints) && (isDepreciatingAsset(a) || (CLIFF[a.pos] != null && a.age >= CLIFF[a.pos] - 2))).sort((a, b) => b.age - a.age || valueOf(b) - valueOf(a) || keySort(a, b)).slice(0, 5);
+        const theirFuture = [...theirPicks, ...theirPlayers.filter(p => p.ageKnown && p.age <= 24).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b))].slice(0, 8);
+        for (const v of myVets) {
+          for (const c of closestCombos(theirFuture, 1, valueOf(v) * 0.85, 2)) yield* one('vet-to-capital', [v], c.combo, ['vet-to-capital', 'sell-depreciating']);
+          if (theirFuture.length >= 2 && wantMax >= 2) for (const c of closestCombos(theirFuture, 2, valueOf(v) * 0.95, 1)) yield* one('vet-to-capital', [v], c.combo, ['vet-to-capital', 'sell-depreciating']);
+        }
+        const undervalued = B.assets.filter(a => isUndervaluedAsset(a, medians)).sort((a, b) => valueOf(b) - valueOf(a) || keySort(a, b)).slice(0, 5);
+        for (const u of undervalued) for (let k = 1; k <= Math.min(2, wantMax, expendableA.length); k++) for (const c of closestCombos(expendableA, k, valueOf(u) * 0.9, 1)) if (c.total >= valueOf(u) * 0.55) yield* one('acquire-undervalued', c.combo, [u], ['acquire-undervalued']);
+        for (const t of targets.slice(0, 4)) {
+          const cheaper = B.assets.filter(a => a.type === 'player' && a.pos === (t.pos || '') && assetKey(a) !== assetKey(t) && valueOf(a) > 0 && valueOf(a) <= valueOf(t) * 0.92).sort((a, b) => valueOf(b) - valueOf(a))[0];
+          if (cheaper) {
+            const mine = expendableA.filter(a => valueOf(a) > 0 && valueOf(a) <= valueOf(cheaper) * 0.95).sort((a, b) => valueOf(b) - valueOf(a))[0];
+            if (mine) yield* one('lower-cost', [mine], [cheaper], ['lower-cost']);
+          }
+        }
+        const genericGets = [...theirPlayers.slice(0, 8), ...B.picks.filter(pk => pk.valueKnown && pk.value > 0).slice(0, 4)];
+        for (const g of expendableA.slice(0, 8)) for (const r of genericGets) {
+          const ratio = valueOf(g) / Math.max(1, valueOf(r));
+          if (ratio >= 0.45 && ratio <= 1.65) yield* one('single-piece', [g], [r], ['lower-cost']);
+        }
+        for (const r of genericGets.slice(0, 8)) {
+          if (expendableA.length >= 2 && wantMax >= 2) for (const c of closestCombos(expendableA, 2, valueOf(r) * 0.92, 1)) if (c.total >= valueOf(r) * 0.5) yield* one('consolidate-depth', c.combo, [r], ['consolidate-depth']);
+          if (expendableA.length >= 2) {
+            const pair = expendableA.slice(0, 2);
+            if (valueOf(pair[0]) + valueOf(pair[1]) >= valueOf(r) * 0.45) yield* one('two-for-one', pair, [r], ['consolidate-depth']);
+          }
+        }
+        void theirPool;
+        if (space > 0 && space <= smallLimit) {
+          for (let gs = 1; gs <= Math.min(wantMax, smallMyPool.length); gs++) for (const g of combos(smallMyPool, gs)) {
+            for (let rs = 1; rs <= Math.min(wantMax, smallTheirPool.length); rs++) for (const r of combos(smallTheirPool, rs)) yield* one('small-pool-complete', g.slice(), r.slice(), ['small-pool-complete']);
+          }
+        }
+      }
+      let iterator = rawCandidates();
+      const oversize = c => constraints.maxTotalAssets != null && c.give.length + c.get.length > constraints.maxTotalAssets;
+      const pruneReason = c => {
+        if (oversize(c)) return 'max-total-assets';
+        if (c.give.some(a => isProtectedAsset(a, constraints))) return 'protected-asset';
+        if (constraints.targetPlayerKeys.length || constraints.targetPositions.length) {
+          const incomingPlayers = c.get.filter(a => a.type === 'player');
+          const keyHit = constraints.targetPlayerKeys.length && incomingPlayers.some(a => assetInKeyList(a, constraints.targetPlayerKeys));
+          const posHit = constraints.targetPositions.length && incomingPlayers.some(a => constraints.targetPositions.includes(a.pos));
+          if (!keyHit && !posHit) return 'target-not-included';
+        }
+        if (constraints.requireKnownValuations && [...c.give, ...c.get].some(a => !a.valueKnown || !isNum(a.value))) return 'unpriced-trade-asset';
+        return null;
+      };
+      function tagsFor(give, get, tags, result) {
+        const set = new Set(tags || []);
+        if (!give.some(a => a.type === 'pick')) set.add('retain-picks');
+        if (give.some(a => a.type === 'player' && isDepreciatingAsset(a))) set.add('sell-depreciating');
+        if (get.some(a => isUndervaluedAsset(a, medians))) set.add('acquire-undervalued');
+        if (result && result.depthProtected && result.outcome && isNum(result.outcome.lineupDelta) && result.outcome.lineupDelta >= 0) set.add('protect-depth');
+        return [...set];
+      }
+      function finalize() {
+        const allValidCandidates = candidates.filter(c => c.valid);
+        const validCandidates = allValidCandidates.filter(c => c.evidenceComplete === true && c.utility != null && isNum(c.objectiveUtility));
+        const doNothingTemp = { id: 'do-nothing', key: 'do-nothing', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
+        const paretoAll = computePareto([...validCandidates, doNothingTemp]);
+        const doNothingDominated = paretoAll.dominated.includes('do-nothing');
+        const doNothing = summaryDoNothing(beforeMy); doNothing.paretoEfficient = !doNothingDominated;
+        const candidateById = new Map([...validCandidates, doNothingTemp].map(c => [c.id, c]));
+        const keyOfId = id => (candidateById.get(id)?.key) || (id === 'do-nothing' ? 'do-nothing' : null);
+        doNothing.pareto = { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId), dominatedKeys: paretoAll.dominated.map(keyOfId), dimensions: paretoAll.dimensions, includesDoNothing: true };
+        for (const c of allValidCandidates) c.improvesOverDoNothing = validCandidates.includes(c) && isNum(c.utility) && c.utility > 0.02 && !(c.dominatedBy || []).includes('do-nothing');
+        const proposedCandidate = allValidCandidates.find(c => c.tags.includes('proposed')) || null;
+        if (proposedCandidate) proposedRecord = proposedCandidate;
+        else if (proposedIn && !proposedRecord) proposedRecord = { id: 'proposed', valid: false, errors: [{ code: 'invalid-proposed', message: 'Proposed package is invalid, violates an explicit constraint, or cannot be measured on complete evidence.' }], tags: ['proposed'], acceptanceAssumption: false };
+        const hardGuardrail = c => !!(c && ((c.guardrails && c.guardrails.length) || c.coveragePreserved === false || (c.loss && c.loss.vulnerable)));
+        const partnerSafe = c => !!(c && c.partner && !c.partner.damagesPartner);
+        const measuredAndNonDominated = c => !!(c && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
+        const scoreSort = (a, b) => (Number(b.utility) + (b.partner && b.partner.damagesPartner ? -1 : 0)) - (Number(a.utility) + (a.partner && a.partner.damagesPartner ? -1 : 0)) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id);
+        const ranked = [...validCandidates].sort(scoreSort);
+        const recommendable = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c));
+        const bestRecommended = recommendable[0] || null;
+        const alternatives = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c)).slice(0, 15);
+        const o = bestRecommended ? bestRecommended.outcome : null;
+        const recommendation = bestRecommended ? {
+          action: 'trade', candidateId: bestRecommended.id,
+          rationale: `Best measured non-dominated alternative inside the completed search slice (${OBJECTIVES[objective].label}): lineup ${isNum(o.lineupDelta) ? `${o.lineupDelta >= 0 ? '+' : ''}${o.lineupDelta.toFixed(2)} PPG` : 'unknown'}, depth ${isNum(o.depthDelta) ? `${o.depthDelta >= 0 ? '+' : ''}${o.depthDelta.toFixed(2)}` : 'unknown'}, known draft-capital change ${isNum(o.capitalDelta) ? Math.round(o.capitalDelta).toLocaleString('en-US') : 'unknown'}.`, acceptanceAssumption: false, evidenceComplete: true, dominatedBy: [], partnerDisclosure: { measuredBenefit: bestRecommended.partner.measuredBenefit, benefitComponents: bestRecommended.partner.benefitComponents, costComponents: bestRecommended.partner.costComponents, note: bestRecommended.partner.note }
+        } : { action: 'do-nothing', candidateId: 'do-nothing', rationale: cancelled ? 'Search was cancelled before completion; no recommendation is made from partial search results.' : (validCandidates.length === 0 && evidenceBlocked > 0 ? 'No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation.' : (prepared.ownershipClean === false ? 'The league ownership snapshot has conflicting or duplicate rights; no trade is recommended until ownership is repaired.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the completed search bounds.')), acceptanceAssumption: false };
+        const categories = { 'do-nothing': doNothing, proposed: proposedRecord };
+        const categoryStatus = {};
+        const tags = [...new Set(candidates.flatMap(c => c.tags || []))].filter(t => !['proposed', 'exhaustive', 'small-pool-complete'].includes(t));
+        for (const tag of tags) {
+          const matching = validCandidates.filter(c => c.tags.includes(tag));
+          let eligible = matching.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c) && partnerSafe(c));
+          const strictCount = eligible.length;
+          if (!eligible.length) eligible = matching.filter(c => !hardGuardrail(c));
+          if (!eligible.length) eligible = matching;
+          const hit = [...eligible].sort(scoreSort)[0] || null;
+          categories[tag] = hit; categoryStatus[tag] = hit ? { status: 'found', candidateId: hit.id, utility: hit.utility, recommendable: strictCount > 0 && eligible.includes(hit), dominatedBy: hit.dominatedBy || [], partnerDamagesPartner: !!(hit.partner && hit.partner.damagesPartner), guardrails: (hit.guardrails || []).map(g => g.code) } : { status: 'no-valid-candidate-within-bounds' };
+        }
+        const runtimeMs = startedAt == null ? 0 : Math.max(0, clock() - startedAt);
+        const searchComplete = !cancelled && (exhaustive || (smallPoolComplete && iteratorDone && !truncated));
+        return {
+          schemaVersion: 'vault-strategy-optimizer-v1', engineVersion: VERSION,
+          myRosterId: A.rosterId, partnerRosterId: B.rosterId, partnerAutoSelected,
+          objective: { selected: objective, label: OBJECTIVES[objective].label, source: objectiveSource, weights: OBJECTIVES[objective].weights, weightsStatus: 'provisional policy weights, not calibrated probabilities' },
+          assessment: { myTeam: { assessment: assessmentById.get(String(A.rosterId)).assessment, leagueContext: assessmentById.get(String(A.rosterId)).leagueContext, metrics: compactMetrics(beforeMy) }, partner: { assessment: assessmentById.get(String(B.rosterId)).assessment, leagueContext: assessmentById.get(String(B.rosterId)).leagueContext, metrics: compactMetrics(beforePartner) } },
+          constraints: { ...constraints, applied: true, note: 'Explicit manager constraints are applied before a package can be recommended; protected assets are never sent.' },
+          doNothing, proposed: proposedRecord, alternatives, categories, categoryStatus,
+          pareto: { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId).filter(Boolean), dominatedKeys: paretoAll.dominated.map(keyOfId).filter(Boolean), dominatedCount: paretoAll.dominated.filter(id => id !== 'do-nothing').length, frontierCount: paretoAll.frontier.filter(id => id !== 'do-nothing').length, doNothingParetoEfficient: !doNothingDominated, dimensions: paretoAll.dimensions, dimensionsNote: 'Lineup PPG, depth proxy, future projection, known pick value, youth and known market value; each is a separate dimension, not a composite grade.' },
+          recommendation, bestAlternative: bestRecommended ? bestRecommended.id : null, bestRankedAny: ranked[0] ? ranked[0].id : null, cancelled,
+          search: {
+            evaluations, validCandidates: validCandidates.length, unmeasuredValidCandidates: allValidCandidates.length - validCandidates.length, candidatesGenerated: generated, pruned, invalidAttempts: invalidCount, invalidAttemptSamples: invalidSamples.length, evidenceBlockedAttempts: evidenceBlocked,
+            truncated, truncationReason, cancelled, runtimeMs: round(runtimeMs, 2), exhaustive, smallPoolComplete, smallPoolSpace, searchPreset: searchPreset.id, searchPresetLabel: searchPreset.label, searchComplete, globalOptimalityClaimed: false,
+            searchScope: exhaustive ? `all non-empty packages up to ${wantMax} assets per side` : (smallPoolComplete ? `all non-empty packages up to ${wantMax} assets per side (small-pool complete enumeration)` : `bounded ${searchPreset.label.toLowerCase()} category coverage (not exhaustive)`),
+            limits: { maxEvaluations, deadlineMs, maxPerSide, maxPackageSize: wantMax, smallPoolLimit: smallLimit, pools: { myAssets: A.assets.length, partnerAssets: B.assets.length } },
+            method: 'incremental cancellable search using the same precomputed metrics, cached normalization, de-duplication, safe constraint pruning and evidence gating as optimizeTrades'
+          },
+          limitations: [
+            'Policy weights are transparent provisional preferences, not historically calibrated predictions.',
+            'Opposing-manager willingness is unknown; measured partner fit is not acceptance.',
+            'An incremental bounded search does not claim global optimality; searchComplete is reported separately from whether a search was truncated or cancelled.',
+            'Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement.',
+            'Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner measured benefit and cost components are always disclosed; any measured partner cost is flagged and never hidden.',
+            'No official pricing, grading weights or Vault Values are changed.'
+          ]
+        };
+      }
+      function step(stepOptions = {}) {
+        if (startedAt == null) startedAt = clock();
+        if (done) return { done: true, cancelled, evaluations, validCandidates: candidates.length, elapsedMs: elapsedMs(), truncated, truncationReason };
+        if (cancelled) { done = true; return { done: true, cancelled: true, evaluations, validCandidates: candidates.length, elapsedMs: elapsedMs(), truncated, truncationReason }; }
+        const maxMs = isNum(stepOptions.maxMs) ? stepOptions.maxMs : (isNum(stepOptions) ? stepOptions : 8);
+        const maxStepEvals = Number.isInteger(stepOptions.maxEvaluations) && stepOptions.maxEvaluations > 0 ? stepOptions.maxEvaluations : 10;
+        const stepStart = clock();
+        let stepEvals = 0, pulled = 0;
+        while (!done && !cancelled && stepEvals < maxStepEvals && (clock() - stepStart) < maxMs) {
+          if (evaluations >= maxEvaluations) { truncated = true; truncationReason = truncationReason || 'max-evaluations'; done = true; break; }
+          if (startedAt != null && (clock() - startedAt) >= deadlineMs) { truncated = true; truncationReason = truncationReason || 'deadline'; done = true; break; }
+          if (iteratorDone) { done = true; break; }
+          pulled++;
+          let raw;
+          while (true) {
+            const nxt = iterator.next();
+            if (nxt.done) { iteratorDone = true; break; }
+            raw = nxt.value;
+            // Respect budget before expensive work; pruned candidates do not consume evaluation budget.
+            const pr = pruneReason(raw);
+            if (pr) { generated++; pruned++; raw = null; continue; }
+            break;
+          }
+          if (iteratorDone && !raw) { done = true; break; }
+          if (!raw) continue;
+          generated++;
+          const res = evaluateOptimizerCandidate(prepared, A, B, raw.give, raw.get, ctx);
+          evaluations++; stepEvals++;
+          if (!res.valid) {
+            invalidCount++;
+            if (res.errors.some(e => ['incomplete-evidence', 'unpriced-trade-asset', 'incomplete-partner-evidence'].includes(e.code))) evidenceBlocked++;
+            if (invalidSamples.length < 25) invalidSamples.push({ tag: raw.tag, errors: res.errors });
+          } else {
+            const item = { id: 'c' + (candidates.length + 1), key: raw.key, ...res, tags: tagsFor(raw.give, raw.get, [raw.tag, ...raw.extraTags], res) };
+            item.utility = item.objectiveUtility; item.acceptanceAssumption = false;
+            item.improvesOverDoNothing = isNum(item.utility) && item.utility > 0.02;
+            candidates.push(item);
+          }
+          if (pulled > 2000) break;
+        }
+        if (!iteratorDone && evaluations >= maxEvaluations) { truncated = true; truncationReason = truncationReason || 'max-evaluations'; done = true; }
+        if (!iteratorDone && startedAt != null && (clock() - startedAt) >= deadlineMs) { truncated = true; truncationReason = truncationReason || 'deadline'; done = true; }
+        if (iteratorDone) done = true;
+        return { done, cancelled, evaluations, validCandidates: candidates.filter(c => c.evidenceComplete === true && c.utility != null).length, generated, pruned, elapsedMs: elapsedMs(), truncated, truncationReason, searchComplete: !cancelled && (exhaustive || (smallPoolComplete && iteratorDone && !truncated)) };
+      }
+      return {
+        step,
+        runAll() { while (!done && !cancelled) step({ maxMs: Math.max(50, deadlineMs), maxEvaluations: Math.max(25, maxEvaluations) }); return done ? finalize() : null; },
+        cancel() { cancelled = true; done = true; return { cancelled: true, evaluations }; },
+        result() { return done ? finalize() : null; },
+        get progress() { return { done, cancelled, evaluations, validCandidates: candidates.length, truncated, truncationReason, elapsedMs: elapsedMs(), searchPreset: searchPreset.id, limits: { maxEvaluations, deadlineMs } }; }
       };
     }
 
@@ -1019,7 +1849,12 @@
       const options = input.options || {};
       const slots = input.slots || options.slots || [];
       const league = input.league || {};
+      const searchPresetName = String(input.searchPreset || input.search || options.searchPreset || options.search || 'balanced').toLowerCase();
+      const partnerPreset = ({ fast: { id: 'fast', max: 16, ms: 200 }, balanced: { id: 'balanced', max: 48, ms: 500 }, thorough: { id: 'thorough', max: 120, ms: 1200 } })[searchPresetName] || { id: 'balanced', max: 48, ms: 500 };
+      const constraints = normalizeConstraints({ ...((options && options.constraints) || {}), ...((input && input.constraints) || {}) });
       const preparedNorm = normalizeTeams(input.teams || [], slots, league, options);
+      const prepared = { norm: preparedNorm, ownershipErrors: auditLeagueOwnership(preparedNorm) };
+      prepared.ownershipClean = prepared.ownershipErrors.length === 0;
       const A = findTeam(preparedNorm, input.myRosterId ?? input.teamAId);
       const assessments = assessLeague(preparedNorm, { slots, league, ...options });
       const byId = new Map(assessments.map(r => [String(r.teamId), r]));
@@ -1027,8 +1862,8 @@
       const objective = objectiveId(input.objective, mineRow.assessment.recommendedObjective);
       const beforeMy = mineRow.fullMetrics;
       const medians = leagueProductionMedians(preparedNorm);
-      const maxEvaluations = Number.isInteger(options.maxPartnerEvaluations) && options.maxPartnerEvaluations > 0 ? options.maxPartnerEvaluations : 48;
-      const deadlineMs = isNum(options.deadlineMs) && options.deadlineMs > 0 ? options.deadlineMs : 500;
+      const maxEvaluations = Number.isInteger(options.maxPartnerEvaluations) && options.maxPartnerEvaluations > 0 ? options.maxPartnerEvaluations : partnerPreset.max;
+      const deadlineMs = isNum(options.deadlineMs) && options.deadlineMs > 0 ? options.deadlineMs : partnerPreset.ms;
       let evaluations = 0, truncated = false, truncationReason = null;
       const startedAt = clock();
       const budgetLeft = () => { if (evaluations >= maxEvaluations) { truncated = true; truncationReason = truncationReason || 'max-partner-evaluations'; return false; } if (clock() - startedAt >= deadlineMs) { truncated = true; truncationReason = truncationReason || 'deadline'; return false; } return true; };
@@ -1060,32 +1895,44 @@
         if (contenderWithExcessCapital) reasons.push('contender-profile roster with above-average draft opportunity');
         if (rebuildingWithVeterans) reasons.push('rebuild-profile roster holding productive or aging veterans');
         if (bm.capital.knownValue > 0) reasons.push(`holds ${bm.capital.pickCount} future pick${bm.capital.pickCount === 1 ? '' : 's'} (${bm.capital.unpricedPicks} unpriced)`);
+        const partnerEvidenceComplete = !!(beforeMy.evidenceComplete && bm.evidenceComplete);
+        if (!beforeMy.evidenceComplete) reasons.push('your roster evidence is incomplete; package recommendations are withheld');
+        if (!bm.evidenceComplete) reasons.push('partner roster evidence is incomplete; package recommendations are withheld');
         if (!reasons.length) reasons.push('no measured positional complement found');
         const ageGap = isNum(beforeMy.age.weighted) && isNum(bm.age.weighted) ? Math.abs(beforeMy.age.weighted - bm.age.weighted) : null;
-        const capGap = bm.capital.draftQuality - beforeMy.capital.draftQuality;
+        const capGap = isNum(bm.capital.draftQuality) && isNum(beforeMy.capital.draftQuality) ? bm.capital.draftQuality - beforeMy.capital.draftQuality : null;
         let score = 2 * swapDirections.length + myNeedsPartnerFills.length * 0.75 + partnerNeedsIFill.length * 0.75 + (contenderWithExcessCapital ? 1 : 0) + (rebuildingWithVeterans ? 0.75 : 0) + (ageGap != null && ageGap >= 1.5 ? 0.4 : 0) + (isNum(capGap) && Math.abs(capGap) >= 0.35 ? 0.3 : 0);
         score = Math.round(score * 100) / 100;
         const band = score >= 4 ? 'strong-measured-complement' : score >= 1.5 ? 'moderate-measured-complement' : 'limited-measured-complement';
         const compatibility = {
-          score, band, measuredOnly: true, willingness: 'unknown',
-          components: { myNeedsPartnerFills, partnerNeedsIFill, swapDirections, partnerSurpluses: bm.surpluses, partnerNeeds: bm.needs, contenderWithExcessCapital, rebuildingWithVeterans, ageGap: round(ageGap, 2), draftOpportunityGap: round(capGap, 3), theirBenchValue: theirExpendable.reduce((s, a) => s + (a.valueKnown ? a.value : 0), 0) },
+          score, band, measuredOnly: true, willingness: 'unknown', evidenceComplete: partnerEvidenceComplete,
+          components: { myNeedsPartnerFills, partnerNeedsIFill, swapDirections, partnerSurpluses: bm.surpluses, partnerNeeds: bm.needs, contenderWithExcessCapital, rebuildingWithVeterans, ageGap: roundOrNull(ageGap, 2), draftOpportunityGap: roundOrNull(capGap, 3), theirBenchValue: theirExpendable.reduce((s, a) => s + (a.valueKnown ? a.value : 0), 0) },
           reasons, note: 'Measured roster compatibility only. Willingness, negotiation stance and acceptance are unobserved.'
         };
         const packages = [];
         const packageSeen = new Set();
-        const ctx = { slots, league, options, objective, partnerObjective, beforeMy, beforePartner: bm, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
+        const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner: bm, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
+        const evidenceBlockedPartner = !!(constraints.requireKnownValuations && !partnerEvidenceComplete) || prepared.ownershipClean === false;
+        const pkgAttempts = { attempted: 0, invalid: 0, evidenceRejected: 0, partnerDamaging: 0, guardrail: 0, measuredAccepted: 0, paretoRemoved: 0, doNothingDominated: 0, lowUtility: 0 };
         const tryPackage = (tag, give, get) => {
-          if (truncated || !give.length || !get.length) return;
-          const key = give.map(assetKey).sort().join('|') + '=>' + get.map(assetKey).sort().join('|');
+          if (truncated || !give.length || !get.length || evidenceBlockedPartner) return;
+          const g = [...give].sort((a, b) => String(assetKey(a)).localeCompare(String(assetKey(b))));
+          const r = [...get].sort((a, b) => String(assetKey(a)).localeCompare(String(assetKey(b))));
+          const key = g.map(assetKey).sort().join('|') + '=>' + r.map(assetKey).sort().join('|');
           if (packageSeen.has(key)) return;
           packageSeen.add(key);
           if (!budgetLeft()) return;
-          const res = evaluateOptimizerCandidate({ norm: preparedNorm }, A, B, give, get, ctx);
+          pkgAttempts.attempted++;
+          const res = evaluateOptimizerCandidate(prepared, A, B, g, r, ctx);
           evaluations++;
-          if (!res.valid) return;
-          const mineU = res.objectiveUtility, theirsU = res.partner.utility == null ? null : res.partner.utility;
-          if (res.partner.damagesPartner) return;
-          packages.push({ id: 'p' + (packages.length + 1), tag, give: res.give, get: res.get, objectiveUtility: mineU, partnerUtility: res.partner.utility, partnerImpact: res.partner.classification, mutual: mineU > 0.01 && isNum(res.partner.utility) && res.partner.utility > 0.01, outcome: res.outcome, partnerOutcome: res.partner.outcome, guardrails: res.guardrails, acceptanceAssumption: false });
+          if (!res.valid) { pkgAttempts.invalid++; return; }
+          if (res.evidenceComplete !== true) { pkgAttempts.evidenceRejected++; return; }
+          if (res.partner.damagesPartner) { pkgAttempts.partnerDamaging++; return; }
+          if (res.guardrails && res.guardrails.length) { pkgAttempts.guardrail++; for (const g of res.guardrails) pkgAttempts[g.code] = (pkgAttempts[g.code] || 0) + 1; return; }
+          const mineU = res.objectiveUtility;
+          if (!isNum(mineU)) { pkgAttempts.evidenceRejected++; return; }
+          pkgAttempts.measuredAccepted++;
+          packages.push({ id: 'p' + (packages.length + 1), key, tag, give: res.give, get: res.get, objectiveUtility: mineU, utility: mineU, evidenceComplete: true, partnerUtility: res.partner.utility, partnerImpact: res.partner.classification, measuredPartnerBenefit: res.partner.measuredBenefit, partnerBenefitComponents: res.partner.benefitComponents, partnerCostComponents: res.partner.costComponents, mutual: mineU > 0.01 && isNum(res.partner.utility) && res.partner.utility > 0.01, outcome: res.outcome, partnerOutcome: res.partner.outcome, guardrails: res.guardrails, acceptanceAssumption: false });
         };
         // Directed 1-for-1 swaps that fit both observable positional profiles.
         for (const dir of swapDirections.slice(0, 4)) {
@@ -1119,33 +1966,113 @@
             for (const c of closestCombos(mine, 2, valueOf(target) * 0.85, 1)) if (c.total >= valueOf(target) * 0.5) tryPackage('consolidate-depth', c.combo, [target]);
           }
         }
-        packages.sort((a, b) => (b.mutual ? 1 : 0) - (a.mutual ? 1 : 0) || (b.objectiveUtility || 0) - (a.objectiveUtility || 0));
+        for (const pkg of packages) { pkg.valid = true; pkg.outcomeVectorMissing = outcomeVector(pkg).some(v => !isNum(v)); }
+        const doNothingPkg = { id: 'do-nothing-pkg', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
+        computePareto([...packages, doNothingPkg]);
+        const measuredPackages = packages.filter(p => {
+          if (p.paretoEfficient !== true) { pkgAttempts.paretoRemoved++; return false; }
+          if (p.outcomeVectorMissing) { pkgAttempts.paretoRemoved++; return false; }
+          if (!isNum(p.objectiveUtility) || p.objectiveUtility <= 0.02) { pkgAttempts.lowUtility++; return false; }
+          if ((p.dominatedBy || []).includes('do-nothing-pkg')) { pkgAttempts.doNothingDominated++; return false; }
+          return true;
+        });
+        measuredPackages.sort((a, b) => (b.mutual ? 1 : 0) - (a.mutual ? 1 : 0) || b.objectiveUtility - a.objectiveUtility || Number(b.partnerUtility ?? -Infinity) - Number(a.partnerUtility ?? -Infinity) || String(a.key).localeCompare(String(b.key)));
         partners.push({
           teamId: B.rosterId, teamName: teamLabel(B), eligibility: 'eligible', managerStatus: B.ownerId == null && !(B.coOwners && B.coOwners.length) ? 'ownerId-not-recorded' : 'owner-recorded',
           assessment: { recommendedObjective: partnerObjective, rationale: row.assessment.rationale, signals: row.assessment.signals },
           metrics: compactMetrics(bm), compatibility,
           expendable: theirExpendable.slice(0, 5).map(assetBrief),
           mutualNeeds: { iReceive: myNeedsPartnerFills, theyReceive: partnerNeedsIFill },
-          packages: packages.slice(0, 3),
-          packageSearch: { evaluated: packages.length, truncated: truncated || undefined, willingness: 'unknown' }
+          packages: measuredPackages.slice(0, 3),
+          packageSearch: { evaluated: packages.length, recommendable: measuredPackages.length, evidenceBlocked: evidenceBlockedPartner, reason: evidenceBlockedPartner ? (prepared.ownershipClean === false ? 'league-ownership-conflict' : 'incomplete-evidence') : null, attempts: pkgAttempts, truncated: truncated || undefined, willingness: 'unknown', note: 'Packages are non-dominated measured alternatives with partner benefit and cost components disclosed; acceptance is not assumed.' }
         });
       }
       partners.sort((a, b) => b.compatibility.score - a.compatibility.score || b.packages.filter(p => p.mutual).length - a.packages.filter(p => p.mutual).length || String(a.teamName).localeCompare(String(b.teamName)));
       return {
         schemaVersion: 'vault-strategy-partners-v1', engineVersion: VERSION,
         myRosterId: A.rosterId, objective: { selected: objective, source: input.objective ? 'manager-selected' : 'engine-assessment' },
+        constraints: { ...constraints, applied: true },
         myAssessment: { assessment: mineRow.assessment, leagueContext: mineRow.leagueContext, metrics: compactMetrics(beforeMy) },
         partners, excluded,
-        summary: { eligibleFranchisesEvaluated: partners.length, excluded: excluded.length, withMeasuredComplement: partners.filter(p => p.compatibility.band !== 'limited-measured-complement').length, withMutualPackages: partners.filter(p => p.packages.some(x => x.mutual)).length, willingnessKnown: false },
-        search: { evaluations, runtimeMs: round(Math.max(0, clock() - startedAt), 2), truncated, truncationReason, limits: { maxPartnerEvaluations: maxEvaluations, deadlineMs } },
-        limitations: ['Compatibility is measured from observable roster shape, lineup, age and draft capital. Willingness to trade is unknown for every franchise.', 'Package suggestions are bounded hypotheticals and do not assume acceptance.', 'Every eligible franchise is assessed; package evaluation may be truncated by the reported budget.']
+        summary: { eligibleFranchisesEvaluated: partners.length, excluded: excluded.length, withMeasuredComplement: partners.filter(p => p.compatibility.band !== 'limited-measured-complement').length, withMutualPackages: partners.filter(p => p.packages.some(x => x.mutual)).length, withIncompleteEvidence: partners.filter(p => p.compatibility.evidenceComplete !== true).length, willingnessKnown: false },
+        search: { evaluations, runtimeMs: round(Math.max(0, clock() - startedAt), 2), truncated, truncationReason, searchPreset: partnerPreset.id, searchPresetLabel: partnerPreset.id === 'fast' ? 'Fast bounded partner scan' : partnerPreset.id === 'thorough' ? 'Thorough bounded partner scan' : 'Balanced bounded partner scan', searchComplete: !truncated, globalOptimalityClaimed: false, limits: { maxPartnerEvaluations: maxEvaluations, deadlineMs }, ownershipClean: prepared.ownershipClean },
+        limitations: ['Compatibility is measured from observable roster shape, lineup, age and draft capital. Willingness to trade is unknown for every franchise.', 'Package suggestions are bounded hypotheticals and do not assume acceptance; no global optimality is claimed when partner search is truncated.', 'Partners or managers with incomplete roster/pick/value/age/projection evidence have package recommendations withheld rather than ranking unknown improvements.', 'Partner benefit and cost components are measured roster fit only, not acceptance probabilities.', 'Every eligible franchise is assessed; package evaluation may be truncated by the reported budget.']
       };
     }
 
     /* ---------- Pure franchise scenario workspace ---------- */
+    const SCENARIO_SCHEMA = 'vault-strategy-scenario-v1';
+    const SAVED_SCENARIO_SCHEMA = 'vault-strategy-saved-scenario-v1';
+    function fnv1aHex(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+    }
+    function canonicalRosterSignature(teams, slots, league, options) {
+      const norm = normalizeTeams(teams || [], slots, league, options || {});
+      const rows = norm.map(t => ({
+        rosterId: String(t.rosterId), rosterKnown: t.rosterKnown !== false, pickInventoryKnown: t.pickInventoryKnown !== false,
+        vacant: t.vacant === true, ownerId: t.ownerId == null ? null : String(t.ownerId),
+        plist: (t.plist || []).map(p => ({ id: String(p.id), pos: p.pos || 'UNKNOWN', name: p.name || null, valueKnown: !!p.valueKnown, value: p.valueKnown ? p.value : null, ppgKnown: !!p.ppgKnown, ppg: p.ppgKnown ? p.ppg : null, ageKnown: !!p.ageKnown, age: p.ageKnown ? p.age : null, projected: p.projected !== false })).sort((a, b) => String(a.id).localeCompare(String(b.id)) || String(a.name || '').localeCompare(String(b.name || ''))),
+        picks: (t.picks || []).map(p => ({ key: assetKey(p), identityComplete: !!p.identityComplete, season: p.season ?? null, round: p.round ?? null, original: p.original == null ? '' : String(p.original), valueKnown: !!p.valueKnown, value: p.valueKnown ? p.value : null })).sort((a, b) => String(a.key || '').localeCompare(String(b.key || '')))
+      })).sort((a, b) => String(a.rosterId).localeCompare(String(b.rosterId)));
+      return { slots: (slots || []).slice(), season: league && league.season != null ? league.season : null, teams: rows };
+    }
+    function teamsRevision(teams, slots, league, options = {}) {
+      return fnv1aHex(JSON.stringify(canonicalRosterSignature(teams, slots, league, options)));
+    }
+    function scenarioRevisionInfo(teams, slots, league, options = {}) {
+      const sig = canonicalRosterSignature(teams, slots, league, options);
+      return { algorithm: 'fnv1a32', hash: fnv1aHex(JSON.stringify(sig)), teamCount: sig.teams.length, assetCount: sig.teams.reduce((n, t) => n + t.plist.length + t.picks.length, 0) };
+    }
+    function revisionHashOf(value) {
+      if (!value) return null;
+      if (typeof value === 'string') return value;
+      if (typeof value === 'object' && typeof value.hash === 'string') return value.hash;
+      return null;
+    }
+    function validateScenarioStepShape(step, index, opts = {}) {
+      const errors = [];
+      if (!step || typeof step !== 'object' || Array.isArray(step)) return [{ code: 'malformed-scenario-step', stepIndex: index, message: `Scenario step ${index + 1} must be an object.` }];
+      const aId = step.teamAId ?? step.a ?? (opts.allowDefaultTeams ? opts.myRosterId : undefined);
+      const bId = step.teamBId ?? step.b ?? step.partnerRosterId;
+      if (aId == null || bId == null) errors.push({ code: 'malformed-scenario-step', stepIndex: index, message: `Scenario step ${index + 1} is missing a team identifier.` });
+      const give = step.giveA !== undefined ? step.giveA : step.give;
+      const get = step.giveB !== undefined ? step.giveB : step.get;
+      if (!Array.isArray(give) || !Array.isArray(get)) errors.push({ code: 'malformed-scenario-step', stepIndex: index, message: `Scenario step ${index + 1} must carry give and get asset arrays.` });
+      if (step.give !== undefined && step.giveA !== undefined && Array.isArray(step.give) && Array.isArray(step.giveA) && step.give.length !== step.giveA.length) errors.push({ code: 'conflicting-step-fields', stepIndex: index, message: `Scenario step ${index + 1} has contradictory give/giveA arrays.` });
+      if (step.get !== undefined && step.giveB !== undefined && Array.isArray(step.get) && Array.isArray(step.giveB) && step.get.length !== step.giveB.length) errors.push({ code: 'conflicting-step-fields', stepIndex: index, message: `Scenario step ${index + 1} has contradictory get/giveB arrays.` });
+      const badRef = ref => !(typeof ref === 'string' ? ref.trim() : (ref && typeof ref === 'object' && !Array.isArray(ref)));
+      for (const list of [give, get]) if (Array.isArray(list) && list.some(badRef)) { errors.push({ code: 'malformed-asset-reference', stepIndex: index, message: `Scenario step ${index + 1} contains an invalid asset reference.` }); break; }
+      return errors;
+    }
+    function validateScenarioSteps(steps) {
+      const errors = [];
+      if (!Array.isArray(steps)) return { valid: false, errors: [{ code: 'malformed-saved-scenario', message: 'Saved scenario steps must be an array.' }] };
+      if (steps.length > MAX_SCENARIO_STEPS) errors.push({ code: 'scenario-step-limit', message: `Scenario supports at most ${MAX_SCENARIO_STEPS} sequential trades.` });
+      steps.forEach((step, i) => { const e = validateScenarioStepShape(step, i); if (e.length) errors.push(...e); });
+      return { valid: errors.length === 0, errors };
+    }
+    function validateSavedScenario(record, context = {}) {
+      const errors = [];
+      if (!record || typeof record !== 'object' || Array.isArray(record)) return { valid: false, errors: [{ code: 'malformed-saved-scenario', message: 'Saved scenario record is not an object.' }], currentRevision: null, savedRevision: null };
+      if (record.schemaVersion !== SAVED_SCENARIO_SCHEMA) errors.push({ code: 'unsupported-saved-scenario-schema', message: `Saved scenario schema must be ${SAVED_SCENARIO_SCHEMA}.` });
+      if (record.label != null && typeof record.label !== 'string') errors.push({ code: 'malformed-saved-scenario', message: 'Saved scenario label must be text.' });
+      const stepCheck = validateScenarioSteps(record.steps);
+      if (!stepCheck.valid) errors.push(...stepCheck.errors);
+      const savedRevision = revisionHashOf(record.sourceRevision);
+      if (!savedRevision) errors.push({ code: 'missing-source-revision', message: 'Saved scenario has no source roster revision.' });
+      let currentRevision = null;
+      if (context.teams && context.slots) {
+        currentRevision = teamsRevision(context.teams, context.slots, context.league || {}, context.options || {});
+        if (savedRevision && currentRevision !== savedRevision) errors.push({ code: 'stale-source-revision', message: `Saved scenario was recorded for roster revision ${savedRevision}, but the current source is ${currentRevision}. Replay from the current roster to create a fresh scenario.` });
+      }
+      return { valid: errors.length === 0, errors, savedRevision, currentRevision };
+    }
     function cloneTeamFresh(team, slots, league, options) {
       const copy = { ...team };
       delete copy._strategyNormalized;
+      delete copy._strategyCacheKey;
       return normalizeTeam(copy, slots, league, options);
     }
     function cloneTeamsFresh(teams, slots, league, options) { return (teams || []).map(t => cloneTeamFresh(t, slots, league, options)); }
@@ -1155,94 +2082,187 @@
       const league = input.league || {};
       const baseline = cloneTeamsFresh(input.teams || [], slots, league, options);
       const myId = input.myRosterId ?? input.teamAId ?? (baseline[0] && baseline[0].rosterId);
+      const sourceRevision = scenarioRevisionInfo(baseline, slots, league, options);
+      const ownershipErrors = auditLeagueOwnership(baseline);
       return {
-        schemaVersion: 'vault-strategy-scenario-v1', engineVersion: VERSION,
+        schemaVersion: SCENARIO_SCHEMA, engineVersion: VERSION,
         league, slots, options: { ...options }, myRosterId: myId,
+        sourceRevision, revision: sourceRevision.hash, currentRevision: sourceRevision.hash,
+        ownershipValid: ownershipErrors.length === 0, ownershipErrors,
         baselineTeams: baseline, teams: cloneTeamsFresh(baseline, slots, league, options), steps: [],
-        note: 'Hypothetical copy only. No Sleeper roster or league transaction is modified.'
+        ok: true, replayComplete: true,
+        note: 'Hypothetical copy only. No Sleeper roster or league transaction is modified. Every step is replayed from the actual hypothetical roster.'
       };
     }
     function replayScenario(input = {}) {
       const scenario = createScenario(input);
-      for (const step of (input.steps || [])) {
-        const res = applyScenarioTrade(scenario, step);
-        if (!res.ok) { scenario.replayError = { step, errors: res.errors }; break; }
+      const sourceObj = input.sourceRevision ?? (input.saved && input.saved.sourceRevision) ?? input.baselineRevision ?? null;
+      const expectedHash = revisionHashOf(sourceObj);
+      if (sourceObj != null && !expectedHash) {
+        scenario.ok = false; scenario.replayComplete = false;
+        scenario.replayError = { code: 'invalid-source-revision', errors: [{ code: 'invalid-source-revision', message: 'Source revision must be a hash string or revision object.' }] };
+        return scenario;
       }
+      if (expectedHash && expectedHash !== scenario.sourceRevision.hash) {
+        scenario.ok = false; scenario.replayComplete = false;
+        scenario.replayError = { code: 'stale-source-revision', expected: expectedHash, actual: scenario.sourceRevision.hash, errors: [{ code: 'stale-source-revision', message: `Scenario source revision ${expectedHash} does not match the current roster revision ${scenario.sourceRevision.hash}.` }] };
+        return scenario;
+      }
+      if (input.requireSourceRevision === true && !expectedHash) {
+        scenario.ok = false; scenario.replayComplete = false;
+        scenario.replayError = { code: 'missing-source-revision', errors: [{ code: 'missing-source-revision', message: 'A source revision is required to replay a saved scenario.' }] };
+        return scenario;
+      }
+      const stepCheck = validateScenarioSteps(input.steps);
+      if (!stepCheck.valid) {
+        scenario.ok = false; scenario.replayComplete = false;
+        scenario.replayError = { code: stepCheck.errors[0].code, stepIndex: stepCheck.errors[0].stepIndex, errors: stepCheck.errors };
+        return scenario;
+      }
+      if ((input.steps || []).length > MAX_SCENARIO_STEPS) {
+        scenario.ok = false; scenario.replayComplete = false;
+        scenario.replayError = { code: 'scenario-step-limit', errors: [{ code: 'scenario-step-limit', message: `Scenario supports at most ${MAX_SCENARIO_STEPS} sequential trades.` }] };
+        return scenario;
+      }
+      scenario.replayed = true;
+      for (let i = 0; i < (input.steps || []).length; i++) {
+        const res = applyScenarioTrade(scenario, input.steps[i]);
+        if (!res.ok) {
+          scenario.ok = false; scenario.replayComplete = false;
+          scenario.replayError = { stepIndex: i, step: input.steps[i], code: res.errors[0] && res.errors[0].code, errors: res.errors };
+          break;
+        }
+      }
+      scenario.replayComplete = scenario.ok;
+      scenario.revision = teamsRevision(scenario.teams, scenario.slots, scenario.league, scenario.options);
+      scenario.currentRevision = scenario.revision;
       return scenario;
     }
     function applyScenarioTrade(scenario, trade, options = {}) {
-      if (!scenario || !Array.isArray(scenario.teams)) return { ok: false, errors: [{ code: 'invalid-scenario', message: 'Scenario state unavailable.' }] };
-      if (scenario.steps.length >= 24) return { ok: false, errors: [{ code: 'scenario-step-limit', message: 'Scenario supports at most 24 sequential trades in one workspace.' }] };
-      const aId = trade && (trade.teamAId ?? trade.a ?? scenario.myRosterId);
-      const bId = trade && (trade.teamBId ?? trade.b ?? trade.partnerRosterId);
+      if (!scenario || typeof scenario !== 'object' || !Array.isArray(scenario.teams) || !Array.isArray(scenario.steps)) return { ok: false, errors: [{ code: 'invalid-scenario', message: 'Scenario state unavailable.' }] };
+      if (scenario.schemaVersion != null && scenario.schemaVersion !== SCENARIO_SCHEMA) return { ok: false, errors: [{ code: 'unsupported-scenario-schema', message: `Unsupported scenario schema: ${scenario.schemaVersion}` }] };
+      if (!Array.isArray(scenario.baselineTeams) || !scenario.slots || !Array.isArray(scenario.slots)) return { ok: false, errors: [{ code: 'malformed-scenario', message: 'Scenario is missing its baseline roster or slot definition.' }] };
+      if (scenario.steps.length >= MAX_SCENARIO_STEPS) return { ok: false, errors: [{ code: 'scenario-step-limit', message: `Scenario supports at most ${MAX_SCENARIO_STEPS} sequential trades in one workspace.` }] };
+      if (scenario.sourceRevision && scenario.sourceRevision.hash) {
+        const baseHash = teamsRevision(scenario.baselineTeams, scenario.slots, scenario.league, scenario.options);
+        if (baseHash !== scenario.sourceRevision.hash) return { ok: false, errors: [{ code: 'stale-source-revision', expected: scenario.sourceRevision.hash, actual: baseHash, message: 'Scenario baseline no longer matches its recorded source revision.' }] };
+      }
+      if (scenario.revision && teamsRevision(scenario.teams, scenario.slots, scenario.league, scenario.options) !== scenario.revision) return { ok: false, errors: [{ code: 'scenario-revision-mismatch', message: 'Scenario hypothetical roster does not match its recorded revision; reload the saved scenario or reset it.' }] };
+      if (scenario.ownershipValid === false) return { ok: false, errors: scenario.ownershipErrors && scenario.ownershipErrors.length ? scenario.ownershipErrors : [{ code: 'conflicting-pick-rights', message: 'Scenario source snapshot has conflicting or duplicate asset ownership.' }] };
+      const shapeErrors = validateScenarioStepShape(trade, scenario.steps.length, { allowDefaultTeams: true, myRosterId: scenario.myRosterId });
+      if (shapeErrors.length) return { ok: false, errors: shapeErrors, state: scenario };
+      const aId = trade.teamAId ?? trade.a ?? scenario.myRosterId;
+      const bId = trade.teamBId ?? trade.b ?? trade.partnerRosterId;
       const clockStart = clock();
       const res = applyTrade(scenario.teams, { teamAId: aId, teamBId: bId, giveA: trade.giveA ?? trade.give ?? [], giveB: trade.giveB ?? trade.get ?? [] }, { ...scenario.options, ...options, slots: scenario.slots, league: scenario.league });
       if (!res.ok) return { ok: false, errors: res.errors, warnings: res.warnings, state: scenario };
       scenario.teams = res.teams;
       scenario.steps.push(res.trade);
-      return { ok: true, errors: [], warnings: res.warnings, trade: res.trade, state: scenario, runtimeMs: round(Math.max(0, clock() - clockStart), 2) };
+      scenario.revision = teamsRevision(scenario.teams, scenario.slots, scenario.league, scenario.options);
+      scenario.currentRevision = scenario.revision;
+      delete scenario.replayError; scenario.ok = true;
+      return { ok: true, errors: [], warnings: res.warnings, trade: res.trade, state: scenario, recalculatedFromRoster: true, revision: scenario.revision, runtimeMs: round(Math.max(0, clock() - clockStart), 2) };
     }
     function undoScenario(scenario) {
-      if (!scenario || !scenario.steps.length) return { ok: false, reason: 'nothing-to-undo', state: scenario };
+      if (!scenario || !Array.isArray(scenario.steps) || !scenario.steps.length) return { ok: false, reason: 'nothing-to-undo', state: scenario };
       const steps = scenario.steps.slice(0, -1);
-      const replayed = replayScenario({ teams: scenario.baselineTeams, steps, slots: scenario.slots, league: scenario.league, options: scenario.options, myRosterId: scenario.myRosterId });
-      scenario.teams = replayed.teams; scenario.steps = replayed.steps; delete scenario.replayError;
-      return { ok: true, state: scenario };
+      const replayed = replayScenario({ teams: scenario.baselineTeams, steps, slots: scenario.slots, league: scenario.league, options: scenario.options, myRosterId: scenario.myRosterId, sourceRevision: scenario.sourceRevision });
+      if (replayed.replayError || replayed.steps.length !== steps.length) return { ok: false, errors: (replayed.replayError && replayed.replayError.errors) || [{ code: 'undo-replay-failed', message: 'Undo replay failed; scenario state was left unchanged.' }], state: scenario };
+      scenario.teams = replayed.teams; scenario.steps = replayed.steps; scenario.revision = replayed.revision; scenario.currentRevision = replayed.revision;
+      delete scenario.replayError; scenario.ok = true;
+      return { ok: true, state: scenario, recalculatedFromRoster: true, revision: scenario.revision };
     }
     function resetScenario(scenario) {
       if (!scenario) return scenario;
       scenario.teams = cloneTeamsFresh(scenario.baselineTeams, scenario.slots, scenario.league, scenario.options);
-      scenario.steps = []; delete scenario.replayError;
+      scenario.steps = []; delete scenario.replayError; scenario.ok = true;
+      scenario.revision = teamsRevision(scenario.teams, scenario.slots, scenario.league, scenario.options);
+      scenario.currentRevision = scenario.revision;
       return scenario;
     }
     function lineupChange(beforeM, afterM) {
-      const bSlots = new Map((beforeM.starters || []).map(s => [s.slot, s]));
-      const aSlots = new Map((afterM.starters || []).map(s => [s.slot, s]));
-      const slots = [...new Set([...bSlots.keys(), ...aSlots.keys()])];
-      const rows = slots.map(slot => {
-        const b = bSlots.get(slot) || null, a = aSlots.get(slot) || null;
-        const changed = (b && (b.id ?? b.name)) !== (a && (a.id ?? a.name));
-        return { slot, before: b ? { id: b.id, name: b.name, pos: b.pos, projectedPoints: b.projectedPoints } : null, after: a ? { id: a.id, name: a.name, pos: a.pos, projectedPoints: a.projectedPoints } : null, changed };
+      const slotMap = list => {
+        const counts = {}, map = new Map(), keys = [];
+        for (const s of (list || [])) {
+          const base = s && s.slot != null ? String(s.slot) : 'SLOT';
+          const idx = (counts[base] || 0) + 1; counts[base] = idx;
+          const key = `${base}#${idx}`;
+          map.set(key, s); keys.push(key);
+        }
+        return { map, keys };
+      };
+      const bm = slotMap(beforeM.starters), am = slotMap(afterM.starters);
+      const keys = [...new Set([...bm.keys, ...am.keys])];
+      const rows = keys.map(key => {
+        const b = bm.map.get(key) || null, a = am.map.get(key) || null;
+        const slot = (b && b.slot) || (a && a.slot) || key.split('#')[0];
+        const changed = (b ? (b.id ?? b.name) : null) !== (a ? (a.id ?? a.name) : null);
+        return { slot, slotKey: key, before: b ? { id: b.id, name: b.name, pos: b.pos, projectedPoints: b.projectedPoints } : null, after: a ? { id: a.id, name: a.name, pos: a.pos, projectedPoints: a.projectedPoints } : null, changed };
       });
-      return { rows, changedSlots: rows.filter(r => r.changed), unchanged: rows.filter(r => !r.changed).length, legalBefore: (beforeM.unfilledSlots ?? 0) === 0, legalAfter: (afterM.unfilledSlots ?? 0) === 0 };
+      return {
+        rows, changedSlots: rows.filter(r => r.changed), unchanged: rows.filter(r => !r.changed).length,
+        legalBefore: beforeM.lineupCoverageKnown === true ? beforeM.unfilledSlots === 0 : null,
+        legalAfter: afterM.lineupCoverageKnown === true ? afterM.unfilledSlots === 0 : null,
+        coverageKnown: { before: beforeM.lineupCoverageKnown === true, after: afterM.lineupCoverageKnown === true },
+        duplicateSlotRowsPreserved: rows.length > new Set(rows.map(r => r.slot)).size
+      };
     }
     function evaluateScenario(scenario) {
       if (!scenario || !Array.isArray(scenario.teams)) return null;
+      if (scenario.ownershipValid === false) return { status: 'unavailable', reason: 'conflicting-or-duplicate-asset-ownership', errors: scenario.ownershipErrors || [], ownershipValid: false };
       const slots = scenario.slots, league = scenario.league;
-      const baselineAssess = assessLeague(scenario.baselineTeams, { slots, league, ...scenario.options });
-      const currentAssess = assessLeague(scenario.teams, { slots, league, ...scenario.options });
+      /* Force every scenario assessment to be recalculated from the actual
+         hypothetical roster content; cached or stale derived fields are ignored. */
+      const freshBaseline = cloneTeamsFresh(scenario.baselineTeams, slots, league, scenario.options);
+      const freshCurrent = cloneTeamsFresh(scenario.teams, slots, league, scenario.options);
+      const baselineAssess = assessLeague(freshBaseline, { slots, league, ...scenario.options });
+      const currentAssess = assessLeague(freshCurrent, { slots, league, ...scenario.options });
       const bById = new Map(baselineAssess.map(r => [String(r.teamId), r])), cById = new Map(currentAssess.map(r => [String(r.teamId), r]));
       const myId = String(scenario.myRosterId);
       const beforeRow = bById.get(myId), afterRow = cById.get(myId);
       if (!beforeRow || !afterRow) return { status: 'unavailable', reason: 'my-franchise-not-found' };
       const bm = beforeRow.fullMetrics, am = afterRow.fullMetrics;
+      const lineupEvidenceComplete = !!(bm.lineupComplete && am.lineupComplete);
+      const capitalValueComplete = !!(bm.capital.valueComplete && am.capital.valueComplete);
+      const draftQualityComplete = !!(bm.capital.draftQualityComplete && am.capital.draftQualityComplete);
+      const marketValueComplete = !!(bm.market.totalKnownValueComplete && am.market.totalKnownValueComplete);
+      const lineupKnownDelta = roundOrNull(diffOrNull(am.lineupPpg, bm.lineupPpg), 3);
+      const capitalKnownDelta = diffOrNull(am.capital.knownValue, bm.capital.knownValue);
+      const draftQualityKnownDelta = roundOrNull(diffOrNull(am.capital.draftQuality, bm.capital.draftQuality), 3);
+      const marketKnownDelta = diffOrNull(am.market.totalKnownValue, bm.market.totalKnownValue);
       const delta = {
-        lineupPpg: round(am.lineupPpg - bm.lineupPpg, 3), replacementAdjusted: isNum(am.replacementAdjusted) && isNum(bm.replacementAdjusted) ? round(am.replacementAdjusted - bm.replacementAdjusted, 3) : null,
-        depthReserve: isNum(am.depth.reserve) && isNum(bm.depth.reserve) ? round(am.depth.reserve - bm.depth.reserve, 3) : null,
-        depthLoss: isNum(am.depth.loss) && isNum(bm.depth.loss) ? round(am.depth.loss - bm.depth.loss, 3) : null,
-        futureProduction: isNum(am.future.production) && isNum(bm.future.production) ? round(am.future.production - bm.future.production, 3) : null,
-        futureValue: isNum(am.future.value) && isNum(bm.future.value) ? round(am.future.value - bm.future.value, 1) : null,
-        capitalKnownValue: am.capital.knownValue - bm.capital.knownValue, draftQuality: round(am.capital.draftQuality - bm.capital.draftQuality, 3),
-        marketValue: am.market.totalKnownValue - bm.market.totalKnownValue,
-        ageWeighted: isNum(am.age.weighted) && isNum(bm.age.weighted) ? round(am.age.weighted - bm.age.weighted, 3) : null,
-        top3Share: isNum(am.market.top3Share) && isNum(bm.market.top3Share) ? round(am.market.top3Share - bm.market.top3Share, 4) : null,
-        unfilledSlots: (am.unfilledSlots ?? null) != null && (bm.unfilledSlots ?? null) != null ? am.unfilledSlots - bm.unfilledSlots : null
+        lineupPpg: lineupEvidenceComplete ? lineupKnownDelta : null, lineupKnownDelta, lineupEvidenceComplete,
+        replacementAdjusted: bm.lineupComplete && am.lineupComplete ? roundOrNull(diffOrNull(am.replacementAdjusted, bm.replacementAdjusted), 3) : null,
+        depthReserve: bm.depth.complete && am.depth.complete ? roundOrNull(diffOrNull(am.depth.reserve, bm.depth.reserve), 3) : null,
+        depthLoss: bm.depth.complete && am.depth.complete ? roundOrNull(diffOrNull(am.depth.loss, bm.depth.loss), 3) : null,
+        futureProduction: bm.future.productionComplete && am.future.productionComplete ? roundOrNull(diffOrNull(am.future.production, bm.future.production), 3) : null,
+        futureValue: bm.future.valueComplete && am.future.valueComplete ? roundOrNull(diffOrNull(am.future.value, bm.future.value), 1) : null,
+        capitalKnownValue: capitalKnownDelta, capitalKnownValueComplete: capitalValueComplete,
+        draftQuality: draftQualityComplete ? draftQualityKnownDelta : null, draftQualityKnownDelta, draftQualityComplete,
+        marketValue: marketValueComplete ? marketKnownDelta : null, marketValueKnownDelta: marketKnownDelta, marketValueComplete,
+        ageWeighted: bm.age.complete && am.age.complete ? roundOrNull(diffOrNull(am.age.weighted, bm.age.weighted), 3) : null,
+        top3Share: bm.age.complete && am.age.complete && bm.market.playerValueComplete && am.market.playerValueComplete ? roundOrNull(diffOrNull(am.market.top3Share, bm.market.top3Share), 4) : null,
+        unfilledSlots: bm.lineupCoverageKnown && am.lineupCoverageKnown ? diffOrNull(am.unfilledSlots, bm.unfilledSlots) : null
       };
       const otherTeams = scenario.teams.filter(t => String(t.rosterId) !== myId).map(t => {
         const b = bById.get(String(t.rosterId)), a = cById.get(String(t.rosterId));
-        return { teamId: t.rosterId, teamName: teamLabel(t), lineupPpgBefore: round(b.fullMetrics.lineupPpg, 3), lineupPpgAfter: round(a.fullMetrics.lineupPpg, 3), lineupDelta: round(a.fullMetrics.lineupPpg - b.fullMetrics.lineupPpg, 3), changed: scenario.steps.some(s => String(s.teamAId) === String(t.rosterId) || String(s.teamBId) === String(t.rosterId)) };
+        if (!b || !a) return { teamId: t.rosterId, teamName: teamLabel(t), lineupPpgBefore: null, lineupPpgAfter: null, lineupDelta: null, changed: scenario.steps.some(s => String(s.teamAId) === String(t.rosterId) || String(s.teamBId) === String(t.rosterId)), evidenceComplete: false };
+        const bLineup = b.fullMetrics.lineupComplete ? b.fullMetrics.lineupPpg : null, aLineup = a.fullMetrics.lineupComplete ? a.fullMetrics.lineupPpg : null;
+        return { teamId: t.rosterId, teamName: teamLabel(t), lineupPpgBefore: roundOrNull(bLineup, 3), lineupPpgAfter: roundOrNull(aLineup, 3), lineupDelta: bLineup != null && aLineup != null ? round(aLineup - bLineup, 3) : null, changed: scenario.steps.some(s => String(s.teamAId) === String(t.rosterId) || String(s.teamBId) === String(t.rosterId)), evidenceComplete: b.fullMetrics.evidenceComplete === true && a.fullMetrics.evidenceComplete === true };
       });
-      const limitations = ['Hypothetical scenario only; the live Sleeper roster is not changed and no transaction is executed.', 'Projections and future-window values come from the shared Vault model and remain deterministic estimates, not probabilities.', 'Unpriced picks and missing player evidence stay unknown; unresolved draft rights remain listed.', 'Partner impact is measured roster compatibility; willingness to trade is unknown.'];
+      const limitations = ['Hypothetical scenario only; the live Sleeper roster is not changed and no transaction is executed.', 'Every scenario assessment is recalculated from its actual hypothetical roster, not from stale cached derived fields.', 'Projections and future-window values come from the shared Vault model and remain deterministic estimates, not probabilities.', 'Unpriced picks and missing player evidence stay unknown; unresolved draft rights remain listed; unknown deltas stay null rather than zero.', 'Partner impact is measured roster compatibility; willingness to trade is unknown.'];
       return {
         schemaVersion: 'vault-strategy-scenario-evaluation-v1', engineVersion: VERSION,
         myRosterId: beforeRow.teamId, teamName: beforeRow.teamName, steps: scenario.steps.length, trades: scenario.steps,
+        sourceRevision: scenario.sourceRevision || null, revision: scenario.revision || null,
+        recalculatedFromRoster: true,
         baseline: { metrics: compactMetrics(bm), assessment: beforeRow.assessment, leagueContext: beforeRow.leagueContext },
         current: { metrics: compactMetrics(am), assessment: afterRow.assessment, leagueContext: afterRow.leagueContext },
         delta, lineupChanges: lineupChange(bm, am),
         needs: { before: bm.needs, after: am.needs, resolved: bm.needs.filter(p => !am.needs.includes(p)), created: am.needs.filter(p => !bm.needs.includes(p)) },
         unresolvedFutureDraftRights: am.capital.unresolvedRights,
         allTeams: otherTeams,
-        comparedWithKeepingRoster: { lineupPpgDelta: delta.lineupPpg, capitalDelta: delta.capitalKnownValue, futureProductionDelta: delta.futureProduction, marketValueDelta: delta.marketValue },
+        comparedWithKeepingRoster: { lineupPpgDelta: delta.lineupPpg, capitalDelta: delta.capitalKnownValue, capitalComplete: capitalValueComplete, futureProductionDelta: delta.futureProduction, marketValueDelta: delta.marketValue, marketValueComplete },
         limitations
       };
     }
@@ -1664,19 +2684,50 @@
       const continuity = [], appliedRookieSelections = [], explicitAssignments = [], pickActions = [];
       const unresolvedAssets = [], unresolvedFuturePickRights = [], inactiveFranchises = [], unresolvedExpansion = [];
       const teamById = id => teams.find(t => String(t.rosterId) === String(id));
+      /* Canonical asset-set accounting. Baseline ownership is recorded once;
+         inactive snapshots are historical evidence and never enter active counts. */
+      const baselinePlayerKeys = new Set(), baselinePickKeys = new Set();
+      for (const t of beforeTeams) {
+        for (const p of t.plist) {
+          const k = assetKey(p);
+          if (!k) errors.push({ code: 'invalid-player-identity', rosterId: t.rosterId, message: `Player identity is missing on roster ${t.rosterId}.` });
+          else if (baselinePlayerKeys.has(k)) errors.push({ code: 'duplicate-baseline-asset', assetKey: k, message: `Player appears more than once in the baseline asset set: ${k}` });
+          else baselinePlayerKeys.add(k);
+        }
+        for (const p of t.picks) {
+          const k = assetKey(p);
+          if (!k || !p.identityComplete) errors.push({ code: 'invalid-pick-identity', rosterId: t.rosterId, assetKey: k, message: 'Baseline pick is missing canonical season/round/origin identity.' });
+          else if (baselinePickKeys.has(k)) errors.push({ code: 'conflicting-pick-rights', assetKey: k, message: `Pick right appears more than once in the baseline asset set: ${k}` });
+          else baselinePickKeys.add(k);
+        }
+      }
+      for (const e of auditLeagueOwnership(beforeTeams)) errors.push({ ...e, baselineAudit: true });
+      const expectedPlayers = new Set(baselinePlayerKeys), expectedPicks = new Set(baselinePickKeys);
+      const rookieAddedPlayers = new Set(), rookieConvertedPicks = new Set(), voidedPicks = new Set();
+      const expansionPlayers = new Set(), expansionPicks = new Set();
       // 0. Rookie draft selections before a later contraction/dispersal.
-      const rookieSelections = Array.isArray(transition.rookieDraftBeforeDispersal) ? transition.rookieDraftBeforeDispersal : (Array.isArray(transition.rookieDraft) ? transition.rookieDraft : []);
+      const rookieRaw = transition.rookieDraftBeforeDispersal ?? transition.rookiesBeforeDispersal ?? transition.rookieDraft;
+      const rookieSelections = Array.isArray(rookieRaw) ? rookieRaw : [];
       for (const sel of rookieSelections) {
         if (!sel || !sel.player || sel.player.id == null) { errors.push({ code: 'invalid-rookie-selection', message: 'Rookie selection needs a player identity.' }); continue; }
-        const pickKey = sel.pickKey ? String(sel.pickKey) : null;
+        const pickKey = sel.pickKey != null && String(sel.pickKey).trim() !== '' ? String(sel.pickKey).trim() : null;
         let owner = null, pick = null;
         if (pickKey) for (const t of teams) { const hit = t.picks.find(p => assetAliases(p).includes(pickKey)); if (hit) { owner = t; pick = hit; break; } }
         if (!owner) { errors.push({ code: 'rookie-draft-pick-not-found', pickKey, message: `Draft pick not owned by an active franchise: ${pickKey || 'missing key'}` }); continue; }
-        owner.picks = owner.picks.filter(p => p !== pick);
+        const canonicalPick = assetKey(pick);
+        if (!canonicalPick || !pick.identityComplete) { errors.push({ code: 'invalid-pick-identity', pickKey, message: 'Rookie draft pick is missing canonical identity.' }); continue; }
+        if (rookieConvertedPicks.has(canonicalPick)) { errors.push({ code: 'duplicate-rookie-pick-conversion', pickKey: canonicalPick, message: 'The same draft pick cannot be converted twice.' }); continue; }
+        if (!expectedPicks.has(canonicalPick)) { errors.push({ code: 'rookie-draft-pick-not-found', pickKey: canonicalPick, message: 'Rookie draft pick is not in the active pick universe.' }); continue; }
         const player = normalizePlayer(sel.player);
+        const playerKey = assetKey(player);
+        if (!playerKey) { errors.push({ code: 'invalid-rookie-selection', message: 'Rookie player identity is missing.' }); continue; }
+        if (expectedPlayers.has(playerKey)) { errors.push({ code: 'duplicate-rookie-player', playerKey, message: `Rookie player identity already exists in the asset universe: ${playerKey}` }); continue; }
+        owner.picks = owner.picks.filter(p => p !== pick);
         owner.plist = [...owner.plist, player];
         owner.assets = [...owner.plist, ...owner.picks];
-        appliedRookieSelections.push({ pickKey, rosterId: owner.rosterId, player: assetBrief(player) });
+        rookieConvertedPicks.add(canonicalPick); expectedPicks.delete(canonicalPick);
+        expectedPlayers.add(playerKey); rookieAddedPlayers.add(playerKey);
+        appliedRookieSelections.push({ pickKey: canonicalPick, inputPickKey: pickKey, rosterId: owner.rosterId, player: assetBrief(player) });
       }
       // 1. Roster-ID changes preserve franchise and historical statistics.
       const rawIdChanges = transition.rosterIdChanges || transition.renameRosterIds || [];
@@ -1735,6 +2786,18 @@
         if (!exp || exp.rosterId == null) { errors.push({ code: 'invalid-expansion-franchise', message: 'Each expansion franchise needs an explicit rosterId.' }); continue; }
         if (teamById(exp.rosterId)) { errors.push({ code: 'expansion-roster-id-collision', rosterId: exp.rosterId, message: `Expansion roster ID ${exp.rosterId} already exists.` }); continue; }
         const t = normalizeTeam({ ...exp, teamName: exp.teamName || exp.name || `Expansion ${exp.rosterId}`, plist: exp.plist || exp.players || [], picks: exp.picks || [], rosterId: exp.rosterId, vacancyRule: 'explicit-expansion' }, slots, league, options);
+        for (const p of t.plist) {
+          const k = assetKey(p);
+          if (!k) errors.push({ code: 'invalid-expansion-asset', rosterId: t.rosterId, message: 'Expansion player is missing identity.' });
+          else if (expectedPlayers.has(k)) errors.push({ code: 'conflicting-asset-ownership', assetKey: k, rosterId: t.rosterId, message: `Expansion player duplicates an existing asset identity: ${k}` });
+          else { expectedPlayers.add(k); expansionPlayers.add(k); }
+        }
+        for (const p of t.picks) {
+          const k = assetKey(p);
+          if (!k || !p.identityComplete) errors.push({ code: 'invalid-pick-identity', rosterId: t.rosterId, assetKey: k, message: 'Expansion pick is missing canonical identity.' });
+          else if (expectedPicks.has(k)) errors.push({ code: 'conflicting-pick-rights', assetKey: k, rosterId: t.rosterId, message: `Expansion pick duplicates an existing pick right: ${k}` });
+          else { expectedPicks.add(k); expansionPicks.add(k); }
+        }
         teams.push(t);
         continuity.push({ type: 'expansion', rosterId: t.rosterId, teamName: teamLabel(t), ownerId: t.ownerId ?? null, explicitRosterSupplied: true, historicalStatsPreserved: true });
       }
@@ -1757,63 +2820,129 @@
         if (dissolve.length) {
           const activeIds = teams.map(t => String(t.rosterId));
           for (const id of dissolve) if (!activeIds.includes(id)) errors.push({ code: 'dissolve-roster-missing', rosterId: id, message: `Cannot dissolve unknown roster ${id}.` });
-          const dissolved = teams.filter(t => dissolve.includes(String(t.rosterId)));
-          const remaining = teams.filter(t => !dissolve.includes(String(t.rosterId)));
+          const dissolveSet = new Set(dissolve.map(String));
+          const dissolved = teams.filter(t => dissolveSet.has(String(t.rosterId)));
+          const remaining = teams.filter(t => !dissolveSet.has(String(t.rosterId)));
           const recipientIds = new Set(remaining.map(t => String(t.rosterId)));
           if (contraction.toTeams != null && remaining.length !== contraction.toTeams && !errors.length) warnings.push(`Contraction leaves ${remaining.length} active franchises; target was ${contraction.toTeams}.`);
           const board = transition.dispersal && Array.isArray(transition.dispersal.order) ? dispersalBoard({ rosterIds: transition.dispersal.order, rounds: transition.dispersal.rounds || 4, style: transition.dispersal.style || 'snake' }) : null;
           if (transition.dispersal && transition.dispersal.order && board && !board.ok) errors.push({ code: 'invalid-dispersal-board', message: board.error });
           const dispersal = transition.dispersal || null;
-          if (!dispersal || !(Array.isArray(dispersal.assignments) || dispersal.auction || dispersal.method)) {
+          const assignmentsRaw = dispersal && dispersal.assignments;
+          if (assignmentsRaw != null && !Array.isArray(assignmentsRaw)) errors.push({ code: 'invalid-dispersal-assignments', message: 'Dispersal assignments must be an explicit array.' });
+          if (!dispersal || !(Array.isArray(assignmentsRaw) || dispersal.auction || dispersal.method)) {
             requiresRules.push({ rule: 'dispersal-method', message: 'Dissolved assets and future pick rights require explicit dispersal assignments or auction records; no allocation was inferred.' });
           }
-          const taken = new Set();
-          const assignments = dispersal && Array.isArray(dispersal.assignments) ? dispersal.assignments : [];
+          const taken = new Set(), disposition = new Map(), dispersalPickTarget = new Map();
+          const assignments = Array.isArray(assignmentsRaw) ? assignmentsRaw : [];
           const budgets = dispersal && dispersal.budgets && typeof dispersal.budgets === 'object' ? dispersal.budgets : null;
           const spent = {};
-          const ownerPool = dissolved.flatMap(t => t.assets.map(a => ({ owner: t, asset: a })));
+          const ownerPool = dissolved.flatMap(t => [...t.plist, ...t.picks].map(a => ({ owner: t, asset: a, key: assetKey(a) })));
+          for (const h of ownerPool) if (!h.key) errors.push({ code: 'invalid-dissolved-asset-identity', fromRosterId: h.owner.rosterId, assetType: h.asset && h.asset.type, message: 'Dissolved asset is missing canonical identity for conservation.' });
           for (const asg of assignments) {
             const to = asg && (asg.toRosterId ?? asg.to);
-            const key = asg && (asg.assetKey ?? asg.key);
+            const keyRaw = asg && (asg.assetKey ?? asg.key);
+            const key = keyRaw == null ? '' : String(keyRaw).trim();
             if (!key || to == null) { errors.push({ code: 'invalid-dispersal-assignment', message: 'Each dispersal assignment needs assetKey and toRosterId.' }); continue; }
             if (!recipientIds.has(String(to))) { errors.push({ code: 'dispersal-recipient-invalid', toRosterId: to, message: 'Dispersal recipient must be an active remaining franchise.' }); continue; }
-            const hit = ownerPool.find(x => assetAliases(x.asset).includes(String(key)));
-            if (!hit) { errors.push({ code: 'dispersal-asset-not-in-dissolved-pool', assetKey: key, message: 'Assigned asset is not owned by a dissolved franchise.' }); continue; }
-            if (taken.has(assetKey(hit.asset))) { errors.push({ code: 'dispersal-duplicate-asset', assetKey: key, message: 'Asset assigned more than once.' }); continue; }
+            const hits = ownerPool.filter(x => x.key && assetAliases(x.asset).includes(key));
+            if (!hits.length) { errors.push({ code: 'dispersal-asset-not-in-dissolved-pool', assetKey: key, message: 'Assigned asset is not owned by a dissolved franchise.' }); continue; }
+            if (hits.length > 1) { errors.push({ code: 'conflicting-pick-rights', assetKey: key, message: 'Assigned asset alias matches more than one dissolved asset.' }); continue; }
+            const hit = hits[0];
+            const canonical = hit.key;
+            if (!canonical) { errors.push({ code: 'invalid-dissolved-asset-identity', assetKey: key, message: 'Assigned asset has no canonical identity.' }); continue; }
+            if (taken.has(canonical)) { errors.push({ code: 'dispersal-duplicate-asset', assetKey: key, message: 'Asset assigned more than once.' }); continue; }
             const price = Contracts.nonNegativeNumber(asg.price ?? asg.bid);
-            if (dispersal.auction || budgets) {
+            const auctionMode = !!(dispersal.auction === true || dispersal.method === 'auction' || budgets);
+            if (auctionMode) {
               if (price == null) { errors.push({ code: 'dispersal-price-missing', assetKey: key, message: 'Auction dispersal requires an explicit non-negative price/bid.' }); continue; }
-              if (budgets && Contracts.numberOrNull(budgets[to]) == null) { errors.push({ code: 'dispersal-budget-missing', toRosterId: to, message: 'Recipient budget is required for auction dispersal.' }); continue; }
-              if (budgets && (spent[to] || 0) + price > budgets[to]) { errors.push({ code: 'dispersal-budget-exceeded', toRosterId: to, message: 'Auction assignment exceeds recipient budget.' }); continue; }
-              spent[to] = (spent[to] || 0) + price;
+              if (budgets) {
+                const budget = Contracts.nonNegativeNumber(budgets[String(to)] ?? budgets[to]);
+                if (budget == null) { errors.push({ code: 'dispersal-budget-missing', toRosterId: to, message: 'Recipient budget is required for auction dispersal.' }); continue; }
+                if ((spent[String(to)] || 0) + price > budget) { errors.push({ code: 'dispersal-budget-exceeded', toRosterId: to, message: 'Auction assignment exceeds recipient budget.' }); continue; }
+                spent[String(to)] = (spent[String(to)] || 0) + price;
+              }
             }
-            taken.add(assetKey(hit.asset));
+            taken.add(canonical); disposition.set(canonical, 'assigned');
+            if (hit.asset.type === 'pick') dispersalPickTarget.set(canonical, String(to));
             const target = remaining.find(t => String(t.rosterId) === String(to));
             if (hit.asset.type === 'pick') target.picks = [...target.picks, hit.asset]; else target.plist = [...target.plist, hit.asset];
             target.assets = [...target.plist, ...target.picks];
-            explicitAssignments.push({ assetKey: assetKey(hit.asset), fromRosterId: hit.owner.rosterId, toRosterId: target.rosterId, price: price ?? null, type: hit.asset.type });
+            explicitAssignments.push({ assetKey: canonical, fromRosterId: hit.owner.rosterId, toRosterId: target.rosterId, price: price ?? null, type: hit.asset.type });
           }
-          // Future pick rights: explicit reassignment/void only; otherwise unresolved.
+          // Future pick rights: explicit reassignment/void only, including rights
+          // still sitting in the dissolved pool; otherwise they remain unresolved.
           const pickTreatment = transition.pickTreatment || (dispersal && dispersal.pickTreatment) || null;
           let pickTreatmentApplied = false;
-          if (pickTreatment && pickTreatment.assignments && typeof pickTreatment.assignments === 'object') {
-            pickTreatmentApplied = true;
-            for (const [pk, to] of Object.entries(pickTreatment.assignments)) {
-              if (!recipientIds.has(String(to))) { errors.push({ code: 'pick-treatment-recipient-invalid', pickKey: pk, message: 'Pick reassignment target must be active.' }); continue; }
-              const owner = remaining.find(t => t.picks.some(p => assetAliases(p).includes(pk)));
-              const pick = owner && owner.picks.find(p => assetAliases(p).includes(pk));
-              if (!owner || !pick) { errors.push({ code: 'pick-treatment-not-found', pickKey: pk, message: 'Pick treatment references an unowned pick.' }); continue; }
-              const target = remaining.find(t => String(t.rosterId) === String(to));
-              owner.picks = owner.picks.filter(p => p !== pick); target.picks = [...target.picks, pick]; owner.assets = [...owner.plist, ...owner.picks]; target.assets = [...target.plist, ...target.picks];
-              pickActions.push({ pickKey: pk, action: 'explicit-reassignment', fromRosterId: owner.rosterId, toRosterId: target.rosterId });
+          const pickTreatmentReassigned = new Set(), pickTreatmentVoided = new Set(), voidedAliases = new Set();
+          const findPickAnywhere = keyRaw => {
+            const key = String(keyRaw == null ? '' : keyRaw).trim();
+            if (!key) return null;
+            for (const t of remaining) {
+              const p = t.picks.find(pk => assetAliases(pk).includes(key));
+              if (p) return { owner: t, pick: p, active: true, key: assetKey(p) };
             }
-          } else if (pickTreatment && pickTreatment.mode === 'void' && Array.isArray(pickTreatment.pickKeys)) {
-            pickTreatmentApplied = true;
-            for (const pk of pickTreatment.pickKeys) {
-              const owner = remaining.find(t => t.picks.some(p => assetAliases(p).includes(pk)));
-              if (!owner) { errors.push({ code: 'pick-treatment-not-found', pickKey: pk, message: 'Void treatment references an unowned pick.' }); continue; }
-              owner.picks = owner.picks.filter(p => !assetAliases(p).includes(pk)); owner.assets = [...owner.plist, ...owner.picks];
-              pickActions.push({ pickKey: pk, action: 'explicit-void' });
+            for (const h of ownerPool) {
+              if (h.asset.type !== 'pick' || !h.key || taken.has(h.key)) continue;
+              if (assetAliases(h.asset).includes(key)) return { owner: null, dissolvedOwner: h.owner, pick: h.asset, active: false, key: h.key };
+            }
+            return null;
+          };
+          if (pickTreatment) {
+            const hasAssign = !!(pickTreatment.assignments && typeof pickTreatment.assignments === 'object' && !Array.isArray(pickTreatment.assignments));
+            const hasVoid = !!(pickTreatment.mode === 'void' && Array.isArray(pickTreatment.pickKeys));
+            if (pickTreatment.assignments != null && !hasAssign) errors.push({ code: 'invalid-pick-treatment', message: 'pickTreatment.assignments must be an explicit object map of pick keys to active recipients.' });
+            if (pickTreatment.mode === 'void' && !Array.isArray(pickTreatment.pickKeys)) errors.push({ code: 'invalid-pick-treatment', message: 'Void pick treatment needs an explicit pickKeys array.' });
+            if (!hasAssign && !hasVoid) errors.push({ code: 'invalid-pick-treatment', message: 'Pick treatment is incomplete or unsupported; supply explicit assignments or void pickKeys.' });
+            if (hasAssign) {
+              pickTreatmentApplied = true;
+              for (const [pkRaw, to] of Object.entries(pickTreatment.assignments)) {
+                const pk = String(pkRaw == null ? '' : pkRaw).trim();
+                if (!pk || to == null) { errors.push({ code: 'invalid-pick-treatment', pickKey: pk, message: 'Pick reassignment needs a pick key and active recipient.' }); continue; }
+                if (!recipientIds.has(String(to))) { errors.push({ code: 'pick-treatment-recipient-invalid', pickKey: pk, message: 'Pick reassignment target must be active.' }); continue; }
+                const hit = findPickAnywhere(pk);
+                if (!hit) { errors.push({ code: 'pick-treatment-not-found', pickKey: pk, message: 'Pick treatment references an unowned or unavailable pick.' }); continue; }
+                const canonical = hit.key;
+                if (dispersalPickTarget.has(canonical)) { errors.push({ code: 'conflicting-pick-rights', pickKey: canonical, message: 'Pick was already allocated by dispersal; pickTreatment cannot reassign it again.' }); continue; }
+                if (pickTreatmentReassigned.has(canonical)) { errors.push({ code: 'duplicate-pick-treatment', pickKey: canonical, message: 'Pick reassignment appears more than once.' }); continue; }
+                if (hit.active && String(hit.owner.rosterId) === String(to)) { errors.push({ code: 'pick-treatment-no-op', pickKey: canonical, message: 'Pick reassignment targets its current owner.' }); continue; }
+                const target = remaining.find(t => String(t.rosterId) === String(to));
+                if (hit.active) {
+                  hit.owner.picks = hit.owner.picks.filter(p => p !== hit.pick); hit.owner.assets = [...hit.owner.plist, ...hit.owner.picks];
+                } else {
+                  taken.add(canonical); disposition.set(canonical, 'reassigned');
+                }
+                target.picks = [...target.picks, hit.pick]; target.assets = [...target.plist, ...target.picks];
+                pickTreatmentReassigned.add(canonical);
+                pickActions.push({ pickKey: canonical, action: 'explicit-reassignment', fromRosterId: hit.active ? hit.owner.rosterId : hit.dissolvedOwner.rosterId, toRosterId: target.rosterId });
+              }
+            }
+            if (hasVoid) {
+              pickTreatmentApplied = true;
+              const seenVoidInput = new Set();
+              for (const pkRaw of pickTreatment.pickKeys) {
+                const pk = String(pkRaw == null ? '' : pkRaw).trim();
+                if (!pk) { errors.push({ code: 'invalid-pick-treatment', message: 'Void treatment contains an empty pick key.' }); continue; }
+                if (seenVoidInput.has(pk)) { errors.push({ code: 'duplicate-pick-treatment', pickKey: pk, message: 'Void treatment repeats a pick key.' }); continue; }
+                seenVoidInput.add(pk);
+                const hit = findPickAnywhere(pk);
+                if (!hit) {
+                  if (voidedAliases.has(pk)) errors.push({ code: 'duplicate-pick-treatment', pickKey: pk, message: 'Pick was already voided.' });
+                  else errors.push({ code: 'pick-treatment-not-found', pickKey: pk, message: 'Void treatment references an unowned or unavailable pick.' });
+                  continue;
+                }
+                const canonical = hit.key;
+                if (pickTreatmentReassigned.has(canonical)) { errors.push({ code: 'contradictory-pick-treatment', pickKey: canonical, message: 'The same pick cannot be explicitly reassigned and voided.' }); continue; }
+                if (pickTreatmentVoided.has(canonical)) { errors.push({ code: 'duplicate-pick-treatment', pickKey: canonical, message: 'Pick was already voided.' }); continue; }
+                if (hit.active) {
+                  hit.owner.picks = hit.owner.picks.filter(p => p !== hit.pick); hit.owner.assets = [...hit.owner.plist, ...hit.owner.picks];
+                } else {
+                  taken.add(canonical); disposition.set(canonical, 'voided');
+                }
+                pickTreatmentVoided.add(canonical); voidedPicks.add(canonical);
+                for (const al of assetAliases(hit.pick)) voidedAliases.add(al);
+                pickActions.push({ pickKey: canonical, action: 'explicit-void', fromRosterId: hit.active ? hit.owner.rosterId : hit.dissolvedOwner.rosterId });
+              }
             }
           }
           // Any remaining active-owned pick whose original franchise dissolved keeps that historical origin and is listed, never zeroed.
@@ -1824,45 +2953,121 @@
             warnings.push('Remaining future picks whose original franchise dissolved keep their historical origin label and stay listed; ownership/void rules were not inferred for them.');
           }
           for (const h of ownerPool) {
-            if (taken.has(assetKey(h.asset))) continue;
-            const row = { assetKey: assetKey(h.asset), type: h.asset.type, name: h.asset.name, fromRosterId: h.owner.rosterId, valueKnown: !!h.asset.valueKnown, value: h.asset.valueKnown ? h.asset.value : null, status: 'unresolved-after-dispersal', requiresRule: 'dispersal-assignment' };
+            if (h.key && taken.has(h.key)) continue;
+            const row = { assetKey: h.key || null, type: h.asset.type, name: h.asset.name, fromRosterId: h.owner.rosterId, valueKnown: !!h.asset.valueKnown, value: h.asset.valueKnown ? h.asset.value : null, status: 'unresolved-after-dispersal', requiresRule: 'dispersal-assignment' };
             unresolvedAssets.push(row);
           }
-          for (const d of dissolved) inactiveFranchises.push({ ...d, inactiveReason: 'contraction', assetsSnapshot: d.assets.map(assetBrief), historyPreserved: true });
+          /* Inactive snapshots preserve history only. They intentionally do not
+             carry live plist/picks/assets fields, so they cannot be mistaken for
+             active ownership or double-counted in conservation checks. */
+          for (const d of dissolved) {
+            const snap = { rosterId: d.rosterId, franchiseId: d.franchiseId ?? d.rosterId, formerRosterIds: Array.isArray(d.formerRosterIds) ? [...d.formerRosterIds] : [], teamName: teamLabel(d), lastOwnerId: d.ownerId ?? null };
+            for (const k of ['record', 'ownershipHistory', 'history', 'archive', 'managerHistory', 'historicalStats', 'championshipHistory']) if (d[k] !== undefined) snap[k] = d[k];
+            Object.assign(snap, { inactiveReason: 'contraction', historicalSnapshot: true, activeOwnership: false, assetsSnapshot: d.assets.map(assetBrief), historyPreserved: true });
+            inactiveFranchises.push(snap);
+          }
           teams = remaining;
           continuity.push({ type: 'contraction', dissolvedRosterIds: dissolve, remainingRosterIds: remaining.map(t => t.rosterId), explicitAssignments: explicitAssignments.length, unresolvedAssets: unresolvedAssets.length, historyPreserved: true });
-          if (dissolve.length && !dissolve.every(id => beforeHistory.has(id))) warnings.push('Contraction references a roster not present in the baseline snapshot.');
+          const dissolvedInBaseline = dissolved.every(d => beforeHistory.has(String(d.rosterId)) || (Array.isArray(d.formerRosterIds) && d.formerRosterIds.some(x => beforeHistory.has(String(x)))));
+          if (dissolve.length && !dissolvedInBaseline) warnings.push('Contraction references a roster not present in the baseline snapshot.');
         }
       }
-      // 5. Final validations and preservation checks.
+      // 5. Final validations and canonical-set conservation.
       const rosterIds = teams.map(t => String(t.rosterId));
       if (new Set(rosterIds).size !== rosterIds.length) errors.push({ code: 'duplicate-roster-ids', message: 'Transition produced duplicate roster IDs.' });
-      const activeAssetKeys = new Set();
-      for (const t of teams) for (const a of [...t.plist, ...t.picks]) { const k = assetKey(a); if (k && activeAssetKeys.has(k)) errors.push({ code: 'duplicate-active-asset', assetKey: k, message: 'Asset appears on more than one active franchise after transition.' }); if (k) activeAssetKeys.add(k); }
-      const dissolvedIdsFinal = new Set(inactiveFranchises.map(t => String(t.rosterId)));
+      /* Re-audit active ownership after all moves; conflicts remain failures. */
+      for (const e of auditLeagueOwnership(teams)) if (!errors.some(x => x.code === e.code && x.asset === e.asset)) errors.push({ ...e, afterTransition: true });
+      const activeAssetKeys = new Set(), activePlayerOwners = new Map(), activePickOwners = new Map();
+      let duplicateActivePlayers = false, duplicateActivePicks = false;
+      for (const t of teams) {
+        for (const p of t.plist) {
+          const k = assetKey(p);
+          if (!k) { errors.push({ code: 'invalid-player-identity', rosterId: t.rosterId, message: `Active player on roster ${t.rosterId} lacks canonical identity.` }); continue; }
+          if (activeAssetKeys.has(k)) { duplicateActivePlayers = true; errors.push({ code: 'duplicate-active-asset', assetKey: k, message: 'Player appears on more than one active franchise after transition.' }); }
+          else { activeAssetKeys.add(k); activePlayerOwners.set(k, String(t.rosterId)); }
+        }
+        for (const p of t.picks) {
+          const k = assetKey(p);
+          if (!k || !p.identityComplete) { errors.push({ code: 'invalid-pick-identity', rosterId: t.rosterId, assetKey: k, message: `Active pick on roster ${t.rosterId} lacks canonical identity.` }); continue; }
+          if (activeAssetKeys.has(k)) {
+            duplicateActivePicks = true;
+            errors.push({ code: 'duplicate-active-asset', assetKey: k, message: 'Pick right appears more than once in active ownership after transition.' });
+            errors.push({ code: 'conflicting-pick-rights', assetKey: k, message: 'Conflicting active pick rights after transition.' });
+          } else { activeAssetKeys.add(k); activePickOwners.set(k, String(t.rosterId)); }
+        }
+      }
+      const unresolvedPlayerKeys = new Map(), unresolvedPickKeys = new Map();
+      for (const row of unresolvedAssets) {
+        const k = row.assetKey;
+        if (!k) continue;
+        if (activeAssetKeys.has(k)) errors.push({ code: 'unresolved-also-active', assetKey: k, message: 'Unresolved asset is also counted as active ownership.' });
+        if (row.type === 'player') {
+          if (unresolvedPlayerKeys.has(k)) errors.push({ code: 'duplicate-unresolved-asset', assetKey: k, message: 'Unresolved player appears more than once.' });
+          else unresolvedPlayerKeys.set(k, row);
+        } else if (row.type === 'pick') {
+          if (unresolvedPickKeys.has(k)) errors.push({ code: 'duplicate-unresolved-asset', assetKey: k, message: 'Unresolved pick right appears more than once.' });
+          else unresolvedPickKeys.set(k, row);
+        }
+      }
+      const briefKey = a => a && (a.key || a._key || (a.type === 'pick' ? (a.season != null && a.round != null && a.original ? `pick:${a.season}-${a.round}-${a.original}` : null) : (a.id != null ? `player:${a.id}` : null)));
+      let inactiveSnapshotAssets = 0, inactiveSnapshotPlayers = 0, inactiveSnapshotPicks = 0;
+      let inactiveSnapshotsProper = true;
+      for (const snap of inactiveFranchises) {
+        if (snap.activeOwnership !== false || snap.historicalSnapshot !== true || Array.isArray(snap.plist) || Array.isArray(snap.picks) || snap.assets !== undefined) { inactiveSnapshotsProper = false; errors.push({ code: 'inactive-snapshot-active-ownership', rosterId: snap.rosterId, message: 'Inactive franchise snapshot must be historical-only and must not carry live ownership arrays.' }); }
+        const list = Array.isArray(snap.assetsSnapshot) ? snap.assetsSnapshot : [];
+        inactiveSnapshotAssets += list.length;
+        inactiveSnapshotPlayers += list.filter(a => a.type === 'player').length;
+        inactiveSnapshotPicks += list.filter(a => a.type === 'pick').length;
+        for (const a of list) if (!briefKey(a)) errors.push({ code: 'invalid-snapshot-asset-identity', rosterId: snap.rosterId, message: 'Inactive snapshot asset lacks canonical identity.' });
+      }
+      const setEq = (a, b) => a.size === b.size && [...a].every(k => b.has(k));
+      const activePlayerSet = new Set(activePlayerOwners.keys()), activePickSet = new Set(activePickOwners.keys());
+      const unresolvedPlayerSet = new Set(unresolvedPlayerKeys.keys()), unresolvedPickSet = new Set(unresolvedPickKeys.keys());
+      const playerUnion = new Set([...activePlayerSet, ...unresolvedPlayerSet]);
+      const playerDisjoint = [...activePlayerSet].every(k => !unresolvedPlayerSet.has(k));
+      const playersConserved = playerDisjoint && !duplicateActivePlayers && setEq(playerUnion, expectedPlayers);
+      const pickDisjoint = [...activePickSet].every(k => !unresolvedPickSet.has(k) && !voidedPicks.has(k)) && [...unresolvedPickSet].every(k => !voidedPicks.has(k));
+      const pickUnion = new Set([...activePickSet, ...unresolvedPickSet, ...voidedPicks]);
+      const picksConserved = pickDisjoint && !duplicateActivePicks && setEq(pickUnion, expectedPicks) && [...voidedPicks].every(k => expectedPicks.has(k));
+      const conserved = playersConserved && picksConserved;
+      if (!playersConserved) errors.push({ code: 'player-conservation-failed', missing: [...expectedPlayers].filter(k => !playerUnion.has(k)), extra: [...playerUnion].filter(k => !expectedPlayers.has(k)), message: 'Player conservation failed: active plus unresolved players do not exactly partition the expected canonical player universe.' });
+      if (!picksConserved) errors.push({ code: 'pick-conservation-failed', missing: [...expectedPicks].filter(k => !pickUnion.has(k)), extra: [...pickUnion].filter(k => !expectedPicks.has(k)), message: 'Pick conservation failed: active, unresolved and explicitly voided picks do not exactly partition the expected canonical pick universe.' });
       let historyPreserved = true;
       for (const t of beforeTeams) {
-        const id = String(t.rosterId);
-        if (dissolvedIdsFinal.has(id) || idMap.has(id)) continue;
-        const after = teams.find(x => String(x.rosterId) === id);
-        if (!after) continue;
-        if (beforeHistory.get(id) !== historyFingerprint(after)) { historyPreserved = false; warnings.push(`Historical stats fingerprint changed for roster ${id}.`); }
+        const originalId = String(t.rosterId);
+        const activeMatch = teams.find(x => String(x.rosterId) === originalId || (Array.isArray(x.formerRosterIds) && x.formerRosterIds.map(String).includes(originalId)));
+        const inactiveMatch = inactiveFranchises.find(x => String(x.rosterId) === originalId || (Array.isArray(x.formerRosterIds) && x.formerRosterIds.map(String).includes(originalId)));
+        const after = activeMatch || inactiveMatch;
+        if (!after) { historyPreserved = false; warnings.push(`Franchise ${originalId} missing from active teams and inactive history.`); errors.push({ code: 'franchise-missing-after-transition', rosterId: originalId, message: `Franchise ${originalId} is missing after transition.` }); continue; }
+        if (beforeHistory.get(originalId) !== historyFingerprint(after)) { historyPreserved = false; warnings.push(`Historical stats fingerprint changed for roster ${originalId}.`); errors.push({ code: 'historical-stats-changed', rosterId: originalId, message: 'Historical statistics were modified by the transition.' }); }
       }
-      if (!historyPreserved) errors.push({ code: 'historical-stats-changed', message: 'Historical statistics were modified by the transition.' });
-      const playerCountBefore = beforeTeams.reduce((n, t) => n + t.plist.length, 0) + appliedRookieSelections.length;
-      const playerCountAfter = teams.reduce((n, t) => n + t.plist.length, 0) + inactiveFranchises.reduce((n, t) => n + (t._beforePlayerCount || 0), 0) + unresolvedAssets.filter(a => a.type === 'player').length;
-      const dissolvedPlayers = inactiveFranchises.reduce((n, t) => n + (t.assetsSnapshot || []).filter(a => a.type === 'player').length, 0);
-      const activePlayers = teams.reduce((n, t) => n + t.plist.length, 0);
-      const unassignedPlayers = unresolvedAssets.filter(a => a.type === 'player').length;
-      const originalDissolvedPlayers = dissolvedIdsFinal.size ? beforeTeams.filter(t => dissolvedIdsFinal.has(String(t.rosterId))).reduce((n, t) => n + t.plist.length, 0) : 0;
-      const playersConserved = !dissolvedIdsFinal.size ? activePlayers === beforeTeams.reduce((n, t) => n + t.plist.length, 0) + appliedRookieSelections.length : (activePlayers - (beforeTeams.reduce((n, t) => n + t.plist.length, 0) - originalDissolvedPlayers) + unassignedPlayers) === originalDissolvedPlayers;
       const validation = {
-        duplicateRosterIds: new Set(rosterIds).size !== rosterIds.length, duplicateActiveAssets: [...activeAssetKeys].length !== teams.reduce((n, t) => n + t.plist.length + t.picks.length, 0),
-        historyPreserved, assetCounts: { beforePlayers: beforeTeams.reduce((n, t) => n + t.plist.length, 0), appliedRookieSelections: appliedRookieSelections.length, afterActivePlayers: activePlayers, dissolvedPlayers: originalDissolvedPlayers, inactiveSnapshotPlayers: dissolvedPlayers, unresolvedDissolvedPlayers: unassignedPlayers, conserved: playersConserved },
+        duplicateRosterIds: new Set(rosterIds).size !== rosterIds.length,
+        duplicateActiveAssets: errors.some(e => e.code === 'duplicate-active-asset'),
+        historyPreserved,
+        assetCounts: {
+          beforePlayers: baselinePlayerKeys.size, appliedRookieSelections: appliedRookieSelections.length,
+          rookiesAdded: rookieAddedPlayers.size, convertedRookiePicks: rookieConvertedPicks.size,
+          expansionPlayers: expansionPlayers.size, expansionPicks: expansionPicks.size,
+          expectedPlayers: expectedPlayers.size, expectedPicks: expectedPicks.size,
+          afterActivePlayers: activePlayerSet.size, activePlayers: activePlayerSet.size, afterActivePicks: activePickSet.size, activePicks: activePickSet.size,
+          dissolvedPlayers: inactiveSnapshotPlayers, inactiveSnapshotPlayers, unresolvedDissolvedPlayers: unresolvedPlayerSet.size, unresolvedPlayers: unresolvedPlayerSet.size,
+          unresolvedPicks: unresolvedPickSet.size, voidedPicks: voidedPicks.size, beforePicks: baselinePickKeys.size,
+          inactiveSnapshotAssets, conserved,
+          playersConserved, picksConserved
+        },
+        conservation: {
+          playersConserved, picksConserved, conserved,
+          activePlayerCount: activePlayerSet.size, unresolvedPlayerCount: unresolvedPlayerSet.size,
+          activePickCount: activePickSet.size, unresolvedPickCount: unresolvedPickSet.size, voidedPickCount: voidedPicks.size, convertedRookiePickCount: rookieConvertedPicks.size,
+          expectedPlayerCount: expectedPlayers.size, expectedPickCount: expectedPicks.size,
+          inactiveSnapshotsHistoricalOnly: inactiveSnapshotsProper, inactiveSnapshotAssetsExcludedFromActive: true
+        },
+        inactiveSnapshot: { count: inactiveFranchises.length, assetsListed: inactiveSnapshotAssets, players: inactiveSnapshotPlayers, picks: inactiveSnapshotPicks, historicalOnly: inactiveSnapshotsProper, excludedFromActiveCounts: true },
         unresolvedFuturePickRights: unresolvedFuturePickRights.length, requiresRules: requiresRules.map(r => r.rule)
       };
       return {
-        schemaVersion: 'vault-league-transition-v1', engineVersion: VERSION, ok: errors.length === 0, hypothetical: true, errors, warnings, requiresRules,
+        schemaVersion: 'vault-league-transition-v1', engineVersion: VERSION, ok: errors.length === 0 && conserved && historyPreserved && inactiveSnapshotsProper, hypothetical: true, errors, warnings, requiresRules,
         beforeTeamCount: beforeTeams.length, afterTeamCount: teams.length, teams, inactiveFranchises, continuity, appliedRookieSelections, explicitAssignments, pickActions,
         dispersal: { board: transition.dispersal && transition.dispersal.order ? dispersalBoard({ rosterIds: transition.dispersal.order, rounds: transition.dispersal.rounds || 4, style: transition.dispersal.style || 'snake' }) : null, assignments: explicitAssignments, budgetsUsed: explicitAssignments.reduce((m, a) => { if (a.price != null) m[a.toRosterId] = (m[a.toRosterId] || 0) + a.price; return m; }, {}) },
         unresolvedAssets, unresolvedFuturePickRights, unresolvedExpansion, validation,
@@ -1871,7 +3076,26 @@
       };
     }
     function applyDispersal(input = {}) {
-      return transitionPlan({ ...input, transition: { contraction: { dissolveRosterIds: input.dissolvedRosterIds || (input.contraction && input.contraction.dissolveRosterIds) || [], toTeams: input.toTeams }, dispersal: input.dispersal, pickTreatment: input.pickTreatment, sequence: input.sequence, rookiesBeforeDispersal: input.rookiesBeforeDispersal, rookieDraftBeforeDispersal: input.rookieDraftBeforeDispersal } });
+      const prev = input.transition || {};
+      const contraction = { ...(prev.contraction || {}), ...(input.contraction || {}) };
+      const dissolveIds = input.dissolvedRosterIds ?? input.dissolveRosterIds ?? contraction.dissolveRosterIds;
+      if (dissolveIds != null) contraction.dissolveRosterIds = dissolveIds;
+      const toTeams = input.toTeams ?? contraction.toTeams;
+      if (toTeams != null) contraction.toTeams = toTeams;
+      const rookieSelections = input.rookieDraftBeforeDispersal ?? input.rookiesBeforeDispersal ?? prev.rookieDraftBeforeDispersal ?? prev.rookiesBeforeDispersal;
+      return transitionPlan({
+        ...input,
+        transition: {
+          ...prev, contraction,
+          dispersal: input.dispersal ?? prev.dispersal,
+          pickTreatment: input.pickTreatment ?? prev.pickTreatment,
+          sequence: input.sequence ?? prev.sequence,
+          rosterIdChanges: input.rosterIdChanges ?? prev.rosterIdChanges,
+          managerReplacements: input.managerReplacements ?? prev.managerReplacements,
+          vacantRosterIds: input.vacantRosterIds ?? prev.vacantRosterIds,
+          rookieDraftBeforeDispersal: rookieSelections
+        }
+      });
     }
 
     /* ---------- Competitive simulation audit and deterministic outlook ---------- */
@@ -2005,14 +3229,15 @@
     const api = {
       version: VERSION, schemaVersion: 'vault-strategy-engine-4.5', OBJECTIVES, objectiveProfiles: OBJECTIVES, objectiveId,
       normalizeTeam, normalizeTeams, computeTeamMetrics, compactMetrics, assessLeague, assessTeam,
-      validateTrade, applyTrade, optimizeTrades, partnerIntelligence,
-      createScenario, replayScenario, applyScenarioTrade, undoScenario, resetScenario, evaluateScenario, compareScenarios,
+      validateTrade, applyTrade, optimizeTrades, createOptimizerJob, normalizeConstraints, SEARCH_PRESETS, DEFAULT_CONSTRAINTS, partnerIntelligence,
+      auditLeagueOwnership,
+      createScenario, replayScenario, applyScenarioTrade, undoScenario, resetScenario, evaluateScenario, compareScenarios, validateSavedScenario, teamsRevision, scenarioRevisionInfo,
       playerEvidence, playerEvidenceSummary, renderPlayerEvidenceHtml, trendFromSeries,
       rookieProductionAnalysis, unresolvedFutureDraftRights, draftCapitalConcentration, draftIntelligence,
       managerEffectiveness, renderManagerEffectivenessHtml,
       dispersalBoard, transitionPlan, applyDispersal,
       probabilityResearch, deterministicOutlook, validateGoldReceipt, evaluateSkatPackPortfolio,
-      limits: { maxSearchEvaluationsDefault: 240, maxSearchDeadlineMsDefault: 350, maxScenarioSteps: 24 }
+      limits: { maxSearchEvaluationsDefault: 240, maxSearchDeadlineMsDefault: 350, maxScenarioSteps: 24, maxSavedScenarioSteps: 24, savedScenarioSchema: SAVED_SCENARIO_SCHEMA }
     };
     return Object.freeze(api);
   }

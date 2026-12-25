@@ -1,0 +1,322 @@
+{
+  "date": "2026-12-25",
+  "summary": {
+    "passed": 19,
+    "failed": 0,
+    "total": 19,
+    "groups": [
+      "foundation",
+      "optimizer",
+      "scenario",
+      "contraction",
+      "gold"
+    ]
+  },
+  "results": [
+    {
+      "group": "foundation",
+      "name": "unknown values never become zero; explicit known zero is preserved",
+      "ok": true,
+      "detail": {
+        "missingValue": null,
+        "knownZero": 0
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "null lineup totals never enter arithmetic as zero",
+      "ok": true,
+      "detail": {
+        "lineupPpg": 0,
+        "lineupComplete": false,
+        "unfilledSlots": 7
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "missing depth/future/capital/age evidence is unknown, not substituted with zero",
+      "ok": true,
+      "detail": {
+        "depthComplete": false,
+        "futureComplete": false,
+        "ageComplete": false,
+        "evidenceComplete": false
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "incomplete market-value and draft-capital populations stay partial subtotals",
+      "ok": true,
+      "detail": {
+        "marketComplete": false,
+        "capitalValueComplete": false,
+        "knownSubtotal": 7100,
+        "unpricedPicks": 1
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "missing age evidence is not used as youth production",
+      "ok": true,
+      "detail": {
+        "ageComplete": false,
+        "ageWeighted": null
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "incomplete own/package evidence is never rewarded as measured improvement",
+      "ok": true,
+      "detail": {
+        "action": "do-nothing",
+        "evidenceBlockedAttempts": 40,
+        "evaluations": 40
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "incomplete partner bench evidence stays a disclosed known subtotal, never measured zero benefit",
+      "ok": true,
+      "detail": {
+        "action": "trade",
+        "alternatives": 14,
+        "partnerKnownSubtotal": true,
+        "partnerEvidenceMissing": [
+          "partner.lineup",
+          "partner.depth",
+          "partner.future",
+          "partner.youth",
+          "partner.depreciation"
+        ],
+        "unpricedProposedRejected": true
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "stale roster-derived fields are recomputed after hypothetical trades",
+      "ok": true,
+      "detail": {
+        "beforeLineup": 90,
+        "afterLineup": 92,
+        "recomputed": 92
+      }
+    },
+    {
+      "group": "foundation",
+      "name": "unknown roster membership and pick inventories are rejected explicitly",
+      "ok": true,
+      "detail": {
+        "errors": [
+          "roster-membership-unknown",
+          "pick-inventory-unknown"
+        ]
+      }
+    },
+    {
+      "group": "optimizer",
+      "name": "recommended packages are legal, measured, non-dominated, beat do-nothing and disclose partner benefit/cost",
+      "ok": true,
+      "detail": {
+        "action": "trade",
+        "evaluations": 94,
+        "alternatives": 10,
+        "proposedUtility": 0.03868,
+        "partnerDisclosure": {
+          "measuredBenefit": -1.4972,
+          "benefitCount": 3,
+          "costCount": 3
+        }
+      }
+    },
+    {
+      "group": "optimizer",
+      "name": "explicit constraints protect assets, cap sacrifice and complexity, require target/position and lineup gain",
+      "ok": true,
+      "detail": {
+        "constrained1": {
+          "evals": 11,
+          "alternatives": 1
+        },
+        "constrained2": {
+          "evals": 13,
+          "alternatives": 0
+        },
+        "preserveDepthAlternatives": 8
+      }
+    },
+    {
+      "group": "optimizer",
+      "name": "search presets, constraints and incremental job match synchronous search and cancel cleanly",
+      "ok": true,
+      "detail": {
+        "steps": 8,
+        "evaluations": 30,
+        "recommendation": "trade",
+        "cancelledComplete": false
+      }
+    },
+    {
+      "group": "optimizer",
+      "name": "exhaustive small/medium comparison and bounded quality baseline",
+      "ok": true,
+      "detail": {
+        "small": {
+          "assets": [
+            5,
+            5
+          ],
+          "space": 225,
+          "exhaustiveEvals": 225,
+          "exhaustiveBest": 10.32726,
+          "boundedBest": 10.32726,
+          "boundedEvals": 80,
+          "runtimeMs": 123.2
+        },
+        "medium": {
+          "assets": [
+            8,
+            8
+          ],
+          "space": 1296,
+          "exhaustiveEvals": 1296,
+          "exhaustiveBest": 7.74494,
+          "boundedBest": 3.72183,
+          "boundedEvals": 44,
+          "runtimeMs": 891.91
+        }
+      }
+    },
+    {
+      "group": "optimizer",
+      "name": "large-league bounded search reports coverage, runtime and limitations without global optimality claim",
+      "ok": true,
+      "detail": {
+        "teams": 14,
+        "evaluations": 67,
+        "runtimeMs": 58.83,
+        "wallMs": 65,
+        "truncated": false,
+        "searchComplete": false,
+        "searchScope": "bounded thorough bounded search category coverage (not exhaustive)",
+        "partners": 13,
+        "partnerEvaluations": 12
+      }
+    },
+    {
+      "group": "scenario",
+      "name": "long sequence preserves exact asset identities through apply/undo/reset/saved reload and validates revisions",
+      "ok": true,
+      "detail": {
+        "steps": 8,
+        "savedValid": true,
+        "undoSteps": 5,
+        "resetAssets": 56
+      }
+    },
+    {
+      "group": "scenario",
+      "name": "malformed saved scenarios, stale source revisions and duplicate/conflicting ownership are rejected",
+      "ok": true,
+      "detail": {
+        "stale": [
+          "stale-source-revision"
+        ],
+        "malformed": [
+          "malformed-scenario-step"
+        ],
+        "dupPlayer": [
+          "conflicting-asset-ownership"
+        ],
+        "dupPick": [
+          "conflicting-pick-rights"
+        ]
+      }
+    },
+    {
+      "group": "contraction",
+      "name": "10-to-8 canonical conservation covers rookies, assigned/unassigned players, active/dissolved picks, voiding and historical snapshots",
+      "ok": true,
+      "detail": {
+        "afterTeams": 8,
+        "counts": {
+          "beforePlayers": 80,
+          "rookiesAdded": 1,
+          "expectedPlayers": 81,
+          "activePlayers": 73,
+          "unresolvedPlayers": 8,
+          "beforePicks": 30,
+          "expectedPicks": 29,
+          "activePicks": 27,
+          "unresolvedPicks": 1,
+          "voidedPicks": 1
+        },
+        "conserved": true,
+        "inactiveSnapshots": {
+          "count": 2,
+          "assetsListed": 21,
+          "players": 16,
+          "picks": 5,
+          "historicalOnly": true,
+          "excludedFromActiveCounts": true
+        }
+      }
+    },
+    {
+      "group": "contraction",
+      "name": "invalid, incomplete and contradictory assignments/ownership cannot produce a successful transition",
+      "ok": true,
+      "detail": {
+        "rejected": {
+          "duplicate": [
+            "dispersal-duplicate-asset"
+          ],
+          "activeAsset": [
+            "dispersal-asset-not-in-dissolved-pool"
+          ],
+          "missingTarget": [
+            "dispersal-recipient-invalid"
+          ],
+          "incomplete": [
+            "invalid-dispersal-assignment"
+          ],
+          "contradiction": [
+            "contradictory-pick-treatment"
+          ],
+          "conflicting": [
+            "conflicting-pick-rights",
+            "conflicting-pick-rights",
+            "duplicate-active-asset",
+            "conflicting-pick-rights",
+            "pick-conservation-failed"
+          ],
+          "duplicatePlayer": [
+            "duplicate-baseline-asset",
+            "conflicting-asset-ownership",
+            "duplicate-active-asset",
+            "player-conservation-failed"
+          ]
+        },
+        "renamedConserved": true
+      }
+    },
+    {
+      "group": "gold",
+      "name": "League of Gold Goff/Allen/Rice/Gainwell/Charbonnet accounting and Skat Pack portfolio preserved",
+      "ok": true,
+      "detail": {
+        "chain": {
+          "assets": 5,
+          "spells": 12,
+          "components": 4,
+          "trades": 3
+        },
+        "earlier": "2026-04-13",
+        "later": "2026-12-06",
+        "jtAllocated": 5.3928,
+        "jtDirectTotalWins": 5,
+        "sacrificeTrades": 12,
+        "sacrificeTotal": 15887
+      }
+    }
+  ]
+}
