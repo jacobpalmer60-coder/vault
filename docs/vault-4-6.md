@@ -2,7 +2,7 @@
 
 Date: 2026-12-25
 Branch: `feature/vault-4-6-decision-quality` from Vault 4.5.1 main `502dd1a8`.
-Status: **CHECKPOINT — VALIDATED IN NODE, NOT PUSHED, NOT MERGED, NOT DEPLOYED.**
+Status: **CHECKPOINT — VALIDATED IN NODE, DRAFT PR #89 OPEN, NOT MERGED, NOT DEPLOYED.**
 Rollback baseline and current production main: `502dd1a8`.
 
 This checkpoint records completed work and exact unfinished work. It does not claim completion of Vault 4.6.
@@ -49,7 +49,7 @@ This checkpoint records completed work and exact unfinished work. It does not cl
 
 ## Not done in this checkpoint (Vault 4.6 is incomplete)
 
-1. No push, pull request, hosted CI run, merge, production deployment or live verification.
+1. Checkpoint commits `bfebb4b0` and `908b48d8` are pushed on draft PR #89. No completed hosted CI run, merge, production deployment or live verification. Pull request stays draft.
 2. No local browser run: Playwright Chromium downloaded, but system shared libraries (`libglib-2.0.so.0` etc.) are absent and package installation is not permitted in this sandbox. The 4.5.1 browser script and hosted CI browser checks were not re-run against 4.6 UI changes. New markup (two-sided label, incomplete-partner warning, sensitivity warning, collapsed alternatives) is syntax-checked and unit/data-contract tested only.
 3. No hosted WebKit run. No visual before/after screenshot audit at 320/375/390/430/768/1024/1280/1920. No reviewed screenshots exist.
 4. No Calculator/Coach/Strategy Lab route unification, sitewide consolidation, or progressive-disclosure information-architecture change beyond the collapsed alternatives list.
@@ -62,7 +62,7 @@ This checkpoint records completed work and exact unfinished work. It does not cl
 
 ## Exact next steps
 
-1. Commit this checkpoint on `feature/vault-4-6-decision-quality`, push, and open a pull request.
+1. Check hosted CI on draft PR #89; the branch is pushed at checkpoint commit `908b48d8`.
 2. In hosted CI, verify `check-vault46-optimizer.js`, architecture audit and existing regression checks; run Chromium and WebKit browser acceptance against the 4.6 UI and fix any selector/markup failures.
 3. Add browser assertions for two-sided labels, incomplete-partner known subtotal, sensitivity warning and collapsed alternatives; capture and visually review before/after screenshots at the required widths.
 4. Address the runtime regression (8-team optimizer and scenario paths) and lazy-load/split the strategy payload before claiming performance improvement.

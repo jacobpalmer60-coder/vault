@@ -2,7 +2,7 @@ VAULT 4.6 — DECISION QUALITY, PRODUCT CONSOLIDATION & PERFORMANCE — HANDOFF 
 Repository: jacobpalmer60-coder/vault
 Baseline / production main: 502dd1a8 (Vault 4.5.1)
 Branch: feature/vault-4-6-decision-quality
-Milestone commit: bfebb4b0 (unified optimizer core, deterministic benchmarks, optimizer-quality.json 351-assertion run after later fixes is uncommitted). Current worktree contains uncommitted engine/UI/test/doc changes. Branch has NOT been pushed, merged or deployed. Rollback baseline: 502dd1a8.
+Milestone commits: bfebb4b0 (unified optimizer core, deterministic benchmarks) and 908b48d8 (checkpoint: 351-assertion optimizer receipt, partner evidence handling, UI rendering, stamps, architecture/performance audits, docs). Branch is pushed on DRAFT PR #89. NOT merged, NOT deployed. Rollback baseline: 502dd1a8.
 Scope protection: No Vault Values, official pricing, grading weights, scheduled workflow schedules, API limits/permissions, crawler rollout, bulk collection, paid service, private database or actual league transaction changes. feature/crawler-lifecycle-readiness remains separate and unmerged. Scheduled data updates preserved.
 
 1. STATUS AND HONEST RESULT
@@ -73,10 +73,10 @@ Scope protection: No Vault Values, official pricing, grading weights, scheduled 
 9. COMMIT SHAS, RELEASE STATUS AND EXACT NEXT STEPS
 - 502dd1a8: rollback baseline / production main (Vault 4.5.1).
 - bfebb4b0: unified optimizer core + deterministic benchmark + optimizer-quality receipt (earlier 343-assertion version).
-- Current uncommitted work: engine audit/quota/partner fixes, 351-assertion check, UI rendering, stamped 8 HTML pages, docs and audit artifacts; commit these on feature/vault-4-6-decision-quality before pushing.
-- Status: CHECKPOINT ONLY — NOT PUSHED, NOT MERGED, NOT DEPLOYED.
+- 908b48d8: checkpoint with 351-assertion check and receipt, partner incomplete-evidence handling, strategy-ui rendering, stamped 8 HTML pages, architecture/performance audits, docs, ROADMAP, patch notes and CI wiring.
+- Status: CHECKPOINT ONLY — DRAFT PR #89 OPEN, NOT MERGED, NOT DEPLOYED.
 Exact next steps:
-1) Commit the worktree, push branch, open PR; run hosted check-site, Chromium and hosted WebKit.
+1) Check hosted CI on draft PR #89 (check-site, Chromium, hosted WebKit); fix any failures before marking ready.
 2) Add/fix browser assertions for two-sided labels, incomplete-partner known subtotal warning, sensitivity warning and collapsed alternatives; run real Gold Chromium/WebKit at 390 and 1280 plus width sweep 320/375/390/430/768/1024/1280/1920; capture and review before/after screenshots.
 3) Fix runtime regressions (8-team optimizer deadline overshoot, scenario path) and lazy-load/split strategy-engine/UI on non-optimizer pages; re-measure and record real payload/web-vitals; do not claim speedup without measurement.
 4) Complete remaining Vault 4.6 phases: route/Calculator/Coach/Strategy Lab unification, sitewide consolidation, progressive-disclosure IA, asset-lifecycle branching UI, live Gold/Skat Pack validation, league transition and historical-research guardrails.
