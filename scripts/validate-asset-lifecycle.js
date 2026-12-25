@@ -737,12 +737,14 @@ function compactLedgerSegment(l) {
   if (!l) return null;
   const line = x => x ? { value: x.value ?? null, reportedValue: x.reportedValue ?? null, complete: !!x.complete } : null;
   return {
-    componentCount: l.componentCount, roots: l.roots ?? null, spells: l.spells ?? null,
+    componentCount: l.componentCount, roots: l.roots ?? null, spells: l.spells ?? null, returnScope: l.returnScope ?? null, lifetimeCompleteComponentCount: l.lifetimeCompleteComponentCount ?? null, observedPeriodOnlyComponentCount: l.observedPeriodOnlyComponentCount ?? null,
     capital: { originalCapitalIntroduced: line(l.capital?.originalCapitalIntroduced), additionalCapitalIntroduced: line(l.capital?.additionalCapitalIntroduced), totalCapitalIntroduced: line(l.capital?.totalCapitalIntroduced), waiverAcquisitions: line(l.capital?.waiverAcquisitions), openingInventoryCapital: line(l.capital?.openingInventoryCapital) },
     flows: { holdingPeriodAppreciation: line(l.flows?.holdingPeriodAppreciation), tradeExecutionGainsLosses: line(l.flows?.tradeExecutionGainsLosses), draftConversionImpact: line(l.flows?.draftConversionImpact), releaseWriteOffs: line(l.flows?.releaseWriteOffs), waiverReleases: line(l.flows?.waiverReleases), otherReleaseWriteOffs: line(l.flows?.otherReleaseWriteOffs) },
     terminal: { currentDescendantValue: line(l.terminal?.currentDescendantValue), currentVerifiedDescendantValue: line(l.terminal?.currentVerifiedDescendantValue), complete: l.terminal?.complete ?? null },
-    lifetimeNominalReturn: line(l.lifetimeNominalReturn), lifetimeFlowReturn: line(l.lifetimeFlowReturn), lifetimeNominalReturnPct: l.lifetimeNominalReturnPct ?? null,
-    reconciliation: { complete: l.reconciliation?.complete ?? null, reconciled: l.reconciliation?.reconciled ?? null, residual: line(l.reconciliation?.residual) },
+    observedPeriodNominalReturn: line(l.observedPeriodNominalReturn), observedPeriodFlowReturn: line(l.observedPeriodFlowReturn), observedPeriodReturnPct: l.observedPeriodReturnPct ?? null, observedPeriodPctPopulation: plain(l.observedPeriodPctPopulation || null),
+    lifetimeNominalReturn: line(l.lifetimeNominalReturn), lifetimeFlowReturn: line(l.lifetimeFlowReturn), lifetimeNominalReturnPct: l.lifetimeNominalReturnPct ?? null, lifetimePctPopulation: plain(l.lifetimePctPopulation || null),
+    returnScope: l.returnScope ?? null, lifetimeCompleteComponentCount: l.lifetimeCompleteComponentCount ?? null, observedPeriodOnlyComponentCount: l.observedPeriodOnlyComponentCount ?? null,
+    reconciliation: { complete: l.reconciliation?.complete ?? null, reconciled: l.reconciliation?.reconciled ?? null, residual: line(l.reconciliation?.residual), lifetimeComplete: l.reconciliation?.lifetimeComplete ?? null },
     production: plain(l.production || null), issueCounts: plain(l.issueCounts || null)
   };
 }
@@ -756,33 +758,40 @@ function ledgerTotals(list) {
   const original = line(c => c.originalCapitalIntroduced), additional = line(c => c.additionalCapitalIntroduced), totalCapital = line(c => c.totalCapitalIntroduced);
   const holding = line(c => c.holdingPeriodAppreciation), execution = line(c => c.tradeExecutionGainsLosses), conversion = line(c => c.draftConversionImpact), releases = line(c => c.releaseWriteOffs);
   const current = line(c => c.currentDescendantValue), computed = line(c => c.reconciliation.computedEndingValue), residual = line(c => c.reconciliation.residual);
+  const observedReturn = line(c => c.observedPeriodNominalReturn), observedFlow = line(c => c.observedPeriodFlowReturn);
   const lifetime = line(c => c.lifetimeNominalReturn), flow = line(c => c.lifetimeFlowReturn);
   const waiverAcq = line(c => c.waiverAcquisitions), waiverRel = line(c => c.waiverReleases), openingPicks = line(c => c.openingInventoryCapital);
   const production = { starts: line(c => c.production?.starts).reportedValue, bench: line(c => c.production?.bench).reportedValue, starterPointsReported: line(c => c.production?.starterPointsReported).reportedValue, benchPointsReported: line(c => c.production?.benchPointsReported).reportedValue, spells: line(c => c.production?.playerSpells).reportedValue };
-  const pct = lifetime.value != null && totalCapital.value > 0 ? round(100 * lifetime.value / totalCapital.value, 4) : null;
+  // Percentages require a complete matched population for that return scope.
+  const pctFor = (ret, cap) => ret.complete && cap.complete && ret.value != null && cap.value != null && cap.value > 0 ? round(100 * ret.value / cap.value, 4) : null;
+  const pct = pctFor(lifetime, totalCapital), observedPct = pctFor(observedReturn, totalCapital);
   return {
     components: list.length, roots: list.reduce((n, c) => n + c.rootCount, 0), spells: list.reduce((n, c) => n + c.spellCount, 0),
     originalCapitalIntroduced: original, additionalCapitalIntroduced: additional, totalCapitalIntroduced: totalCapital,
     holdingPeriodAppreciation: holding, tradeExecutionGainsLosses: execution, draftConversionImpact: conversion, releaseWriteOffs: releases,
     waiverAcquisitions: waiverAcq, waiverReleases: waiverRel, openingInventoryCapital: openingPicks,
-    currentDescendantValue: current, computedEndingValue: computed, residual, lifetimeNominalReturn: lifetime, lifetimeFlowReturn: flow, lifetimeNominalReturnPct: pct,
+    currentDescendantValue: current, computedEndingValue: computed, residual, observedPeriodNominalReturn: observedReturn, observedPeriodFlowReturn: observedFlow, observedPeriodReturnPct: observedPct,
+    lifetimeNominalReturn: lifetime, lifetimeFlowReturn: flow, lifetimeNominalReturnPct: pct,
+    lifetimeCompleteComponentCount: list.filter(c => c.openingComplete === true).length, observedPeriodOnlyComponentCount: list.filter(c => c.openingComplete === false).length,
     production, reconciliationComplete: list.every(c => c.reconciliation?.complete), reconciled: residual.value != null && Math.abs(residual.value) <= LEDGER_EPS
   };
 }
 function ledgerComponentDetail(c) {
   return {
     componentId: c.componentId, owner: c.owner, ownerName: c.ownerName, verified: c.verified, verificationStatus: c.verificationStatus, completeness: c.completeness,
-    rootCount: c.rootCount, spellCount: c.spellCount, roots: c.roots.map(r => ({ spellId: r.spellId, assetKey: r.assetKey, name: r.name, type: r.type, acquisitionType: r.acquisitionType, acquisitionDate: r.acquisitionDate, openingValue: r.openingValue, openingBasis: r.openingBasis, isFounding: r.isFounding, verified: r.verified })),
+    returnScope: c.returnScope, openingComplete: c.openingComplete, observedFrom: c.observedFrom, returns: c.returns,
+    rootCount: c.rootCount, spellCount: c.spellCount, roots: c.roots.map(r => ({ spellId: r.spellId, assetKey: r.assetKey, name: r.name, type: r.type, acquisitionType: r.acquisitionType, acquisitionDate: r.acquisitionDate, openingValue: r.openingValue, openingBasis: r.openingBasis, openingObserved: r.openingObserved, openingDate: r.openingDate, observedFrom: r.observedFrom, isFounding: r.isFounding, verified: r.verified })),
     originalCapitalIntroduced: c.originalCapitalIntroduced, additionalCapitalIntroduced: c.additionalCapitalIntroduced, totalCapitalIntroduced: c.totalCapitalIntroduced,
     waiverAcquisitions: c.waiverAcquisitions, openingInventoryCapital: c.openingInventoryCapital,
     holdingPeriodAppreciation: c.holdingPeriodAppreciation, tradeExecutionGainsLosses: c.tradeExecutionGainsLosses, draftConversionImpact: c.draftConversionImpact, releaseWriteOffs: c.releaseWriteOffs,
     currentDescendantValue: c.currentDescendantValue, currentVerifiedDescendantValue: c.currentVerifiedDescendantValue,
+    observedPeriodNominalReturn: c.observedPeriodNominalReturn, observedPeriodFlowReturn: c.observedPeriodFlowReturn, observedPeriodReturnPct: c.observedPeriodReturnPct,
     lifetimeNominalReturn: c.lifetimeNominalReturn, lifetimeFlowReturn: c.lifetimeFlowReturn, lifetimeNominalReturnPct: c.lifetimeNominalReturnPct,
     reconciliation: c.reconciliation,
     terminals: c.terminals.map(t => ({ spellId: t.spellId, assetKey: t.assetKey, name: t.name, type: t.type, ownerName: t.ownerName, value: t.value, valueStatus: t.valueStatus, quoteDate: t.quoteDate, verified: t.verified })),
     intermediateTransactions: c.intermediateTransactions.map(e => e.kind === 'trade' ? {
-      kind: 'trade', date: e.date, transactionId: e.transactionId, multiTeam: e.multiTeam, owner: e.owner, partnerHandles: e.partnerHandles,
-      sent: e.sent.map(x => ({ name: x.name, type: x.type, value: x.value, status: x.status })), received: e.received.map(x => ({ name: x.name, type: x.type, value: x.value, status: x.status })), tradeExecutionGain: e.tradeExecutionGain
+      kind: 'trade', date: e.date, transactionId: e.transactionId, multiTeam: e.multiTeam, owner: e.owner, partnerHandles: e.partnerHandles, observationDates: e.observationDates, executionObservationDate: e.executionObservationDate,
+      sent: e.sent.map(x => ({ name: x.name, type: x.type, value: x.value, status: x.status, observationDate: x.observationDate })), received: e.received.map(x => ({ name: x.name, type: x.type, value: x.value, status: x.status, observationDate: x.observationDate })), tradeExecutionGain: e.tradeExecutionGain
     } : e.kind === 'draft-conversion' ? {
       kind: 'draft-conversion', date: e.date, draftId: e.draftId, draftKind: e.draftKind,
       from: { name: e.from?.name, type: e.from?.type, value: e.from?.value, status: e.from?.status }, to: { name: e.to?.name, type: e.to?.type, value: e.to?.value, status: e.to?.status }, conversionImpact: e.conversionImpact
@@ -813,7 +822,19 @@ function verifyInvestmentLedger(model) {
     const linesFinite = [c.originalCapitalIntroduced, c.additionalCapitalIntroduced, c.totalCapitalIntroduced, c.holdingPeriodAppreciation, c.tradeExecutionGainsLosses, c.draftConversionImpact, c.releaseWriteOffs, c.currentDescendantValue].every(Number.isFinite);
     const capOk = founding.length === 1 && founding[0].openingValue === c.originalCapitalIntroduced && (others.length === 0 ? c.additionalCapitalIntroduced === 0 : Math.abs(rootSum - c.additionalCapitalIntroduced) <= 0.01) && Math.abs(c.originalCapitalIntroduced + c.additionalCapitalIntroduced - c.totalCapitalIntroduced) <= 0.01;
     const computed = linesFinite ? c.totalCapitalIntroduced + c.holdingPeriodAppreciation + c.tradeExecutionGainsLosses + c.draftConversionImpact + c.releaseWriteOffs : null;
-    const identityOk = linesFinite ? (Math.abs(c.reconciliation.computedEndingValue - computed) <= 0.01 && Math.abs((computed - c.currentDescendantValue) - c.reconciliation.residual) <= 0.01 && Math.abs((c.currentDescendantValue - c.totalCapitalIntroduced) - c.lifetimeNominalReturn) <= 0.01 && Math.abs((c.holdingPeriodAppreciation + c.tradeExecutionGainsLosses + c.draftConversionImpact + c.releaseWriteOffs) - c.lifetimeFlowReturn) <= 0.01) : !c.verified;
+    const observedReturn = linesFinite ? c.currentDescendantValue - c.totalCapitalIntroduced : null;
+    const observedFlow = linesFinite ? c.holdingPeriodAppreciation + c.tradeExecutionGainsLosses + c.draftConversionImpact + c.releaseWriteOffs : null;
+    const expectedObservedPct = Number.isFinite(observedReturn) && c.totalCapitalIntroduced > 0 ? round(100 * observedReturn / c.totalCapitalIntroduced, 4) : null;
+    const pctClose = (a, b) => (a == null && b == null) || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1e-4);
+    const returnOk = linesFinite ? (
+      Number.isFinite(c.observedPeriodNominalReturn) && Math.abs(c.observedPeriodNominalReturn - observedReturn) <= 0.01 &&
+      Number.isFinite(c.observedPeriodFlowReturn) && Math.abs(c.observedPeriodFlowReturn - observedFlow) <= 0.01 &&
+      pctClose(c.observedPeriodReturnPct, expectedObservedPct) &&
+      (c.openingComplete === true
+        ? (c.returnScope === 'complete-lifetime' && Number.isFinite(c.lifetimeNominalReturn) && Math.abs(c.lifetimeNominalReturn - observedReturn) <= 0.01 && Number.isFinite(c.lifetimeFlowReturn) && Math.abs(c.lifetimeFlowReturn - observedFlow) <= 0.01 && pctClose(c.lifetimeNominalReturnPct, expectedObservedPct))
+        : (c.openingComplete === false && c.returnScope === 'observed-period' && c.lifetimeNominalReturn === null && c.lifetimeFlowReturn === null && c.lifetimeNominalReturnPct === null))
+    ) : !c.verified;
+    const identityOk = linesFinite ? (Math.abs(c.reconciliation.computedEndingValue - computed) <= 0.01 && Math.abs((computed - c.currentDescendantValue) - c.reconciliation.residual) <= 0.01 && returnOk) : !c.verified;
     const tradeEvents = (c.intermediateTransactions || []).filter(e => e.kind === 'trade');
     const convEvents = (c.intermediateTransactions || []).filter(e => e.kind === 'draft-conversion');
     const relEvents = (c.intermediateTransactions || []).filter(e => e.kind === 'release');
@@ -822,16 +843,22 @@ function verifyInvestmentLedger(model) {
     const relSumOk = !Number.isFinite(c.releaseWriteOffs) || (relEvents.every(e => e.proceeds === 0 && e.writeOff < 0 && e.marketMark > 0) && Math.abs(relEvents.reduce((n, e) => n + e.writeOff, 0) - c.releaseWriteOffs) <= 0.01);
     const verifiedOk = !c.verified || (c.issues.length === 0 && c.terminals.every(t => t.verified) && c.roots.every(r => r.verified) && c.reconciliation.complete && c.reconciliation.reconciled && Math.abs(c.reconciliation.residual) <= 0.01);
     const approximateOk = c.verified || c.issues.length > 0 || !c.reconciliation.complete;
-    if (!(founding.length <= 1 && capOk && identityOk && tradeSumOk && convSumOk && relSumOk && verifiedOk && approximateOk)) {
-      componentFailures.push({ componentId: c.componentId, verified: c.verified, founding: founding.length, capOk, identityOk, tradeSumOk, convSumOk, relSumOk, verifiedOk, approximateOk, residual: c.reconciliation.residual, computed, current: c.currentDescendantValue, reconciliation: c.reconciliation, issues: Object.keys(c.issueCounts || {}) });
+    if (!(founding.length <= 1 && capOk && identityOk && returnOk && tradeSumOk && convSumOk && relSumOk && verifiedOk && approximateOk)) {
+      componentFailures.push({ componentId: c.componentId, verified: c.verified, founding: founding.length, capOk, identityOk, returnOk, tradeSumOk, convSumOk, relSumOk, verifiedOk, approximateOk, residual: c.reconciliation.residual, computed, current: c.currentDescendantValue, reconciliation: c.reconciliation, issues: Object.keys(c.issueCounts || {}) });
     }
   }
   add('every component reconciles capital, flows, events and terminal value; verified components have no unresolved issue', componentFailures.length === 0, { checked: comps.length, failures: componentFailures.slice(0, 10) });
   const vTotals = ledgerTotals(verified), aTotals = ledgerTotals(approximate), allTotals = ledgerTotals(comps);
   const vIdentity = vTotals.originalCapitalIntroduced.value != null && vTotals.additionalCapitalIntroduced.value != null && vTotals.totalCapitalIntroduced.value != null && Math.abs(vTotals.originalCapitalIntroduced.value + vTotals.additionalCapitalIntroduced.value - vTotals.totalCapitalIntroduced.value) <= 0.01;
   const vFlow = [vTotals.holdingPeriodAppreciation.value, vTotals.tradeExecutionGainsLosses.value, vTotals.draftConversionImpact.value, vTotals.releaseWriteOffs.value];
-  const vRecon = vIdentity && vFlow.every(Number.isFinite) && vTotals.currentDescendantValue.value != null && Math.abs(vTotals.totalCapitalIntroduced.value + vFlow[0] + vFlow[1] + vFlow[2] + vFlow[3] - vTotals.currentDescendantValue.value) <= 0.01 && Math.abs(vTotals.residual.value) <= 0.01 && vTotals.lifetimeNominalReturn.value != null && Math.abs((vTotals.currentDescendantValue.value - vTotals.totalCapitalIntroduced.value) - vTotals.lifetimeNominalReturn.value) <= 0.01;
+  const vObservedOk = vIdentity && vFlow.every(Number.isFinite) && vTotals.currentDescendantValue.value != null && vTotals.observedPeriodNominalReturn.value != null && Math.abs((vTotals.currentDescendantValue.value - vTotals.totalCapitalIntroduced.value) - vTotals.observedPeriodNominalReturn.value) <= 0.01 && Math.abs(vTotals.observedPeriodFlowReturn.value - vTotals.observedPeriodNominalReturn.value) <= 0.01 && vTotals.observedPeriodReturnPct != null && Math.abs(vTotals.observedPeriodReturnPct - round(100 * vTotals.observedPeriodNominalReturn.value / vTotals.totalCapitalIntroduced.value, 4)) <= 1e-4;
+  const vRecon = vObservedOk && Math.abs(vTotals.totalCapitalIntroduced.value + vFlow[0] + vFlow[1] + vFlow[2] + vFlow[3] - vTotals.currentDescendantValue.value) <= 0.01 && Math.abs(vTotals.residual.value) <= 0.01;
+  const vMixedScope = verified.some(c => c.openingComplete === false);
+  const vReturnScopeOk = vMixedScope
+    ? (vTotals.lifetimeNominalReturn.value === null && vTotals.lifetimeNominalReturnPct === null && vTotals.observedPeriodOnlyComponentCount > 0)
+    : (verified.length === 0 || (vTotals.lifetimeNominalReturn.value != null && Math.abs(vTotals.lifetimeNominalReturn.value - vTotals.observedPeriodNominalReturn.value) <= 0.01 && vTotals.lifetimeNominalReturnPct != null && Math.abs(vTotals.lifetimeNominalReturnPct - vTotals.observedPeriodReturnPct) <= 1e-4));
   add('verified segment reconciles exactly and excludes every approximate component', verified.every(c => c.verified) && approximate.every(c => !c.verified) && vRecon && verified.length + approximate.length === comps.length, { verified: vTotals, approximate: aTotals });
+  add('verified return scopes are classified and lifetime percentage is withheld for unmatched populations', vReturnScopeOk, { mixedScope: vMixedScope, observedPeriodOnly: vTotals.observedPeriodOnlyComponentCount, lifetimeComplete: vTotals.lifetimeCompleteComponentCount, observedPct: vTotals.observedPeriodReturnPct, lifetimePct: vTotals.lifetimeNominalReturnPct, coverage: plain(coverage) });
   const releaseEvents = comps.flatMap(c => (c.intermediateTransactions || []).filter(e => e.kind === 'release'));
   add('releases use zero proceeds and a negative market write-off', releaseEvents.every(e => e.proceeds === 0 && e.writeOff < 0 && e.marketMark > 0), { releases: releaseEvents.length, proceedsSum: releaseEvents.reduce((n, e) => n + e.proceeds, 0), writeOffSum: round(releaseEvents.reduce((n, e) => n + e.writeOff, 0), 2) });
   const continuityCross = [];
@@ -845,7 +872,7 @@ function verifyInvestmentLedger(model) {
     const sumsV = ledgerTotals(ownV), sumsA = ledgerTotals(ownA);
     const eq = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) <= 0.011;
     const countsOk = mv.componentCount === ownV.length && ma.componentCount === ownA.length && led.componentCount === own.length;
-    const verifiedOk = !ownV.length || (eq(mv.capital?.originalCapitalIntroduced?.reportedValue, sumsV.originalCapitalIntroduced.reportedValue) && eq(mv.capital?.additionalCapitalIntroduced?.reportedValue, sumsV.additionalCapitalIntroduced.reportedValue) && eq(mv.capital?.totalCapitalIntroduced?.reportedValue, sumsV.totalCapitalIntroduced.reportedValue) && eq(mv.flows?.holdingPeriodAppreciation?.reportedValue, sumsV.holdingPeriodAppreciation.reportedValue) && eq(mv.flows?.tradeExecutionGainsLosses?.reportedValue, sumsV.tradeExecutionGainsLosses.reportedValue) && eq(mv.flows?.draftConversionImpact?.reportedValue, sumsV.draftConversionImpact.reportedValue) && eq(mv.flows?.releaseWriteOffs?.reportedValue, sumsV.releaseWriteOffs.reportedValue) && eq(mv.terminal?.currentDescendantValue?.reportedValue, sumsV.currentDescendantValue.reportedValue) && eq(mv.reconciliation?.residual?.reportedValue, sumsV.residual.reportedValue) && mv.reconciliation?.complete === true && (mv.reconciliation?.reconciled === true || sumsV.reconciled));
+    const verifiedOk = !ownV.length || (eq(mv.capital?.originalCapitalIntroduced?.reportedValue, sumsV.originalCapitalIntroduced.reportedValue) && eq(mv.capital?.additionalCapitalIntroduced?.reportedValue, sumsV.additionalCapitalIntroduced.reportedValue) && eq(mv.capital?.totalCapitalIntroduced?.reportedValue, sumsV.totalCapitalIntroduced.reportedValue) && eq(mv.flows?.holdingPeriodAppreciation?.reportedValue, sumsV.holdingPeriodAppreciation.reportedValue) && eq(mv.flows?.tradeExecutionGainsLosses?.reportedValue, sumsV.tradeExecutionGainsLosses.reportedValue) && eq(mv.flows?.draftConversionImpact?.reportedValue, sumsV.draftConversionImpact.reportedValue) && eq(mv.flows?.releaseWriteOffs?.reportedValue, sumsV.releaseWriteOffs.reportedValue) && eq(mv.terminal?.currentDescendantValue?.reportedValue, sumsV.currentDescendantValue.reportedValue) && eq(mv.reconciliation?.residual?.reportedValue, sumsV.residual.reportedValue) && mv.reconciliation?.complete === true && (mv.reconciliation?.reconciled === true || sumsV.reconciled) && eq(mv.observedPeriodNominalReturn?.reportedValue, sumsV.observedPeriodNominalReturn.reportedValue) && eq(mv.observedPeriodReturnPct, sumsV.observedPeriodReturnPct) && eq(mv.lifetimeNominalReturnPct, sumsV.lifetimeNominalReturnPct) && mv.observedPeriodOnlyComponentCount === sumsV.observedPeriodOnlyComponentCount && mv.lifetimeCompleteComponentCount === sumsV.lifetimeCompleteComponentCount);
     const approxOk = !ownA.length || (eq(ma.capital?.originalCapitalIntroduced?.reportedValue, sumsA.originalCapitalIntroduced.reportedValue) && eq(ma.terminal?.currentDescendantValue?.reportedValue, sumsA.currentDescendantValue.reportedValue) && ma.componentCount === ownA.length);
     const scopeOk = /ownership-period market change/.test(f.market?.scope || '') && f.market?.all !== undefined;
     const holdings = f.currentHoldings || [];
@@ -1392,7 +1419,7 @@ async function main() {
     unpricedEvidence,
     franchises,
     otherLeagues,
-    investmentLedger: { coverage: ledgerAudit.coverage, verifiedTotal: ledgerAudit.verifiedTotal, approximateTotal: ledgerAudit.approximateTotal, allTotal: ledgerAudit.allTotal, crossComponentReacquisitions: ledgerAudit.continuityCross, independentChecks: ledgerAudit.checks, componentSummaries: ledgerAudit.components.map(c => ({ componentId: c.componentId, ownerName: c.ownerName, verified: c.verified, rootCount: c.rootCount, spellCount: c.spellCount, assetKeys: c.assetKeys, originalCapitalIntroduced: c.originalCapitalIntroduced, additionalCapitalIntroduced: c.additionalCapitalIntroduced, holdingPeriodAppreciation: c.holdingPeriodAppreciation, tradeExecutionGainsLosses: c.tradeExecutionGainsLosses, draftConversionImpact: c.draftConversionImpact, releaseWriteOffs: c.releaseWriteOffs, currentDescendantValue: c.currentDescendantValue, lifetimeNominalReturn: c.lifetimeNominalReturn, lifetimeNominalReturnPct: c.lifetimeNominalReturnPct, residual: c.reconciliation.residual, issueCounts: c.issueCounts })) },
+    investmentLedger: { coverage: ledgerAudit.coverage, verifiedTotal: ledgerAudit.verifiedTotal, approximateTotal: ledgerAudit.approximateTotal, allTotal: ledgerAudit.allTotal, crossComponentReacquisitions: ledgerAudit.continuityCross, independentChecks: ledgerAudit.checks, componentSummaries: ledgerAudit.components.map(c => ({ componentId: c.componentId, ownerName: c.ownerName, verified: c.verified, returnScope: c.returnScope, openingComplete: c.openingComplete, observedFrom: c.observedFrom, rootCount: c.rootCount, spellCount: c.spellCount, assetKeys: c.assetKeys, originalCapitalIntroduced: c.originalCapitalIntroduced, additionalCapitalIntroduced: c.additionalCapitalIntroduced, holdingPeriodAppreciation: c.holdingPeriodAppreciation, tradeExecutionGainsLosses: c.tradeExecutionGainsLosses, draftConversionImpact: c.draftConversionImpact, releaseWriteOffs: c.releaseWriteOffs, currentDescendantValue: c.currentDescendantValue, observedPeriodNominalReturn: c.observedPeriodNominalReturn, observedPeriodReturnPct: c.observedPeriodReturnPct, lifetimeNominalReturn: c.lifetimeNominalReturn, lifetimeNominalReturnPct: c.lifetimeNominalReturnPct, residual: c.reconciliation.residual, issueCounts: c.issueCounts })) },
     investmentChain: chain,
     jtNicoTrade: jtWeeks,
     allocatedOutcomeAudit: {
@@ -1420,7 +1447,8 @@ async function main() {
       'Production is counted only in fully observed weeks inside ownership; mixed acquisition/departure weeks are excluded. No production from before acquisition or after departure is credited to a manager.',
       'Replacement-adjusted production uses the existing Vault positional replacement levels for the league format; it is an ownership-period surplus, not a starting-lineup optimization or causal wins estimate.',
       'Trade eventual classifications reuse the existing joint portfolio allocation; they are event-level outcomes, not proof that a particular asset or decision caused a championship.',
-      'Investment ledger trade execution and draft conversion figures value packages at dated market marks; they are not cash proceeds. Released players use zero proceeds and a negative market write-off.',
+      'Investment ledger trade execution and draft conversion figures value packages at dated market marks; they are not cash proceeds. Trade execution gain/loss requires one common observation date across every outgoing and incoming mark; differing or undated marks withhold execution gain/loss and make the component approximate. Released players use zero proceeds and a negative market write-off.',
+      'Original-own pick rights with no dated acquisition quote use the first later dated market value as an observed-period baseline. Those components are verified for observed-period accounting only: complete-lifetime return and lifetime percentage are withheld, and the observed-period identity (capital + flows = current descendants) must reconcile. Aggregate percentages are computed only from matched components with positive capital; mixed populations withhold the lifetime percentage.',
       'Allocated win equivalents for the Jonathan Taylor/Nico Collins trade and other shared-week trades are joint counterfactual estimates, not causal facts. Observed results, direct reversal scenarios and joint allocations are reported separately.',
       'Gold8 and Montana renewal custody disagreements are explicitly segmented into approximate ledger components; verified totals exclude those components.',
       'No predictive model, grading-weight change, production-pricing change, or Vault Values change is introduced.'

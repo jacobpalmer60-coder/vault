@@ -144,8 +144,8 @@
     }
     if (!replay && he === undefined) reasons.push('Roster replay evidence unavailable');
     for (const p of tx.draft_picks || []) {
-      const season = Number(p?.season), round = Number(p?.round);
-      if (!Number.isInteger(season) || season < 2000 || !Number.isInteger(round) || round < 1 || p.owner_id == null || p.previous_owner_id == null || p.roster_id == null) {
+      const season = Contracts.seasonOrNull(p?.season), round = Contracts.positiveInteger(p?.round);
+      if (season == null || season < 2000 || round == null || p.owner_id == null || p.previous_owner_id == null || p.roster_id == null) {
         reasons.push('Pick custody fields missing');
         break;
       }
@@ -270,8 +270,8 @@
     /* Snapshots. */
     const snapshotRaw = new Map();
     for (const snap of input.rosterSnapshots || []) {
-      const week = Number(snap?.week);
-      if (!Number.isInteger(week) || week < 1) { conflicts.push({ issue: 'invalid-snapshot-week', week: snap?.week ?? null }); continue; }
+      const week = Contracts.positiveInteger(snap?.week);
+      if (week == null) { conflicts.push({ issue: 'invalid-snapshot-week', week: snap?.week ?? null }); continue; }
       const parsed = parseRosterInput(snap.rosters ?? snap.rostersByWeek ?? snap);
       const rec = { map: parsed.map, issues: parsed.issues.map(x => ({ week, ...x })) };
       if (parsed.issues.length) rec.invalid = true;
@@ -283,10 +283,10 @@
       } else snapshotRaw.set(week, rec);
     }
     /* Deepest week. */
-    let weeks = Math.max(0, Number(input.weeks) || 0, ...snapshotRaw.keys());
+    let weeks = Math.max(0, Contracts.positiveInteger(input.weeks) ?? 0, ...snapshotRaw.keys());
     for (const tx of input.transactions || []) {
-      const w = Number(tx?.week);
-      if (Number.isInteger(w) && w >= 1 && w <= 40) weeks = Math.max(weeks, w);
+      const w = Contracts.positiveInteger(tx?.week);
+      if (w != null && w <= 40) weeks = Math.max(weeks, w);
     }
     /* Transaction dedupe and validation. */
     const byId = new Map(), noId = [];
@@ -307,21 +307,21 @@
     for (const [id, row] of byId) {
       if (row.conflict) {
         duplicateConflictCount++;
-        const w = Number(row.tx?.week);
-        if (Number.isInteger(w)) disputedTxWeeks.add(w);
-        conflicts.push({ issue: 'duplicate-transaction-conflict', transaction_id: id, week: Number.isInteger(w) ? w : null });
+        const w = Contracts.positiveInteger(row.tx?.week);
+        if (w != null) disputedTxWeeks.add(w);
+        conflicts.push({ issue: 'duplicate-transaction-conflict', transaction_id: id, week: w });
         ignored.push({ transaction_id: id, reason: 'duplicate-transaction-conflict' });
         continue;
       }
       const tx = row.tx;
       if (tx.status !== 'complete') { ignored.push({ transaction_id: id, reason: 'status:' + String(tx.status ?? 'missing') }); continue; }
-      const created = Number(tx.created), week = Number(tx.week);
-      if (!finite(created) || created <= 0) {
+      const created = Contracts.timestampOrNull(tx.created), week = Contracts.positiveInteger(tx.week);
+      if (created == null) {
         ignored.push({ transaction_id: id, reason: 'missing-timestamp' });
-        if (Number.isInteger(week)) unorderableWeeks.add(week); else unplacedCount++;
+        if (week != null) unorderableWeeks.add(week); else unplacedCount++;
         continue;
       }
-      if (!Number.isInteger(week) || week < 1 || week > weeks) {
+      if (week == null || week > weeks) {
         ignored.push({ transaction_id: id, reason: 'missing-or-invalid-week' }); unplacedCount++; continue;
       }
       placeable.push({ id, tx, created, week });
@@ -329,7 +329,7 @@
     placeable.sort((a, b) => a.week - b.week || a.created - b.created || a.id.localeCompare(b.id));
     /* Completeness contract. */
     const tc = input.transactionCompleteness && typeof input.transactionCompleteness === 'object' ? input.transactionCompleteness : null;
-    const completeWeeks = Array.isArray(input.completeWeeks) ? new Set(input.completeWeeks.map(Number).filter(n => Number.isInteger(n))) : null;
+    const completeWeeks = Array.isArray(input.completeWeeks) ? new Set(input.completeWeeks.map(n => Contracts.positiveInteger(n)).filter(n => n != null)) : null;
     const logUncertain = unplacedCount > 0 || duplicateConflictCount > 0;
     function declaredCompleteness(w) {
       if (tc) {
@@ -358,8 +358,9 @@
       // Startup draft selections are not future-pick conversions. Only rookie
       // draft results map a pick right (season-round-original owner) to a player.
       if (!r || r.draft_kind === 'startup') continue;
-      const key = [Number(r?.season), Number(r?.round), String(r?.roster_id ?? r?.original_roster_id ?? '?')].join('-');
-      if (Number.isInteger(Number(r?.season)) && Number.isInteger(Number(r?.round))) {
+      const season = Contracts.seasonOrNull(r?.season), round = Contracts.positiveInteger(r?.round);
+      const key = [season, round, String(r?.roster_id ?? r?.original_roster_id ?? '?')].join('-');
+      if (season != null && round != null) {
         const prior = draftResults.get(key);
         if (!prior) draftResults.set(key, r);
         else if (String(prior.player_id ?? '') !== String(r.player_id ?? '')) pickConflicts.push({ week: 0, issue: 'ambiguous-draft-result', key, draft_ids: [prior.draft_id, r.draft_id].filter(Boolean) });
@@ -405,8 +406,8 @@
     }
     function applyPickTx(tx, week) {
       for (const p of tx.draft_picks || []) {
-        const seasonN = Number(p?.season), roundN = Number(p?.round);
-        if (!Number.isInteger(seasonN) || seasonN < 2000 || !Number.isInteger(roundN) || roundN < 1) { pickConflicts.push({ week, issue: 'invalid-pick-data', transaction_id: tx.transaction_id }); continue; }
+        const seasonN = Contracts.seasonOrNull(p?.season), roundN = Contracts.positiveInteger(p?.round);
+        if (seasonN == null || seasonN < 2000 || roundN == null) { pickConflicts.push({ week, issue: 'invalid-pick-data', transaction_id: tx.transaction_id }); continue; }
         const original = p.roster_id ?? p.original_roster_id ?? p.original;
         const owner = p.owner_id == null ? '' : String(p.owner_id), prev = p.previous_owner_id == null ? '' : String(p.previous_owner_id);
         const key = [seasonN, roundN, String(original ?? '?')].join('-');
@@ -979,7 +980,7 @@
   }
   function tenureEvidence(team, history) {
     const ownership = Array.isArray(team?.ownershipHistory) ? team.ownershipHistory.slice() : [];
-    const byYear = ownership.filter(r => r && Number.isFinite(Number(r.year))).sort((a, b) => Number(b.year) - Number(a.year));
+    const byYear = ownership.filter(r => r && Contracts.seasonOrNull(r.year) != null).sort((a, b) => Contracts.seasonOrNull(b.year) - Contracts.seasonOrNull(a.year));
     const latest = byYear[0] || null;
     const latestPrimary = latest?.primary != null ? String(latest.primary) : null;
     let consecutive = 0, changes = 0, vacant = 0;
@@ -996,7 +997,7 @@
     const first = latestEvolution?.first || null, end = latestEvolution?.latest || null;
     const overlap = latestEvolution?.overlap || null;
     return {
-      observedSeasons: byYear.length, latestSeason: latest ? Number(latest.year) : null, latestPrimary,
+      observedSeasons: byYear.length, latestSeason: latest ? Contracts.seasonOrNull(latest.year) : null, latestPrimary,
       consecutiveSeasons: consecutive || null, managerChanges: byYear.length > 1 ? changes : null, vacantSeasons: byYear.length ? vacant : null,
       firstVerifiedWeek: overlap ? overlap.firstWeek : null, latestVerifiedWeek: overlap ? overlap.lastWeek : null,
       firstValue: first ? first.value : null, latestValue: end ? end.value : null,
@@ -1134,12 +1135,12 @@
     for (const r of rows) {
       const picks = r.g.tx?.draft_picks || [];
       if (!picks.length) continue;
-      if (picks.some(p => p.owner_id == null || p.previous_owner_id == null || !Number.isInteger(Number(p.round)) || !Number.isInteger(Number(p.season)))) { pickDataIncomplete++; continue; }
+      if (picks.some(p => !p || p.owner_id == null || p.previous_owner_id == null || Contracts.positiveInteger(p.round) == null || Contracts.seasonOrNull(p.season) == null)) { pickDataIncomplete++; continue; }
       pickTrades++;
       for (const p of picks) {
-        const owner = String(p.owner_id), prev = String(p.previous_owner_id);
-        if (owner === String(rosterId) && prev !== String(rosterId)) { netPicks++; if (Number(p.round) === 1) netFirsts++; }
-        else if (prev === String(rosterId) && owner !== String(rosterId)) { netPicks--; if (Number(p.round) === 1) netFirsts--; }
+        const owner = String(p.owner_id), prev = String(p.previous_owner_id), round = Contracts.positiveInteger(p.round);
+        if (owner === String(rosterId) && prev !== String(rosterId)) { netPicks++; if (round === 1) netFirsts++; }
+        else if (prev === String(rosterId) && owner !== String(rosterId)) { netPicks--; if (round === 1) netFirsts--; }
       }
     }
     const unresolved = rows.reduce((n, r) => n + (r.inv.picks?.unresolved?.length || 0), 0);
@@ -1150,8 +1151,8 @@
     const seasonLedger = (() => {
       const bySeason = new Map();
       for (const r of rows) {
-        const year = Number(r.g.tx?.season);
-        if (!Number.isInteger(year)) continue;
+        const year = Contracts.seasonOrNull(r.g.tx?.season);
+        if (year == null) continue;
         if (!bySeason.has(year)) bySeason.set(year, { season: year, rows: [] });
         bySeason.get(year).rows.push(r);
       }
@@ -1165,19 +1166,19 @@
         for (const r of sr) {
           const picks = r.g.tx?.draft_picks || [];
           if (!picks.length) continue;
-          if (picks.some(p => p.owner_id == null || p.previous_owner_id == null || !Number.isInteger(Number(p.round)) || !Number.isInteger(Number(p.season)))) { spPickIncomplete++; continue; }
+          if (picks.some(p => !p || p.owner_id == null || p.previous_owner_id == null || Contracts.positiveInteger(p.round) == null || Contracts.seasonOrNull(p.season) == null)) { spPickIncomplete++; continue; }
           spPickTrades++;
           for (const p of picks) {
-            const owner = String(p.owner_id), prev = String(p.previous_owner_id);
-            if (owner === String(rosterId) && prev !== String(rosterId)) { spNet++; if (Number(p.round) === 1) spFirsts++; }
-            else if (prev === String(rosterId) && owner !== String(rosterId)) { spNet--; if (Number(p.round) === 1) spFirsts--; }
+            const owner = String(p.owner_id), prev = String(p.previous_owner_id), round = Contracts.positiveInteger(p.round);
+            if (owner === String(rosterId) && prev !== String(rosterId)) { spNet++; if (round === 1) spFirsts++; }
+            else if (prev === String(rosterId) && owner !== String(rosterId)) { spNet--; if (round === 1) spFirsts--; }
           }
         }
         let allocWins = null, allocTrades = 0;
         for (const r of sr) {
           const id = String(r.g.tx?.transaction_id ?? '');
           const v = portfolio?.byTrade?.[id];
-          if (v && Number(v.weeks) > 0 && finite(v.head) && finite(v.median)) { allocWins = (allocWins || 0) + v.head + v.median; allocTrades++; }
+          if (v && Contracts.positiveInteger(v.weeks) != null && finite(v.head) && finite(v.median)) { allocWins = (allocWins || 0) + v.head + v.median; allocTrades++; }
         }
         const titleRow = sr.map(r => r.inv.competition?.title).find(Boolean);
         const title = titleRow === 'champion' ? 'champion' : titleRow === 'runner-up' ? 'runner-up' : titleRow === 'not champion' ? 'not champion' : null;
@@ -1231,15 +1232,15 @@
     const waiverStarterPpg = waiverStarterRows && waiverStarterRows.length && waiverStarterRows.every(p => p.projected !== false && finite(p.ppg)) ? waiverStarterRows.reduce((n, p) => n + p.ppg, 0) : null;
     const rc = team ? rosterConstruction(team, state?.league) : null;
     const ownership = Array.isArray(team?.ownershipHistory) ? team.ownershipHistory : [];
-    const years = ownership.map(h => Number(h?.year ?? h?.season)).filter(Number.isInteger).sort((a, b) => a - b);
+    const years = ownership.map(h => Contracts.seasonOrNull(h?.year ?? h?.season)).filter(y => y != null).sort((a, b) => a - b);
     const knownPrimaries = new Set(ownership.map(h => h?.primary).filter(v => v != null && String(v).trim() !== '').map(String));
     const vacantSeasons = ownership.filter(h => h?.primary == null).length;
     const coOwnerSeasons = ownership.filter(h => Array.isArray(h?.coOwners) && h.coOwners.length > 0).length;
-    const latest = ownership.slice().sort((a, b) => (Number(b?.year ?? b?.season) || 0) - (Number(a?.year ?? a?.season) || 0))[0] || null;
+    const latest = ownership.slice().sort((a, b) => (Contracts.seasonOrNull(b?.year ?? b?.season) ?? 0) - (Contracts.seasonOrNull(a?.year ?? a?.season) ?? 0))[0] || null;
     const rec = latest?.record || {};
     const latestRecord = {
       wins: numeric(rec.wins), losses: numeric(rec.losses), ties: numeric(rec.ties),
-      points: finite(Number(rec.fpts)) ? Number(rec.fpts) + (finite(Number(rec.fpts_decimal)) ? Number(rec.fpts_decimal) / 100 : 0) : null
+      points: numeric(rec.fpts) != null ? numeric(rec.fpts) + (numeric(rec.fpts_decimal) != null ? numeric(rec.fpts_decimal) / 100 : 0) : null
     };
     const hasLatestRecord = [latestRecord.wins, latestRecord.losses, latestRecord.points].some(finite);
     const highlights = [];
@@ -1598,7 +1599,7 @@
       }
       const ownership = Array.isArray(team.ownershipHistory) ? team.ownershipHistory : [];
       if (ownership.length) {
-        const years = ownership.map(x => Number(x?.year ?? x?.season)).filter(Number.isInteger).sort((a, b) => a - b);
+        const years = ownership.map(x => Contracts.seasonOrNull(x?.year ?? x?.season)).filter(y => y != null).sort((a, b) => a - b);
         const primaries = new Set(ownership.map(x => x?.primary).filter(v => v != null && String(v).trim() !== '').map(String));
         bits.push('Franchise history: ' + ownership.length + ' observed roster-season' + (ownership.length === 1 ? '' : 's') + (years.length ? ' (' + years[0] + '–' + years[years.length - 1] + ')' : '') + ' and ' + primaries.size + ' distinct primary account' + (primaries.size === 1 ? '' : 's') + '.');
       }
@@ -1688,7 +1689,7 @@
     const weak = brief.weaknesses.length ? '<details class="mt-1"><summary class="cursor-pointer">Weak projected slots (' + brief.weaknesses.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.weaknesses.map(w => item(w.text)).join('') + '</ul></details>' : '';
     const bench = brief.expendable.length ? '<details class="mt-1"><summary class="cursor-pointer">Expendable bench assets (' + brief.expendable.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.expendable.map(p => item(p.text + (finite(p.ppg) ? ' · ' + p.ppg.toFixed(1) + ' projected PPG' : ''))).join('') + '</ul></details>' : '';
     const picks = brief.draft && brief.draft.count ? '<details class="mt-1"><summary class="cursor-pointer">Draft capital (' + brief.draft.count + ' picks, ' + brief.draft.firsts + ' firsts)</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.draft.years.map(y => item(y.year + ' · ' + y.count + ' pick' + (y.count === 1 ? '' : 's') + ' · ' + y.firsts + ' first' + (y.firsts === 1 ? '' : 's'))).join('') + (brief.draft.best.length ? '<li>Top values: ' + esc(brief.draft.best.map(p => p.text).join(' · ')) + '</li>' : '') + '</ul></details>' : '';
-    const dn = brief.doNothing ? '<p class="text-[11px] text-zinc-300 mt-1.5" data-do-nothing="1"><strong>Doing nothing:</strong> legal lineup ' + (finite(brief.doNothing.legalLineupPpg) ? brief.doNothing.legalLineupPpg.toFixed(1) + ' projected starter PPG' : 'unavailable') + ' · ' + brief.doNothing.weakSlotCount + ' weak/empty starting slot' + (brief.doNothing.weakSlotCount === 1 ? '' : 's') + ' · shortfall ' + (finite(brief.doNothing.shortfallPpg) ? brief.doNothing.shortfallPpg.toFixed(1) + ' PPG' : 'shortfall unavailable') + ' · bench budget ' + Number(brief.doNothing.benchValue || 0).toLocaleString('en-US') + ' · pick budget ' + (finite(brief.doNothing.draftValue) ? Number(brief.doNothing.draftValue).toLocaleString('en-US') : 'unavailable') + '. Costs no players or picks; weaknesses remain.</p>' : '';
+    const dn = brief.doNothing ? '<p class="text-[11px] text-zinc-300 mt-1.5" data-do-nothing="1"><strong>Doing nothing:</strong> legal lineup ' + (finite(brief.doNothing.legalLineupPpg) ? brief.doNothing.legalLineupPpg.toFixed(1) + ' projected starter PPG' : 'unavailable') + ' · ' + brief.doNothing.weakSlotCount + ' weak/empty starting slot' + (brief.doNothing.weakSlotCount === 1 ? '' : 's') + ' · shortfall ' + (finite(brief.doNothing.shortfallPpg) ? brief.doNothing.shortfallPpg.toFixed(1) + ' PPG' : 'shortfall unavailable') + ' · bench budget ' + (Contracts.nonNegativeNumber(brief.doNothing.benchValue) == null ? 'unavailable' : Contracts.nonNegativeNumber(brief.doNothing.benchValue).toLocaleString('en-US')) + ' · pick budget ' + (Contracts.nonNegativeNumber(brief.doNothing.draftValue) == null ? 'unavailable' : Contracts.nonNegativeNumber(brief.doNothing.draftValue).toLocaleString('en-US')) + '. Costs no players or picks; weaknesses remain.</p>' : '';
     const targets = brief.tradeTargets && brief.tradeTargets.length ? '<details class="mt-1"><summary class="cursor-pointer">Trade targets vs doing nothing (' + brief.tradeTargets.length + ')</summary><ul class="list-disc pl-4 mt-1 space-y-0.5">' + brief.tradeTargets.map(t => item(t.slot + ' · ' + t.action)).join('') + '</ul></details>' : '';
     return '<details class="mt-2 rounded-lg border border-white/10 p-2 text-[12px] text-zinc-200" data-advisor-brief="' + esc(brief.status) + '"' + (opts.open ? ' open' : '') + '><summary class="cursor-pointer text-[12px] text-zinc-100">' + esc(opts.title || (brief.teamName + ' · actionable roster read')) + '</summary>' +
       '<p class="text-[11px] text-zinc-400 mt-1">' + esc(brief.summary) + '</p>' + dn +
@@ -1710,34 +1711,71 @@
     const sumVals = list => list.length && list.every(a => a && Contracts.positiveNumber(a.value) != null) ? list.reduce((n, a) => n + Contracts.positiveNumber(a.value), 0) : null;
     const lineupDelta = finite(bef.opt) && finite(aft.opt) ? aft.opt - bef.opt : null;
     const depthDelta = finite(res?.dDepth) ? res.dDepth : (finite(res?.depth?.perWeek) ? res.depth.perWeek : null);
-    const picksDelta = finite(res?.dPicks) ? res.dPicks : (finite(bef.picksValue) && finite(aft.picksValue) ? aft.picksValue - bef.picksValue : null);
+    // If the analysis explicitly returned an unknown dPicks, keep it unknown.
+    // Fall back to listed player values only when the field was not supplied.
+    const hasResDPicks = res != null && Object.prototype.hasOwnProperty.call(res, 'dPicks') && res.dPicks !== undefined;
+    const picksDelta = finite(res?.dPicks) ? res.dPicks : (hasResDPicks ? null : (finite(bef.picksValue) && finite(aft.picksValue) ? aft.picksValue - bef.picksValue : null));
     const playerValueDelta = finite(bef.total) && finite(aft.total) ? aft.total - bef.total : null;
+    const give = Array.isArray(opts.give) ? opts.give : [], get = Array.isArray(opts.get) ? opts.get : [];
+    const outgoingValue = sumVals(give), incomingValue = sumVals(get);
+    const packageProvided = give.length > 0 || get.length > 0;
+    const hasTypedPick = [...give, ...get].some(a => a && a.type === 'pick');
+    const grossPicks = (list, isSpent) => {
+      const picks = list.filter(a => a && a.type === 'pick');
+      if (!packageProvided) return { status: 'unavailable', count: null, pricedCount: null, unpricedCount: null, pricedValue: null, value: null, complete: false };
+      if (!picks.length) {
+        // Untyped package placeholders cannot distinguish gross sent from gross
+        // received. An empty side or a side whose assets are all typed non-picks
+        // is a known zero.
+        const allTyped = list.every(a => a && typeof a.type === 'string' && a.type.length > 0);
+        if (list.length && !allTyped) return { status: 'unavailable', count: null, pricedCount: null, unpricedCount: null, pricedValue: null, value: null, complete: false };
+        return { status: 'zero', count: 0, pricedCount: 0, unpricedCount: 0, pricedValue: 0, value: 0, complete: true };
+      }
+      let sum = 0, priced = 0, unpriced = 0;
+      for (const p of picks) { const v = Contracts.positiveNumber(p.value); if (v != null) { sum += v; priced++; } else unpriced++; }
+      return { status: unpriced ? 'partial' : 'known', count: picks.length, pricedCount: priced, unpricedCount: unpriced, pricedValue: priced ? sum : null, value: unpriced ? null : sum, complete: unpriced === 0 };
+    };
+    const grossSpent = grossPicks(give, true), grossReceived = grossPicks(get, false);
+    const grossPricedDifference = grossSpent.complete && grossReceived.complete ? grossReceived.value - grossSpent.value : null;
+    // Authoritative net change comes only from the analysis picksDelta. Missing
+    // picksDelta stays unknown; gross package sums are reported separately and
+    // never substituted for the missing analysis result.
+    const netDraftChange = finite(picksDelta) ? picksDelta : null;
+    const netDraftSource = finite(picksDelta) ? 'analysis-picksDelta' : 'unknown';
     const totalMarketDelta = finite(playerValueDelta) && finite(picksDelta) ? playerValueDelta + picksDelta : null;
     const ageDelta = finite(res?.dAge) ? res.dAge : null;
     const vorpDelta = finite(res?.dVorp) ? res.dVorp : null;
-    const give = Array.isArray(opts.give) ? opts.give : [], get = Array.isArray(opts.get) ? opts.get : [];
-    const outgoingValue = sumVals(give), incomingValue = sumVals(get);
     const imp = opts.improvement || null, level = imp?.level || null, mode = imp?.mode || res?.mode || null;
     const brief = opts.brief || null, weakSlots = Array.isArray(brief?.weaknesses) ? brief.weaknesses.slice(0, 5) : [];
     const lineupGain = finite(lineupDelta) && lineupDelta >= 0.25, lineupLoss = finite(lineupDelta) && lineupDelta <= -0.25;
     const depthGain = finite(depthDelta) && depthDelta >= 0.25, depthLoss = finite(depthDelta) && depthDelta <= -0.25;
-    const draftGain = finite(picksDelta) && picksDelta >= 250, draftLoss = finite(picksDelta) && picksDelta <= -250;
+    const draftGain = finite(netDraftChange) && netDraftChange >= 250, draftLoss = finite(netDraftChange) && netDraftChange <= -250;
+    const youthGain = finite(ageDelta) && ageDelta <= -0.5;
+    const pickMovementText = finite(netDraftChange) ? Math.round(Math.abs(netDraftChange)).toLocaleString('en-US') : null;
     let decision, reason;
     if (level === 'bad') {
       decision = 'decline';
       reason = 'The existing verdict reads bad for this team; doing nothing avoids it.' + (lineupLoss ? ' Doing nothing also projects ' + Math.abs(lineupDelta).toFixed(1) + ' more legal-lineup points per week.' : '');
+    } else if (mode === 'rebuild' && (draftGain || youthGain)) {
+      // Objective-aware: a rebuilding roster may deliberately trade current
+      // production for future assets. Evaluate that timeline trade-off before
+      // the generic lineup-loss decline branch, and never treat the sacrifice
+      // alone as a reason to decline.
+      const gains = [];
+      if (draftGain) gains.push('+' + pickMovementText + ' net pick value');
+      if (youthGain) gains.push(Math.abs(ageDelta).toFixed(2) + ' years younger');
+      const cost = lineupLoss ? Math.abs(lineupDelta).toFixed(1) + ' fewer legal-lineup points per week' : depthLoss ? 'lower usable depth' : 'no immediate legal-lineup gain';
+      decision = level === 'good' ? 'pursue' : 'conditional';
+      reason = 'Rebuilding objective: this roster can accept ' + cost + ' in exchange for future asset growth (' + gains.join(', ') + '). Confirm the return is sufficient for the production sacrificed; the immediate lineup loss is not penalized by itself.';
     } else if (lineupLoss && !depthGain) {
       decision = 'decline';
-      reason = 'Doing nothing projects ' + Math.abs(lineupDelta).toFixed(1) + ' more legal-lineup points per week' + (depthLoss ? ' and better usable depth' : '') + '. The trade does not beat the unchanged roster on the starting lineup.';
+      reason = 'Doing nothing projects ' + Math.abs(lineupDelta).toFixed(1) + ' more legal-lineup points per week' + (depthLoss ? ' and better usable depth' : '') + '. ' + (mode === 'rebuild' ? 'This rebuilding offer does not add net pick value or youth to justify sacrificing immediate production.' : 'The trade does not beat the unchanged roster on the starting lineup.');
     } else if (lineupGain || depthGain) {
       const gains = [];
       if (lineupGain) gains.push('+' + lineupDelta.toFixed(1) + ' legal-lineup PPG');
       if (depthGain) gains.push('+' + depthDelta.toFixed(1) + ' depth PPG/week');
       decision = level === 'good' ? 'pursue' : 'conditional';
-      reason = 'Beats doing nothing on ' + gains.join(' and ') + '.' + (draftLoss ? ' It also spends ' + Math.round(Math.abs(picksDelta)).toLocaleString('en-US') + ' in pick value; confirm the lineup upgrade is worth that draft capital.' : '') + (weakSlots.length ? ' It still needs the incoming player to enter a weak starting slot (' + weakSlots.slice(0, 2).map(w => w.slot + (w.name ? ' · ' + w.name : '')).join(', ') + ').' : ' Check that the added production enters the legal lineup.');
-    } else if (mode === 'rebuild' && draftGain && !lineupLoss) {
-      decision = level === 'good' ? 'pursue' : 'conditional';
-      reason = 'Adds ' + Math.round(picksDelta).toLocaleString('en-US') + ' in pick value versus doing nothing without a material legal-lineup loss; useful if the roster is rebuilding.';
+      reason = 'Beats doing nothing on ' + gains.join(' and ') + '.' + (draftLoss ? ' It also spends ' + pickMovementText + ' in pick value; confirm the lineup upgrade is worth that draft capital.' : '') + (weakSlots.length ? ' It still needs the incoming player to enter a weak starting slot (' + weakSlots.slice(0, 2).map(w => w.slot + (w.name ? ' · ' + w.name : '')).join(', ') + ').' : ' Check that the added production enters the legal lineup.');
     } else if (mode === 'contend' && lineupLoss) {
       decision = 'decline';
       reason = 'A contender cannot beat doing nothing if the legal lineup loses ' + Math.abs(lineupDelta).toFixed(1) + ' projected points per week.';
@@ -1749,7 +1787,7 @@
       ? weakSlots.map(w => w.slot + (w.name ? ' (' + w.name + ')' : '') + (finite(w.vorp) && w.vorp < 0 ? ' ' + w.vorp.toFixed(1) + ' VORP' : w.type === 'empty-slot' ? ' empty' : '')).join(', ')
       : 'No below-replacement or empty projected starting slot in the current roster brief.';
     const budgetText = brief?.doNothing
-      ? 'Budget options: expendable bench ' + Number(brief.doNothing.benchValue || 0).toLocaleString('en-US') + ', tradable picks ' + Number(brief.doNothing.draftValue || 0).toLocaleString('en-US') + '. These are not required spend.'
+      ? 'Budget options: expendable bench ' + (Contracts.nonNegativeNumber(brief.doNothing.benchValue) == null ? 'unavailable' : Contracts.nonNegativeNumber(brief.doNothing.benchValue).toLocaleString('en-US')) + ', tradable picks ' + (Contracts.nonNegativeNumber(brief.doNothing.draftValue) == null ? 'unavailable' : Contracts.nonNegativeNumber(brief.doNothing.draftValue).toLocaleString('en-US')) + '. These are not required spend.'
       : 'Budget options need the current roster brief; do not add assets that do not enter the legal lineup.';
     const costs = { outgoingValue, incomingValue, netMarketEdge: finite(incomingValue) && finite(outgoingValue) ? incomingValue - outgoingValue : null };
     // Four separate decision layers built from the existing analysis outputs:
@@ -1769,19 +1807,40 @@
     };
     const incomingRisk = riskSide(get), outgoingRisk = riskSide(give);
     const pickBudget = finite(bef.picksValue) && bef.picksValue >= 0 ? bef.picksValue : null;
-    const pickSpent = finite(picksDelta) && picksDelta < 0 ? -picksDelta : 0;
-    const pickSpendSharePct = pickBudget != null && pickBudget > 0 && pickSpent > 0 ? 100 * pickSpent / pickBudget : null;
+    // pickSpent is the net analysis spend, not gross outgoing picks. Unknown
+    // stays null; valid zero stays zero.
+    const pickSpent = finite(picksDelta) ? (picksDelta < 0 ? -picksDelta : 0) : null;
+    const pickSpendSharePct = finite(pickSpent) && pickBudget != null && pickBudget > 0 && pickSpent > 0 ? 100 * pickSpent / pickBudget : null;
     const firstsSpent = give.filter(a => a && a.type === 'pick' && Contracts.positiveInteger(a.round) === 1).length;
     const firstsReceived = get.filter(a => a && a.type === 'pick' && Contracts.positiveInteger(a.round) === 1).length;
     const hasLineupOrDepthGain = lineupGain || depthGain;
+    const grossSideText = (label, g) => {
+      if (g.status === 'unavailable') return label + ' unavailable';
+      if (g.count === 0) return label + ' 0 (0 picks)';
+      const pieces = [g.count + ' pick' + (g.count === 1 ? '' : 's')];
+      if (g.unpricedCount) pieces.push(g.pricedValue != null ? Math.round(g.pricedValue).toLocaleString('en-US') + ' priced subtotal' : 'no priced picks', g.unpricedCount + ' unpriced');
+      else pieces.push(Math.round(g.value).toLocaleString('en-US') + ' value');
+      return label + ' ' + pieces.join(', ');
+    };
+    const grossText = grossSideText('gross sent', grossSpent) + '; ' + grossSideText('gross received', grossReceived) + '.';
     let retainText;
-    if (!finite(picksDelta) || pickSpent === 0) {
-      retainText = finite(picksDelta) && picksDelta > 0
-        ? 'Adds ' + Math.round(picksDelta).toLocaleString('en-US') + ' in pick value; retaining the current core and added picks is the baseline.'
-        : 'No net draft capital is spent; retain the current picks unless a different deal solves a named starting need.';
+    if (pickSpent == null) {
+      const parts = ['Net draft-capital change is unavailable because picksDelta is unknown.'];
+      if (hasTypedPick) {
+        parts.push(grossText);
+        if (grossPricedDifference != null) parts.push('Priced typed packages differ by ' + (grossPricedDifference > 0 ? '+' : '') + Math.round(grossPricedDifference).toLocaleString('en-US') + ' gross (not substituted for missing picksDelta).');
+      }
+      parts.push('Retain the current picks unless a different deal solves a named starting need.');
+      retainText = parts.join(' ');
+    } else if (pickSpent === 0) {
+      if (finite(picksDelta) && picksDelta > 0) {
+        retainText = 'Adds ' + Math.round(picksDelta).toLocaleString('en-US') + ' in pick value; retaining the current core and added picks is the baseline.' + (hasTypedPick ? ' ' + grossText : '');
+      } else {
+        retainText = 'Net draft capital spent is zero' + (hasTypedPick ? ' (' + grossText.replace(/\.$/, '') + ')' : '') + '; retain the current picks unless a different deal solves a named starting need.';
+      }
     } else {
       const budgetTxt = pickSpendSharePct == null ? 'share of current pick budget unavailable' : pickSpendSharePct.toFixed(1) + '% of the ' + pickBudget.toFixed(0) + ' current modeled pick budget';
-      retainText = 'Spending ' + Math.round(pickSpent).toLocaleString('en-US') + ' in pick value (' + budgetTxt + (firstsSpent ? '; ' + firstsSpent + ' first-round pick' + (firstsSpent === 1 ? '' : 's') : '') + '). ' + (hasLineupOrDepthGain ? 'Justified only if the measured lineup/depth gain enters the legal lineup and beats the retained alternative.' : 'No material legal-lineup or depth gain is measured, so retaining the picks is the lower-cost alternative.');
+      retainText = 'Spending ' + Math.round(pickSpent).toLocaleString('en-US') + ' in pick value (' + budgetTxt + (firstsSpent ? '; ' + firstsSpent + ' first-round pick' + (firstsSpent === 1 ? '' : 's') : '') + '). ' + (hasLineupOrDepthGain ? 'Justified only if the measured lineup/depth gain enters the legal lineup and beats the retained alternative.' : 'No material legal-lineup or depth gain is measured, so retaining the picks is the lower-cost alternative.') + (hasTypedPick ? ' ' + grossText : '');
     }
     const priceText = finite(pricePct)
       ? (pricePct > 0 ? 'Receives ' + pricePct.toFixed(1) + '% more listed market value than sent.' : pricePct < 0 ? 'Sends ' + Math.abs(pricePct).toFixed(1) + '% more listed market value than receives.' : 'Even listed market value.')
@@ -1792,7 +1851,7 @@
     if (level) impactBits.push('existing verdict ' + level + (mode ? ' in ' + mode + ' mode' : ''));
     if (finite(imp?.vorp)) impactBits.push((imp.vorp > 0 ? '+' : '') + imp.vorp.toFixed(2) + ' VORP');
     const competitiveText = impactBits.length ? impactBits.join('; ') + '.' : 'Existing competitive-impact verdict unavailable; lineup and depth deltas remain descriptive and no win probability is invented.';
-    const longTermText = 'Age change ' + (finite(ageDelta) ? (ageDelta > 0 ? '+' : '') + ageDelta.toFixed(2) : 'unavailable') + '; pick value ' + (finite(picksDelta) ? (picksDelta > 0 ? '+' : '') + Math.round(picksDelta).toLocaleString('en-US') : 'unavailable') + '; player market value ' + (finite(playerValueDelta) ? (playerValueDelta > 0 ? '+' : '') + Math.round(playerValueDelta).toLocaleString('en-US') : 'unavailable') + '; total market ' + (finite(totalMarketDelta) ? (totalMarketDelta > 0 ? '+' : '') + Math.round(totalMarketDelta).toLocaleString('en-US') : 'unavailable') + '. Age and future picks are scenario markers, not a career forecast.';
+    const longTermText = 'Age change ' + (finite(ageDelta) ? (ageDelta > 0 ? '+' : '') + ageDelta.toFixed(2) : 'unavailable') + '; ' + (finite(picksDelta) ? 'pick value ' + (picksDelta > 0 ? '+' : '') + Math.round(picksDelta).toLocaleString('en-US') : 'net pick value unavailable') + '; ' + grossSideText('gross sent', grossSpent) + '; ' + grossSideText('gross received', grossReceived) + '; player market value ' + (finite(playerValueDelta) ? (playerValueDelta > 0 ? '+' : '') + Math.round(playerValueDelta).toLocaleString('en-US') : 'unavailable') + '; total market ' + (finite(totalMarketDelta) ? (totalMarketDelta > 0 ? '+' : '') + Math.round(totalMarketDelta).toLocaleString('en-US') : 'unavailable') + '. Age and future picks are scenario markers, not a career forecast.';
     const riskText = 'Incoming largest-asset share ' + (incomingRisk.topSharePct == null ? 'unavailable' : incomingRisk.topSharePct.toFixed(1) + '%') + ' and pick share ' + (incomingRisk.pickSharePct == null ? 'unavailable' : incomingRisk.pickSharePct.toFixed(1) + '%') + '; outgoing largest-asset share ' + (outgoingRisk.topSharePct == null ? 'unavailable' : outgoingRisk.topSharePct.toFixed(1) + '%') + ' and pick share ' + (outgoingRisk.pickSharePct == null ? 'unavailable' : outgoingRisk.pickSharePct.toFixed(1) + '%') + '.' + ((incomingRisk.missing || outgoingRisk.missing) ? ' Missing prices keep concentration unavailable for the affected side.' : '');
     const layers = {
       fairMarketPrice: { label: 'Fair market price', pct: round(pricePct, 2), netEdge: round(costs.netMarketEdge, 1), summary: priceText },
@@ -1801,10 +1860,24 @@
       longTermInvestment: { label: 'Long-term investment consequences', ageDelta: round(ageDelta), picksDelta: round(picksDelta, 1), totalMarketDelta: round(totalMarketDelta, 1), summary: longTermText }
     };
     const risk = { incoming: incomingRisk, outgoing: outgoingRisk, note: 'Concentration is the share of listed package value in the largest asset or in picks. Unpriced assets keep concentration unavailable; it is a descriptive risk measure, not a forecast.' };
-    const retainVsSpend = { pickBudget, picksDelta: round(picksDelta, 1), pickSpent: round(pickSpent, 1), pickSpendSharePct: round(pickSpendSharePct, 1), firstsSpent, firstsReceived, hasLineupOrDepthGain, text: retainText };
+    const publicGross = g => ({ status: g.status, count: g.count, pricedCount: g.pricedCount, unpricedCount: g.unpricedCount, pricedValue: round(g.pricedValue, 1), value: round(g.value, 1), complete: g.complete });
+    const draftCapital = {
+      netChange: round(picksDelta, 1), netChangeSource: netDraftSource, picksDelta: round(picksDelta, 1), picksDeltaStatus: finite(picksDelta) ? 'known' : 'unknown',
+      grossSpent: publicGross(grossSpent), grossReceived: publicGross(grossReceived), grossPricedDifference: round(grossPricedDifference, 1),
+      note: 'Gross figures use typed pick assets in the supplied packages; unpriced picks keep gross value unavailable. Net change uses analysis picksDelta only; unknown never becomes zero. grossPricedDifference is a separately labelled gross-package diagnostic, not net change.'
+    };
+    const retainVsSpend = {
+      pickBudget, picksDelta: round(picksDelta, 1), pickSpent: round(pickSpent, 1), pickSpendSharePct: round(pickSpendSharePct, 1), firstsSpent, firstsReceived, hasLineupOrDepthGain,
+      grossDraftCapitalSpent: grossSpent.status === 'unavailable' ? null : round(grossSpent.value, 1), grossDraftCapitalReceived: grossReceived.status === 'unavailable' ? null : round(grossReceived.value, 1),
+      grossSpentStatus: grossSpent.status, grossReceivedStatus: grossReceived.status, grossSpentPickCount: grossSpent.count, grossReceivedPickCount: grossReceived.count,
+      unpricedSpentPickCount: grossSpent.unpricedCount, unpricedReceivedPickCount: grossReceived.unpricedCount,
+      grossPricedPackageDifference: round(grossPricedDifference, 1),
+      netDraftCapitalChange: round(netDraftChange, 1), netDraftCapitalSource: netDraftSource, netDraftCapitalKnown: finite(netDraftChange), text: retainText
+    };
+    const retainPicksAlternative = finite(pickSpent) && pickSpent > 0;
     const alternatives = [
       { label: 'Retain current roster', detail: 'Doing nothing keeps the current legal lineup and all players; weak or empty starting slots remain unresolved.' },
-      ...(pickSpent > 0 ? [{ label: 'Retain the picks', detail: retainText + ' No alternative package is priced here; evaluate any cheaper configuration with the same shared calculator.' }] : [])
+      ...(retainPicksAlternative ? [{ label: 'Retain the picks', detail: retainText + ' No alternative package is priced here; evaluate any cheaper configuration with the same shared calculator.' }] : [])
     ];
     const doNothing = {
       legalLineupPpg: finite(bef.opt) ? round(bef.opt) : null,
@@ -1832,7 +1905,7 @@
     return {
       status: 'ok', side, teamName: opts.teamName || opts.team?.teamName || brief?.teamName || 'Team ' + side,
       decision, label: ({ pursue: 'Pursue if price is acceptable', decline: 'Decline — doing nothing is better', conditional: 'Conditional — verify the named lineup gain', 'no-clear-lineup-gain': 'No clear lineup gain vs doing nothing' })[decision],
-      reason, doNothing, proposed, costs, needs: weakSlots, mode, level, layers, risk, retainVsSpend, alternatives,
+      reason, doNothing, proposed, costs, needs: weakSlots, mode, level, layers, risk, retainVsSpend, draftCapital, alternatives,
       summary: (doNothing.legalLineupPpg == null ? 'Doing nothing lineup unavailable' : 'Doing nothing ' + doNothing.legalLineupPpg.toFixed(1) + ' PPG') + ' → proposed ' + (finite(aft.opt) ? aft.opt.toFixed(1) : '—') + ' PPG; ' + (finite(lineupDelta) ? (lineupDelta > 0 ? '+' : '') + lineupDelta.toFixed(1) + ' lineup PPG' : 'lineup change unavailable') + ', ' + (finite(depthDelta) ? (depthDelta > 0 ? '+' : '') + depthDelta.toFixed(1) + ' depth PPG/week' : 'depth change unavailable') + '.',
       guardrails
     };
@@ -1849,7 +1922,9 @@
       tile('Doing nothing · legal lineup', finite(d.legalLineupPpg) ? d.legalLineupPpg.toFixed(1) + ' PPG' : '—', 'No players or picks move') +
       tile('Proposed · legal lineup', finite(q.legalLineupPpg) ? q.legalLineupPpg.toFixed(1) + ' PPG' : '—', finite(q.lineupDelta) ? p(q.lineupDelta) + ' PPG vs doing nothing' : 'change unavailable') +
       tile('Depth change', p(q.depthDelta) + ' PPG/wk', 'Injury/bye cover vs doing nothing') +
-      tile('Pick capital change', money(q.picksDelta), 'Positive means picks added') +
+      tile('Pick capital change', money(q.picksDelta), 'Net change; positive means picks added') +
+      tile('Gross draft capital spent', brief.retainVsSpend?.grossDraftCapitalSpent == null ? (brief.retainVsSpend?.grossSpentStatus === 'partial' || brief.retainVsSpend?.grossSpentStatus === 'unavailable' ? '—' : '0') : Math.round(brief.retainVsSpend.grossDraftCapitalSpent).toLocaleString('en-US'), brief.retainVsSpend?.grossSpentPickCount == null ? 'Gross pick value sent' : brief.retainVsSpend.grossSpentPickCount + ' pick(s)' + (brief.retainVsSpend.unpricedSpentPickCount ? ' · ' + brief.retainVsSpend.unpricedSpentPickCount + ' unpriced' : '')) +
+      tile('Gross draft capital received', brief.retainVsSpend?.grossDraftCapitalReceived == null ? (brief.retainVsSpend?.grossReceivedStatus === 'partial' || brief.retainVsSpend?.grossReceivedStatus === 'unavailable' ? '—' : '0') : Math.round(brief.retainVsSpend.grossDraftCapitalReceived).toLocaleString('en-US'), brief.retainVsSpend?.grossReceivedPickCount == null ? 'Gross pick value received' : brief.retainVsSpend.grossReceivedPickCount + ' pick(s)' + (brief.retainVsSpend.unpricedReceivedPickCount ? ' · ' + brief.retainVsSpend.unpricedReceivedPickCount + ' unpriced' : '')) +
       tile('Player market value change', money(q.playerValueDelta), finite(q.totalMarketDelta) ? 'With picks: ' + money(q.totalMarketDelta) : 'Additive marks') +
       tile('Net package price edge', money(brief.costs?.netMarketEdge), 'Incoming minus outgoing listed value') +
       tile('Weak / empty slots', String(d.weakSlotCount ?? 0), finite(d.shortfallPpg) ? d.shortfallPpg.toFixed(1) + ' projected PPG shortfall' : 'No shortfall') +
