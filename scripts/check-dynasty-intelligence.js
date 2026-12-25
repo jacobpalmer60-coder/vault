@@ -737,7 +737,7 @@ eq(DI.tradeActionBrief(null, 'A').status, 'unavailable'); eq(DI.tradeActionBrief
 const audit = read('data/market-history/dynasty-intelligence-audit.json');
 eq(audit.checks.issueCount, audit.checks.issues.length); ok(audit.checks.externalCalls === 0);
 const pick = audit.sources.find(s => s.id === 'pick-value-history');
-eq(pick.snapshots, 1199); eq(pick.missingCalendarDays, 4); ok(pick.duplicateDates === 0);
+eq(pick.snapshots, read('data/pick-value-history.json').snapshots.length); eq(pick.missingCalendarDays, 4); ok(pick.duplicateDates === 0);
 const compAud = audit.sources.find(s => s.id === 'comparables-total');
 eq(compAud.rows, 36000); eq(compAud.files, 3);
 ok(audit.sources.find(s => s.id === 'relative-timing-summary').playerOnly === true);
