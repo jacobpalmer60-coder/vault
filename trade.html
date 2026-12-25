@@ -1026,6 +1026,7 @@ window.vaultTradeContextJump = function (target) {
     // A Strategy Lab refresh failure must never block opening the Coach panel.
     try { if (window.VaultStrategyUI && typeof window.VaultStrategyUI.refreshTradeLab === 'function') window.VaultStrategyUI.refreshTradeLab(); } catch (e) {}
     try { if (typeof openCoach === 'function') openCoach('coach'); } catch (e) {}
+    try { if (typeof coachResumeJourney === 'function') coachResumeJourney(); } catch (e) {}
     return;
   }
   try {
@@ -4006,8 +4007,8 @@ addEventListener('DOMContentLoaded', init, {once:true});
 <script src="player-card.js?v=367f8b37"></script>
 <script src="market.js?v=2c84b709"></script>
 <script src="dynasty-intelligence.js?v=a0f81d06"></script>
-<script src="coach.js?v=f973c978"></script>
+<script src="coach.js?v=e118ae60"></script>
 <script src="strategy-evidence-ui.js?v=00ea4d66"></script>
-<script src="strategy-ui.js?v=dac3803e"></script>
+<script src="strategy-ui.js?v=23052793"></script>
 </body>
 </html>

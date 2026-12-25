@@ -1113,33 +1113,28 @@ function coachTimingLoad() {
 }
 const coachTimingText = () => (coachTimingRead?.pos || []).map(p => `${p.pos}s`).join(' and ');
 function coachDiscoverStart() {
-  // Vault 4.6: resume the preserved journey context unless a URL explicitly overrides it.
-  let explicit = false;
-  try { const q = new URLSearchParams(location.search); explicit = !!(q.get('coach_for') || q.get('with') || q.get('player')); } catch (e) {}
-  if (!explicit) {
-    const C = coachJourneyStore();
-    if (C) {
-      try {
-        const leagueId = String(Vault.getLeagueId() || '');
-        const ctx = C.read(leagueId);
-        const me = coachMe();
-        if (ctx && ctx.partnerId && me && String(ctx.partnerId) !== String(me.rosterId)) {
-          const t = teams.find(x => String(x.rosterId) === String(ctx.partnerId));
-          if (t) {
-            const same = (a, k) => a.key === k || (C.canonicalKey && C.canonicalKey(a.key) === k);
-            const give = (ctx.give || []).map(k => me.assets.find(a => same(a, k))).filter(Boolean);
-            const get = (ctx.get || []).map(k => t.assets.find(a => same(a, k))).filter(Boolean);
-            coachFresh();
-            if (give.length || get.length) coachBuildFrom(t, give, get);
-            else coachPickTeam(t.rosterId);
-            return;
-          }
-        }
-      } catch (e) {}
-    }
-  }
   coachFresh();
   coachGo('pick', f => Object.assign(f, { what: 'aim', aim: 'discover', startName: 'Discover opportunities', aimRun: null }));
+}
+// Vault 4.6: the journey bar's Coach jump resumes the preserved partner/assets when valid.
+// Discover and other Coach actions keep their own meaning and never get redirected here.
+function coachResumeJourney() {
+  const C = coachJourneyStore(); if (!C) return false;
+  try {
+    const leagueId = String(Vault.getLeagueId() || '');
+    const ctx = C.read(leagueId);
+    const me = coachMe();
+    if (!ctx || !ctx.partnerId || !me || String(ctx.partnerId) === String(me.rosterId)) return false;
+    const t = teams.find(x => String(x.rosterId) === String(ctx.partnerId));
+    if (!t) return false;
+    const same = (a, k) => a.key === k || (C.canonicalKey && C.canonicalKey(a.key) === k);
+    const give = (ctx.give || []).map(k => me.assets.find(a => same(a, k))).filter(Boolean);
+    const get = (ctx.get || []).map(k => t.assets.find(a => same(a, k))).filter(Boolean);
+    coachFresh();
+    if (give.length || get.length) coachBuildFrom(t, give, get);
+    else coachPickTeam(t.rosterId);
+    return true;
+  } catch (e) { return false; }
 }
 function coachStartAim(k) {
   if (k === 'depth') {

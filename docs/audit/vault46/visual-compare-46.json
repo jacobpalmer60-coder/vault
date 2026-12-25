@@ -1,0 +1,1235 @@
+{
+ "schema": "vault46-visual-compare-v2",
+ "generated": "2026-12-25T22:48:27.908Z",
+ "browserVersion": "161.0.8219.4",
+ "screenshotsDir": "browser-smoke-artifacts/vault46/compare",
+ "summary": {
+  "baselineRevision": "c6822daf",
+  "pages": 8,
+  "widths": [
+   390,
+   1280
+  ],
+  "screenshotPairs": 16,
+  "errors": 0,
+  "horizontalOverflow": 0,
+  "identicalPngPairs": 0,
+  "pixelIdenticalPairs": 0,
+  "sameSizePairs": 12,
+  "layoutChangedPairs": 4,
+  "layoutChanged": [
+   {
+    "page": "managers",
+    "width": 390,
+    "beforeHeight": 10740,
+    "afterHeight": 10920
+   },
+   {
+    "page": "managers",
+    "width": 1280,
+    "beforeHeight": 5896,
+    "afterHeight": 6028
+   },
+   {
+    "page": "trade",
+    "width": 390,
+    "beforeHeight": 7395,
+    "afterHeight": 7578
+   },
+   {
+    "page": "trade",
+    "width": 1280,
+    "beforeHeight": 3161,
+    "afterHeight": 3252
+   }
+  ],
+  "pixelDiffPctRange": [
+   0.0402,
+   0.3418
+  ],
+  "identicalByPage": [
+   {
+    "page": "today",
+    "at390": false,
+    "at1280": false
+   },
+   {
+    "page": "managers",
+    "at390": false,
+    "at1280": false
+   },
+   {
+    "page": "market",
+    "at390": false,
+    "at1280": false
+   },
+   {
+    "page": "trade",
+    "at390": false,
+    "at1280": false
+   },
+   {
+    "page": "compare",
+    "at390": false,
+    "at1280": false
+   },
+   {
+    "page": "draft",
+    "at390": false,
+    "at1280": false
+   },
+   {
+    "page": "player_rankings",
+    "at390": false,
+    "at1280": false
+   },
+   {
+    "page": "team-analyzer",
+    "at390": false,
+    "at1280": false
+   }
+  ],
+  "notes": [
+   "Clean full-page screenshots from local static servers after login seeding (Skat Pack, roster 1) and 1.8 s render settle.",
+   "identicalPng uses file SHA-256; pixelDiff compares decoded RGB pixels in Chromium canvas (0 = identical pixels).",
+   "Unchanged evidence pages have identical page heights and tiny pixel differences (under 0.4% of pixels, text antialiasing/live values); managers and trade change height because they add a panel / journey bar.",
+   "Market live price text and relative times can vary between captures; layout and content rows are unchanged."
+  ],
+  "limitations": [
+   "Local static server; not production CDN web-vitals.",
+   "Dynamic timestamps/live prices may differ between captures even when layout is unchanged."
+  ]
+ },
+ "pairs": [
+  {
+   "page": "today",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "today",
+    "width": 390,
+    "height": 5364,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "38e16b99901b0a6821c491e831ee48b3aa8e6f5bc2472d2104d575c0d3290823"
+   },
+   "after": {
+    "ver": "after",
+    "page": "today",
+    "width": 390,
+    "height": 5364,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "90eee3efa74c207f595380a8949c4cb8566e3526d88b22df4882b3f9f227bf97"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 2945,
+    "totalPixels": 2091960,
+    "differingPct": 0.1408,
+    "bbox": [
+     12,
+     16,
+     359,
+     5042
+    ],
+    "maxChannelDelta": 52
+   }
+  },
+  {
+   "page": "today",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "today",
+    "width": 1280,
+    "height": 3232,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "40b05068ba5cf7651589e82123104d2d204ba197363e3024cab8a5294a17cad0"
+   },
+   "after": {
+    "ver": "after",
+    "page": "today",
+    "width": 1280,
+    "height": 3232,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "6212bebb6af3756fa182499ff31b96a6f5e7be45a6cea8e727f14dc61d74b55e"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 3532,
+    "totalPixels": 4136960,
+    "differingPct": 0.0854,
+    "bbox": [
+     20,
+     17,
+     1224,
+     3023
+    ],
+    "maxChannelDelta": 52
+   }
+  },
+  {
+   "page": "managers",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "managers",
+    "width": 390,
+    "height": 10740,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "f50b50ede755c36315b410974a1fa597375ae4c7f698e335c4c2e57e6dbd1934"
+   },
+   "after": {
+    "ver": "after",
+    "page": "managers",
+    "width": 390,
+    "height": 10920,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "cf77f17527c48acdc51dc21c0ff51067f8e8249df70226e9d062921812a4ba42"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": true,
+    "beforeSize": [
+     390,
+     10740
+    ],
+    "afterSize": [
+     390,
+     10920
+    ]
+   }
+  },
+  {
+   "page": "managers",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "managers",
+    "width": 1280,
+    "height": 5896,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "8d4a79f4680c60093235bc3100a8ce9a78eb5d9600f2ea78c9c326ac6c7f42cf"
+   },
+   "after": {
+    "ver": "after",
+    "page": "managers",
+    "width": 1280,
+    "height": 6028,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "c8c252d72d946e61d74b741c22254581aa942b2217a703f9727ba27b3959b337"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": true,
+    "beforeSize": [
+     1280,
+     5896
+    ],
+    "afterSize": [
+     1280,
+     6028
+    ]
+   }
+  },
+  {
+   "page": "market",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "market",
+    "width": 390,
+    "height": 3703,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "db00d906db2192d8df082027a15540282562364adeab9ff92d6be386c3b2ba9d"
+   },
+   "after": {
+    "ver": "after",
+    "page": "market",
+    "width": 390,
+    "height": 3703,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "71cc4e9723dfcfaa86b6aa68544b9fd30339f170f6e0c9bc0dd62ef1cb13f1f9"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 911,
+    "totalPixels": 1444170,
+    "differingPct": 0.0631,
+    "bbox": [
+     22,
+     16,
+     364,
+     3567
+    ],
+    "maxChannelDelta": 51
+   }
+  },
+  {
+   "page": "market",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "market",
+    "width": 1280,
+    "height": 3071,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "82a0f3ac00b9df48dafc0da8be31c71b8604d5317eedb991dec0ebd87cc115ef"
+   },
+   "after": {
+    "ver": "after",
+    "page": "market",
+    "width": 1280,
+    "height": 3071,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "c50af858cc352d57ee43c012c028f5cdea52562391cf3ccd2c73ce4c4066dd94"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 1580,
+    "totalPixels": 3930880,
+    "differingPct": 0.0402,
+    "bbox": [
+     20,
+     17,
+     1184,
+     2987
+    ],
+    "maxChannelDelta": 49
+   }
+  },
+  {
+   "page": "trade",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "trade",
+    "width": 390,
+    "height": 7395,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "b5487d7da8a6b0b37aabe636be082389b9bf8f2f3446ba0b2e12b585e60b75d0"
+   },
+   "after": {
+    "ver": "after",
+    "page": "trade",
+    "width": 390,
+    "height": 7578,
+    "overflow": 0,
+    "contextBar": true,
+    "strategyScripts": [
+     "trade-context.js",
+     "strategy-core.js",
+     "strategy-optimizer.js",
+     "strategy-engine.js",
+     "strategy-evidence-ui.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "c6614902a9d4172b1b417700a299e4f11a96709aef4379e9a3106896678f5c81"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": true,
+    "beforeSize": [
+     390,
+     7395
+    ],
+    "afterSize": [
+     390,
+     7578
+    ]
+   }
+  },
+  {
+   "page": "trade",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "trade",
+    "width": 1280,
+    "height": 3161,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "18fc1fd48a0d1ca3787ba678f722568267f228080848fe9c1e6ecac129aa7c17"
+   },
+   "after": {
+    "ver": "after",
+    "page": "trade",
+    "width": 1280,
+    "height": 3252,
+    "overflow": 0,
+    "contextBar": true,
+    "strategyScripts": [
+     "trade-context.js",
+     "strategy-core.js",
+     "strategy-optimizer.js",
+     "strategy-engine.js",
+     "strategy-evidence-ui.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "e2bd53f5bf6bc0719821e29bd56559ee78b265d206feb258e2883151a54e028f"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": true,
+    "beforeSize": [
+     1280,
+     3161
+    ],
+    "afterSize": [
+     1280,
+     3252
+    ]
+   }
+  },
+  {
+   "page": "compare",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "compare",
+    "width": 390,
+    "height": 4531,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "8882f6cb229e24cc8562b7e041909ed16e9e368c83a32632ff4747fe136fe260"
+   },
+   "after": {
+    "ver": "after",
+    "page": "compare",
+    "width": 390,
+    "height": 4531,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "306cafa3ce7050c29fb7f6f82e3ae588534430f962e51ad87d57765dbeb78fb8"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 1520,
+    "totalPixels": 1767090,
+    "differingPct": 0.086,
+    "bbox": [
+     20,
+     16,
+     365,
+     4214
+    ],
+    "maxChannelDelta": 46
+   }
+  },
+  {
+   "page": "compare",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "compare",
+    "width": 1280,
+    "height": 3221,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "3c9e1373b8f7b7a632501bf08380a791f390541c5b6888490772d811008676d3"
+   },
+   "after": {
+    "ver": "after",
+    "page": "compare",
+    "width": 1280,
+    "height": 3221,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "a9b4348151ac448958772fa831bd11af43a88f6ab5e1715947cd0c836eecd030"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 14094,
+    "totalPixels": 4122880,
+    "differingPct": 0.3418,
+    "bbox": [
+     20,
+     17,
+     1240,
+     3167
+    ],
+    "maxChannelDelta": 208
+   }
+  },
+  {
+   "page": "draft",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "draft",
+    "width": 390,
+    "height": 3769,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "9689ad48bf6ea20fa2e7f0b553b9f3deae47270e2a6a2ffde808a8572a7ee651"
+   },
+   "after": {
+    "ver": "after",
+    "page": "draft",
+    "width": 390,
+    "height": 3769,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "a7081b363b990ed78e6d3bab364382a7f2a4d5ee95caa15baab131350a2f4416"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 2726,
+    "totalPixels": 1469910,
+    "differingPct": 0.1855,
+    "bbox": [
+     3,
+     16,
+     360,
+     3672
+    ],
+    "maxChannelDelta": 51
+   }
+  },
+  {
+   "page": "draft",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "draft",
+    "width": 1280,
+    "height": 3039,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "188edb5299f5281cb8cfc22a321e9cd37f948510034a3add661e8065939d18c4"
+   },
+   "after": {
+    "ver": "after",
+    "page": "draft",
+    "width": 1280,
+    "height": 3039,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "fb01008f8705348e6065128c4714a8ce7b641e51d2316b21d00342de4caebb41"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 2698,
+    "totalPixels": 3889920,
+    "differingPct": 0.0694,
+    "bbox": [
+     20,
+     17,
+     1233,
+     2991
+    ],
+    "maxChannelDelta": 169
+   }
+  },
+  {
+   "page": "player_rankings",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "player_rankings",
+    "width": 390,
+    "height": 5917,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "1ad3530d260ec0fa64083b969b676beb8bccc4039de2702ef85e543aa867de0b"
+   },
+   "after": {
+    "ver": "after",
+    "page": "player_rankings",
+    "width": 390,
+    "height": 5917,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "58800929b2e1ca6d7b25c383ee128689fe37496bd450f9ac466e4de4c781d639"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 3595,
+    "totalPixels": 2307630,
+    "differingPct": 0.1558,
+    "bbox": [
+     15,
+     16,
+     364,
+     5742
+    ],
+    "maxChannelDelta": 34
+   }
+  },
+  {
+   "page": "player_rankings",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "player_rankings",
+    "width": 1280,
+    "height": 2820,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "4ec9c679ad570588753f198491cb51c0f63e731f6fcabff6cb18241ce804a82e"
+   },
+   "after": {
+    "ver": "after",
+    "page": "player_rankings",
+    "width": 1280,
+    "height": 2820,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "1309b75b3e2107b03cb3e4931cbc7e0fc11c99928e779997e3ae6ce111de360e"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 6774,
+    "totalPixels": 3609600,
+    "differingPct": 0.1877,
+    "bbox": [
+     20,
+     17,
+     1254,
+     2724
+    ],
+    "maxChannelDelta": 190
+   }
+  },
+  {
+   "page": "team-analyzer",
+   "width": 390,
+   "before": {
+    "ver": "before",
+    "page": "team-analyzer",
+    "width": 390,
+    "height": 4404,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "68064d22c93573c9399ac73a73cdf023ab1a2090e2867e460ad41039ba1a1ad3"
+   },
+   "after": {
+    "ver": "after",
+    "page": "team-analyzer",
+    "width": 390,
+    "height": 4404,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "9d24352283346103e06739033cc0eefee128870623774542d4dfa93fdc4389b7"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 2152,
+    "totalPixels": 1717560,
+    "differingPct": 0.1253,
+    "bbox": [
+     17,
+     16,
+     359,
+     3711
+    ],
+    "maxChannelDelta": 47
+   }
+  },
+  {
+   "page": "team-analyzer",
+   "width": 1280,
+   "before": {
+    "ver": "before",
+    "page": "team-analyzer",
+    "width": 1280,
+    "height": 2828,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-engine.js",
+     "strategy-ui.js"
+    ],
+    "sha256": "5c1c2886ce973201709340fae43858bf51a03ffe4c565b90c323b7be99c2b1ce"
+   },
+   "after": {
+    "ver": "after",
+    "page": "team-analyzer",
+    "width": 1280,
+    "height": 2828,
+    "overflow": 0,
+    "contextBar": false,
+    "strategyScripts": [
+     "strategy-core.js",
+     "strategy-evidence-ui.js"
+    ],
+    "sha256": "29cfc6e2d27120bf345552e775946a20618e1e62e34151495277fcf198a585d7"
+   },
+   "identicalPng": false,
+   "pixelDiff": {
+    "sizeDiffers": false,
+    "differingPixels": 2506,
+    "totalPixels": 3619840,
+    "differingPct": 0.0692,
+    "bbox": [
+     20,
+     17,
+     1223,
+     2354
+    ],
+    "maxChannelDelta": 49
+   }
+  }
+ ],
+ "rows": [
+  {
+   "ver": "before",
+   "page": "today",
+   "width": 390,
+   "height": 5364,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "38e16b99901b0a6821c491e831ee48b3aa8e6f5bc2472d2104d575c0d3290823"
+  },
+  {
+   "ver": "before",
+   "page": "today",
+   "width": 1280,
+   "height": 3232,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "40b05068ba5cf7651589e82123104d2d204ba197363e3024cab8a5294a17cad0"
+  },
+  {
+   "ver": "before",
+   "page": "managers",
+   "width": 390,
+   "height": 10740,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "f50b50ede755c36315b410974a1fa597375ae4c7f698e335c4c2e57e6dbd1934"
+  },
+  {
+   "ver": "before",
+   "page": "managers",
+   "width": 1280,
+   "height": 5896,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "8d4a79f4680c60093235bc3100a8ce9a78eb5d9600f2ea78c9c326ac6c7f42cf"
+  },
+  {
+   "ver": "before",
+   "page": "market",
+   "width": 390,
+   "height": 3703,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "db00d906db2192d8df082027a15540282562364adeab9ff92d6be386c3b2ba9d"
+  },
+  {
+   "ver": "before",
+   "page": "market",
+   "width": 1280,
+   "height": 3071,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "82a0f3ac00b9df48dafc0da8be31c71b8604d5317eedb991dec0ebd87cc115ef"
+  },
+  {
+   "ver": "before",
+   "page": "trade",
+   "width": 390,
+   "height": 7395,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "b5487d7da8a6b0b37aabe636be082389b9bf8f2f3446ba0b2e12b585e60b75d0"
+  },
+  {
+   "ver": "before",
+   "page": "trade",
+   "width": 1280,
+   "height": 3161,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "18fc1fd48a0d1ca3787ba678f722568267f228080848fe9c1e6ecac129aa7c17"
+  },
+  {
+   "ver": "before",
+   "page": "compare",
+   "width": 390,
+   "height": 4531,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "8882f6cb229e24cc8562b7e041909ed16e9e368c83a32632ff4747fe136fe260"
+  },
+  {
+   "ver": "before",
+   "page": "compare",
+   "width": 1280,
+   "height": 3221,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "3c9e1373b8f7b7a632501bf08380a791f390541c5b6888490772d811008676d3"
+  },
+  {
+   "ver": "before",
+   "page": "draft",
+   "width": 390,
+   "height": 3769,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "9689ad48bf6ea20fa2e7f0b553b9f3deae47270e2a6a2ffde808a8572a7ee651"
+  },
+  {
+   "ver": "before",
+   "page": "draft",
+   "width": 1280,
+   "height": 3039,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "188edb5299f5281cb8cfc22a321e9cd37f948510034a3add661e8065939d18c4"
+  },
+  {
+   "ver": "before",
+   "page": "player_rankings",
+   "width": 390,
+   "height": 5917,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "1ad3530d260ec0fa64083b969b676beb8bccc4039de2702ef85e543aa867de0b"
+  },
+  {
+   "ver": "before",
+   "page": "player_rankings",
+   "width": 1280,
+   "height": 2820,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "4ec9c679ad570588753f198491cb51c0f63e731f6fcabff6cb18241ce804a82e"
+  },
+  {
+   "ver": "before",
+   "page": "team-analyzer",
+   "width": 390,
+   "height": 4404,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "68064d22c93573c9399ac73a73cdf023ab1a2090e2867e460ad41039ba1a1ad3"
+  },
+  {
+   "ver": "before",
+   "page": "team-analyzer",
+   "width": 1280,
+   "height": 2828,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-engine.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "5c1c2886ce973201709340fae43858bf51a03ffe4c565b90c323b7be99c2b1ce"
+  },
+  {
+   "ver": "after",
+   "page": "today",
+   "width": 390,
+   "height": 5364,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "90eee3efa74c207f595380a8949c4cb8566e3526d88b22df4882b3f9f227bf97"
+  },
+  {
+   "ver": "after",
+   "page": "today",
+   "width": 1280,
+   "height": 3232,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "6212bebb6af3756fa182499ff31b96a6f5e7be45a6cea8e727f14dc61d74b55e"
+  },
+  {
+   "ver": "after",
+   "page": "managers",
+   "width": 390,
+   "height": 10920,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "cf77f17527c48acdc51dc21c0ff51067f8e8249df70226e9d062921812a4ba42"
+  },
+  {
+   "ver": "after",
+   "page": "managers",
+   "width": 1280,
+   "height": 6028,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "c8c252d72d946e61d74b741c22254581aa942b2217a703f9727ba27b3959b337"
+  },
+  {
+   "ver": "after",
+   "page": "market",
+   "width": 390,
+   "height": 3703,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "71cc4e9723dfcfaa86b6aa68544b9fd30339f170f6e0c9bc0dd62ef1cb13f1f9"
+  },
+  {
+   "ver": "after",
+   "page": "market",
+   "width": 1280,
+   "height": 3071,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "c50af858cc352d57ee43c012c028f5cdea52562391cf3ccd2c73ce4c4066dd94"
+  },
+  {
+   "ver": "after",
+   "page": "trade",
+   "width": 390,
+   "height": 7578,
+   "overflow": 0,
+   "contextBar": true,
+   "strategyScripts": [
+    "trade-context.js",
+    "strategy-core.js",
+    "strategy-optimizer.js",
+    "strategy-engine.js",
+    "strategy-evidence-ui.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "c6614902a9d4172b1b417700a299e4f11a96709aef4379e9a3106896678f5c81"
+  },
+  {
+   "ver": "after",
+   "page": "trade",
+   "width": 1280,
+   "height": 3252,
+   "overflow": 0,
+   "contextBar": true,
+   "strategyScripts": [
+    "trade-context.js",
+    "strategy-core.js",
+    "strategy-optimizer.js",
+    "strategy-engine.js",
+    "strategy-evidence-ui.js",
+    "strategy-ui.js"
+   ],
+   "sha256": "e2bd53f5bf6bc0719821e29bd56559ee78b265d206feb258e2883151a54e028f"
+  },
+  {
+   "ver": "after",
+   "page": "compare",
+   "width": 390,
+   "height": 4531,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "306cafa3ce7050c29fb7f6f82e3ae588534430f962e51ad87d57765dbeb78fb8"
+  },
+  {
+   "ver": "after",
+   "page": "compare",
+   "width": 1280,
+   "height": 3221,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "a9b4348151ac448958772fa831bd11af43a88f6ab5e1715947cd0c836eecd030"
+  },
+  {
+   "ver": "after",
+   "page": "draft",
+   "width": 390,
+   "height": 3769,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "a7081b363b990ed78e6d3bab364382a7f2a4d5ee95caa15baab131350a2f4416"
+  },
+  {
+   "ver": "after",
+   "page": "draft",
+   "width": 1280,
+   "height": 3039,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "fb01008f8705348e6065128c4714a8ce7b641e51d2316b21d00342de4caebb41"
+  },
+  {
+   "ver": "after",
+   "page": "player_rankings",
+   "width": 390,
+   "height": 5917,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "58800929b2e1ca6d7b25c383ee128689fe37496bd450f9ac466e4de4c781d639"
+  },
+  {
+   "ver": "after",
+   "page": "player_rankings",
+   "width": 1280,
+   "height": 2820,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "1309b75b3e2107b03cb3e4931cbc7e0fc11c99928e779997e3ae6ce111de360e"
+  },
+  {
+   "ver": "after",
+   "page": "team-analyzer",
+   "width": 390,
+   "height": 4404,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "9d24352283346103e06739033cc0eefee128870623774542d4dfa93fdc4389b7"
+  },
+  {
+   "ver": "after",
+   "page": "team-analyzer",
+   "width": 1280,
+   "height": 2828,
+   "overflow": 0,
+   "contextBar": false,
+   "strategyScripts": [
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "sha256": "29cfc6e2d27120bf345552e775946a20618e1e62e34151495277fcf198a585d7"
+  }
+ ]
+}

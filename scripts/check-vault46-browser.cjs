@@ -210,22 +210,46 @@ let browser = null, server = null;
       }
       ok('trade', 'Load in calculator fills calculator partner/assets without leaving trade.html', calc.clicked && calc.teamB === partnerVal && (calc.selectedA || 0) + (calc.selectedB || 0) > 0, JSON.stringify({ selectedA: calc.selectedA, selectedB: calc.selectedB, teamB: calc.teamB, barAssets: calc.barAssets }));
       ok('trade', 'shared context records the calculator package assets', !!(calc.barAssets && Number(calc.barAssets) > 0), JSON.stringify({ barAssets: calc.barAssets, barText: calc.barText }));
-      // Add to scenario, undo, reset, save and verify context scenario label.
+      // Add to scenario, save, undo/readd, resume in Coach, then reload and verify restored state.
+      const contextSnapshot = () => page.evaluate(() => { const b = document.getElementById('tradeContextBar'); let ctx = null; try { ctx = VaultTradeContext.read('1313454100225990656'); } catch (e) {} let sa = 0, sb = 0; try { sa = selectedA.size; sb = selectedB.size; } catch (e) {} return { barAssets: b ? Number(b.dataset.ctxAssets || 0) : -1, give: ctx ? ctx.give : [], get: ctx ? ctx.get : [], selectedA: sa, selectedB: sb }; });
+      const beforeAdd = await contextSnapshot();
       const addBtn = page.locator('#strategyOptResult button', { hasText: 'Add to scenario' }).first();
-      let scenario = { added: false, status: '', saved: false };
+      let scenario = { added: false, status: '', saved: false, afterAdd: null, afterUndo: null, readded: false };
+      let coachJumpResult = null, restoredState = null, restored = false;
       if (await addBtn.count()) {
         await addBtn.click(); await page.waitForTimeout(600);
+        scenario.afterAdd = await contextSnapshot();
         scenario.added = await page.evaluate(() => /Added hypothetical trade/.test((document.getElementById('strategyScenario') || {}).textContent || ''));
         scenario.status = await page.evaluate(() => (document.querySelector('#strategyScenario [role=status]') || {}).textContent || '');
         await page.fill('#scenarioName', 'vault46 browser check').catch(() => {});
         await page.getByRole('button', { name: 'Save current' }).click().catch(() => {}); await page.waitForTimeout(400);
         scenario.saved = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); const sc = b && b.querySelector('[data-context-scenario]'); return { select: !!document.getElementById('savedScenarioSelect'), scenarioLabel: sc ? sc.textContent : '', hidden: sc ? sc.classList.contains('hidden') : true }; });
         await page.evaluate(() => { const btn = [...document.querySelectorAll('#strategyScenario button')].find(x => x.textContent === 'Undo'); if (btn && !btn.disabled) btn.click(); }); await page.waitForTimeout(350);
-        await page.evaluate(() => { const btn = [...document.querySelectorAll('#strategyScenario button')].find(x => x.textContent === 'Reset'); if (btn && !btn.disabled) btn.click(); }); await page.waitForTimeout(350);
-        scenario.afterReset = await page.evaluate(() => ({ resetDisabled: [...document.querySelectorAll('#strategyScenario button')].find(x => x.textContent === 'Reset')?.disabled, status: (document.querySelector('#strategyScenario [role=status]') || {}).textContent || '' }));
+        scenario.afterUndo = await page.evaluate(() => ({ status: (document.querySelector('#strategyScenario [role=status]') || {}).textContent || '', resetDisabled: [...document.querySelectorAll('#strategyScenario button')].find(x => x.textContent === 'Reset')?.disabled }));
+        // Add the same package again so reload/resume checks run with a pending offer and one scenario step.
+        const addBtn2 = page.locator('#strategyOptResult button', { hasText: 'Add to scenario' }).first();
+        if (await addBtn2.count()) { await addBtn2.click(); await page.waitForTimeout(600); scenario.readded = await page.evaluate(() => /Added hypothetical trade/.test((document.getElementById('strategyScenario') || {}).textContent || '')); }
+        // Journey jump to Coach while the pending offer exists: it must resume the trade work view.
+        await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); if (b) b.querySelector('[data-context-jump="coach"]').click(); });
+        const coachReady = await waitFor(page, () => { const c = document.getElementById('coachPanel'); return !!(c && c.style.display !== 'none' && c.getBoundingClientRect().height > 0); }, null, 12000);
+        await page.waitForTimeout(700);
+        const coachCtx = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); const selB = document.getElementById('teamB'); const panel = document.getElementById('coachPanel'); const w = (typeof Coach !== 'undefined' && Coach) ? Coach.work : null; return { panelVisible: !!(panel && panel.style.display !== 'none' && panel.getBoundingClientRect().height > 0), objective: b ? b.dataset.ctxObjective : null, partner: b ? b.dataset.ctxPartner : null, calculatorPartner: selB ? selB.value : null, coachWork: w ? { partner: w.partner ? String(w.partner.rosterId) : '', giveLen: (w.give || []).length, getLen: (w.get || []).length } : null, coachText: panel ? panel.textContent.replace(/\s+/g, ' ').slice(0, 180) : '', barHidden: b ? b.classList.contains('hidden') : true }; });
+        coachJumpResult = { coachReady, ...coachCtx };
+        await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); if (b) b.querySelector('[data-context-jump="lab"]').click(); });
+        await page.waitForTimeout(500);
+        await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+        restored = await waitFor(page, () => { const l = document.getElementById('strategyLab'); const s = document.getElementById('strategyPartner'); return !!(l && !l.classList.contains('hidden') && s && s.options.length > 1); }, null, 30000);
+        await page.waitForTimeout(900);
+        restoredState = await page.evaluate(() => { const o = document.getElementById('strategyObjective'), p = document.getElementById('strategyPartner'), b = document.getElementById('tradeContextBar'); const sc = b && b.querySelector('[data-context-scenario]'); return { objective: o ? o.value : null, partner: p ? p.value : null, barObjective: b ? b.dataset.ctxObjective : null, barPartner: b ? b.dataset.ctxPartner : null, barAssets: b ? b.dataset.ctxAssets : null, barHidden: b ? b.classList.contains('hidden') : true, scenarioLabel: sc ? sc.textContent : '', scenarioHidden: sc ? sc.classList.contains('hidden') : true, checkedBoxes: document.querySelectorAll('#strategyScenario input[type=checkbox]:checked').length, savedOptions: document.querySelectorAll('#savedScenarioSelect option').length }; });
       }
       acc.tradeLab.scenario = scenario;
+      acc.tradeLab.coachJump = coachJumpResult;
+      acc.tradeLab.restored = { restored, ...(restoredState || {}) };
       ok('trade', 'Add to scenario applies a hypothetical trade and saves a scenario', !!(scenario.added && scenario.saved && scenario.saved.select && /vault46 browser check/.test(scenario.saved.scenarioLabel || '') && !scenario.saved.hidden), JSON.stringify(scenario));
+      ok('trade', 'Add to scenario keeps the pending calculator package in shared context', !!(scenario.afterAdd && beforeAdd.barAssets > 0 && scenario.afterAdd.barAssets === beforeAdd.barAssets && scenario.afterAdd.give.length === beforeAdd.give.length && scenario.afterAdd.get.length === beforeAdd.get.length), JSON.stringify({ beforeAdd, afterAdd: scenario.afterAdd }));
+      ok('trade', 'Undo works and re-adding the package succeeds', /Undid/.test((scenario.afterUndo || {}).status || '') && scenario.readded, JSON.stringify(scenario.afterUndo));
+      ok('trade', 'Coach jump preserves context, shows Coach and resumes the pending trade work view', !!(coachJumpResult && coachJumpResult.coachReady && coachJumpResult.panelVisible && !coachJumpResult.barHidden && coachJumpResult.objective === 'rebuild' && coachJumpResult.partner === partnerVal && coachJumpResult.coachWork && coachJumpResult.coachWork.partner === partnerVal && coachJumpResult.coachWork.giveLen === beforeAdd.give.length && coachJumpResult.coachWork.getLen === beforeAdd.get.length), JSON.stringify(coachJumpResult));
+      ok('trade', 'reload restores objective, partner, saved scenario label, calculator assets and scenario selections', !!(restored && restoredState && restoredState.objective === 'rebuild' && restoredState.partner === partnerVal && restoredState.barObjective === 'rebuild' && restoredState.barPartner === partnerVal && !restoredState.barHidden && /vault46 browser check/.test(restoredState.scenarioLabel || '') && !restoredState.scenarioHidden && Number(restoredState.barAssets) === beforeAdd.barAssets && restoredState.checkedBoxes === beforeAdd.give.length + beforeAdd.get.length), JSON.stringify({ beforeAdd, restoredState }));
       // Cancel a thorough search: no partial recommendation is ranked as complete.
       await page.evaluate(() => { const d = document.getElementById('strategyAdvanced'); if (d) d.open = true; const s = document.getElementById('strategyPreset'); if (s) s.value = 'thorough'; });
       await page.getByRole('button', { name: 'Optimize with partner' }).click(); await page.waitForTimeout(40);
@@ -240,21 +264,6 @@ let browser = null, server = null;
       await page.waitForTimeout(300);
       const scan = await page.evaluate(() => { const r = document.getElementById('strategyPartnerResult'); return { partners: r ? r.querySelectorAll('details').length : 0, text: r ? r.textContent.replace(/\s+/g, ' ').slice(0, 220) : '' }; });
       ok('trade', 'League-wide partner scan completes and lists eligible partners', scanOk && scan.partners >= 1, JSON.stringify(scan));
-      // Journey jump to Coach and back, reload persistence, clear context.
-      await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); if (b) b.querySelector('[data-context-jump="coach"]').click(); });
-      const coachReady = await waitFor(page, () => { const c = document.getElementById('coachPanel'); return !!(c && c.style.display !== 'none' && c.getBoundingClientRect().height > 0); }, null, 12000);
-      await page.waitForTimeout(600);
-      const coachCtx = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); const selB = document.getElementById('teamB'); const panel = document.getElementById('coachPanel'); return { panelVisible: !!(panel && panel.style.display !== 'none' && panel.getBoundingClientRect().height > 0), objective: b ? b.dataset.ctxObjective : null, partner: b ? b.dataset.ctxPartner : null, calculatorPartner: selB ? selB.value : null, coachText: panel ? panel.textContent.replace(/\s+/g, ' ').slice(0, 180) : '', barHidden: b ? b.classList.contains('hidden') : true }; });
-      acc.tradeLab.coachJump = { coachReady, ...coachCtx };
-      ok('trade', 'Coach jump preserves team/objective/partner context and shows Coach', coachReady && coachCtx.panelVisible && !coachCtx.barHidden && coachCtx.objective === 'rebuild' && coachCtx.partner === partnerVal, JSON.stringify(coachCtx));
-      await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); if (b) b.querySelector('[data-context-jump="lab"]').click(); });
-      await page.waitForTimeout(500);
-      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
-      const restored = await waitFor(page, () => { const l = document.getElementById('strategyLab'); const s = document.getElementById('strategyPartner'); return !!(l && !l.classList.contains('hidden') && s && s.options.length > 1); }, null, 30000);
-      await page.waitForTimeout(500);
-      const restoredState = await page.evaluate(() => { const o = document.getElementById('strategyObjective'), p = document.getElementById('strategyPartner'), b = document.getElementById('tradeContextBar'); return { objective: o ? o.value : null, partner: p ? p.value : null, barObjective: b ? b.dataset.ctxObjective : null, barPartner: b ? b.dataset.ctxPartner : null, barHidden: b ? b.classList.contains('hidden') : true }; });
-      acc.tradeLab.restored = { restored, ...restoredState };
-      ok('trade', 'reload restores Strategy Lab objective and partner from shared context', restored && restoredState.objective === 'rebuild' && restoredState.partner === partnerVal && restoredState.barObjective === 'rebuild' && restoredState.barPartner === partnerVal && !restoredState.barHidden, JSON.stringify(restoredState));
       const clearState = await page.evaluate(() => { const b = document.querySelector('[data-context-clear]'); if (!b) return { clicked: false }; const wasDisabled = !!b.disabled; b.click(); return { clicked: true, wasDisabled }; });
       await page.waitForTimeout(500);
       const cleared = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); const c = document.querySelector('[data-context-clear]'); return { barObjective: b ? b.dataset.ctxObjective : null, barAssets: b ? b.dataset.ctxAssets : null, clearDisabled: c ? c.disabled : null, objectiveSelect: document.getElementById('strategyObjective') ? document.getElementById('strategyObjective').value : null }; });

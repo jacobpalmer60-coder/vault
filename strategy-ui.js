@@ -374,8 +374,9 @@
     const res = Sx.applyScenarioTrade(sc, { teamAId: UI.myId, teamBId: t.partnerId, give: t.give, get: t.get });
     if (!res.ok) { UI.message = 'Trade rejected: ' + (res.errors || []).map(e => e.message || e.code).join(' '); refresh(); return false; }
     UI.message = `Added hypothetical trade: send ${(res.trade.giveA || []).map(a => a.name).join(', ')} · receive ${(res.trade.giveB || []).map(a => a.name).join(', ')}. Real roster unchanged.`;
+    // Clearing the scenario checkboxes must not wipe the pending journey offer: write the applied trade's own keys.
+    journeyPatch({ partnerId: String(t.partnerId || UI.sel.partnerId || UI.partnerId || ''), give: t.give || [], get: t.get || [] });
     UI.sel.give = new Set(); UI.sel.get = new Set();
-    journeyPatch({ partnerId: String(t.partnerId || UI.sel.partnerId || UI.partnerId || ''), ...journeyAssets() });
     refresh(); return true;
   }
   function applyForm() {
@@ -388,9 +389,7 @@
       if (!b) { UI.message = 'Pick a trade partner in the calculator first.'; refresh(); return; }
       if (!selectedA.size || !selectedB.size) { UI.message = 'Select at least one asset on each side in the calculator first.'; refresh(); return; }
       const giveKeys = [...selectedA], getKeys = [...selectedB];
-      const ok = applyTrade({ partnerId: b.rosterId, give: giveKeys, get: getKeys, label: 'Calculator offer' });
-      // The calculator still holds this offer after it is added to the scenario; keep it in journey context.
-      if (ok) journeyPatch({ partnerId: String(b.rosterId), give: giveKeys, get: getKeys });
+      applyTrade({ partnerId: b.rosterId, give: giveKeys, get: getKeys, label: 'Calculator offer' });
     } catch (e) { UI.message = 'Could not read calculator selection: ' + (e.message || e); refresh(); }
   }
   function undo() { const Sx = S(); if (!Sx || !UI.scenario) return; const r = Sx.undoScenario(UI.scenario); UI.message = r.ok ? 'Undid the last hypothetical trade.' : 'Nothing to undo.'; refresh(); }

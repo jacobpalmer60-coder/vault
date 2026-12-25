@@ -1,6 +1,6 @@
 {
   "schema": "vault46-consolidation-check-v1",
-  "generated": "2026-12-25T22:15:26.052Z",
+  "generated": "2026-12-25T22:53:26.523Z",
   "passed": 147,
   "failed": 0,
   "tests": [
@@ -525,7 +525,7 @@
       "detail": null
     },
     {
-      "name": "coach.js reads context in discover only without URL override",
+      "name": "coach Discover stays pure; the journey jump resumes context through coachResumeJourney",
       "ok": true,
       "detail": null
     },
