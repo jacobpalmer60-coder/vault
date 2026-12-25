@@ -1,0 +1,104 @@
+VAULT 4.5.1 — STRATEGY ENGINE CORRECTNESS AND OPTIMIZATION QUALITY — HANDOFF
+Repository: jacobpalmer60-coder/vault
+Baseline: deployed Vault 4.5 main b57f2d63
+Branch: feature/vault-4-5-1-strategy-correctness (merged via PR #87)
+Milestone commits: 19f5f41f (strategy-engine contracts/optimizer/conservation + checks/benchmark); eb0d66bb (strategy UI controls, Market history fix, asset stamps, browser acceptance, CI wiring); docs/release-record commit is the HEAD commit that adds this handoff and docs/vault-4-5-1.md (record its SHA from git log after merge).
+Merge: PR #87 merged to main at ab107c9ab4ad7842da1223d69412ab706070a874. Rollback baseline: b57f2d63.
+Hosted/release status: RELEASED AND LIVE-VERIFIED. PR #87 checks (real-league 51744753087, Check site 51744753126, Browser UI Chromium 51744753128) passed. Post-merge main checks: Check site 51745267076 success; Control source receipts 51745266972 success; Browser UI smoke push 51745267117 success; hosted WebKit workflow_dispatch 51745272794 success (includes check-vault451-browser.cjs webkit). Pages build 51745652201 succeeded on scheduled descendant cfbd1030 (contains merge and later scheduled data commits). Earlier Pages builds on merge/scheduled commits were cancelled by incoming scheduled automation commits, not test failures. Live asset hashes and production Trade Lab/Market functionality verified (below).
+Scope protection: No Vault Values, official pricing, grading weights, scheduled workflow schedules, API limits/permissions, crawler rollout, bulk collection, paid service, private database or actual league transaction changes. feature/crawler-lifecycle-readiness remains separate, unmerged and undeployed. Scheduled data commits (888db866, bfcd38c4, 18814a9b, 5e59deb4, c6d8c8ee, cfbd1030) preserved.
+
+1. CONFIRMED BUGS AND IMPLEMENTED FIXES
+Foundation contract parity (strategy-engine.js):
+- Unknown values were represented/treated as numeric zero. normalizePlayer/normalizePick now require Contracts.positiveNumber (or explicit valueKnown:true,value:0) and keep unknown value null with valueKnown:false/valueStatus:'missing'; explicit known zero preserved. Missing age/PPG stay null with ageKnown/ppgKnown false.
+- Null lineup totals could enter arithmetic. Missing/unknown projections now yield null lineupPpg with lineupComplete:false; unfilledSlots is null when coverage unknown; null-safe arithmetic throughout; unknown roster membership/pick inventory flagged and rejected by validateTrade (roster-membership-unknown, pick-inventory-unknown).
+- Missing depth/future/capital/age evidence substituted with zero. depth.reserve/loss, future.production/value, age.weighted and capital totals are null/partial with explicit evidence flags; known subtotals separated (productionKnownSubtotal, valueKnownSubtotal, knownValue, unpricedPicks/unpricedPlayers, valueComplete/complete false). Age/youth and future components are dropped unless complete.
+- Stale roster-derived fields trusted. normalizeTeam recomputes all lineup/depth/position/age/value/needs fields from the actual roster; stale opt/lineupPpg/posCount/posPpg/overall/age inputs ignored and recomputed after hypothetical trades.
+- Incomplete evidence rewarded/ranked. Utility is null unless all manager components are measured; incomplete candidates are excluded from Pareto, improvement, recommendation and ranking; evidenceBlockedAttempts counts them.
+- Incomplete partner evidence (found during real-Gold browser acceptance: Bye Week had two unpriced bench players) either blocked every priced package or risked unknown partner benefit treated as zero. Fixed: manager-side complete measured outcome is ranked; partner impact is disclosed with evidenceComplete:false, knownSubtotal:true, utility/measuredBenefit:null, named evidenceMissing and finite measured components only; explicit unpriced package still rejected/pruned; partner cost disclosure always shown and damagesPartner flagged when measured.
+Optimizer quality and efficiency:
+- Recommendations now legal, complete manager evidence, known package valuations, non-dominated, beat do-nothing, respect explicit constraints, preserve lineup/depth guardrails, disclose partner benefit/cost; do-nothing is in Pareto baseline. Strict partner-safe recommendation filtering removed (partner cost disclosed/flagged; category eligibility falls back when no partner-safe).
+- Deterministic precomputed assessment metrics, cached normalization, de-duplication, safe constraint/unpriced pruning; small-pool complete enumeration <=400 combinations; exhaustive mode.
+- Incremental cancellable createOptimizerJob mirrors sync candidate ordering/tags/scoring; fast (80/120ms), balanced (240/350ms), thorough (600/900ms) presets; search deadline now starts on first step() so UI render/setup does not consume the search budget (real Gold fast search improved from 1 evaluation before this fix to 36-47 evaluations).
+- No incomplete search claims global optimality (searchComplete:false when truncated/not exhaustive; globalOptimalityClaimed:false).
+Simulator integrity:
+- Exact canonical asset identities (player:*, pick:season-round-original); scenario source revision hash; schema validation (validateSavedScenario), requireSourceRevision replay; ownership audit; duplicate/conflicting ownership and pick rights, malformed saved steps, missing destinations, stale revisions and contradictory pick treatment rejected.
+- Every applied/replayed step recalculates lineup/depth/needs/age/capital/value from the actual hypothetical roster; real team objects never mutated; 8-step sequence with exact asset identities, undo/reset/reload verified.
+- Saved-scenario UI bug found in browser acceptance (Sx undefined in saveScenario) fixed; save/load now verified on real Gold with validated source revision.
+10-to-8 contraction/dispersal conservation:
+- Count-only checks replaced by canonical player/pick asset sets. 10-team fixture: 81 expected players (80 before + 1 rookie conversion; 73 active + 8 unresolved) and 29 expected picks (30 before - 1 converted; 27 active + 1 unresolved + 1 explicitly voided); conserved true.
+- Rookie conversions before dispersal, assigned/unassigned players, active/dissolved franchise rights, explicit voiding, roster-ID changes, duplicate active ownership and conflicting pick rights handled. Failed conservation and invalid/incomplete/contradictory assignments force ok:false and assetCounts.conserved:false.
+- Historical/inactive snapshots listed separately and excluded from active counts (2 inactive snapshots: 16 players, 5 picks, historicalOnly/excludedFromActiveCounts true), preventing double counting.
+User controls (strategy-ui.js):
+- Advanced panel collapsed by default (verified open:false; 7 controls, 35 protect boxes, 37 target boxes on real Gold). Controls: protect players, protect pick years/rounds, max market-value sacrifice, min lineup improvement, preserve positional depth, target players/positions, max package complexity, fast/balanced/thorough bounded search. Simple defaults unchanged; no acceptance probabilities invented.
+Market history.pushState bug:
+- market.html top-level `let history = null` shadowed window.history for later classic scripts. player-card used bare history.pushState; Market lookups/cards threw. Fixed by renaming Market value history to valueHistory/valueHistoryLoading, Today savedHistory, and explicit window.history in player-card.js, vault-core.js popups and coach.js. Real row rank-cell click -> lookup -> player-card open/close now works with 0 errors.
+
+2. OPTIMIZER QUALITY COMPARISONS (deterministic synthetic fixtures, independent exhaustive count)
+- Small 4x4 assets/side, max 3/side, 196 packages: baseline exhaustive 196 evals, 144.21 ms, best 13.29642, frontier 23/dominated 173, partner disclosure false; 4.5.1 exhaustive 196 evals, 100.02 ms, same best 13.29642, frontier 23/dominated 173, partner disclosure true, dominated recommendation excluded/known evidence alternatives. Bounded 80-eval capped search matched exhaustive best 10.32726 in check-vault451 fixture (225 packages).
+- Medium 8x8 assets/side, max 2/side, 1,296 packages: baseline exhaustive 1,296 evals, 1,434.07 ms, best 1.39676, frontier 136/dominated 1,160; 4.5.1 exhaustive 1,296 evals, 917.59 ms, same best 1.39676, frontier 136/dominated 1,160, partner disclosure true. Counts match independent combination count 1,296.
+- Medium balanced bounded: baseline 52 evals, 66.83 ms, best 0.08563, frontier 21/dominated 31; 4.5.1 52 evals, 32.36 ms, best 0.76033, frontier 21/dominated 31, 13 alternatives, partner disclosure true, searchComplete false, globalOptimalityClaimed false. LIMITATION: misses exhaustive best 1.39676 and 0/13 alternatives overlap exhaustive frontier; bounded category search is heuristic coverage, not proof of global optimality.
+- Large 14-team thorough: 67 evals, 62.89 ms engine / 69 ms wall, truncated false but searchComplete false (bounded category coverage), no global optimality claim; partner scan evaluated 13 eligible franchises, 12 partner evals.
+- Real Gold vs Bye Week fast: 36-43 evals, 121.5-122.5 ms engine time, 36-43 legal packages; recommendation measured lineup +3.84 PPG, depth -0.17, known draft-capital change 0; do-nothing Pareto dominated in completed slice; acceptance not assumed.
+
+3. SCENARIO INTEGRITY RESULTS
+- Long sequence (8 steps across partners) preserves exact canonical player/pick keys through apply/undo/reset/saved reload; 5 undos return exact prior ownership; reset returns 56 baseline assets.
+- Rejections verified: stale-source-revision, malformed-scenario-step, conflicting-asset-ownership (duplicate player), conflicting-pick-rights (duplicate/conflicting pick), contradictory pick treatment in transition, duplicate active asset.
+- Recalculate from actual hypothetical roster each step (lineup/depth/future/capital/age/market recomputed, not patched); real roster unchanged; saved scenario schema vault-strategy-saved-scenario-v1 and source revision hash validated before save/load; real Gold save/load message "Loaded scenario ... from its validated source revision."
+- UI cancel before completion: "Optimizer search cancelled; no partial recommendation is ranked." No unknown improvement ranked as measured.
+
+4. CONSERVATION RESULTS (10-to-8 fixture)
+- Before players 80; rookies added/converted 1; expected 81 = active 73 + unresolved 8; conserved true.
+- Before picks 30; converted 1; expected 29 = active 27 + unresolved 1 + voided 1; conserved true.
+- Inactive historical snapshots: 2 snapshots, 21 assets (16 players, 5 picks), listed historicalOnly true / excludedFromActiveCounts true.
+- Invalid/incomplete/contradictory tests rejected: duplicate, activeAsset not in dissolved pool, missing target, incomplete assignment, contradiction (reassign+void), conflicting rights/duplicate active -> codes include dispersal-duplicate-asset, dispersal-asset-not-in-dissolved-pool, dispersal-recipient-invalid, invalid-dispersal-assignment, contradictory-pick-treatment, conflicting-pick-rights, duplicate-active-asset, duplicate-baseline-asset, conflicting-asset-ownership, player-conservation-failed, pick-conservation-failed. Roster-ID rename fixture still conserved true. Existing 4.5 dispersal check (assigned + void same key allowed) remains passing.
+
+5. REAL-LEAGUE EXAMPLES (League of Gold, roster 1 Skat Pack; read-only public Sleeper data, no transactions)
+- Trade Lab 390/1280 Chromium acceptance: 30/29 rAF frames during search, 0 errors, no horizontal overflow; optimizer 43/36 evals, 122.5/121.5 ms, 43/36 legal packages, 5 candidate cards; Load in calculator selectedA=1 selectedB=1 teamB=9; partner scan 9 eligible/0 excluded/1 mutual package/6 evals/13.7-17 ms; add-to-scenario sent Jonathan Taylor, received Bijan Robinson; save/load validated; 10 add/undo cycles keep scenario usable; cancel works.
+- Market: 25 rows loaded; rank-cell click opens lookup (Jahmyr Gibbs, ?p= URL param), .player-link opens player card and close succeeds; 0 errors, no overflow at 390.
+- Coach discover at 390: panel visible, Trade Coach/Skat Pack x Start Discover opportunities, 0 errors, no overflow.
+- Evidence sections rendered: Team Analyzer strategy assessment; Today strategy assessment; Compare shared evidence (value 8,702, 2025 actual 19.6 PPG, VORP 9.6, -4.0% 90d); Player Rankings card shared evidence; Draft intelligence 48 cohort rows/5 classes/509,763 selections/475,474 covered (93%); Managers decision vs outcome 19 of 23 attributable trades market-verified, 10 positive/9 negative.
+- Gold/Skat Pack accounting preserved: Goff/Allen/Rice/Gainwell/Charbonnet chain 5 assets/12 spells/4 components/3 trades, 12 chain checks; Charbonnet earlier 2026-04-13 spell and later 2026-12-06 kept distinct. Skat Pack portfolio JT/Nico allocated +5.3928 regular-season win equivalents, non-JT -5.3928, 7 offsetting trades, direct reversal 4 changed weeks/3 head/2 median/5 changed games, 12 positive-sacrifice trades 15,887 (JT 6,014), contemporaneous fit partial-unavailable-for-full-roster-needs, futureInfoExcluded true.
+
+6. PERFORMANCE BEFORE -> AFTER (frozen b57f2d63 -> 4.5.1; median ms; docs/audit/vault451/strategy-performance-451.json)
+- assessLeague 10 teams: 7.36 -> 7.39 ms.
+- optimizeTrades 8 teams (240/350ms): 146.91 -> 78.24 ms; 14-team large: 320.85 -> 147.28 ms.
+- partnerIntelligence 10 teams (48/500ms): 17.84 -> 9.93 ms.
+- Scenario fresh + 3 sequential trades + evaluate: 31.18 -> 24.14 ms.
+- transitionPlan 10->8 partial explicit dispersal: 1.23 -> 1.96 ms (canonical conservation audit adds checks).
+- Memory after warm: retained 0.027 -> 0.102 MB; heap peak ~75.56 -> 75.57 MB; Node workloads make 0 network requests. Payload: engine 299,288 raw / 68,854 gzip; UI 58,315 raw / 15,343 gzip.
+- Real-league stored receipt preserved: validateGoldReceipt 0.02 -> 0.02 ms; evaluateSkatPackPortfolio 0.09 -> 0.09 ms; chain pass/counts equal and portfolio allocated equal on both builds.
+- Browser local static transfers (unminified, not production CDN web-vitals): 390px 99 requests/15.27 MB; 1280px 77 requests/14.99 MB. Engine-time/rAF and cancel responsiveness above; local browser loop timing includes Playwright waits.
+- Foundation performance budgets: check-performance-budget-441.js 139 assertions, 11 before/after workloads, 118-session long-run artifact preserved, all pass.
+
+7. TESTS AND ARTIFACTS
+- scripts/check-vault451-strategy.js --json: 19/19 pass (artifact docs/audit/vault451/strategy-correctness-check.json).
+- scripts/check-strategy-engine.js --json: 17/17 pass; scripts/check-vault45-validation.js: 7 groups pass (Gold/Skat Pack, formats, vacancy, missing evidence, contraction, sequential scenarios, optimizer reference).
+- scripts/check-core-loads.js: pass; scripts/check-math.js: "Math unchanged"; check-performance-budget-441.js: 139 assertions pass.
+- Local full check-site command list: 73/73 steps pass (includes package/security/workflow/site/asset/regency/trade suite and syntax check all scripts).
+- check-html-scripts.js 24 blocks/23 pages; stamp-assets.js --check up to date; check-site-assets.js 23 pages/312 static assets.
+- Local Chromium: check-browser-ui.cjs pass; check-phase-two-browser.cjs pass; check-long-session-441.cjs chromium 118 interactions, p95 97ms, max 160ms, DOM max 1482, heap 8.05->15.64MB (growth 7.59MB), errors 0; check-vault451-browser.cjs chromium pass (docs/audit/vault451/browser-451.json).
+- Hosted: PR #87 real-league 51744753087 success; Check site 51744753126 success; Browser UI smoke (Chromium, including 4.5.1 real-Gold step) 51744753128 success. Post-merge main: Check site 51745267076 success; Control source receipts 51745266972 success; Browser UI push 51745267117 success; hosted WebKit dispatch 51745272794 success. All scheduled workflows remain unchanged.
+- Production assets/hashes after Pages build 51745652201 on cfbd1030: served strategy-engine.js SHA-256 c58d06c9a6e9e2cabbe0859aa82a9ad90c1b0a37ce3111427ef305a95ed16626 (299,288 bytes) matches local; strategy-ui.js 02c8b399632d0d26e82b522cc741fd3f62434b70114bf37313153b51db20ad48 matches local; vault-core.js 62975e866e7388046ff80e2c959f328e36dc5d23bbbc8ea99ff63057c261fd6f matches local; served trade.html stamps strategy-engine.js?v=47781162, strategy-ui.js?v=8b8d6e7b, vault-core.js?v=fce2f9aa match local. Live Chromium production check: Trade Lab fast optimizer 47 evaluations/122.1ms engine time/47 legal packages/10 action buttons, no errors/no overflow; Market row rank-cell click -> lookup (?p=) -> player card open, no errors/no overflow. patch_notes.html and docs/ROADMAP.html HTTP 200; this ledger/handoff publish in the docs release-record PR.
+
+8. LIMITATIONS
+- Bounded category search on medium/large leagues is not exhaustive and can miss the exhaustive optimum/frontier (medium balanced: 0.76033 vs 1.39676, 0/13 frontier overlap). No global optimality claim for incomplete searches. Exhaustive mode is for tiny pools within budget only.
+- Partner known-subtotal disclosure is not a complete partner-fit measurement when unrelated partner roster evidence is unpriced/incomplete; willingness remains unknown.
+- Real-league browser request/byte counts are local unminified transfers, not production CDN field web-vitals. Physical devices and screen readers were not tested; local browser runs used the VM font/library shim while hosted CI installs normal browser deps.
+- Docs/handoff deployment occurs in the docs release-record PR; verify its Pages build and docs URLs separately after merge.
+- Selected leagues and synthetic fixtures are not population evidence; probabilities/official grading/pricing remain unchanged.
+
+9. COMMIT SHAS, RELEASE STATUS AND EXACT NEXT STEPS
+- b57f2d63: rollback baseline / deployed 4.5 main.
+- 19f5f41f: engine contract parity, optimizer quality/efficiency, scenario integrity, conservation, checks and benchmark.
+- eb0d66bb: UI controls, Market history fix, asset stamps, browser acceptance and CI wiring.
+- ab107c9a: PR #87 merge on main.
+- cfbd1030: scheduled descendant and live Pages build 51745652201 commit (contains merge).
+- Docs/release-record commit: HEAD of this docs PR (get exact SHA from git log / PR merge).
+Status: RELEASED, DEPLOYED AND LIVE-VERIFIED.
+Exact next steps if development resumes:
+1) Merge this docs/release-record PR; wait past any scheduled commits for a successful Pages build; curl live docs/vault-4-5-1.md, docs/audit/vault451/VAULT451_HANDOFF.txt, docs/ROADMAP.html and patch_notes.html and verify HTTP 200/content.
+2) Monitor scheduled workflows/Pages builds; never reset/rebase scheduled data commits.
+3) If bounded medium/large quality needs improvement, add targeted deterministic candidate coverage and rerun benchmark-vault451 + exhaustive medium comparison; keep searchComplete/globalOptimalityClaimed honest and update limitations.
+4) When partner evidence is incomplete, keep known-subtotal disclosure (never zero-substitute or call it full partner fit).
+5) Run production field web-vitals and physical-device/screen-reader checks separately; hosted WebKit is already wired/passed.
+6) Keep feature/crawler-lifecycle-readiness isolated; make no Vault Values/pricing/grading-weight/API-limit/crawler changes without explicit scope.
