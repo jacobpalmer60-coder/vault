@@ -551,6 +551,19 @@ function coachWorkLoad() {
   coachFresh();
   coachToTrade();
 }
+// Vault 4.5: hand the current Coach work-view trade to the Strategy Lab optimizer.
+function coachDiscoverBetter() {
+  const w = Coach.work; if (!w) return;
+  const partnerId = w.partner.rosterId;
+  coachWorkToBuilder(); coachFresh(); coachToTrade();
+  setTimeout(() => {
+    if (!window.VaultStrategyUI) return;
+    VaultStrategyUI.setPartner(partnerId);
+    VaultStrategyUI.optimize();
+    const lab = document.getElementById('strategyLab');
+    if (lab) lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 80);
+}
 function coachWorkNegotiate(btn) {
   coachWorkToBuilder();
   Coach.option = 'negotiate';
@@ -627,6 +640,7 @@ function coachWorkHtml(me) {
     ${assessment?VaultTradeImpact.assessmentHtml(assessment,{compact:true}):''}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,w.get,w.give,{market:Vault._gradeMarket??null}),me.teamName,w.partner.teamName,esc):''}
     ${coachSeasonHtml(w.season)}
+    <div class="mt-4 rounded-lg border border-white/10 p-3" style="background:rgba(251,191,36,.05)"><div class="flex flex-wrap items-center justify-between gap-2"><div class="text-[12px] text-zinc-300"><strong class="text-amber-200">Find better alternatives</strong> · bounded search, legal rosters, Pareto frontier; acceptance never assumed.</div><button type="button" onclick="coachDiscoverBetter()" class="btn-gold-solid text-[12px]">Optimize in Strategy Lab →</button></div></div>
     ${advisorBriefs}
     ${typeof DynastyIntelligence!=='undefined'?DynastyIntelligence.renderAdvisorNotesHtml({title:'Coach evidence guardrails'}):''}
     ${tweaks}`;
