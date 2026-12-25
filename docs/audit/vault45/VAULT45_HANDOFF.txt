@@ -3,7 +3,7 @@ Repository: jacobpalmer60-coder/vault
 Baseline: deployed Vault 4.4.1 main 6a5b891b (6a5b891bce1000c867802083cdacb469da75a7e4)
 Branch: feature/vault-4-5-strategy-simulation
 Milestone commits: 8bfc250b (engine + checks), a561efbc (validation/benchmarks/browser artifacts), 2a40f9ba (UI/page integration + asset stamps), ade06883 (CI wiring), docs/handoff commit recorded in git log at HEAD of this branch.
-Hosted/release status: pending hosted CI, hosted WebKit, merge and Pages deployment verification at time of this file's first commit; final status is appended in the release section and docs/ROADMAP.md.
+Hosted/release status: RELEASED AND DEPLOYED. PR #85 merged at fd1cf9e6; hosted PR checks, post-merge checks and hosted WebKit passed; Pages build 51719710806 succeeded on scheduled descendant 99f24cb8; live hashes and real-league functionality verified. Details in Release Record below and docs/ROADMAP.md.
 Rollback baseline: 6a5b891b. feature/crawler-lifecycle-readiness remains separate, unmerged and undeployed. No Vault Values, official pricing, grading weights, scheduled updates, API limits, crawler, bulk collection, paid service or private database access changes.
 
 1. COMPLETED, PARTIAL AND UNFINISHED MILESTONES
@@ -27,7 +27,7 @@ Partial or unfinished:
 - Phase 9 concurrence: full contemporaneous roster-need assessment of Skat Pack is partial-unavailable because stored receipt has no dated pre-trade rosters/projections; no synthetic replacement or future information used.
 - Phase 11 product consolidation: partial. Trade Lab integrated into existing Trade/Calculator/Coach flow; shared evidence line; compact overview blocks; progressive detail; deep links preserved. Legacy duplicate sections/calculations across 23 pages were not fully removed.
 - Optimizer is bounded heuristic outside exhaustive mode/tiny complete pools; deadlines are cooperative wall-clock checks with a few ms post-search assembly overhead. Default objective weights are transparent provisional policies, not calibrated predictions.
-- Hosted WebKit and deployment verification: see Release section (filled after push/merge).
+- Hosted WebKit and deployment verification: completed; see Release Record below.
 
 2. ACTUAL IMPLEMENTED FUNCTIONALITY
 - strategy-engine.js (UMD factory, pure/non-mutating): normalizeTeam(s), computeTeamMetrics, assessLeague, assessTeam, validateTrade, applyTrade, optimizeTrades, partnerIntelligence, scenario API (create/replay/apply/undo/reset/evaluate/compare), playerEvidence/render, rookieProductionAnalysis/unresolvedFutureDraftRights/draftCapitalConcentration/draftIntelligence, managerEffectiveness/render, dispersalBoard/transitionPlan/applyDispersal, probabilityResearch, deterministicOutlook, validateGoldReceipt, evaluateSkatPackPortfolio. Defaults: 240 candidate evaluations/350 ms; partner 48/500 ms; 24 scenario steps; tiny pool (<=400 combinations, size <=4) complete enumeration inside same budget.
@@ -106,8 +106,19 @@ Not run / not verifiable locally: hosted WebKit (dispatched after push), local W
 
 11. BRANCHES, COMMITS, PUSH/MERGE/DEPLOYMENT
 - Branch: feature/vault-4-5-strategy-simulation; baseline 6a5b891b.
-- Commits: 8bfc250b, a561efbc, 2a40f9ba, ade06883, plus docs/handoff commit at branch HEAD (recorded in git log; update release status below after PR/merge).
-- Push/PR/merge/deploy: pending at first handoff commit; final release section appended after hosted validation. feature/crawler-lifecycle-readiness untouched/separate.
+- Commits on feature branch: 8bfc250b, a561efbc, 2a40f9ba, ade06883, e3e299ec; merge of scheduled main into branch d7635dd2; PR #85 merged to main at fd1cf9e6 on 2026-12-25 (preserved scheduled/automation descendants 2d092442, 99f24cb8). Docs release-record/patch-notes commit is the HEAD of docs/vault-4-5-release-status (recorded in git log and PR #85 release-record follow-up).
+- Push/PR/merge/deploy: feature branch pushed; PR #85 opened and merged; Pages deployed; live verified. feature/crawler-lifecycle-readiness remains separate, unmerged and undeployed.
+
+RELEASE RECORD (2026-12-25)
+- PR #85: https://github.com/jacobpalmer60-coder/vault/pull/85, merged at fd1cf9e6 (merge commit; branch head d7635dd2).
+- Hosted PR checks passed: Check site 51719300145; Browser UI smoke Chromium 51719300138; Live Sleeper league acceptance 51719300127. All concluded success.
+- Post-merge main checks on fd1cf9e6 passed: Check site 51719522718; Browser UI smoke push 51719522745; Control source receipts 51719522817. Hosted WebKit workflow_dispatch run 51719530773 (webkit_only true) concluded success, running both phase-two WebKit and 118-interaction WebKit long-session.
+- Pages deployment: build 51719710806 succeeded on scheduled descendant 99f24cb8 (which contains merge fd1cf9e6 and subsequent Control Center source identity commits). Earlier builds 51719521682 on fd1cf9e6 and 51719596642 on 2d092442 were cancelled by incoming automation commits, not failures. Scheduled data updates preserved (9a67444a chain preserved; automated commits 2d092442 and 99f24cb8 built).
+- Live asset hashes: https://jacobpalmer60-coder.github.io/vault/strategy-engine.js returned HTTP 200, 186,797 bytes, SHA-256 1fbc3c56f68c433d5f1dcc76c7b1e33f2911afa93332d15ce1d0db80c757909f matching local; strategy-ui.js HTTP 200, 46,796 bytes, SHA-256 e07068b35e73bf9a65f0cf318aa7986e4dad7a644aaeb1a4e42793342483a6cc matching local. Served trade.html stamps match local: strategy-engine.js?v=a8077b67, strategy-ui.js?v=c528e5cc.
+- Live docs and content: docs/vault-4-5.md, docs/ROADMAP.md/md+html, docs/audit/vault45/VAULT45_HANDOFF.txt and patch_notes.html returned HTTP 200; patch_notes contains the new Vault 4.5 manager-facing entries.
+- Live real-league Chromium acceptance on deployed build (League of Gold 1313454100225990656, roster 1): Strategy Lab loaded; global VaultStrategy present; optimizer ran 52 evaluations in 361.5 ms with deadline truncation and produced 10 action buttons; Add to scenario produced the Bijan Robinson hypothetical send message; Undo confirmed; no console/page errors; no desktop horizontal overflow. New sections found and error-free with no overflow on Team Analyzer, Today, Managers, Draft Center, Market lookup and Compare. Live smoke run was Chromium desktop 1280; hosted WebKit exercised existing fixture phase-two and long-session suites, not the new real-league browser script (which remains Chromium/real-league).
+- Patch notes: Vault 4.5 manager-facing entry added at top of patch_notes.html; docs release-status/handoff updated in docs/vault-4-5-release-status branch and merged via follow-up PR.
+- Rollback baseline remains 6a5b891b.
 
 12. EXACT RECOMMENDED NEXT STEPS
 1) Complete hosted validation: push branch, open PR, confirm Check site and Browser UI smoke (Chromium), run hosted WebKit workflow_dispatch on merged main (or PR as supported), merge with latest main preserving scheduled updates, verify Pages deployment, then fetch live assets and confirm strategy-engine.js/strategy-ui.js hashes, new sections, docs/roadmap/patch notes availability, and scheduled data updates preserved.
