@@ -170,6 +170,12 @@ const fullArchiveStudy = {
   limitations: fullStudy.limitations
 };
 
+const fullCensusRows = Array.isArray(fullStudy.census) ? fullStudy.census : [];
+const fullPricedEntries = fullCensusRows.reduce((n, x) => n + (Number.isFinite(x.priced) ? x.priced : 0), 0);
+const fullValidEntries = fullCensusRows.reduce((n, x) => n + (Number.isFinite(x.valid) ? x.valid : 0), 0);
+const fullArchiveEntries = fullCensusRows.reduce((n, x) => n + (Number.isFinite(x.entries) ? x.entries : 0), 0);
+const fullCountsRow = fullStudy.relativeTimingCounts || {};
+const fullPct = (n, d) => Number.isFinite(n) && Number.isFinite(d) && d > 0 ? (Math.round(1e4 * n / d) / 100) : null;
 const output = {
   schema: 1, kind: 'dynasty-intelligence-strategy-research', builtAt: new Date().toISOString(),
   sources: {
@@ -196,7 +202,7 @@ const output = {
     'Public comparable rows are a bounded bottom-k sample and omit league identifiers; the full archive artifact is now represented only by a validated aggregate summary, not raw rows.',
     'Team outcomes are aggregate cohorts without league-level rows, so clustered uncertainty cannot be computed here.',
     'Strategic path and overpay receipts are older aggregates dated 2026-11-05 and may use a different sample or price vintage.',
-    'The older relative-timing receipt is player-only. The new full-archive mixed-package summary is descriptive, and complete two-sided dated pricing covers only 616,652 of 6,079,976 entries; it is not the complete priced population and shows no reliable relative-timing edge.',
+    `The older relative-timing receipt is player-only. The new full-archive mixed-package summary is descriptive. Same-date positive two-sided pricing covers ${fullPricedEntries.toLocaleString()} of ${fullValidEntries.toLocaleString()} valid packages (${fullPct(fullPricedEntries, fullValidEntries)}% of valid; ${fullPct(fullPricedEntries, fullArchiveEntries)}% of ${fullArchiveEntries.toLocaleString()} archive entries); the separate relative-timing filter also requires a prior-day baseline and non-weak spread, leaving ${(fullCountsRow.qualified ?? 0).toLocaleString()} of ${(fullCountsRow.packages ?? 0).toLocaleString()} packages qualified (${fullPct(fullCountsRow.qualified, fullCountsRow.packages)}%). Neither is the complete population, and no reliable relative-timing edge is shown.`,
     'Associations do not prove that a management strategy caused championships. No model is promoted into production.'
   ]
 };

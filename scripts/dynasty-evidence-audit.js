@@ -186,7 +186,19 @@ const relStale = rel.builtAt < '2026-12-23T00:00:00Z';
 sources.push({ id: 'relative-timing-summary', file: 'data/market-history/relative-timing-summary.json', kind: 'player-only market timing research receipt', builtAt: rel.builtAt, sourceCommit: rel.sourceCommit, sourceRun: rel.sourceRun, digest: sha('data/market-history/relative-timing-summary.json').slice(0, 16), playerOnly: true, mixedPackagesIncluded: false, archiveEntries: rel.archiveEntries, strictlyPriced: rel.strictlyPriced, counts: rel.counts, label: 'Older player-only receipt. Not a mixed-package result.', staleVsExactDateChange: relStale });
 const fullStudy = read('data/market-history/dynasty-intelligence-full-study.json');
 if (!fullStudy.validation?.passed) note('full-study-summary', 'validation did not pass');
-sources.push({ id: 'full-completed-trade-study-summary', file: 'data/market-history/dynasty-intelligence-full-study.json', kind: 'validated aggregate summary of run 51457011238 artifact', generatedAt: fullStudy.generatedAt, digest: sha('data/market-history/dynasty-intelligence-full-study.json').slice(0, 16), sourceRun: fullStudy.provenance.workflowRunId, artifactId: fullStudy.provenance.artifactId, artifactDigest: fullStudy.provenance.artifactDigest, artifactBuiltAt: fullStudy.provenance.builtAt, extractedJsonSha256: fullStudy.provenance.extractedJsonSha256, validationPassed: fullStudy.validation.passed, validationChecks: fullStudy.validation.checks, rawArchiveRowsCommitted: false, packages: fullStudy.relativeTimingCounts.packages, qualified: fullStudy.relativeTimingCounts.qualified, mixedPackages: fullStudy.relativeTimingCounts.mixedPackages, mixedQualified: fullStudy.relativeTimingCounts.byMix.mixed.qualified, label: 'Full per-season archive scan aggregate. Priced outcome cohorts are a coverage subset, not the complete population. No raw rows.' });
+const fullProv = fullStudy.provenance || {};
+const fullRunId = fullProv.workflowRunId ?? null;
+if (!fullProv.workflowRunId || !fullProv.artifactId || !fullProv.artifactDigest || !fullProv.sourceSha || !iso(fullProv.builtAt)) note('full-study-summary', 'incomplete run/artifact provenance');
+if (fullProv.workflowRunId == null) note('full-study-summary', 'run id unavailable');
+const fullCensus = Array.isArray(fullStudy.census) ? fullStudy.census : [];
+const fcTotals = fullCensus.reduce((a, x) => ({ entries: a.entries + (x.entries || 0), valid: a.valid + (x.valid || 0), invalid: a.invalid + (x.invalid || 0), priced: a.priced + (x.priced || 0), missingPrice: a.missingPrice + (x.missingPrice || 0) }), { entries: 0, valid: 0, invalid: 0, priced: 0, missingPrice: 0 });
+const fullCounts = fullStudy.relativeTimingCounts || {};
+const fullPricePct = (n, d) => Number.isFinite(n) && Number.isFinite(d) && d > 0 ? Math.round(1e6 * n / d) / 1e4 : null;
+const fullPriceDenoms = { ...fcTotals, pricedPctOfValid: fullPricePct(fcTotals.priced, fcTotals.valid), pricedPctOfArchive: fullPricePct(fcTotals.priced, fcTotals.entries) };
+const fullQualDenoms = { packages: fullCounts.packages ?? null, qualified: fullCounts.qualified ?? null, qualificationPct: fullPricePct(fullCounts.qualified, fullCounts.packages), missingBase: fullCounts.missingBase ?? null, missingPrior: fullCounts.missingPrior ?? null, weakSignal: fullCounts.weakSignal ?? null };
+if (fullPriceDenoms.priced + fullPriceDenoms.missingPrice !== fullPriceDenoms.valid) note('full-study-summary', 'census priced/missing denominators do not reconcile');
+if (fullQualDenoms.packages != null && fullQualDenoms.packages - fullQualDenoms.missingBase - fullQualDenoms.missingPrior - fullQualDenoms.weakSignal !== fullQualDenoms.qualified) note('full-study-summary', 'relative-timing qualification denominator does not reconcile');
+sources.push({ id: 'full-completed-trade-study-summary', file: 'data/market-history/dynasty-intelligence-full-study.json', kind: 'validated aggregate summary of run ' + (fullRunId ?? 'unknown') + ' artifact', generatedAt: fullStudy.generatedAt, digest: sha('data/market-history/dynasty-intelligence-full-study.json').slice(0, 16), sourceRun: fullRunId, artifactId: fullProv.artifactId ?? null, artifactDigest: fullProv.artifactDigest ?? null, artifactBuiltAt: fullProv.builtAt ?? null, extractedJsonSha256: fullProv.extractedJsonSha256 ?? null, validationPassed: fullStudy.validation.passed === true, validationChecks: fullStudy.validation.checks || [], rawArchiveRowsCommitted: false, packages: fullCounts.packages ?? null, qualified: fullCounts.qualified ?? null, mixedPackages: fullCounts.mixedPackages ?? null, mixedQualified: fullCounts.byMix?.mixed?.qualified ?? null, priceDenominators: fullPriceDenoms, relativeTimingDenominators: fullQualDenoms, label: 'Full per-season archive scan aggregate. Same-date priced entries and relative-timing qualified entries are separate coverage subsets, not the complete population. No raw rows.' });
 
 const findings = read('data/market-history/findings.json');
 sources.push({ id: 'findings', file: 'data/market-history/findings.json', kind: 'older aggregate strategy research receipt', updated: findings.updated, seasons: (findings.crawled || []).map(c => c.season), trades: (findings.crawled || []).reduce((n, c) => n + c.trades, 0), leagues: (findings.crawled || []).reduce((n, c) => n + c.leagues, 0), pathCohorts: findings.paths?.length || 0, activityCohorts: findings.activity?.length || 0, overpayCohorts: findings.overpay?.length || 0, label: 'Aggregate descriptive receipt dated 2026-11-05; not a new mixed-package or causal result.' });
@@ -217,13 +229,13 @@ const eligibility = {
     D: 'Unpriced, missing identity or undated evidence. Withheld from package comparisons and not counted as zero.'
   },
   publicEvidenceSupports: [
-    'Cohort-level market retention and relative timing from bounded comparables, the older player-only receipt, and the validated aggregate summary of full run 51457011238 (pooled and mixed-package coverage, league-holdout descriptive rates).',
+    'Cohort-level market retention and relative timing from bounded comparables, the older player-only receipt, and the validated aggregate summary of full run ' + (fullRunId ?? 'unknown') + ' (pooled and mixed-package coverage, league-holdout descriptive rates).',
     'Aggregate observed team scoring/win-rate changes from team-outcomes (association, not causal).',
     'Single-league roster timeline, trade chains, weekly roster evolution, lineup efficiency, schedule luck and report cards when loaded from public Sleeper data or supplied raw snapshots.',
     'Player season production context from player-history and weekly stats.'
   ],
   publicEvidenceCannotSupportAlone: [
-    'Claims about unpriced archived entries: complete two-sided dated pricing covers only 616,652 of 6,079,976 package entries; the full archive was scanned, but raw rows are not checked in and priced outcome cohorts are a coverage subset.',
+    `Claims about unpriced archived entries: same-date positive two-sided pricing covers ${fullPriceDenoms.priced.toLocaleString()} of ${fullPriceDenoms.valid.toLocaleString()} valid packages (${fullPriceDenoms.pricedPctOfValid}%); a separate relative-timing filter also needs a prior-day baseline and non-weak spread, leaving ${(fullQualDenoms.qualified ?? 0).toLocaleString()} of ${(fullQualDenoms.packages ?? 0).toLocaleString()} packages qualified (${fullQualDenoms.qualificationPct}%). The full archive was scanned (${fullPriceDenoms.entries.toLocaleString()} entries), but raw rows are not checked in; priced and qualified outcome cohorts are coverage subsets.`,
     'Exact pick-to-player conversion for every archived trade without raw draft/custody records.',
     'Manager-specific credit from franchise totals without corroborated identity links.',
     'Causal win/title attribution from aggregate team-outcome deltas or from trade cohort timing.',
@@ -237,7 +249,7 @@ const output = {
   builtAt: new Date().toISOString(),
   coverageTiers: eligibility.definitions,
   sources, joins, eligibility,
-  checks: { issues, issueCount: issues.length, missingRawArchives: true, fullArchiveAggregateValidated: fullStudy.validation?.passed === true, fullArchiveRunId: 51457011238, privateDatabasesPresent: false, checkedInSeasonArchives: 0, externalCalls: 0 },
+  checks: { issues, issueCount: issues.length, missingRawArchives: true, fullArchiveAggregateValidated: fullStudy.validation?.passed === true, fullArchiveRunId: fullRunId, fullArchiveProvenanceComplete: !!(fullProv.workflowRunId && fullProv.artifactId && fullProv.artifactDigest && fullProv.sourceSha && iso(fullProv.builtAt)), fullArchivePriceDenominators: fullPriceDenoms, fullArchiveQualificationDenominators: fullQualDenoms, privateDatabasesPresent: false, checkedInSeasonArchives: 0, externalCalls: 0 },
   method: 'Directory inventory and schema checks of checked-in public files. Counts are descriptive; no sampling, no inferred joins and no fabricated coverage.'
 };
 const dest = path.join(ROOT, 'data/market-history/dynasty-intelligence-audit.json');

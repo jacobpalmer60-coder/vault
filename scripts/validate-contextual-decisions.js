@@ -19,7 +19,7 @@ const old=(price,c)=>{
  return .45*price+.55*rs*roster+.55*(1-rs)*(timeline??0);
 };
 const labels=['good','tossup','bad'],metrics=['laterValuePct','laterRosterPct','playoffResidual','titleResidual'];
-const result={},seen=new Set();let count=0,invalid=0,excluded=0;
+const result={},seen=new Set();let count=0,invalid=0,excluded=0,totalRows=0;
 function group(model,arch,tier,objective,outcome){
  for(const label of [arch,'all']){
   const key=JSON.stringify([model,label,tier,objective]);const g=result[key]??={n:0,outcomes:{}};
@@ -28,7 +28,7 @@ function group(model,arch,tier,objective,outcome){
 }
 (async()=>{
  for await(const line of readline.createInterface({input:fs.createReadStream(file),crlfDelay:Infinity})){
-  if(!line.trim())continue;let x;try{x=JSON.parse(line)}catch{invalid++;continue}
+  if(!line.trim())continue;totalRows++;let x;try{x=JSON.parse(line)}catch{invalid++;continue}
   if(x.season!==holdout){excluded++;continue;}
   const c=x.context;
   if(!x.tradeId||!x.leagueId||!x.rosterId||!c?.profile||!Number.isFinite(c.rosterNow)||!Number.isFinite(x.price)||!x.outcomes||!Number.isFinite(Date.parse(x.asOf))||!Number.isFinite(Date.parse(x.outcomeAsOf))||Date.parse(x.outcomeAsOf)<=Date.parse(x.asOf)){invalid++;continue}
@@ -40,6 +40,6 @@ function group(model,arch,tier,objective,outcome){
   group('contextual-v3',arch,Vault.verdictTier(next.score).level,objective,x.outcomes);count++;
  }
  for(const g of Object.values(result))for(const a of Object.values(g.outcomes)){a.mean=a.sum/a.n;delete a.sum;}
- console.log(JSON.stringify({holdout,rows:count,invalid,excluded,groups:result,notes:['Separate outcome endpoints, no combined success target.','Observed outcomes are associations, not causal effects; compare against comparable non-trading teams.','No fitted weights, no production updates. Input contexts must be frozen at trade date.']},null,2));
+ console.log(JSON.stringify({holdout,rows:count,totalRows,otherSeasonRows:excluded,invalidRows:invalid,scoredRows:count,groups:result,notes:['Separate outcome endpoints, no combined success target.','Observed outcomes are associations, not causal effects. This runner does not compute a matched non-trading baseline, so it makes no comparison with non-trading teams.','No fitted weights, no production updates. Input contexts must be frozen at trade date.']},null,2));
  if(!count)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});

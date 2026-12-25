@@ -1562,7 +1562,7 @@
   },
   "findings": {
     "mixedPackageRelativeTiming": "Full-archive relative-timing evidence (pooled packages and separate mixed player-and-pick asset cohorts) does not show a reliable relative-laggard outperformance edge across 7, 30 and 90 days in league-holdout cohorts. Pooled holdout win rates are below 50% at 7 and 30 days in every year and near or below 50% at 90 days; mixed sf cohorts show the same pattern. 2026 90-day coverage is partly immature. This is descriptive and is not promoted to an actionable signal.",
-    "coverageLimit": "The archive is fully scanned, but complete two-sided dated pricing covers only 616,652 of 6,079,976 archived package entries; 3,597,594 mixed entries lack a base price. Priced outcome cohorts are a coverage subset, not the complete population.",
+    "coverageLimit": "The archive is fully scanned (6,205,551 entries; 6,079,976 valid package entries). Same-date positive two-sided pricing covers 2,365,814 valid packages (38.91% of valid; 38.12% of archive entries). A separate relative-timing filter also requires a prior-day baseline and non-weak spread: 616,652 of 6,079,976 packages qualify (10.14%); 3,725,447 packages lack a base price, including 3,597,594 mixed packages. Priced and relative-timing cohorts are coverage subsets, not the complete population.",
     "pickComparables": "Known counterasset price later picks remain research-only; the pricing model is unchanged.",
     "actionablePromotion": "None. No predictive timing or strategy signal is promoted."
   },
@@ -1586,7 +1586,57 @@
       "Cohort observed <= mature <= trades; wins+losses+ties=observed; dipWinPct=100*wins/observed",
       "Player-leg observed <= mature <= playerLegs and positive+negative <= observed",
       "Census priced+missingPrice=valid; valid+invalid=entries; format sums=valid",
-      "Selected overall and per-format holdout rows present for all three years"
+      "Selected overall and per-format holdout rows present for all three years",
+      "Census denominators reconcile to entries and top-level denominators; relative-timing filter arithmetic reconciles"
     ]
+  },
+  "denominators": {
+    "price": {
+      "archiveEntries": 6205551,
+      "validEntries": 6079976,
+      "invalidEntries": 125575,
+      "pricedEntries": 2365814,
+      "unpricedEntries": 3714162,
+      "validPctOfArchive": 97.98,
+      "pricedPctOfArchive": 38.12,
+      "pricedPctOfValid": 38.91,
+      "unpricedPctOfValid": 61.09,
+      "note": "Same-date positive prices on both sides. Separate from relative-timing qualified count, which also needs a prior-day baseline and non-weak spread."
+    },
+    "relativeTiming": {
+      "packages": 6079976,
+      "missingBase": 3725447,
+      "missingPrior": 173117,
+      "weakSignal": 1564760,
+      "qualified": 616652,
+      "qualificationPctOfPackages": 10.14,
+      "stepOrder": "packages - missingBase - missingPrior - weakSignal = qualified (steps are sequential filters over valid package rows)",
+      "byMix": {
+        "player-only": {
+          "packages": 859815,
+          "missingBase": 127853,
+          "missingPrior": 6488,
+          "weakSignal": 470725,
+          "qualified": 254749,
+          "qualificationPct": 29.63,
+          "missingBasePct": 14.87
+        },
+        "mixed": {
+          "packages": 5220161,
+          "missingBase": 3597594,
+          "missingPrior": 166629,
+          "weakSignal": 1094035,
+          "qualified": 361903,
+          "qualificationPct": 6.93,
+          "missingBasePct": 68.92
+        }
+      }
+    }
+  },
+  "summaryCorrection": {
+    "date": "2026-12-24",
+    "reason": "Separated same-date positive two-sided pricing coverage from relative-timing qualification. The earlier coverageLimit described the 616,652 qualified entries as complete two-sided priced coverage; the embedded census shows 2,365,814 priced valid packages.",
+    "computedFrom": "Embedded census and relativeTimingCounts only; raw archive artifact is not checked in and this was not a research rerun.",
+    "workflowRunId": null
   }
 }
