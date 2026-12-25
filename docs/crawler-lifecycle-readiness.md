@@ -121,3 +121,12 @@ This plan is **not started**. It reuses existing archives, checkpoint format, re
 - `node scripts/check-crawler-lifecycle.cjs` passes. It covers offseason Week 1 collection, Week 0 avoidance, draft refresh, sealed-field round-trip with a temporary RSA key, exact timestamps, draft slot/franchise, all transaction types, pick owners, weekly membership/scoring, renewal fields, brackets, capture metadata, repair envelope/digest/masks, old state compatibility and untouched existing archive bytes.
 - Existing `check-unified-sleeper.js`, `check-sleeper-paced-reader.cjs` (with added Week 0 cursor checks) and `check-crawl-guard.cjs` pass.
 - The new test is wired into `.github/workflows/check-site.yml`.
+
+## Vault 4.4.1 main reconciliation (2026-12-25)
+
+Branch `feature/crawler-lifecycle-readiness` was merged with main `436b2f8f` (containing deployed Vault 4.4.1) on 2026-12-25. This branch remains unmerged and undeployed. The conflict in `docs/ROADMAP.md` was resolved by retaining both the crawler-readiness section and the Vault 4.4 section. All crawler corrections are preserved. No crawler run, archive recovery, bulk collection, API-limit increase, scheduled-workflow change or private database access was performed during reconciliation. The private importer/database checks in the recovery plan above remain the required first tests when the research computer is available:
+
+1. Local synthetic sealed fixture from `scripts/check-crawler-lifecycle.cjs` -> private `VaultValues/apply-league-pulls.js` importer -> database columns; assert all additive fields (`endpoint_captured_at`, `draft_refresh_required`, `drafts_complete`, extra `endpoint_coverage` keys) survive or are explicitly documented as not stored with no change to old rows.
+2. One existing sealed shard -> same importer/database path; inventory season/league/endpoint presence, verify old rows remain readable and immutable, and confirm whether drafts, exact timestamps, draft slots, pick owners, matchups, brackets and renewal fields reach durable columns (additive migration only if missing).
+3. Confirm archive export/read-back compatibility and rollback without data deletion.
+4. Before any recovery pilot: approve private inventory counts and importer/DB field mapping, exact call/storage estimates, and preserve the existing 795/minute ceiling (395 during cooldown). Start with a small reviewed pilot; no Week 0 requests.

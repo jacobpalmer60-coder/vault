@@ -105,9 +105,10 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=a5daf5cb"></script>
+<script src="vault-core.js?v=96f11828"></script>
+<script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="activity-model.js?v=3b3133c2"></script>
-<script src="league-intelligence.js?v=8b8b0713"></script>
+<script src="league-intelligence.js?v=82036bd6"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
@@ -320,8 +321,7 @@ function renderRosterMap(me,teams,profile){
     $('v2RosterMap').innerHTML=renderRosterMap(me,teams,profile);
     try{
       const ls=VaultLeagueIntelligence.leagueSummary(evidence,teams);
-      const lead=(label,l)=>l?'<div class="dash-stat"><div class="text-[12px] text-zinc-400">'+label+'</div><div class="text-[15px] font-semibold mt-1">'+esc(l.teamName)+'</div><div class="text-[12px] text-zinc-400">'+esc(Number(l.value).toLocaleString(undefined,{maximumFractionDigits:1}))+'</div></div>':'';
-      $('leagueIntel').innerHTML='<header class="v2-panel-heading"><div><h2>League construction</h2><p>'+esc(ls.note)+'</p></div><a href="'+esc(Vault.linkTo('team-analyzer.html',leagueId))+'">Team Analyzer ↗</a></header><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">'+lead('Highest projected lineup',ls.leaders.lineup)+lead('Most modeled draft capital',ls.leaders.draftCapital)+lead('Oldest value-weighted roster',ls.leaders.age)+'</div>';
+      $('leagueIntel').innerHTML=VaultLeagueIntelligence.renderLeagueSummaryHtml(ls,{analyzerHref:Vault.linkTo('team-analyzer.html',leagueId)});
     }catch(e){console.warn('League construction summary unavailable',e);$('leagueIntel').hidden=true}
     const overviewTile=(label,value)=>'<div class="dash-stat"><div class="text-[12px] text-zinc-400">'+label+'</div><div class="dash-value mt-1">'+esc(value)+'</div></div>';
     $('teamOutlook').innerHTML='<div class="text-[12px] text-zinc-400">Suggested direction</div><h2 class="text-[20px] font-semibold text-amber-200 mt-1">'+esc(modeLabel)+'</h2><p class="text-[14px] text-zinc-300 mt-1">'+esc(modeDetail)+'</p><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">'+

@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { loadVault } = require('./lib-market');
+const { atomicWriteJsonSync } = require('./lib-atomic-write.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const readJson = f => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
@@ -42,5 +43,9 @@ async function grids(qbs, label) {
 
 (async () => {
   const out = { updated: new Date().toISOString(), sf: await grids(2, 'sf'), oneQB: await grids(1, 'oneQB') };
-  fs.writeFileSync(path.join(ROOT, 'data', 'market-history', 'peer-baseline.json'), JSON.stringify(out));
+  for (const key of ['sf', 'oneQB']) {
+    const steps = out[key]?.all?.grids?.ALL, even = out[key]?.even?.grids?.ALL;
+    if (!Array.isArray(steps) || !Array.isArray(even) || steps.length !== 101 || even.length !== 101 || steps.filter(v => v != null).length < 20) throw new Error(`invalid ${key} peer baseline grids`);
+  }
+  atomicWriteJsonSync(path.join(ROOT, 'data', 'market-history', 'peer-baseline.json'), out, { trailingNewline: false });
 })().catch(e => console.warn(`Peer baseline not updated: ${e.message}`));

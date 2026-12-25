@@ -1,0 +1,133 @@
+VAULT 4.3 — DYNASTY DECISION INTELLIGENCE (VAULT 4.0 UPGRADE) — COPYABLE HANDOFF
+Date: 2026-12-24 UTC
+Topic branch: feature/vault-4-3-decision-intelligence @ 031957db (M1 231a68f3, M2 0a86d6e8, M3 2223c6f0, latest main 4b981377 merged at 031957db)
+Main release commits: 031957db (validated feature tree), 83278906 (browser-smoke label fix), 7bc667de (merge of scheduled main dbfcaea9)
+Scheduled descendants verified: 29923260, f6a9c354 (live verified on f6a9c354; Pages build 51685012944)
+Crawler branch (separate, NOT merged): feature/crawler-lifecycle-readiness @ f99602c8
+Baseline: main 8c921b04; Vault Values, pricing, official grading weights, scheduled updates and API limits unchanged
+Ledger: docs/vault-4-3.md; Roadmap: docs/ROADMAP.md
+
+COMPLETED MILESTONES
+- M1 shared-engine correctness: complete and committed separately at 231a68f3. Fixed missing-projection, missing-price, K/DEF outlook, verified-title, pick-origin/draft-custody conflict and reconstruction cache-alias handling across shared engines. Added scripts/check-decision-consistency.js to CI.
+- M2 real-league validation hardening: complete at 0a86d6e8. Gold validator/receipt independently hardened and regenerated; final roster snapshot holders, all Skat Pack raw trade sides, six raw transaction spot checks and an independent JT/Nico raw recount now pass.
+- M3 evidence-backed extensions: complete for delivered scope at 2223c6f0. Managers, Team Analyzer, Today, Draft Center, Trade Calculator and Trade Coach gained the scope below without new composite grades, predictive models, pricing changes or grading-weight changes.
+- M4 validated release and handoff: complete. Browser UI smoke fix 83278906; merged scheduled main at 7bc667de and pushed to main; hosted CI all success; Pages build 51685012944 succeeded on scheduled descendant f6a9c354; production asset versions, functionality, mathematics and evidence verified live; this durable handoff added with the final documentation commit.
+- 16-phase request: completed phases 1 (available evidence), 14 (available Gold/Skat evidence), 15 and 16; phases 2, 4–11 and 13 are partial as itemized below; phase 12 was not remeasured. Phase 3 is complete for verified segments only; approximate custody/missing-mark segments remain excluded.
+
+PARTIAL OR UNFINISHED MILESTONES
+- Phase 2 shared architecture: partial. Demonstrated cross-tool inconsistencies fixed in shared core/trade/coach/negotiation/dynasty/league engines; a full removal of every legacy duplicate UI report block was not completed.
+- Phase 4 competitive impact: partial. Existing joint counterfactuals, direct reversals and weekly rows retained; Calculator adds replacement VORP delta, risk/decision layers and retain-vs-spend. No new seeding, advancement or championship-probability model was fitted or promoted.
+- Phase 5 manager career: partial/expanded. Trade, market timing, preservation, production, draft, waivers, renewal, roster, lineup, depth, joint competition, playoffs, luck and franchise sections exist separately; no composite grades. Waiver production while held and causal rebuild effectiveness are not inferred from missing data.
+- Phase 6 roster construction: partial/expanded. Lineup strength, positional shares, replacement-adjusted data, bench surplus, age, picks, availability/injury flags, concentration and market-vs-useful split are available; historical durability beyond loaded status is not modelled.
+- Phase 7 Trade Calculator: partial/expanded. Four decision layers, before/after lineup, depth, positional needs, replacement delta, draft capital, risk concentration, retain alternative and mobile-readable decision cards added; full alternative-package optimization is not implemented.
+- Phase 8 Trade Coach: partial. Uses the shared tradeActionBrief renderer and retain/spend guardrails; existing discovery/aim/work recommendations retained. No acceptance probabilities or unsupported confidence invented.
+- Phase 9 Draft intelligence: partial/expanded. Acquired pick usage, pick rights in/out, selection descendants and league draft-capital flow added; existing draft order, MPF, capital concentration and rookie production evidence retained. New trading-up/down cohort regressions by round/slot/position/scoring were not fitted or published.
+- Phase 10 league intelligence: partial/expanded. Expandable category leaders, strongest total roster, bench share, draft capital, age and balance evidence added to Today; existing device-local power-shift charts retained. Recent-trade beneficiaries and live market-trend summaries remain in existing Managers/Trade Grades tools and were not inferred from roster snapshots.
+- Phase 11 historical research infrastructure: partial. Existing compact datasets/receipts reused; full archive mixed-package rerun unavailable because frozen source archives are absent; no Vault Values change, no bulk collection, no model promotion.
+- Phase 12 performance and reliability: not remeasured for Vault 4.3. No speedup claimed. New UI is progressive-disclosure markup without new network requests.
+- Phase 13 product/UX consistency: partial/expanded. New content uses existing panels/styles, expandable evidence and mobile wrapping; legacy duplicate Managers sections were retained to avoid removing verified evidence in this release.
+- Crawler rollout: isolated and unfinished for production; feature/crawler-lifecycle-readiness @ f99602c8 remains unmerged and private DB crawler verification remains deferred.
+
+ACTUAL FEATURES IMPLEMENTED
+- Managers career evidence: scorecard adds a Waiver and free-agent activity section (loaded transactions, recorded FAAB bids with missing bids disclosed, unique adds/drops, adds still on current roster/starting, priced value of retained adds) and a Rebuilding and renewal evidence section (value-weighted age, draft-capital share, verified snapshot change, turnover, net picks/firsts, drafted-player starter points), plus a season-by-season trade ledger reusing the same row evidence and joint allocated portfolio shares. All existing separate sections retained; no overall score.
+- Team Analyzer roster construction: availability/status coverage, injury flags, starter market value flagged (unpriced flagged starters disclosed), flagged bench count, benchmark priced asset count and top bench-only asset; current injury flags and loaded availability are separated from missing status, which stays unknown rather than healthy.
+- Today league summary: strongest total priced roster, bench value share, leaderboards for lineup/total roster/draft capital/age, and competitive-balance evidence (lineup range, roster/player/pick HHI, top-team share); 4 leader cards plus one expandable evidence panel with expandable insight rows and balance evidence. Missing prices/lineups are excluded, never zero. Existing missing-value charts do not plot artificial zero spikes.
+- Draft Center lifecycle: loaded draft lifecycle adds an all-manager League draft-capital flow (pick rights acquired/traded away, acquired picks used) and a manager-filtered Draft capital decisions summary (rookie selections, acquired-pick usage, rights in/out, current selection descendants union value, acquired picks used). Draft-slot provenance is not an invented market cost; market pick prices remain separate from outcomes.
+- Trade Calculator and Coach: shared action comparison adds explicit four decision layers (fair market price, strategic usefulness, expected competitive impact, long-term investment consequences), risk concentration (largest-asset and pick share on each side; missing prices keep it unavailable), replacement-level delta (VORP), an explicit do-nothing/retain alternative, and a Retain vs spend picks line showing pick value spent, share of current modeled pick budget, firsts spent and whether measured lineup/depth gain justifies it. No acceptance probability, grading weight, pricing formula or official grade changed.
+
+DEMONSTRATED BUGS CORRECTED
+- Missing projections treated as zero: Vault.bestSlotAssignment excludes unprojected players from the projected lineup, returns unfilledSlots/missingProjections; Vault.weekPpgs returns null for unprojected players; optimalLineupDetail forwards coverage; advisor withholds lineup totals and replacement claims when starter projection/replacement evidence is missing and names unresolved evidence; Coach and Negotiation reject unpriced assets instead of pricing them at zero.
+- Missing price/evidence handling: buildLeagueTeams reports pricesComplete, priced/unpriced player counts and unprojected counts; tradeSideValues/marketSideValues report priced counts and missing sides; team-impact keeps missing totals and deltas null; unpriced assets stay unavailable.
+- K/DEF future outlook: roster-plan.js uses neutral factor 1 for positions without a decay config (K/DEF) and keeps the unknown-age guard for configured skill positions.
+- Verified titles: trade-outcomes.js requires both sides, an integer trade season, matching context season and a recognized title before accepting a title result.
+- Pick-origin and draft-custody conflicts: dynasty-intelligence.js flags pick-origin-unobserved when the first observed transfer previous owner differs from original owner, and draft-custody-mismatch when a draft recipient differs from ledger custody; ledger status is computed after adding draft conflicts; reconstruction season alias updates to the latest built timeline.
+- Browser regression: hosted Browser UI smoke run 51682562003 failed on 031957db because the new per-season ledger repeated the exact label "2025 · 31 trades" used by the existing Season strategy summary inside #manager-detail-1, making the strict Playwright text selector ambiguous. Commit 83278906 prefixes the new ledger heading with "Season" and re-stamps six affected pages. No calculation changed; hosted smoke rerun succeeded on 7bc667de.
+- Gold validation label: corrected "Keenan Allen" to "Kaytron Allen" in the validator's raw-side label check; no model data changed.
+
+MATHEMATICAL METHODOLOGIES
+- Shared decision consistency: identical inputs across core, trade outcomes, team impact, Coach, Negotiation, Dynasty Intelligence and league intelligence now return consistent null/unavailable handling instead of invented zeros; lineups exclude missing projections and unfilled slots; missing totals/deltas stay null; unpriced assets fail rather than value at zero. check-decision-consistency.js covers six groups; validated grading weights and pricing formulas were not changed merely to agree.
+- Manager scorecard: separate descriptive measures only; joint allocated portfolio wins are shown as joint shares and standalone reversal estimates are never added; season ledger reuses the same row evidence; missing roster, lineup, bid, projection or price evidence stays unknown. Renewal uses value-weighted age, draft-capital share, verified snapshot change, ownership turnover and net picks; no causal credit or composite grade.
+- Roster construction: current loaded availability separates known status from unknown; injury-flagged starter value discloses unpriced flagged starters; bench-only priced assets exclude starters; market wealth is separated from useful legal-lineup production.
+- League summary: leaders rank only finite priced/available values; bench share is bench priced value divided by total priced roster value; competitive balance reports lineup range and roster/player/pick HHI plus top-team share; every detail row exposes its supporting team/value evidence.
+- Draft lifecycle: follows observed pick-right custody and selection descendants; reports acquired picks used, pick rights acquired/traded away, selection descendants and franchise decision rows; drafted-slot provenance is not treated as a market cost and market pick prices stay separate from outcomes.
+- Trade action brief: uses existing legal lineup, projection, VORP, pricing and pick-capital engines; four layers report fair market price, strategic usefulness, expected competitive impact and long-term investment consequences separately; risk concentration reports largest asset/pick share per side; replacement delta reports VORP; retain-vs-spend reports pick value spent, share of current modeled pick budget and firsts spent only when priced evidence exists. No acceptance probability or predictive confidence is invented.
+- Real-league validation: Gold validator independently checks raw trade sides, final end-of-week roster snapshot holders, six raw transaction spot checks and a JT/Nico raw recount from raw matchups, players_points, custom_points, matchup ids, slots and median without Vault lineup/outcome helpers; split/merged/converging investments remain separated by component with no double counting; counterfactual outcomes are not described as proven causality.
+- Investment accounting (Vault 4.2 carried forward): closed lifetime components over same-owner trade consideration and draft conversion edges; founding original capital, additional roots, holding appreciation, trade execution, draft conversion, zero-proceeds write-offs, verified descendants, lifetime nominal return and residual <= 0.01; verified totals exclude disputed custody, inferred transfers, unresolved provenance, unmatched sides/conversions, missing marks and residuals.
+
+DATA COVERAGE AND LIMITATIONS
+- Gold 2026 (League of Gold, league ID 1313454100225990656): 490 verified / 39 approximate components (529 total), with 12 post-draft custody cases, 1 unobserved prior pick transfer (pick:2027-3-7) and 26 missing-mark components remaining approximate. Verified totals unchanged. Gold is a selected single-season case, not a representative population.
+- Gold8 2025–2024 chain (8-team superflex, median, TE premium 0.5): 331 verified / 207 approximate components; renewal custody warnings remain. Montana 2025–2023 chain (10-team 1QB, no median, K/DEF): 456 verified / 446 approximate components; renewal custody warnings remain.
+- Historical replay is partial on offset Sleeper buckets and end-of-week membership evidence; weekly snapshot semantics are end-of-week; missing weeks remain unknown. Five Gold weeks lack dated prices; 11 future Gold picks are unresolved for realised production.
+- Gold receipt: data/market-history/asset-lifecycle-gold.json, 1,239,720 bytes, passed=true, 20/20 checks, independent failed checks []. Local node scripts/validate-asset-lifecycle.js exits 0 with Asset lifecycle validation passed=true.
+- Full archive mixed-package research rerun was not possible because frozen source archives are absent; no bulk collection initiated. No production model was promoted; Vault Values untouched.
+- Browser coverage is Chromium only (local Chromium check-browser-ui and hosted Browser UI smoke); no physical iOS/Android, Safari/Firefox or physical screen-reader pass; production web-vitals/Lighthouse not measured.
+- No new Vault 4.3 performance benchmark; page heights/payloads may differ slightly from Vault 4.2 due new progressive-disclosure markup.
+
+HISTORICAL RESEARCH RESULTS
+- No new archive study was published in Vault 4.3 because frozen source archives are absent. Existing compact validated summary data/market-history/dynasty-intelligence-full-study.json remains descriptive only: 616,652 packages qualified; mixed packages 361,903 (6.93% qualification) vs player-only 254,749 (29.63%); chronological holdout laggard win rates showed no reliable edge (overall 30d 47.10%/38.29%/37.90% for 2024/2025/2026; 2026 90d only 8,333 observed). Findings are not promoted to predictive models.
+
+SKAT PACK AND OTHER REAL-LEAGUE RESULTS
+- League of Gold 2026: 32 league trades assembled; Skat Pack 23 trades; 10 franchises; 340 selections; 39 Skat Pack draft selections (30 startup, 9 rookie); 6 acquired-pick selections; 11 pick rights in / 7 out (1 first in / 2 firsts out); 30 selection descendants.
+- Skat Pack investment chain coverage: 5 assets, 12 spells, 4 components (2 verified, 2 approximate), 16 events, 3 trades; Charbonnet 3 spells across 3 components (2 Skat Pack-owned; initial approximate, reacquired verified). Verified chains checked: Goff + Kaytron Allen -> Rice; Rice + Gainwell -> Charbonnet and future picks; McCaffrey and Mason; Henderson -> Jonathan Taylor and Nico Collins.
+- JT/Nico independent transaction 1394925696073072640: 14 approximate weeks; direct reversal scenario 5 wins (3 H2H, 2 median; 4 changed weeks / 5 changed games); joint allocation +5.3928 win equivalents (3.3336 H2H + 2.0591 median); 170.10 points. Direct scenario and joint allocation are separate and never summed.
+- Multi-format validation retained from prior work: Gold8 8-team superflex/median and Montana 10-team 1QB/non-median chains supported with multi-season custody caveats; independent raw score/lineup/valuation recomputation matched with zero mismatches in the existing validate-dynasty-live.js suite.
+- Production Gold receipt live verified: 1,239,720 bytes, passed=true, all 20 checks true.
+
+BEFORE-AND-AFTER PERFORMANCE
+- Vault 4.3 did not run a comparable before/after performance benchmark; no speedup is claimed. Phase 12 is recorded as not remeasured.
+- Vault 4.2 measurements remain the latest comparable baseline in docs/audit/vault42/benchmarks.json and docs/audit/vault41/benchmarks.json: lazy lifecycle loading removed 170.6 KB from draft, 167.1 KB from trade grades and 166.8 KB from managers; Vault 4.3's new UI is progressive-disclosure HTML with no new network requests.
+
+TESTS PASSED
+- Local final tree after label fix 83278906: check-dynasty-intelligence.js (887 assertions), check-intelligence-integration.cjs, check-decision-consistency.js, check-html-scripts.js (24 inline JS blocks across 23 pages), stamp-assets.js --check, local Chromium check-browser-ui.cjs (12/12 PASS across 320/390/768/1280 widths, including axe 0, shell routes, deep links, keyboard managers, pagination, no overflow and no JS errors).
+- Earlier full local check-site.yml command list and script syntax checks passed after stamping before the label fix: core load, math unchanged, decision consistency (6 groups), team-impact, trade outcomes, calculator-deep, coach-reality, competitive-intelligence, asset-lifecycle (672 assertions), dynasty intelligence (887 assertions), intelligence-integration, league-intelligence, 20-script trade group, refresh-publish, site-assets, ktc, unified-sleeper, sleeper-paced-reader, sitewide-grading, html-scripts, sitewide-quality, product-audit and relevant syntax checks.
+- Local independent Gold validation: node scripts/validate-asset-lifecycle.js exits 0; 20/20 checks true; Gold failed independent checks [].
+- Hosted CI on final code commit 7bc667de: Check site code run 51684881382 success; Control source receipts run 51684881251 success; Browser UI smoke run 51684881245 success.
+- Hosted Pages: build 51685012944 succeeded on scheduled descendant f6a9c354 (which contains 7bc667de and 83278906); builds on 7bc667de were cancelled by incoming scheduled commits.
+- Live production verification (f6a9c354): served asset stamps on Today, Managers, Team Analyzer, Draft, Trade, Trade Grades, Coach and Patch Notes match local files, including dynasty-intelligence.js?v=8b3b8c83; live Gold receipt 1,239,720 bytes, passed=true, 20/20 checks; Today 4 leader cards and six expandable insights; Managers 32 recorded / 32 reliable / 0 needs evidence with waiver, renewal and season-ledger content; Team Analyzer availability 33/35 with injury and bench tiles; Draft Center on-demand League draft-capital flow present; Calculator Skat Pack vs Team 3 showed 2 action cards, 2 retain lines, 2 decision-layer details and real spend line "Spending 5,031 in pick value (15.9% of the 31581 current modeled pick budget; 1 first-round pick)" at 390 and 1280 px; 0 px overflow and no page errors; Patch Notes and docs pages HTTP 200 with Vault 4.3 content.
+
+TESTS FAILED
+- Hosted Browser UI smoke run 51682562003 on 031957db failed in the Chromium job step "Test phone, tablet and desktop viewport behavior": the new season ledger duplicated the existing exact "2025 · 31 trades" text in #manager-detail-1, making Playwright getByText strict matching ambiguous. Fixed by 83278906 (prefix new ledger heading with "Season", re-stamp six pages) and verified by local Chromium 12/12 PASS and hosted Browser UI smoke 51684881245 success on 7bc667de. No other final-code failure known.
+- Local Chromium initially failed to launch because the workspace lacked shared libraries and fonts; resolved by extracting Ubuntu runtime libraries/fonts under /tmp/syslibs and setting LD_LIBRARY_PATH/FONTCONFIG_FILE. This was an environment issue, not a page/code failure.
+
+TESTS NOT RUN
+- Physical iOS/Android devices; Safari/Firefox/WebKit; physical VoiceOver/TalkBack/NVDA screen-reader pass.
+- Production Lighthouse/WebPageTest LCP/INP/CLS and Vault 4.3 before/after performance benchmarks.
+- Full archive mixed-package historical research rerun (frozen source archives absent).
+- Private DB crawler verification and crawler rollout testing beyond existing mocked readiness checks; crawler branch stays isolated.
+- Coach work-view action card was not separately triggered in the browser; it shares the tested Calculator renderer and unit tests.
+
+KNOWN REMAINING PROBLEMS
+- Gold approximate slices remain excluded: 12 post-draft custody cases, 1 unobserved prior pick transfer pick:2027-3-7, 26 missing-dated-mark components; Gold8 207 and Montana 446 approximate components also remain excluded from verified totals.
+- Gold is a selected single-season case; multi-season custody and renewal ownership remain approximate where evidence is missing.
+- Phases 2, 4–11 and 13 remain partial in delivered scope; no new championship-probability/seeding model, full alternative-package optimizer, draft cohort regression study, recent-trade/market-trend league summaries, historical durability model or legacy Managers duplicate removal.
+- No new Vault 4.3 performance measurements; no physical device or screen reader verification; production web-vitals not collected.
+- Crawler lifecycle readiness is not independently validated for production and remains isolated.
+
+BRANCH AND COMMIT SHAS
+- Topic branch: feature/vault-4-3-decision-intelligence @ 031957db (M1 231a68f3, M2 0a86d6e8, M3 2223c6f0, merged latest main 4b981377 at 031957db), pushed to origin.
+- Main: 031957db (validated feature tree), 83278906 (browser-smoke label fix), 7bc667de (merge with scheduled main dbfcaea9), followed by scheduled descendants 29923260 and f6a9c354.
+- Docs/handoff commit: the commit containing this file is pushed to main after 7bc667de; see git log -1 -- docs/audit/vault43/VAULT43_HANDOFF.txt and docs/ROADMAP.md for its SHA.
+- Crawler branch: feature/crawler-lifecycle-readiness @ f99602c8, separate and unmerged.
+- Baseline: main 8c921b04; Vault 4.1/4.2 behavior preserved.
+
+PUSH, MERGE AND DEPLOYMENT STATUS
+- Feature milestones M1/M2/M3 committed separately; topic branch pushed.
+- Main pushed through cloud_git at 031957db, then fix 83278906, then merge 7bc667de preserving scheduled data commits dbfcaea9 and later scheduled updates; final docs/handoff commit pushed after this file is added.
+- Deployed via existing GitHub Pages path: Pages build 51685012944 succeeded on scheduled descendant f6a9c354; builds on 7bc667de were cancelled by incoming scheduled commits, not failed.
+- Hosted checks on 7bc667de all succeeded: Check site code 51684881382, Control source receipts 51684881251, Browser UI smoke 51684881245.
+- No paid service, API limit increase, bulk collection, automatic research-model promotion, unsupported component promotion or Vault Values change. Crawler changes not deployed.
+
+LIVE WEBSITE VERIFICATION
+- URL: https://jacobpalmer60-coder.github.io/vault/ verified on deployment f6a9c354 (Pages build 51685012944).
+- Served Today/Managers/Team Analyzer/Draft/Trade/Trade Grades/Coach/Patch Notes asset query stamps match local files; dynasty-intelligence.js?v=8b3b8c83 matches local.
+- Live Gold receipt 1,239,720 bytes, passed=true, 20/20 checks.
+- Live functionality/evidence: Today 4 leader cards and insights lineup/totalRoster/pickValue/age/benchSharePct/balance; Managers 32 recorded/32 reliable/0 needs evidence, season row "Season 2026 · 23 trades", waiver and renewal sections; Team Analyzer availability 33 of 35, injury and bench tiles; Draft Center League draft-capital flow after on-demand load; Calculator action cards/retain/layers and real spend line 5,031 (15.9%, 1 first-round pick) at 390 and 1280 px.
+- Live pages had 0 px horizontal overflow and no page errors; patch_notes.html, docs/vault-4-3.html and docs/ROADMAP.html returned HTTP 200 with Vault 4.3 content. Final docs/handoff commit updates those docs again; verify after its Pages build.
+
+EXACT RECOMMENDED NEXT STEPS
+1. Obtain dated acquisition evidence for the 12 post-draft custody cases and the unobserved prior pick transfer pick:2027-3-7, or keep those Gold components and the 26 missing-mark cases explicitly approximate; do not include them in verified totals.
+2. Rerun the full historical archive study on frozen source archives with exact-date mixed-package pricing and chronological league-separated holdouts; report coverage, missingness, selection bias and clustered dependence; keep results descriptive and do not promote predictive models or change Vault Values.
+3. Continue remaining partial phases without changing validated grading weights or pricing: shared-engine duplicate cleanup, championship/seeding counterfactual models using only decision-date information with holdouts, alternative-package optimizer, draft cohort regressions, recent-trade/market-trend league summaries, historical durability evidence and legacy Managers section consolidation.
+4. Run physical iOS Safari/Android Chrome checks, optional hosted WebKit, screen-reader checks, production web-vitals and a Vault 4.3 before/after performance benchmark on identical workloads before claiming any improvement.
+5. Separately review feature/crawler-lifecycle-readiness @ f99602c8 and private DB crawler verification before any crawler rollout; keep crawler changes isolated.
+6. After the final docs/handoff commit's Pages build, re-verify live docs/vault-4-3.html, docs/ROADMAP.html and docs/audit/vault43/VAULT43_HANDOFF.txt and record the docs commit SHA in the roadmap/ledger if needed.

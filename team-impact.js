@@ -4,25 +4,35 @@
  * Draft capital uses CURRENT pick prices, not promised rookie outcomes.
  */
 (function (root, factory) {
-  const api = factory();
+  const contracts = (typeof module === 'object' && module.exports) ? require('./vault-contracts.js') : root.VaultContracts;
+  if (!contracts) throw Error('vault-contracts.js must load before team-impact.js');
+  const api = factory(contracts);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VaultTradeImpact = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Contracts) {
   'use strict';
-  const val = n => Number.isFinite(Number(n)) ? Number(n) : 0;
-  const sum = list => (list || []).reduce((s, p) => s + Math.max(0, val(p.value)), 0);
+  const valueOf = a => Contracts.positiveNumber(a && a.value);
+  const sumKnown = list => list.length === 0 ? 0 : (list.every(a => valueOf(a) != null) ? list.reduce((s, a) => s + valueOf(a), 0) : null);
   const pickKey = p => [p.season, p.round, p.original].join('-');
-  const pieces = list => ({
-    players: (list || []).filter(a => a && a.type === 'player').length,
-    picks: (list || []).filter(a => a && a.type === 'pick').length,
-    playerValue: sum((list || []).filter(a => a && a.type === 'player')),
-    pickValue: sum((list || []).filter(a => a && a.type === 'pick'))
-  });
+  const pieces = list => {
+    const assets = (list || []).filter(a => a && (a.type === 'player' || a.type === 'pick'));
+    const players = assets.filter(a => a.type === 'player');
+    const picks = assets.filter(a => a.type === 'pick');
+    return {
+      players: players.length,
+      picks: picks.length,
+      playerValue: sumKnown(players),
+      pickValue: sumKnown(picks),
+      unpricedPlayers: players.filter(a => valueOf(a) == null).length,
+      unpricedPicks: picks.filter(a => valueOf(a) == null).length
+    };
+  };
   const currentLineup = t => t.projectionSeasonMatches !== false && Number.isFinite(t.opt) ? t.opt : null;
+  const known = v => Contracts.numberOrNull(v);
   function side(before, after, incoming, outgoing) {
     if (!before || !after) throw Error('Trade impact requires real before/after team snapshots');
     const incomingParts = pieces(incoming), outgoingParts = pieces(outgoing);
-    const delta = (key) => val(after[key]) - val(before[key]);
+    const delta = (key) => { const b = known(before[key]), a = known(after[key]); return b === null || a === null ? null : a - b; };
     const beforePicks = (before.picks || []).map(pickKey);
     const afterPicks = (after.picks || []).map(pickKey);
     const beforeSet = new Set(beforePicks), afterSet = new Set(afterPicks);
@@ -31,8 +41,8 @@
       teamName: before.teamName,
       incoming: incomingParts,
       outgoing: outgoingParts,
-      before: { playerValue: val(before.total), pickValue: val(before.picksValue), overall: val(before.overall), lineupPpg: currentLineup(before), depth: (before.plist || []).length, pickCount: beforePicks.length },
-      after: { playerValue: val(after.total), pickValue: val(after.picksValue), overall: val(after.overall), lineupPpg: currentLineup(after), depth: (after.plist || []).length, pickCount: afterPicks.length },
+      before: { playerValue: known(before.total), pickValue: known(before.picksValue), overall: known(before.overall), lineupPpg: currentLineup(before), depth: (before.plist || []).length, pickCount: beforePicks.length },
+      after: { playerValue: known(after.total), pickValue: known(after.picksValue), overall: known(after.overall), lineupPpg: currentLineup(after), depth: (after.plist || []).length, pickCount: afterPicks.length },
       change: {
         playerValue: delta('total'), pickValue: delta('picksValue'), overall: delta('overall'),
         lineupPpg: currentLineup(before)===null||currentLineup(after)===null?null:delta('opt'), playerCount: (after.plist || []).length - (before.plist || []).length,
@@ -55,6 +65,7 @@
     else if (d.pickValue < 0) phrases.push('spends '+Math.round(-d.pickValue).toLocaleString('en-US')+' in current draft-pick value');
     if (d.playerValue > 0) phrases.push('gains '+Math.round(d.playerValue).toLocaleString('en-US')+' in current player value');
     else if (d.playerValue < 0) phrases.push('loses '+Math.round(-d.playerValue).toLocaleString('en-US')+' in current player value');
+    if (d.playerValue === null || d.pickValue === null) phrases.push('some market totals are unavailable');
     if (mode === 'rebuild') phrases.push('evaluate future assets and timeline separately from this season’s points');
     if (mode === 'contend') phrases.push('check whether the immediate lineup effect justifies any draft capital spent');
     return phrases;

@@ -277,6 +277,18 @@ function allocated(regular,playoff){
  const post=playoff?.weeks>0&&finite(playoff.head)?playoff.head:null;
  return {approximate:!!(regular?.approxWeeks||playoff?.approxWeeks),regular:reg,playoff:post,total:reg===null&&post===null?null:(reg??0)+(post??0),title:playoff?.titleWeeks>0&&finite(playoff.titleHead)?playoff.titleHead:null};
 }
+const TITLE_VALUES=['champion','runner-up','not champion'];
+function verifiedTitle(g,side){
+ const ctx=g?.competitiveContext,year=Number(g?.tx?.season);
+ if(!ctx||typeof ctx!=='object'||!Number.isInteger(year))return null;
+ for(const s of ['A','B']){
+  const c=ctx[s];
+  if(!c||typeof c!=='object')return null;
+  if(c.season!==undefined&&Number(c.season)!==year)return null;
+  if(!TITLE_VALUES.includes(c.title))return null;
+ }
+ return ctx[side]?.title??null;
+}
 function sideResult(g,s){
  const uncertain=!!g?.tx?._ownerAttributionUncertain;
  const other=s==='A'?'B':'A';
@@ -285,6 +297,7 @@ function sideResult(g,s){
  const a=total(own),b=total(sent),raw=g?.valuedAt==='trade'&&!g?.anyMissingValue&&a!==null&&b!==null?a-b:null;
  const m=g?.marketReturn?.[s],sm=g?.marketReturn?.[other],direct=uncertain?null:summarize(g?.gameLedger?.[s]?.weekly);
  const share=uncertain?allocated(null,null):allocated(g?.allocatedOutcome?.[s]?.regular,g?.allocatedOutcome?.[s]?.playoff);
+ const allocatedWeekly=uncertain?[]:[...(g?.allocatedOutcome?.[s]?.regular?.weekly||[]).map(w=>({...w,phase:'regular'})),...(g?.allocatedOutcome?.[s]?.playoff?.weekly||[]).map(w=>({...w,phase:'playoff'}))];
  const r=uncertain?null:g?.realizedImprovement?.[s];
  const detail=uncertain?null:timingDetail(g),ts=detail?.sides?.[s]||null;
  return {name:g?.['team'+s]?.teamName||'Unknown team',received:own.map(x=>x.name).filter(Boolean),sent:sent.map(x=>x.name).filter(Boolean),
@@ -295,8 +308,8 @@ function sideResult(g,s){
  sentChangePct:finite(sm?.then)&&sm.then>0&&finite(sm?.change)?100*sm.change/sm.then:null,
  marketTiming:ts,outgoing:ts?.outgoing??null,
  unresolvedPicks:ts?.picks?.filter(p=>p.unresolved)??[],convertedPicks:ts?.picks?.filter(p=>p.converted)??[],
- direct,share,ppg:finite(r?.deltaPpg)?r.deltaPpg:null,uncertain,
- title:uncertain?null:g?.competitiveContext?.[s]?.title??null};
+ direct,share,allocatedWeekly,ppg:finite(r?.deltaPpg)?r.deltaPpg:null,uncertain,
+ title:uncertain?null:verifiedTitle(g,s)};
 }
 function tradeTiming(g){
  if(!g||!['A','B'].every(s=>g['to'+s]?.length))return null;
@@ -405,6 +418,24 @@ function changedResults(games){
  return changes.map(x=>'<p class="mt-1" data-changed-game="'+x.week+'">'+
   '<strong>W'+x.week+' · '+(x.kind==='median'?'Median':(x.phase==='playoff'?'Playoff':'Matchup')+(x.opponent!=null?' vs roster '+escape(x.opponent):''))+'</strong><br>'+
   result(x.actual,x.scoreActual,x.targetActual)+' → '+result(x.without,x.scoreWithout,x.targetWithout)+'</p>').join('');
+}
+const resultChar=v=>v===1?'W':v===0?'L':v===.5?'T':'—';
+const pts=v=>finite(v)?v.toFixed(2):'—';
+// Weekly joint allocation for one trade within the manager's covered portfolio.
+// Actual lineup, counterfactual without all covered trades, and this trade's
+// marginal share are separate facts; shares are estimates, not causal effects.
+function allocatedWeeklyHtml(x){
+ const rows=x?.allocatedWeekly||[];
+ if(!rows.length)return '<p class="text-[11px] text-zinc-400 mt-1">No covered joint-allocation weeks for this trade. Direct reversal above is separate and is not added to joint credit.</p>';
+ const exact=rows.filter(w=>w.method==='exact').length,approx=rows.length-exact;
+ const total=rows.reduce((n,w)=>n+(finite(w.totalWins)?w.totalWins:0),0);
+ return '<p class="text-[11px] text-zinc-400 mt-1">Joint portfolio allocation = '+signed(total)+' win equivalents across '+rows.length+' covered week(s) ('+exact+' exact'+(approx?' · '+approx+' approximate balanced-order split':'')+'). Each row reverses every covered trade active that week together; this trade receives its marginal share. Counterfactual estimate only, not a causal fact.</p>'+
+  rows.map(w=>{
+   const ptsDelta=finite(w.with?.points)&&finite(w.without?.points)?w.with.points-w.without.points:null;
+   const changed=(w.with?.head!==w.without?.head)||(w.hasMedian&&w.with?.median!==w.without?.median);
+   const phase=w.phase==='playoff'||w.championship?' · '+(w.championship?'title':'playoffs'):'';
+   return '<p class="mt-1 py-1 border-t border-white/10 first:border-t-0 text-[12px]" data-allocated-week="'+escape(w.week)+'"><strong>W'+escape(w.week)+phase+'</strong>'+(changed?' <span class="text-amber-300">· changed result</span>':'')+' · joint '+escape(w.jointTrades||1)+' trade'+((w.jointTrades||1)===1?'':'s')+' · lineup '+pts(w.with?.points)+' → '+pts(w.without?.points)+' ('+signed(ptsDelta,2)+' pts) · H2H '+resultChar(w.with?.head)+' → '+resultChar(w.without?.head)+(w.hasMedian?' · median '+resultChar(w.with?.median)+' → '+resultChar(w.without?.median):'')+' · this trade share '+signed(w.totalWins,2)+' wins (H2H '+signed(w.head,2)+' + median '+signed(w.median,2)+'), '+signed(w.points,2)+' pts'+(w.method!=='exact'?' · approximate split':'')+'</p>';
+  }).join('');
 }
 function legacyLines(tree){
  const retained=new Set((tree?.connection?.retained||[]).filter(x=>x.held).map(x=>x.asset));
@@ -519,10 +550,14 @@ function effectivenessHtml(g,first='A'){
   const chance=(label,vs)=>line(label,vs[0].toFixed(2)+'% → '+vs[1].toFixed(2)+'% ('+signed(vs[1]-vs[0],2)+' pp)');
   const actual=g.competitiveContext?.[s];
   const observedFinish=actual?.bracket?line('Recorded bracket',escape(actual.bracket)+' · regular rank '+num(actual.finalPlace)):'';
-  const competition=observedFinish+line('Standalone wins · est.',signed(r.direct?.net,2))+line('Share of joint wins · est.',signed(r.share.total,2)+(r.share.approximate?' · uncertain split across overlapping trades':''))+
+  const competition=observedFinish+line('Observed actual record',g.competitiveContext?.[s]?.bracket?escape(g.competitiveContext[s].bracket)+' · regular rank '+num(g.competitiveContext[s].finalPlace):'recorded bracket unavailable')+
+    line('Direct reversal · est. (this trade alone, other trades held fixed)',signed(r.direct?.net,2)+(r.direct?(' · actual '+formatRecord(r.direct.actual)+' → without '+formatRecord(r.direct.without)+' · '+r.direct.rescued+' rescued / '+r.direct.lost+' lost'):''))+
+    line('Joint allocation · est. (marginal share when covered trades reverse together)',signed(r.share.total,2)+(r.share.approximate?' · contains approximate split across overlapping trades':''))+
     (q?chance('Playoffs',q.playoffs)+(q.rules.byes?chance('First-round bye',q.bye):line('First-round byes','none'))+chance('Title',q.title):
       line('Postseason odds','unavailable for this evidence or format'))+
-    line('Actual → without this trade', '')+changedResults(r.direct?.weekly);
+    line('Direct changed game outcomes · actual → without this trade', '')+changedResults(r.direct?.weekly)+
+    '<details class="mt-2 border-t border-white/10 pt-2" open><summary class="cursor-pointer text-[12px] font-medium">Weekly lineup points and joint allocation share · est.</summary>'+allocatedWeeklyHtml(r)+'</details>'+
+    '<p class="text-[11px] text-zinc-400 mt-1">Never add direct reversal and joint allocation. Direct reversal is a single-trade counterfactual; joint allocation is that trade’s marginal share of a portfolio counterfactual across overlapping trades. Neither is a causal effect.</p>';
   const positions=d.timing.filter(t=>t.buy && finite(t.position));
   const roots=g.assetLineage?.[s]?.roots;
   const summary={
@@ -677,7 +712,7 @@ function managerHtml(history,{gradeHref,activityHref}){
  '<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold">Connected trade chains · '+history.chains.length+'</summary><p class="text-[12px] text-zinc-400 mt-2">Connected by recorded asset transfers, including drafted picks. Each trade appears in at most one chain; allocated win shares are counted once, not attributed in full to every ancestor.</p>'+
  (history.chains.length?history.chains.map(c=>'<details class="mt-2 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">'+c.rows.length+' linked trades · '+signed(c.share)+' allocated wins ('+c.covered+' covered)'+(c.partial?' · partial':'')+'</summary>'+c.rows.map(row).join('')+'<div class="mt-2 text-[12px] text-zinc-400">'+c.edges.map(e=>{const a=c.rows.find(r=>r.id===e.from),b=c.rows.find(r=>r.id===e.to);return '<p class="py-1"><a class="vault-link" href="'+link(a)+'">'+date(a)+'</a> → <a class="vault-link" href="'+link(b)+'">'+date(b)+'</a>'+(e.mixed?' · mixed package':'')+'</p>';}).join('')+'</div><p class="text-[11px] text-zinc-400">'+c.edges.length+' recorded connections'+(c.edges.some(e=>e.mixed)?' · includes mixed proceeds':'')+'. Linked credit is part of, not additional to, the season totals.</p></details>').join(''):'<p class="text-[12px] text-zinc-400 mt-2">No verified connections between this manager’s recorded trades.</p>')+'</details>'+(history.unknownSeason?'<p class="text-[11px] text-zinc-400">'+history.unknownSeason+' trades have unknown seasons and cannot be assigned to a season.</p>':'')+'</section>';
 }
-const api=Object.freeze({careerReports,draftExchange,creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,timingDetail,assetTimingHtml,outgoingHtml,outgoingSummary,outgoingLines,pickSlotText,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
+const api=Object.freeze({careerReports,draftExchange,creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,timingDetail,assetTimingHtml,outgoingHtml,outgoingSummary,outgoingLines,pickSlotText,allocatedWeeklyHtml,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.VaultTradeOutcomes=api;
 })(typeof globalThis==='undefined'?this:globalThis);

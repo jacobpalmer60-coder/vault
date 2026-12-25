@@ -3,6 +3,7 @@
 // Pages build when the scheduled source-receipt job finds no change.
 const fs = require('node:fs');
 const path = require('node:path');
+const { atomicWriteFileSync } = require('./lib-atomic-write.cjs');
 const formats = ['sf','sf_tep','sf_tepp','oneQB','oneQB_tep','oneQB_tepp'];
 const count = x => x && typeof x === 'object' ? Object.keys(x).length : null;
 const stamp = x => typeof x === 'string' && Number.isFinite(Date.parse(x)) ? x : null;
@@ -62,13 +63,25 @@ function build(root) {
     try{return JSON.parse(fs.readFileSync(path.join(root,name+'.json'),'utf8'))}
     catch(err){if(err.code==='ENOENT')return null;throw err}
   };
-  const months=[...new Set(fs.readdirSync(path.join(root,'market')).map(f=>f.match(/^(?:sf|oneQB)-(20\d\d-\d\d)\.json$/)?.[1]).filter(Boolean))].sort();
+  let marketFiles=[];
+  try{marketFiles=fs.readdirSync(path.join(root,'market'))}catch(err){if(err.code!=='ENOENT')throw err}
+  const months=[...new Set(marketFiles.map(f=>f.match(/^(?:sf|oneQB)-(20\d\d-\d\d)\.json$/)?.[1]).filter(Boolean))].sort();
   return summarize(read,months);
 }
-if(require.main===module){
-  const root=path.join(__dirname,'../data');
-  const json=JSON.stringify(build(root));
-  if(Buffer.byteLength(json)>16384)throw Error('Health summary exceeds budget');
-  fs.writeFileSync(path.join(root,'market-history/health-summary.json'),json+'\n');
+function validateHealthSummary(summary) {
+  if (!summary || summary.schema !== 1) throw Error('Health summary schema missing');
+  if (!(summary.values?.prices?.players > 0) || !summary.values?.prices?.updated) throw Error('Health summary missing known-good KTC prices');
+  if (!(summary.values?.projections?.players > 0) || !summary.values?.projections?.updated) throw Error('Health summary missing known-good projections');
+  if (!summary.values?.sleeper || summary.values.sleeper <= 0) throw Error('Health summary missing Sleeper player dictionary');
+  return summary;
 }
-module.exports={summarize,build};
+function publishHealthSummary(root){
+  const summary=validateHealthSummary(build(root));
+  const json=JSON.stringify(summary);
+  if(Buffer.byteLength(json)>16384)throw Error('Health summary exceeds budget');
+  JSON.parse(json);
+  atomicWriteFileSync(path.join(root,'market-history/health-summary.json'),json+'\n');
+  return summary;
+}
+if(require.main===module) publishHealthSummary(path.join(__dirname,'../data'));
+module.exports={summarize,build,validateHealthSummary,publishHealthSummary};

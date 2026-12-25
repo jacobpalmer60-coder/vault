@@ -1,0 +1,7 @@
+{
+  "schema": "vault-injuries-index-v1",
+  "updatedAt": "2026-12-25T01:56:34.053Z",
+  "seasons": {
+    "2026": "injuries-2026.jsonl"
+  }
+}

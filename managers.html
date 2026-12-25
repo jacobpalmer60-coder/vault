@@ -115,16 +115,16 @@
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
 </div>
 
-<script src="vault-core.js?v=a5daf5cb"></script>
-<script src="league-intelligence.js?v=8b8b0713"></script>
+<script src="vault-core.js?v=96f11828"></script>
+<script src="vault-contracts.js?v=41e0aafe"></script>
+<script src="league-intelligence.js?v=82036bd6"></script>
 <script src="vault-nav.js?v=66a6fc31"></script>
 <script src="market-data.js?v=46ce4aa8"></script>
 <script src="player-card.js?v=f4607e82"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=36d4115d"></script>
-<script src="trade-outcomes.js?v=4646f184"></script>
-<script src="dynasty-intelligence.js?v=46a87b9f"></script>
-<script src="asset-lifecycle.js?v=f12e2a83"></script>
+<script src="trade-outcomes.js?v=55a5a98a"></script>
+<script src="dynasty-intelligence.js?v=a0f81d06"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -572,6 +572,7 @@ function managerRecordHtml(rosterId, embedded=false) {
   </div>`;
 }
 function renderManagerRecord(rosterId){
+ lastManagerRosterId = rosterId;
  const box=document.getElementById('yourRecord');if(!box)return;
  box.innerHTML=managerRecordHtml(rosterId);box.classList.toggle('hidden',!box.innerHTML||openManagers.size>0);
 }
@@ -586,17 +587,40 @@ function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, manag
 
 document.getElementById("managerSearch").addEventListener("input",()=>{if(glanceData)renderSummaryTable(glanceData.rows,glanceData.teams);});
 
-let assetLifecycleCache = null;
+let assetLifecycleCache = null, assetLifecyclePromise = null, lifecycleInput = null, lastManagerRosterId = null, lastManagerStats = null, lastManagerTeams = null;
+function ensureAssetLifecycle(){
+  if(window.AssetLifecycle) return Promise.resolve(window.AssetLifecycle);
+  if(!assetLifecyclePromise){
+    assetLifecyclePromise = new Promise((resolve,reject)=>{
+      const s=document.createElement('script'); s.src='asset-lifecycle.js?v=028f9873'; s.async=true;
+      s.onload=()=>window.AssetLifecycle?resolve(window.AssetLifecycle):reject(Error('Asset lifecycle engine unavailable.'));
+      s.onerror=()=>{assetLifecyclePromise=null;reject(Error('Asset lifecycle engine unavailable.'));};
+      document.head.appendChild(s);
+    });
+  }
+  return assetLifecyclePromise;
+}
+async function loadAssetLifecycle(){
+  try{
+    await ensureAssetLifecycle();
+    if(!window.AssetLifecycle||!lifecycleInput) return;
+    // Use the snapshot's fixed build timestamp so repeated renders hit the
+    // same cache entry instead of allocating one per Date.now().
+    const asOf = Number.isFinite(lifecycleInput?.lifecycle?.builtAt) ? lifecycleInput.lifecycle.builtAt : null;
+    const opts = asOf != null ? { vault: Vault, asOf } : { vault: Vault };
+    window._assetLifecycleModel = AssetLifecycle.buildCached(assetLifecycleCache || (assetLifecycleCache = AssetLifecycle.createLifecycleCache()), lifecycleInput, opts);
+    AssetLifecycle.setActiveModel(window._assetLifecycleModel);
+    if(lastManagerStats&&lastManagerTeams) render(lastManagerStats,lastManagerTeams);
+    if(lastManagerRosterId!=null) renderManagerRecord(lastManagerRosterId);
+  }catch(e){ console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; }
+}
 async function init() {
   const status = document.getElementById('status');
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
     const { league, isSF, teams, allGraded, tradeActivity, pendingTrades, weekErrors, seasonErrors = [], managerPortfolio, managerPlayoffPortfolio, history, seasonMetricsByFranchise, historyPricer, replacementLevels, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes:true, includeManagerPortfolio:true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
-    try {
-      window._assetLifecycleModel = window.AssetLifecycle ? AssetLifecycle.buildCached(assetLifecycleCache || (assetLifecycleCache = AssetLifecycle.createLifecycleCache()), { lifecycle, allGraded, managerPortfolio, managerPlayoffPortfolio, seasonMetricsByFranchise }, { vault: Vault, asOf: Date.now() }) : null;
-      if (window.AssetLifecycle && window._assetLifecycleModel) AssetLifecycle.setActiveModel(window._assetLifecycleModel);
-    } catch (e) { console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; }
+    lifecycleInput = { lifecycle, allGraded, managerPortfolio, managerPlayoffPortfolio, seasonMetricsByFranchise };
     observedManagerEvidence=new Map(VaultLeagueIntelligence.managerEvidence(teams,allGraded,tradeActivity,Date.now(),weekErrors||[]).map(e=>[String(e.rosterId),e]));
     const stats = Vault.buildManagerStats(allGraded, teams, tradeActivity, 'franchise');
     personalProfiles=new Map(Vault.buildManagerStats(allGraded,teams,tradeActivity).map(row=>[row.rosterId,row]));
@@ -615,9 +639,11 @@ async function init() {
     const metricSeasons = seasonMetricsByFranchise?.size || 0;
     status.textContent = `${stats.length} manager${stats.length === 1 ? '' : 's'} • ${activityCount} completed trade${activityCount === 1 ? '' : 's'} found • ${league.name} • ${isSF ? 'Superflex' : '1QB'}${metricSeasons ? ` • full-season lineup and schedule metrics for ${metricSeasons} franchise${metricSeasons === 1 ? '' : 's'}` : ''}`;
     status.className = 'text-[13px] text-zinc-400 mt-1';
+    lastManagerStats = stats; lastManagerTeams = teams;
     initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, managerPortfolio, managerPlayoffPortfolio, weekErrors, { league, leagueId, history, seasonMetricsByFranchise, historyPricer, replacementLevels });
     render(stats, teams);
     renderPaysUp(stats, evidence.reliableGrades, league);
+    loadAssetLifecycle();
   } catch (e) {
     console.error(e);
     status.textContent = Vault.loadError(e);

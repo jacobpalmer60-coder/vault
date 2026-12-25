@@ -83,8 +83,8 @@ const COACH_UPGRADE_THEIR_MIN = -15;
 // real accepted trades read Fair there (12-17% of 2-for-1s and 3-for-1s), so with the
 // other team's verdict it let through 18% of trades managers actually made. This rule
 // lets through 40% (2026-10-24, user's choice; VaultValues acceptance-check.js).
-const coachKtcPct = (give, get) => { const k = Vault.ktcSideValues(give, get); return (k.valueB - k.valueA) / (((k.valueA + k.valueB) / 2) || 1) * 100; };
-const coachTvPct = (give, get) => { const v = Vault.marketSideValues(give, get); return (v.valueB - v.valueA) / (((v.valueA + v.valueB) / 2) || 1) * 100; };
+const coachKtcPct = (give, get) => { if(!give.length||!get.length||![...give,...get].every(x=>Number.isFinite(x?.value)&&x.value>0))return null; const k = Vault.ktcSideValues(give, get); return (k.valueB - k.valueA) / (((k.valueA + k.valueB) / 2) || 1) * 100; };
+const coachTvPct = (give, get) => { const v = Vault.marketSideValues(give, get); return v.priced !== false ? (v.valueB - v.valueA) / (((v.valueA + v.valueB) / 2) || 1) * 100 : null; };
 const coachPriceFair = (give, get, option, a=null,b=null) => {
   const p=coachTvPct(give,get),k=coachKtcPct(give,get);
   if(!Number.isFinite(p)||!Number.isFinite(k)||Math.abs(k)>=VAULT_CONFIG.LOPSIDED_PCT||![...give,...get].every(x=>Number.isFinite(x.value)&&x.value>0)||!give.length||!get.length)return false;
@@ -98,7 +98,7 @@ const coachPriceFair = (give, get, option, a=null,b=null) => {
 const coachAsksCornerstone = (partner, get) => get.some(a => Vault.cornerstone(partner, a));
 // Options that are about the price: these keep Toss-ups too.
 const COACH_PRICE_PLAYS = new Set(['shop', 'sellhigh', 'buylow']);
-const coachValuePct = o => { const tv = Vault.marketSideValues(o.give, o.get); return (tv.valueB - tv.valueA) / (((tv.valueA + tv.valueB) / 2) || 1) * 100; };
+const coachValuePct = o => { const tv = Vault.marketSideValues(o.give, o.get); return tv.priced !== false ? (tv.valueB - tv.valueA) / (((tv.valueA + tv.valueB) / 2) || 1) * 100 : null; };
 // Get a player and Fix a position may pay a little over value for the player or the
 // help you're after (user, 2026-10-24: "if you're wanting to fix aren't you expecting
 // to pay over a little?"); the card shows how much.
@@ -392,11 +392,12 @@ function coachLoadTrade(o) {
 // the price's distance to Lopsided).
 function coachWorkRead(me, w, give = w.give, get = w.get) {
   const j = coachJudged(me, w.partner, give, get), o = { partner: w.partner, give, get }, you = coachValuePct(o);
-  const yes = j.accepts && coachTheyTake(o, w.option);
+  const priced = Number.isFinite(you);
+  const yes = priced && j.accepts && coachTheyTake(o, w.option);
   const receiver=improvementOf(j.an,'B');
   const roomLimit=VAULT_CONFIG.FAIR_PCT;
-  const room = yes ? Math.min(j.will - j.ask, roomLimit - you) : j.will - j.ask;
-  return { j, o, score: coachScore(o), yes, room, you, them: improvementOf(j.an, 'B') };
+  const room = priced ? (yes ? Math.min(j.will - j.ask, roomLimit - you) : j.will - j.ask) : null;
+  return { j, o, score: coachScore(o), yes, room, you, priced, them: improvementOf(j.an, 'B') };
 }
 // Among trades at the same level, the better one for you first.
 const coachByScore = (x, y) => y.score - x.score;
@@ -460,6 +461,11 @@ async function coachWorkTweaks() {
   await coachTick();
   if (Coach.work !== w || w.seq !== seq) return;
   const base = coachWorkRead(me, w), off = coachOffLimits(me), inGive = new Set(negKeys(w.give)), inGet = new Set(negKeys(w.get));
+  if (!base.priced || !Number.isFinite(base.you) || !Number.isFinite(base.room)) {
+    w.tweaks = { more: [], less: [], yes: [], closer: [], two: [] };
+    if (coachOpen()) renderCoach();
+    return;
+  }
   const getVal = sumValue(w.get), giveVal = sumValue(w.give);
   // Never suggest dropping a Must go piece, or the pieces this trade is about.
   const locked = new Set([...Coach.mine.must, ...w.lock]);
@@ -574,8 +580,10 @@ function coachWorkHtml(me) {
   const r = coachWorkRead(me, w);
   w.read = r;
   const assessment = typeof VaultTradeImpact!=='undefined' ? VaultTradeImpact.assessment(r.j.an,w.give,w.get,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket,remainingWeeks:Vault._lineupWeeks.length||null}) : null;
-  const tier = Vault.verdictTier(r.score), pc = v => `${Math.round(Math.abs(v))}%`;
-  const why = r.yes
+  const tier = Vault.verdictTier(r.score), pc = v => Number.isFinite(v) ? `${Math.round(Math.abs(v))}%` : '—';
+  const why = !r.priced
+    ? 'Unavailable — at least one asset has no usable market price. The Calculator withholds this trade grade too, so Coach does not estimate an edge.'
+    : r.yes
     ? (r.room >= 2 && !(w.tweaks && !w.tweaks.more.length && !w.tweaks.less.length) ? `You likely have room to ask for about ${pc(r.room)} more value.` : 'That\'s about as far as they\'d go.')
     : (() => {
         // How far off: their will against what they ask, or the price past Fair in your favor.
@@ -591,11 +599,13 @@ function coachWorkHtml(me) {
   const tweakRows = (kind, title) => {
     const list = w.tweaks ? w.tweaks[kind] : [];
     if (!list.length) return '';
-    return `<div class="mt-5"><div class="text-[12px] text-zinc-400 mb-2">${title}</div><div class="grid gap-2">${list.map((c, k) => { const t = Vault.verdictTier(c.r.score); return coachChoice(`coachWorkApply('${kind}', ${k})`, c.text,
-        `for you <span class="font-medium ${Vault.VERDICT_TIER_TEXT[t.key]}">${t.label}</span>, ${esc(coachMe().teamName)} pays ${pc(c.r.you)} ${c.r.you >= 0 ? 'under' : 'over'} trade value${kind === 'yes' || kind === 'two' ? '' : kind === 'closer' ? `, they'd still want about ${pc(Math.max(-c.r.room, c.r.you - VAULT_CONFIG.FAIR_PCT + 0.5))} more` : `, room left ${c.r.room >= 2 ? `about ${pc(c.r.room)}` : 'about none'}`}`,
+    return `<div class="mt-5"><div class="text-[12px] text-zinc-400 mb-2">${title}</div><div class="grid gap-2">${list.map((c, k) => { const t = Vault.verdictTier(c.r.score); const priced = Number.isFinite(c.r.you) && Number.isFinite(c.r.room); const payText = priced
+        ? `for you <span class="font-medium ${Vault.VERDICT_TIER_TEXT[t.key]}">${t.label}</span>, ${esc(coachMe().teamName)} pays ${pc(c.r.you)} ${c.r.you >= 0 ? 'under' : 'over'} trade value${kind === 'yes' || kind === 'two' ? '' : kind === 'closer' ? `, they'd still want about ${pc(Math.max(-c.r.room, c.r.you - VAULT_CONFIG.FAIR_PCT + 0.5))} more` : `, room left ${c.r.room >= 2 ? `about ${pc(c.r.room)}` : 'about none'}`}`
+        : `for you <span class="font-medium ${Vault.VERDICT_TIER_TEXT[t.key]}">${t.label}</span>, market price unavailable — at least one asset is unpriced`; return coachChoice(`coachWorkApply('${kind}', ${k})`, c.text, payText,
         '<span class="shrink-0 text-[12px] text-amber-200">Apply</span>', false); }).join('')}</div></div>`;
   };
   const advisorBriefs = typeof DynastyIntelligence !== 'undefined' && DynastyIntelligence.advisorBrief && DynastyIntelligence.renderAdvisorBriefHtml ? [me, w.partner].filter(Boolean).map(t => { try { return DynastyIntelligence.renderAdvisorBriefHtml(DynastyIntelligence.advisorBrief(t), { title: t.teamName + ' · actionable roster read' }); } catch (e) { return ''; } }).join('') : '';
+  const actionReview = typeof DynastyIntelligence !== 'undefined' && DynastyIntelligence.tradeActionBrief && DynastyIntelligence.renderTradeActionComparisonHtml && r.j?.an ? (() => { try { const brief = DynastyIntelligence.advisorBrief(me); return DynastyIntelligence.renderTradeActionComparisonHtml(DynastyIntelligence.tradeActionBrief(r.j.an, 'A', { team: me, teamName: me.teamName, improvement: improvementOf(r.j.an, 'A'), give: w.give, get: w.get, brief }), { title: 'Proposed trade vs doing nothing' }); } catch (e) { return ''; } })() : '';
   const oneRows = tweakRows('yes', 'One piece that gets them to yes, best for you first');
   const noRows = oneRows + tweakRows('two', oneRows ? 'Or two pieces, keeping your starters' : 'No single piece gets them to yes. Two pieces do') || tweakRows('closer', 'No single piece gets them to yes. These get them closest');
   const tweaks = w.tweaks == null ? '<div class="text-[12px] text-zinc-500 mt-5">Looking for ways to make it better…</div>'
@@ -610,9 +620,10 @@ function coachWorkHtml(me) {
     <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 mt-4">
       <div class="min-w-0"><div class="text-[11px] text-zinc-500 truncate">For ${esc(me.teamName)}</div><div class="text-[18px] font-semibold ${Vault.VERDICT_TIER_TEXT[tier.key]}">${tier.label}</div></div>
       <div class="min-w-0"><div class="text-[11px] text-zinc-500 truncate">For ${esc(w.partner.teamName)}</div><div class="text-[18px] font-semibold ${Vault.VERDICT_TIER_TEXT[r.them.tier]}">${r.them.label}</div></div>
-      <div class="min-w-0 col-span-2 sm:col-span-1"><div class="text-[11px] text-zinc-500 truncate">${esc(me.teamName)} pays</div><div class="text-[18px] font-semibold text-zinc-100">${Math.abs(r.you) < 1 ? 'even' : `${pc(r.you)} ${r.you > 0 ? 'under' : 'over'}`} <span class="text-[12px] font-normal text-zinc-500">trade value</span></div></div>
+      <div class="min-w-0 col-span-2 sm:col-span-1"><div class="text-[11px] text-zinc-500 truncate">${esc(me.teamName)} pays</div><div class="text-[18px] font-semibold text-zinc-100">${Number.isFinite(r.you) ? (Math.abs(r.you) < 1 ? 'even' : `${pc(r.you)} ${r.you > 0 ? 'under' : 'over'}`) : 'unavailable'} <span class="text-[12px] font-normal text-zinc-500">${Number.isFinite(r.you) ? 'trade value' : '— unpriced asset'}</span></div></div>
     </div>
     ${Vault.projectedTradeProductionHtml(r.j.an,me,w.partner,slots)}
+    ${actionReview}
     ${assessment?VaultTradeImpact.assessmentHtml(assessment,{compact:true}):''}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,w.get,w.give,{market:Vault._gradeMarket??null}),me.teamName,w.partner.teamName,esc):''}
     ${coachSeasonHtml(w.season)}
@@ -1558,8 +1569,8 @@ function coachHintsHtml(me, w, r = null) {
   let gap = sumValue(w.get) - sumValue(w.give);
   if (w.give.length && w.get.length) {
     const tv = Vault.marketSideValues(w.give, w.get), avg = (tv.valueA + tv.valueB) / 2;
-    gap = tv.valueB - tv.valueA;
-    if (r && !r.yes) gap = Math.max(gap, Math.max(-r.room, r.you - VAULT_CONFIG.FAIR_PCT + 0.5) / 100 * avg);
+    if (tv.priced !== false) gap = tv.valueB - tv.valueA;
+    if (r && !r.yes && tv.priced !== false && Number.isFinite(r.room) && Number.isFinite(r.you)) gap = Math.max(gap, Math.max(-r.room, r.you - VAULT_CONFIG.FAIR_PCT + 0.5) / 100 * avg);
   }
   const inGive = new Set(negKeys(w.give)), inGet = new Set(negKeys(w.get));
   // Up to three that fill a need, closest to what's missing, then the closest of the rest.
@@ -1808,7 +1819,7 @@ function coachDiscoveryBaseline(rows,limit){
 }
 function coachDiscoveryPriceRead(market,ktc){
   const pct=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&a+b>0?200*(b-a)/(a+b):null;
-  const active=pct(market.valueA,market.valueB),raw=pct(ktc.rawA,ktc.rawB),adjusted=pct(ktc.valueA,ktc.valueB);
+  const active=market&&market.priced!==false?pct(market.valueA,market.valueB):null,raw=pct(ktc.rawA,ktc.rawB),adjusted=pct(ktc.valueA,ktc.valueB);
   const differs=(a,b)=>a!==null&&b!==null&&Math.abs(a-b)>=14;
   return {active,raw,adjusted,disagreement:differs(active,raw)||differs(active,adjusted)};
 }

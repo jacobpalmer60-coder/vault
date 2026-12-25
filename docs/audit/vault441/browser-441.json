@@ -1,0 +1,65 @@
+{
+  "schema": "vault-browser-session-441-v1",
+  "generated": "2026-12-25T01:41:30.683Z",
+  "engine": "chromium",
+  "url": "http://127.0.0.1:5191/trade_database.html?league_id=123",
+  "fixture": "deterministic local routes; no real league or external calls",
+  "cycles": 12,
+  "navigationCycles": 4,
+  "interactionCount": 118,
+  "totalInteractionMs": 5413,
+  "p95LatencyMs": 115,
+  "maxLatencyMs": 195,
+  "domNodesMax": 1478,
+  "textCharsMax": 4917,
+  "heapSupported": true,
+  "heapStartMB": 8.05,
+  "heapMinMB": 8.05,
+  "heapEndMB": 16.38,
+  "heapGrowthMB": 8.33,
+  "samples": [
+    {
+      "heapMB": 8.05,
+      "domNodes": 1478,
+      "textChars": 4917
+    },
+    {
+      "heapMB": 8.27,
+      "domNodes": 1090,
+      "textChars": 1839
+    },
+    {
+      "heapMB": 8.28,
+      "domNodes": 1090,
+      "textChars": 1839
+    },
+    {
+      "heapMB": 8.29,
+      "domNodes": 1090,
+      "textChars": 1839
+    },
+    {
+      "heapMB": 12.8,
+      "domNodes": 1478,
+      "textChars": 4917
+    },
+    {
+      "heapMB": 16.41,
+      "domNodes": 1478,
+      "textChars": 4917
+    },
+    {
+      "heapMB": 16.38,
+      "domNodes": 1478,
+      "textChars": 4917
+    }
+  ],
+  "pageErrors": [],
+  "localRequestCount": 114,
+  "budgets": {
+    "maxDomNodes": 8000,
+    "maxHeapGrowthMB": 24,
+    "maxInteractionMs": 10000,
+    "maxPageErrors": 0
+  }
+}

@@ -1,13 +1,13 @@
 {
   "schema": "vault-asset-lifecycle-research-v1",
   "kind": "asset-lifecycle-historical-research",
-  "builtAt": "2026-12-24T03:57:19.788Z",
+  "builtAt": "2026-12-25T00:25:07.230Z",
   "scope": "Synthesis of all eligible existing checked-in market-history records for the six asset-lifecycle research questions. No network requests, no bulk collection, no paid services, no Vault Values or pricing changes.",
   "recordInventory": {
     "totals": {
       "files": 54,
       "eligibleFiles": 9,
-      "bytes": 27430530,
+      "bytes": 28193344,
       "byCategory": {
         "supporting-model-or-market-context": 18,
         "aggregate-market-or-player-price-index": 19,
@@ -95,18 +95,18 @@
       },
       {
         "path": "data/market-history/asset-lifecycle-gold.json",
-        "bytes": 307450,
-        "sha256_16": "83d5278546775f05",
+        "bytes": 1239720,
+        "sha256_16": "6f8570575fab7a99",
         "category": "league-specific-longitudinal",
         "eligibleForPopulation": true,
         "reason": "complete reconstruction receipts consumed; selected leagues/chains, not a population census",
         "parsed": true,
         "summary": {
           "shape": "object",
-          "topLevelKeys": 19,
+          "topLevelKeys": 27,
           "schema": "vault-asset-lifecycle-validation-v1",
           "kind": "asset-lifecycle-gold-validation",
-          "builtAt": "2026-12-24T03:57:14.254Z"
+          "builtAt": "2026-12-24T22:39:43.128Z"
         }
       },
       {
@@ -191,8 +191,8 @@
       },
       {
         "path": "data/market-history/control-model-priorities.json",
-        "bytes": 9559,
-        "sha256_16": "16bd9d226d50f77a",
+        "bytes": 9547,
+        "sha256_16": "092869aff90a5d34",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -202,13 +202,13 @@
           "topLevelKeys": 9,
           "schema": 1,
           "kind": "control-model-priorities",
-          "builtAt": "2026-12-23T23:34:08.529Z"
+          "builtAt": "2026-12-24T19:12:04.141Z"
         }
       },
       {
         "path": "data/market-history/control-price-shadow.json",
-        "bytes": 2247,
-        "sha256_16": "2ff05501fcce0783",
+        "bytes": 2259,
+        "sha256_16": "2d437ed2f4ba8797",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -239,7 +239,7 @@
       {
         "path": "data/market-history/control-source-manifest.json",
         "bytes": 1278,
-        "sha256_16": "d0332ff8fd0588a1",
+        "sha256_16": "8a4daa085e289798",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -269,8 +269,8 @@
       },
       {
         "path": "data/market-history/crawl-stats.json",
-        "bytes": 8083,
-        "sha256_16": "97719bcc342ab6fe",
+        "bytes": 8093,
+        "sha256_16": "58503aed23af73b2",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -278,13 +278,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 8,
-          "updated": "2026-12-23T23:20:46.764Z"
+          "updated": "2026-12-24T22:59:24.909Z"
         }
       },
       {
         "path": "data/market-history/daily-oneQB.json",
-        "bytes": 1014949,
-        "sha256_16": "4999b96a32d0073e",
+        "bytes": 1013442,
+        "sha256_16": "c204bdd6fb44572c",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -296,8 +296,8 @@
       },
       {
         "path": "data/market-history/daily-sf.json",
-        "bytes": 1326321,
-        "sha256_16": "b386c0ba8af36ce3",
+        "bytes": 1324026,
+        "sha256_16": "5a28ae4a51e9a7b9",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -309,8 +309,8 @@
       },
       {
         "path": "data/market-history/dynasty-intelligence-audit.json",
-        "bytes": 19479,
-        "sha256_16": "45c89be800e7a95b",
+        "bytes": 20549,
+        "sha256_16": "2563dc732e9f1152",
         "category": "prior-research-synthesis",
         "eligibleForPopulation": true,
         "reason": "complete prior synthesis/audit consumed as supporting evidence and coverage limits",
@@ -320,20 +320,20 @@
           "topLevelKeys": 9,
           "schema": 1,
           "kind": "dynasty-intelligence-evidence-audit",
-          "builtAt": "2026-12-24T00:23:10.024Z"
+          "builtAt": "2026-12-25T00:25:06.926Z"
         }
       },
       {
         "path": "data/market-history/dynasty-intelligence-full-study.json",
-        "bytes": 50056,
-        "sha256_16": "aecda93e0b79de96",
+        "bytes": 52347,
+        "sha256_16": "d86fa3d0b0d2a3fc",
         "category": "aggregate-indexed-trades",
         "eligibleForPopulation": true,
         "reason": "complete checked-in aggregate rows consumed; indexed corpus, not league-specific longitudinal records",
         "parsed": true,
         "summary": {
           "shape": "object",
-          "topLevelKeys": 13,
+          "topLevelKeys": 15,
           "census": 3,
           "schema": 1,
           "kind": "dynasty-intelligence-full-study-summary",
@@ -359,8 +359,8 @@
       },
       {
         "path": "data/market-history/dynasty-intelligence-live-validation.json",
-        "bytes": 29790,
-        "sha256_16": "f597461d558ce573",
+        "bytes": 29791,
+        "sha256_16": "6732cba4ee13f165",
         "category": "league-specific-longitudinal",
         "eligibleForPopulation": true,
         "reason": "complete reconstruction receipts consumed; selected leagues/chains, not a population census",
@@ -370,13 +370,13 @@
           "topLevelKeys": 11,
           "schema": 1,
           "kind": "dynasty-intelligence-live-validation",
-          "builtAt": "2026-12-24T02:22:36.785Z"
+          "builtAt": "2026-12-24T06:42:40.016Z"
         }
       },
       {
         "path": "data/market-history/dynasty-intelligence-research.json",
-        "bytes": 32288,
-        "sha256_16": "b768672ea41f7eb1",
+        "bytes": 32863,
+        "sha256_16": "3fec2de05870112d",
         "category": "prior-research-synthesis",
         "eligibleForPopulation": true,
         "reason": "complete prior synthesis/audit consumed as supporting evidence and coverage limits",
@@ -386,7 +386,7 @@
           "topLevelKeys": 7,
           "schema": 1,
           "kind": "dynasty-intelligence-strategy-research",
-          "builtAt": "2026-12-24T00:23:10.156Z"
+          "builtAt": "2026-12-25T00:25:07.136Z"
         }
       },
       {
@@ -405,8 +405,8 @@
       },
       {
         "path": "data/market-history/glance-oneQB.json",
-        "bytes": 1512124,
-        "sha256_16": "ee491d397e1fed23",
+        "bytes": 1474968,
+        "sha256_16": "e80832d30e5bd546",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -414,14 +414,14 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "rows": 59676,
-          "updated": "2026-12-23T23:34:07.922Z"
+          "rows": 58245,
+          "updated": "2026-12-24T19:12:03.683Z"
         }
       },
       {
         "path": "data/market-history/glance-sf.json",
-        "bytes": 4925763,
-        "sha256_16": "a3326265529bfb9b",
+        "bytes": 4793573,
+        "sha256_16": "82be44fa8154caff",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -429,14 +429,14 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "rows": 191354,
-          "updated": "2026-12-23T23:34:04.923Z"
+          "rows": 186202,
+          "updated": "2026-12-24T19:12:01.472Z"
         }
       },
       {
         "path": "data/market-history/health-summary.json",
         "bytes": 1823,
-        "sha256_16": "9e7ca141f7285f94",
+        "sha256_16": "b511cdba620fc8b2",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -450,7 +450,7 @@
       {
         "path": "data/market-history/historical-recovery-coverage.json",
         "bytes": 1011,
-        "sha256_16": "30e2371fbc442c01",
+        "sha256_16": "bbbab95981da4194",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -477,21 +477,21 @@
       },
       {
         "path": "data/market-history/league-pull-coverage.json",
-        "bytes": 1011,
-        "sha256_16": "30e2371fbc442c01",
+        "bytes": 565,
+        "sha256_16": "ee5d0dc6c56fdb19",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
         "parsed": true,
         "summary": {
           "shape": "object",
-          "topLevelKeys": 15
+          "topLevelKeys": 18
         }
       },
       {
         "path": "data/market-history/monthly-oneQB.json",
-        "bytes": 248458,
-        "sha256_16": "5214fa51c8b225d1",
+        "bytes": 248550,
+        "sha256_16": "8ac929cd83d8e72a",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -503,8 +503,8 @@
       },
       {
         "path": "data/market-history/monthly-sf.json",
-        "bytes": 276010,
-        "sha256_16": "ea277d6474f6191e",
+        "bytes": 276092,
+        "sha256_16": "16afe7918ece160a",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -516,8 +516,8 @@
       },
       {
         "path": "data/market-history/oneQB_tep.json",
-        "bytes": 129891,
-        "sha256_16": "445b1e95315f865e",
+        "bytes": 129907,
+        "sha256_16": "6a904ca4165b2075",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -525,13 +525,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "updated": "2026-12-23T23:29:14.385Z"
+          "updated": "2026-12-24T19:08:26.559Z"
         }
       },
       {
         "path": "data/market-history/oneQB_tepp.json",
-        "bytes": 109750,
-        "sha256_16": "ef22816a6eda6402",
+        "bytes": 109760,
+        "sha256_16": "b9783d41ddb99a60",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -539,13 +539,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "updated": "2026-12-23T23:26:54.960Z"
+          "updated": "2026-12-24T19:06:41.449Z"
         }
       },
       {
         "path": "data/market-history/oneQB.json",
-        "bytes": 155579,
-        "sha256_16": "e72622f543b66f88",
+        "bytes": 155592,
+        "sha256_16": "ef3033176fce168e",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -553,13 +553,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "updated": "2026-12-23T23:19:36.657Z"
+          "updated": "2026-12-24T19:01:07.140Z"
         }
       },
       {
         "path": "data/market-history/peer-baseline.json",
-        "bytes": 40349,
-        "sha256_16": "5ae4e436cef132d0",
+        "bytes": 40286,
+        "sha256_16": "d61d6df151739238",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -567,7 +567,7 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 3,
-          "updated": "2026-12-23T14:40:53.286Z"
+          "updated": "2026-12-24T14:40:17.004Z"
         }
       },
       {
@@ -629,8 +629,8 @@
       },
       {
         "path": "data/market-history/recent-oneQB.json",
-        "bytes": 2599192,
-        "sha256_16": "67941e609e64895d",
+        "bytes": 2601080,
+        "sha256_16": "88ecb94d714e7a3e",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -638,13 +638,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 3,
-          "updated": "2026-12-23T23:34:05.072Z"
+          "updated": "2026-12-24T19:12:01.583Z"
         }
       },
       {
         "path": "data/market-history/recent-sf.json",
-        "bytes": 2614023,
-        "sha256_16": "d1f53d6c1b468f19",
+        "bytes": 2612135,
+        "sha256_16": "80ee9ac78067e35b",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -652,7 +652,7 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 3,
-          "updated": "2026-12-23T23:33:56.125Z"
+          "updated": "2026-12-24T19:11:55.243Z"
         }
       },
       {
@@ -672,8 +672,8 @@
       },
       {
         "path": "data/market-history/rookies-oneQB.json",
-        "bytes": 31973,
-        "sha256_16": "8dd8811b650f9c68",
+        "bytes": 31963,
+        "sha256_16": "06aaad731b4b8fba",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -681,13 +681,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 2,
-          "updated": "2026-12-23T23:33:55.763Z"
+          "updated": "2026-12-24T19:11:54.920Z"
         }
       },
       {
         "path": "data/market-history/rookies-sf.json",
-        "bytes": 32460,
-        "sha256_16": "ddf48e7757689407",
+        "bytes": 32454,
+        "sha256_16": "62ff064f90ef8344",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -695,7 +695,7 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 2,
-          "updated": "2026-12-23T23:33:53.461Z"
+          "updated": "2026-12-24T19:11:53.179Z"
         }
       },
       {
@@ -714,8 +714,8 @@
       },
       {
         "path": "data/market-history/sf_tep.json",
-        "bytes": 156341,
-        "sha256_16": "dfa0b0b02d94143a",
+        "bytes": 156373,
+        "sha256_16": "ad641cd579e2b29d",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -723,13 +723,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "updated": "2026-12-23T23:26:47.256Z"
+          "updated": "2026-12-24T19:06:35.610Z"
         }
       },
       {
         "path": "data/market-history/sf_tepp.json",
-        "bytes": 150341,
-        "sha256_16": "38e1424da9e42dd4",
+        "bytes": 150347,
+        "sha256_16": "48535a59af0a02dc",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -737,13 +737,13 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "updated": "2026-12-23T23:28:54.476Z"
+          "updated": "2026-12-24T19:08:10.968Z"
         }
       },
       {
         "path": "data/market-history/sf.json",
-        "bytes": 159108,
-        "sha256_16": "5a68c67141598358",
+        "bytes": 159127,
+        "sha256_16": "3eb7c00bcca8f589",
         "category": "aggregate-market-or-player-price-index",
         "eligibleForPopulation": false,
         "reason": "aggregate market/player-price series; used for context only, no league-specific roster/draft/lineup rows",
@@ -751,7 +751,7 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 7,
-          "updated": "2026-12-23T23:23:24.009Z"
+          "updated": "2026-12-24T19:04:00.144Z"
         }
       },
       {
@@ -775,7 +775,7 @@
       {
         "path": "data/market-history/trade-lab-current.json",
         "bytes": 19488,
-        "sha256_16": "f28392a09d67a2b9",
+        "sha256_16": "c10a0bde2e46ea2d",
         "category": "other-market-history-record",
         "eligibleForPopulation": false,
         "reason": "not a direct lifecycle population source for the six questions",
@@ -871,6 +871,24 @@
         "missingRawArchives": true,
         "fullArchiveAggregateValidated": true,
         "fullArchiveRunId": 51457011238,
+        "fullArchiveProvenanceComplete": true,
+        "fullArchivePriceDenominators": {
+          "entries": 6205551,
+          "valid": 6079976,
+          "invalid": 125575,
+          "priced": 2365814,
+          "missingPrice": 3714162,
+          "pricedPctOfValid": 38.9116,
+          "pricedPctOfArchive": 38.1242
+        },
+        "fullArchiveQualificationDenominators": {
+          "packages": 6079976,
+          "qualified": 616652,
+          "qualificationPct": 10.1423,
+          "missingBase": 3725447,
+          "missingPrior": 173117,
+          "weakSignal": 1564760
+        },
         "privateDatabasesPresent": false,
         "checkedInSeasonArchives": 0,
         "externalCalls": 0
@@ -1084,7 +1102,8 @@
             "Cohort observed <= mature <= trades; wins+losses+ties=observed; dipWinPct=100*wins/observed",
             "Player-leg observed <= mature <= playerLegs and positive+negative <= observed",
             "Census priced+missingPrice=valid; valid+invalid=entries; format sums=valid",
-            "Selected overall and per-format holdout rows present for all three years"
+            "Selected overall and per-format holdout rows present for all three years",
+            "Census denominators reconcile to entries and top-level denominators; relative-timing filter arithmetic reconciles"
           ]
         },
         "note": "All three archived years and all package cohorts are used. The archive scan is complete, but complete two-sided dated pricing covers only the qualified subset; entries are per-season archived packages, not unique managers or all league transactions."
@@ -1193,10 +1212,10 @@
             },
             "production": {
               "playerSpells": 525,
-              "known": 416,
+              "known": 407,
               "partial": 0,
               "unavailable": 0,
-              "noObservedWeeks": 109,
+              "noObservedWeeks": 118,
               "notApplicable": 0
             },
             "currentPicksSnapshot": 120,
@@ -1204,6 +1223,25 @@
             "exactDuplicateTransactions": 0,
             "conflictingDuplicateTransactions": 0,
             "currentRosterPlaceholders": 0,
+            "investmentLedger": {
+              "components": 529,
+              "verifiedComponents": 490,
+              "approximateComponents": 39,
+              "roots": 568,
+              "openingInventoryPickRoots": 159,
+              "issueCounts": {
+                "custody-mismatch": 11,
+                "custody-unverified": 11,
+                "current-custody-unverified": 11,
+                "missing-opening-value": 22,
+                "missing-disposition-value": 20,
+                "missing-release-value": 20,
+                "missing-current-value": 6,
+                "inferred-transfer": 1,
+                "unresolved-origin": 1,
+                "provenance-incomplete": 1
+              }
+            },
             "franchises": 10
           },
           "integrity": {
@@ -1211,11 +1249,12 @@
             "counts": {
               "transaction-inside-draft-window": 2,
               "draft-pick-timestamp-approximate": 340,
-              "draft-pick-right-transfer-unobserved": 9,
-              "draft-pick-custody-mismatch": 3,
+              "drop-owner-mismatch": 1,
+              "open-spell-not-on-current-roster": 11,
+              "current-roster-mismatch": 11,
               "unobserved-prior-pick-transfer": 1
             },
-            "draftOwnerReconciliations": 72
+            "draftOwnerReconciliations": 60
           },
           "counts": {
             "skatPackTrades": 23,
@@ -1237,19 +1276,19 @@
               "value-sacrificed-for-competitive-gain": 2
             },
             "market": {
-              "acquisitionValue": 280236,
-              "totalChange": 7264,
+              "acquisitionValue": 278861,
+              "totalChange": 6311,
               "realizedChange": 8469,
-              "unrealizedChange": -1205,
-              "preservationPct": 2.59,
-              "currentHoldingsValue": 156355
+              "unrealizedChange": -2158,
+              "preservationPct": 2.26,
+              "currentHoldingsValue": 149164
             },
             "production": {
-              "starts": 162,
-              "bench": 365,
-              "starterPointsReported": 2549.9799999999996,
-              "benchPointsReported": 1339.3000000000002,
-              "replacementAdjustedTotal": -1816.3159999999998
+              "starts": 158,
+              "bench": 343,
+              "starterPointsReported": 2518.4799999999996,
+              "benchPointsReported": 1192.2200000000003,
+              "replacementAdjustedTotal": -1767.2922
             },
             "titles": [],
             "record": {
@@ -1320,10 +1359,10 @@
             },
             "production": {
               "playerSpells": 495,
-              "known": 310,
-              "partial": 130,
+              "known": 312,
+              "partial": 131,
               "unavailable": 0,
-              "noObservedWeeks": 55,
+              "noObservedWeeks": 52,
               "notApplicable": 0
             }
           },
@@ -1347,10 +1386,11 @@
             "modelBuilt": true,
             "rawCompleteTradesMatchLifecycleTrades": true,
             "noErrorIssues": true,
-            "zeroDuplicateTransactions": true
+            "zeroDuplicateTransactions": true,
+            "ledgerSegmentedVerifiedVsApproximate": true
           },
           "caveats": [
-            "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+            "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (207 approximate components, 331 verified).",
             "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
             "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production.",
             "1 open historical pick rights are absent from the period pick ledger."
@@ -1420,10 +1460,10 @@
             },
             "production": {
               "playerSpells": 817,
-              "known": 602,
-              "partial": 90,
+              "known": 646,
+              "partial": 96,
               "unavailable": 0,
-              "noObservedWeeks": 125,
+              "noObservedWeeks": 75,
               "notApplicable": 0
             }
           },
@@ -1433,11 +1473,10 @@
               "transaction-inside-draft-window": 4,
               "draft-pick-timestamp-approximate": 290,
               "drop-owner-mismatch": 61,
-              "draft-pick-right-transfer-unobserved": 2,
+              "draft-pick-right-transfer-unobserved": 1,
               "pick-transfer-sender-mismatch": 1,
               "open-spell-owner-not-in-current-league": 29,
-              "open-spell-not-on-current-roster": 1,
-              "current-roster-mismatch": 30,
+              "current-roster-mismatch": 29,
               "current-pick-not-open": 30
             },
             "errorIssueCount": 0
@@ -1448,10 +1487,11 @@
             "modelBuilt": true,
             "rawCompleteTradesMatchLifecycleTrades": true,
             "noErrorIssues": true,
-            "zeroDuplicateTransactions": true
+            "zeroDuplicateTransactions": true,
+            "ledgerSegmentedVerifiedVsApproximate": true
           },
           "caveats": [
-            "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+            "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (446 approximate components, 456 verified).",
             "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
             "30 current pick ledger entries are already converted/closed in the loaded historical events.",
             "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production."
@@ -1940,25 +1980,25 @@
         "selectedLifecycleCase": {
           "league": "The League of Gold 2026 (Skat Pack, selected case)",
           "market": {
-            "acquisitionValue": 280236,
-            "totalChange": 7264,
+            "acquisitionValue": 278861,
+            "totalChange": 6311,
             "realizedChange": 8469,
-            "unrealizedChange": -1205,
-            "preservationPct": 2.59,
-            "currentHoldingsValue": 156355
+            "unrealizedChange": -2158,
+            "preservationPct": 2.26,
+            "currentHoldingsValue": 149164
           },
           "production": {
-            "starts": 162,
-            "bench": 365,
-            "starterPointsReported": 2549.9799999999996,
-            "benchPointsReported": 1339.3000000000002,
-            "replacementAdjustedTotal": -1816.3159999999998
+            "starts": 158,
+            "bench": 343,
+            "starterPointsReported": 2518.4799999999996,
+            "benchPointsReported": 1192.2200000000003,
+            "replacementAdjustedTotal": -1767.2922
           },
           "draftSelections": 39,
           "currentDescendantsFromSelections": {
-            "count": 59,
-            "totalCurrentValueAllOwners": 218288,
-            "totalCurrentValueHeldByFranchise": 121031
+            "count": 30,
+            "totalCurrentValueAllOwners": 118703,
+            "totalCurrentValueHeldByFranchise": 118703
           },
           "unresolvedFutureInvestments": 11,
           "note": "One selected league-season; market change is the sum of per-ownership-period dated value changes, not a compounded return, and cannot be generalized."
@@ -2293,7 +2333,7 @@
           "note": "Gold 2026 selected case: 23 Skat Pack trades; classifications reuse existing joint portfolio allocation and at-trade marks. Not evidence of a timing edge."
         }
       },
-      "interpretation": "Across all three league-holdout years, the weaker-prior-return package wins at below-50% rates at 7 and 30 days in every year and is near or below 50% at 90 days; pooled observed rates are below 50%. 2026 90-day coverage is partly immature. Complete two-sided dated pricing covers only 616,652 of 6,079,976 archived packages (10.14%), and 3,597,594 mixed entries lack a base price. Timing does not show a reliable preservation edge; missing prices are never treated as zero.",
+      "interpretation": "Across all three league-holdout years, the weaker-prior-return package wins at below-50% rates at 7 and 30 days in every year and is near or below 50% at 90 days; pooled observed rates are below 50%. 2026 90-day coverage is partly immature. Same-date positive two-sided pricing covers 2,365,814 of 6,079,976 valid archived packages (38.91%; 38.12% of 6,205,551 archive entries). A separate relative-timing filter also needs a prior-day baseline and non-weak spread, leaving 616,652 of 6,079,976 packages qualified (10.14%); 3,725,447 packages lack a base price, including 3,597,594 mixed packages. Timing does not show a reliable preservation edge; missing prices are never treated as zero.",
       "causalOrPredictiveClaim": false
     },
     "valueSacrificeVsPlayoffProbability": {
@@ -2853,7 +2893,7 @@
               "dropOwnerMismatch": 78,
               "currentRosterMismatch": 52,
               "caveats": [
-                "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+                "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (207 approximate components, 331 verified).",
                 "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
                 "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production.",
                 "1 open historical pick rights are absent from the period pick ledger."
@@ -2864,9 +2904,9 @@
               "seasonsLoaded": 3,
               "integrityStatus": "warnings-or-notes",
               "dropOwnerMismatch": 61,
-              "currentRosterMismatch": 30,
+              "currentRosterMismatch": 29,
               "caveats": [
-                "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+                "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (446 approximate components, 456 verified).",
                 "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
                 "30 current pick ledger entries are already converted/closed in the loaded historical events.",
                 "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production."
@@ -3459,10 +3499,10 @@
           },
           "production": {
             "playerSpells": 525,
-            "known": 416,
+            "known": 407,
             "partial": 0,
             "unavailable": 0,
-            "noObservedWeeks": 109,
+            "noObservedWeeks": 118,
             "notApplicable": 0
           },
           "currentPicksSnapshot": 120,
@@ -3470,6 +3510,25 @@
           "exactDuplicateTransactions": 0,
           "conflictingDuplicateTransactions": 0,
           "currentRosterPlaceholders": 0,
+          "investmentLedger": {
+            "components": 529,
+            "verifiedComponents": 490,
+            "approximateComponents": 39,
+            "roots": 568,
+            "openingInventoryPickRoots": 159,
+            "issueCounts": {
+              "custody-mismatch": 11,
+              "custody-unverified": 11,
+              "current-custody-unverified": 11,
+              "missing-opening-value": 22,
+              "missing-disposition-value": 20,
+              "missing-release-value": 20,
+              "missing-current-value": 6,
+              "inferred-transfer": 1,
+              "unresolved-origin": 1,
+              "provenance-incomplete": 1
+            }
+          },
           "franchises": 10
         },
         "integrity": {
@@ -3477,11 +3536,12 @@
           "counts": {
             "transaction-inside-draft-window": 2,
             "draft-pick-timestamp-approximate": 340,
-            "draft-pick-right-transfer-unobserved": 9,
-            "draft-pick-custody-mismatch": 3,
+            "drop-owner-mismatch": 1,
+            "open-spell-not-on-current-roster": 11,
+            "current-roster-mismatch": 11,
             "unobserved-prior-pick-transfer": 1
           },
-          "draftOwnerReconciliations": 72
+          "draftOwnerReconciliations": 60
         },
         "counts": {
           "skatPackTrades": 23,
@@ -3503,19 +3563,19 @@
             "value-sacrificed-for-competitive-gain": 2
           },
           "market": {
-            "acquisitionValue": 280236,
-            "totalChange": 7264,
+            "acquisitionValue": 278861,
+            "totalChange": 6311,
             "realizedChange": 8469,
-            "unrealizedChange": -1205,
-            "preservationPct": 2.59,
-            "currentHoldingsValue": 156355
+            "unrealizedChange": -2158,
+            "preservationPct": 2.26,
+            "currentHoldingsValue": 149164
           },
           "production": {
-            "starts": 162,
-            "bench": 365,
-            "starterPointsReported": 2549.9799999999996,
-            "benchPointsReported": 1339.3000000000002,
-            "replacementAdjustedTotal": -1816.3159999999998
+            "starts": 158,
+            "bench": 343,
+            "starterPointsReported": 2518.4799999999996,
+            "benchPointsReported": 1192.2200000000003,
+            "replacementAdjustedTotal": -1767.2922
           },
           "titles": [],
           "record": {
@@ -3586,10 +3646,10 @@
           },
           "production": {
             "playerSpells": 495,
-            "known": 310,
-            "partial": 130,
+            "known": 312,
+            "partial": 131,
             "unavailable": 0,
-            "noObservedWeeks": 55,
+            "noObservedWeeks": 52,
             "notApplicable": 0
           }
         },
@@ -3613,10 +3673,11 @@
           "modelBuilt": true,
           "rawCompleteTradesMatchLifecycleTrades": true,
           "noErrorIssues": true,
-          "zeroDuplicateTransactions": true
+          "zeroDuplicateTransactions": true,
+          "ledgerSegmentedVerifiedVsApproximate": true
         },
         "caveats": [
-          "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+          "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (207 approximate components, 331 verified).",
           "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
           "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production.",
           "1 open historical pick rights are absent from the period pick ledger."
@@ -3686,10 +3747,10 @@
           },
           "production": {
             "playerSpells": 817,
-            "known": 602,
-            "partial": 90,
+            "known": 646,
+            "partial": 96,
             "unavailable": 0,
-            "noObservedWeeks": 125,
+            "noObservedWeeks": 75,
             "notApplicable": 0
           }
         },
@@ -3699,11 +3760,10 @@
             "transaction-inside-draft-window": 4,
             "draft-pick-timestamp-approximate": 290,
             "drop-owner-mismatch": 61,
-            "draft-pick-right-transfer-unobserved": 2,
+            "draft-pick-right-transfer-unobserved": 1,
             "pick-transfer-sender-mismatch": 1,
             "open-spell-owner-not-in-current-league": 29,
-            "open-spell-not-on-current-roster": 1,
-            "current-roster-mismatch": 30,
+            "current-roster-mismatch": 29,
             "current-pick-not-open": 30
           },
           "errorIssueCount": 0
@@ -3714,10 +3774,11 @@
           "modelBuilt": true,
           "rawCompleteTradesMatchLifecycleTrades": true,
           "noErrorIssues": true,
-          "zeroDuplicateTransactions": true
+          "zeroDuplicateTransactions": true,
+          "ledgerSegmentedVerifiedVsApproximate": true
         },
         "caveats": [
-          "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate.",
+          "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (446 approximate components, 456 verified).",
           "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
           "30 current pick ledger entries are already converted/closed in the loaded historical events.",
           "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production."
@@ -3727,7 +3788,7 @@
     "assessment": "Chronological separation holds at the year level for aggregate league-holdout timing cohorts and at the chain level for the three selected longitudinal leagues. Gold 2026 is the only chain with clean owner custody (no drop-owner or current-roster mismatch warnings); historical chains carry disclosed cross-season roster relabeling warnings, so they validate engine feasibility and format handling, not clean multi-season custody continuity. No cross-league predictive model is fitted."
   },
   "populationLimits": [
-    "The full archive scan is complete, but complete two-sided dated pricing covers only 616,652 of 6,079,976 packages (10.14%); 3,725,447 packages lack a base price and 3,597,594 of those are mixed packages.",
+    "The full archive scan is complete (6,205,551 entries; 6,079,976 valid packages). Same-date positive two-sided pricing covers 2,365,814 valid packages (38.91% of valid; 38.12% of archive entries). A separate relative-timing filter also needs a prior-day baseline and non-weak spread: 616,652 of 6,079,976 packages qualify (10.14%). 3,725,447 packages lack a base price, including 3,597,594 mixed packages.",
     "Archived entries are per-season package rows, not a cross-season unique transaction or manager census; cohorts overlap and share players, picks and leagues.",
     "Aggregate findings/team-outcome receipts are older (findings updated 2026-11-05; team-outcomes built 2026-12-09; research receipts built 2026-12-23/24) and use different vintages; they are neither pooled nor treated as independent trials.",
     "Bounded comparables are bottom-k samples without league identifiers and are not used for population inference.",

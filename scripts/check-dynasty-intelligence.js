@@ -225,6 +225,30 @@ const missingPickFields = DI.reconstructTimeline({
 });
 eq(missingPickFields.pickLedgerStatus, 'disputed'); ok(missingPickFields.conflicts.some(c => c.issue === 'pick-transfer-missing-custody'));
 
+/* An unobserved origin hop is not verified custody even when later hops are consistent. */
+const unobservedOrigin = DI.reconstructTimeline({
+  season: 2026, weeks: 1, initialRosters: { 1: ['p1'], 2: ['p2'], 3: ['p3'] }, completeWeeks: [1],
+  transactions: [{ transaction_id: 'o1', status: 'complete', week: 1, created: 1000, draft_picks: [{ season: 2027, round: 1, roster_id: 2, previous_owner_id: 3, owner_id: 1 }] }]
+});
+eq(unobservedOrigin.pickLedgerStatus, 'disputed');
+ok(unobservedOrigin.conflicts.some(c => c.issue === 'pick-origin-unobserved' && c.originalRosterId === '2' && c.firstObservedPreviousOwner === '3' && c.newOwner === '1'), 'first observed hop from a non-original owner is flagged');
+eq(unobservedOrigin.pickLedger[0].owner, '1'); eq(unobservedOrigin.pickLedger[0].originalRosterId, '2');
+
+/* Drafted recipient must equal the final observed pick owner. */
+const custodyTx = { transaction_id: 'cd1', status: 'complete', type: 'trade', week: 1, created: 1000, draft_picks: [{ season: 2027, round: 2, roster_id: 2, previous_owner_id: 2, owner_id: 1 }] };
+const draftCustody = DI.reconstructTimeline({
+  season: 2026, weeks: 1, initialRosters: { 1: ['p1'], 2: ['p2'] }, completeWeeks: [1], transactions: [custodyTx],
+  draftResults: [{ season: 2027, round: 2, roster_id: 2, by_roster_id: 2, player_id: 'p9', player_name: 'Rookie', draft_kind: 'rookie' }]
+});
+eq(draftCustody.pickLedgerStatus, 'disputed');
+ok(draftCustody.conflicts.some(c => c.issue === 'draft-custody-mismatch' && c.ledgerOwner === '1' && c.draftedBy === '2'), 'draft-day custody mismatch is flagged');
+eq(draftCustody.pickLedger[0].drafted.byRosterId, '2');
+const draftCustodyOk = DI.reconstructTimeline({
+  season: 2026, weeks: 1, initialRosters: { 1: ['p1'], 2: ['p2'] }, completeWeeks: [1], transactions: [custodyTx],
+  draftResults: [{ season: 2027, round: 2, roster_id: 2, by_roster_id: 1, player_id: 'p9', player_name: 'Rookie', draft_kind: 'rookie' }]
+});
+eq(draftCustodyOk.pickLedgerStatus, 'verified'); eq(draftCustodyOk.conflicts.length, 0);
+
 const partialValue = DI.rosterValue(endNoLog.weeks[0], pid => pid === 'p1' ? 100 : null);
 eq(partialValue.status, 'partial'); eq(partialValue.total, null); eq(partialValue.missing, ['p2']); eq(partialValue.priced, 1);
 const fullValue = DI.rosterValue(endNoLog.weeks[0], () => 10);
@@ -239,7 +263,7 @@ const cacheMs = Number(process.hrtime.bigint() - t0) / 1e6;
 ok(c1 === c2, 'cache hit returns same object'); eq(cache.stats().builds, 1); eq(cache.stats().hits, 1);
 const c3 = cache.get({ ...spec, completeWeeks: [1, 2], weeks: 2 });
 ok(c3 !== c1); eq(cache.stats().builds, 2); eq(cache.get(spec), c1);
-eq(cache.get('2026'), c1); ok(cacheMs < 500, 'cache lookup is fast');
+eq(cache.get('2026'), c3); ok(cacheMs < 500, 'cache lookup is fast');
 
 /* ---- 3. tradeInvestment side A/B symmetry, independently computed ---- */
 const invA = DI.tradeInvestment(g, 'A'), invB = DI.tradeInvestment(g, 'B');
@@ -366,7 +390,8 @@ const state = {
 const card = DI.managerScorecard(state, '1');
 eq(card.schema, 'vault-dynasty-report-card-v2');
 eq(card.rosterId, '1'); eq(card.identity.tradesIncluded, 2); eq(card.identity.pendingCount, 1);
-eq(card.sections.map(s => s.key), ['trading', 'timing', 'preservation', 'production', 'draft', 'roster', 'lineup', 'depth', 'competition', 'playoffs', 'luck', 'franchise', 'evidence']);
+eq(card.sections.map(s => s.key), ['trading', 'timing', 'preservation', 'production', 'draft', 'waivers', 'renewal', 'roster', 'lineup', 'depth', 'competition', 'playoffs', 'luck', 'franchise', 'evidence']);
+eq(card.seasons.length, 1); eq(card.seasons[0].season, 2026); eq(card.seasons[0].trades, 2); ok(Number.isFinite(card.seasons[0].meanAtTradeEdge));
 const sec = k => card.sections.find(s => s.key === k);
 const meas = (k, label) => sec(k).measures.find(m => m.label === label);
 ok(!JSON.stringify(card).includes('NaN'));
@@ -575,7 +600,45 @@ eq(liveMeas('franchise', 'Latest primary account tenure').value, '—'); eq(live
 ok(liveCard.highlights.some(h => h.key === 'lineup' && h.text.includes('86.6%'))); ok(liveCard.highlights.some(h => h.key === 'history' && h.text.includes('0 verified, 1 partial')));
 const liveHtml = DI.renderScorecardHtml(liveCard);
 ok(liveHtml.includes('data-dynasty-details') && liveHtml.includes('Usable bench production') && liveHtml.includes('Full evidence sections'));
+ok(liveHtml.includes('data-dynasty-seasons="1"') && liveHtml.includes('Season-by-season trade ledger') && liveHtml.includes('allocated joint wins'), 'scorecard renders the per-season trade ledger');
 ok(!liveHtml.includes('undefined') && !liveHtml.includes('NaN'));
+
+// Vault 4.3: waiver activity, renewal evidence and roster durability/bench read.
+const waiverTeam = { rosterId: '1', teamName: 'Waiver Team', total: 500, plist: [
+  { id: 'p1', name: 'Add One', pos: 'WR', value: 500, ppg: 12, projected: true },
+  { id: 'p2', name: 'Add Two', pos: 'RB', value: 0, ppg: 8, projected: true }
+], rosterPlayers: ['p1'], lineup: [{ id: 'p1', pos: 'WR', ppg: 12, projected: true }], picks: [{ season: 2027, round: 1, value: 300 }] };
+const waiverState = { allGraded: [], teams: [waiverTeam], tradeActivity: [
+  { transaction_id: 'w1', type: 'waiver', status: 'complete', roster_ids: ['1'], adds: { p1: '1', p2: '1' }, drops: { p3: '1' }, settings: { waiver_bid: 42 } },
+  { transaction_id: 'w2', type: 'free_agent', roster_ids: ['1'], adds: { p3: '1' }, drops: { p2: '1' } }
+] };
+const wc = DI.managerScorecard(waiverState, '1');
+const wm = label => wc.sections.find(s => s.key === 'waivers').measures.find(m => m.label === label);
+eq(wm('Waiver / free-agent transactions').value, '2');
+eq(wm('Recorded FAAB bids').value, '42'); ok(wm('Recorded FAAB bids').detail.includes('1 of 2 transactions'));
+eq(wm('Players added / dropped').value, '3 / 2');
+eq(wm('Waiver adds still on roster').value, '1');
+eq(wm('Waiver adds currently starting').value, '1'); ok(wm('Waiver adds currently starting').detail.includes('12.0 starter PPG'));
+eq(wm('Current market value of retained waiver adds').value, '500');
+ok(wc.sections.find(s => s.key === 'waivers').note.includes('not a waiver effectiveness grade'));
+const wmNoRoster = DI.managerScorecard({ ...waiverState, teams: [{ ...waiverTeam, rosterPlayers: undefined }] }, '1');
+const wm2 = label => wmNoRoster.sections.find(s => s.key === 'waivers').measures.find(m => m.label === label);
+eq(wm2('Waiver adds still on roster').value, '—'); eq(wm2('Current market value of retained waiver adds').value, '—');
+eq(wm2('Waiver adds currently starting').value, '—');
+const rcV43 = DI.rosterConstruction({ teamName: 'Roster X', league: { season: 2026 },
+  plist: [
+    { id: 'a', name: 'WR A', pos: 'WR', value: 800, age: 26, ppg: 15, projected: true, injury: 'Questionable', avail: '111' },
+    { id: 'b', name: 'RB B', pos: 'RB', value: 500, age: 24, ppg: 11, projected: true, avail: '110' },
+    { id: 'c', name: 'WR C', pos: 'WR', value: 300, age: 23, ppg: 9, projected: true, injury: 'Out', avail: '100' }
+  ],
+  lineup: [{ slot: 'WR', id: 'a', name: 'WR A', pos: 'WR', ppg: 15, injury: 'Questionable' }, { slot: 'RB', id: 'b', name: 'RB B', pos: 'RB', ppg: 11 }, { slot: 'FLEX', id: 'd', name: 'Missing', pos: 'TE', ppg: 0, injury: 'Doubtful' }],
+  picks: [{ season: 2027, round: 1, value: 400 }] });
+eq(rcV43.status, 'ok'); eq(rcV43.availabilityCovered, 3); eq(rcV43.injuryFlags, 2); eq(rcV43.flaggedStarters, 2); eq(rcV43.flaggedStarterValue, 800); eq(rcV43.flaggedStarterUnpriced, 1); eq(rcV43.flaggedBench, 1); eq(rcV43.starterPricedCount, 2); eq(rcV43.benchPricedCount, 1); eq(rcV43.benchTop.name, 'WR C'); eq(rcV43.benchTop.value, 300);
+close(rcV43.benchSharePct, 100 * 300 / 1600); close(rcV43.weightedAge, 24.8125, 1e-9); close(rcV43.pickSharePct, 100 * 400 / 2000, 1e-9);
+const rcHtml43 = DI.renderConstructionProfileHtml(rcV43);
+ok(rcHtml43.includes('Injury-flagged starters') && rcHtml43.includes('Bench-only priced assets') && rcHtml43.includes('800.0 market value flagged') && rcHtml43.includes('1 unpriced') && rcHtml43.includes('Availability/status coverage: 3 of 3 players'));
+ok(!rcHtml43.includes('undefined') && !rcHtml43.includes('NaN'));
+ok(DI.rosterConstruction(null).flaggedStarters === null && DI.rosterConstruction(null).benchPricedCount === null);
 
 const briefTeam = {
   teamName: 'Alpha <Roster>', total: 8400, startable: { qb: 1, rb: 1, wr: 2, te: 1 }, posCount: { qb: 2, rb: 2, wr: 3, te: 0 },
@@ -615,11 +678,66 @@ const briefUnavailableHtml = DI.renderAdvisorBriefHtml(DI.advisorBrief(null), { 
 ok(briefUnavailableHtml.includes('data-advisor-brief="unavailable"') && briefUnavailableHtml.includes('Empty'));
 ok(DI.advisorBrief({ ...briefTeam, lineup: [], plist: [] }).status === 'unavailable');
 
+// Vault 4.2: advisor brief compares recommended action with doing nothing and names roster-need targets.
+ok(brief.doNothing && brief.doNothing.legalLineupPpg === 55 && brief.doNothing.weakSlotCount === 2 && brief.doNothing.emptySlotCount === 1 && brief.doNothing.shortfallPpg === 2 && brief.doNothing.benchValue === 2300 && brief.doNothing.draftValue === 2700, 'do-nothing baseline records current lineup, weak slots and available budgets');
+ok(brief.doNothing.note.includes('Doing nothing') && brief.doNothing.note.includes('leaves weak or empty projected starting slots unresolved'));
+eq(brief.tradeTargets.length, 2); eq(brief.tradeTargets[0].slot, 'TE'); eq(brief.tradeTargets[0].type, 'empty-slot'); ok(brief.tradeTargets[0].action.includes('Fill TE with a legal starter'));
+eq(brief.tradeTargets[1].slot, 'FLEX'); eq(brief.tradeTargets[1].name, 'WR Two'); eq(brief.tradeTargets[1].currentPpg, 8); eq(brief.tradeTargets[1].replacementPpg, 10); eq(brief.tradeTargets[1].shortfallPpg, 2); ok(brief.tradeTargets[1].action.includes('2.0 below replacement')); eq(brief.tradeTargets[1].benchBudgetValue, 2300); eq(brief.tradeTargets[1].draftBudgetValue, 2700);
+ok(brief.actionItems.some(x => x.includes('Compare with doing nothing') && x.includes('55.0 starter PPG') && x.includes('2 weak or empty starting slots') && x.includes('2.0 projected PPG below replacement unresolved')), 'action items explicitly compare with doing nothing');
+ok(brief.actionItems.some(x => x.includes('First trade target: TE') && x.includes('Budget evidence: expendable bench 2,300') && x.includes('tradable picks 2,700') && x.includes('not required spend')), 'action item names first roster need and budget options');
+ok(briefHtml.includes('data-do-nothing="1"') && briefHtml.includes('Doing nothing:') && briefHtml.includes('55.0 projected starter PPG') && briefHtml.includes('2 weak/empty starting slots') && briefHtml.includes('bench budget 2,300') && briefHtml.includes('pick budget 2,700'), 'brief HTML shows doing-nothing baseline');
+ok(briefHtml.includes('Trade targets vs doing nothing (2)') && briefHtml.includes('Fill TE with a legal starter') && briefHtml.includes('Replace WR Two at FLEX'), 'brief HTML shows trade targets');
+// Proposed trade vs doing-nothing comparison, using existing counterfactual roster outputs only.
+const actionBase = {
+  before: { A: { opt: 100, total: 3000, picksValue: 1000 }, B: { opt: 98, total: 3200, picksValue: 1200 } },
+  after: { A: { opt: 106, total: 3100, picksValue: 500 }, B: { opt: 94, total: 3100, picksValue: 1700 } },
+  resA: { dDepth: 1.5, dPicks: -500, dAge: 1.2, dVorp: 2.1, mode: 'contend' },
+  resB: { dDepth: -1, dPicks: 500, dAge: -1.2, dVorp: -2.1, mode: 'rebuild' }
+};
+const actionOpts = { teamName: 'Alpha <Roster>', brief, improvement: { level: 'good' }, give: [{ value: 1000 }], get: [{ value: 1200 }] };
+const action = DI.tradeActionBrief(actionBase, 'A', actionOpts);
+eq(action.status, 'ok'); eq(action.decision, 'pursue'); eq(action.label, 'Pursue if price is acceptable'); eq(action.side, 'A'); eq(action.teamName, 'Alpha <Roster>');
+eq(action.doNothing.legalLineupPpg, 100); eq(action.doNothing.playerMarketValue, 3000); eq(action.doNothing.draftValue, 1000); eq(action.doNothing.weakSlotCount, 2); eq(action.doNothing.shortfallPpg, 2);
+eq(action.proposed.legalLineupPpg, 106); eq(action.proposed.lineupDelta, 6); eq(action.proposed.depthDelta, 1.5); eq(action.proposed.picksDelta, -500); eq(action.proposed.playerValueDelta, 100); eq(action.proposed.totalMarketDelta, -400); eq(action.proposed.ageDelta, 1.2); eq(action.proposed.vorpDelta, 2.1);
+eq(action.costs, { outgoingValue: 1000, incomingValue: 1200, netMarketEdge: 200 });
+ok(action.reason.includes('Beats doing nothing on +6.0 legal-lineup PPG and +1.5 depth PPG/week') && action.reason.includes('spends 500 in pick value') && action.reason.includes('weak starting slot (TE, FLEX · WR Two)'), 'pursue reason compares doing nothing, draft cost and roster need');
+ok(action.summary.includes('Doing nothing 100.0 PPG → proposed 106.0 PPG; +6.0 lineup PPG, +1.5 depth PPG/week'));
+ok(action.guardrails.some(x => x.includes('Doing nothing is the baseline')) && action.guardrails.some(x => x.includes('Proposed trade versus doing nothing')) && action.guardrails.some(x => x.includes('Roster need: TE empty, FLEX (WR Two) -2.0 VORP')) && action.guardrails.some(x => x.includes('official grading weights')));
+eq(action.layers.fairMarketPrice.netEdge, 200); ok(action.layers.fairMarketPrice.summary.includes('Net listed package edge +200'));
+ok(action.layers.strategicUsefulness.summary.includes('+6.0 legal-lineup PPG') && action.layers.strategicUsefulness.summary.includes('+1.5 depth PPG/week'));
+ok(action.layers.competitiveImpact.summary.includes('existing verdict good'));
+ok(action.layers.longTermInvestment.summary.includes('Age change +1.20') && action.layers.longTermInvestment.summary.includes('pick value -500'));
+eq(action.risk.incoming.topSharePct, 100); eq(action.risk.outgoing.topSharePct, 100); eq(action.risk.incoming.missing, 0);
+eq(action.retainVsSpend.pickBudget, 1000); eq(action.retainVsSpend.pickSpent, 500); eq(action.retainVsSpend.pickSpendSharePct, 50); eq(action.retainVsSpend.hasLineupOrDepthGain, true);
+ok(action.retainVsSpend.text.includes('Spending 500') && action.retainVsSpend.text.includes('50.0% of the 1000 current modeled pick budget') && action.retainVsSpend.text.includes('Justified only if'));
+eq(action.alternatives.length, 2); ok(action.alternatives.some(x => x.label === 'Retain the picks'));
+ok(action.guardrails.some(x => x.startsWith('Retain vs spend: Spending 500')) && action.guardrails.some(x => x.startsWith('Risk concentration: Incoming largest-asset share 100.0%')));
+const actionHtml = DI.renderTradeActionComparisonHtml(action, { title: 'Alpha &lt;Roster&gt; test' });
+for (const label of ['data-action-comparison="pursue"', 'Proposed trade vs doing nothing', 'Doing nothing · legal lineup', '100.0 PPG', 'Proposed · legal lineup', '106.0 PPG', '+6.0 PPG vs doing nothing', 'Depth change', '+1.5 PPG/wk', 'Pick capital change', '-500', 'Player market value change', '+100', 'Net package price edge', '+200', 'Weak / empty slots', 'Roster needs checked:', 'TE empty', 'FLEX (WR Two) -2.0 VORP', 'data-retain-spend="1"', 'Retain vs spend picks / alternative:', 'Four decision layers, risk concentration and alternatives', 'Fair market price', 'Strategic usefulness', 'Expected competitive impact', 'Long-term investment consequences', 'Replacement-level delta', '+2.10 VORP', 'Incoming concentration', 'Risk concentration:', 'Retain the picks', 'official grading weights']) ok(actionHtml.includes(label), 'trade action HTML has ' + label);
+ok(!actionHtml.includes('undefined') && !actionHtml.includes('NaN'), 'trade action HTML has no bad tokens');
+const missingRisk = DI.tradeActionBrief(actionBase, 'A', { ...actionOpts, give: [{ value: NaN }], get: [{ value: 100 }, { value: 300 }] });
+ok(missingRisk.risk.outgoing.total === null && missingRisk.risk.outgoing.topSharePct === null && missingRisk.risk.outgoing.missing === 1, 'missing outgoing price makes concentration unavailable');
+eq(missingRisk.risk.incoming.topSharePct, 75);
+// Decision branches: bad verdict declines, lineup loss with no depth gain declines, tossup gain conditional, no gain no-clear, rebuild pick gain pursue.
+eq(DI.tradeActionBrief(actionBase, 'A', { ...actionOpts, improvement: { level: 'bad' } }).decision, 'decline');
+const lossBase = { ...actionBase, after: { ...actionBase.after, A: { ...actionBase.after.A, opt: 97 } }, resA: { ...actionBase.resA, dDepth: -0.5 } };
+eq(DI.tradeActionBrief(lossBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).decision, 'decline'); ok(DI.tradeActionBrief(lossBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).reason.includes('Doing nothing projects 3.0 more legal-lineup points per week'));
+eq(DI.tradeActionBrief(actionBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).decision, 'conditional'); ok(DI.tradeActionBrief(actionBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).reason.includes('Beats doing nothing'));
+const flatBase = { ...actionBase, after: { ...actionBase.after, A: { ...actionBase.after.A, opt: 100, picksValue: 950 } }, resA: { ...actionBase.resA, dDepth: 0, dPicks: -50 } };
+eq(DI.tradeActionBrief(flatBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).decision, 'no-clear-lineup-gain'); ok(DI.tradeActionBrief(flatBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } }).guardrails.some(x => x.includes('Roster need: TE empty, FLEX (WR Two) -2.0 VORP'))); ok(DI.tradeActionBrief(flatBase, 'A', { ...actionOpts, brief: null, improvement: { level: 'tossup' } }).guardrails.some(x => x.includes('No below-replacement or empty projected starting slot')));
+const flatRetain = DI.tradeActionBrief(flatBase, 'A', { ...actionOpts, improvement: { level: 'tossup' } });
+ok(flatRetain.retainVsSpend.text.includes('retaining the picks is the lower-cost alternative'), 'no lineup/depth gain makes retain guardrail explicit');
+ok(!JSON.stringify(flatRetain).includes('NaN'));
+const rebuildBase = { ...actionBase, after: { ...actionBase.after, A: { ...actionBase.after.A, opt: 100, picksValue: 1600 } }, resA: { ...actionBase.resA, dDepth: 0, dPicks: 600, mode: 'rebuild' } };
+eq(DI.tradeActionBrief(rebuildBase, 'A', { ...actionOpts, improvement: { level: 'good' } }).decision, 'pursue');
+eq(DI.tradeActionBrief(actionBase, 'B', { teamName: 'Beta', improvement: { level: 'bad' }, brief: null }).decision, 'decline');
+eq(DI.tradeActionBrief(null, 'A').status, 'unavailable'); eq(DI.tradeActionBrief({ before: { A: {} } }, 'A').status, 'unavailable'); eq(DI.renderTradeActionComparisonHtml(null), ''); eq(DI.renderTradeActionComparisonHtml(DI.tradeActionBrief(null, 'A')), '');
+
 /* ---- 6. Real research artefacts and independent arithmetic ---- */
 const audit = read('data/market-history/dynasty-intelligence-audit.json');
 eq(audit.checks.issueCount, audit.checks.issues.length); ok(audit.checks.externalCalls === 0);
 const pick = audit.sources.find(s => s.id === 'pick-value-history');
-eq(pick.snapshots, 1199); eq(pick.missingCalendarDays, 4); ok(pick.duplicateDates === 0);
+eq(pick.snapshots, read('data/pick-value-history.json').snapshots.length); eq(pick.missingCalendarDays, 4); ok(pick.duplicateDates === 0);
 const compAud = audit.sources.find(s => s.id === 'comparables-total');
 eq(compAud.rows, 36000); eq(compAud.files, 3);
 ok(audit.sources.find(s => s.id === 'relative-timing-summary').playerOnly === true);

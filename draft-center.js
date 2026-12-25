@@ -7,7 +7,23 @@ const ordinal=v=>v+((v%100>=11&&v%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[v%10]||'
 const srcLabel={mpf:'MPF order', 'projected-mpf':'Projected playoff field', 'sleeper-placement':'Sleeper bracket',
  'manual-slot':'Manual override','playoff-pending':'Playoff finish TBD',pending:'Awaiting data',conflict:'Conflicting slot','elimination-band':'Elimination-round range'};
 let inventory=null;
-let draftLifecycleModel=null,draftLifecycleState='idle',draftLifecycleError='';
+let draftLifecycleModel=null,draftLifecycleState='idle',draftLifecycleError='',assetLifecyclePromise=null;
+// The asset lifecycle engine is large and only used when the rookie asset
+// lifecycle is requested. Load it on demand instead of on every Draft visit.
+function ensureAssetLifecycle(){
+ if(window.AssetLifecycle)return Promise.resolve(window.AssetLifecycle);
+ if(!assetLifecyclePromise){
+  assetLifecyclePromise=new Promise((resolve,reject)=>{
+   const s=document.createElement('script');
+   s.src='asset-lifecycle.js?v=028f9873';
+   s.async=true;
+   s.onload=()=>window.AssetLifecycle?resolve(window.AssetLifecycle):reject(Error('Asset lifecycle engine unavailable.'));
+   s.onerror=()=>{assetLifecyclePromise=null;reject(Error('Asset lifecycle engine unavailable.'));};
+   document.head.appendChild(s);
+  });
+ }
+ return assetLifecyclePromise;
+}
 let league=null,teams=[],rosters=[],bracket=[],year=0,years=[],leagueId='',selected='all',settings={},model=null,bracketError='',shownPicks=0;
 const pickPageSize=()=>window.innerWidth < 640 ? 6 : 12;
 const storageKey=()=> 'vault_draft_rules_v2_'+leagueId+'_'+year;
@@ -162,9 +178,9 @@ async function loadDraftLifecycle(){
  if(draftLifecycleState==='loading')return;
  draftLifecycleState='loading';draftLifecycleError='';renderDraftLifecycle();
  try{
-  if(!window.AssetLifecycle)throw Error('Asset lifecycle engine unavailable.');
-  const res=await Vault.fetchAndGradeAllTrades(leagueId,{includeOutcomes:true,includeManagerPortfolio:true});
-  draftLifecycleModel=AssetLifecycle.buildLifecycle({lifecycle:res.lifecycle,allGraded:res.allGraded,managerPortfolio:res.managerPortfolio,managerPlayoffPortfolio:res.managerPlayoffPortfolio,seasonMetricsByFranchise:res.seasonMetricsByFranchise},{vault:Vault,asOf:Date.now()});
+  const [res]=await Promise.all([Vault.fetchAndGradeAllTrades(leagueId,{includeOutcomes:true,includeManagerPortfolio:true}),ensureAssetLifecycle()]);
+  const draftLifecycleAsOf=Number.isFinite(res.lifecycle?.builtAt)?res.lifecycle.builtAt:null;
+  draftLifecycleModel=AssetLifecycle.buildLifecycle({lifecycle:res.lifecycle,allGraded:res.allGraded,managerPortfolio:res.managerPortfolio,managerPlayoffPortfolio:res.managerPlayoffPortfolio,seasonMetricsByFranchise:res.seasonMetricsByFranchise},draftLifecycleAsOf!=null?{vault:Vault,asOf:draftLifecycleAsOf}:{vault:Vault});
   window._assetLifecycleModel=draftLifecycleModel;
   draftLifecycleState='ready';
  }catch(e){ draftLifecycleState='error';draftLifecycleError=e&&e.message?e.message:'Asset lifecycle history unavailable.';console.warn(e); }

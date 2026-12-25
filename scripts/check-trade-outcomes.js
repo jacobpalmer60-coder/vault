@@ -199,3 +199,21 @@ const collisionGrades=[{toA:[{type:'player',id:'1',name:'Rice'}],toB:[{type:'pla
 assert.equal(clock(snaps,collisionGrades).base,null);
 assert.equal(clock([snaps[89]]).horizons[0].value,null);
 console.log('PASS distinct timing days, identity and price conflicts, genuine post-trade marks');
+
+// Vault 4.2: weekly joint-allocation detail keeps observed lineup, counterfactual and marginal share separate.
+const weeklyRows = [
+  { year: 2026, week: 1, phase: 'regular', method: 'exact', jointTrades: 1, championship: false, hasMedian: true, head: 0.5, median: 0, totalWins: 0.5, points: 12.5, jointDelta: { head: 0.5, median: 0, points: 12.5 }, with: { head: 1, median: 1, points: 120 }, without: { head: 0, median: 1, points: 108 } },
+  { year: 2026, week: 2, phase: 'regular', method: 'approx', jointTrades: 2, championship: false, hasMedian: true, head: -0.25, median: 0, totalWins: -0.25, points: -4, jointDelta: { head: -0.5, median: 0, points: -8 }, with: { head: 0, median: 0, points: 100 }, without: { head: 1, median: 0, points: 104 } },
+  { year: 2026, week: 15, phase: 'playoff', method: 'exact', jointTrades: 1, championship: true, hasMedian: false, head: 1, median: 0, totalWins: 1, points: 5, jointDelta: { head: 1, points: 5 }, with: { head: 1, points: 130 }, without: { head: 0, points: 125 } }
+];
+const weeklyHtml = api.allocatedWeeklyHtml({ allocatedWeekly: weeklyRows });
+for (const label of ['Joint portfolio allocation = +1.3 win equivalents across 3 covered week(s) (2 exact · 1 approximate balanced-order split)', 'Counterfactual estimate only, not a causal fact', 'data-allocated-week="1"', 'W1', 'changed result', 'joint 1 trade', 'lineup 120.00 → 108.00 (+12.00 pts)', 'H2H W → L', 'median W → W', 'this trade share +0.50 wins (H2H +0.50 + median 0.00), +12.50 pts', 'W2', 'joint 2 trades', 'lineup 100.00 → 104.00 (-4.00 pts)', 'H2H L → W', 'median L → L', 'this trade share -0.25 wins (H2H -0.25 + median 0.00), -4.00 pts', 'approximate split', 'W15 · title', 'H2H W → L']) assert.ok(weeklyHtml.includes(label), 'weekly allocation HTML has ' + label);
+assert.doesNotMatch(weeklyHtml, /undefined|NaN/);
+assert.ok(api.allocatedWeeklyHtml({ allocatedWeekly: [] }).includes('Direct reversal above is separate and is not added to joint credit'));
+const sideWithWeekly = api.sideResult({ tx: { _ownerAttributionUncertain: false }, allocatedOutcome: { A: { regular: { weeks: 2, head: 0.25, median: 0, approxWeeks: 1, weekly: weeklyRows.slice(0, 2) }, playoff: { weeks: 1, head: 1, titleWeeks: 1, titleHead: 1, weekly: weeklyRows.slice(2) } } } }, 'A');
+assert.equal(sideWithWeekly.allocatedWeekly.length, 3);
+assert.equal(sideWithWeekly.allocatedWeekly[0].phase, 'regular');
+assert.equal(sideWithWeekly.allocatedWeekly[2].phase, 'playoff');
+assert.equal(sideWithWeekly.allocatedWeekly[2].championship, true);
+assert.ok(api.sideResult({ tx: { _ownerAttributionUncertain: true }, allocatedOutcome: { A: { regular: { weeks: 2, head: 1, median: 0, weekly: weeklyRows } } } }, 'A').allocatedWeekly.length === 0, 'uncertain attribution hides joint allocations');
+console.log('PASS weekly joint-allocation rows separate actual lineup, without-covered-trades and marginal trade share');

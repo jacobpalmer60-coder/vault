@@ -9,6 +9,7 @@
 // vary a lot), so any league dot-products these against its own real
 // scoring_settings at read time (Vault.scoreStats), same principle already used for
 // live projections and KTC values elsewhere in this app.
+import atomic from './lib-atomic-write.cjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,7 +71,10 @@ async function main() {
 
   for (const season of seasons) {
     console.log(`Fetching ${season} season stats…`);
-    const raw = await fetch(`https://api.sleeper.app/v1/stats/nfl/regular/${season}`).then(r => r.json());
+    const res = await fetch(`https://api.sleeper.app/v1/stats/nfl/regular/${season}`);
+    if (!res.ok) throw new Error(`Season ${season} fetch failed: ${res.status}`);
+    const raw = await res.json();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`Season ${season} returned an invalid stats object`);
     Object.entries(raw).forEach(([pid, stats]) => {
       if (!trackedIds.has(pid)) return;
       if (!stats.gp) return; // didn't play that season — omit rather than store a bogus 0-gp row
@@ -83,8 +87,10 @@ async function main() {
     });
   }
 
-  await fs.writeFile(OUT_PATH, JSON.stringify(out));
-  console.log(`Wrote raw season stats for ${Object.keys(out.players).length} players across seasons ${seasons.join(', ')} to ${OUT_PATH}`);
+  const playerCount = Object.keys(out.players).length;
+  if (playerCount < 50) throw new Error(`Only got ${playerCount} tracked players — refusing to overwrite known-good history`);
+  await atomic.atomicWriteJson(OUT_PATH, out);
+  console.log(`Wrote raw season stats for ${playerCount} players across seasons ${seasons.join(', ')} to ${OUT_PATH}`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

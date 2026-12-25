@@ -415,6 +415,10 @@ function verifyMain() {
   ok(renderChunks.managerA.includes('AssetLifecycle.openInspector'), 'manager has inspect buttons');
   ok(renderChunks.tradeT1.includes('At-time vs eventual assessment') && renderChunks.tradeT1.includes('Alpha WR') && renderChunks.tradeT1.includes('Gamma TE'));
   ok(renderChunks.draft.includes('Juliet QB') && renderChunks.draft.includes('pick:2026-1-C'));
+  ok(renderChunks.draft.includes('data-draft-decisions="league"') && renderChunks.draft.includes('League draft-capital flow'), 'all-manager draft view shows league capital flow');
+  const draftA = AL.renderDraftLifecycleHtml(model, { draftKind: 'rookie', handle: 'A', limit: 10 });
+  ok(draftA.includes('data-draft-decisions="franchise"') && draftA.includes('Draft capital decisions') && draftA.includes('Acquired picks used (1)') && draftA.includes('pick:2026-1-C'), 'franchise draft view shows acquired pick usage and selection descendants');
+  noBad(draftA, 'draft franchise decisions');
   for (const label of ['Timeline', 'Forward branches', 'Backward provenance', '7/30/90/365/730-day horizons', 'AssetLifecycle.closeInspector']) ok(renderChunks.inspectorP4.includes(label), 'inspector has ' + label);
   ok(renderChunks.inspectorPick.includes('Round 1 pick') || renderChunks.inspectorPick.includes('2027'), 'pick inspector title');
   // Escaping.
@@ -517,6 +521,157 @@ function verifyManagerChange() {
   ok(html.includes('Competitive recognition: titles 2025'), 'title shown'); noBad(html, 'manager competitive render');
 }
 
+function buildLedgerReleaseFixture() {
+  const D0 = Date.UTC(2026, 0, 15), T = Date.UTC(2026, 1, 1), W = Date.UTC(2026, 2, 1), F = Date.UTC(2026, 3, 1);
+  const names = { L1: 'Ledger One', L2: 'Ledger Two', L3: 'Ledger Three' }, positions = { L1: 'WR', L2: 'RB', L3: 'QB' };
+  const info = {}; for (const [id, name] of Object.entries(names)) info[id] = { id, name, position: positions[id], fantasyPos: V.fantasyPos(positions[id], name), yearsExp: 1 };
+  const series = { L1: [[D0, 100], [T, 120], [ASOF, 150]], L2: [[D0, 50], [T, 60], [ASOF, 70]], L3: [[D0, 80], [T, 140], [W, 160], [F, 170], [ASOF, 190]] };
+  const playerQuote = (pid, ms) => { const arr = series[pid]; if (!arr) return null; let best = null; for (const [at, value] of arr) if (at <= ms && (!best || at >= best.at)) best = { at, value }; return best ? { value: best.value, at: best.at, date: new Date(best.at).toISOString().slice(0, 10) } : null; };
+  const sel = [[1, 'L1', 'A'], [2, 'L2', 'A'], [3, 'L3', 'B']].map(([slot, pid, owner]) => ({
+    season: 2026, leagueId: 'LL', draftId: 'LDRAFT', draftKind: 'startup', round: 1, slot, overall: slot, originalHandle: owner, selectingHandle: owner,
+    playerId: pid, playerName: names[pid], position: positions[pid], yearsExp: 1, at: D0, pickedAt: D0, atBasis: 'pick timestamp', draftStart: D0 - 1000, draftLastPicked: D0
+  }));
+  const trade = { transactionId: 'LT1', type: 'trade', status: 'complete', at: T, rosterIds: ['A', 'B'], rosterCount: 2, multiTeam: false,
+    adds: [{ playerId: 'L3', toHandle: 'A', fromHandle: 'B' }, { playerId: 'L1', toHandle: 'B', fromHandle: 'A' }, { playerId: 'L2', toHandle: 'B', fromHandle: 'A' }],
+    drops: [{ playerId: 'L3', fromHandle: 'B' }, { playerId: 'L1', fromHandle: 'A' }, { playerId: 'L2', fromHandle: 'A' }], draftPicks: [], waiverBudget: 0, uncertain: false };
+  const rel = { transactionId: 'LW', type: 'waiver', status: 'complete', at: W, rosterIds: ['A'], rosterCount: 1, multiTeam: false, adds: [], drops: [{ playerId: 'L3', fromHandle: 'A' }], draftPicks: [], waiverBudget: 0, uncertain: false };
+  const add = { transactionId: 'LF', type: 'free_agent', status: 'complete', at: F, rosterIds: ['A'], rosterCount: 1, multiTeam: false, adds: [{ playerId: 'L3', toHandle: 'A', fromHandle: null }], drops: [], draftPicks: [], waiverBudget: 0, uncertain: false };
+  const finalRosters = { A: ['L3'], B: ['L1', 'L2'] };
+  const lc = {
+    schema: 'vault-asset-lifecycle-input-v1', leagueId: 'L-REL', leagueName: 'Ledger Release Fixture', currentSeason: 2026, isSF: false, teamCount: 2, draftRounds: 1,
+    builtAt: ASOF, settings: { draft_rounds: 1 }, scoringSettings: {}, slots: ['QB', 'RB', 'WR', 'TE'],
+    seasons: [{
+      leagueId: 'LL', season: 2026,
+      owners: { A: { primary: 'MA', coOwners: [], year: 2026, localRosterId: 1, teamName: 'A' }, B: { primary: 'MB', coOwners: [], year: 2026, localRosterId: 2, teamName: 'B' } },
+      finalRosters, transactions: [trade, rel, add], drafts: [{ draftId: 'LDRAFT', kind: 'startup', season: 2026, startTime: D0 - 1000, lastPicked: D0 }], selections: sel,
+      evidence: { season: 2026, through: 0, playoffThrough: 0, matchups: new Map(), missingWeeks: [], settings: { start_week: 1 }, rosterByOwner: new Map([['A', 1], ['B', 2]]) },
+      settings: { start_week: 1 }, slots: ['QB', 'RB', 'WR', 'TE'], draftRounds: 1
+    }],
+    drafts: [{ draftId: 'LDRAFT', kind: 'startup', season: 2026, startTime: D0 - 1000, lastPicked: D0 }], selections: sel, excludedDrafts: [], ambiguousDraftKeys: [], currentPicks: [],
+    currentTeams: [{ handle: 'A', rosterId: 1, teamName: 'A', rosterPlayers: finalRosters.A }, { handle: 'B', rosterId: 2, teamName: 'B', rosterPlayers: finalRosters.B }],
+    franchiseNames: { A: 'A', B: 'B' }, playerInfo: info, replacementLevels: { QB: 10, RB: 8, WR: 6, TE: 4 },
+    pricingMeta: { quoteFreshnessDays: 7, source: 'synthetic dated quotes' }, playerQuote, pickQuote: () => null
+  };
+  return { lifecycle: lc, allGraded: [], managerPortfolio: new Map(), managerPlayoffPortfolio: new Map(), seasonMetricsByFranchise: new Map() };
+}
+
+function verifyInvestmentLedger() {
+  const state = buildMainFixture();
+  const model = AL.buildLifecycle(state, { vault: V, asOf: ASOF });
+  const inv = AL.investmentLedgerFor(model);
+  eq(inv.status, 'ok'); ok(inv.components.length >= 6, 'ledger has multiple ownership components');
+  const p1A = spellOf(model, 'player:P1', s => s.owner === 'A'), p2A = spellOf(model, 'player:P2', s => s.owner === 'A');
+  const p3A = spellOf(model, 'player:P3', s => s.owner === 'A'), p4A = spellOf(model, 'player:P4', s => s.owner === 'A');
+  const compA = AL.investmentComponentForSpell(model, p1A.spellId);
+  ok(compA && compA === AL.investmentComponentForSpell(model, p2A.spellId) && compA === AL.investmentComponentForSpell(model, p3A.spellId) && compA === AL.investmentComponentForSpell(model, p4A.spellId), 'trade-connected spells share one component');
+  eq(compA.verified, false, 'component A approximate because draft-day P1/P2 open marks are missing');
+  ok(compA.issueCounts['missing-opening-value'] >= 2, 'missing draft opening values disclosed');
+  eq(compA.rootCount, 2, 'P1 and P2 are independent roots');
+  eq(compA.roots.filter(r => r.isFounding).length, 1, 'exactly one founding root'); eq(compA.roots.find(r => r.isFounding).assetKey, 'player:P1');
+  eq(compA.originalCapitalIntroduced, null); eq(compA.holdingPeriodAppreciation, null);
+  close(compA.tradeExecutionGainsLosses, -90, 1e-9, 'trade execution gains and losses');
+  close(compA.draftConversionImpact, 0, 1e-9); close(compA.releaseWriteOffs, 0, 1e-9);
+  close(compA.currentDescendantValue, 95, 1e-9, 'current descendants reported');
+  eq(compA.reconciliation.residual, null); ok(!compA.reconciliation.complete, 'approximate component not complete');
+  eq(compA.events.filter(e => e.kind === 'opening').length, 2, 'both roots listed as opening events');
+  eq(compA.intermediateTransactions.filter(e => e.kind === 'trade').length, 2, 'both trades listed');
+  const p11D = spellOf(model, 'player:P11', s => s.owner === 'D');
+  const compD = AL.investmentComponentForSpell(model, p11D.spellId);
+  eq(compD.verified, true, 'D P11 component verified with dated marks');
+  close(compD.originalCapitalIntroduced, 40, 1e-9, 'original capital founding root draft value'); close(compD.additionalCapitalIntroduced, 0, 1e-9); close(compD.totalCapitalIntroduced, 40, 1e-9);
+  close(compD.holdingPeriodAppreciation, 55, 1e-9, 'holding appreciation across player and received pick');
+  close(compD.tradeExecutionGainsLosses, 355, 1e-9, 'trade execution gain'); close(compD.currentDescendantValue, 450, 1e-9);
+  close(compD.reconciliation.computedEndingValue, 450, 1e-9); close(compD.reconciliation.residual, 0, 1e-9); ok(compD.reconciliation.reconciled && compD.reconciliation.complete, 'verified component reconciles');
+  close(compD.lifetimeNominalReturn, 410, 1e-9, 'lifetime nominal return = terminal - capital'); close(compD.lifetimeNominalReturnPct, 1025, 1e-4, 'lifetime nominal return pct');
+  close(compD.lifetimeFlowReturn, 410, 1e-9);
+  const p6Spells = model.assets['player:P6'].spells.map(s => AL.getSpellById(model, s.spellId));
+  const c6a1 = AL.investmentComponentForSpell(model, p6Spells[0].spellId), c6b = AL.investmentComponentForSpell(model, p6Spells[1].spellId), c6a2 = AL.investmentComponentForSpell(model, p6Spells[2].spellId);
+  ok(c6a1 !== c6b && c6b !== c6a2 && c6a1 !== c6a2, 'reacquisitions stay in separate components');
+  eq(c6a2.verified, true, 'free-agent reacquisition component verified'); close(c6a2.originalCapitalIntroduced, 60, 1e-9, 'free-agent reacquisition opening counted in its own component'); close(c6a2.holdingPeriodAppreciation, 10, 1e-9); close(c6a2.currentDescendantValue, 70, 1e-9); close(c6a2.reconciliation.residual, 0, 1e-9);
+  ok(!c6b.verified && !c6a1.verified, 'stale/unavailable marks keep related components approximate');
+  const p13A = spellOf(model, 'player:P13', s => s.owner === 'A');
+  const comp13 = AL.investmentComponentForSpell(model, p13A.spellId);
+  ok(comp13 && !comp13.verified, 'P13 component approximate due to missing P8 opening draft value');
+  ok(comp13.issueCounts['missing-opening-value'] >= 1, 'missing opening disclosed on approximate component');
+  close(comp13.draftConversionImpact, -280, 1e-9, 'conversion impact = drafted player value 120 minus pick value 400');
+  eq(comp13.intermediateTransactions.filter(e => e.kind === 'draft-conversion').length, 1);
+  eq(AL.investmentLedgerFor(model, { componentId: compA.componentId }).componentId, compA.componentId);
+  eq(AL.investmentComponentForSpell(model, liveSpell(model, 'player:P4')).componentId, compA.componentId);
+  // Every component: single root count, verified exact residual, approximate excluded from verified totals.
+  for (const c of inv.components) {
+    eq(c.rootCount, c.roots.length, 'root count matches roots');
+    if (c.verified) { ok(c.reconciliation.complete && c.reconciliation.reconciled && Math.abs(c.reconciliation.residual) <= 0.01, 'verified component residual <= 0.01'); ok(c.issues.length === 0, 'verified component has no issues'); }
+    else ok(c.issues.length > 0 || !c.reconciliation.complete, 'approximate component discloses an issue or incomplete line');
+  }
+  const A = model.franchises.A;
+  eq(A.investmentLedger.verified.componentCount + A.investmentLedger.approximate.componentCount, A.investmentLedger.componentCount);
+  ok(A.investmentLedger.approximate.componentCount >= 1, 'A has an approximate segment');
+  close(A.investmentLedger.verified.terminal.currentDescendantValue.reportedValue, 70, 1e-9, 'A verified terminal includes only verified P6 reacquisition component');
+  ok(A.investmentLedger.approximate.terminal.currentDescendantValue.reportedValue >= 425, 'A approximate segment reports missing-mark components separately');
+  close(A.market.currentHoldingsValue, 295, 1e-9, 'legacy current holdings remains its own priced open-holdings measure');
+  close(A.market.currentInvestmentVerifiedValue, 70, 1e-9, 'verified ledger holdings value separate from approximate');
+  ok(/ownership-period market change/.test(A.market.scope) && /not complete lifetime/.test(A.market.scope), 'legacy market explicitly scoped to ownership period');
+  ok(A.investmentLedger.verified.reconciliation.reconciled, 'verified manager segment reconciles');
+  // Manager and inspector renderers show complete ledger without bad tokens.
+  const mgrA = AL.renderManagerLifecycleHtml(model, 'A', { open: false });
+  for (const label of ['Investment ledger · verified accounting', 'Original capital introduced', 'Additional capital in connected packages', 'Holding-period appreciation', 'Trade execution gain / loss', 'Draft conversion impact', 'Current verified descendants', 'Net observed-period nominal return', 'Net lifetime nominal return', 'Approximate / excluded investments', 'Ownership-period market change (not complete lifetime return)']) ok(mgrA.includes(label), 'manager ledger has ' + label);
+  noBad(mgrA, 'manager ledger render');
+  const p9C = spellOf(model, 'player:P9', s => s.owner === 'C');
+  const insC = AL.renderInspectorHtml(model, p9C.spellId);
+  for (const label of ['Observed-period investment summary · verified', 'Original draft-day / acquisition value', 'Additional capital (connected packages)', 'Capital roots · 1', 'Intermediate transactions · 1', 'Current descendants · 1', 'Net observed-period investment return', 'Net lifetime investment return', '— · withheld', 'Return scope: observed period', 'Ledger One', 'Ledger Two', 'Ledger Three']) ok(insC.includes(label) || ['Ledger One', 'Ledger Two', 'Ledger Three'].includes(label), 'verified observed-period inspector ledger has ' + label);
+  ok(!insC.includes('Complete lifetime investment summary'), 'original-own-pick first-observed baseline is not labelled complete lifetime');
+  noBad(insC, 'verified inspector ledger render');
+  const ins13 = AL.renderInspectorHtml(model, p13A.spellId);
+  ok(ins13.includes('Observed-period investment summary · approximate / excluded') && ins13.includes('Excluded from verified totals'), 'inspector shows approximate exclusion and observed-period scope');
+  noBad(ins13, 'inspector approximate render');
+  // No double counting of merged package roots or conversion roots: each component spell and root appears once.
+  const allSpellIds = inv.components.flatMap(c => c.spellIds), allRootIds = inv.components.flatMap(c => c.roots.map(r => r.spellId));
+  eq(new Set(allSpellIds).size, allSpellIds.length, 'each spell in one component only'); eq(new Set(allRootIds).size, allRootIds.length, 'each root counted once only');
+  ok(inv.coverage && inv.coverage.verifiedComponents === inv.components.filter(c => c.verified).length);
+
+  // Dedicated fully-dated fixture: verified multi-root component, zero-proceeds release, reacquisition, exact reconciliation.
+  const relModel = AL.buildLifecycle(buildLedgerReleaseFixture(), { vault: V, asOf: ASOF });
+  const relInv = AL.investmentLedgerFor(relModel);
+  const l1A = spellOf(relModel, 'player:L1', s => s.owner === 'A'), l1B = spellOf(relModel, 'player:L1', s => s.owner === 'B');
+  const rCompA = AL.investmentComponentForSpell(relModel, l1A.spellId), rCompB = AL.investmentComponentForSpell(relModel, l1B.spellId);
+  ok(rCompA && rCompB && rCompA !== rCompB, 'trade sides map to owner-specific components');
+  eq(rCompA.verified, true, 'release component verified'); eq(rCompA.rootCount, 2, 'two independent roots merged by trade package');
+  close(rCompA.originalCapitalIntroduced, 100, 1e-9); close(rCompA.additionalCapitalIntroduced, 50, 1e-9); close(rCompA.totalCapitalIntroduced, 150, 1e-9, 'capital roots counted once');
+  close(rCompA.holdingPeriodAppreciation, 50, 1e-9, 'holding appreciation includes released spell mark');
+  close(rCompA.tradeExecutionGainsLosses, -40, 1e-9); close(rCompA.draftConversionImpact, 0, 1e-9);
+  close(rCompA.releaseWriteOffs, -160, 1e-9, 'release market mark is a negative write-off'); close(rCompA.waiverReleases, -160, 1e-9);
+  close(rCompA.currentDescendantValue, 0, 1e-9); close(rCompA.reconciliation.computedEndingValue, 0, 1e-9); close(rCompA.reconciliation.residual, 0, 1e-9);
+  ok(rCompA.reconciliation.reconciled && rCompA.reconciliation.complete, 'release component reconciles exactly');
+  close(rCompA.lifetimeNominalReturn, -150, 1e-9); close(rCompA.lifetimeNominalReturnPct, -100, 1e-4);
+  const relEvent = rCompA.intermediateTransactions.find(e => e.kind === 'release');
+  ok(relEvent && relEvent.proceeds === 0 && relEvent.writeOff === -160 && relEvent.marketMark === 160, 'release has zero proceeds, positive market mark, negative write-off');
+  eq(rCompA.intermediateTransactions.filter(e => e.kind === 'trade').length, 1);
+  eq(rCompB.verified, true); close(rCompB.originalCapitalIntroduced, 80, 1e-9); close(rCompB.additionalCapitalIntroduced, 0, 1e-9); close(rCompB.holdingPeriodAppreciation, 100, 1e-9); close(rCompB.tradeExecutionGainsLosses, 40, 1e-9); close(rCompB.currentDescendantValue, 220, 1e-9); close(rCompB.reconciliation.residual, 0, 1e-9);
+  const l3SpellsRel = relModel.assets['player:L3'].spells.map(s => AL.getSpellById(relModel, s.spellId));
+  eq(l3SpellsRel.length, 3, 'released player then reacquired has three spells');
+  const rCompA2 = AL.investmentComponentForSpell(relModel, l3SpellsRel[2].spellId);
+  ok(rCompA2 && rCompA2.verified && rCompA2.componentId !== rCompA.componentId && rCompA2.componentId !== rCompB.componentId, 'free-agent reacquisition stays in its own component');
+  close(rCompA2.originalCapitalIntroduced, 170, 1e-9); close(rCompA2.holdingPeriodAppreciation, 20, 1e-9); close(rCompA2.currentDescendantValue, 190, 1e-9); close(rCompA2.reconciliation.residual, 0, 1e-9);
+  ok(l3SpellsRel[2].previousSpellId === l3SpellsRel[1].spellId, 'reacquisition continuity points at released spell without merging roots');
+  const relRootIds = relInv.components.flatMap(c => c.roots.map(r => r.spellId)); eq(new Set(relRootIds).size, relRootIds.length, 'no root double counted after reacquisition');
+  close(relModel.franchises.A.investmentLedger.verified.terminal.currentDescendantValue.reportedValue, 190, 1e-9, 'A verified terminal is only reacquired P3');
+  close(relModel.franchises.B.investmentLedger.verified.terminal.currentDescendantValue.reportedValue, 220, 1e-9);
+  ok(relModel.franchises.A.investmentLedger.approximate.componentCount === 0 && relModel.franchises.B.investmentLedger.approximate.componentCount === 0, 'fully dated ledger has no approximate components');
+  const insRel = AL.renderInspectorHtml(relModel, l1A.spellId);
+  for (const label of ['Complete lifetime investment summary · verified', 'Original draft-day / acquisition value', 'Capital roots · 2', 'Intermediate transactions · 2', 'release', 'proceeds 0', 'Net lifetime investment return', 'reconciled']) ok(insRel.includes(label), 'release inspector ledger has ' + label);
+  noBad(insRel, 'release inspector ledger render');
+  const mgrRel = AL.renderManagerLifecycleHtml(relModel, 'A', { open: false });
+  ok(mgrRel.includes('Investment ledger · verified accounting · lifetime') && mgrRel.includes('Waiver / release write-offs') && mgrRel.includes('Ownership-period market change (not complete lifetime return)'), 'manager release ledger render'); noBad(mgrRel, 'release manager ledger render');
+
+  // Duplicate/missing fixture: unresolved origin and inferred provenance must stay approximate.
+  const bad = AL.buildLifecycle(buildInvalidDuplicateFixture(), { vault: V, asOf: ASOF });
+  const badInv = AL.investmentLedgerFor(bad);
+  const approx = badInv.components.filter(c => !c.verified);
+  ok(approx.length > 0, 'invalid fixture has approximate components');
+  ok(approx.some(c => Object.keys(c.issueCounts).some(k => ['unresolved-origin', 'provenance-incomplete', 'inferred-transfer', 'missing-current-value', 'snapshot-only-current-value'].includes(k))), 'approximate issues include origin/custody/value gaps');
+  ok(approx.every(c => !bad.franchises[c.owner]?.investmentLedger?.verified?.componentIds?.includes(c.componentId)), 'approximate components excluded from manager verified IDs');
+}
+
 function verifyReceipt() {
   const p = path.join(ROOT, 'data/market-history/asset-lifecycle-gold.json');
   if (!fs.existsSync(p)) { console.log('asset-lifecycle Gold receipt not generated yet; run scripts/validate-asset-lifecycle.js'); return; }
@@ -537,6 +692,88 @@ function verifyReceipt() {
   eq(r.benchmark.counts.leagueTrades, 32, 'all league trades reconstructed');
   eq(r.benchmark.counts.franchises, 10, 'all 10 franchises reconstructed');
   eq(r.benchmark.counts.draftSelections, 340, 'startup+rookie selections');
+  ok(r.checks.pickLedgerEvidenceVerified === true, 'official pick ledger and rookie reconciliation verified');
+  ok(r.checks.postDraftCustodyEvidenceVerified === true, 'dated post-draft custody evidence verified');
+  eq(r.pickLedgerEvidence.observed.tradedPicks, 24); eq(r.pickLedgerEvidence.observed.hops, 26);
+  eq(r.pickLedgerEvidence.leagueLedger.rows, 25); eq(r.pickLedgerEvidence.leagueLedger.unobserved.length, 1);
+  eq(r.pickLedgerEvidence.leagueLedger.unobserved[0].pickKey, 'pick:2027-3-7');
+  eq(r.pickLedgerEvidence.rookieDraftLedger.rows, 9); eq(r.pickLedgerEvidence.draftSelections.untradedRookieSelections, 31);
+  eq(r.integrity.draftOwnerReconciliations.count, 60); eq(r.integrity.draftOwnerReconciliations.byDraftKind.startup, 60);
+  ok(!r.integrity.counts['draft-pick-right-transfer-unobserved'], 'no false rookie pick-transfer warnings');
+  eq(r.custodyEvidence.summary.cases, 12); eq(r.custodyEvidence.summary.weeklyCustodyCases, 11); eq(r.custodyEvidence.summary.inferredDropCases, 1);
+
+  // Every raw benchmark check must pass, including the full 23-trade side comparison,
+  // the real final-snapshot holder check and the six explicit non-benchmark raw spot checks.
+  ok(Array.isArray(r.benchmark.independentChecks) && r.benchmark.independentChecks.every(c => c.pass), 'all raw independent benchmark checks pass');
+  for (const name of ['final roster snapshot holders', 'all Skat Pack raw trade sides match model assets',
+    'raw spot check 1349238361511985152', 'raw spot check 1331823394726903808', 'raw spot check 1333884259152171008',
+    'raw spot check 1378901354868649984', 'raw spot check 1393058867763507200', 'raw spot check 1356783234234478592']) {
+    ok(r.benchmark.independentChecks.some(c => c.name === name && c.pass), 'benchmark check present and passing: ' + name);
+  }
+  const rawSideCheck = r.benchmark.independentChecks.find(c => c.name === 'all Skat Pack raw trade sides match model assets');
+  eq(rawSideCheck.detail.rawTrades, 23); eq(rawSideCheck.detail.modelTrades, 23); eq(rawSideCheck.detail.comparedSides, 23); eq(rawSideCheck.detail.matchedSides, 23); eq(rawSideCheck.detail.mismatches.length, 0);
+  eq(rawSideCheck.detail.allTransactionIdsMatch, true);
+  const snapshotCheck = r.benchmark.independentChecks.find(c => c.name === 'final roster snapshot holders');
+  eq(snapshotCheck.detail.agreesWithModel, true); eq(snapshotCheck.detail.snapshotHolders.Goff, '4'); eq(snapshotCheck.detail.snapshotHolders.Charbonnet, '1');
+
+  // Complete investment chain: five assets, Kaytron Allen label, Charbonnet 3 spells / 2 Skat components.
+  const chain = r.investmentChain;
+  ok(chain && Object.values(chain.checks).every(Boolean), 'every five-asset investment chain check passes');
+  eq(chain.counts.assets, 5); eq(chain.counts.spells, 12); eq(chain.counts.trades, 3); eq(chain.counts.components, 4);
+  eq(chain.counts.verifiedComponents, 2); eq(chain.counts.approximateComponents, 2); eq(chain.counts.events, 16);
+  eq(chain.assets.map(a => a.name).sort(), ['Jared Goff', 'Kaytron Allen', 'Kenny Gainwell', 'Rashee Rice', 'Zach Charbonnet'].sort());
+  ok(!JSON.stringify(chain).includes('Keenan Allen'), 'receipt uses Kaytron Allen');
+  const charb = chain.assets.find(a => a.name === 'Zach Charbonnet');
+  eq(charb.spells.length, 3, 'Charbonnet has three spells');
+  const charbSkatSpells = charb.spells.filter(s => s.owner === '1');
+  eq(charbSkatSpells.length, 2, 'Charbonnet has two Skat Pack spells');
+  eq(new Set(charbSkatSpells.map(s => s.componentId)).size, 2, 'Charbonnet spans two Skat Pack investment components');
+  ok(charbSkatSpells.some(s => s.componentVerified === true) && charbSkatSpells.some(s => s.componentVerified === false), 'Charbonnet initial Skat component approximate, reacquisition verified');
+  ok(charb.spells.some(s => s.owner === '8' && s.componentVerified === false), 'Charbonnet interim Team 8 spell stays approximate');
+
+  // Draft capital and acquired picks used by Skat Pack.
+  const dc = r.skatPack.summary.draftCapital;
+  eq(dc.selections, 39); eq(dc.startupSelections, 30); eq(dc.rookieSelections, 9); eq(dc.rookieSelectionsUsingAcquiredPick, 6);
+  eq(dc.pickRightsAcquiredInTrades, 11); eq(dc.pickRightsTradedAway, 7); eq(dc.firstRoundPicksIn, 1); eq(dc.firstRoundPicksOut, 2);
+  eq(dc.currentDescendantsFromSelections.count, 30);
+  eq(dc.acquiredPickSelections.map(x => `${x.season}-${x.round}-${x.pickKey}-${x.playerName}-${x.acquisitionType}`).sort(), [
+    '2026-2-pick:2026-2-6-Jonah Coleman-trade', '2026-2-pick:2026-2-7-Nicholas Singleton-trade', '2026-2-pick:2026-2-8-Drew Allar-trade',
+    '2026-3-pick:2026-3-6-Kaytron Allen-trade', '2026-3-pick:2026-3-7-Carson Beck-trade', '2026-3-pick:2026-3-8-Adam Randall-trade'
+  ].sort(), 'acquired-pick selections and players are exact');
+  ok(dc.acquiredPickSelections.every(x => x.acquisitionType === 'trade'));
+
+  // JT/Nico trade, pick sent, direct reversal, joint allocation and independent raw recount.
+  const jt = r.jtNicoTrade;
+  eq(jt.transactionId, '1394925696073072640'); eq(jt.weekly.length, 14); ok(/not causal facts/i.test(jt.guardrail));
+  eq(jt.directReversalEstimate.weeks, 14); eq(jt.directReversalEstimate.weeksWithChangedOutcome, 4); eq(jt.directReversalEstimate.headChangedWeeks, 3); eq(jt.directReversalEstimate.medianChangedWeeks, 2);
+  eq(jt.directReversalEstimate.headWins, 3); eq(jt.directReversalEstimate.medianWins, 2); eq(jt.directReversalEstimate.totalWins, 5); eq(jt.directReversalEstimate.gameLedgerNet, 5);
+  eq(jt.observed.portfolioRecord.weeks, 14); eq(jt.observed.portfolioRecord.withHead, 10); eq(jt.observed.portfolioRecord.withMedian, 11); eq(jt.observed.portfolioRecord.withTotalWins, 21);
+  eq(jt.observed.portfolioRecord.withoutHead, 11); eq(jt.observed.portfolioRecord.withoutMedian, 10); eq(jt.observed.portfolioRecord.withoutTotalWins, 21);
+  close(jt.observed.portfolioRecord.pointsWith, 2408); close(jt.observed.portfolioRecord.pointsWithout, 2474.28);
+  close(jt.jointAllocationEstimate.headWins, 3.3336, 1e-4); close(jt.jointAllocationEstimate.medianWins, 2.0591, 1e-4); close(jt.jointAllocationEstimate.totalAllocatedWinEquivalents, 5.3928, 1e-4); close(jt.jointAllocationEstimate.allocatedPoints, 170.0996, 1e-4);
+  eq(jt.jointAllocationEstimate.weeks, 14); eq(jt.jointAllocationEstimate.approxWeeks, 14); eq(jt.jointAllocationEstimate.exactWeeks, 0);
+  ok(jt.independentRawRecount && jt.independentRawRecount.supported === true && jt.independentRawRecount.weeks === 14, 'independent raw matchup recount present');
+  ok(Object.values(jt.independentRawRecount.checks).every(Boolean), 'independent raw matchup recount passes all checks');
+  eq(jt.independentRawRecount.sums.weeksWithChangedOutcome, 4); eq(jt.independentRawRecount.sums.headChangedWeeks, 3); eq(jt.independentRawRecount.sums.medianChangedWeeks, 2);
+  eq(jt.independentRawRecount.sums.headWins, 3); eq(jt.independentRawRecount.sums.medianWins, 2); eq(jt.independentRawRecount.changedWeeks.length, 4);
+  ok(jt.independentRawRecount.changedWeeks.every(w => w.changed === true && (w.headChange !== 0 || w.medianChange !== 0)));
+  ok(jt.independentRawRecount.comparisons.every(c => c.match === true && c.raw && c.engine), 'every JT/Nico weekly raw comparison matches the engine');
+
+  // Full Skat Pack trade list and specific trade identities (McCaffrey, Mason, Charbonnet, pick swap).
+  const trades = r.skatPack.allTrades;
+  eq(trades.length, 23); eq(new Set(trades.map(t => t.transactionId)).size, 23, '23 unique Skat Pack trade ids');
+  ok(trades.every(t => Array.isArray(t.sent) && Array.isArray(t.received) && t.sent.length > 0 && t.received.length > 0 && t.date), 'every trade lists both sides and a date');
+  const trade = id => trades.find(t => t.transactionId === id);
+  const keys = (id, field) => trade(id)[field].map(x => x.assetKey).sort();
+  eq(keys('1331823394726903808', 'sent'), ['player:6806', 'player:9754']); eq(keys('1331823394726903808', 'received'), ['player:4034']);
+  eq(keys('1333884259152171008', 'sent'), ['player:7002']); eq(keys('1333884259152171008', 'received'), ['player:8408']);
+  eq(keys('1393058867763507200', 'sent'), ['player:5947']); eq(keys('1393058867763507200', 'received'), ['player:8408']);
+  eq(keys('1378901354868649984', 'sent'), ['player:4034', 'player:8408']); eq(keys('1378901354868649984', 'received'), ['pick:2027-2-5', 'player:12481']);
+  eq(keys('1376499959444049920', 'sent'), ['player:13405', 'player:3163']); eq(keys('1376499959444049920', 'received'), ['player:10229']);
+  eq(keys('1435045049179045888', 'sent'), ['player:10229', 'player:7567']); eq(keys('1435045049179045888', 'received'), ['pick:2027-3-8', 'pick:2028-2-8', 'player:9753']);
+  eq(keys('1349238361511985152', 'sent'), ['player:11625', 'player:7828', 'player:9753']); eq(keys('1349238361511985152', 'received'), ['pick:2026-2-8', 'pick:2026-3-7', 'pick:2026-3-8']);
+  eq(keys('1356783234234478592', 'sent'), ['pick:2027-2-1', 'pick:2027-3-1']); eq(keys('1356783234234478592', 'received'), ['pick:2026-2-6', 'pick:2026-3-6']);
+  eq(keys('1394925696073072640', 'sent'), ['pick:2027-1-1', 'pick:2027-2-5', 'pick:2028-1-1', 'player:12529']); eq(keys('1394925696073072640', 'received'), ['player:6813', 'player:7569']);
 }
 
 
@@ -575,14 +812,54 @@ function verifyCorrectnessFixes() {
   const sels = [
     { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 1, playerId: 'p1', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 },
     { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 2, playerId: 'p2', originalHandle: 'B', selectingHandle: 'B', selectingLocal: 2 },
-    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 1, slot: 3, playerId: 'p3', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 }
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'startup', round: 1, slot: 3, playerId: 'p3', originalHandle: 'A', selectingHandle: 'A', selectingLocal: 1 }
   ];
   const audit = V.reconcileDraftSelectionOwners(ls, sels);
-  eq(sels[0].selectingHandle, 'A', 'adds-only departure keeps the reported draft owner');
-  eq(sels[1].selectingHandle, 'B', 'two-team trade without a drop row keeps the reported sender');
-  eq(sels[2].selectingHandle, 'B', 'observed drop still reconciles a mismatched selecting owner');
-  eq(sels[2].originalHandle, 'A', 'rookie pick provenance stays original');
+  eq(sels[0].selectingHandle, 'A', 'adds-only departure keeps the reported rookie draft owner');
+  eq(sels[1].selectingHandle, 'B', 'two-team trade without a drop row keeps the reported rookie sender');
+  eq(sels[2].selectingHandle, 'B', 'observed drop still reconciles a mismatched startup selecting owner');
+  eq(sels[2].originalHandle, 'B', 'startup reconciled owner becomes original draft owner');
   eq(audit.length, 1); eq(audit[0].basis, 'earliest observed drop from owner');
+
+  // A post-draft player move must not fabricate a rookie pick transfer.
+  const lsRookieCustody = {
+    leagueId: 'LR', season: 2026,
+    owners: { A: { localRosterId: 1 }, B: { localRosterId: 2 }, C: { localRosterId: 3 }, D: { localRosterId: 4 } },
+    transactions: [
+      { transactionId: 'TX_PLAYER_DROP', type: 'free_agent', at: 3000, rosterIds: ['C'], adds: [], drops: [{ playerId: 'p4', fromHandle: 'C' }] }
+    ],
+    finalRosters: { A: [], B: [], C: [], D: ['p4'] }
+  };
+  const selsRookieCustody = [
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 2, slot: 2, overall: 12, playerId: 'p4', originalHandle: 'B', selectingHandle: 'B', selectingLocal: 2, at: 2000 }
+  ];
+  const rookieCustodyAudit = V.reconcileDraftSelectionOwners(lsRookieCustody, selsRookieCustody);
+  eq(selsRookieCustody[0].selectingHandle, 'B', 'later player custody cannot rewrite a rookie pick owner');
+  eq(selsRookieCustody[0].originalHandle, 'B', 'rookie pick provenance stays original after a player drop');
+  eq(selsRookieCustody[0].ownerReconciliation, undefined, 'no false pick-transfer reconciliation from player custody');
+  eq(rookieCustodyAudit.length, 0);
+
+  // Observed pick-right custody at the draft must beat later current-roster custody.
+  const lsPick = {
+    leagueId: 'LR', season: 2026,
+    owners: { A: { localRosterId: 1 }, B: { localRosterId: 2 }, C: { localRosterId: 3 }, D: { localRosterId: 4 } },
+    transactions: [
+      { transactionId: 'TX_PICK1', type: 'trade', at: 1000, rosterIds: ['B', 'C'], adds: [], drops: [], draftPicks: [{ key: 'pick:2026-2-B', originalHandle: 'B', previousOwnerHandle: 'B', ownerHandle: 'C' }] },
+      { transactionId: 'TX_PICK2', type: 'trade', at: 1001, rosterIds: ['C', 'A'], adds: [], drops: [], draftPicks: [{ key: 'pick:2026-2-B', originalHandle: 'B', previousOwnerHandle: 'C', ownerHandle: 'A' }] }
+    ],
+    finalRosters: { A: [], B: [], C: [], D: ['p1', 'p2'] }
+  };
+  const selsPick = [
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 2, slot: 2, overall: 12, playerId: 'p1', originalHandle: 'B', selectingHandle: 'A', selectingLocal: 1, at: 2000 },
+    { leagueId: 'LR', season: 2026, draftId: 'D', draftKind: 'rookie', round: 2, slot: 2, overall: 12, playerId: 'p2', originalHandle: 'B', selectingHandle: 'C', selectingLocal: 3, at: 2000 }
+  ];
+  const pickAudit = V.reconcileDraftSelectionOwners(lsPick, selsPick);
+  eq(selsPick[0].selectingHandle, 'A', 'observed pick-right custody keeps the proven rookie selector');
+  eq(selsPick[0].ownerReconciliation, undefined, 'proven rookie selector is not falsely reconciled');
+  eq(selsPick[1].selectingHandle, 'A', 'stale rookie selector reconciles to observed pick-right custody');
+  eq(selsPick[1].ownerReconciliation.basis, 'observed pick-right custody at draft');
+  eq(selsPick[1].ownerReconciliation.evidenceTransactionId, 'TX_PICK2');
+  eq(pickAudit.length, 1);
 
   // Partial descendant totals must never masquerade as a complete total.
   const partialState = buildMainFixture();
@@ -624,6 +901,7 @@ try {
   verifyCache();
   verifyManagerChange();
   verifyCorrectnessFixes();
+  verifyInvestmentLedger();
   verifyReceipt();
   console.log(`asset lifecycle checks passed: ${checks}`);
 } catch (e) {

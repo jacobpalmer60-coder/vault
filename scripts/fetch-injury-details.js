@@ -73,7 +73,7 @@ const known = v => (v && v !== 'Not Specified' ? v : undefined);
   const snaps = weekly.keys.indexOf('off_snp') + 3; // each row starts team, opponent, away
   const played = id => Object.entries(weekly.players[id]?.w || {}).filter(([, row]) => row[snaps] > 0).map(([w]) => +w);
 
-  const snapshots = fs.readFileSync(path.join(DATA, 'history', `injuries-${season}.jsonl`), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+  const snapshots = fs.readFileSync(path.join(DATA, 'history', `injuries-${season}.jsonl`), 'utf8').split('\n').filter(Boolean).flatMap(l => { try { const row = JSON.parse(l); return row && typeof row === 'object' && row.date && row.s && typeof row.s === 'object' ? [row] : []; } catch { return []; } });
   // The first day of this stretch on IR, or null if it began before the first snapshot.
   const onIrSince = id => {
     let i = snapshots.length;
@@ -130,6 +130,7 @@ const known = v => (v && v !== 'Not Specified' ? v : undefined);
   const count = Object.keys(players).length;
   // A bad day at ESPN shouldn't wipe the cards: yesterday's file is better than none.
   if (count < 40) throw new Error(`Only ${count} injuries found (${failed} failed), keeping the last file`);
-  fs.writeFileSync(path.join(DATA, 'injury-details.json'), JSON.stringify({ updated: now.toISOString(), players }));
+  const { atomicWriteJsonSync } = require('./lib-atomic-write.cjs');
+  atomicWriteJsonSync(path.join(DATA, 'injury-details.json'), { updated: now.toISOString(), players }, { trailingNewline: false });
   console.log(`injury-details.json: ${count} of ${hurt.size} hurt players (${failed} failed)`);
 })().catch(e => { console.error(e.message); process.exit(1); });

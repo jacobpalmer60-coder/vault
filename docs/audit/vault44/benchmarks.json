@@ -1,0 +1,137 @@
+{
+  "schema": "vault-foundation-benchmark-v1",
+  "generated": "2026-12-25T00:35:54.791Z",
+  "node": "v24.22.1",
+  "fixture": {
+    "teams": 12,
+    "players": 216,
+    "picksPerTeam": 4,
+    "slots": [
+      "QB",
+      "RB",
+      "RB",
+      "WR",
+      "WR",
+      "TE",
+      "FLEX",
+      "FLEX",
+      "SFLEX"
+    ],
+    "seed": 20261224
+  },
+  "benchmarks": [
+    {
+      "name": "optimalLineupDetail: 12 rosters",
+      "iterations": 120,
+      "medianMs": 3.575,
+      "msPerOp": 0.029795,
+      "runs": [
+        3.34,
+        3.575,
+        6.166
+      ]
+    },
+    {
+      "name": "simulateTrade: league pool rebuild",
+      "iterations": 24,
+      "medianMs": 44.603,
+      "msPerOp": 1.85847,
+      "runs": [
+        41.414,
+        44.603,
+        55.579
+      ]
+    },
+    {
+      "name": "weekPpgs: cache hit",
+      "iterations": 300,
+      "medianMs": 0.403,
+      "msPerOp": 0.001345,
+      "runs": [
+        0.388,
+        0.403,
+        0.446
+      ]
+    },
+    {
+      "name": "missedGameCost: cache hit",
+      "iterations": 200,
+      "medianMs": 0.537,
+      "msPerOp": 0.002686,
+      "runs": [
+        0.403,
+        0.537,
+        1.887
+      ]
+    },
+    {
+      "name": "rosterConstruction",
+      "iterations": 200,
+      "medianMs": 2.575,
+      "msPerOp": 0.012873,
+      "runs": [
+        1.896,
+        2.575,
+        2.766
+      ]
+    },
+    {
+      "name": "liveEvidence+leagueSummary",
+      "iterations": 80,
+      "medianMs": 8.591,
+      "msPerOp": 0.107387,
+      "runs": [
+        8.037,
+        8.591,
+        10.333
+      ]
+    },
+    {
+      "name": "teamImpact.pieces",
+      "iterations": 500,
+      "medianMs": 0.149,
+      "msPerOp": 0.000298,
+      "runs": [
+        0.099,
+        0.149,
+        0.357
+      ]
+    },
+    {
+      "name": "asset-lifecycle build (12 teams)",
+      "iterations": 80,
+      "medianMs": 0.956,
+      "msPerOp": 0.011951,
+      "runs": [
+        0.809,
+        0.956,
+        0.973
+      ]
+    }
+  ],
+  "caches": {
+    "fixedAsOf200": {
+      "ms": 3.24,
+      "stats": {
+        "builds": 1,
+        "hits": 199,
+        "size": 1
+      }
+    },
+    "varyingAsOf200": {
+      "ms": 5.86,
+      "stats": {
+        "builds": 200,
+        "hits": 0,
+        "size": 200
+      }
+    }
+  },
+  "memory": {
+    "heapBeforeWarmMB": 8.64,
+    "heapAfterWarmMB": 8.59,
+    "heapPeakMB": 16.6,
+    "heapAfterGCMB": 8.62,
+    "retainedAfterWarmMB": 0.03
+  }
+}

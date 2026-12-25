@@ -26,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { atomicWriteJsonSync } = require('./lib-atomic-write.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -74,13 +75,13 @@ const median = l => { const s = [...l].sort((a, b) => a - b); return s[Math.floo
   }
   const publication = require('./grade-publication.cjs');
   publication.validate(out);
-  fs.writeFileSync(path.join(ROOT, 'data', 'grade-values.json'), JSON.stringify(out));
+  atomicWriteJsonSync(path.join(ROOT, 'data', 'grade-values.json'), out, { trailingNewline: false });
   // Append one observation per half-month without backdating.
   for (const [key, table] of Object.entries(out.formats)) {
     const file = path.join(ROOT, 'data', 'grade-values-history', `${key}.json`);
     const h = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!publication.append(h, out.updated, table)) continue;
-    fs.writeFileSync(file, JSON.stringify(h));
+    atomicWriteJsonSync(file, h, { trailingNewline: false });
     console.log(`${key}: history snapshot ${h.dates.at(-1)} added`);
   }
 })().catch(e => { console.error(e); process.exit(1); });

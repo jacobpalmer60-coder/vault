@@ -3,10 +3,12 @@
  * Same peer-relative calculations for every roster. Missing is null, not zero.
  */
 (function(root,factory){
-  const api=factory();
+  const contracts=(typeof module==='object'&&module.exports)?require('./vault-contracts.js'):root.VaultContracts;
+  if(!contracts)throw Error('vault-contracts.js must load before league-intelligence.js');
+  const api=factory(contracts);
   if(typeof module==='object' && module.exports) module.exports=api;
   else root.VaultLeagueIntelligence=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+})(typeof globalThis!=='undefined'?globalThis:this,function(Contracts){
   'use strict';
   const finite=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
   const pct=(v,values)=>{
@@ -15,7 +17,7 @@
     return (peers.filter(x=>x<v).length+0.5*(peers.filter(x=>x===v).length-1))/(peers.length-1);
   };
   function profileLeague(teams,asOf){
-    if(!Array.isArray(teams)||!/^\d{4}-\d{2}-\d{2}$/.test(asOf)||!Number.isFinite(Date.parse(asOf))||new Date(asOf).toISOString().slice(0,10)!==asOf)throw Error('Explicit valid as-of date and teams required');
+    if(!Array.isArray(teams)||!Contracts.validIsoDate(asOf))throw Error('Explicit valid as-of date and teams required');
     const ids=new Set();
     const rows=teams.map(t=>{
       if(t.rosterId==null||ids.has(String(t.rosterId)))throw Error('Unique roster IDs required');
@@ -48,20 +50,36 @@
   // existing projections and priced subsets, not independent predictions.
   function liveEvidence(teams){
     const rows=teams.map(t=>{
-      const relevant=(t.plist||[]).filter(p=>!['K','DEF'].includes(p.pos));
-      const priced=relevant.filter(p=>finite(p.value)&&p.value>0);
-      const picks=Array.isArray(t.picks)?t.picks:null;
-      const pricedPicks=picks?.filter(p=>finite(p.value)&&p.value>0);
+      // Same roster contract as DynastyIntelligence.rosterConstruction: all
+      // rostered players count, priced assets are the positive finite subset,
+      // unpriced assets stay disclosed and keep pricingComplete false.
+      const players=Array.isArray(t.plist)?t.plist.filter(Boolean):[];
+      const priced=players.filter(p=>Contracts.positiveNumber(p.value)!=null);
+      const pricedSum=priced.reduce((n,p)=>n+Contracts.positiveNumber(p.value),0);
+      const picks=Array.isArray(t.picks)?t.picks.filter(Boolean):null;
+      const pricedPicks=picks?picks.filter(p=>Contracts.positiveNumber(p.value)!=null):null;
       const starters=Array.isArray(t.lineup)?t.lineup:null;
-      return {rosterId:t.rosterId,players:relevant.length,pricedPlayers:priced.length,
-        picks:picks?.length??null,pricedPicks:pricedPicks?.length??null,
-        lineup:starters?.length&&starters.every(p=>p.id&&Number.isFinite(p.ppg))&&finite(t.opt)?t.opt:null,
-        playerValue:priced.length?priced.reduce((n,p)=>n+p.value,0):null,
-        pickValue:picks&&(picks.length===0||pricedPicks.length===picks.length)?pricedPicks.reduce((n,p)=>n+p.value,0):null,
-        age:priced.length&&priced.every(p=>finite(p.age)&&p.age>0)?priced.reduce((n,p)=>n+p.age*p.value,0)/priced.reduce((n,p)=>n+p.value,0):null};
+      const lineupRows=(starters||[]).filter(p=>p&&p.id!=null&&String(p.id)!==''&&String(p.id)!=='0');
+      const starterIds=new Set(lineupRows.map(p=>String(p.id)));
+      const playerValue=priced.length?pricedSum:null;
+      const benchValue=lineupRows.length&&priced.length?priced.filter(p=>p.id!=null&&!starterIds.has(String(p.id))).reduce((n,p)=>n+Contracts.positiveNumber(p.value),0):null;
+      const aged=priced.filter(p=>Contracts.positiveNumber(p.age)!=null);
+      const age=aged.length&&pricedSum>0?aged.reduce((n,p)=>n+Contracts.positiveNumber(p.age)*Contracts.positiveNumber(p.value),0)/aged.reduce((n,p)=>n+Contracts.positiveNumber(p.value),0):null;
+      const pickValue=picks?(picks.length===0?0:(pricedPicks.length?pricedPicks.reduce((n,p)=>n+Contracts.positiveNumber(p.value),0):null)):null;
+      const totalValue=finite(playerValue)&&finite(pickValue)?playerValue+pickValue:null;
+      const pricingComplete=players.length>0&&priced.length===players.length&&picks!==null&&pricedPicks.length===picks.length;
+      return {rosterId:t.rosterId,players:players.length,pricedPlayers:priced.length,agedPlayers:aged.length,
+        picks:picks?.length??null,pricedPicks:pricedPicks?.length??null,pricingComplete,
+        lineup:starters?.length&&starters.every(p=>p&&p.id&&Number.isFinite(p.ppg))&&finite(t.opt)?t.opt:null,
+        playerValue,
+        benchSharePct:benchValue!=null&&playerValue>0?100*benchValue/playerValue:null,
+        pickValue,
+        pickSharePct:finite(totalValue)&&totalValue>0?100*pickValue/totalValue:null,
+        age};
     });
-    const fields=['lineup','playerValue','pickValue','age'];
-    return rows.map(r=>({...r,ranks:Object.fromEntries(fields.map(k=>[k,rows.every(t=>finite(t[k]))?pct(r[k],rows.map(t=>t[k])):null]))}));
+    const fields=['lineup','playerValue','pickValue','age','benchSharePct'];
+    const pricingFields=new Set(['playerValue','pickValue','age','benchSharePct']);
+    return rows.map(r=>({...r,ranks:Object.fromEntries(fields.map(k=>[k,rows.every(t=>finite(t[k])&&(!pricingFields.has(k)||t.pricingComplete))?pct(r[k],rows.map(t=>t[k])):null]))}));
   }
   const windowMs=180*864e5;
   const empty=()=>({completed:0,shapes:0,consolidates:0,splits:0,priced:0,netPicks:0,buysPicks:0,sellsPicks:0,positionCounts:{QB:0,RB:0,WR:0,TE:0}});
@@ -115,14 +133,87 @@
     if(best)out.push({title:'Explore '+best.teamName,detail:'Roster fit signal; no offer or acceptance is confirmed.'});
     return out.slice(0,4);
   }
-  function leagueSummary(evidence, teams){
+  // Descriptive league summary: every leader is computed from the same evidence
+  // rows and can be expanded to its supporting numbers. No new grades.
+  function leagueSummary(evidence,teams,opts={}){
     const rows=Array.isArray(evidence)?evidence:[], list=Array.isArray(teams)?teams:[];
     const teamName = id => list.find(t=>String(t.rosterId)===String(id))?.teamName || ('Roster '+id);
-    const top = key => rows.filter(r=>finite(r[key])).slice().sort((a,b)=>b[key]-a[key])[0] || null;
-    const leader = key => { const r=top(key); return r ? {rosterId:r.rosterId,teamName:teamName(r.rosterId),value:r[key]} : null; };
-    return {teamCount:rows.length, pricedTeamCount:rows.filter(r=>finite(r.playerValue)&&r.playerValue>0).length,
-      leaders:{lineup:leader('lineup'),draftCapital:leader('pickValue'),age:leader('age')},
-      note:'Descriptive leaders from priced roster evidence; missing prices are excluded, not counted as zero.'};
+    const withTotal = rows.map(r=>({...r,totalRoster:finite(r.playerValue)&&finite(r.pickValue)?r.playerValue+r.pickValue:null}));
+    // Complete pricing only in league-wide value leaders, balance and age
+    // comparisons. Partially priced rosters remain visible in teamRows with
+    // pricingComplete=false, but cannot rank against fully priced teams.
+    const completeRows = withTotal.filter(r=>finite(r.playerValue)&&finite(r.pickValue)&&r.pricingComplete!==false);
+    const top = (key,source=rows) => source.filter(r=>finite(r[key])).slice().sort((a,b)=>b[key]-a[key])[0] || null;
+    const leader = (key,source=rows) => { const r=top(key,source); return r ? {rosterId:r.rosterId,teamName:teamName(r.rosterId),value:r[key]} : null; };
+    const topRoster = top('totalRoster',completeRows);
+    const leaderList = (key,source=completeRows,limit=3) => source.filter(r=>finite(r[key])).slice().sort((a,b)=>b[key]-a[key]).slice(0,limit).map(r=>({rosterId:r.rosterId,teamName:teamName(r.rosterId),value:r[key]}));
+    const insight = (key,label,format,source,limit=3,note='') => {
+      const listRows=leaderList(key,source,limit);
+      return listRows.length ? {key,label,format,rows:listRows,note} : null;
+    };
+    const pricedRows = completeRows;
+    const lineupRows = rows.filter(r=>finite(r.lineup));
+    const sumOf = (source,key) => source.reduce((n,r)=>n+(finite(r[key])?r[key]:0),0);
+    const hhi = (source,key) => {
+      const vals=source.map(r=>r[key]).filter(v=>finite(v)&&v>0);
+      const total=vals.reduce((a,b)=>a+b,0);
+      return vals.length && total>0 ? vals.reduce((n,v)=>n+(v/total)**2,0) : null;
+    };
+    const lineupVals=lineupRows.map(r=>r.lineup), totalVals=pricedRows.map(r=>r.totalRoster), pickVals=pricedRows.map(r=>r.pickValue), playerVals=pricedRows.map(r=>r.playerValue);
+    const balance = {
+      pricedTeams: pricedRows.length, lineupTeams: lineupRows.length,
+      lineupSpreadPct: lineupVals.length>1 && Math.min(...lineupVals)>0 ? 100*(Math.max(...lineupVals)-Math.min(...lineupVals))/Math.min(...lineupVals) : null,
+      lineupHhi: hhi(lineupRows,'lineup'), totalRosterHhi: hhi(pricedRows,'totalRoster'),
+      playerValueHhi: hhi(pricedRows,'playerValue'), pickValueHhi: hhi(pricedRows,'pickValue'),
+      topRosterSharePct: totalVals.length && sumOf(pricedRows,'totalRoster')>0 ? 100*Math.max(...totalVals)/sumOf(pricedRows,'totalRoster') : null,
+      note: 'HHI is the sum of squared team shares (1 = one team holds all modeled value, lower = more even). Values are market estimates, not wins or grades.'
+    };
+    const insights = [
+      insight('lineup','Strongest projected starting lineups','ppg',rows,3,'Existing projected legal lineup points per week; missing projections are excluded.'),
+      insight('totalRoster','Strongest total priced rosters','money',completeRows,3,'Priced player value plus priced pick value; only rosters with complete pricing are ranked, and unpriced assets are excluded from both team totals.'),
+      insight('pickValue','Draft capital accumulation','money',completeRows,3,'Modeled pick value only; only rosters with complete player and pick pricing are ranked. Pick market prices are separate from realized rookie outcomes.'),
+      insight('age','Oldest value-weighted rosters','age',completeRows,3,'Priced players with known age across completely priced rosters; lower values are younger. Younger is not automatically better for every plan.'),
+      insight('benchSharePct','Bench value share','pct',completeRows,3,'Bench share is computed from the current team lineup in the Teams contract when supplied.')
+    ].filter(Boolean);
+    return {teamCount:rows.length, pricedTeamCount:completeRows.length,
+      leaders:{lineup:leader('lineup'),roster:topRoster?{rosterId:topRoster.rosterId,teamName:teamName(topRoster.rosterId),value:topRoster.totalRoster}:null,draftCapital:leader('pickValue',completeRows),age:leader('age',completeRows)},
+      balance, insights, teamRows: rows.map(r=>({rosterId:r.rosterId,teamName:teamName(r.rosterId),lineup:r.lineup,playerValue:r.playerValue,pickValue:r.pickValue,totalRoster:finite(r.playerValue)&&finite(r.pickValue)?r.playerValue+r.pickValue:null,age:r.age,pricingComplete:r.pricingComplete!==false})),
+      note:'Descriptive leaders from completely priced roster evidence; incomplete or missing prices are disclosed and never ranked as zero.'};
   }
-  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary};
+  const escHtml = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtVal = (v,format) => {
+    if(!Number.isFinite(v)) return '—';
+    if(format==='money') return Math.round(v).toLocaleString('en-US');
+    if(format==='age') return v.toFixed(1);
+    if(format==='pct') return v.toFixed(1)+'%';
+    return v.toFixed(1);
+  };
+  function renderLeagueSummaryHtml(summary,opts={}){
+    if(!summary) return '';
+    const href = opts.analyzerHref || 'team-analyzer.html';
+    const lead = (label,l,format) => l ? '<div class="dash-stat" data-league-leader="'+escHtml(l.rosterId)+'"><div class="text-[12px] text-zinc-400">'+escHtml(label)+'</div><div class="text-[15px] font-semibold mt-1">'+escHtml(l.teamName)+'</div><div class="text-[12px] text-zinc-400">'+escHtml(fmtVal(l.value,format))+'</div></div>' : '';
+    const cards = lead('Highest projected lineup',summary.leaders?.lineup,'ppg') +
+      lead('Strongest total roster',summary.leaders?.roster,'money') +
+      lead('Most modeled draft capital',summary.leaders?.draftCapital,'money') +
+      lead('Oldest value-weighted roster',summary.leaders?.age,'age');
+    const insightHtml = (summary.insights||[]).map(ins =>
+      '<details class="rounded-lg border border-white/10 p-2 text-[12px]" data-league-insight="'+escHtml(ins.key)+'"><summary class="cursor-pointer text-zinc-200">'+escHtml(ins.label)+'</summary>' +
+      '<div class="mt-1.5 space-y-1">'+ins.rows.map((r,i)=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1 first:border-t-0 first:pt-0"><span>'+escHtml((i+1)+'. '+r.teamName)+'</span><span class="mono text-zinc-100">'+escHtml(fmtVal(r.value,ins.format))+'</span></div>').join('')+'</div>' +
+      (ins.note?'<p class="text-[11px] text-zinc-500 mt-1.5">'+escHtml(ins.note)+'</p>':'')+'</details>'
+    ).join('');
+    const b=summary.balance;
+    const balanceHtml = b && (b.pricedTeams>0 || b.lineupTeams>0) ?
+      '<details class="rounded-lg border border-white/10 p-2 text-[12px]" data-league-insight="balance"><summary class="cursor-pointer text-zinc-200">Competitive balance evidence</summary>' +
+      '<div class="mt-1.5 space-y-1 text-zinc-300">' +
+      (b.lineupSpreadPct!=null?'<div>Lineup range: <span class="mono">'+escHtml(b.lineupSpreadPct.toFixed(1)+'%')+'</span> from lowest to highest projected lineup ('+b.lineupTeams+' teams with complete lineup evidence).</div>':'') +
+      (b.totalRosterHhi!=null?'<div>Roster value HHI: <span class="mono">'+escHtml(b.totalRosterHhi.toFixed(3))+'</span> · top team share <span class="mono">'+escHtml(b.topRosterSharePct==null?'—':b.topRosterSharePct.toFixed(1)+'%')+'</span> ('+b.pricedTeams+' complete priced teams).</div>':'') +
+      (b.pickValueHhi!=null?'<div>Pick value HHI: <span class="mono">'+escHtml(b.pickValueHhi.toFixed(3))+'</span> · player value HHI: <span class="mono">'+escHtml(b.playerValueHhi==null?'—':b.playerValueHhi.toFixed(3))+'</span>.</div>':'') +
+      '</div><p class="text-[11px] text-zinc-500 mt-1.5">'+escHtml(b.note)+'</p></details>' : '';
+    return '<header class="v2-panel-heading"><div><h2>League construction</h2><p>'+escHtml(summary.note)+'</p></div><a href="'+escHtml(href)+'">Team Analyzer ↗</a></header>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">'+cards+'</div>' +
+      '<details class="mt-2 rounded-lg border border-white/10 p-2 text-[12px]" data-league-evidence="1"><summary class="cursor-pointer text-zinc-200">Supporting league evidence · '+escHtml(String(summary.teamCount||0))+' teams</summary>' +
+      (insightHtml?'<div class="grid sm:grid-cols-2 gap-2 mt-2">'+insightHtml+'</div>':'') + balanceHtml +
+      '<p class="text-[11px] text-zinc-500 mt-2">Expand a row for its leaders. Missing prices and incomplete lineups are excluded, never treated as zero. Recent-trade beneficiaries and live market trends are reported in Managers and Trade Grades, not inferred from roster snapshots.</p></details>';
+  }
+  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary,renderLeagueSummaryHtml};
 });
