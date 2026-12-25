@@ -1,0 +1,152 @@
+{
+  "schema": "vault45-strategy-performance-v1",
+  "generated": "2026-12-25T03:41:10.623Z",
+  "node": "v24.22.1",
+  "baseline": "6a5b891b",
+  "workloads": [
+    {
+      "name": "assessLeague 10 teams",
+      "iterations": 10,
+      "totalMs": 140.83,
+      "perOpMs": 14.083,
+      "msPerOp": 14.083,
+      "completed": 10
+    },
+    {
+      "name": "optimizeTrades 8 teams (240/350ms limit)",
+      "iterations": 6,
+      "totalMs": 1447.22,
+      "perOpMs": 241.203,
+      "msPerOp": 241.203,
+      "completed": 6
+    },
+    {
+      "name": "optimizeTrades 14-team large league (240/350ms limit)",
+      "iterations": 4,
+      "totalMs": 1455.94,
+      "perOpMs": 363.984,
+      "msPerOp": 363.984,
+      "completed": 4
+    },
+    {
+      "name": "partnerIntelligence 10 teams (48/500ms limit)",
+      "iterations": 4,
+      "totalMs": 48.86,
+      "perOpMs": 12.214,
+      "msPerOp": 12.214,
+      "completed": 4
+    },
+    {
+      "name": "scenario fresh + 3 sequential trades + evaluate",
+      "iterations": 5,
+      "totalMs": 145.73,
+      "perOpMs": 29.145,
+      "msPerOp": 29.145,
+      "completed": 5
+    },
+    {
+      "name": "playerEvidence 6 players",
+      "iterations": 20,
+      "totalMs": 0.78,
+      "perOpMs": 0.039,
+      "msPerOp": 0.039,
+      "completed": 20
+    },
+    {
+      "name": "transitionPlan 10->8 partial explicit dispersal",
+      "iterations": 3,
+      "totalMs": 3.21,
+      "perOpMs": 1.07,
+      "msPerOp": 1.07,
+      "completed": 3
+    }
+  ],
+  "searchQuality": {
+    "fixture": {
+      "teams": 6,
+      "myPool": 4,
+      "partnerPool": 4
+    },
+    "exhaustive": {
+      "evaluations": 225,
+      "runtimeMs": 218.07,
+      "frontier": 7,
+      "dominated": 218,
+      "bestUtility": 10.04538
+    },
+    "bounded": {
+      "evaluations": 225,
+      "runtimeMs": 189.1,
+      "truncated": false,
+      "frontier": 7,
+      "dominated": 218,
+      "bestUtility": 10.04538,
+      "overlapWithExhaustiveTopCandidates": 15
+    }
+  },
+  "repeatedScenario": {
+    "cycles": 40,
+    "applied": 40,
+    "rejected": 0,
+    "p50Ms": 18.33,
+    "p95Ms": 23.99,
+    "maxMs": 29.22,
+    "stepsAfterCycles": 0,
+    "baselineUnchanged": true
+  },
+  "memory": {
+    "heapBeforeWarmMB": 9.65,
+    "heapAfterWarmMB": 9.41,
+    "heapPeakMB": 67.94,
+    "heapAfterGCMB": 9.45,
+    "retainedAfterWarmMB": 0.037
+  },
+  "cacheInvalidation": {
+    "engineStateless": true,
+    "note": "All scenario/optimizer state is caller-owned or cloned; no module-level mutable cache exists. UI saved scenarios are keyed by league + rosterId in localStorage and team changes clear/rebuild the workspace."
+  },
+  "payload": {
+    "strategy-engine.js": {
+      "rawBytes": 186797,
+      "gzipBytes": 46476
+    },
+    "strategy-ui.js": {
+      "rawBytes": 46796,
+      "gzipBytes": 12508
+    },
+    "pages": {
+      "trade.html": {
+        "rawBytes": 306038,
+        "gzipBytes": 91975
+      },
+      "team-analyzer.html": {
+        "rawBytes": 49315,
+        "gzipBytes": 16635
+      },
+      "today.html": {
+        "rawBytes": 34360,
+        "gzipBytes": 11434
+      },
+      "compare.html": {
+        "rawBytes": 67054,
+        "gzipBytes": 21306
+      },
+      "market.html": {
+        "rawBytes": 81588,
+        "gzipBytes": 25632
+      },
+      "player_rankings.html": {
+        "rawBytes": 36361,
+        "gzipBytes": 11268
+      },
+      "draft.html": {
+        "rawBytes": 10758,
+        "gzipBytes": 3725
+      },
+      "managers.html": {
+        "rawBytes": 75882,
+        "gzipBytes": 21954
+      }
+    }
+  }
+}

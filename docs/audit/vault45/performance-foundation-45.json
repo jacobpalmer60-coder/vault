@@ -1,0 +1,741 @@
+{
+  "schema": "vault-performance-441-v1",
+  "generated": "2026-12-25T03:31:42.393Z",
+  "node": "v24.22.1",
+  "baselineCommit": "6a5b891bce1000c867802083cdacb469da75a7e4",
+  "baselineNote": "before run extracts the frozen Vault 4.4 engine files at baselineCommit and runs the identical scripts/benchmark-foundation.cjs harness; vault-core.js is unchanged in benchmarked hot paths",
+  "engineFiles": [
+    "vault-contracts.js",
+    "asset-lifecycle.js",
+    "dynasty-intelligence.js",
+    "league-intelligence.js",
+    "team-impact.js",
+    "trade-outcomes.js"
+  ],
+  "rounds": 5,
+  "pairs": 3,
+  "equivalence": {
+    "sameHarness": "scripts/benchmark-foundation.cjs",
+    "sameFixture": {
+      "teams": 12,
+      "players": 216,
+      "picksPerTeam": 4,
+      "slots": [
+        "QB",
+        "RB",
+        "RB",
+        "WR",
+        "WR",
+        "TE",
+        "FLEX",
+        "FLEX",
+        "SFLEX"
+      ],
+      "seed": 20261224
+    },
+    "sameIterations": {
+      "optimalLineupDetail: 12 rosters": 120,
+      "simulateTrade: league pool rebuild": 24,
+      "weekPpgs: cache hit": 300,
+      "missedGameCost: cache hit": 200,
+      "rosterConstruction": 200,
+      "liveEvidence+leagueSummary": 80,
+      "teamImpact.pieces": 500,
+      "asset-lifecycle build (12 teams)": 80,
+      "asset-lifecycle build (populated fixture)": 60,
+      "dynastyIntelligence.tradeActionBrief": 200,
+      "dynastyIntelligence.tradeActionBrief rebuild": 200
+    },
+    "engineSwap": "VAULT_ENGINE_ROOT swaps asset-lifecycle.js, dynasty-intelligence.js, league-intelligence.js, team-impact.js and their shared contracts; benchmark Vault engine is identical"
+  },
+  "budgets": {
+    "optimalLineupDetail: 12 rosters": {
+      "maxRatio": 1.35,
+      "slackMs": 1,
+      "reason": "preserve 4.4 lineup cache gain; 1ms VM jitter floor"
+    },
+    "simulateTrade: league pool rebuild": {
+      "maxRatio": 1.35,
+      "slackMs": 2,
+      "reason": "preserve 4.4 trade-pool reuse gain; 2ms VM jitter floor"
+    },
+    "weekPpgs: cache hit": {
+      "maxRatio": 2,
+      "slackMs": 0.3,
+      "reason": "preserve cache hit O(1); sub-millisecond slack absorbs timer jitter"
+    },
+    "missedGameCost: cache hit": {
+      "maxRatio": 2,
+      "slackMs": 0.3,
+      "reason": "preserve cache hit O(1); sub-millisecond slack absorbs timer jitter"
+    },
+    "rosterConstruction": {
+      "maxRatio": 1.6,
+      "slackMs": 2,
+      "reason": "4.4.1 contract validation budget; 2ms VM jitter floor"
+    },
+    "liveEvidence+leagueSummary": {
+      "maxRatio": 1.5,
+      "slackMs": 1,
+      "reason": "unchanged league intelligence; VM jitter floor"
+    },
+    "teamImpact.pieces": {
+      "maxRatio": 1.75,
+      "slackMs": 0.1,
+      "reason": "unchanged team impact"
+    },
+    "asset-lifecycle build (12 teams)": {
+      "maxRatio": 2,
+      "slackMs": 1,
+      "reason": "new lifecycle ledger validation budget"
+    },
+    "asset-lifecycle build (populated fixture)": {
+      "maxRatio": 2,
+      "slackMs": 2,
+      "reason": "new observed-period, tenure and ledger checks budget"
+    },
+    "dynastyIntelligence.tradeActionBrief": {
+      "maxRatio": 2,
+      "slackMs": 1,
+      "reason": "new gross/net pick decomposition budget"
+    },
+    "dynastyIntelligence.tradeActionBrief rebuild": {
+      "maxRatio": 2,
+      "slackMs": 1,
+      "reason": "new objective-aware rebuild check budget"
+    }
+  },
+  "comparison": [
+    {
+      "name": "optimalLineupDetail: 12 rosters",
+      "beforeMedianMs": 3.332,
+      "afterMedianMs": 3.138,
+      "ratio": 0.942,
+      "deltaPct": -5.8,
+      "budget": {
+        "maxRatio": 1.35,
+        "slackMs": 1,
+        "allowedMs": 5.498
+      },
+      "pass": true
+    },
+    {
+      "name": "simulateTrade: league pool rebuild",
+      "beforeMedianMs": 35.108,
+      "afterMedianMs": 35.098,
+      "ratio": 1,
+      "deltaPct": 0,
+      "budget": {
+        "maxRatio": 1.35,
+        "slackMs": 2,
+        "allowedMs": 49.396
+      },
+      "pass": true
+    },
+    {
+      "name": "weekPpgs: cache hit",
+      "beforeMedianMs": 0.255,
+      "afterMedianMs": 0.28,
+      "ratio": 1.098,
+      "deltaPct": 9.8,
+      "budget": {
+        "maxRatio": 2,
+        "slackMs": 0.3,
+        "allowedMs": 0.81
+      },
+      "pass": true
+    },
+    {
+      "name": "missedGameCost: cache hit",
+      "beforeMedianMs": 0.452,
+      "afterMedianMs": 0.422,
+      "ratio": 0.934,
+      "deltaPct": -6.6,
+      "budget": {
+        "maxRatio": 2,
+        "slackMs": 0.3,
+        "allowedMs": 1.204
+      },
+      "pass": true
+    },
+    {
+      "name": "rosterConstruction",
+      "beforeMedianMs": 2.385,
+      "afterMedianMs": 1.861,
+      "ratio": 0.78,
+      "deltaPct": -22,
+      "budget": {
+        "maxRatio": 1.6,
+        "slackMs": 2,
+        "allowedMs": 5.816
+      },
+      "pass": true
+    },
+    {
+      "name": "liveEvidence+leagueSummary",
+      "beforeMedianMs": 7.791,
+      "afterMedianMs": 8.323,
+      "ratio": 1.068,
+      "deltaPct": 6.8,
+      "budget": {
+        "maxRatio": 1.5,
+        "slackMs": 1,
+        "allowedMs": 12.687
+      },
+      "pass": true
+    },
+    {
+      "name": "teamImpact.pieces",
+      "beforeMedianMs": 0.205,
+      "afterMedianMs": 0.101,
+      "ratio": 0.493,
+      "deltaPct": -50.7,
+      "budget": {
+        "maxRatio": 1.75,
+        "slackMs": 0.1,
+        "allowedMs": 0.459
+      },
+      "pass": true
+    },
+    {
+      "name": "asset-lifecycle build (12 teams)",
+      "beforeMedianMs": 0.818,
+      "afterMedianMs": 1,
+      "ratio": 1.222,
+      "deltaPct": 22.2,
+      "budget": {
+        "maxRatio": 2,
+        "slackMs": 1,
+        "allowedMs": 2.636
+      },
+      "pass": true
+    },
+    {
+      "name": "asset-lifecycle build (populated fixture)",
+      "beforeMedianMs": 34.966,
+      "afterMedianMs": 33.567,
+      "ratio": 0.96,
+      "deltaPct": -4,
+      "budget": {
+        "maxRatio": 2,
+        "slackMs": 2,
+        "allowedMs": 71.932
+      },
+      "pass": true
+    },
+    {
+      "name": "dynastyIntelligence.tradeActionBrief",
+      "beforeMedianMs": 2.632,
+      "afterMedianMs": 2.54,
+      "ratio": 0.965,
+      "deltaPct": -3.5,
+      "budget": {
+        "maxRatio": 2,
+        "slackMs": 1,
+        "allowedMs": 6.264
+      },
+      "pass": true
+    },
+    {
+      "name": "dynastyIntelligence.tradeActionBrief rebuild",
+      "beforeMedianMs": 2.794,
+      "afterMedianMs": 2.388,
+      "ratio": 0.855,
+      "deltaPct": -14.5,
+      "budget": {
+        "maxRatio": 2,
+        "slackMs": 1,
+        "allowedMs": 6.588
+      },
+      "pass": true
+    }
+  ],
+  "before": {
+    "fixture": {
+      "teams": 12,
+      "players": 216,
+      "picksPerTeam": 4,
+      "slots": [
+        "QB",
+        "RB",
+        "RB",
+        "WR",
+        "WR",
+        "TE",
+        "FLEX",
+        "FLEX",
+        "SFLEX"
+      ],
+      "seed": 20261224
+    },
+    "benchmarks": [
+      {
+        "name": "optimalLineupDetail: 12 rosters",
+        "iterations": 120,
+        "medianMs": 3.332,
+        "msPerOp": 0.027767,
+        "runs": [
+          2.053,
+          3.392,
+          3.504,
+          3.695,
+          10.547
+        ],
+        "pairRuns": [
+          3.504,
+          3.332,
+          3.092
+        ]
+      },
+      {
+        "name": "simulateTrade: league pool rebuild",
+        "iterations": 24,
+        "medianMs": 35.108,
+        "msPerOp": 1.462833,
+        "runs": [
+          35.389,
+          40.305,
+          43.04,
+          53.178,
+          63.068
+        ],
+        "pairRuns": [
+          43.04,
+          33.796,
+          35.108
+        ]
+      },
+      {
+        "name": "weekPpgs: cache hit",
+        "iterations": 300,
+        "medianMs": 0.255,
+        "msPerOp": 0.00085,
+        "runs": [
+          0.242,
+          0.245,
+          0.255,
+          0.258,
+          0.539
+        ],
+        "pairRuns": [
+          0.255,
+          0.31,
+          0.254
+        ]
+      },
+      {
+        "name": "missedGameCost: cache hit",
+        "iterations": 200,
+        "medianMs": 0.452,
+        "msPerOp": 0.00226,
+        "runs": [
+          0.365,
+          0.366,
+          0.371,
+          0.406,
+          1.002
+        ],
+        "pairRuns": [
+          0.371,
+          0.893,
+          0.452
+        ]
+      },
+      {
+        "name": "rosterConstruction",
+        "iterations": 200,
+        "medianMs": 2.385,
+        "msPerOp": 0.011925,
+        "runs": [
+          2.696,
+          3.814,
+          5.037,
+          5.239,
+          5.656
+        ],
+        "pairRuns": [
+          5.037,
+          1.728,
+          2.385
+        ]
+      },
+      {
+        "name": "liveEvidence+leagueSummary",
+        "iterations": 80,
+        "medianMs": 7.791,
+        "msPerOp": 0.097388,
+        "runs": [
+          8.193,
+          9.372,
+          9.849,
+          13.213,
+          13.989
+        ],
+        "pairRuns": [
+          9.849,
+          7.791,
+          7.756
+        ]
+      },
+      {
+        "name": "teamImpact.pieces",
+        "iterations": 500,
+        "medianMs": 0.205,
+        "msPerOp": 0.00041,
+        "runs": [
+          0.149,
+          0.252,
+          0.316,
+          0.395,
+          0.416
+        ],
+        "pairRuns": [
+          0.316,
+          0.205,
+          0.112
+        ]
+      },
+      {
+        "name": "asset-lifecycle build (12 teams)",
+        "iterations": 80,
+        "medianMs": 0.818,
+        "msPerOp": 0.010225,
+        "runs": [
+          0.775,
+          0.792,
+          0.818,
+          0.841,
+          1.698
+        ],
+        "pairRuns": [
+          0.818,
+          0.83,
+          0.809
+        ]
+      },
+      {
+        "name": "asset-lifecycle build (populated fixture)",
+        "iterations": 60,
+        "medianMs": 34.966,
+        "msPerOp": 0.582767,
+        "runs": [
+          31.249,
+          32.478,
+          34.966,
+          44.396,
+          44.64
+        ],
+        "pairRuns": [
+          34.966,
+          34.442,
+          37.054
+        ]
+      },
+      {
+        "name": "dynastyIntelligence.tradeActionBrief",
+        "iterations": 200,
+        "medianMs": 2.632,
+        "msPerOp": 0.01316,
+        "runs": [
+          2.033,
+          2.177,
+          2.335,
+          2.435,
+          2.597
+        ],
+        "pairRuns": [
+          2.335,
+          2.632,
+          3.301
+        ]
+      },
+      {
+        "name": "dynastyIntelligence.tradeActionBrief rebuild",
+        "iterations": 200,
+        "medianMs": 2.794,
+        "msPerOp": 0.01397,
+        "runs": [
+          1.602,
+          2.378,
+          2.624,
+          3.636,
+          4.176
+        ],
+        "pairRuns": [
+          2.624,
+          2.794,
+          2.849
+        ]
+      }
+    ],
+    "caches": {
+      "fixedAsOf200": {
+        "ms": 3.23,
+        "stats": {
+          "builds": 1,
+          "hits": 199,
+          "size": 1
+        }
+      },
+      "varyingAsOf200": {
+        "ms": 4.97,
+        "stats": {
+          "builds": 200,
+          "hits": 0,
+          "size": 200
+        }
+      }
+    },
+    "memory": {
+      "heapBeforeWarmMB": 9.92,
+      "heapAfterWarmMB": 9.9,
+      "heapPeakMB": 17.9,
+      "heapAfterGCMB": 9.91,
+      "retainedAfterWarmMB": 0
+    }
+  },
+  "after": {
+    "fixture": {
+      "teams": 12,
+      "players": 216,
+      "picksPerTeam": 4,
+      "slots": [
+        "QB",
+        "RB",
+        "RB",
+        "WR",
+        "WR",
+        "TE",
+        "FLEX",
+        "FLEX",
+        "SFLEX"
+      ],
+      "seed": 20261224
+    },
+    "benchmarks": [
+      {
+        "name": "optimalLineupDetail: 12 rosters",
+        "iterations": 120,
+        "medianMs": 3.138,
+        "msPerOp": 0.02615,
+        "runs": [
+          2.127,
+          2.985,
+          3.075,
+          3.097,
+          3.5
+        ],
+        "pairRuns": [
+          3.075,
+          3.138,
+          3.268
+        ]
+      },
+      {
+        "name": "simulateTrade: league pool rebuild",
+        "iterations": 24,
+        "medianMs": 35.098,
+        "msPerOp": 1.462417,
+        "runs": [
+          33.345,
+          38.698,
+          43.492,
+          49.148,
+          58.967
+        ],
+        "pairRuns": [
+          43.492,
+          35.098,
+          34.733
+        ]
+      },
+      {
+        "name": "weekPpgs: cache hit",
+        "iterations": 300,
+        "medianMs": 0.28,
+        "msPerOp": 0.000933,
+        "runs": [
+          0.437,
+          0.467,
+          0.467,
+          0.469,
+          0.975
+        ],
+        "pairRuns": [
+          0.467,
+          0.28,
+          0.273
+        ]
+      },
+      {
+        "name": "missedGameCost: cache hit",
+        "iterations": 200,
+        "medianMs": 0.422,
+        "msPerOp": 0.00211,
+        "runs": [
+          0.731,
+          0.735,
+          0.763,
+          0.771,
+          1.548
+        ],
+        "pairRuns": [
+          0.763,
+          0.422,
+          0.385
+        ]
+      },
+      {
+        "name": "rosterConstruction",
+        "iterations": 200,
+        "medianMs": 1.861,
+        "msPerOp": 0.009305,
+        "runs": [
+          1.531,
+          1.769,
+          1.772,
+          3.381,
+          3.731
+        ],
+        "pairRuns": [
+          1.772,
+          1.861,
+          2.436
+        ]
+      },
+      {
+        "name": "liveEvidence+leagueSummary",
+        "iterations": 80,
+        "medianMs": 8.323,
+        "msPerOp": 0.104038,
+        "runs": [
+          17.008,
+          17.206,
+          19.502,
+          21.982,
+          22.555
+        ],
+        "pairRuns": [
+          19.502,
+          8.323,
+          7.944
+        ]
+      },
+      {
+        "name": "teamImpact.pieces",
+        "iterations": 500,
+        "medianMs": 0.101,
+        "msPerOp": 0.000202,
+        "runs": [
+          0.057,
+          0.076,
+          0.095,
+          0.122,
+          0.31
+        ],
+        "pairRuns": [
+          0.095,
+          0.101,
+          0.143
+        ]
+      },
+      {
+        "name": "asset-lifecycle build (12 teams)",
+        "iterations": 80,
+        "medianMs": 1,
+        "msPerOp": 0.0125,
+        "runs": [
+          0.794,
+          0.822,
+          1.017,
+          2.927,
+          3.944
+        ],
+        "pairRuns": [
+          1.017,
+          1,
+          0.789
+        ]
+      },
+      {
+        "name": "asset-lifecycle build (populated fixture)",
+        "iterations": 60,
+        "medianMs": 33.567,
+        "msPerOp": 0.55945,
+        "runs": [
+          31.094,
+          31.508,
+          31.569,
+          34.749,
+          37.559
+        ],
+        "pairRuns": [
+          31.569,
+          33.567,
+          34.204
+        ]
+      },
+      {
+        "name": "dynastyIntelligence.tradeActionBrief",
+        "iterations": 200,
+        "medianMs": 2.54,
+        "msPerOp": 0.0127,
+        "runs": [
+          1.831,
+          2.512,
+          2.54,
+          3.116,
+          3.508
+        ],
+        "pairRuns": [
+          2.54,
+          2.756,
+          2.343
+        ]
+      },
+      {
+        "name": "dynastyIntelligence.tradeActionBrief rebuild",
+        "iterations": 200,
+        "medianMs": 2.388,
+        "msPerOp": 0.01194,
+        "runs": [
+          1.586,
+          1.656,
+          2.353,
+          2.78,
+          2.845
+        ],
+        "pairRuns": [
+          2.353,
+          2.388,
+          2.433
+        ]
+      }
+    ],
+    "caches": {
+      "fixedAsOf200": {
+        "ms": 2.66,
+        "stats": {
+          "builds": 1,
+          "hits": 199,
+          "size": 1
+        }
+      },
+      "varyingAsOf200": {
+        "ms": 4.95,
+        "stats": {
+          "builds": 200,
+          "hits": 0,
+          "size": 200
+        }
+      }
+    },
+    "memory": {
+      "heapBeforeWarmMB": 9.94,
+      "heapAfterWarmMB": 9.92,
+      "heapPeakMB": 17.94,
+      "heapAfterGCMB": 9.92,
+      "retainedAfterWarmMB": 0
+    }
+  }
+}
