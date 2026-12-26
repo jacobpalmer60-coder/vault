@@ -125,7 +125,26 @@ function marginalTradeNeed(analysis,giveA,giveB,side,optimize){
  };
  const added=measure(a.plist,incoming),removed=measure(b.plist,outgoing);
  if(!added||!removed||[...added,...removed].some(x=>!x))return null;
- return {incoming:added,outgoing:removed,basis:'projected marginal lineup loss if individual player unavailable; existing roster replacements only'};
+ // Joint package counterfactual: remove every incoming (or outgoing) player at
+ // once. Individual removal losses are separate stress cases and can double
+ // count when two players compete for the same lineup slot.
+ const joint=(roster,ids)=>{
+  if(!ids.length)return 0;
+  const base=optimize(roster);if(!finite(base))return null;
+  const keys=new Set(ids.map(p=>String(p.id)));
+  const replacement=optimize(roster.filter(p=>!keys.has(String(p.id))));
+  if(!finite(replacement)||replacement>base+1e-6)return null;
+  return Math.max(0,base-replacement);
+ };
+ const jointIncomingLoss=joint(a.plist,incoming),jointOutgoingLoss=joint(b.plist,outgoing);
+ if(!finite(jointIncomingLoss)||!finite(jointOutgoingLoss))return null;
+ const individualSum=list=>list.reduce((n,x)=>n+x.loss,0);
+ const incomingJointExcess=Math.max(0,jointIncomingLoss-individualSum(added));
+ const outgoingJointExcess=Math.max(0,jointOutgoingLoss-individualSum(removed));
+ return {incoming:added,outgoing:removed,jointIncomingLoss,jointOutgoingLoss,
+  incomingIndividualSum:individualSum(added),outgoingIndividualSum:individualSum(removed),
+  incomingJointExcess,outgoingJointExcess,
+  basis:'individual rows are single-player absence stress cases; joint losses remove the whole package at once so overlapping lineup slots are not double counted'};
 }
 function opportunityAlternatives(rows,index){
  const x=rows[index];if(!x||!finite(x.cost)||!finite(x.gain)||x.gain<=0)return [];
@@ -181,7 +200,7 @@ function opportunityAlternatives(rows,index){
        <div class="grid grid-cols-2 gap-2">${p.scenarios.map(s=>metric(s.years===0?'Price only':s.years+' effective season'+(s.years===1?'':'s'),num(s.utility,1)+' points')).join('')}</div>
        ${p.breakEvenYears===null?'':`<p>Break-even under this assumption: ${p.breakEvenYears.toFixed(2)} effective seasons.</p>`}
        ${t.durationSensitivity?`<div class="border-t border-white/10 pt-2"><p class="font-medium">Duration sensitivity · not a forecast</p><div class="grid grid-cols-2 gap-2 mt-2">${t.durationSensitivity.rows.map(s=>metric(s.label,num(s.utility,1)+' points')).join('')}</div><p class="mt-2">Scenario range: ${num(t.durationSensitivity.range[0],1)} to ${num(t.durationSensitivity.range[1],1)}. ${t.durationSensitivity.directionStable?'Direction holds across these scenarios.':'Direction or neutrality changes across scenarios.'} This is not a statistical confidence interval.</p></div>`:''}
-       ${t.marginalNeed?`<div class="border-t border-white/10 pt-2"><p class="font-medium">Marginal need &amp; roster replacements</p><p class="text-zinc-400">Projected lineup PPG lost if each individual player is unavailable, using the best replacement already rostered. Separate stress cases, not additive.</p>${[['Incoming',t.marginalNeed.incoming],['Outgoing',t.marginalNeed.outgoing]].map(([label,rows])=>rows.length?`<p class="mt-2">${label}: ${rows.map(r=>esc(r.name)+' −'+r.loss.toFixed(1)+' PPG').join(' · ')}</p>`:'').join('')}</div>`:''}
+       ${t.marginalNeed?`<div class="border-t border-white/10 pt-2"><p class="font-medium">Marginal need &amp; roster replacements</p><p class="text-zinc-400">Projected lineup PPG lost if a player is unavailable, using the best replacement already rostered. Individual rows are separate stress cases, not additive. Joint losses remove the whole incoming or outgoing package at once.</p>${[['Incoming',t.marginalNeed.incoming],['Outgoing',t.marginalNeed.outgoing]].map(([label,rows])=>rows.length?`<p class="mt-2">${label}: ${rows.map(r=>esc(r.name)+' −'+r.loss.toFixed(1)+' PPG').join(' · ')}</p>`:'').join('')}<p class="mt-2">Joint incoming absence −${t.marginalNeed.jointIncomingLoss.toFixed(1)} PPG · joint outgoing absence −${t.marginalNeed.jointOutgoingLoss.toFixed(1)} PPG${t.marginalNeed.incomingJointExcess>0.05?' · simultaneous incoming absence exceeds the individual stress-case sum by '+t.marginalNeed.incomingJointExcess.toFixed(1)+' PPG because replacements overlap':''}</p></div>`:''}
        <p class="font-medium">Illustrative price allowance by duration</p>
        <div class="grid grid-cols-2 gap-2">${p.scenarios.filter(s=>s.years>0).map(s=>metric(s.years+' effective season'+(s.years===1?'':'s'),s.requiredDiscount>0?'Needs '+s.requiredDiscount.toFixed(1)+'% discount':'Up to '+s.maxIllustrativeOverpay.toFixed(1)+'% overpay')).join('')}</div>
        <p class="text-zinc-400">Break-even scenario, not a recommended offer limit or acceptance probability. Actual allowances stay unchanged. Research only. Assumes one price-edge point per 1% lineup change per effective season; not calibrated. Duration is unknown, not predicted. Future picks, depth, and rebuilding utility are not captured by this immediate-lineup proxy. These illustrative scenarios are separate from the active provisional decision model.</p>

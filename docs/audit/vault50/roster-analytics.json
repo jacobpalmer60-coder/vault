@@ -1,0 +1,88 @@
+{
+  "schema": "vault50-roster-analytics-v1",
+  "generatedAt": "2026-12-26T05:07:55.087Z",
+  "milestone": "Milestone 3 — Roster analytics",
+  "status": "ok",
+  "defectsFixed": [
+    "RosterPlan.snapshot scored unprojected/missing-projection players as zero in static mode via p.ppg||0, allowing them to fill lineup slots and enter usage. Fixed with an explicit NaN scorer; unprojected players remain unfilled and role=no-projection.",
+    "RosterPlan.snapshot returned null points for an all-explicit-zero projected roster because of a total>0 guard. Fixed to distinguish unavailable projections from a legal zero-point lineup.",
+    "RosterPlan.outlook returned a zero total and finite rank for future years when the positive-projection pool was empty. Fixed to withhold future rank when pool is empty.",
+    "RosterPlan cover counters incremented per starter-removal scenario rather than per distinct week, overstating cover weeks. Fixed: coverWeeks counts distinct periods; legacy usage.cover keeps scenario count and coverScenarios is explicit.",
+    "RosterPlan loss was withheld entirely unless every modeled week had a starter. Fixed to average single-absence loss over periods with a filled lineup and disclose periodsWithStarters.",
+    "RosterPlan.needs compared added lineups on Vault.seasonLineupDetail basis (which can switch to weekly when the candidate has availability) against a static snapshot baseline. Fixed to compute both sides on the same weekly/static basis.",
+    "Roster analysis mixed absent-slot replacement with package marginal contributions; TeamImpact.marginalTradeNeed now reports individual absence stress cases separately from joint package removal and the joint excess caused by overlapping replacements.",
+    "Independent exhaustive reference showed that the projected points assigned to flex slots is tie-break dependent when a dedicated slot and a flex slot allow the same position (e.g., TE in TE versus FLEX). Removed pointsInFlexSlotsPpg; kept assignment-invariant flex premium (versus dedicated-only slots) and per-slot removal opportunity cost."
+  ],
+  "methodology": {
+    "lineup": "Exact shared Vault.bestSlotAssignment over legal league slots; weekly mode uses Vault.weekPpgs availability/matchup rows when any roster player carries avail data.",
+    "marginalPlayer": "marginalPpg = mean over modeled periods of (optimal lineup total - optimal legal lineup without player). absenceLossMeanPpg conditions on periods where the player started; absenceLossWorstPpg is the maximum period loss.",
+    "roles": "starter (starts in at least one base optimal lineup), cover (never starts but enters at least one optimal lineup after removing one base starter in a period), no-lineup-path, no-projection, not-lineup-eligible.",
+    "valueAccounting": "Positive-priced player market value partitioned into starterValue + usefulBenchValue (cover) + nonContributingValue (no projected lineup path / no projection / not eligible), with reserveTaxiValue disclosed. Accounting identity asserted.",
+    "flex": "flexPremiumPpg = mean(optimal with flex slots - optimal dedicated slots only). flexOpportunityCostPpg = mean over flex slots and periods of points lost when one flex slot is removed; overlapping flex slots are not additive. allSlotMarginalPpg reports each slot removal. This is the opportunity cost of losing a flex slot, not a causal effect.",
+    "depth": "meanStarterLossPpg averages single-starter removal losses over periods with a filled lineup. Position absenceLossPpg removes all base starters at that position together and refills legally.",
+    "availability": "Weekly availability share from Vault.availShare; fillRatePct, fullLineupPeriods, unfilledSlotsMean, reduced-availability starters, exposed priced value, projected missed starter periods and observed injury flags (not probabilities).",
+    "concentration": "Top-1/3/5 shares and HHI on positive-priced players; value-weighted age over priced players with known age; age-threshold flags use Vault position decline thresholds; unknown ages excluded.",
+    "capital": "Complete priced pick totals; unpriced picks withhold pickValue/totalValue/share and disclose pricedPickSubtotal; first-round counts/value/share.",
+    "jointMarginal": "TeamImpact.marginalTradeNeed reports per-player single-absence losses plus jointIncomingLoss/jointOutgoingLoss from removing the whole package at once; joint excess = joint loss - sum of individual stress cases."
+  },
+  "independentReference": {
+    "method": "Independent exhaustive slot-assignment backtracking (not Vault DP) over 3 overlapping-flex league configurations x 2 deterministic fixtures (6 players each), plus a hand-checkable 10-player, 4-week weekly availability fixture with fixed expected values and complete analytical field parity.",
+    "exhaustiveFixtures": 6,
+    "overlapConfigs": 3,
+    "weeklyFixture": {
+      "periods": 4,
+      "meanPointsPpg": 76,
+      "medianPointsPpg": 75,
+      "floor": 73,
+      "ceiling": 81,
+      "flexPremiumPpg": 11.75,
+      "flexOpportunityCostPpg": 11.75,
+      "pricedMarketValue": 26800,
+      "starterValue": 23500,
+      "usefulBenchValue": 2500,
+      "nonContributingValue": 800,
+      "reducedAvailabilityStarters": 3,
+      "exposedStarterValue": 13500,
+      "top3SharePct": 57.8,
+      "agingStarters": 3,
+      "pickValue": 4200,
+      "pickSharePct": 13.5
+    },
+    "jointMarginal": {
+      "in1Loss": 1,
+      "in2Loss": 0,
+      "individualSum": 1,
+      "jointIncomingLoss": 8,
+      "jointExcess": 7,
+      "outgoingLoss": 10,
+      "outgoingJointExcess": 0
+    },
+    "assertions": 678
+  },
+  "consumers": [
+    "team-analyzer.html: mounts RosterPlan.analyticsHtml in #rosterAnalytics; four-season plan uses enhanced RosterPlan.render.",
+    "today.html: loads roster-plan.js; Team Rankings adds Lineup cover metric using RosterPlan.snapshot(t,slots).loss.",
+    "trade.html Calculator: RosterPlan.compare shows useful cover value, non-contributing value, flex premium, fill rate, reduced-availability starters, concentration, aging starters, draft capital; Team Impact assessment receives shared optimizer for joint marginal need.",
+    "coach.js: aim upgrade targets ranked by marginal legal lineup gain; Coach assessment supplies optimizer; roster model line shows optimal points, non-contributing market value, absence loss and flex value."
+  ],
+  "limitations": [
+    "Absence stress cases hold other projections fixed; they are not injury probabilities or causal estimates.",
+    "Market values are current model prices; non-contributing value describes projected lineup path only and is not trade value or realized cash.",
+    "Weekly availability coverage depends on loaded Sleeper weekly projection rows; missing availability is unknown.",
+    "Lineup calculations follow the shared projected roster pool; reserve/taxi players are flagged per player but not removed from the shared pool.",
+    "No browser, visual, mobile or accessibility verification of the updated pages ran in this environment; HTML stamps were not regenerated by this workstream."
+  ],
+  "scriptsRun": [
+    "node scripts/check-vault50-roster-analytics.js",
+    "node scripts/check-decision-consistency.js",
+    "node scripts/check-roster-evidence.js",
+    "node scripts/check-team-impact.js",
+    "node scripts/check-price-need-duration.js",
+    "node scripts/check-foundation-parity.js",
+    "node scripts/check-simple-dashboard.cjs",
+    "node scripts/check-coach-discover.cjs",
+    "node scripts/check-calculator-deep.js",
+    "node scripts/check-trade-walkthrough-audit.js",
+    "node scripts/check-coach-reality.cjs"
+  ]
+}
