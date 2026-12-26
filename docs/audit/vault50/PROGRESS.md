@@ -15,8 +15,8 @@ Workspace branch: `freebuff/722f80bb0b06528553523aa6` (based on `88e4ef0d`, desc
 
 ## Milestones
 
-- Milestone A (code, scripts, receipts, docs): local commit containing the engine/UI changes and new Vault 5.0 scripts/receipts (see `git log --oneline -3`; SHA recorded in handoff after commit).
-- Milestone B (ledger/roadmap finalization): the commit that adds/updates this ledger, `docs/vault-5-0.md`, `docs/ROADMAP.md` and `docs/audit/vault50/VAULT50_HANDOFF.txt`.
+- Milestone A (code, scripts, receipts, docs): `7576eec4fca912bf58dda6ac69646d95e2239e89` — engine/UI changes, new Vault 5.0 scripts and receipts, `docs/vault-5-0.md`, `docs/ROADMAP.md`, initial ledger and baseline.
+- Milestone B (ledger/roadmap finalization): the commit containing this updated ledger and `docs/audit/vault50/VAULT50_HANDOFF.txt`; see `git log -1` for its SHA.
 - No historical Vault 4.5/4.6 receipts were kept overwritten: scripts that rewrite them were restored to HEAD content after validation. New receipts live under `docs/audit/vault50/`.
 
 ## Phase status (all 33 phases)
