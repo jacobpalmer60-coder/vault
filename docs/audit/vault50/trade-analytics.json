@@ -1,0 +1,51 @@
+{
+  "schema": "vault50-trade-analytics-v1",
+  "generatedAt": "2026-12-26T05:07:55.167Z",
+  "scope": "Milestone 4 trade analytics: decision-time vs observed vs today, additive vs official package price basis, package concentration and draft capital, overlap reporting.",
+  "checks": [
+    "three horizons separate decision-time, post-trade and today without lookahead",
+    "missing trade-date prices leave decision-time unknown while today remains available",
+    "proposed and completed trade price bases agree with Vault and package pricing",
+    "package concentration, draft capital and unknown propagation match independent reference",
+    "decision-time strategy and observed outcomes stay distinct",
+    "production consumers render the three horizons and package mix cleanly",
+    "overlap interaction reporting separates standalone and joint counterfactuals",
+    "legacy trade policy decisions remain unchanged"
+  ],
+  "reference": {
+    "syntheticTrade": [
+      {
+        "side": "A",
+        "additiveEdgeAtTrade": 500,
+        "additivePctAtTrade": 9.523809523809524,
+        "packagePctAtTrade": -16.74541030399879,
+        "packageEdgeAtTrade": -1005.1563436940542,
+        "additiveEdgeToday": -100,
+        "packagePctToday": -14.227034467063591,
+        "todayPackageSignedPct": -14.227034467063591
+      },
+      {
+        "side": "B",
+        "additiveEdgeAtTrade": -500,
+        "packagePctAtTrade": 16.74541030399879
+      }
+    ],
+    "proposedCompletedParity": {
+      "additiveAbsDiff": 0,
+      "packageAbsDiff": 1.4210854715202004e-14
+    },
+    "packageMix": {
+      "total": 6000,
+      "pickSharePct": 8.333333333333334,
+      "topSharePct": 66.66666666666667,
+      "hhi": 0.5138888888888888
+    }
+  },
+  "limitations": [
+    "Historical strategy evidence is a reconstructed pre-trade estimate, not an archived forecast; absent roster snapshots stay unavailable.",
+    "Official package-basis today fields use Vault stored todaySignedPctDiff/dValueAdjAToday; additive sums use stored toAToday/toBToday asset values.",
+    "Concentration (HHI/top share) describes the traded package only, not the manager full roster or portfolio.",
+    "Opportunity cost counts additive value surrendered at trade; comparable alternatives and willingness are unobserved.",
+    "UI changes were not browser-verified in this environment."
+  ]
+}

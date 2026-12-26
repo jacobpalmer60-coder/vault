@@ -229,14 +229,17 @@ ok('coach.js persists work mutations (package, tweak, edit)', (coachJs.match(/co
 
 /* ---------- 9. Page audit completeness and actual module loading ---------- */
 const pagesOnDisk = cp.execSync('git ls-files --cached --others --exclude-standard "*.html"', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean).sort();
-ok('git lists exactly 23 HTML pages', pagesOnDisk.length === 23, pagesOnDisk.length);
+// Vault 5.0 adds transition.html. Keep the 4.6 page audit pinned to its 23 pages
+// and audit the new page separately below.
+const legacyPages = pagesOnDisk.filter(p => p !== 'transition.html');
+ok('git lists 23 legacy HTML pages plus the Vault 5.0 transition page', legacyPages.length === 23 && pagesOnDisk.includes('transition.html'), pagesOnDisk.length);
 let audit = null;
 try { audit = JSON.parse(read('docs/audit/vault46/page-audit.json')); } catch (e) {}
 ok('page-audit.json parses', !!audit);
 if (audit) {
-  eq('page audit pageCount matches pages', audit.pageCount, pagesOnDisk.length);
+  eq('page audit pageCount matches pages', audit.pageCount, legacyPages.length);
   const audited = audit.pages.map(p => p.page).sort();
-  eq('page audit covers every HTML page exactly once', audited, pagesOnDisk);
+  eq('page audit covers every 4.6 HTML page exactly once', audited, legacyPages);
   const allowed = new Set(['consolidated-in-4.6', 'retained', 'deferred']);
   ok('each page has primary purpose and valid decision', audit.pages.every(p => typeof p.primaryPurpose === 'string' && p.primaryPurpose.length >= 20 && allowed.has(p.decision) && Array.isArray(p.overlappingWith) && Array.isArray(p.strategyModules)));
   ok('no duplicate page entries', new Set(audit.pages.map(p => p.page)).size === audit.pages.length);
@@ -251,12 +254,14 @@ if (audit) {
   }
   eq('trade-context.js is loaded only on trade.html', tradeCtxPages, ['trade.html']);
   for (const row of audit.pages) eq(`audited strategy modules match actual script tags for ${row.page}`, row.strategyModules.slice().sort(), actualByPage[row.page]);
-  const evidenceOnly = pagesOnDisk.filter(p => actualByPage[p].join(',') === 'strategy-core.js,strategy-evidence-ui.js');
+  const evidenceOnly = legacyPages.filter(p => actualByPage[p].join(',') === 'strategy-core.js,strategy-evidence-ui.js');
   eq('7 evidence-only pages match audit', evidenceOnly.slice().sort(), (audit.strategyLoading.evidenceOnlyPages || []).slice().sort());
-  const optPages = pagesOnDisk.filter(p => actualByPage[p].includes('strategy-optimizer.js'));
-  eq('only trade.html loads the optimizer', optPages, ['trade.html']);
+  const optPages = legacyPages.filter(p => actualByPage[p].includes('strategy-optimizer.js'));
+  eq('only trade.html loads the optimizer among 4.6 pages', optPages, ['trade.html']);
+  const transitionScripts = [...read('transition.html').matchAll(/<script[^>]*src="([^"?]+\.js)(?:\?[^"]*)?"/g)].map(m => m[1]);
+  ok('Vault 5.0 transition page loads the shared transition engine, not trade context', transitionScripts.includes('strategy-optimizer.js') && transitionScripts.includes('strategy-engine.js') && transitionScripts.includes('commissioner-transition.js') && !transitionScripts.includes('trade-context.js'));
   ok('all 7 evidence pages avoid optimizer/UI/facade', evidenceOnly.length === 7 && evidenceOnly.every(p => !actualByPage[p].some(s => ['strategy-optimizer.js', 'strategy-engine.js', 'strategy-ui.js'].includes(s)) && !/strategy-ui\.js|strategy-engine\.js|strategy-optimizer\.js/.test(read(p))));
-  ok('page-audit.md mentions all 23 pages', pagesOnDisk.every(p => read('docs/audit/vault46/page-audit.md').includes(p)));
+  ok('page-audit.md mentions all 23 pages', legacyPages.every(p => read('docs/audit/vault46/page-audit.md').includes(p)));
   ok('page audit summary counts are consistent', audit.summary && audit.summary.totalPages === 23 && audit.summary.evidenceOnlyStrategyPages === 7 && audit.summary.optimizerPages === 1);
   ok('page audit records 4.6 consolidation changes and deferred items', Array.isArray(audit.summary.changes) && audit.summary.changes.length >= 4 && Array.isArray(audit.summary.deferred) && audit.summary.deferred.length >= 1);
 }

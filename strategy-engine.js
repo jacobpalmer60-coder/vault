@@ -8,6 +8,8 @@
     if (!core || !opt) throw new Error('Vault strategy core and optimizer modules are required');
     const api = {
       version: core.version, schemaVersion: core.schemaVersion, OBJECTIVES: core.OBJECTIVES, objectiveProfiles: core.OBJECTIVES, objectiveId: core.objectiveId,
+      OBJECTIVE_POLICIES: core.OBJECTIVE_POLICIES, DEFAULT_OBJECTIVE_POLICY: core.DEFAULT_OBJECTIVE_POLICY, objectivePolicyId: core.objectivePolicyId,
+      RECOMMENDATION_MODES: opt.RECOMMENDATION_MODES, RECOMMENDATION_POLICY_VERSION: opt.RECOMMENDATION_POLICY_VERSION, normalizeRecommendationMode: opt.normalizeRecommendationMode, modeEligibilityFor: opt.modeEligibilityFor,
       normalizeTeam: core.normalizeTeam, normalizeTeams: core.normalizeTeams, computeTeamMetrics: core.computeTeamMetrics, compactMetrics: core.compactMetrics, assessLeague: core.assessLeague, assessTeam: core.assessTeam,
       validateTrade: core.validateTrade, applyTrade: core.applyTrade, optimizeTrades: opt.optimizeTrades, createOptimizerJob: opt.createOptimizerJob, normalizeConstraints: opt.normalizeConstraints, SEARCH_PRESETS: opt.SEARCH_PRESETS, DEFAULT_CONSTRAINTS: core.DEFAULT_CONSTRAINTS, partnerIntelligence: opt.partnerIntelligence,
       auditLeagueOwnership: core.auditLeagueOwnership,

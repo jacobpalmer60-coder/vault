@@ -1,0 +1,381 @@
+{
+  "schema": "vault50-lifecycle-universal-v1",
+  "generated": "2026-12-26T05:30:25.860Z",
+  "milestone": "Milestone 6 / Phase 7 universal asset lifecycle",
+  "fixture": {
+    "name": "Universal Lifecycle Fixture",
+    "kind": "synthetic independent replay",
+    "leagueId": "L26U",
+    "managers": 4,
+    "assets": 13,
+    "players": 10,
+    "picks": 3,
+    "asOf": "2026-12-31T00:00:00.000Z"
+  },
+  "catalog": {
+    "status": "ok",
+    "counts": {
+      "managers": 4,
+      "assets": 13,
+      "players": 10,
+      "picks": 3,
+      "spells": 25,
+      "unresolvedRights": 2,
+      "verifiedAssets": 4,
+      "approximateAssets": 9,
+      "verifiedComponents": 4,
+      "approximateComponents": 9,
+      "observedPeriodComponents": 10,
+      "completeLifetimeComponents": 3,
+      "categoryCounts": {
+        "drafted-player": 9,
+        "traded-player": 7,
+        "future-pick": 2,
+        "converted-pick": 1,
+        "waiver-acquisition": 1,
+        "reacquisition": 1,
+        "trade-chain": 1,
+        "unresolved-right": 2,
+        "verified": 4,
+        "approximate": 9
+      },
+      "coverage": {
+        "assets": 13,
+        "managers": 4
+      }
+    },
+    "managers": [
+      {
+        "handle": "A",
+        "name": "Alpha",
+        "assetCount": 9,
+        "currentAssetCount": 4,
+        "unresolvedCount": 1,
+        "verifiedComponents": 1,
+        "approximateComponents": 4
+      },
+      {
+        "handle": "B",
+        "name": "Beta",
+        "assetCount": 9,
+        "currentAssetCount": 5,
+        "unresolvedCount": 1,
+        "verifiedComponents": 1,
+        "approximateComponents": 4
+      },
+      {
+        "handle": "D",
+        "name": "Delta",
+        "assetCount": 2,
+        "currentAssetCount": 1,
+        "unresolvedCount": 1,
+        "verifiedComponents": 1,
+        "approximateComponents": 0
+      },
+      {
+        "handle": "C",
+        "name": "Gamma",
+        "assetCount": 4,
+        "currentAssetCount": 2,
+        "unresolvedCount": 0,
+        "verifiedComponents": 1,
+        "approximateComponents": 1
+      }
+    ],
+    "assetCategories": {
+      "drafted-player": 9,
+      "traded-player": 7,
+      "future-pick": 2,
+      "converted-pick": 1,
+      "waiver-acquisition": 1,
+      "reacquisition": 1,
+      "trade-chain": 1,
+      "unresolved-right": 2,
+      "verified": 4,
+      "approximate": 9
+    },
+    "assets": [
+      {
+        "assetKey": "player:P1",
+        "name": "Alpha WR",
+        "type": "player",
+        "currentOwner": "B",
+        "currentStatus": "active-owned",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "traded-player",
+          "approximate"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "player:P2",
+        "name": "Beta RB",
+        "type": "player",
+        "currentOwner": "B",
+        "currentStatus": "active-owned",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "traded-player",
+          "approximate"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "player:P3",
+        "name": "Gamma TE",
+        "type": "player",
+        "currentOwner": "C",
+        "currentStatus": "active-owned",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "traded-player",
+          "trade-chain",
+          "approximate"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "player:P4",
+        "name": "Delta WR",
+        "type": "player",
+        "currentOwner": "A",
+        "currentStatus": "active-owned",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "traded-player",
+          "approximate"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "player:P6",
+        "name": "Echo RB",
+        "type": "player",
+        "currentOwner": "A",
+        "currentStatus": "active-owned",
+        "verification": "verified",
+        "returnScope": "complete-lifetime",
+        "categories": [
+          "drafted-player",
+          "waiver-acquisition",
+          "reacquisition",
+          "verified"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "player:P8",
+        "name": "Foxtrot WR",
+        "type": "player",
+        "currentOwner": "B",
+        "currentStatus": "active-owned",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "traded-player",
+          "approximate"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "player:P9",
+        "name": "Golf RB",
+        "type": "player",
+        "currentOwner": "C",
+        "currentStatus": "active-owned",
+        "verification": "verified",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "traded-player",
+          "verified"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "player:P11",
+        "name": "India QB",
+        "type": "player",
+        "currentOwner": "B",
+        "currentStatus": "active-owned",
+        "verification": "verified",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "traded-player",
+          "verified"
+        ],
+        "acquisitionDate": "2025-01-15",
+        "acquisitionType": "startup-draft"
+      },
+      {
+        "assetKey": "pick:2026-1-C",
+        "name": "Round 1 pick (2026, Gamma)",
+        "type": "pick",
+        "currentOwner": null,
+        "currentStatus": "converted",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "converted-pick",
+          "approximate"
+        ],
+        "acquisitionDate": null,
+        "acquisitionType": "original-own-pick"
+      },
+      {
+        "assetKey": "player:P13",
+        "name": "Juliet QB",
+        "type": "player",
+        "currentOwner": "A",
+        "currentStatus": "active-owned",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "drafted-player",
+          "approximate"
+        ],
+        "acquisitionDate": "2026-05-01",
+        "acquisitionType": "rookie-draft"
+      },
+      {
+        "assetKey": "pick:2027-1-B",
+        "name": "Round 1 pick (2027, Beta)",
+        "type": "pick",
+        "currentOwner": "D",
+        "currentStatus": "unresolved-pick",
+        "verification": "verified",
+        "returnScope": "complete-lifetime",
+        "categories": [
+          "future-pick",
+          "unresolved-right",
+          "verified"
+        ],
+        "acquisitionDate": null,
+        "acquisitionType": "original-own-pick"
+      },
+      {
+        "assetKey": "player:P10",
+        "name": "Alpha WR",
+        "type": "player",
+        "currentOwner": "B",
+        "currentStatus": "active-owned-unobserved-origin",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "approximate"
+        ],
+        "acquisitionDate": null,
+        "acquisitionType": "unobserved-origin"
+      },
+      {
+        "assetKey": "pick:2028-2-A",
+        "name": "Round 2 pick (2028, Alpha)",
+        "type": "pick",
+        "currentOwner": "A",
+        "currentStatus": "unresolved-pick",
+        "verification": "approximate",
+        "returnScope": "observed-period",
+        "categories": [
+          "future-pick",
+          "unresolved-right",
+          "approximate"
+        ],
+        "acquisitionDate": null,
+        "acquisitionType": "original-own-pick"
+      }
+    ]
+  },
+  "independentReference": {
+    "method": "Raw fixture event replay (draft selections, trades, waiver/FA adds, current roster and pick ledger, weekly matchups) independent of the lifecycle engine.",
+    "categoriesMatched": [
+      "drafted-player",
+      "traded-player",
+      "trade-chain",
+      "waiver-acquisition",
+      "reacquisition",
+      "future-pick",
+      "converted-pick",
+      "unresolved-right",
+      "verified",
+      "approximate"
+    ],
+    "familyClosures": {
+      "player:P1": [
+        "player:P1",
+        "player:P2",
+        "player:P3",
+        "player:P4"
+      ],
+      "pick:2026-1-C": [
+        "pick:2026-1-C",
+        "player:P13",
+        "player:P8",
+        "player:P9"
+      ],
+      "player:P6": [
+        "player:P6"
+      ],
+      "pick:2027-1-B": [
+        "pick:2027-1-B",
+        "player:P11"
+      ]
+    },
+    "p6WeeklyProduction": {
+      "starts": 2,
+      "starterPoints": 15,
+      "bench": 2,
+      "benchPoints": 20,
+      "note": "A 2025 week1 starter 5 + B weeks2-4 bench14/starter10/bench6; 2026 reacquisition spell has no observed weeks."
+    },
+    "verifiedComponentIdentityChecks": 4,
+    "managerADirectoryCount": 9
+  },
+  "rendering": {
+    "explorerAllBytes": 108448,
+    "explorerManagerABytes": 103601,
+    "explorerFocusP1Bytes": 75109,
+    "detailP6Bytes": 10558,
+    "directoryRowsAll": 13,
+    "explorerUsesStoredReceipt": false,
+    "universalPanelPrimary": true
+  },
+  "managersPage": {
+    "panel": "#assetLifecycleExplorer",
+    "body": "#lifecycleExplorerBody",
+    "archivedReceipt": "#lifecycleLegacyReceipt (secondary)",
+    "liveModel": "AssetLifecycle.buildCached + lifecycleCatalog + renderLifecycleExplorerHtml",
+    "legacyMountsPreserved": [
+      "renderManagerLifecycleHtml",
+      "renderManagerBranchingHtml",
+      "buildBranchGraph receipt path"
+    ]
+  },
+  "checksPassed": 289,
+  "checksFailed": 0,
+  "limitations": [
+    "Synthetic fixture and static Node/vm page checks only; no browser, visual, mobile, keyboard or screen-reader validation ran in this environment.",
+    "Catalog categories are descriptive route flags derived from ownership spell evidence; a waiver drop and re-add can reflect roster churn rather than a strategic reacquisition.",
+    "Current descendant unions follow the shared lifecycle engine graph; observed production is limited to loaded weekly evidence and unknown marks remain unavailable.",
+    "Verified vs approximate follows dated evidence and custody checks; approximate components are always reported separately and never added to verified totals.",
+    "Observed-period accounting starts at the first dated mark; complete-lifetime return is withheld where an original-own pick has no dated acquisition opening.",
+    "Managers page dynamic script query hash is updated for managers.html only; Trade Grades and Draft Center dynamically load asset-lifecycle.js without this milestone editing those pages."
+  ]
+}

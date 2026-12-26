@@ -11,6 +11,11 @@ const { loadVault } = require('./lib-market.js');
 const V = loadVault();
 const DI = require(path.join(ROOT, 'dynasty-intelligence.js'));
 const S = require(path.join(ROOT, 'strategy-engine.js'))(V, C, { DynastyIntelligence: DI });
+/* Vault 4.5.1 receipt semantics: pin the Vault 4.6 linear policy and the explicit
+   maximum-personal-benefit exploration mode. Vault 5.0 default balanced and bounded
+   policy behavior is covered separately by scripts/check-vault50-recommendations.js. */
+const OPT = input => S.optimizeTrades({ recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', ...input });
+const JOB = input => S['createOptimizerJob']({ recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', ...input });
 const results = [];
 function check(group, name, fn) {
   try { const detail = fn(); results.push({ group, name, ok: true, detail: detail === undefined ? null : detail }); }
@@ -116,7 +121,7 @@ check('foundation', 'missing age evidence is not used as youth production', () =
 });
 check('foundation', 'incomplete own/package evidence is never rewarded as measured improvement', () => {
   const f = makeOptFixture(); const t1 = f.teams[0]; t1.plist[0] = { id: t1.plist[0].id, name: t1.plist[0].name, pos: t1.plist[0].pos };
-  const opt = S.optimizeTrades({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, maxEvaluations: 40, deadlineMs: 300 } });
+  const opt = OPT({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, maxEvaluations: 40, deadlineMs: 300 } });
   eq(opt.recommendation.action, 'do-nothing', 'no recommendation from incomplete own evidence'); eq(opt.alternatives.length, 0, 'no incomplete alternative ranked');
   assert(opt.search.evidenceBlockedAttempts > 0, 'blocked attempts counted'); assert(opt.limitations.some(x => /incomplete|unknown/i.test(x)), 'limitation disclosed');
   assert(opt.alternatives.every(c => c.evidenceComplete === true), 'every alternative measured');
@@ -124,7 +129,7 @@ check('foundation', 'incomplete own/package evidence is never rewarded as measur
 });
 check('foundation', 'incomplete partner bench evidence stays a disclosed known subtotal, never measured zero benefit', () => {
   const f = makeOptFixture(); const t4 = f.teams[3]; t4.plist[0] = { id: t4.plist[0].id, name: t4.plist[0].name, pos: t4.plist[0].pos };
-  const opt = S.optimizeTrades({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 4, objective: 'contend', options: { weekly: false, maxEvaluations: 180, deadlineMs: 900 } });
+  const opt = OPT({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 4, objective: 'contend', options: { weekly: false, maxEvaluations: 180, deadlineMs: 900 } });
   assert(opt.recommendation.action === 'trade', 'priced package with complete manager evidence remains recommendable: ' + opt.recommendation.rationale);
   assert(opt.alternatives.length > 0, 'measured non-dominated alternatives exist');
   for (const c of opt.alternatives) {
@@ -134,7 +139,7 @@ check('foundation', 'incomplete partner bench evidence stays a disclosed known s
     assert(Array.isArray(c.partner.evidenceMissing) && c.partner.evidenceMissing.length > 0, 'partner missing evidence named');
     assert(c.partner.benefitComponents.every(x => Number.isFinite(x.value)) && c.partner.costComponents.every(x => Number.isFinite(x.value)), 'disclosed partner components are measured values only');
   }
-  const optP = S.optimizeTrades({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 4, objective: 'contend', proposed: { give: ['player:t1-wr4'], get: ['player:' + t4.plist[0].id] }, options: { weekly: false, maxEvaluations: 20, deadlineMs: 300 } });
+  const optP = OPT({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 4, objective: 'contend', proposed: { give: ['player:t1-wr4'], get: ['player:' + t4.plist[0].id] }, options: { weekly: false, maxEvaluations: 20, deadlineMs: 300 } });
   assert(optP.proposed && optP.proposed.valid === false && (optP.proposed.errors || []).length > 0, 'explicit package with an unpriced player is rejected (pruned before ranking)');
   return { action: opt.recommendation.action, alternatives: opt.alternatives.length, partnerKnownSubtotal: opt.alternatives[0].partner.knownSubtotal, partnerEvidenceMissing: opt.alternatives[0].partner.evidenceMissing, unpricedProposedRejected: true };
 });
@@ -172,7 +177,7 @@ check('foundation', 'unknown roster membership and pick inventories are rejected
 /* 2. Optimizer quality and controls. */
 check('optimizer', 'recommended packages are legal, measured, non-dominated, beat do-nothing and disclose partner benefit/cost', () => {
   const f = makeOptFixture();
-  const opt = S.optimizeTrades({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', proposed: { give: ['player:t1-wr3'], get: ['player:t2-rb3'] }, options: { weekly: false, maxEvaluations: 240, deadlineMs: 350 } });
+  const opt = OPT({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', proposed: { give: ['player:t1-wr3'], get: ['player:t2-rb3'] }, options: { weekly: false, maxEvaluations: 240, deadlineMs: 350 } });
   const proposed = opt.proposed;
   assert(proposed && proposed.valid === true, 'proposed legal trade valid: ' + JSON.stringify(proposed && proposed.errors));
   assert(proposed.evidenceComplete === true && proposed.utility > 0, 'proposed mutual trade beats doing nothing');
@@ -195,7 +200,7 @@ check('optimizer', 'explicit constraints protect assets, cap sacrifice and compl
   const f = makeOptFixture();
   const base = { teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend' };
   const c1 = { protectPlayerKeys: ['player:t1-wr3'], targetPlayerKeys: ['player:t2-rb3'], maxTotalAssets: 2, maxMarketValueSacrifice: 0, minLineupImprovement: 0.5, preserveDepth: true, requireKnownValuations: true };
-  const o1 = S.optimizeTrades({ ...base, proposed: { give: ['player:t1-wr3'], get: ['player:t2-rb3'] }, options: { weekly: false, maxEvaluations: 120, deadlineMs: 500, constraints: c1 } });
+  const o1 = OPT({ ...base, proposed: { give: ['player:t1-wr3'], get: ['player:t2-rb3'] }, options: { weekly: false, maxEvaluations: 120, deadlineMs: 500, constraints: c1 } });
   assert(o1.proposed && o1.proposed.valid === false, 'protected proposed trade rejected');
   assert(o1.constraints.protectPlayerKeys.includes('player:t1-wr3') && o1.constraints.maxTotalAssets === 2, 'constraints normalized and applied');
   for (const c of o1.alternatives) {
@@ -206,21 +211,21 @@ check('optimizer', 'explicit constraints protect assets, cap sacrifice and compl
     assert(c.outcome.lineupDelta == null || c.outcome.lineupDelta >= 0.5 - 1e-9, 'minimum lineup improvement enforced');
   }
   const c2 = { protectPickYears: [2027], protectPickRounds: [1], targetPositions: ['RB'], maxTotalAssets: 2, requireKnownValuations: true };
-  const o2 = S.optimizeTrades({ ...base, options: { weekly: false, maxEvaluations: 120, deadlineMs: 500, constraints: c2 } });
+  const o2 = OPT({ ...base, options: { weekly: false, maxEvaluations: 120, deadlineMs: 500, constraints: c2 } });
   assert(o2.constraints.protectPickYears.includes(2027), 'pick year constraint present');
   for (const c of o2.alternatives) {
     assert(!(c.give || []).some(a => a.type === 'pick' && (a.season === 2027 || a.round === 1)), 'protected pick year/round never given');
     assert((c.get || []).some(a => a.type === 'player' && a.pos === 'RB'), 'target position RB acquired');
   }
   const c3 = { preserveDepth: true, requireKnownValuations: true };
-  const o3 = S.optimizeTrades({ ...base, objective: 'consolidate', options: { weekly: false, maxEvaluations: 80, deadlineMs: 400, constraints: c3 } });
+  const o3 = OPT({ ...base, objective: 'consolidate', options: { weekly: false, maxEvaluations: 80, deadlineMs: 400, constraints: c3 } });
   for (const c of o3.alternatives) { assert(c.evidenceComplete === true, 'depth constraints verified on complete evidence'); assert((c.guardrails || []).every(g => g.code !== 'unfilled-lineup-slot'), 'no uncovered lineup'); }
   return { constrained1: { evals: o1.search.evaluations, alternatives: o1.alternatives.length }, constrained2: { evals: o2.search.evaluations, alternatives: o2.alternatives.length }, preserveDepthAlternatives: o3.alternatives.length };
 });
 check('optimizer', 'search presets, constraints and incremental job match synchronous search and cancel cleanly', () => {
   const f = makeOptFixture(); const opts = { weekly: false, maxEvaluations: 30, deadlineMs: 5000 };
-  const sync = S.optimizeTrades({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', searchPreset: 'fast', options: opts });
-  const job = S.createOptimizerJob({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', searchPreset: 'fast', options: opts });
+  const sync = OPT({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', searchPreset: 'fast', options: opts });
+  const job = JOB({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', searchPreset: 'fast', options: opts });
   let steps = 0, last;
   do { last = job.step({ maxMs: 4, maxEvaluations: 4 }); steps++; } while (!last.done && steps < 1000);
   const asyncRes = job.result();
@@ -228,7 +233,7 @@ check('optimizer', 'search presets, constraints and incremental job match synchr
   eq(asyncRes.recommendation.candidateId, sync.recommendation.candidateId, 'same recommendation candidate');
   eq(asyncRes.alternatives.map(a => a.key).join('|'), sync.alternatives.map(a => a.key).join('|'), 'same alternative ordering');
   eq(asyncRes.search.globalOptimalityClaimed, false);
-  const job2 = S.createOptimizerJob({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', searchPreset: 'thorough', options: { weekly: false } });
+  const job2 = JOB({ teams: f.teams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', searchPreset: 'thorough', options: { weekly: false } });
   const first = job2.step({ maxMs: 2, maxEvaluations: 2 }); assert(first.done === false && job2.progress.evaluations >= 1, 'job progresses incrementally');
   job2.cancel(); const cancelRes = job2.result();
   assert(cancelRes && cancelRes.search.cancelled === true && cancelRes.search.searchComplete === false, 'cancelled search incomplete');
@@ -253,22 +258,22 @@ check('optimizer', 'exhaustive small/medium comparison and bounded quality basel
   const nC = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
   const countSpace = (a, b, max) => { const sum = (n) => { let s = 0; for (let k = 1; k <= max; k++) s += nC(n, k); return s; }; return sum(a) * sum(b); };
   const smallA = smallTeams[0].plist.length + smallTeams[0].picks.length, smallB = smallTeams[1].plist.length + smallTeams[1].picks.length;
-  const exSmall = S.optimizeTrades({ teams: smallTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, exhaustive: true, maxPackageSize: 2, maxEvaluations: 5000, deadlineMs: 15000 } });
+  const exSmall = OPT({ teams: smallTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, exhaustive: true, maxPackageSize: 2, maxEvaluations: 5000, deadlineMs: 15000 } });
   const spaceSmall = countSpace(smallA, smallB, 2);
   assert(exSmall.search.exhaustive === true && exSmall.search.searchComplete === true && exSmall.search.globalOptimalityClaimed === false, 'small exhaustive complete without optimality claim');
   eq(exSmall.search.evaluations, spaceSmall, 'exhaustive evaluations equal independent combination count: ' + smallA + 'x' + smallB);
-  const boundedSmall = S.optimizeTrades({ teams: smallTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, maxPackageSize: 2, maxEvaluations: 80, deadlineMs: 1000 } });
+  const boundedSmall = OPT({ teams: smallTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, maxPackageSize: 2, maxEvaluations: 80, deadlineMs: 1000 } });
   const exBest = exSmall.alternatives[0] ? exSmall.alternatives[0].utility : 0, boundedBest = boundedSmall.alternatives[0] ? boundedSmall.alternatives[0].utility : 0;
   assert(boundedBest <= exBest + 1e-9, 'bounded best utility cannot exceed exhaustive best');
   assert(boundedSmall.search.globalOptimalityClaimed === false, 'bounded never claims global optimality');
 
   const mediumTeams = [0, 1, 2, 3].map(i => { const t = clone(f.teams[i]); t.plist = t.plist.slice(0, 6); t.picks = t.picks.slice(0, 2); return t; });
   const mA = mediumTeams[0].plist.length + mediumTeams[0].picks.length, mB = mediumTeams[1].plist.length + mediumTeams[1].picks.length;
-  const exMed = S.optimizeTrades({ teams: mediumTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, exhaustive: true, maxPackageSize: 2, maxEvaluations: 5000, deadlineMs: 20000 } });
+  const exMed = OPT({ teams: mediumTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, exhaustive: true, maxPackageSize: 2, maxEvaluations: 5000, deadlineMs: 20000 } });
   const spaceMed = countSpace(mA, mB, 2);
   eq(exMed.search.evaluations, spaceMed, 'medium exhaustive count: ' + mA + 'x' + mB);
   assert(exMed.search.searchComplete === true, 'medium exhaustive complete');
-  const boundedMed = S.optimizeTrades({ teams: mediumTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, maxPackageSize: 2, searchPreset: 'balanced' } });
+  const boundedMed = OPT({ teams: mediumTeams, slots: SLOTS, league: f.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { weekly: false, maxPackageSize: 2, searchPreset: 'balanced' } });
   const exMedBest = exMed.alternatives[0] ? exMed.alternatives[0].utility : 0, bMedBest = boundedMed.alternatives[0] ? boundedMed.alternatives[0].utility : 0;
   assert(bMedBest <= exMedBest + 1e-9, 'medium bounded best <= exhaustive best');
   assert(boundedMed.search.searchComplete === false || boundedMed.search.evaluations === spaceMed, 'medium bounded truncated or complete consistently');
@@ -279,7 +284,7 @@ check('optimizer', 'large-league bounded search reports coverage, runtime and li
   const largeSlots = ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX'];
   const largeLeague = { ...c.league, roster_positions: largeSlots.concat(Array(8).fill('BN')) };
   const t0 = Date.now();
-  const opt = S.optimizeTrades({ teams: c.teams, slots: largeSlots, league: largeLeague, myRosterId: 1, partnerRosterId: 2, searchPreset: 'thorough', options: { weekly: false, searchPreset: 'thorough' } });
+  const opt = OPT({ teams: c.teams, slots: largeSlots, league: largeLeague, myRosterId: 1, partnerRosterId: 2, searchPreset: 'thorough', options: { weekly: false, searchPreset: 'thorough' } });
   const wallMs = Date.now() - t0;
   assert(opt.search.evaluations > 0 && opt.search.runtimeMs >= 0, 'bounded search ran'); assert(opt.search.searchComplete === false, 'large search incomplete'); eq(opt.search.globalOptimalityClaimed, false, 'no global optimality claim');
   assert(opt.search.evaluations <= S.SEARCH_PRESETS.thorough.maxEvaluations, 'preset evaluation bound respected');
@@ -389,7 +394,7 @@ check('contraction', '10-to-8 canonical conservation covers rookies, assigned/un
   const raw = clone(base);
   const res = S.transitionPlan({ teams: base, slots: SLOTS, league: f.league, transition });
   eq(JSON.stringify(base), JSON.stringify(raw), 'contraction input unmodified');
-  assert(res.ok, JSON.stringify(res.errors));
+  assert(res.structurallyValid === true && res.status === 'assignments-incomplete' && res.readyForHypotheticalExecution === false && res.errors.length === 0, 'partial 10-to-8 dispersal is structurally valid and assignments incomplete: ' + JSON.stringify(res.errors));
   eq(res.afterTeamCount, 8, 'ten to eight'); eq(res.inactiveFranchises.length, 2, 'two inactive franchise histories');
   assert(!res.teams.some(t => ['9', '10'].includes(String(t.rosterId))), 'dissolved teams absent from active ownership');
   eq(res.appliedRookieSelections.length, 1, 'rookie conversion applied before dispersal'); assert(res.teams.find(t => String(t.rosterId) === '1').plist.some(p => p.id === 'rookie451'), 'rookie on team 1'); assert(!res.teams.find(t => String(t.rosterId) === '1').picks.some(p => (p._key || p.key) === 'pick:2027-1-1'), 'converted pick consumed');
@@ -412,7 +417,7 @@ check('contraction', 'invalid, incomplete and contradictory assignments/ownershi
   const assignments = []; for (const t of base.slice(4)) for (const p of t.plist) assignments.push({ assetKey: 'player:' + p.id, toRosterId: 1 });
   const baseTx = { contraction: { dissolveRosterIds: dissolve, toTeams: 4 }, dispersal: { method: 'explicit-assignments', assignments } };
   const good = S.transitionPlan({ teams: base, slots: SLOTS, league: f.league, transition: baseTx });
-  assert(good.ok, 'baseline contraction valid: ' + JSON.stringify(good.errors));
+  assert(good.structurallyValid === true && good.status === 'assignments-incomplete' && good.readyForHypotheticalExecution === false && good.errors.length === 0, 'baseline contraction structurally valid with unresolved assignments: ' + JSON.stringify(good.errors));
   const dup = S.transitionPlan({ teams: base, slots: SLOTS, league: f.league, transition: { ...baseTx, dispersal: { ...baseTx.dispersal, assignments: [...assignments, { assetKey: assignments[0].assetKey, toRosterId: 2 }] } } });
   assert(!dup.ok && dup.errors.some(e => e.code === 'dispersal-duplicate-asset'), 'duplicate assignment rejected');
   const notPool = S.transitionPlan({ teams: base, slots: SLOTS, league: f.league, transition: { ...baseTx, dispersal: { ...baseTx.dispersal, assignments: [...assignments, { assetKey: 'player:c1-QB-0', toRosterId: 2 }] } } });
@@ -425,13 +430,13 @@ check('contraction', 'invalid, incomplete and contradictory assignments/ownershi
   assert(!contradictory.ok && contradictory.errors.some(e => /contradictory-pick-treatment/.test(e.code)), 'pick reassignment plus void contradiction rejected');
   const conflicting = clone(base); conflicting[1].picks.push({ ...clone(conflicting[0].picks[0]), original: 1 });
   const conf = S.transitionPlan({ teams: conflicting, slots: SLOTS, league: f.league, transition: baseTx });
-  assert(!conf.ok, 'conflicting baseline pick rights fail transition'); assert(conf.validation.assetCounts.conserved === false, 'conservation reports failure'); assert(conf.validation.conservation.picksConserved === false, 'pick conservation false'); assert(conf.errors.length > 0, 'failure errors present');
+  assert(!conf.ok && conf.status === 'conservation-failure' && conf.structurallyValid === false, 'conflicting baseline pick rights fail transition with conservation failure'); assert(conf.validation.assetCounts.conserved === false, 'conservation reports failure'); assert(conf.validation.conservation.picksConserved === false, 'pick conservation false'); assert(conf.errors.length > 0, 'failure errors present');
   const dupPlayer = clone(base); dupPlayer[1].plist.push(clone(dupPlayer[0].plist[0]));
   const dp = S.transitionPlan({ teams: dupPlayer, slots: SLOTS, league: f.league, transition: baseTx });
-  assert(!dp.ok && dp.validation.assetCounts.conserved === false, 'duplicate player ownership prevents success');
+  assert(!dp.ok && dp.status === 'conservation-failure' && dp.validation.assetCounts.conserved === false, 'duplicate player ownership prevents success');
   // Roster-ID change keeps exact assets and historical history while contraction runs.
   const ren = S.transitionPlan({ teams: base, slots: SLOTS, league: f.league, transition: { ...baseTx, rosterIdChanges: [{ fromRosterId: 1, toRosterId: 11 }], dispersal: { ...baseTx.dispersal, assignments: assignments.map(a => ({ ...a, toRosterId: a.toRosterId === 1 ? 11 : a.toRosterId })) } } });
-  assert(ren.ok, 'roster-ID change plus contraction valid: ' + JSON.stringify(ren.errors));
+  assert(ren.structurallyValid === true && ren.status === 'assignments-incomplete' && ren.readyForHypotheticalExecution === false && ren.errors.length === 0, 'roster-ID change plus contraction structurally valid with unresolved assignments: ' + JSON.stringify(ren.errors));
   const t11 = ren.teams.find(t => String(t.rosterId) === '11'); assert(t11 && t11.formerRosterIds.includes('1'), 'renamed roster keeps former ID'); eq(t11.history ? JSON.stringify(t11.history) : JSON.stringify(t11.record), JSON.stringify(base[0].history || base[0].record), 'history preserved across rename');
   assert(ren.teams.some(t => t.plist.some(p => p.id === 'c5-QB-0')), 'assigned asset follows renamed roster'); eq(ren.validation.assetCounts.conserved, true);
   return { rejected: { duplicate: dup.errors.map(e => e.code), activeAsset: notPool.errors.map(e => e.code), missingTarget: missingTarget.errors.map(e => e.code), incomplete: incomplete.errors.map(e => e.code), contradiction: contradictory.errors.map(e => e.code), conflicting: conf.errors.map(e => e.code), duplicatePlayer: dp.errors.map(e => e.code) }, renamedConserved: ren.validation.assetCounts.conserved };

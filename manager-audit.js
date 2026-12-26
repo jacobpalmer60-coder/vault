@@ -44,6 +44,38 @@ function strategicSide(g, side, odds) {
     picksIn:picks(side),picksOut:picks(other),odds:odds?.[side]||null};
 }
 
+// Tenure summary for the text export. Season scope comes from ownershipHistory;
+// actor verification additionally needs existing supported creator/manager evidence.
+function auditTenureSummary(team, rosterId, history) {
+  const own = (Array.isArray(team?.ownershipHistory) ? team.ownershipHistory : [])
+    .map(r => ({ year: Number.isFinite(+r?.year) ? +r.year : null, primary: r?.primary != null && String(r.primary).trim() !== '' ? String(r.primary) : null }))
+    .filter(r => r.year != null).sort((a, b) => b.year - a.year);
+  const latest = own[0] || null, latestPrimary = latest?.primary ?? null;
+  const conflict = latestPrimary && team?.ownerId != null && String(team.ownerId) !== latestPrimary;
+  let tenure = null;
+  if (latestPrimary && !conflict) {
+    const seasons = []; let expected = latest.year, contiguous = true;
+    for (const r of own) { if (r.primary !== latestPrimary) break; if (r.year !== expected) { contiguous = false; break; } seasons.push(r.year); expected--; }
+    if (seasons.length) tenure = { primary: latestPrimary, seasons: seasons.slice().sort((a, b) => a - b), contiguous };
+  }
+  const rowYear = g => Number.isFinite(+g?.tx?.season) ? +g.tx.season : Number.isFinite(+g?.created) ? new Date(+g.created).getUTCFullYear() : null;
+  let current = 0, verified = 0, prior = 0, unknown = 0;
+  for (const row of history.rows) {
+    const year = rowYear(row.g), o = own.find(r => r.year === year) || null;
+    if (!o || o.primary == null) { unknown++; continue; }
+    const inCurrent = tenure && o.primary === tenure.primary && tenure.seasons.includes(year);
+    if (!inCurrent) { prior++; continue; }
+    current++;
+    const ev = Array.isArray(row.g?.tx?.attribution) ? row.g.tx.attribution.find(a => String(a?.handle) === String(rosterId) && a?.role === 'primary' && a?.managerId != null) : null;
+    if (ev && String(ev.managerId) === latestPrimary) verified++;
+  }
+  const lines = [];
+  if (tenure) lines.push('Current primary tenure seasons: ' + tenure.seasons.length + ' (' + tenure.seasons[0] + '–' + tenure.seasons[tenure.seasons.length - 1] + ') · continuous ' + (tenure.contiguous ? 'yes' : 'no') + ' · primary ' + tenure.primary + ' · tenure-season trades ' + current + ' (' + verified + ' actor-verified); prior-tenure ' + prior + '; vacant/unknown-season ' + unknown + '.');
+  else lines.push('Current primary tenure: ' + (conflict ? 'unavailable — team ownerId differs from latest primary ownership row' : 'unavailable — no continuous primary tenure in ownershipHistory') + '. Franchise rows ' + history.rows.length + ' remain separate; prior-tenure ' + prior + '; vacant/unknown-season ' + unknown + '.');
+  lines.push('Tenure-season trades include all trades in seasons under the current primary account; actor-verified requires supported primary evidence. No composite manager grade.');
+  return lines;
+}
+
 // Local text export. No additional requests or saved league data.
 function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   const key = String(rosterId);
@@ -65,6 +97,7 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   for (const row of team?.ownershipHistory || []) {
     lines.push(row.year+' · season roster '+row.seasonKey+' · '+row.link+' · '+(row.primary?'primary listed':'no listed primary')+' · co-owners '+row.coOwners.length+' · dated roster actions '+row.actions.length);
   }
+  if (team) for (const line of auditTenureSummary(team, key, history)) lines.push(line);
   for (const p of [regular,playoffs]) if(p?.skipped) lines.push('Skipped portfolio weeks: '+p.skipped);
   for (const gap of state.weekErrors || []) lines.push(`Missing transaction weeks ${gap.season}: ${gap.weeks.join(', ')}`);
   const marked = history.rows.filter(r=>Number.isFinite(r.result?.initial) && Number.isFinite(r.result?.current));
@@ -185,4 +218,5 @@ function managerAudit(state, rosterId, outcomes, asOf = new Date()) {
   return lines.join('\n');
 }
 managerAudit.strategicSide = strategicSide;
+managerAudit.tenureSummary = auditTenureSummary;
 if (typeof module !== 'undefined') module.exports = managerAudit;

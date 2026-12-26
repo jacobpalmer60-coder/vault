@@ -1,0 +1,71 @@
+{
+  "schema": "vault50-accessibility-audit-v1",
+  "generatedAt": "2026-12-26T05:09:28.343Z",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "all public pages have static language, viewport, title and heading structure",
+      "ok": true,
+      "detail": {
+        "pages": 24
+      }
+    },
+    {
+      "name": "static controls and images have accessible names and labels",
+      "ok": true,
+      "detail": {
+        "hardErrors": 0,
+        "advisoryRuntimePopulated": 0
+      }
+    },
+    {
+      "name": "dialogs are named and no positive tabindex exists",
+      "ok": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    {
+      "name": "shared skip link and focus styling are installed",
+      "ok": true,
+      "detail": {
+        "installedBy": "vault-nav.js",
+        "pagesWithNav": 22
+      }
+    },
+    {
+      "name": "transition workspace exposes explicit labels and status announcements",
+      "ok": true,
+      "detail": {
+        "literalIds": 41,
+        "hasLiveStatus": true
+      }
+    }
+  ],
+  "scan": {
+    "pages": 24,
+    "hardErrors": 0,
+    "advisoryFindings": [],
+    "staticRules": [
+      "html lang",
+      "viewport meta",
+      "document title",
+      "heading structure",
+      "static button/link names",
+      "input labels",
+      "image alt",
+      "dialog names",
+      "positive tabindex",
+      "skip link"
+    ]
+  },
+  "notRun": [
+    "Visual inspection at 320/375/390/430/768/1024/1280/1920 widths (no Chromium/Playwright in sandbox)",
+    "Keyboard-only traversal and focus-visible inspection in a browser",
+    "axe-core or other automated contrast/ARIA runtime scan",
+    "Screen reader / assistive technology validation",
+    "Measured touch-target sizes and pointer/coarse-pointer layout (CSS audit only)",
+    "Physical mobile devices and landscape orientation"
+  ],
+  "note": "Static checks are necessary but not sufficient. UI and accessibility remain unverified visually until browser gates run."
+}

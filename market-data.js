@@ -674,7 +674,10 @@ function marketGradeLoad(league) {
       if(marketGradeLoading===run&&key===marketLoadKey(league))Vault.setGradeMarket(g,isSF,tep);
     }),
     Vault._gradeHistory&&Vault._historyFormat===sheet?null:Vault.loadGradeHistory(isSF,tep)
-  ]).catch(()=>{if(marketGradeLoading===run)marketGradeLoading=null});
+  ]).then(()=>{
+    // A resolved null/source mismatch is just as retryable as a rejection.
+    if(marketGradeLoading===run&&(!Vault._gradeMarket||Vault._gradeFormat!==sheet||!Vault._gradeHistory||Vault._historyFormat!==sheet))marketGradeLoading=null;
+  }).catch(()=>{if(marketGradeLoading===run)marketGradeLoading=null});
 }
 function fetchMarketDaily(qbs, { history = true, league = null } = {}) {
   if (league) return Promise.all([fetchMarketDaily(qbs, { history }), marketGradeLoad(league)]).then(([d]) => d);
@@ -682,7 +685,12 @@ function fetchMarketDaily(qbs, { history = true, league = null } = {}) {
   if (!marketDailyCache.has(cacheKey)) marketDailyCache.set(cacheKey, (async () => {
     const load = f => fetch(`data/market-history/${f}-${qb}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     const [daily, monthly] = await Promise.all([load('daily'), history ? load('monthly') : null]);
-    if (!daily?.from) return null;
+    // A failed or missing daily feed must not be memoized for the session:
+    // evict it so a later page action or returning online can recover.
+    if (!daily?.from) { marketDailyCache.delete(cacheKey); return null; }
+    // Daily data is usable on its own, but a failed requested history feed
+    // must not look like a permanently complete cache hit.
+    if (history && !monthly?.players) marketDailyCache.delete(cacheKey);
     const monthKeys = Object.values(monthly?.players || {}).flat().map(m => m[0]).sort();
     if (!monthKeys.length) return daily;
     const from = `${monthKeys[0]}-15` < daily.from ? `${monthKeys[0]}-15` : daily.from;

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="brand/vault-dial-64.png" type="image/png" sizes="64x64">
+  <link rel="icon" href="brand/vault-dial-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="brand/vault-dial-180.png">
+<title>Commissioner Transition Planner — The Vault</title>
+<meta name="description" content="Hypothetical dynasty league contraction, expansion, vacancy, dispersal and auction planning. Nothing is sent to Sleeper.">
+<meta property="og:title" content="Commissioner Transition Planner — The Vault">
+<meta property="og:description" content="Plan a hypothetical league contraction, expansion or dispersal and check asset and budget conservation.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Vault">
+<meta property="og:url" content="https://jacobpalmer60-coder.github.io/vault/transition.html">
+<meta property="og:image" content="https://jacobpalmer60-coder.github.io/vault/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c0d10">
+<link rel="manifest" href="site.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The Vault">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vault.css?v=7a95eb5c">
+<link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<style>
+.ct-wrap{max-width:1120px;margin:0 auto;padding:22px 16px 80px}
+.ct-kicker{font-size:11px;letter-spacing:.14em;color:var(--text-3,#a1a1aa);font-weight:650}
+.ct-wrap h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin-top:5px}
+.ct-lede{font-size:13px;color:var(--text-2,#d4d4d8);margin-top:8px;max-width:78ch;line-height:1.55}
+.ct-card{border:1px solid rgba(255,255,255,.1);background:rgba(12,17,24,.72);border-radius:14px;padding:16px;margin-top:16px;min-width:0}
+.ct-card h2{font-size:17px;font-weight:650}
+.ct-card h3{font-size:13px;font-weight:650;margin-top:14px;color:#f4f4f5}
+.ct-card p,.ct-note{font-size:12px;color:var(--text-2,#d4d4d8);line-height:1.55}
+.ct-note{color:var(--text-3,#a1a1aa);margin-top:12px}
+.ct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-top:10px}
+.ct-field{display:grid;gap:4px;font-size:12px;color:var(--text-2,#d4d4d8);min-width:0}
+.ct-field input,.ct-field select,.ct-card textarea{background:#080b10;border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#f4f4f5;min-height:40px;padding:7px 9px;font-size:13px;min-width:0;max-width:100%}
+.ct-card textarea{width:100%;min-height:86px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+.ct-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#f4f4f5;font-size:13px;font-weight:550;cursor:pointer}
+.ct-btn:hover{border-color:rgba(227,176,75,.45);background:rgba(227,176,75,.07)}
+.ct-btn:focus-visible,.ct-field input:focus-visible,.ct-field select:focus-visible,.ct-card textarea:focus-visible{outline:2px solid #e3b04b;outline-offset:2px}
+.ct-btn-gold{background:#ddb66a;color:#171208;border-color:#ddb66a;font-weight:650}
+.ct-btn:disabled{opacity:.45;cursor:not-allowed}
+.ct-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ct-team-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:10px}
+.ct-check{display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:9px;font-size:12px;min-height:44px}
+.ct-check input{width:18px;height:18px;margin-top:1px;flex:none}
+.ct-table-wrap{overflow-x:auto;margin-top:10px;border:1px solid rgba(255,255,255,.08);border-radius:10px}
+.ct-table{width:100%;border-collapse:collapse;font-size:12px}
+.ct-table th,.ct-table td{text-align:left;padding:8px 9px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
+.ct-table th{color:#a1a1aa;font-weight:600;white-space:nowrap;background:rgba(255,255,255,.02)}
+.ct-table input,.ct-table select{background:#080b10;border:1px solid rgba(255,255,255,.14);border-radius:7px;color:#f4f4f5;min-height:38px;padding:6px 7px;font-size:12px;max-width:100%}
+.ct-dynamic-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:9px;margin-top:8px}
+.ct-status-pill{display:inline-flex;align-items:center;min-height:28px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.16);font-size:11px;font-weight:650}
+.ct-status-ready{color:#86efac;border-color:rgba(134,239,172,.35);background:rgba(134,239,172,.08)}
+.ct-status-warn{color:#fcd34d;border-color:rgba(252,211,77,.35);background:rgba(252,211,77,.08)}
+.ct-status-bad{color:#fca5a5;border-color:rgba(252,165,165,.35);background:rgba(252,165,165,.08)}
+.ct-sub{font-size:11px;color:#a1a1aa}
+.ct-list{margin:8px 0 0;padding-left:18px;font-size:12px;color:#d4d4d8;line-height:1.55}
+.ct-hidden{display:none!important}
+.ct-board{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.ct-board span{border:1px solid rgba(255,255,255,.12);border-radius:7px;padding:4px 7px;font-size:11px;color:#d4d4d8}
+.ct-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-top:10px}
+.ct-kv div{border:1px solid rgba(255,255,255,.09);border-radius:9px;padding:8px}
+.ct-kv strong{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.ct-kv span{font-size:11px;color:#a1a1aa}
+@media(max-width:600px){.ct-wrap{padding:16px 12px 76px}.ct-card{padding:13px}.ct-btn{width:100%}.ct-row .ct-btn{width:auto;flex:1 1 auto}}
+</style>
+</head>
+<body class="text-zinc-100 antialiased">
+<div class="vault-bg"></div>
+<div id="vault-nav"></div>
+<main class="ct-wrap" data-league-required>
+  <div class="ct-kicker">COMMISSIONER / HYPOTHETICAL TRANSITION</div>
+  <h1 class="display gold-text">Plan a league transition</h1>
+  <p class="ct-lede">Build a read-only hypothetical for contraction, expansion, vacancies, roster-ID changes, a rookie draft before dispersal and an allocation or auction dispersal. The shared transition engine checks canonical asset conservation, budget limits, history preservation and unresolved rules. <strong>Nothing here is sent to Sleeper and no league settings are changed.</strong></p>
+  <p id="ctLoadStatus" class="ct-lede" role="status" aria-live="polite">Loading your league snapshot…</p>
+
+  <section class="ct-card" aria-labelledby="ctBaselineTitle">
+    <h2 id="ctBaselineTitle">1 · Baseline snapshot</h2>
+    <p>Everything starts from this loaded roster and pick inventory. Missing prices stay unknown; the plan builder uses only the snapshot shown here. You can save a workspace draft locally, export it as JSON or import a hypothetical snapshot.</p>
+    <div class="ct-row">
+      <button type="button" class="ct-btn" id="ctReload">Reload active league</button>
+      <button type="button" class="ct-btn" id="ctSave">Save draft</button>
+      <button type="button" class="ct-btn" id="ctLoadSaved">Load saved draft</button>
+      <button type="button" class="ct-btn" id="ctUndo">Undo</button>
+      <button type="button" class="ct-btn" id="ctReset">Reset plan</button>
+    </div>
+    <div id="ctBaselineTable" class="ct-table-wrap" aria-live="off"></div>
+    <details style="margin-top:10px">
+      <summary style="font-size:12px;color:#d4d4d8;cursor:pointer;min-height:32px;display:flex;align-items:center">Import / export snapshot JSON</summary>
+      <label class="ct-field" for="ctSnapshotText" style="margin-top:8px">Snapshot JSON (teams, picks, league settings; no prices are invented)
+        <textarea id="ctSnapshotText" spellcheck="false" placeholder='{"schema":"vault-transition-baseline-v1","league":{...},"teams":[...]}'></textarea>
+      </label>
+      <div class="ct-row">
+        <button type="button" class="ct-btn" id="ctExport">Export current snapshot</button>
+        <button type="button" class="ct-btn" id="ctImport">Apply snapshot JSON</button>
+      </div>
+    </details>
+    <p id="ctBaselineMsg" class="ct-sub" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="ct-card" aria-labelledby="ctStructureTitle">
+    <h2 id="ctStructureTitle">2 · Franchises and ownership</h2>
+    <p>Select only changes the commissioner has explicitly decided. A generic vacancy or count-only contraction is not accepted as a rule: choose the actual franchises.</p>
+    <h3>Dissolve (contraction) or mark vacant</h3>
+    <div id="ctTeamChecks" class="ct-team-checks"></div>
+    <h3>Manager replacements <span class="ct-sub">(explicit new primary owner; history is preserved)</span></h3>
+    <div id="ctReplacements"></div>
+    <button type="button" class="ct-btn" id="ctAddReplacement" style="margin-top:8px">Add manager replacement</button>
+    <h3>Roster-ID changes <span class="ct-sub">(franchise identity and history are preserved)</span></h3>
+    <div id="ctIdChanges"></div>
+    <button type="button" class="ct-btn" id="ctAddIdChange" style="margin-top:8px">Add roster-ID change</button>
+    <h3>Explicit expansion franchises <span class="ct-sub">(new roster ID, name and owner; empty explicit roster)</span></h3>
+    <div id="ctExpansion"></div>
+    <button type="button" class="ct-btn" id="ctAddExpansion" style="margin-top:8px">Add expansion franchise</button>
+  </section>
+
+  <section class="ct-card" aria-labelledby="ctRookieTitle">
+    <h2 id="ctRookieTitle">3 · Rookie draft before dispersal</h2>
+    <p>Optional. A selection consumes an explicit existing pick and adds the rookie before contraction and dispersal. Slots, order and prospect values are never invented.</p>
+    <div id="ctRookies"></div>
+    <button type="button" class="ct-btn" id="ctAddRookie" style="margin-top:8px">Add rookie selection</button>
+  </section>
+
+  <section class="ct-card" aria-labelledby="ctDispersalTitle">
+    <h2 id="ctDispersalTitle">4 · Dispersal rules</h2>
+    <p>Every dissolved asset left unassigned stays visibly unresolved. Allocation uses one explicit recipient per asset. Auction adds explicit equal initial budgets, a minimum bid and a price per assignment.</p>
+    <div class="ct-grid">
+      <label class="ct-field" for="ctMethod">Dispersal method
+        <select id="ctMethod">
+          <option value="allocation">Explicit allocation</option>
+          <option value="auction">Auction board (equal initial budgets)</option>
+        </select>
+      </label>
+      <label class="ct-field" for="ctBudget">Equal initial auction budget
+        <input id="ctBudget" type="number" min="0" step="1" inputmode="numeric" value="200">
+      </label>
+      <label class="ct-field" for="ctMinBid">Minimum bid
+        <input id="ctMinBid" type="number" min="0" step="1" inputmode="numeric" value="0">
+      </label>
+      <label class="ct-field" for="ctRounds">Dispersal board rounds
+        <input id="ctRounds" type="number" min="1" max="20" step="1" inputmode="numeric" value="4">
+      </label>
+      <label class="ct-field" for="ctStyle">Board style
+        <select id="ctStyle"><option value="snake">Snake</option><option value="linear">Linear</option></select>
+      </label>
+      <label class="ct-field" for="ctOrder">Board order <span class="ct-sub">(blank = remaining franchises in roster-ID order)</span>
+        <input id="ctOrder" type="text" placeholder="e.g. 1, 2, 4">
+      </label>
+    </div>
+    <label class="ct-check" style="max-width:420px"><input type="checkbox" id="ctShowBoard" checked><span>Show dispersal board order preview</span></label>
+    <p id="ctAuctionRuleStatus" class="ct-sub" role="status" aria-live="polite"></p>
+    <h3>Dissolved asset assignments</h3>
+    <p class="ct-sub">Assignments are permissions, not automatic allocations. Picks owned by active teams whose original franchise dissolves need an explicit treatment below.</p>
+    <div id="ctDispersalPool" class="ct-table-wrap"></div>
+    <h3>Future pick rights whose original franchise dissolves</h3>
+    <p class="ct-sub">Choose "Void" or an explicit new owner for each right. Leaving "No rule yet" will keep the plan rules-incomplete; ownership is never inferred.</p>
+    <div id="ctPickTreatment" class="ct-table-wrap"></div>
+    <h3>Dispersal board preview</h3>
+    <div id="ctBoard" class="ct-board" aria-live="polite"></div>
+  </section>
+
+  <div class="ct-row" style="margin-top:16px">
+    <button type="button" class="ct-btn ct-btn-gold" id="ctValidate">Validate hypothetical plan</button>
+    <span id="ctPlanStatus" class="ct-sub" role="status" aria-live="polite">No plan validated yet.</span>
+  </div>
+
+  <section class="ct-card" id="ctResultCard" hidden aria-labelledby="ctResultTitle">
+    <h2 id="ctResultTitle">5 · Plan check</h2>
+    <div id="ctResult"></div>
+  </section>
+
+  <p class="ct-note">Hypothetical plan only. The shared engine does not mutate the loaded league objects, does not infer missing ownership, dispersal or expansion rules, and separates structurally valid, rules incomplete, assignments incomplete, ready for hypothetical execution and conservation failure. Auction bidding strategies, preference and tie-break behaviour are not simulated.</p>
+</main>
+
+<script src="vault-core.js?v=fce2f9aa"></script>
+<script src="vault-contracts.js?v=41e0aafe"></script>
+<script src="strategy-core.js?v=ca94e0bb"></script>
+<script src="strategy-optimizer.js?v=c0828682"></script>
+<script src="strategy-engine.js?v=1043ba53"></script>
+<script src="vault-nav.js?v=5500eb32"></script>
+<script src="commissioner-transition.js?v=8b778fcd"></script>
+<script>
+(function(){
+  'use strict';
+  const T = window.CommissionerTransition;
+  const $ = id => document.getElementById(id);
+  const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = x => Number.isFinite(+x) && String(x).trim() !== '' ? +x : null;
+  const STATUS_LABELS = {
+    'ready-for-hypothetical-execution':'Ready for hypothetical execution',
+    'structurally-valid':'Structurally valid — no changes requested',
+    'assignments-incomplete':'Assignments or expansion incomplete',
+    'rules-incomplete':'Rules incomplete',
+    'invalid-plan':'Invalid plan',
+    'conservation-failure':'Conservation failure'
+  };
+  const STORAGE_PREFIX = 'vault_transition_draft_v1_';
+  let baseline = null;
+  let state = T.emptyState();
+  let undoStack = [];
+  let preEdit = null;
+  let validated = null;
+  let loading = false;
+
+  function leagueKey(){ try { return String(Vault.getLeagueId() || 'offline'); } catch { return 'offline'; } }
+  function compactBaseline(built){
+    const teams = (built.teams || []).map(t => ({
+      rosterId: t.rosterId, teamName: t.teamName || ('Roster ' + t.rosterId), ownerId: t.ownerId ?? null,
+      record: t.record ? { wins:t.record.wins||0, losses:t.record.losses||0, ties:t.record.ties||0, fpts:t.record.fpts||0 } : null,
+      plist: (t.plist || []).map(p => ({ id:p.id, name:p.name || String(p.id), pos:p.pos, age:p.age, value:p.value, ppg:p.ppg, projected:p.projected })),
+      picks: (t.picks || []).map(p => ({ season:p.season, round:p.round, original:p.original, value:p.value }))
+    }));
+    const l = built.league || {};
+    return { schema:'vault-transition-baseline-v1', source:'active-league-read-only',
+      league:{ season:l.season, league_id:l.league_id, name:l.name, roster_positions:l.roster_positions || [], scoring_settings:l.scoring_settings || {}, settings:l.settings || {}, scoring_type:l.scoring_type },
+      slots: built.slots || (l.roster_positions || []).filter(x => !['BN','IR','TAXI'].includes(String(x))), teams };
+  }
+  function validBaseline(b){
+    if (!b || typeof b !== 'object' || !Array.isArray(b.teams) || !b.teams.length) return { ok:false, error:'Snapshot needs a non-empty teams array.' };
+    const ids = b.teams.map(t => String(t && t.rosterId));
+    if (ids.some(id => !id || id === 'undefined' || id === 'null') || new Set(ids).size !== ids.length) return { ok:false, error:'Every team needs a unique rosterId.' };
+    if (!b.league || typeof b.league !== 'object') return { ok:false, error:'Snapshot needs a league object.' };
+    return { ok:true };
+  }
+  function setMsg(id, text){ const el = $(id); if (el) el.textContent = text || ''; }
+  function pushHistory(){ undoStack.push(T.cloneState(state)); if (undoStack.length > 30) undoStack.shift(); }
+  function changed(){ validated = null; if (!$('ctResultCard').hidden) setMsg('ctPlanStatus', 'Plan changed — validate again.'); renderAuctionStatus(); renderBoard(); }
+  function teamList(){ return (baseline && baseline.teams) || []; }
+  function teamLabel(id){ const t = teamList().find(x => String(x.rosterId) === String(id)); return t ? `${t.teamName || ('Roster ' + id)} (#${id})` : `Roster ${id}`; }
+
+  function renderBaseline(){
+    if (!baseline) { $('ctBaselineTable').innerHTML = '<p style="padding:10px">No snapshot loaded.</p>'; $('ctTeamChecks').innerHTML = ''; return; }
+    const rows = baseline.teams.map(t => `<tr><td>${esc(t.teamName || ('Roster ' + t.rosterId))}</td><td>${esc(t.rosterId)}</td><td>${esc(t.ownerId == null ? '—' : t.ownerId)}</td><td>${(t.plist || []).length}</td><td>${(t.picks || []).length}</td></tr>`).join('');
+    $('ctBaselineTable').innerHTML = `<table class="ct-table"><caption class="ct-sub" style="text-align:left;padding:8px">Loaded baseline · ${baseline.teams.length} franchises</caption><thead><tr><th>Franchise</th><th>Roster ID</th><th>Primary owner</th><th>Players</th><th>Pick rights</th></tr></thead><tbody>${rows}</tbody></table>`;
+    $('ctTeamChecks').innerHTML = baseline.teams.map(t => {
+      const id = String(t.rosterId), label = esc(t.teamName || ('Roster ' + id));
+      return `<div class="ct-check"><div style="min-width:0"><strong>${label}</strong> <span class="ct-sub">#${esc(id)}</span><br><label style="display:block;min-height:28px"><input type="checkbox" data-dissolve="${esc(id)}" ${state.dissolve.includes(id)?'checked':''}> Dissolve this franchise</label><label style="display:block;min-height:28px"><input type="checkbox" data-vacant="${esc(id)}" ${state.vacant.includes(id)?'checked':''}> Mark vacant</label></div></div>`;
+    }).join('');
+    renderReplacements(); renderIdChanges(); renderExpansion(); renderRookies(); renderDispersal();
+  }
+  function removeBtn(kind,index){ return `<button type="button" class="ct-btn" data-remove="${kind}" data-index="${index}" aria-label="Remove row">Remove</button>`; }
+  function renderReplacements(){
+    $('ctReplacements').innerHTML = state.replacements.map((r,i) => `<div class="ct-dynamic-row" data-row="replacement" data-index="${i}">
+      <label class="ct-field">Roster<select data-field="rosterId">${teamList().map(t => `<option value="${esc(t.rosterId)}" ${String(r.rosterId)===String(t.rosterId)?'selected':''}>${esc(t.teamName || ('Roster '+t.rosterId))} (#${esc(t.rosterId)})</option>`).join('')}</select></label>
+      <label class="ct-field">New primary owner ID<input data-field="ownerId" type="text" value="${esc(r.ownerId||'')}" placeholder="explicit owner ID"></label>
+      <label class="ct-field">Effective date<input data-field="effectiveDate" type="date" value="${esc(r.effectiveDate||'')}"></label>
+      <label class="ct-field">Co-owners <span class="ct-sub">(optional, comma-separated)</span><input data-field="coOwners" type="text" value="${esc(r.coOwners||'')}"></label>
+      ${removeBtn('replacement',i)}</div>`).join('');
+  }
+  function renderIdChanges(){
+    $('ctIdChanges').innerHTML = state.idChanges.map((r,i) => `<div class="ct-dynamic-row" data-row="idChange" data-index="${i}">
+      <label class="ct-field">From roster ID<input data-field="from" type="text" inputmode="numeric" value="${esc(r.from||'')}"></label>
+      <label class="ct-field">To roster ID<input data-field="to" type="text" inputmode="numeric" value="${esc(r.to||'')}"></label>
+      ${removeBtn('idChange',i)}</div>`).join('');
+  }
+  function renderExpansion(){
+    $('ctExpansion').innerHTML = state.expansion.map((r,i) => `<div class="ct-dynamic-row" data-row="expansion" data-index="${i}">
+      <label class="ct-field">New roster ID<input data-field="rosterId" type="text" inputmode="numeric" value="${esc(r.rosterId||'')}"></label>
+      <label class="ct-field">Team name<input data-field="teamName" type="text" value="${esc(r.teamName||'')}"></label>
+      <label class="ct-field">Primary owner ID<input data-field="ownerId" type="text" value="${esc(r.ownerId||'')}"></label>
+      ${removeBtn('expansion',i)}</div>`).join('');
+  }
+  function allPickOptions(){
+    const out = [];
+    for (const t of teamList()) for (const p of t.picks || []) {
+      const key = T.assetKey({ ...p, type:'pick' });
+      if (key) out.push({ key, label:`${key} · ${t.teamName || ('Roster '+t.rosterId)} · ${p.season} R${p.round} (orig ${p.original})` });
+    }
+    return out;
+  }
+  function renderRookies(){
+    const opts = allPickOptions();
+    $('ctRookies').innerHTML = state.rookies.map((r,i) => `<div class="ct-dynamic-row" data-row="rookie" data-index="${i}">
+      <label class="ct-field">Existing pick<select data-field="pickKey"><option value="">Choose pick…</option>${opts.map(o => `<option value="${esc(o.key)}" ${o.key===r.pickKey?'selected':''}>${esc(o.label)}</option>`).join('')}</select></label>
+      <label class="ct-field">Player ID<input data-field="id" type="text" value="${esc(r.id||'')}"></label>
+      <label class="ct-field">Player name<input data-field="name" type="text" value="${esc(r.name||'')}"></label>
+      <label class="ct-field">Position<select data-field="pos">${['QB','RB','WR','TE','K','DEF'].map(p => `<option ${p===r.pos?'selected':''}>${p}</option>`).join('')}</select></label>
+      <label class="ct-field">Age<input data-field="age" type="number" min="18" max="45" value="${esc(r.age||'')}"></label>
+      <label class="ct-field">Market value<input data-field="value" type="number" min="0" value="${esc(r.value||'')}"></label>
+      <label class="ct-field">PPG<input data-field="ppg" type="number" min="0" step="0.1" value="${esc(r.ppg||'')}"></label>
+      ${removeBtn('rookie',i)}</div>`).join('');
+  }
+  function activeRecipients(){ return baseline ? T.recipientIds(baseline, state) : []; }
+  function renderDispersal(){
+    $('ctMethod').value = state.method;
+    $('ctBudget').value = state.auction.budget;
+    $('ctMinBid').value = state.auction.minBid;
+    $('ctRounds').value = state.auction.rounds;
+    $('ctStyle').value = state.auction.style;
+    $('ctOrder').value = state.auction.order || '';
+    $('ctShowBoard').checked = state.auction.showBoard !== false;
+    const auction = state.method === 'auction';
+    $('ctBudget').disabled = !auction; $('ctMinBid').disabled = !auction;
+    const pool = baseline ? T.dissolvedAssets(baseline, state) : [];
+    const recipients = activeRecipients();
+    if (!baseline || !state.dissolve.length) {
+      $('ctDispersalPool').innerHTML = '<p style="padding:10px">No franchise selected to dissolve. Select one in section 2 to list its players and picks.</p>';
+    } else {
+      const rows = pool.map(a => {
+        const asg = state.assignments[a.key] || {};
+        return `<tr><td>${esc(a.name)}<br><span class="ct-sub">${esc(a.key)} · ${esc(a.type)}${a.value != null ? ' · ' + esc(a.value) : ' · value unknown'}</span></td><td>${esc(teamLabel(a.ownerRosterId))}</td>
+        <td><label class="sr-only" for="ct-to-${esc(a.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}">Assign to</label><select id="ct-to-${esc(a.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}" data-assign="${esc(a.key)}"><option value="">Unresolved</option>${recipients.map(id => `<option value="${esc(id)}" ${String(asg.to)===String(id)?'selected':''}>${esc(teamLabel(id))}</option>`).join('')}</select></td>
+        <td><label class="sr-only" for="ct-price-${esc(a.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}">Auction price</label><input id="ct-price-${esc(a.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}" data-price="${esc(a.key)}" type="number" min="0" step="1" inputmode="numeric" placeholder="${auction ? 'required' : 'optional'}" value="${esc(asg.price ?? '')}" ${auction ? '' : 'disabled'}></td></tr>`;
+      }).join('');
+      $('ctDispersalPool').innerHTML = `<table class="ct-table"><thead><tr><th>Dissolved asset</th><th>Previous franchise</th><th>Assign to</th><th>Auction price</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Selected franchises have no assets.</td></tr>'}</tbody></table>`;
+    }
+    const risks = baseline ? T.pickRightsAtRisk(baseline, state) : [];
+    if (!risks.length) $('ctPickTreatment').innerHTML = '<p style="padding:10px" class="ct-sub">No active-team pick rights currently have a dissolved original franchise.</p>';
+    else $('ctPickTreatment').innerHTML = `<table class="ct-table"><thead><tr><th>Pick right (held by active team)</th><th>Treatment</th><th>New owner</th></tr></thead><tbody>${risks.map(r => {
+      const act = state.pickTreatment[r.key] || {}, mode = act.mode || '';
+      return `<tr><td>${esc(r.key)}<br><span class="ct-sub">${esc(r.name)} · current owner ${esc(teamLabel(r.ownerRosterId))}</span></td>
+      <td><label class="sr-only" for="ct-pick-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}">Pick treatment</label><select id="ct-pick-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}" data-pick-action="${esc(r.key)}"><option value="">No rule yet</option><option value="void" ${mode==='void'?'selected':''}>Void pick</option><option value="assign" ${mode==='assign'?'selected':''}>Assign to active team</option></select></td>
+      <td><label class="sr-only" for="ct-pick-to-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}">New owner</label><select id="ct-pick-to-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}" data-pick-to="${esc(r.key)}" ${mode==='assign'?'':'disabled'}><option value="">Choose team…</option>${recipients.map(id => `<option value="${esc(id)}" ${String(act.to)===String(id)?'selected':''}>${esc(teamLabel(id))}</option>`).join('')}</select></td></tr>`;
+    }).join('')}</tbody></table>`;
+    renderAuctionStatus(); renderBoard();
+  }
+  function renderBoard(){
+    const el = $('ctBoard'); if (!el) return;
+    if (!baseline || !T.dissolvedAssets(baseline, state).length || !state.auction.showBoard) { el.innerHTML = '<span>Board preview appears when a franchise is selected to dissolve.</span>'; return; }
+    const recipients = activeRecipients();
+    const order = state.auction.order.trim() ? state.auction.order.split(',').map(x => x.trim()).filter(Boolean) : recipients;
+    const board = window.VaultStrategy.dispersalBoard({ rosterIds: order, rounds: num(state.auction.rounds) || 4, style: state.auction.style });
+    if (!board.ok) { el.innerHTML = `<span>${esc(board.error)}</span>`; return; }
+    el.innerHTML = board.slots.map(s => `<span>${esc(s.overall)}. R${esc(s.round)} · ${esc(teamLabel(s.rosterId))}</span>`).join('');
+  }
+  function renderAuctionStatus(){
+    const el = $('ctAuctionRuleStatus'); if (!el) return;
+    if (state.method !== 'auction') { el.textContent = 'Allocation mode: prices and budgets are not used.'; return; }
+    if (!baseline) { el.textContent = ''; return; }
+    const recipients = activeRecipients();
+    const built = T.buildTransition(state, baseline);
+    const pre = built.auctionPrecheck;
+    const total = Object.values(state.assignments).reduce((s,a) => s + (num(a?.price) || 0), 0);
+    if (pre.ok) el.textContent = `Auction pre-check passed: equal initial budget ${num(state.auction.budget) ?? '—'} for ${recipients.length} recipients, minimum bid ${num(state.auction.minBid) ?? '—'}, ${built.input.transition.dispersal?.assignments?.length || 0} priced assignment(s), total ${total}.`;
+    else el.textContent = 'Auction pre-check: ' + pre.errors.map(e => e.message).join(' ');
+  }
+
+  function renderResult(result){
+    const s = T.summarize(baseline, state, result);
+    const label = STATUS_LABELS[s.status] || s.status || 'Unavailable';
+    const cls = s.readyForHypotheticalExecution ? 'ct-status-ready' : (s.structurallyValid ? 'ct-status-warn' : 'ct-status-bad');
+    $('ctResultCard').hidden = false;
+    const rules = s.requiresRules.length ? `<ul class="ct-list">${s.requiresRules.map(r => `<li><strong>${esc(r.rule)}</strong> — ${esc(r.message)}</li>`).join('')}</ul>` : '<p>No unresolved rule choices.</p>';
+    const errors = s.errors.length ? `<ul class="ct-list">${s.errors.map(e => `<li><strong>${esc(e.code || 'error')}</strong> — ${esc(e.message || '')}</li>`).join('')}</ul>` : '<p>No validation errors.</p>';
+    const warnings = s.warnings.length ? `<ul class="ct-list">${s.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '<p>No warnings.</p>';
+    const conc = s.conservation || {};
+    const counts = s.assetCounts || {};
+    const budgetRows = s.budgets.length ? `<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>Recipient</th><th>Initial budget</th><th>Committed</th><th>Remaining</th></tr></thead><tbody>${s.budgets.map(b => `<tr><td>${esc(teamLabel(b.rosterId))}</td><td>${b.budget == null ? '—' : esc(b.budget)}</td><td>${esc(b.spent)}</td><td>${b.remaining == null ? '—' : esc(b.remaining)}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const after = s.afterTeams.length ? `<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>After transition</th><th>Owner</th><th>Players</th><th>Pick rights</th></tr></thead><tbody>${s.afterTeams.map(t => `<tr><td>${esc(t.name)} <span class="ct-sub">#${esc(t.rosterId)}</span></td><td>${esc(t.ownerId == null ? 'vacant' : t.ownerId)}</td><td>${esc(t.players)}</td><td>${esc(t.picks)}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const unresolved = (s.unresolvedAssets.length || s.unresolvedFuturePickRights.length) ? `<h3>Unresolved after plan</h3><ul class="ct-list">${s.unresolvedAssets.map(a => `<li>${esc(a.name || a.assetKey)} <span class="ct-sub">(${esc(a.assetKey || a.type)}) — needs an explicit dispersal assignment</span></li>`).join('')}${s.unresolvedFuturePickRights.map(r => `<li>${esc(r.pickKey)} — original franchise ${esc(r.originalFranchise)} dissolved; explicit pick treatment required</li>`).join('')}</ul>` : '<p>No unresolved dissolved assets or future pick rights.</p>';
+    const continuity = s.continuity.length ? `<ul class="ct-list">${s.continuity.map(c => `<li>${esc(c.type)}${c.rosterId ? ' · roster ' + esc(c.rosterId) : ''}${c.dissolvedRosterIds ? ' · dissolved ' + esc(c.dissolvedRosterIds.join(', ')) : ''}${c.franchiseContinuityPreserved ? ' · franchise continuity preserved' : ''}${c.historicalStatsPreserved ? ' · history preserved' : ''}</li>`).join('')}</ul>` : '<p>No structural changes.</p>';
+    const board = s.dispersalBoard && s.dispersalBoard.ok ? `<h3>Dispersal board</h3><div class="ct-board">${s.dispersalBoard.slots.map(slot => `<span>${esc(slot.overall)}. R${esc(slot.round)} · #${esc(slot.rosterId)}</span>`).join('')}</div>` : '';
+    $('ctResult').innerHTML = `<p><span class="ct-status-pill ${cls}">${esc(label)}</span> <span class="ct-sub">schema ${esc(s.schemaVersion || '—')}</span></p>
+      <div class="ct-kv">
+        <div><span>Teams before → after</span><strong>${s.beforeTeamCount ?? '—'} → ${s.afterTeamCount ?? '—'}</strong></div>
+        <div><span>Players conserved</span><strong>${conc.playersConserved === true ? 'yes' : conc.playersConserved === false ? 'no' : '—'}</strong></div>
+        <div><span>Picks conserved</span><strong>${conc.picksConserved === true ? 'yes' : conc.picksConserved === false ? 'no' : '—'}</strong></div>
+        <div><span>History preserved</span><strong>${result.preserved?.historicalStats === true ? 'yes' : result.preserved?.historicalStats === false ? 'no' : '—'}</strong></div>
+        <div><span>Active / unresolved players</span><strong>${counts.afterActivePlayers ?? '—'} / ${counts.unresolvedPlayers ?? '—'}</strong></div>
+        <div><span>Active / unresolved / voided picks</span><strong>${counts.afterActivePicks ?? '—'} / ${counts.unresolvedPicks ?? '—'} / ${counts.voidedPicks ?? '—'}</strong></div>
+      </div>
+      <h3>Status meaning</h3>
+      <p>${s.readyForHypotheticalExecution ? 'All required rules and assignments are explicit and conservation passes. This is still only a hypothetical plan.' : s.status === 'structurally-valid' ? 'The baseline and requested changes conserve assets, but no structural change was requested.' : s.status === 'rules-incomplete' ? 'Asset conservation passes, but a rule choice is still missing. The plan is not ready.' : s.status === 'assignments-incomplete' ? 'Rules are explicit, but dissolved assets or expansion definitions remain unresolved. The plan is not ready.' : s.status === 'conservation-failure' ? 'Assets or history could not be conserved. Resolve the errors below; the plan is never ready in this state.' : 'The plan is invalid. See errors below.'}</p>
+      ${budgetRows ? `<h3>Auction budgets</h3>${budgetRows}<p class="ct-sub">Initial budgets are equal by construction; committed prices must respect the minimum bid and recipient budget.</p>` : ''}
+      ${unresolved}
+      <h3>Required rules still missing</h3>${rules}
+      <h3>Validation errors</h3>${errors}
+      <h3>Disclosures and warnings</h3>${warnings}
+      ${continuity}
+      ${after}
+      ${board}
+      <p class="ct-sub" style="margin-top:10px">${esc(result.note || '')}</p>`;
+  }
+
+  function validatePlan(){
+    if (!baseline) { setMsg('ctPlanStatus', 'Load a league snapshot first.'); return; }
+    const built = T.buildTransition(state, baseline);
+    try {
+      const result = window.VaultStrategy.transitionPlan(built.input);
+      validated = result;
+      renderResult(result);
+      const s = T.summarize(baseline, state, result);
+      setMsg('ctPlanStatus', (STATUS_LABELS[s.status] || s.status) + (built.auctionPrecheck.ok ? '' : ' · auction pre-check has issues'));
+      renderAuctionStatus();
+    } catch (e) {
+      validated = null;
+      setMsg('ctPlanStatus', 'Plan could not be validated: ' + (e && e.message ? e.message : String(e)));
+    }
+  }
+  function renderAll(){ renderBaseline(); changed(); if ($('ctResultCard').hidden === false) { $('ctResultCard').hidden = true; setMsg('ctPlanStatus', 'Plan changed — validate again.'); } }
+
+  // Structural mutations (buttons) rerender only their section.
+  function addRow(kind){
+    pushHistory();
+    if (kind === 'replacement') state.replacements.push({ rosterId: teamList()[0]?.rosterId ?? '', ownerId:'', effectiveDate:'', coOwners:'' });
+    if (kind === 'idChange') state.idChanges.push({ from:'', to:'' });
+    if (kind === 'expansion') state.expansion.push({ rosterId:'', teamName:'', ownerId:'' });
+    if (kind === 'rookie') state.rookies.push({ pickKey:'', id:'', name:'', pos:'RB', age:'', value:'', ppg:'' });
+    renderAfterStructure();
+  }
+  function renderAfterStructure(){
+    renderReplacements(); renderIdChanges(); renderExpansion(); renderRookies(); renderDispersal(); changed();
+  }
+  function removeRow(kind, index){
+    pushHistory();
+    if (kind === 'replacement') state.replacements.splice(index,1);
+    if (kind === 'idChange') state.idChanges.splice(index,1);
+    if (kind === 'expansion') state.expansion.splice(index,1);
+    if (kind === 'rookie') state.rookies.splice(index,1);
+    renderAfterStructure();
+  }
+  function readRow(el){
+    const kind = el.dataset.row, index = +el.dataset.index;
+    const list = kind === 'replacement' ? state.replacements : kind === 'idChange' ? state.idChanges : kind === 'expansion' ? state.expansion : state.rookies;
+    const row = list[index]; if (!row) return;
+    el.querySelectorAll('[data-field]').forEach(f => { row[f.dataset.field] = f.type === 'checkbox' ? f.checked : f.value; });
+    if (kind === 'idChange' || kind === 'expansion') renderDispersal();
+    changed();
+  }
+  function wire(){
+    $('ctReload').onclick = () => { pushHistory(); loadActive(true); };
+    $('ctSave').onclick = () => {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + leagueKey(), T.serializeState(state));
+        setMsg('ctBaselineMsg', 'Workspace draft saved in this browser only. No league changes were made.');
+      } catch { setMsg('ctBaselineMsg', 'Draft could not be saved in this browser.'); }
+    };
+    $('ctLoadSaved').onclick = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + leagueKey());
+        if (!raw) { setMsg('ctBaselineMsg', 'No saved draft found for this league.'); return; }
+        const parsed = T.parseState(raw);
+        if (!parsed.ok) { setMsg('ctBaselineMsg', parsed.error); return; }
+        pushHistory(); state = parsed.state; renderAll(); setMsg('ctBaselineMsg', 'Saved workspace draft loaded. Validate the plan again.');
+      } catch { setMsg('ctBaselineMsg', 'Saved draft could not be read.'); }
+    };
+    $('ctUndo').onclick = () => {
+      if (!undoStack.length) { setMsg('ctBaselineMsg', 'Nothing to undo.'); return; }
+      state = undoStack.pop(); renderAll(); setMsg('ctBaselineMsg', 'Undid the last workspace change.');
+    };
+    $('ctReset').onclick = () => { pushHistory(); state = T.emptyState(); renderAll(); setMsg('ctBaselineMsg', 'Plan reset to the loaded baseline. Baseline teams were not reloaded.'); };
+    $('ctExport').onclick = () => {
+      if (!baseline) { setMsg('ctBaselineMsg', 'No snapshot to export.'); return; }
+      $('ctSnapshotText').value = JSON.stringify({ schema:'vault-transition-baseline-v1', league:baseline.league, slots:baseline.slots, teams:baseline.teams });
+      $('ctSnapshotText').focus(); setMsg('ctBaselineMsg', 'Baseline snapshot exported below.');
+    };
+    $('ctImport').onclick = () => {
+      let parsed; try { parsed = JSON.parse($('ctSnapshotText').value); } catch { setMsg('ctBaselineMsg', 'Snapshot JSON could not be parsed.'); return; }
+      const ok = validBaseline(parsed);
+      if (!ok.ok) { setMsg('ctBaselineMsg', ok.error); return; }
+      pushHistory(); baseline = parsed; state = T.emptyState(); renderAll();
+      $('ctLoadStatus').textContent = 'Using imported hypothetical snapshot · ' + baseline.teams.length + ' franchises. Nothing is written to Sleeper.';
+      setMsg('ctBaselineMsg', 'Imported snapshot applied. The active league was not loaded or changed.');
+    };
+    $('ctAddReplacement').onclick = () => addRow('replacement');
+    $('ctAddIdChange').onclick = () => addRow('idChange');
+    $('ctAddExpansion').onclick = () => addRow('expansion');
+    $('ctAddRookie').onclick = () => addRow('rookie');
+    $('ctValidate').onclick = validatePlan;
+    $('ctMethod').onchange = e => { pushHistory(); state.method = e.target.value === 'auction' ? 'auction' : 'allocation'; renderDispersal(); changed(); };
+    $('ctBudget').oninput = e => { state.auction.budget = e.target.value; changed(); };
+    $('ctMinBid').oninput = e => { state.auction.minBid = e.target.value; changed(); };
+    $('ctRounds').oninput = e => { state.auction.rounds = e.target.value; changed(); };
+    $('ctStyle').onchange = e => { state.auction.style = e.target.value === 'linear' ? 'linear' : 'snake'; changed(); };
+    $('ctOrder').oninput = e => { state.auction.order = e.target.value; changed(); };
+    $('ctShowBoard').onchange = e => { state.auction.showBoard = e.target.checked; changed(); };
+    const main = document.querySelector('main');
+    main.addEventListener('focusin', e => {
+      if (e.target.matches('input,select,textarea') && preEdit == null) preEdit = { state: T.cloneState(state), el: e.target };
+    });
+    main.addEventListener('input', e => {
+      const t = e.target;
+      if (t.matches('[data-assign],[data-price]')) {
+        const key = t.dataset.assign || t.dataset.price;
+        if (preEdit && !preEdit.used) { undoStack.push(preEdit.state); preEdit.used = true; }
+        state.assignments[key] ||= { to:'', price:'' };
+        if (t.dataset.assign) state.assignments[key].to = t.value;
+        else state.assignments[key].price = t.value;
+        changed(); return;
+      }
+      if (t.matches('[data-field]')) {
+        if (preEdit && !preEdit.used) { undoStack.push(preEdit.state); preEdit.used = true; }
+        readRow(t.closest('[data-row]')); return;
+      }
+      if (t.id === 'ctAuctionRuleStatus' || t.id === 'ctOrder' || t.id === 'ctRounds' || t.id === 'ctMinBid' || t.id === 'ctBudget') return;
+    });
+    main.addEventListener('change', e => {
+      const t = e.target;
+      if (t.matches('[data-dissolve],[data-vacant]')) {
+        pushHistory();
+        const id = t.dataset.dissolve || t.dataset.vacant;
+        const list = t.dataset.dissolve ? state.dissolve : state.vacant;
+        const i = list.indexOf(id);
+        if (t.checked && i < 0) list.push(id); else if (!t.checked && i >= 0) list.splice(i, 1);
+        renderDispersal(); changed(); return;
+      }
+      if (t.matches('[data-assign]')) {
+        const key = t.dataset.assign; state.assignments[key] ||= { to:'', price:'' }; state.assignments[key].to = t.value; changed(); return;
+      }
+      if (t.matches('[data-pick-action]')) {
+        pushHistory();
+        const key = t.dataset.pickAction, mode = t.value;
+        if (!mode) delete state.pickTreatment[key]; else state.pickTreatment[key] = { ...(state.pickTreatment[key] || {}), mode };
+        renderDispersal(); changed(); return;
+      }
+      if (t.matches('[data-pick-to]')) {
+        const key = t.dataset.pickTo; state.pickTreatment[key] ||= { mode:'assign' }; state.pickTreatment[key].to = t.value; changed(); return;
+      }
+      if (t.matches('[data-field]')) {
+        if (preEdit && !preEdit.used) { undoStack.push(preEdit.state); preEdit.used = true; }
+        readRow(t.closest('[data-row]')); return;
+      }
+      if (t.matches('[data-assign],[data-price]')) return;
+    });
+    main.addEventListener('focusout', () => { preEdit = null; });
+    main.addEventListener('click', e => {
+      const btn = e.target.closest('[data-remove]'); if (!btn) return;
+      removeRow(btn.dataset.remove, +btn.dataset.index);
+    });
+  }
+
+  async function loadActive(reload){
+    if (loading) return;
+    loading = true;
+    $('ctReload').disabled = true;
+    setMsg('ctLoadStatus', reload ? 'Reloading active league snapshot…' : 'Loading active league snapshot…');
+    try {
+      const leagueId = Vault.getLeagueId();
+      if (!leagueId) throw new Error('No active league selected.');
+      const epoch = Vault._tradeEpoch || 0;
+      const built = await Vault.buildLeagueTeams(leagueId);
+      if (epoch !== (Vault._tradeEpoch || 0) || String(built.league?.league_id) !== String(leagueId)) throw new Error('League snapshot changed during load.');
+      baseline = compactBaseline(built);
+      state = T.emptyState();
+      renderAll();
+      $('ctLoadStatus').textContent = 'Loaded ' + baseline.teams.length + ' franchises read-only. Planning only; nothing is sent to Sleeper.';
+      setMsg('ctBaselineMsg', 'Baseline loaded. Changes below are hypothetical until validated and never written to Sleeper.');
+    } catch (e) {
+      baseline = null;
+      $('ctLoadStatus').textContent = 'Active league snapshot unavailable: ' + (e && e.message ? e.message : String(e)) + '. You can still import a hypothetical snapshot JSON below.';
+      renderBaseline();
+    } finally {
+      loading = false;
+      $('ctReload').disabled = false;
+    }
+  }
+
+  wire();
+  renderAll();
+  loadActive(false);
+})();
+</script>
+</body>
+</html>

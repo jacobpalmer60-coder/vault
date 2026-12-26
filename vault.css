@@ -851,6 +851,11 @@ body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-su
   .vault-skeleton,.vault-dashboard .dash-loading>div,.vault-loading-row{animation:none!important;background:var(--surface-2)}
 }
 
+/* Vault 5.0: keyboard skip link shared by every page that loads vault-nav.js. */
+.skip-link{position:fixed;top:-80px;left:12px;z-index:100;display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border-radius:9px;background:var(--gold);color:var(--gold-ink);font-size:13px;font-weight:650;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.skip-link:focus,.skip-link:focus-visible{top:12px;outline:2px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
+
 /* Vault 4.1: Draft panel disclosure, desktop Trade Grades grid and dense touch links. */
 .vault-grades-grid{display:grid;gap:10px;align-items:start}
 @media(min-width:1200px){.vault-grades-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

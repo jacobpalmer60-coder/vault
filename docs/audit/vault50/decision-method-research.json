@@ -1,0 +1,1030 @@
+{
+  "schema": "vault50-decision-method-research-v1",
+  "generatedAt": "2026-12-26T05:37:16.857Z",
+  "fixture": "8 synthetic teams, 81 one-for-one packages, complete enumeration",
+  "counts": {
+    "measured": 81,
+    "feasible": 3,
+    "managerFrontier": 3,
+    "mutualUtilityFrontier": 1
+  },
+  "methods": {
+    "managerFeasiblePareto": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.39923,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.24711,
+        "second": 0
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.03064,
+        "second": 0
+      }
+    ],
+    "mutualUtilityFrontier": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.89403,
+        "second": 0
+      }
+    ],
+    "maxMin": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.39923,
+        "second": 0.89403
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.24711,
+        "second": 0.62561
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.03064,
+        "second": 0.08984
+      }
+    ],
+    "lexicographicPartnerFirst": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.4948,
+        "second": 0.39923
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.3785,
+        "second": 0.24711
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.0592,
+        "second": 0.03064
+      }
+    ],
+    "lexicographicManagerFirst": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.39923,
+        "second": 0.4948
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.24711,
+        "second": 0.3785
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.03064,
+        "second": 0.0592
+      }
+    ],
+    "product": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.197539004,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.093531135,
+        "second": 0
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.001813888,
+        "second": 0
+      }
+    ]
+  },
+  "conflictMethods": {
+    "maxMin": "equal",
+    "managerFirst": "manager-heavy",
+    "partnerFirst": "partner-heavy"
+  },
+  "sensitivity": {
+    "strategicMargin": 0.05126,
+    "noRecommendation": {
+      "status": "provisional-policy-sensitivity",
+      "objectivePolicy": "vault50-bounded-v1",
+      "perturbation": 0.25,
+      "baselineKey": null,
+      "evaluated": false,
+      "recommendationStable": null,
+      "nearTie": null,
+      "nearTieThreshold": 0.01,
+      "changedWeights": [],
+      "changes": [],
+      "baselineMargin": null,
+      "note": "Sensitivity re-scores the same measured, eligible non-dominated candidates after changing one provisional policy weight by ±25%, retaining the partner-cost ranking adjustment. Near ties use the ranking-score margin of 0.01; no recommendation means sensitivity is not evaluated. This is not a probability or confidence estimate."
+    },
+    "nearTie": {
+      "status": "provisional-policy-sensitivity",
+      "objectivePolicy": "vault50-bounded-v1",
+      "perturbation": 0.25,
+      "baselineKey": "player:t1-wr0=>player:t2-wr2",
+      "evaluated": true,
+      "recommendationStable": true,
+      "nearTie": true,
+      "nearTieThreshold": 0.01,
+      "changedWeights": [],
+      "changes": [],
+      "baselineMargin": 0,
+      "note": "Sensitivity re-scores the same measured, eligible non-dominated candidates after changing one provisional policy weight by ±25%, retaining the partner-cost ranking adjustment. Near ties use the ranking-score margin of 0.01; no recommendation means sensitivity is not evaluated. This is not a probability or confidence estimate."
+    },
+    "nearTieKeys": [
+      "player:t1-wr0=>player:t2-wr2",
+      "player:t1-wr0=>player:t2-wr2-twin"
+    ]
+  },
+  "normalization": {
+    "linear": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.720226,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.32797000000000004,
+        "second": 0
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.032804999999999994,
+        "second": 0
+      }
+    ],
+    "bounded": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.39920474190246946,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.24708333146895783,
+        "second": 0
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.030655789451025227,
+        "second": 0
+      }
+    ],
+    "log": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.5264444729146496,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.28733930036914734,
+        "second": 0
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.03171557240419642,
+        "second": 0
+      }
+    ],
+    "signedPercentile": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.3908024691358024,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": 0.29197530864197535,
+        "second": 0
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.1006172839506173,
+        "second": 0
+      }
+    ],
+    "leagueSpread": [
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.23129055735360068,
+        "second": 0
+      },
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.024391381370632237,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": -0.0293451870693758,
+        "second": 0
+      }
+    ],
+    "replacementRelativeLineup": [
+      {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "manager": 0.39923,
+        "partner": 0.4948,
+        "score": 0.05360725114912587,
+        "second": 0
+      },
+      {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "manager": 0.03064,
+        "partner": 0.0592,
+        "score": 0.030655789451025227,
+        "second": 0
+      },
+      {
+        "key": "player:t1-te0=>player:t2-te0",
+        "manager": 0.24711,
+        "partner": 0.3785,
+        "score": -0.031220654201960275,
+        "second": 0
+      }
+    ]
+  },
+  "leagueScales": {
+    "lineup": 13.478293395572853,
+    "depth": 0.41877281920767356,
+    "future": 11.71898343881779,
+    "capital": 632.4555320336759,
+    "youth": 1.2489538479406328,
+    "market": 5470.81943294212
+  },
+  "fixtureReplacementLevels": {
+    "QB": 12,
+    "RB": 6,
+    "WR": 6,
+    "TE": 4
+  },
+  "replacementBaseline": 45.7,
+  "stress": {
+    "baseline": {
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "valid": true,
+      "evidenceComplete": true,
+      "outcomeVectorMissing": false,
+      "objectiveUtility": 0.39923,
+      "utility": 0.39923,
+      "rawComponents": {
+        "lineup": 0.6979,
+        "depth": -0.0499,
+        "future": 0.0759,
+        "capital": 0,
+        "youth": -0.2948,
+        "depreciation": -2.7643,
+        "undervalued": 2.7643
+      },
+      "outcome": {
+        "lineupDelta": 3.2,
+        "depthDelta": -0.2286,
+        "futureDelta": -0.056,
+        "capitalDelta": 0,
+        "draftQualityDelta": 0,
+        "youthDelta": -0.5851,
+        "marketValueDelta": 480,
+        "knownMarketValueDelta": 480,
+        "knownCapitalDelta": 0,
+        "replacementAdjustedDelta": 3.200000000000003,
+        "ageWeightedAfter": 26.153,
+        "top3ShareAfter": 0.5137,
+        "futureProductionAfter": 87.881,
+        "draftQualityAfter": 1,
+        "unpricedPicksAfter": 0,
+        "unpricedPlayersAfter": 0,
+        "unfilledSlotsBefore": 0,
+        "unfilledSlotsAfter": 0,
+        "unfilledSlotsDelta": 0,
+        "depthReserveDelta": 0,
+        "evidenceComplete": true,
+        "needsAfter": [
+          "TE"
+        ],
+        "surplusesAfter": []
+      },
+      "afterMy": {
+        "teamId": 1,
+        "lineupPpg": 94.9,
+        "replacementAdjusted": 48.9,
+        "lineupComplete": true,
+        "lineupCoverageKnown": true,
+        "unfilledSlots": 0,
+        "depth": {
+          "reserve": 0.984,
+          "loss": 7.7,
+          "complete": true
+        },
+        "future": {
+          "production": 87.881,
+          "productionComplete": true,
+          "value": 38993.3,
+          "valueComplete": true,
+          "inWindowYears": 4,
+          "windowStart": 2026,
+          "windowEnd": 2029
+        },
+        "capital": {
+          "knownValue": 3000,
+          "valueComplete": true,
+          "complete": true,
+          "pickCount": 1,
+          "unpricedPicks": 0,
+          "firsts": 1,
+          "draftQuality": 1,
+          "draftPartial": 0,
+          "draftQualityComplete": true
+        },
+        "market": {
+          "playerValue": 40240,
+          "playerValueComplete": true,
+          "totalKnownValue": 43240,
+          "totalKnownValueComplete": true,
+          "unpricedPlayers": 0,
+          "top3Share": 0.5137
+        },
+        "age": {
+          "weighted": 26.153,
+          "complete": true,
+          "youngCoreShare": 0.3723,
+          "oldValueShare": 0.2162,
+          "missingAge": 0
+        },
+        "needs": [
+          "TE"
+        ],
+        "surpluses": [],
+        "record": {
+          "wins": 7,
+          "losses": 5,
+          "ties": 0,
+          "games": 12,
+          "winPct": 0.5833333333333334,
+          "pointsFor": 1480,
+          "pointsAgainst": 1450,
+          "pointsForPerGame": 123.33333333333333
+        },
+        "evidenceComplete": true,
+        "partial": false
+      },
+      "partner": {
+        "utility": 0.4948,
+        "evidenceComplete": true,
+        "damagesPartner": false,
+        "rawComponents": {
+          "lineup": -0.7901234567901242,
+          "depth": 0.05643738977072313,
+          "future": -0.08522401910471233,
+          "capital": 0,
+          "youth": 0.3426411722995643,
+          "depreciation": 3.2268632268632267,
+          "undervalued": -3.2268632268632267
+        },
+        "objective": "sell_depreciating",
+        "outcome": {
+          "lineupDelta": -3.2,
+          "depthDelta": 0.2286,
+          "capitalDelta": 0,
+          "knownCapitalDelta": 0,
+          "marketValueDelta": -480,
+          "knownMarketValueDelta": -480,
+          "futureProduction": 69.923,
+          "needsAfter": [
+            "QB",
+            "RB",
+            "TE"
+          ],
+          "surplusesAfter": [],
+          "ageWeightedAfter": 26.754
+        }
+      },
+      "market": {
+        "basis": "additive current market values of the package assets; separate from strategic usefulness and competitive improvement",
+        "complete": true,
+        "giveValue": 5430,
+        "getValue": 5910,
+        "netValue": 480,
+        "ratio": 1.0884,
+        "pctApart": 8.4656,
+        "fairnessBucket": "Fair",
+        "priceWord": "Fair",
+        "fairnessBandSource": "Vault.fairnessBucket(pctApart, 0, 0) on the additive market-value percentage gap; the same validated Fair/Lopsided/Unfair boundaries as official pricing grades, used separately by the strategy recommendation policy and never a grading change",
+        "note": "Market price is not a fairness verdict or acceptance probability; an unknown price is never treated as a free asset."
+      },
+      "modeEligible": true,
+      "hardGuardrail": false,
+      "feasiblePareto": true,
+      "diagnosticPareto": true
+    },
+    "outcomes": [
+      {
+        "label": "replacement threshold +2 for WR",
+        "action": "trade",
+        "selectedKey": "player:t1-wr2=>player:t2-wr2",
+        "evidenceComplete": true,
+        "market": "Fair",
+        "utility": 0.39923,
+        "outcome": {
+          "lineupDelta": 3.2,
+          "depthDelta": -0.2286,
+          "futureDelta": -0.056,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.5851,
+          "marketValueDelta": 480,
+          "knownMarketValueDelta": 480,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": 3.200000000000003,
+          "ageWeightedAfter": 26.153,
+          "top3ShareAfter": 0.5137,
+          "futureProductionAfter": 87.881,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "raw": {
+          "lineup": 0.6979,
+          "depth": -0.0499,
+          "future": 0.0759,
+          "capital": 0,
+          "youth": -0.2948,
+          "depreciation": -2.7643,
+          "undervalued": 2.7643
+        },
+        "guardrail": false,
+        "baselineDepth": {
+          "reserve": 0.984,
+          "loss": 7.243,
+          "complete": true
+        },
+        "baselineReplacementAdjusted": 39.7
+      },
+      {
+        "label": "incoming WR unavailable for both projected weeks",
+        "action": "trade",
+        "selectedKey": "player:t1-te0=>player:t2-te0",
+        "evidenceComplete": true,
+        "market": "Fair",
+        "utility": -0.56603,
+        "outcome": {
+          "lineupDelta": -5.7,
+          "depthDelta": -0.2286,
+          "futureDelta": -0.056,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.5851,
+          "marketValueDelta": 480,
+          "knownMarketValueDelta": 480,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": -5.699999999999989,
+          "ageWeightedAfter": 26.153,
+          "top3ShareAfter": 0.5137,
+          "futureProductionAfter": 87.881,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "raw": {
+          "lineup": -1.2432,
+          "depth": -0.0499,
+          "future": 0.0759,
+          "capital": 0,
+          "youth": -0.2948,
+          "depreciation": -2.7643,
+          "undervalued": 2.7643
+        },
+        "guardrail": false,
+        "baselineDepth": {
+          "reserve": 0.984,
+          "loss": 7.243,
+          "complete": true
+        },
+        "baselineReplacementAdjusted": 45.7
+      },
+      {
+        "label": "remove one reserve WR from own roster",
+        "action": "trade",
+        "selectedKey": "player:t1-wr2=>player:t2-wr2",
+        "evidenceComplete": true,
+        "market": "Fair",
+        "utility": 0.40006,
+        "outcome": {
+          "lineupDelta": 3.2,
+          "depthDelta": -0.2286,
+          "futureDelta": -0.1252,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.6455,
+          "marketValueDelta": 480,
+          "knownMarketValueDelta": 480,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": 3.200000000000003,
+          "ageWeightedAfter": 26.386,
+          "top3ShareAfter": 0.5694,
+          "futureProductionAfter": 84.572,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "WR",
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "raw": {
+          "lineup": 0.7056,
+          "depth": -0.0504,
+          "future": 0.0749,
+          "capital": 0,
+          "youth": -0.3248,
+          "depreciation": -3.0448,
+          "undervalued": 3.0448
+        },
+        "guardrail": false,
+        "baselineDepth": {
+          "reserve": 0,
+          "loss": 12.957,
+          "complete": true
+        },
+        "baselineReplacementAdjusted": 44.7
+      },
+      {
+        "label": "incoming WR four years older",
+        "action": "trade",
+        "selectedKey": "player:t1-wr2=>player:t2-wr2",
+        "evidenceComplete": true,
+        "market": "Fair",
+        "utility": 0.40164,
+        "outcome": {
+          "lineupDelta": 3.2,
+          "depthDelta": -0.2286,
+          "futureDelta": 0.4896,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -1.1726,
+          "marketValueDelta": 480,
+          "knownMarketValueDelta": 480,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": 3.200000000000003,
+          "ageWeightedAfter": 26.74,
+          "top3ShareAfter": 0.5137,
+          "futureProductionAfter": 88.427,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "raw": {
+          "lineup": 0.6979,
+          "depth": -0.0499,
+          "future": 0.1592,
+          "capital": 0,
+          "youth": -0.5886,
+          "depreciation": -2.7643,
+          "undervalued": 2.7643
+        },
+        "guardrail": false,
+        "baselineDepth": {
+          "reserve": 0.984,
+          "loss": 7.243,
+          "complete": true
+        },
+        "baselineReplacementAdjusted": 45.7
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "mode": "balanced",
+      "reference": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "best": 0.39923,
+        "frontier": 3,
+        "evaluations": 81
+      },
+      "runs": [
+        {
+          "type": "equal-evaluation",
+          "budget": 16,
+          "deadlineMs": 120000,
+          "elapsedMs": 37.23689800000011,
+          "evaluations": 16,
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "utility": 0.39923,
+          "front": [
+            "player:t1-wr2=>player:t2-wr2"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0,
+          "regret": 0,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.3333333333333333
+        },
+        {
+          "type": "equal-evaluation",
+          "budget": 40,
+          "deadlineMs": 120000,
+          "elapsedMs": 85.44985300000008,
+          "evaluations": 40,
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "utility": 0.39923,
+          "front": [
+            "player:t1-wr2=>player:t2-wr2",
+            "player:t1-te0=>player:t2-te0",
+            "player:t1-rb1=>player:t2-rb1"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0,
+          "regret": 0,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 1
+        },
+        {
+          "type": "equal-time",
+          "budget": 1000,
+          "deadlineMs": 30,
+          "elapsedMs": 39.34674700000005,
+          "evaluations": 16,
+          "key": "do-nothing",
+          "utility": 0,
+          "front": [],
+          "searchComplete": false,
+          "utilityGap": 0.39923,
+          "regret": 0.39923,
+          "selectedOnReferenceFrontier": null,
+          "frontierRecall": 0
+        },
+        {
+          "type": "equal-time",
+          "budget": 1000,
+          "deadlineMs": 100,
+          "elapsedMs": 115.28158100000019,
+          "evaluations": 41,
+          "key": "player:t1-rb1=>player:t2-rb1",
+          "utility": 0.03064,
+          "front": [
+            "player:t1-rb1=>player:t2-rb1"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0.36859,
+          "regret": 0.36859,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "mode": "strategic",
+      "reference": {
+        "key": "player:t1-wr0=>player:t2-wr2",
+        "best": 0.67362,
+        "frontier": 26,
+        "evaluations": 81
+      },
+      "runs": [
+        {
+          "type": "equal-evaluation",
+          "budget": 16,
+          "deadlineMs": 120000,
+          "elapsedMs": 36.14505999999983,
+          "evaluations": 16,
+          "key": "player:t1-wr0=>player:t2-wr2",
+          "utility": 0.67362,
+          "front": [
+            "player:t1-wr0=>player:t2-wr2",
+            "player:t1-wr1=>player:t2-wr2",
+            "player:t1-rb1=>pick:2027-1-2",
+            "player:t1-wr2=>player:t2-wr2",
+            "player:t1-rb1=>player:t2-wr1"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0,
+          "regret": 0,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.19230769230769232
+        },
+        {
+          "type": "equal-evaluation",
+          "budget": 40,
+          "deadlineMs": 120000,
+          "elapsedMs": 102.72930599999972,
+          "evaluations": 40,
+          "key": "player:t1-wr0=>player:t2-wr2",
+          "utility": 0.67362,
+          "front": [
+            "player:t1-wr0=>player:t2-wr2",
+            "player:t1-wr1=>player:t2-wr2",
+            "player:t1-rb1=>pick:2027-1-2",
+            "player:t1-wr2=>player:t2-wr2",
+            "player:t1-rb1=>player:t2-wr1",
+            "player:t1-te0=>player:t2-te0",
+            "player:t1-wr2=>player:t2-qb0",
+            "player:t1-wr0=>player:t2-rb2",
+            "pick:2027-1-1=>player:t2-te0",
+            "player:t1-wr0=>pick:2027-1-2",
+            "player:t1-rb2=>player:t2-qb0",
+            "player:t1-rb1=>player:t2-wr0",
+            "player:t1-wr1=>player:t2-rb2",
+            "player:t1-wr1=>pick:2027-1-2",
+            "player:t1-rb1=>player:t2-rb1",
+            "player:t1-rb1=>player:t2-rb0",
+            "player:t1-rb0=>player:t2-qb0",
+            "pick:2027-1-1=>player:t2-wr1",
+            "pick:2027-1-1=>player:t2-rb1",
+            "pick:2027-1-1=>player:t2-wr0",
+            "player:t1-rb2=>player:t2-rb2"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0,
+          "regret": 0,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.8076923076923077
+        },
+        {
+          "type": "equal-time",
+          "budget": 1000,
+          "deadlineMs": 30,
+          "elapsedMs": 40.22030300000006,
+          "evaluations": 16,
+          "key": "pick:2027-1-1=>player:t2-te0",
+          "utility": 0.13963,
+          "front": [
+            "pick:2027-1-1=>pick:2027-1-2",
+            "pick:2027-1-1=>player:t2-rb1",
+            "pick:2027-1-1=>player:t2-te0",
+            "pick:2027-1-1=>player:t2-wr0",
+            "pick:2027-1-1=>player:t2-wr1",
+            "player:t1-qb0=>player:t2-qb0"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0.53399,
+          "regret": 0.53399,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.23076923076923078
+        },
+        {
+          "type": "equal-time",
+          "budget": 1000,
+          "deadlineMs": 100,
+          "elapsedMs": 109.3157940000001,
+          "evaluations": 53,
+          "key": "player:t1-te0=>player:t2-te0",
+          "utility": 0.24711,
+          "front": [
+            "pick:2027-1-1=>pick:2027-1-2",
+            "pick:2027-1-1=>player:t2-rb1",
+            "pick:2027-1-1=>player:t2-te0",
+            "pick:2027-1-1=>player:t2-wr0",
+            "pick:2027-1-1=>player:t2-wr1",
+            "player:t1-qb0=>player:t2-qb0",
+            "player:t1-rb0=>player:t2-qb0",
+            "player:t1-rb1=>pick:2027-1-2",
+            "player:t1-rb1=>player:t2-rb0",
+            "player:t1-rb1=>player:t2-rb1",
+            "player:t1-rb1=>player:t2-wr0",
+            "player:t1-rb1=>player:t2-wr1",
+            "player:t1-rb2=>player:t2-qb0",
+            "player:t1-rb2=>player:t2-rb2",
+            "player:t1-te0=>player:t2-te0"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0.42651,
+          "regret": 0.42651,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.5769230769230769
+        }
+      ]
+    },
+    {
+      "mode": "max-benefit",
+      "reference": {
+        "key": "player:t1-wr0=>player:t2-wr2",
+        "best": 0.67362,
+        "frontier": 22,
+        "evaluations": 81
+      },
+      "runs": [
+        {
+          "type": "equal-evaluation",
+          "budget": 16,
+          "deadlineMs": 120000,
+          "elapsedMs": 50.216395999999804,
+          "evaluations": 16,
+          "key": "player:t1-wr0=>player:t2-wr2",
+          "utility": 0.67362,
+          "front": [
+            "player:t1-rb1=>player:t2-wr2",
+            "player:t1-rb1=>player:t2-qb0",
+            "player:t1-wr0=>player:t2-wr2",
+            "player:t1-rb1=>player:t2-rb2",
+            "player:t1-wr1=>player:t2-wr2",
+            "player:t1-rb1=>pick:2027-1-2",
+            "pick:2027-1-1=>player:t2-wr2",
+            "player:t1-wr0=>player:t2-qb0",
+            "player:t1-wr2=>player:t2-wr2",
+            "player:t1-wr1=>player:t2-qb0",
+            "player:t1-rb1=>player:t2-wr1",
+            "pick:2027-1-1=>player:t2-qb0"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0,
+          "regret": 0,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.5454545454545454
+        },
+        {
+          "type": "equal-evaluation",
+          "budget": 40,
+          "deadlineMs": 120000,
+          "elapsedMs": 120.0193960000006,
+          "evaluations": 40,
+          "key": "player:t1-wr0=>player:t2-wr2",
+          "utility": 0.67362,
+          "front": [
+            "player:t1-rb1=>player:t2-wr2",
+            "player:t1-rb1=>player:t2-qb0",
+            "player:t1-wr0=>player:t2-wr2",
+            "player:t1-rb1=>player:t2-rb2",
+            "player:t1-wr1=>player:t2-wr2",
+            "player:t1-rb1=>pick:2027-1-2",
+            "pick:2027-1-1=>player:t2-wr2",
+            "player:t1-wr0=>player:t2-qb0",
+            "player:t1-wr2=>player:t2-wr2",
+            "player:t1-wr1=>player:t2-qb0",
+            "player:t1-rb1=>player:t2-wr1",
+            "pick:2027-1-1=>player:t2-qb0",
+            "player:t1-wr0=>pick:2027-1-2",
+            "player:t1-wr1=>pick:2027-1-2",
+            "player:t1-rb1=>player:t2-rb1",
+            "pick:2027-1-1=>player:t2-rb2",
+            "pick:2027-1-1=>player:t2-wr1",
+            "pick:2027-1-1=>player:t2-rb1"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0,
+          "regret": 0,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.8181818181818182
+        },
+        {
+          "type": "equal-time",
+          "budget": 1000,
+          "deadlineMs": 30,
+          "elapsedMs": 45.19160599999941,
+          "evaluations": 9,
+          "key": "pick:2027-1-1=>player:t2-wr2",
+          "utility": 0.60987,
+          "front": [
+            "pick:2027-1-1=>pick:2027-1-2",
+            "pick:2027-1-1=>player:t2-qb0",
+            "pick:2027-1-1=>player:t2-rb1",
+            "pick:2027-1-1=>player:t2-rb2",
+            "pick:2027-1-1=>player:t2-wr1",
+            "pick:2027-1-1=>player:t2-wr2"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0.06374999999999997,
+          "regret": 0.06374999999999997,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.22727272727272727
+        },
+        {
+          "type": "equal-time",
+          "budget": 1000,
+          "deadlineMs": 100,
+          "elapsedMs": 110.88554199999999,
+          "evaluations": 46,
+          "key": "player:t1-rb1=>player:t2-wr2",
+          "utility": 0.65921,
+          "front": [
+            "pick:2027-1-1=>player:t2-qb0",
+            "pick:2027-1-1=>player:t2-rb1",
+            "pick:2027-1-1=>player:t2-rb2",
+            "pick:2027-1-1=>player:t2-wr1",
+            "pick:2027-1-1=>player:t2-wr2",
+            "player:t1-rb0=>pick:2027-1-2",
+            "player:t1-rb0=>player:t2-rb1",
+            "player:t1-rb1=>pick:2027-1-2",
+            "player:t1-rb1=>player:t2-qb0",
+            "player:t1-rb1=>player:t2-rb1",
+            "player:t1-rb1=>player:t2-rb2",
+            "player:t1-rb1=>player:t2-wr1",
+            "player:t1-rb1=>player:t2-wr2",
+            "player:t1-rb2=>pick:2027-1-2"
+          ],
+          "searchComplete": false,
+          "utilityGap": 0.014410000000000034,
+          "regret": 0.014410000000000034,
+          "selectedOnReferenceFrontier": true,
+          "frontierRecall": 0.6363636363636364
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Synthetic fixed pool; utilities are provisional and not interpersonal welfare or acceptance probabilities. The comparison uses the same market and evidence eligibility before selecting any alternative.",
+    "Signed percentile uses empirical magnitude ranks across the measured candidate pool, anchored at zero; it is candidate-set dependent. League spread uses sample SD of 8 pre-trade synthetic rosters, and simplified future/age/capital components; zero dispersion withholds scores. Replacement-relative substitutes only lineup component with synthetic fixture replacement-adjusted change / absolute baseline; the per-position levels are explicit assumed inputs. These are research alternatives, not production policies.",
+    "Three median-wall runs per mode/budget; timings depend on machine and cooperative deadlines. No larger-league or historical population claim."
+  ]
+}

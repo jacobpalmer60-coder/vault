@@ -1,0 +1,736 @@
+{
+  "schemaVersion": "vault50-objective-normalization-audit-v1",
+  "generatedAt": "2026-12-26T04:09:38.195Z",
+  "defaultPolicy": "vault50-bounded-v1",
+  "objective": "contend",
+  "weights": {
+    "lineup": 1,
+    "depth": 0.45,
+    "future": 0.25,
+    "capital": 0.25,
+    "youth": 0.1,
+    "depreciation": 0.1,
+    "undervalued": 0.12,
+    "consolidationBonus": 0
+  },
+  "candidateCount": 17,
+  "policyDefinitions": {
+    "vault46-provisional": {
+      "formula": "utility = Σ weight_k * rawComponent_k",
+      "status": "legacy pinned policy; preserved for 4.5/4.6 receipt reproduction"
+    },
+    "vault50-bounded-v1": {
+      "formula": "utility = Σ weight_k * (rawComponent_k / (1 + |rawComponent_k|))",
+      "status": "default provisional strategy policy; weights unchanged"
+    },
+    "logComparison": {
+      "formula": "utility = Σ weight_k * sign(rawComponent_k) * ln(1 + |rawComponent_k|)",
+      "status": "audit comparison only; not adopted and not exposed by the engine"
+    }
+  },
+  "componentStats": {
+    "lineup": {
+      "weight": 1,
+      "count": 17,
+      "rawMin": 0.6979,
+      "rawMax": 2.2028,
+      "rawMaxAbs": 2.2028,
+      "boundedMin": 0.411,
+      "boundedMax": 0.6878,
+      "boundedMaxAbs": 0.6878,
+      "saturationAtRawMaxAbs": 0.3122,
+      "weightAdjustedRawMaxAbs": 2.2028,
+      "weightAdjustedBoundedMaxAbs": 0.6878
+    },
+    "depth": {
+      "weight": 0.45,
+      "count": 17,
+      "rawMin": -0.3399,
+      "rawMax": 0.8993,
+      "rawMaxAbs": 0.8993,
+      "boundedMin": -0.2537,
+      "boundedMax": 0.4735,
+      "boundedMaxAbs": 0.4735,
+      "saturationAtRawMaxAbs": 0.5265,
+      "weightAdjustedRawMaxAbs": 0.4047,
+      "weightAdjustedBoundedMaxAbs": 0.2131
+    },
+    "future": {
+      "weight": 0.25,
+      "count": 17,
+      "rawMin": 0.0759,
+      "rawMax": 2.0449,
+      "rawMaxAbs": 2.0449,
+      "boundedMin": 0.0706,
+      "boundedMax": 0.6716,
+      "boundedMaxAbs": 0.6716,
+      "saturationAtRawMaxAbs": 0.3284,
+      "weightAdjustedRawMaxAbs": 0.5112,
+      "weightAdjustedBoundedMaxAbs": 0.1679
+    },
+    "capital": {
+      "weight": 0.25,
+      "count": 17,
+      "rawMin": -1.2822,
+      "rawMax": 1.6276,
+      "rawMaxAbs": 1.6276,
+      "boundedMin": -0.5618,
+      "boundedMax": 0.6194,
+      "boundedMaxAbs": 0.6194,
+      "saturationAtRawMaxAbs": 0.3806,
+      "weightAdjustedRawMaxAbs": 0.4069,
+      "weightAdjustedBoundedMaxAbs": 0.1549
+    },
+    "youth": {
+      "weight": 0.1,
+      "count": 17,
+      "rawMin": -0.741,
+      "rawMax": 0.7188,
+      "rawMaxAbs": 0.741,
+      "boundedMin": -0.4256,
+      "boundedMax": 0.4182,
+      "boundedMaxAbs": 0.4256,
+      "saturationAtRawMaxAbs": 0.5744,
+      "weightAdjustedRawMaxAbs": 0.0741,
+      "weightAdjustedBoundedMaxAbs": 0.0426
+    },
+    "depreciation": {
+      "weight": 0.1,
+      "count": 17,
+      "rawMin": -4.0599,
+      "rawMax": 1.7303,
+      "rawMaxAbs": 4.0599,
+      "boundedMin": -0.8024,
+      "boundedMax": 0.6337,
+      "boundedMaxAbs": 0.8024,
+      "saturationAtRawMaxAbs": 0.1976,
+      "weightAdjustedRawMaxAbs": 0.406,
+      "weightAdjustedBoundedMaxAbs": 0.0802
+    },
+    "undervalued": {
+      "weight": 0.12,
+      "count": 17,
+      "rawMin": 0,
+      "rawMax": 0,
+      "rawMaxAbs": 0,
+      "boundedMin": 0,
+      "boundedMax": 0,
+      "boundedMaxAbs": 0,
+      "saturationAtRawMaxAbs": null,
+      "weightAdjustedRawMaxAbs": 0,
+      "weightAdjustedBoundedMaxAbs": 0
+    }
+  },
+  "leverage": {
+    "lineup": {
+      "rawContributionRelativeToLineup": 1,
+      "boundedContributionRelativeToLineup": 1
+    },
+    "depth": {
+      "rawContributionRelativeToLineup": 0.184,
+      "boundedContributionRelativeToLineup": 0.31
+    },
+    "future": {
+      "rawContributionRelativeToLineup": 0.232,
+      "boundedContributionRelativeToLineup": 0.244
+    },
+    "capital": {
+      "rawContributionRelativeToLineup": 0.185,
+      "boundedContributionRelativeToLineup": 0.225
+    },
+    "youth": {
+      "rawContributionRelativeToLineup": 0.034,
+      "boundedContributionRelativeToLineup": 0.062
+    },
+    "depreciation": {
+      "rawContributionRelativeToLineup": 0.184,
+      "boundedContributionRelativeToLineup": 0.117
+    },
+    "undervalued": {
+      "rawContributionRelativeToLineup": 0,
+      "boundedContributionRelativeToLineup": 0
+    }
+  },
+  "rankings": {
+    "legacyLinear": {
+      "topKey": "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+      "topUtility": 2.41544,
+      "margin": 0.12419,
+      "order": [
+        "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+        "player:goedert=>pick:2027-1-2|player:gibbs",
+        "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+        "player:t1-rb1=>player:t2-te0|player:t2-wr2",
+        "player:t1-te0=>player:t2-te0|player:t2-wr2",
+        "player:t1-rb1=>player:t2-qb0|player:t2-wr2",
+        "player:t1-rb1=>pick:2027-1-2|player:t2-wr2",
+        "player:t1-rb1|player:t1-te0=>player:t2-te0|player:t2-wr2",
+        "player:t1-wr0=>player:t2-qb0|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-rb2|player:t2-wr2",
+        "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-te0|player:t2-wr2",
+        "player:t1-rb1=>player:t2-wr1|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-qb0|player:t2-wr2",
+        "player:t1-wr1=>player:t2-qb0|player:t2-wr2",
+        "player:t1-rb1=>player:t2-rb2|player:t2-te0",
+        "player:t1-wr2=>player:t2-wr2"
+      ]
+    },
+    "vault50Bounded": {
+      "topKey": "player:goedert=>pick:2027-1-2|player:gibbs",
+      "topUtility": 1.04218,
+      "margin": 0.19879,
+      "order": [
+        "player:goedert=>pick:2027-1-2|player:gibbs",
+        "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+        "player:t1-wr0=>player:t2-qb0|player:t2-wr2",
+        "player:t1-rb1=>player:t2-qb0|player:t2-wr2",
+        "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+        "player:t1-wr1=>player:t2-qb0|player:t2-wr2",
+        "player:t1-te0=>player:t2-te0|player:t2-wr2",
+        "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+        "player:t1-rb1=>player:t2-rb2|player:t2-te0",
+        "player:t1-rb1=>pick:2027-1-2|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-qb0|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-rb2|player:t2-wr2",
+        "player:t1-rb1=>player:t2-te0|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-te0|player:t2-wr2",
+        "player:t1-rb1=>player:t2-wr1|player:t2-wr2",
+        "player:t1-rb1|player:t1-te0=>player:t2-te0|player:t2-wr2",
+        "player:t1-wr2=>player:t2-wr2"
+      ]
+    },
+    "logComparison": {
+      "topKey": "player:goedert=>pick:2027-1-2|player:gibbs",
+      "topUtility": 1.49196,
+      "margin": 0.14171,
+      "order": [
+        "player:goedert=>pick:2027-1-2|player:gibbs",
+        "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+        "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+        "player:t1-rb1=>player:t2-qb0|player:t2-wr2",
+        "player:t1-wr0=>player:t2-qb0|player:t2-wr2",
+        "player:t1-te0=>player:t2-te0|player:t2-wr2",
+        "player:t1-rb1=>pick:2027-1-2|player:t2-wr2",
+        "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+        "player:t1-rb1=>player:t2-te0|player:t2-wr2",
+        "player:t1-wr1=>player:t2-qb0|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-rb2|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-qb0|player:t2-wr2",
+        "pick:2027-1-1=>player:t2-te0|player:t2-wr2",
+        "player:t1-rb1|player:t1-te0=>player:t2-te0|player:t2-wr2",
+        "player:t1-rb1=>player:t2-wr1|player:t2-wr2",
+        "player:t1-rb1=>player:t2-rb2|player:t2-te0",
+        "player:t1-wr2=>player:t2-wr2"
+      ]
+    }
+  },
+  "unstableRuns": {
+    "betweenPolicies": {
+      "legacyVsBounded": true,
+      "legacyVsLog": true,
+      "boundedVsLog": false
+    },
+    "legacyWeightStress": {
+      "topKey": "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+      "runs": 14,
+      "changed": 1,
+      "examples": [
+        {
+          "weight": "lineup",
+          "factor": 0.75,
+          "newTop": "player:goedert=>pick:2027-1-2|player:gibbs"
+        }
+      ]
+    },
+    "boundedWeightStress": {
+      "topKey": "player:goedert=>pick:2027-1-2|player:gibbs",
+      "runs": 14,
+      "changed": 0,
+      "examples": []
+    },
+    "logWeightStress": {
+      "topKey": "player:goedert=>pick:2027-1-2|player:gibbs",
+      "runs": 14,
+      "changed": 0,
+      "examples": []
+    }
+  },
+  "engineParity": {
+    "boundedUtilityRecomputationMaxAbsError": 0.000014,
+    "passed": true
+  },
+  "candidates": [
+    {
+      "key": "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 2.1374,
+        "depth": 0.212,
+        "future": 1.3104,
+        "capital": 0,
+        "youth": 0.0097,
+        "depreciation": -1.4593,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.68126,
+        "depth": 0.17492,
+        "future": 0.56717,
+        "capital": 0,
+        "youth": 0.00961,
+        "depreciation": -0.59338,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 2.41544,
+        "vault50Bounded": 0.84339,
+        "logComparison": 1.35025
+      }
+    },
+    {
+      "key": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 2.1374,
+        "depth": 0.2701,
+        "future": 1.172,
+        "capital": 0,
+        "youth": -0.2339,
+        "depreciation": -2.7643,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.68126,
+        "depth": 0.21266,
+        "future": 0.53959,
+        "capital": 0,
+        "youth": -0.18956,
+        "depreciation": -0.73435,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 2.25213,
+        "vault50Bounded": 0.81947,
+        "logComparison": 1.29133
+      }
+    },
+    {
+      "key": "player:t1-rb1=>player:t2-te0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 2.2028,
+        "depth": -0.0727,
+        "future": 1.0473,
+        "capital": 0,
+        "youth": -0.3001,
+        "depreciation": -2.7549,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.68777,
+        "depth": -0.06777,
+        "future": 0.51155,
+        "capital": 0,
+        "youth": -0.23083,
+        "depreciation": -0.73368,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 2.12641,
+        "vault50Bounded": 0.68871,
+        "logComparison": 1.15303
+      }
+    },
+    {
+      "key": "player:t1-te0=>player:t2-te0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 2.2028,
+        "depth": 0.1302,
+        "future": 1.0233,
+        "capital": 0,
+        "youth": -0.3661,
+        "depreciation": -4.0599,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.68777,
+        "depth": 0.1152,
+        "future": 0.50576,
+        "capital": 0,
+        "youth": -0.26799,
+        "depreciation": -0.80237,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 2.07462,
+        "vault50Bounded": 0.75902,
+        "logComparison": 1.20195
+      }
+    },
+    {
+      "key": "player:t1-rb1=>player:t2-qb0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.723,
+        "depth": 0.4292,
+        "future": 1.343,
+        "capital": 0,
+        "youth": -0.4302,
+        "depreciation": -1.4593,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.63276,
+        "depth": 0.30031,
+        "future": 0.5732,
+        "capital": 0,
+        "youth": -0.3008,
+        "depreciation": -0.59338,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 2.06294,
+        "vault50Bounded": 0.82178,
+        "logComparison": 1.24952
+      }
+    },
+    {
+      "key": "player:t1-rb1|player:t1-te0=>player:t2-te0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 2.2028,
+        "depth": -0.3399,
+        "future": 0.8908,
+        "capital": 0,
+        "youth": -0.2547,
+        "depreciation": -2.7549,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.68777,
+        "depth": -0.25368,
+        "future": 0.47112,
+        "capital": 0,
+        "youth": -0.203,
+        "depreciation": -0.73368,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.97159,
+        "vault50Bounded": 0.59773,
+        "logComparison": 1.03661
+      }
+    },
+    {
+      "key": "player:t1-rb1=>pick:2027-1-2|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.723,
+        "depth": -0.3057,
+        "future": 1.0792,
+        "capital": 1.2822,
+        "youth": -0.1521,
+        "depreciation": -1.4593,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.63276,
+        "depth": -0.23413,
+        "future": 0.51905,
+        "capital": 0.56183,
+        "youth": -0.13202,
+        "depreciation": -0.59338,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 2.01465,
+        "vault50Bounded": 0.72508,
+        "logComparison": 1.16684
+      }
+    },
+    {
+      "key": "player:t1-wr0=>player:t2-qb0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.723,
+        "depth": 0.6117,
+        "future": 1.2047,
+        "capital": 0,
+        "youth": -0.6731,
+        "depreciation": -2.7643,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.63276,
+        "depth": 0.37954,
+        "future": 0.54642,
+        "capital": 0,
+        "youth": -0.40231,
+        "depreciation": -0.73435,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.9557,
+        "vault50Bounded": 0.82649,
+        "logComparison": 1.23014
+      }
+    },
+    {
+      "key": "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.723,
+        "depth": -0.1231,
+        "future": 0.9408,
+        "capital": 1.2822,
+        "youth": -0.4292,
+        "depreciation": -2.7643,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.63276,
+        "depth": -0.10961,
+        "future": 0.48475,
+        "capital": 0.56183,
+        "youth": -0.30031,
+        "depreciation": -0.73435,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.90401,
+        "vault50Bounded": 0.74161,
+        "logComparison": 1.15328
+      }
+    },
+    {
+      "key": "pick:2027-1-1=>player:t2-rb2|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 2.1374,
+        "depth": 0.4266,
+        "future": 0.784,
+        "capital": -1.2822,
+        "youth": -0.106,
+        "depreciation": -2.7643,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.68126,
+        "depth": 0.29903,
+        "future": 0.43946,
+        "capital": -0.56183,
+        "youth": -0.09584,
+        "depreciation": -0.73435,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.91779,
+        "vault50Bounded": 0.70222,
+        "logComparison": 1.09908
+      }
+    },
+    {
+      "key": "pick:2027-1-1=>player:t2-te0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 2.2028,
+        "depth": 0.3974,
+        "future": 0.7193,
+        "capital": -1.2822,
+        "youth": -0.4032,
+        "depreciation": -4.0599,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.68777,
+        "depth": 0.28439,
+        "future": 0.41837,
+        "capital": -0.56183,
+        "youth": -0.28734,
+        "depreciation": -0.80237,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.7946,
+        "vault50Bounded": 0.67091,
+        "logComparison": 1.04779
+      }
+    },
+    {
+      "key": "player:t1-rb1=>player:t2-wr1|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.723,
+        "depth": -0.173,
+        "future": 1.122,
+        "capital": 0,
+        "youth": 0.0079,
+        "depreciation": -1.4593,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.63276,
+        "depth": -0.14749,
+        "future": 0.52875,
+        "capital": 0,
+        "youth": 0.00784,
+        "depreciation": -0.59338,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.78051,
+        "vault50Bounded": 0.64002,
+        "logComparison": 1.02882
+      }
+    },
+    {
+      "key": "pick:2027-1-1=>player:t2-qb0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.723,
+        "depth": 0.8993,
+        "future": 0.8166,
+        "capital": -1.2822,
+        "youth": -0.5179,
+        "depreciation": -2.7643,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.63276,
+        "depth": 0.47349,
+        "future": 0.44952,
+        "capital": -0.56183,
+        "youth": -0.3412,
+        "depreciation": -0.73435,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.68307,
+        "vault50Bounded": 0.7102,
+        "logComparison": 1.05907
+      }
+    },
+    {
+      "key": "player:t1-wr1=>player:t2-qb0|player:t2-wr2",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.5049,
+        "depth": 0.6273,
+        "future": 0.9818,
+        "capital": 0,
+        "youth": -0.741,
+        "depreciation": -2.7643,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.60078,
+        "depth": 0.38549,
+        "future": 0.49541,
+        "capital": 0,
+        "youth": -0.42562,
+        "depreciation": -0.73435,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.68211,
+        "vault50Bounded": 0.78211,
+        "logComparison": 1.12036
+      }
+    },
+    {
+      "key": "player:t1-rb1=>player:t2-rb2|player:t2-te0",
+      "source": "fair-fixture-non-dominated",
+      "rawComponents": {
+        "lineup": 1.1123,
+        "depth": 0.2918,
+        "future": 0.6051,
+        "capital": 0,
+        "youth": 0.1263,
+        "depreciation": 0.0094,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.52658,
+        "depth": 0.22589,
+        "future": 0.37699,
+        "capital": 0,
+        "youth": 0.11214,
+        "depreciation": 0.00931,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 1.40846,
+        "vault50Bounded": 0.73462,
+        "logComparison": 0.99412
+      }
+    },
+    {
+      "key": "player:goedert=>pick:2027-1-2|player:gibbs",
+      "source": "extreme-proposed-fixture",
+      "rawComponents": {
+        "lineup": 0.9524,
+        "depth": 0.3907,
+        "future": 2.0449,
+        "capital": 1.6276,
+        "youth": 0.7188,
+        "depreciation": 1.7303,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.48781,
+        "depth": 0.28094,
+        "future": 0.67158,
+        "capital": 0.61942,
+        "youth": 0.4182,
+        "depreciation": 0.63374,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 2.29125,
+        "vault50Bounded": 1.04218,
+        "logComparison": 1.49196
+      }
+    },
+    {
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "source": "fair-fixture-balanced-recommendation",
+      "rawComponents": {
+        "lineup": 0.6979,
+        "depth": -0.0499,
+        "future": 0.0759,
+        "capital": 0,
+        "youth": -0.2948,
+        "depreciation": -2.7643,
+        "undervalued": 0
+      },
+      "boundedComponents": {
+        "lineup": 0.41104,
+        "depth": -0.04753,
+        "future": 0.07055,
+        "capital": 0,
+        "youth": -0.22768,
+        "depreciation": -0.73435,
+        "undervalued": 0
+      },
+      "utilities": {
+        "legacyLinear": 0.38851,
+        "vault50Bounded": 0.31108,
+        "logComparison": 0.36738
+      }
+    }
+  ],
+  "findings": [
+    "Bounded saturation compresses the largest raw component magnitudes without changing provisional weights. Depreciation leverage relative to lineup falls (0.184 to 0.117 in this fixture), while depth, future, capital and youth rise relative to the now-smaller lineup contribution; the transform redistributes leverage rather than uniformly shrinking it.",
+    "The top-ranked package can change between the legacy linear score, the bounded default and the log comparison; therefore policy version must be reported with every receipt.",
+    "Weights remain provisional preferences, not calibrated probabilities; this audit does not validate predictive accuracy, acceptance or global optimality.",
+    "Official Vault pricing and grading weights are untouched; the fairness band reuse is policy-side and uses the existing threshold helper only."
+  ],
+  "safeguards": {
+    "officialPricingChanged": false,
+    "officialGradingWeightsChanged": false,
+    "weightsChanged": false,
+    "newServiceOrCrawler": false
+  }
+}

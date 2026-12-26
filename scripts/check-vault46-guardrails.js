@@ -174,12 +174,12 @@ check('auction dispersal requires explicit prices, validates supplied budgets an
   const negative = S.transitionPlan({ teams: fx.teams, slots: fx.slots, league: fx.league, transition: { dissolveRosterIds: [5, 6], dispersal: { auction: true, method: 'auction', budgets: { 1: 100, 2: 100, 3: 100, 4: 100 }, assignments: [{ assetKey: firstKey, toRosterId: 1, price: -5 }] } } });
   ok(negative.ok === false && codes(negative).includes('dispersal-price-missing'), 'negative auction price rejected as missing/invalid');
   const valid = S.transitionPlan({ teams: fx.teams, slots: fx.slots, league: fx.league, transition: { dissolveRosterIds: [5, 6], dispersal: { auction: true, method: 'auction', budgets: { 1: 100, 2: 100, 3: 100, 4: 100 }, assignments: [{ assetKey: firstKey, toRosterId: 1, price: 60 }] } } });
-  ok(valid.ok === true && valid.dispersal.budgetsUsed['1'] === 60, 'valid auction assignment records budget use');
+  ok(valid.structurallyValid === true && valid.status === 'assignments-incomplete' && valid.readyForHypotheticalExecution === false && valid.dispersal.budgetsUsed['1'] === 60, 'valid partial auction assignment records budget use and stays assignments-incomplete');
   ok(valid.explicitAssignments.some(a => a.assetKey === firstKey && a.price === 60 && a.toRosterId === 1), 'valid auction assignment records explicit price');
   // No budgets map: priced bids are accepted and recorded; the engine does not invent budgets.
   const noBudgetsMap = S.transitionPlan({ teams: fx.teams, slots: fx.slots, league: fx.league, transition: { dissolveRosterIds: [5, 6], dispersal: { auction: true, method: 'auction', assignments: [{ assetKey: firstKey, toRosterId: 1, price: 10 }] } } });
-  ok(noBudgetsMap.ok === true && noBudgetsMap.validation.assetCounts.conserved === true && noBudgetsMap.explicitAssignments.some(a => a.assetKey === firstKey && a.price === 10), 'auction without a budgets map records explicit price and invents no budget constraint');
-  return { rejected: [...new Set([...codes(noPrice), ...codes(noBudget), ...codes(overBudget), ...codes(negative)])], budgetsUsed: valid.dispersal.budgetsUsed, budgetsSupplied: valid.ok };
+  ok(noBudgetsMap.structurallyValid === true && noBudgetsMap.status === 'assignments-incomplete' && noBudgetsMap.validation.assetCounts.conserved === true && noBudgetsMap.explicitAssignments.some(a => a.assetKey === firstKey && a.price === 10), 'auction without a budgets map records explicit price and invents no budget constraint');
+  return { rejected: [...new Set([...codes(noPrice), ...codes(noBudget), ...codes(overBudget), ...codes(negative)])], budgetsUsed: valid.dispersal.budgetsUsed, budgetsSupplied: valid.structurallyValid === true };
 });
 
 /* ---------- 4. Pick rights and unresolved future draft rights ---------- */
@@ -198,14 +198,14 @@ check('pick treatment validates explicit reassignment/void and unresolved future
   ok(badTarget.ok === false && codes(badTarget).includes('pick-treatment-recipient-invalid'), 'reassigning pick to dissolved/inactive team rejected');
 
   const reassigned = run({ pickTreatment: { assignments: { 'pick:2027-1-1': 3 } } });
-  ok(reassigned.ok === true, 'explicit active-pick reassignment valid');
+  ok(reassigned.structurallyValid === true && reassigned.status === 'assignments-incomplete' && reassigned.readyForHypotheticalExecution === false, 'explicit active-pick reassignment structurally valid; unresolved assets keep it incomplete');
   ok(!reassigned.teams.find(t => String(t.rosterId) === '1').picks.some(p => p._key === 'pick:2027-1-1'), 'reassigned pick removed from prior owner');
   ok(reassigned.teams.find(t => String(t.rosterId) === '3').picks.some(p => p._key === 'pick:2027-1-1'), 'reassigned pick added to explicit recipient');
   ok(reassigned.pickActions.some(a => a.pickKey === 'pick:2027-1-1' && a.action === 'explicit-reassignment' && a.fromRosterId === 1 && a.toRosterId === 3), 'reassignment recorded in pickActions');
   ok(reassigned.validation.assetCounts.conserved === true, 'reassignment preserves pick conservation');
 
   const voided = run({ pickTreatment: { mode: 'void', pickKeys: ['pick:2027-1-1'] } });
-  ok(voided.ok === true && voided.validation.assetCounts.voidedPicks === 1, 'explicit void counted once');
+  ok(voided.structurallyValid === true && voided.status === 'assignments-incomplete' && voided.readyForHypotheticalExecution === false && voided.validation.assetCounts.voidedPicks === 1, 'explicit void counted once; unresolved assets keep it incomplete');
   ok(!voided.teams.find(t => String(t.rosterId) === '1').picks.some(p => p._key === 'pick:2027-1-1'), 'voided pick removed from active ownership');
   ok(voided.pickActions.some(a => a.pickKey === 'pick:2027-1-1' && a.action === 'explicit-void' && a.fromRosterId === 1), 'void recorded in pickActions');
   ok(voided.validation.assetCounts.conserved === true && voided.validation.assetCounts.picksConserved === true, 'void preserves active + unresolved + voided partition');
@@ -229,8 +229,8 @@ check('pick treatment validates explicit reassignment/void and unresolved future
 
 /* ---------- 5. Exact conservation partition, inactive history and immutability ---------- */
 check('partial dissolution partitions active + unresolved assets exactly and preserves inactive history', () => {
-  const fx = makeFixture(), raw = JSON.stringify(fx.teams); const r = validTransition(fx);
-  ok(r.ok === true && r.errors.length === 0, 'partial explicit dispersal plan valid');
+  const fx = makeFixture(), raw = JSON.stringify(fx.teams);   const r = validTransition(fx);
+  ok(r.structurallyValid === true && r.status === 'assignments-incomplete' && r.readyForHypotheticalExecution === false && r.errors.length === 0, 'partial explicit dispersal plan structurally valid and assignments incomplete');
   const ac = r.validation.assetCounts;
   eq(r.afterTeamCount, 4, 'four active teams remain');
   ok(r.teams.every(t => !['5', '6'].includes(String(t.rosterId))), 'dissolved teams absent from active ownership');
@@ -271,13 +271,13 @@ check('transitions are deterministic, accept frozen inputs, and applyDispersal m
   const frozen = makeFixture(); deepFreeze(frozen.teams); deepFreeze(frozen.slots); deepFreeze(frozen.league);
   let frozenResult = null, frozenErr = null;
   try { frozenResult = S.transitionPlan({ teams: frozen.teams, slots: frozen.slots, league: frozen.league, transition: { dissolveRosterIds: [5, 6], dispersal: { method: 'explicit-assignments', assignments: partialAssignments(frozen.teams) } } }); } catch (e) { frozenErr = e.message; }
-  ok(frozenErr === null && frozenResult && frozenResult.ok === true, 'transitionPlan does not mutate frozen input objects' + (frozenErr ? ' (' + frozenErr + ')' : ''));
+  ok(frozenErr === null && frozenResult && frozenResult.structurallyValid === true && frozenResult.status === 'assignments-incomplete' && frozenResult.readyForHypotheticalExecution === false, 'transitionPlan does not mutate frozen input objects' + (frozenErr ? ' (' + frozenErr + ')' : ''));
   const raw = JSON.stringify(frozen.teams);
   const ad = S.applyDispersal({ teams: frozen.teams, slots: frozen.slots, league: frozen.league, dissolvedRosterIds: [5, 6], dispersal: { method: 'explicit-assignments', assignments: partialAssignments(frozen.teams) } });
   const sig = x => JSON.stringify({ ok: x.ok, teams: x.teams.map(t => [String(t.rosterId), t.plist.map(p => p.id).sort(), t.picks.map(p => p._key || ('pick:' + p.season + '-' + p.round + '-' + p.original)).sort()]), unresolved: x.unresolvedAssets.map(y => y.assetKey).sort(), ufpr: x.unresolvedFuturePickRights.map(y => y.pickKey).sort() });
   const tp = S.transitionPlan({ teams: frozen.teams, slots: frozen.slots, league: frozen.league, transition: { dissolveRosterIds: [5, 6], contraction: { dissolveRosterIds: [5, 6] }, dispersal: { method: 'explicit-assignments', assignments: partialAssignments(frozen.teams) } } });
   ok(sig(ad) === sig(tp), 'applyDispersal output matches equivalent transitionPlan output');
-  ok(ad.ok === true && ad.validation.assetCounts.conserved === true, 'applyDispersal result valid and conserved');
+  ok(ad.structurallyValid === true && ad.status === 'assignments-incomplete' && ad.readyForHypotheticalExecution === false && ad.validation.assetCounts.conserved === true, 'applyDispersal result structurally valid, conserved and assignments incomplete');
   eq(JSON.stringify(frozen.teams), raw, 'applyDispersal leaves input teams unchanged');
   const missing = S.applyDispersal({ teams: makeFixture().teams, slots: SLOTS, league: LEAGUE, dissolvedRosterIds: [5, 6] });
   ok(reqRules(missing).includes('dispersal-method') && missing.unresolvedAssets.length === 12, 'applyDispersal without dispersal rules reports requiresRules and lists unresolved assets');
@@ -416,7 +416,7 @@ const receipt = {
   ],
   contractObservations: [
     { area: 'auction dispersal budgets object optional', observation: 'When dispersal.budgets is omitted entirely, a priced auction assignment is accepted and budgetsUsed records the price; dispersal-budget-missing/budget-exceeded apply only when a budgets map is supplied. No budgets are inferred or invented; callers that need budget enforcement must supply budgets explicitly.', semantics: 'budgets is an optional explicit rule map, not an inferred constraint.' },
-    { area: 'transitionPlan ok flag with requiresRules', observation: `A plan can return ok:true while requiresRules is non-empty and the requested contraction/expansion was not performed (count-only contraction: ok=${missingRuleObservations.countOnlyContraction && missingRuleObservations.countOnlyContraction.ok}, afterTeamCount stayed 6; dissolution without dispersal: ok=${missingRuleObservations.dissolutionWithoutDispersal && missingRuleObservations.dissolutionWithoutDispersal.ok}, 12 assets unresolved; count-only expansion: ok=${missingRuleObservations.countOnlyExpansion && missingRuleObservations.countOnlyExpansion.ok}, unresolvedExpansion listed). The contract reports requiresRules/unresolvedAssets/unresolvedExpansion explicitly and invents nothing, so these guardrails accept it; any caller that checks only ok without requiresRules could mistake an incomplete plan for a completed transition. No engine change was made.`, semantics: 'requiresRules is the completion gate; ok means no validation/conservation errors, not that all requested rules were supplied.' }
+    { area: 'transitionPlan completion statuses (corrected in Vault 5.0)', observation: `Vault 4.6 returned ok:true while requiresRules was non-empty or assignments were unresolved. Vault 5.0 separates structurallyValid, ok/readyForHypotheticalExecution and status (rules-incomplete, assignments-incomplete, invalid-plan, conservation-failure, structurally-valid, ready-for-hypothetical-execution). Observed: count-only contraction ok=${missingRuleObservations.countOnlyContraction && missingRuleObservations.countOnlyContraction.ok}, afterTeamCount stayed 6; dissolution without dispersal ok=${missingRuleObservations.dissolutionWithoutDispersal && missingRuleObservations.dissolutionWithoutDispersal.ok}, 12 assets unresolved; count-only expansion ok=${missingRuleObservations.countOnlyExpansion && missingRuleObservations.countOnlyExpansion.ok}, unresolvedExpansion listed. Incomplete plans are now never ok.`, semantics: 'ok is true only when the plan is ready for hypothetical execution (or structurally valid with no requested change); requiresRules, unresolvedAssets and unresolvedExpansion block readiness.' }
   ],
   remainingGaps: [
     'No UI/browser rendering assertion for transition plans (engine outputs are covered; no page currently renders transitionPlan in the audited surface).',

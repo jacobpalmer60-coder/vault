@@ -1,0 +1,438 @@
+{
+  "generatedAt": "2026-12-26T05:30:25.380Z",
+  "modelVersion": 1,
+  "checks": 184,
+  "reference": {
+    "capitalFlows": {
+      "teamCount": 3,
+      "inventoryKnownTeams": 3,
+      "missingInventoryTeams": 0,
+      "allInventoryKnown": true,
+      "rights": 5,
+      "unresolved": 0,
+      "movedRights": 2,
+      "unpricedRights": 1,
+      "pricedTeams": 2,
+      "totalPricedPickValue": 2700,
+      "pickCountHhi": 0.3600000000000001,
+      "firstRoundCountHhi": 0.3333333333333333,
+      "pickValueHhi": 0.5006858710562414,
+      "topHolder": {
+        "rosterId": "B",
+        "value": 1400,
+        "sharePct": 51.851851851851855
+      },
+      "movedValue": 500,
+      "movedValueUnpriced": 0,
+      "bySeason": [
+        {
+          "season": 2027,
+          "rights": 4,
+          "firsts": 2,
+          "moved": 2,
+          "pricedRights": 4,
+          "pricedValue": 2700,
+          "unpriced": 0,
+          "pricedTeamComplete": true
+        },
+        {
+          "season": 2028,
+          "rights": 1,
+          "firsts": 1,
+          "moved": 0,
+          "pricedRights": 0,
+          "pricedValue": null,
+          "unpriced": 1,
+          "pricedTeamComplete": false
+        }
+      ]
+    },
+    "movingRights": [
+      {
+        "key": "2027|2|A",
+        "season": 2027,
+        "round": 2,
+        "from": "A",
+        "to": "B",
+        "value": 200
+      },
+      {
+        "key": "2027|2|B",
+        "season": 2027,
+        "round": 2,
+        "from": "B",
+        "to": "A",
+        "value": 300
+      }
+    ],
+    "positionalSupply": [
+      {
+        "pos": "QB",
+        "rostered": 2,
+        "demand": 1,
+        "bodiesPerSlot": 2,
+        "pricedValueSharePct": 30.136986301369863
+      },
+      {
+        "pos": "RB",
+        "rostered": 3,
+        "demand": 1,
+        "bodiesPerSlot": 3,
+        "pricedValueSharePct": 16.438356164383563
+      },
+      {
+        "pos": "WR",
+        "rostered": 5,
+        "demand": 2,
+        "bodiesPerSlot": 2.5,
+        "pricedValueSharePct": 49.31506849315068
+      },
+      {
+        "pos": "TE",
+        "rostered": 1,
+        "demand": 1,
+        "bodiesPerSlot": 1,
+        "pricedValueSharePct": 2.73972602739726
+      },
+      {
+        "pos": "K",
+        "rostered": 1,
+        "demand": 0,
+        "bodiesPerSlot": null,
+        "pricedValueSharePct": 1.36986301369863
+      },
+      {
+        "pos": "DEF",
+        "rostered": 0,
+        "demand": 0,
+        "bodiesPerSlot": null,
+        "pricedValueSharePct": null
+      }
+    ],
+    "selectionByKind": {
+      "startup": {
+        "selections": 1,
+        "production": {
+          "selections": 1,
+          "coveredRows": 1,
+          "startRows": 1,
+          "coveredWeeks": 10,
+          "starts": 4,
+          "pairedRows": 1,
+          "pairedWeeks": 10,
+          "pairedStarts": 4,
+          "starterRatePct": 40,
+          "scoredRows": 1,
+          "pointsPerStart": 10,
+          "rowsMissingCoverage": 0,
+          "rowsMissingStarts": 0,
+          "rowsMissingPoints": 0
+        },
+        "market": {
+          "pricedSelections": 1,
+          "selectionValue": 1000,
+          "currentValue": 1500,
+          "change": 500,
+          "returnPct": 50,
+          "positive": 1,
+          "negative": 0,
+          "unchanged": 0,
+          "rowsMissingSelectionValue": 0,
+          "rowsMissingCurrentValue": 0,
+          "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+        }
+      },
+      "rookie": {
+        "selections": 4,
+        "production": {
+          "selections": 4,
+          "coveredRows": 3,
+          "startRows": 3,
+          "coveredWeeks": 13,
+          "starts": 6,
+          "pairedRows": 3,
+          "pairedWeeks": 13,
+          "pairedStarts": 6,
+          "starterRatePct": 46.15384615384615,
+          "scoredRows": 3,
+          "pointsPerStart": 13,
+          "rowsMissingCoverage": 1,
+          "rowsMissingStarts": 1,
+          "rowsMissingPoints": 1
+        },
+        "market": {
+          "pricedSelections": 3,
+          "selectionValue": 600,
+          "currentValue": 1450,
+          "change": 850,
+          "returnPct": 141.66666666666666,
+          "positive": 2,
+          "negative": 1,
+          "unchanged": 0,
+          "rowsMissingSelectionValue": 1,
+          "rowsMissingCurrentValue": 1,
+          "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+        }
+      },
+      "unspecified": {
+        "selections": 1,
+        "production": {
+          "selections": 1,
+          "coveredRows": 1,
+          "startRows": 1,
+          "coveredWeeks": 2,
+          "starts": 0,
+          "pairedRows": 1,
+          "pairedWeeks": 2,
+          "pairedStarts": 0,
+          "starterRatePct": 0,
+          "scoredRows": 1,
+          "pointsPerStart": null,
+          "rowsMissingCoverage": 0,
+          "rowsMissingStarts": 0,
+          "rowsMissingPoints": 0
+        },
+        "market": {
+          "pricedSelections": 1,
+          "selectionValue": 50,
+          "currentValue": 40,
+          "change": -10,
+          "returnPct": -20,
+          "positive": 0,
+          "negative": 1,
+          "unchanged": 0,
+          "rowsMissingSelectionValue": 0,
+          "rowsMissingCurrentValue": 0,
+          "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+        }
+      }
+    },
+    "acquiredRights": {
+      "selections": 2,
+      "production": {
+        "selections": 2,
+        "coveredRows": 2,
+        "startRows": 2,
+        "coveredWeeks": 9,
+        "starts": 5,
+        "pairedRows": 2,
+        "pairedWeeks": 9,
+        "pairedStarts": 5,
+        "starterRatePct": 55.55555555555556,
+        "scoredRows": 2,
+        "pointsPerStart": 13.6,
+        "rowsMissingCoverage": 0,
+        "rowsMissingStarts": 0,
+        "rowsMissingPoints": 0
+      },
+      "market": {
+        "pricedSelections": 2,
+        "selectionValue": 500,
+        "currentValue": 1300,
+        "change": 800,
+        "returnPct": 160,
+        "positive": 1,
+        "negative": 1,
+        "unchanged": 0,
+        "rowsMissingSelectionValue": 0,
+        "rowsMissingCurrentValue": 0,
+        "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+      },
+      "retained": 1,
+      "departed": 1,
+      "retentionUnknown": 0
+    },
+    "descendants": {
+      "status": "complete",
+      "rowsWithDescendants": 3,
+      "uniqueDescendants": 3,
+      "sharedDescendants": 1,
+      "sharedKeys": [
+        "pick:2028-1-A"
+      ],
+      "uniqueDescendantValue": 2100,
+      "unpricedOrConflicting": 0,
+      "valueConflicts": 0,
+      "overlapsSelectionAssetRefs": 1,
+      "note": "Unique descendant keys are deduplicated across selections; value is not added to currentValue because selections may share or overlap descendants."
+    },
+    "marketVsProduction": {
+      "selections": 5,
+      "marketMedian": 150,
+      "starterRateMedianPct": 25,
+      "highMarketLowStarter": 0,
+      "highMarketHighStarter": 2,
+      "lowMarketHighStarter": 1,
+      "lowMarketLowStarter": 2,
+      "basis": "Within-cohort median split; relative descriptive split, not an absolute starter threshold or prediction."
+    },
+    "historicalTransferFixture": {
+      "status": "partial",
+      "rows": [
+        {
+          "eventId": "tx:1",
+          "at": 1780272000000,
+          "tradeSeason": 2026,
+          "key": "pick:2027-1-A",
+          "season": 2027,
+          "round": 1,
+          "from": "A",
+          "to": "B"
+        },
+        {
+          "eventId": "tx:2",
+          "at": 1780272000001,
+          "tradeSeason": 2026,
+          "key": "pick:2027-1-A",
+          "season": 2027,
+          "round": 1,
+          "from": "B",
+          "to": "A"
+        }
+      ],
+      "rejected": [
+        {
+          "eventId": "tx:3",
+          "key": "pick:2028-2-A",
+          "reason": "unverified-transfer"
+        }
+      ],
+      "grossTransfers": 2,
+      "uniqueRights": 1,
+      "teams": [
+        {
+          "rosterId": "A",
+          "in": 1,
+          "out": 1,
+          "firstsIn": 1,
+          "firstsOut": 1,
+          "net": 0
+        },
+        {
+          "rosterId": "B",
+          "in": 1,
+          "out": 1,
+          "firstsIn": 1,
+          "firstsOut": 1,
+          "net": 0
+        }
+      ],
+      "byTradeSeason": [
+        {
+          "season": 2026,
+          "teams": [
+            {
+              "rosterId": "A",
+              "in": 1,
+              "out": 1,
+              "firstsIn": 1,
+              "firstsOut": 1,
+              "net": 0
+            },
+            {
+              "rosterId": "B",
+              "in": 1,
+              "out": 1,
+              "firstsIn": 1,
+              "firstsOut": 1,
+              "net": 0
+            }
+          ]
+        }
+      ],
+      "note": "Observed, matched transfers only; repeated sales count separately. Missing or inferred custody is not reconstructed from current ownership. No market value is inferred."
+    },
+    "matchedPopulationFixture": {
+      "selections": 2,
+      "coveredRows": 1,
+      "startRows": 2,
+      "coveredWeeks": 2,
+      "starts": 11,
+      "pairedRows": 1,
+      "pairedWeeks": 2,
+      "pairedStarts": 1,
+      "starterRatePct": 50,
+      "scoredRows": 1,
+      "pointsPerStart": -3,
+      "rowsMissingCoverage": 1,
+      "rowsMissingStarts": 0,
+      "rowsMissingPoints": 1
+    },
+    "selectionProvenanceFixture": {
+      "knownProvenance": 1,
+      "unknownProvenance": 0,
+      "own": {
+        "selections": 0,
+        "production": {
+          "selections": 0,
+          "coveredRows": 0,
+          "startRows": 0,
+          "coveredWeeks": null,
+          "starts": null,
+          "pairedRows": 0,
+          "pairedWeeks": null,
+          "pairedStarts": null,
+          "starterRatePct": null,
+          "scoredRows": 0,
+          "pointsPerStart": null,
+          "rowsMissingCoverage": 0,
+          "rowsMissingStarts": 0,
+          "rowsMissingPoints": 0
+        },
+        "market": {
+          "pricedSelections": 0,
+          "selectionValue": null,
+          "currentValue": null,
+          "change": null,
+          "returnPct": null,
+          "positive": 0,
+          "negative": 0,
+          "unchanged": 0,
+          "rowsMissingSelectionValue": 0,
+          "rowsMissingCurrentValue": 0,
+          "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+        }
+      },
+      "acquired": {
+        "selections": 1,
+        "production": {
+          "selections": 1,
+          "coveredRows": 1,
+          "startRows": 1,
+          "coveredWeeks": 2,
+          "starts": 1,
+          "pairedRows": 1,
+          "pairedWeeks": 2,
+          "pairedStarts": 1,
+          "starterRatePct": 50,
+          "scoredRows": 1,
+          "pointsPerStart": -3,
+          "rowsMissingCoverage": 0,
+          "rowsMissingStarts": 0,
+          "rowsMissingPoints": 0
+        },
+        "market": {
+          "pricedSelections": 1,
+          "selectionValue": 100,
+          "currentValue": 150,
+          "change": 50,
+          "returnPct": 50,
+          "positive": 1,
+          "negative": 0,
+          "unchanged": 0,
+          "rowsMissingSelectionValue": 0,
+          "rowsMissingCurrentValue": 0,
+          "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+        },
+        "retained": 0,
+        "departed": 1,
+        "retentionUnknown": 0
+      }
+    }
+  },
+  "limitations": [
+    "Fixtures are synthetic; no real-league/browser rendering ran.",
+    "Draft Center adapts existing lifecycle evidence on demand; historical selection and transfer coverage remains limited to the loaded observations.",
+    "No future selection prediction; historical transfer counts are observed matched spells only, not inferred missing histories."
+  ]
+}

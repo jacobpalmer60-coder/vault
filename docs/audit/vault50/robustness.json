@@ -1,0 +1,722 @@
+{
+  "schemaVersion": "vault50-robustness-v1",
+  "generatedAt": "2026-12-26T05:08:22.060Z",
+  "engine": {
+    "strategyVersion": null,
+    "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
+    "defaultObjectivePolicy": "vault50-bounded-v1"
+  },
+  "status": "pass",
+  "assertions": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8
+  },
+  "failures": [],
+  "scope": "Phase 5 decision robustness stress matrix for one synthetic fair balanced recommendation across price marks, projections, draft pick marks, policy version, single-asset mark shocks, recommendation mode, search budget and incomplete evidence. Deterministic fixed-evaluation budget (default 80) with deadlineMs=120000 to remove wall-clock variation.",
+  "fixture": "Synthetic fair fixture (T1 WR2 5,430 for T2 WR2 5,910; 8.4656% apart, Fair); not a price update or real league.",
+  "nearTieThreshold": 0.01,
+  "overallClassification": "assumption-dependent",
+  "summary": {
+    "base": {
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "pctApart": 8.4656,
+      "bucket": "Fair",
+      "topTwoMargin": 0.06285
+    },
+    "robustTo": [
+      "prices-all-up-10",
+      "prices-all-down-10",
+      "projections-all-up-10",
+      "projections-all-down-10",
+      "picks-all-up-25",
+      "legacy-linear-policy",
+      "price-give-up-10",
+      "price-get-down-10",
+      "search-budget-16"
+    ],
+    "sensitiveTo": [
+      "price-give-down-10",
+      "price-get-up-10",
+      "mode-strategic",
+      "mode-max-benefit"
+    ],
+    "incompleteEvidence": [
+      "incomplete-partner-evidence"
+    ],
+    "searchBudgetDependent": [
+      "search-budget-8"
+    ]
+  },
+  "safeguards": {
+    "officialPricingChanged": false,
+    "officialGradingWeightsChanged": false,
+    "vaultValuesChanged": false,
+    "sleeperWrites": false,
+    "acceptanceProbabilityProduced": false,
+    "globalOptimalityClaimed": false
+  },
+  "checks": [
+    {
+      "name": "base balanced recommendation is the fair both-gain package and is deterministic at a fixed deadline",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "candidateId": "c14",
+        "margin": 0.06285,
+        "evaluations": 47,
+        "pctApart": 8.4656
+      }
+    },
+    {
+      "name": "symmetric market, projection, pick and default-policy stresses keep the same balanced recommendation",
+      "ok": true,
+      "detail": {
+        "prices-all-up-10": {
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "pctApart": 8.4656,
+          "utility": 0.31095,
+          "classification": "robust"
+        },
+        "prices-all-down-10": {
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "pctApart": 8.4656,
+          "utility": 0.3113,
+          "classification": "robust"
+        },
+        "projections-all-up-10": {
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "pctApart": 8.4656,
+          "utility": 0.3111,
+          "classification": "robust"
+        },
+        "projections-all-down-10": {
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "pctApart": 8.4656,
+          "utility": 0.3111,
+          "classification": "robust"
+        },
+        "picks-all-up-25": {
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "pctApart": 8.4656,
+          "utility": 0.31152,
+          "classification": "robust"
+        },
+        "legacy-linear-policy": {
+          "key": "player:t1-wr2=>player:t2-wr2",
+          "pctApart": 8.4656,
+          "utility": 0.38855,
+          "classification": "robust",
+          "policy": "vault46-provisional"
+        }
+      }
+    },
+    {
+      "name": "asymmetric single-asset price shocks flip the recommendation for some shocks and are classified assumption-dependent",
+      "ok": true,
+      "detail": {
+        "changed": [
+          "price-give-down-10",
+          "price-get-up-10"
+        ],
+        "rows": {
+          "price-give-up-10": {
+            "key": "player:t1-wr2=>player:t2-wr2",
+            "pctApart": 1.0603,
+            "classification": "robust"
+          },
+          "price-give-down-10": {
+            "key": "player:t1-te0=>player:t2-te0",
+            "pctApart": 11.0476,
+            "classification": "assumption-dependent"
+          },
+          "price-get-up-10": {
+            "key": "player:t1-te0=>player:t2-te0",
+            "pctApart": 11.0476,
+            "classification": "assumption-dependent"
+          },
+          "price-get-down-10": {
+            "key": "player:t1-wr2=>player:t2-wr2",
+            "pctApart": 2.0653,
+            "classification": "robust"
+          }
+        }
+      }
+    },
+    {
+      "name": "changing recommendation mode changes the top package and preserves mode labels",
+      "ok": true,
+      "detail": {
+        "strategicKey": "player:t1-wr0=>player:t2-wr2",
+        "maxBenefitKey": "player:t1-wr0=>player:t2-wr2",
+        "balancedKey": "player:t1-wr2=>player:t2-wr2"
+      }
+    },
+    {
+      "name": "incomplete partner evidence blocks balanced mode, discloses incomplete subtotal and never fabricates zero",
+      "ok": true,
+      "detail": {
+        "action": "do-nothing",
+        "excludedReasons": {
+          "partner-evidence-incomplete": 10,
+          "market-price-outside-validated-fair-band": 7,
+          "two-sided-not-mutual": 10
+        },
+        "proposedPartnerUtility": null,
+        "knownSubtotal": true,
+        "evidenceComplete": false
+      }
+    },
+    {
+      "name": "tight search budgets disclose truncation and do not claim that no suitable package exists in the full pool",
+      "ok": true,
+      "detail": {
+        "budget8": {
+          "action": "do-nothing",
+          "evaluations": 8,
+          "truncated": true,
+          "rationale": "No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 6 measured non-dominated packages failed the balanced recommendation policy: market-price-outside-validated-fair-band (5), no-measured-partner-benefit (3), two-sided-not-mutual (3). Doing nothing remains valid. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "budget16": {
+          "action": "trade",
+          "evaluations": 16,
+          "truncated": true,
+          "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the bounded search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0."
+        }
+      }
+    },
+    {
+      "name": "robustness classifier distinguishes robust, assumption-dependent, near-tied, incomplete-evidence and search-budget-dependent outcomes",
+      "ok": true,
+      "detail": {
+        "nearTieThreshold": 0.01,
+        "overall": "assumption-dependent",
+        "robustTo": [
+          "prices-all-up-10",
+          "prices-all-down-10",
+          "projections-all-up-10",
+          "projections-all-down-10",
+          "picks-all-up-25",
+          "legacy-linear-policy",
+          "price-give-up-10",
+          "price-get-down-10",
+          "search-budget-16"
+        ],
+        "sensitiveTo": [
+          "price-give-down-10",
+          "price-get-up-10",
+          "mode-strategic",
+          "mode-max-benefit"
+        ],
+        "completeSearchBase": true
+      }
+    },
+    {
+      "name": "robustness runs make no acceptance-probability or global-optimality claims",
+      "ok": true,
+      "detail": {
+        "variantsChecked": 16,
+        "acceptanceProbabilityProduced": false,
+        "globalOptimalityClaimed": false
+      }
+    }
+  ],
+  "variants": [
+    {
+      "variant": "base",
+      "driver": "baseline",
+      "description": "Balanced default, bounded policy, complete fair fixture; feasible recommendation frontier computed after mode eligibility",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c14",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.3111,
+      "partnerUtility": 0.5712,
+      "alternatives": 3,
+      "topTwoMargin": 0.06285,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 7,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust"
+    },
+    {
+      "variant": "prices-all-up-10",
+      "driver": "price-mark",
+      "description": "All player market values +10%",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c15",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.31095,
+      "partnerUtility": 0.5723,
+      "alternatives": 3,
+      "topTwoMargin": 0.06285,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 7,
+        "no-measured-partner-benefit": 3,
+        "two-sided-not-mutual": 3
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust"
+    },
+    {
+      "variant": "prices-all-down-10",
+      "driver": "price-mark",
+      "description": "All player market values -10%",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c14",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.3113,
+      "partnerUtility": 0.5698,
+      "alternatives": 3,
+      "topTwoMargin": 0.06287,
+      "evaluations": 48,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 8,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust"
+    },
+    {
+      "variant": "projections-all-up-10",
+      "driver": "projection",
+      "description": "All player PPG projections +10%",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c14",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.3111,
+      "partnerUtility": 0.5712,
+      "alternatives": 3,
+      "topTwoMargin": 0.06285,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 7,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.52 PPG, depth -0.25, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust"
+    },
+    {
+      "variant": "projections-all-down-10",
+      "driver": "projection",
+      "description": "All player PPG projections -10%",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c14",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.3111,
+      "partnerUtility": 0.5712,
+      "alternatives": 3,
+      "topTwoMargin": 0.06285,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 7,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +2.88 PPG, depth -0.21, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust"
+    },
+    {
+      "variant": "picks-all-up-25",
+      "driver": "draft-capital-mark",
+      "description": "All draft pick market values +25%",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c13",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.31152,
+      "partnerUtility": 0.568,
+      "alternatives": 3,
+      "topTwoMargin": 0.06287,
+      "evaluations": 48,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 8,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust"
+    },
+    {
+      "variant": "legacy-linear-policy",
+      "driver": "policy",
+      "description": "Explicit legacy linear objective policy vault46-provisional",
+      "request": {
+        "objectivePolicy": "vault46-provisional"
+      },
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c14",
+      "mode": "balanced",
+      "policy": "vault46-provisional",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.38855,
+      "partnerUtility": 2.4744,
+      "alternatives": 3,
+      "topTwoMargin": 0.05935,
+      "evaluations": 45,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 8,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust"
+    },
+    {
+      "variant": "price-give-up-10",
+      "driver": "price-mark",
+      "description": "Only outgoing T1 WR2 market value +10% (synthetic mark shock)",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c13",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 1.0603,
+      "managerUtility": 0.3914,
+      "partnerUtility": 0.514,
+      "alternatives": 3,
+      "topTwoMargin": 0.14274,
+      "evaluations": 46,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 7,
+        "no-measured-partner-benefit": 5,
+        "two-sided-not-mutual": 5
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust-or-dependent"
+    },
+    {
+      "variant": "price-give-down-10",
+      "driver": "price-mark",
+      "description": "Only outgoing T1 WR2 market value -10% (synthetic mark shock)",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-te0=>player:t2-te0",
+      "candidateId": "c17",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 11.0476,
+      "managerUtility": 0.24783,
+      "partnerUtility": 0.3785,
+      "alternatives": 2,
+      "topTwoMargin": 0.21731,
+      "evaluations": 48,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 8,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +2.20 PPG, depth -0.16, known draft-capital change 0.",
+      "classification": "assumption-dependent",
+      "expected": "dependent"
+    },
+    {
+      "variant": "price-get-up-10",
+      "driver": "price-mark",
+      "description": "Only incoming T2 WR2 market value +10% (synthetic mark shock)",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-te0=>player:t2-te0",
+      "candidateId": "c16",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 11.0476,
+      "managerUtility": 0.24825,
+      "partnerUtility": 0.3746,
+      "alternatives": 2,
+      "topTwoMargin": 0.21761,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 8,
+        "no-measured-partner-benefit": 4,
+        "two-sided-not-mutual": 4
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +2.20 PPG, depth -0.16, known draft-capital change 0.",
+      "classification": "assumption-dependent",
+      "expected": "dependent"
+    },
+    {
+      "variant": "price-get-down-10",
+      "driver": "price-mark",
+      "description": "Only incoming T2 WR2 market value -10% (synthetic mark shock)",
+      "request": {},
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c12",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 2.0653,
+      "managerUtility": 0.3929,
+      "partnerUtility": 0.4947,
+      "alternatives": 3,
+      "topTwoMargin": 0.14465,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 7,
+        "no-measured-partner-benefit": 5,
+        "two-sided-not-mutual": 5
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust-or-dependent"
+    },
+    {
+      "variant": "mode-strategic",
+      "driver": "mode",
+      "description": "Strategic mode with the same complete evidence and pool",
+      "request": {
+        "recommendationMode": "strategic"
+      },
+      "action": "trade",
+      "key": "player:t1-wr0=>player:t2-wr2",
+      "candidateId": "c6",
+      "mode": "strategic",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Lopsided",
+      "pctApart": 40,
+      "managerUtility": 0.5855,
+      "partnerUtility": 0.389,
+      "alternatives": 9,
+      "topTwoMargin": 0.05126,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-imbalance-beyond-validated-lopsided-boundary": 5
+      },
+      "incompleteEvidence": false,
+      "rationale": "Strategic opportunity (Competing strategic benefits (both gain, with measured trade-offs)): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +7.90 PPG, depth -0.56, known draft-capital change 0.",
+      "classification": "assumption-dependent",
+      "expected": "dependent"
+    },
+    {
+      "variant": "mode-max-benefit",
+      "driver": "mode",
+      "description": "Max-benefit exploration mode with the same complete evidence and pool",
+      "request": {
+        "recommendationMode": "max-benefit"
+      },
+      "action": "trade",
+      "key": "player:t1-wr0=>player:t2-wr2",
+      "candidateId": "c6",
+      "mode": "max-benefit",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Lopsided",
+      "pctApart": 40,
+      "managerUtility": 0.5855,
+      "partnerUtility": 0.389,
+      "alternatives": 10,
+      "topTwoMargin": 0.01441,
+      "evaluations": 47,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {},
+      "incompleteEvidence": false,
+      "rationale": "Maximum personal benefit exploration (Competing strategic benefits (both gain, with measured trade-offs)): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +7.90 PPG, depth -0.56, known draft-capital change 0. Provisional policy sensitivity: shifting one policy weight by 25% changes the top choice.",
+      "classification": "assumption-dependent",
+      "expected": "dependent"
+    },
+    {
+      "variant": "search-budget-8",
+      "driver": "search-budget",
+      "description": "Tight deterministic search budget: 8 evaluations",
+      "request": {
+        "options": {
+          "maxEvaluations": 8
+        }
+      },
+      "action": "do-nothing",
+      "key": null,
+      "candidateId": "do-nothing",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": null,
+      "pctApart": null,
+      "managerUtility": null,
+      "partnerUtility": null,
+      "alternatives": 0,
+      "topTwoMargin": null,
+      "evaluations": 8,
+      "truncated": true,
+      "searchComplete": false,
+      "noSuitableOpportunity": true,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 5,
+        "no-measured-partner-benefit": 3,
+        "two-sided-not-mutual": 3
+      },
+      "incompleteEvidence": false,
+      "rationale": "No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 6 measured non-dominated packages failed the balanced recommendation policy: market-price-outside-validated-fair-band (5), no-measured-partner-benefit (3), two-sided-not-mutual (3). Doing nothing remains valid. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool.",
+      "classification": "search-budget-dependent",
+      "expected": "search-budget-dependent"
+    },
+    {
+      "variant": "search-budget-16",
+      "driver": "search-budget",
+      "description": "Tight deterministic search budget: 16 evaluations",
+      "request": {
+        "options": {
+          "maxEvaluations": 16
+        }
+      },
+      "action": "trade",
+      "key": "player:t1-wr2=>player:t2-wr2",
+      "candidateId": "c14",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": "Fair",
+      "pctApart": 8.4656,
+      "managerUtility": 0.3111,
+      "partnerUtility": 0.5712,
+      "alternatives": 2,
+      "topTwoMargin": 0.06285,
+      "evaluations": 16,
+      "truncated": true,
+      "searchComplete": false,
+      "noSuitableOpportunity": false,
+      "excludedReasonCounts": {
+        "market-price-outside-validated-fair-band": 6,
+        "no-measured-partner-benefit": 3,
+        "two-sided-not-mutual": 3
+      },
+      "incompleteEvidence": false,
+      "rationale": "Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the bounded search slice (Championship contention): lineup +3.20 PPG, depth -0.23, known draft-capital change 0.",
+      "classification": "robust",
+      "expected": "robust-or-truncated"
+    },
+    {
+      "variant": "incomplete-partner-evidence",
+      "driver": "evidence",
+      "description": "T2 WR0 projection/age/value removed; proposed fair package supplied for disclosure",
+      "request": {
+        "proposed": {
+          "give": [
+            "player:t1-wr2"
+          ],
+          "get": [
+            "player:t2-wr2"
+          ]
+        }
+      },
+      "action": "do-nothing",
+      "key": null,
+      "candidateId": "do-nothing",
+      "mode": "balanced",
+      "policy": "vault50-bounded-v1",
+      "bucket": null,
+      "pctApart": null,
+      "managerUtility": null,
+      "partnerUtility": null,
+      "alternatives": 0,
+      "topTwoMargin": null,
+      "evaluations": 72,
+      "truncated": false,
+      "searchComplete": true,
+      "noSuitableOpportunity": true,
+      "excludedReasonCounts": {
+        "partner-evidence-incomplete": 10,
+        "market-price-outside-validated-fair-band": 7,
+        "two-sided-not-mutual": 10
+      },
+      "incompleteEvidence": true,
+      "rationale": "No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 10 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (10), market-price-outside-validated-fair-band (7), two-sided-not-mutual (10). Doing nothing remains valid.",
+      "classification": "incomplete-evidence",
+      "expected": "incomplete-evidence"
+    }
+  ]
+}
