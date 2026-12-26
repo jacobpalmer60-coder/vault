@@ -120,6 +120,9 @@ function valueAloneText(g) {
 // (Two big numbers until 2026-10-23, when cards were made compact.)
 function priceRead(label, bucket, signed) {
   bucket = Vault.priceWord(bucket); // the price alone: Good/Great are the verdict's words
+  if (bucket === 'Unavailable' || !Number.isFinite(signed)) {
+    return `<span class="whitespace-nowrap"><span class="font-semibold text-zinc-100">Price unavailable</span> ${label} (<span class="text-zinc-400">Needs evidence</span>)</span>`;
+  }
   const a = -signed, even = Math.abs(a) < 1;
   return `<span class="whitespace-nowrap"><span class="font-semibold text-zinc-100">${even ? 'even' : `${capPct(Math.abs(a)).toFixed(0)}% ${a > 0 ? 'under' : 'over'}`}</span> ${label} (<span class="${(Vault.BUCKET_STYLE[bucket] || Vault.BUCKET_STYLE.Fair).text}">${bucket}</span>)</span>`;
 }
@@ -152,7 +155,7 @@ function confidenceBandText(g) {
 // The synopsis headline gets a bolder version of the same tiers — Lopsided reads as
 // an actual warning (red) here, unlike the muted badge above which intentionally
 // dials it back so the page isn't drenched in red on a page full of real trades.
-function synopsisColor(bucket) { return (Vault.BUCKET_STYLE[bucket] || Vault.BUCKET_STYLE.Fair).text; }
+function synopsisColor(bucket) { return (Vault.BUCKET_STYLE[bucket] || Vault.BUCKET_STYLE.Unavailable || Vault.BUCKET_STYLE.Fair).text; }
 
 // resolveAssets/gradeTrade/historyVerdict now live in vault-core.js as
 // Vault.resolveTradeAssets/Vault.gradeTrade/Vault.historyVerdict — shared with the
@@ -275,6 +278,9 @@ function seasonHtml(g) {
 function renderRow(g, i) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const word = Vault.priceWord(g.bucket), names = list => list.map(a => Vault.escapeHtml(a.name)).join(', ') || 'Nothing';
+  const pricePct = g.fairness?.fitMovedIt ? g.fairness?.overallPct : g.pctDiff;
+  const priceKnown = g.bucket != null && !g.anyMissingValue && Number.isFinite(pricePct);
+  const priceText = priceKnown ? `${capPct(pricePct).toFixed(0)}% off` : 'Needs evidence';
   const side = s => {
     const imp = Vault.historicalDisplayGrade(g, s),a=g.allocatedOutcome?.[s]?.regular;
     const wins=a&&a.weeks?a.head+a.median:null;
@@ -288,7 +294,7 @@ function renderRow(g, i) {
   return `<button onclick="showGrade(${i})" class="block w-full text-left card card-hover rounded-xl px-4 py-2.5 space-y-1">
       <span class="flex items-center justify-between gap-3 text-[12px]">
         <span class="text-zinc-400 mono">${date}</span>
-        <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair).text}">${g.valuedAt==='today'?'Today · ':''}${word}</span><span class="text-zinc-400">${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
+        <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Unavailable || Vault.BUCKET_STYLE.Fair).text}">${g.valuedAt==='today'?'Today · ':''}${word}</span><span class="text-zinc-400">${priceText}</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
       ${side('A')}${side('B')}
       <span class="block text-[11px] text-zinc-400">Trade effectiveness · both sides ›</span>
@@ -625,6 +631,8 @@ function tradeLifecycleHtml(g){
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const bucket = g.bucket;
+  const priceKnown = bucket != null && !g.anyMissingValue && Number.isFinite(g.fairness?.overallSigned);
+  const synopsisWord = priceKnown ? Vault.priceWord(bucket) : 'Unavailable';
   const evidence = window.DynastyIntelligence ? DynastyIntelligence.evidenceTier(g) : null;
   const notes = [
     ...Vault.mergeAssetNotes(g.archA.notes, g.fitA.notes).map(n => ({ ...n, who: g.teamA.teamName })),
@@ -669,9 +677,9 @@ function renderGrade(g) {
       ${tradeLifecycleHtml(g)}
       ${historicalRosterReplayText(g)}
       <div class="pt-3 border-t border-white/5">
-        <p class="text-[13px] font-semibold leading-snug ${synopsisColor(Vault.priceWord(bucket))}">${g.verdict.text}${g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
+        <p class="text-[13px] font-semibold leading-snug ${synopsisColor(synopsisWord)}">${g.verdict.text}${!priceKnown ? ' <span class="text-zinc-400 font-normal">(price unavailable — needs evidence)</span>' : g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
         <div class="mt-1.5 text-[13px] text-zinc-400" title="Historical price comparisons use adjusted package values, with the gap measured against the average side value. Under ${VAULT_CONFIG.FAIR_PCT}% off is Fair; ${VAULT_CONFIG.FAIR_PCT}-${VAULT_CONFIG.LOPSIDED_PCT}% is Lopsided; ${VAULT_CONFIG.LOPSIDED_PCT}%+ is Unfair. This line is price only; estimated strategic grades appear above.">
-          ${Vault.escapeHtml(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', bucket, g.fairness.overallSigned)}${todayGrade(g) ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', todayGrade(g).bucket, todayGrade(g).signed)}` : ''}
+          ${Vault.escapeHtml(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', bucket, priceKnown ? g.fairness.overallSigned : null)}${todayGrade(g) ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', todayGrade(g).bucket, todayGrade(g).signed)}` : ''}
         </div>
         ${valueAloneText(g)}
         ${agedText(g) ? `<div class="text-[12px] text-zinc-400 mt-1.5">${agedText(g)}</div>` : ''}

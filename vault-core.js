@@ -1681,7 +1681,7 @@ const Vault = {
   // The price alone, in words: Fair / Lopsided / Unfair. (fairnessBucket's Good
   // and Great add fit to a Fair price; on the page those words belong to the
   // verdict, "Good trade", so a price never says them.)
-  priceWord(bucket) { return bucket === 'Great' || bucket === 'Good' ? 'Fair' : bucket; },
+  priceWord(bucket) { return bucket === 'Great' || bucket === 'Good' ? 'Fair' : (bucket === 'Fair' || bucket === 'Lopsided' || bucket === 'Unfair') ? bucket : 'Unavailable'; },
   // The market key of a piece: 'n:' + normalized name, or 'k:<season>-<round>' for a pick.
   gradeKey(a) {
     if (!a) return '';
@@ -3655,23 +3655,26 @@ const Vault = {
     Good: { text: 'text-sky-300', dot: 'bg-sky-400', banner: 'bg-sky-500/[0.06] border-sky-500/25', pill: 'bg-sky-500/10 text-sky-200 border-sky-500/30' },
     Fair: { text: 'text-emerald-400', dot: 'bg-emerald-400', banner: 'bg-emerald-500/[0.06] border-emerald-500/25', pill: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25' },
     Lopsided: { text: 'text-orange-400', dot: 'bg-orange-400', banner: 'bg-orange-500/[0.06] border-orange-500/25', pill: 'bg-orange-500/10 text-orange-300 border-orange-500/30' },
-    Unfair: { text: 'text-rose-400', dot: 'bg-rose-400', banner: 'bg-rose-500/[0.06] border-rose-500/25', pill: 'bg-rose-500/10 text-rose-300 border-rose-500/30' }
+    Unfair: { text: 'text-rose-400', dot: 'bg-rose-400', banner: 'bg-rose-500/[0.06] border-rose-500/25', pill: 'bg-rose-500/10 text-rose-300 border-rose-500/30' },
+    Unavailable: { text: 'text-zinc-400', dot: 'bg-zinc-500', banner: 'bg-white/[0.03] border-white/10', pill: 'bg-white/[0.03] text-zinc-300 border-white/15' }
   },
   // A graded past trade (Vault.gradeTrade) re-graded at today's prices: today's
   // KTC value blended with the roster fit and timeline read at the trade, same
   // weights and "never closer to even than value" rule as the trade-day grade.
   todayGrade(g) {
-    if (g.valuedAt !== 'trade' || !Number.isFinite(g.todaySignedPctDiff)) return null;
+    if (!g || g.anyMissingValue || g.valuedAt !== 'trade' || !Number.isFinite(g.todaySignedPctDiff) || !Number.isFinite(g.fairness?.roster) || !Number.isFinite(g.fairness?.timeline)) return null;
     const w = VAULT_CONFIG.FAIRNESS_WEIGHTS, cap = VAULT_CONFIG.FAIRNESS_FACTOR_CAP, clamp = x => Math.max(-cap, Math.min(cap, x));
     const v = g.todaySignedPctDiff;
     const blend = (w.value * clamp(v) + w.roster * clamp(g.fairness.roster) + w.timeline * clamp(g.fairness.timeline)) / 100;
     const signed = Math.abs(blend) > Math.abs(v) ? blend : v;
-    return { signed, pct: Math.abs(signed), bucket: Vault.fairnessBucket(Math.abs(signed), g.combinedFitA, g.combinedFitB) };
+    const bucket = Vault.fairnessBucket(Math.abs(signed), g.combinedFitA, g.combinedFitB);
+    if (!bucket) return null;
+    return { signed, pct: Math.abs(signed), bucket };
   },
   // The price grade as a pill: Fair / Lopsided / Unfair (Vault.priceWord; Good and
   // Great are the verdict's words).
   gradePill(bucket, extra = '') {
-    const word = Vault.priceWord(bucket), s = Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair;
+    const word = Vault.priceWord(bucket), s = Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Unavailable || Vault.BUCKET_STYLE.Fair;
     return `<span class="inline-flex items-center text-[12px] font-medium px-2 py-0.5 rounded-md border ${s.pill}" title="The price">${word}${extra}</span>`;
   },
 
@@ -3680,6 +3683,7 @@ const Vault = {
   // (2026-10-07: Chase + Burrow for Mahomes, Pickens and three 1sts read Good
   // while it cost the contender 5 points of title odds).
   fairnessBucket(pctDiff, fitA, fitB) {
+    if (!Number.isFinite(pctDiff) || pctDiff < 0 || !Number.isFinite(fitA) || !Number.isFinite(fitB)) return null;
     if (pctDiff >= VAULT_CONFIG.LOPSIDED_PCT) return 'Unfair';
     if (pctDiff >= VAULT_CONFIG.FAIR_PCT) return 'Lopsided';
     const T = VAULT_CONFIG.GOOD_FIT_THRESHOLD;
@@ -5533,18 +5537,23 @@ const Vault = {
     const referenceMax=atTrade ? (pricer.referenceMax?.(tradeMs)??null) : undefined;
     const then = Vault.marketSideValues(toB, toA, { market: gradeMarket, referenceMax });
     const today = Vault.marketSideValues(toBTodayPrices, toATodayPrices, { market: false });
-    const avgAdj = (then.valueA + then.valueB) / 2 || 1;
-    const signedPctDiff = (then.valueA - then.valueB) / avgAdj * 100;
-    const pctDiff = Math.abs(signedPctDiff);
-    const dValueAdjA = then.valueB - then.valueA;
-    const todayAvg = (today.valueA + today.valueB) / 2 || 1;
-    const todaySignedPctDiff = (today.valueA - today.valueB) / todayAvg * 100;
-    const dValueAdjAToday = today.valueB - today.valueA;
-    const { bandPct } = Vault.tradeConfidenceBand(toB, toA, then.valueA, then.valueB);
-    const fairness = Vault.blendedFairness(signedPctDiff, 0, 0, 0, 0);
-    const bucket = Vault.fairnessBucket(pctDiff, 0, 0);
+    // A price grade needs complete prices on BOTH sides. Missing values stay
+    // unknown: they are never treated as zero and never produce a Fair grade.
+    const pricedThen = then.priced === true && toA.length > 0 && toB.length > 0 && Number.isFinite(then.valueA) && Number.isFinite(then.valueB) && then.valueA > 0 && then.valueB > 0;
+    const pricedToday = today.priced === true && toATodayPrices.length > 0 && toBTodayPrices.length > 0 && Number.isFinite(today.valueA) && Number.isFinite(today.valueB) && today.valueA > 0 && today.valueB > 0;
+    const avgAdj = pricedThen ? (then.valueA + then.valueB) / 2 : null;
+    const signedPctDiff = pricedThen ? (then.valueA - then.valueB) / avgAdj * 100 : null;
+    const pctDiff = pricedThen ? Math.abs(signedPctDiff) : null;
+    const dValueAdjA = pricedThen ? then.valueB - then.valueA : null;
+    const todayAvg = pricedToday ? (today.valueA + today.valueB) / 2 : null;
+    const todaySignedPctDiff = pricedToday ? (today.valueA - today.valueB) / todayAvg * 100 : null;
+    const dValueAdjAToday = pricedToday ? today.valueB - today.valueA : null;
+    const bandPct = pricedThen ? Vault.tradeConfidenceBand(toB, toA, then.valueA, then.valueB).bandPct : null;
+    const fairness = pricedThen ? Vault.blendedFairness(signedPctDiff, 0, 0, 0, 0)
+      : { value: null, roster: null, timeline: null, blend: null, overallSigned: null, overallPct: null, fitMovedIt: false };
+    const bucket = pricedThen ? Vault.fairnessBucket(pctDiff, 0, 0) : null;
     const favored = signedPctDiff > 0 ? teamB : teamA;
-    const label = bucket === 'Unfair' || bucket === 'Lopsided' ? `${bucket} — Favored ${favored.teamName}` : 'Fair on package value';
+    const label = !pricedThen ? 'Price grade unavailable — needs evidence' : bucket === 'Unfair' || bucket === 'Lopsided' ? `${bucket} — Favored ${favored.teamName}` : 'Fair on package value';
     const names = list => list.map(a => Vault.escapeHtml(a.name)).join(', ') || 'no listed assets';
     const text = `${Vault.escapeHtml(teamA.teamName)} received ${names(toA)}; ${Vault.escapeHtml(teamB.teamName)} received ${names(toB)}.`;
     const verdict = { tone: bucket === 'Unfair' ? 'bad' : 'neutral', label, text };
@@ -5563,7 +5572,7 @@ const Vault = {
       dOptA: null, dOptB: null, dVorpA: null, dVorpB: null,
       optNoteA: null, optNoteB: null, vorpNoteA: null, vorpNoteB: null,
       combinedFitA: 0, combinedFitB: 0, verdict, bucket,
-      anyMissingValue: [...toA, ...toB].some(a => !(a.value > 0)),
+      anyMissingValue: !pricedThen,
       historyFitUnavailable: true,
       created: tradeMs
     };
