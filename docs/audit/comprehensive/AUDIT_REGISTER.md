@@ -582,3 +582,20 @@ Every inventoried file has a revision and path in SYSTEM_INVENTORY.md or the bra
 | `src/user-round-checks.js` | Acquisition, publication, research and supporting programs |  |  | P1 · verify input contract, output and independent fixture |
 | `src/verdict-study.js` | Acquisition, publication, research and supporting programs |  |  | P1 · verify input contract, output and independent fixture |
 | `src/worth-test.js` | Acquisition, publication, research and supporting programs |  |  | P1 · verify input contract, output and independent fixture |
+
+## Step 2 adjudication
+
+Scope is pinned in [Mathematical audit](MATHEMATICAL_AUDIT.md). The original Step 1 rows above are retained as historical observations. These entries give the later status. [Machine-readable findings](ANALYTICAL_FINDINGS.json) carry the inputs, consumer references and correction proposals.
+
+| Register | Status at Step 2 | Evidence and next action |
+|---|---|---|
+| A03 → M01 | Confirmed deployed historical grading defect | Unpriced two-sided exchange produced “even at today’s values (Fair)”; Coach withheld the same missing gap. Correct the historical data-to-display contract. |
+| A04 → M07 | Estimator differences confirmed; product equivalence open | Lower and upper medians diverge on the same even cohort. Assess whether users can identify pool and estimator. |
+| A05 → M09 | Heuristic predicate verified on boundaries; calibration unavailable | Completed-deal data cannot establish response probability. |
+| A06 → M08 | Observed uncapped extreme; methodological risk | +495.6% published in the one-QB sheets. Verify influential comparables and uncertainty. |
+| A09 → M05 | Flag/vector inconsistency confirmed in isolation; user reachability unverified | Normal constructors derive the missing flag. Keep global frontier recall and field benefit open. |
+| A12 → M10 | Selected arithmetic and symmetry confirmed; policy validity unresolved | Recalibrated price includes the bilateral reference cap. Absolute price scaling affects the ratio. Distinguish it from the homogeneous power-two comparator. |
+| A14 → M02 | Candidate defect confirmed through saved-state round trip | Null and false become zero for rookie age, PPG and value. |
+| A15 → M03 | Confirmed derivative defect in optional Vault Values model | Variable-exponent gradient fails finite differences; nightly fixed-exponent path passed control fixture. |
+| A16 → M04 | Suspected integration defect; confirmed solver precondition | Two entries with one WR identity can fill two starting slots. Establish uniqueness at every ingress. |
+| A17 → M06 | Approximation error measured | Nine-player coalition conserves total but breaks equivalent-contributor symmetry. Bound interpretation of individual effects. |

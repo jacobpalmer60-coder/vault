@@ -1,0 +1,5094 @@
+{
+  "pins": [
+    "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+    "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+    "01e3824c7cb5633fae63fec98a3087e74e755a87",
+    "dcaba1c4e2053238bb23485df8ac265b25505e18"
+  ],
+  "node": "v24.22.3",
+  "results": [
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        13.999,
+        0,
+        0
+      ],
+      "expected": "Fair",
+      "observed": "Fair",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        14,
+        2,
+        2
+      ],
+      "expected": "Lopsided",
+      "observed": "Lopsided",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        40.999,
+        -2,
+        0
+      ],
+      "expected": "Lopsided",
+      "observed": "Lopsided",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        41,
+        2,
+        2
+      ],
+      "expected": "Unfair",
+      "observed": "Unfair",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        0,
+        2,
+        -2
+      ],
+      "expected": "Fair",
+      "observed": "Fair",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        0,
+        2,
+        2
+      ],
+      "expected": "Great",
+      "observed": "Great",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        null,
+        0,
+        0
+      ],
+      "expected": null,
+      "observed": "Fair",
+      "agrees": false
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        "bad",
+        2,
+        2
+      ],
+      "expected": null,
+      "observed": "Great",
+      "agrees": false
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute gap grade",
+      "input": [
+        -1,
+        0,
+        0
+      ],
+      "expected": null,
+      "observed": "Fair",
+      "agrees": false
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        1,
+        true
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        2,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        0,
+        false
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "willingness boundary",
+      "input": [
+        null,
+        0,
+        0,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "willingness boundary",
+      "input": [
+        4,
+        5,
+        0,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "research power-two gap",
+      "input": [
+        [
+          3,
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "research power-two gap",
+      "input": [
+        [
+          30,
+          40
+        ],
+        [
+          50
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "research power-two gap",
+      "input": [
+        [
+          5
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "research power-two gap",
+      "input": [
+        [
+          0
+        ],
+        [
+          4
+        ]
+      ],
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "research power-two gap",
+      "input": [
+        [],
+        [
+          5
+        ]
+      ],
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official knownness",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official singleton",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": [
+        1000,
+        2000
+      ],
+      "observed": [
+        1000,
+        2000
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          5000,
+          5000
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official knownness",
+      "input": [
+        [
+          5000,
+          5000
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          900
+        ],
+        [
+          500,
+          500
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official knownness",
+      "input": [
+        [
+          900
+        ],
+        [
+          500,
+          500
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          5000,
+          null
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official knownness",
+      "input": [
+        [
+          5000,
+          null
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "today weighted magnitude",
+      "input": [
+        10,
+        60,
+        60
+      ],
+      "expected": 25,
+      "observed": 25,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "today weighted magnitude",
+      "input": [
+        40,
+        -60,
+        -60
+      ],
+      "expected": 40,
+      "observed": 40,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "today weighted magnitude",
+      "input": [
+        -10,
+        -60,
+        -60
+      ],
+      "expected": -25,
+      "observed": -25,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "today weighted magnitude",
+      "input": [
+        1,
+        -60,
+        -60
+      ],
+      "expected": -17.3,
+      "observed": -17.3,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "today weighted magnitude",
+      "input": [
+        0,
+        60,
+        -60
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 16,
+      "observed": 16,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 26,
+      "agrees": false
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 16,
+      "observed": 25,
+      "agrees": false
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 3,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4
+      ],
+      "observed": [
+        4,
+        4,
+        4
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "joint conservation",
+      "input": {
+        "n": 3
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 8,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "joint conservation",
+      "input": {
+        "n": 8
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 9,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        5.333333333333333,
+        1.3333333333333333,
+        5.333333333333333,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "agrees": false
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "joint conservation",
+      "input": {
+        "n": 9
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "unpriced transaction to Trade Grades",
+      "input": {
+        "roster_ids": [
+          1,
+          2
+        ],
+        "adds": {
+          "a": 1,
+          "b": 2
+        },
+        "created": 1750000000000
+      },
+      "expected": "unavailable",
+      "observed": "even at today’s values (Fair)",
+      "agrees": false
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "Coach unpriced gap",
+      "input": {
+        "roster_ids": [
+          1,
+          2
+        ],
+        "adds": {
+          "a": 1,
+          "b": 2
+        },
+        "created": 1750000000000
+      },
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "Coach signed singleton gap",
+      "input": [
+        6,
+        9
+      ],
+      "expected": 40,
+      "observed": 40,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "linear"
+      },
+      "expected": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "observed": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "snake"
+      },
+      "expected": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "observed": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "3rr"
+      },
+      "expected": [
+        2,
+        5,
+        5,
+        2
+      ],
+      "observed": [
+        2,
+        5,
+        5,
+        2
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "zero-noise bracket",
+      "input": [
+        [
+          "a",
+          6
+        ],
+        [
+          "b",
+          11
+        ],
+        [
+          "c",
+          4
+        ],
+        [
+          "d",
+          9
+        ]
+      ],
+      "expected": "b",
+      "observed": "b",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "future pick before eligibility",
+      "input": {
+        "pickYear": 2029,
+        "asOf": 2026,
+        "ahead": 1
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "six even-cohort marks publisher and Market",
+      "input": [
+        0,
+        0,
+        2,
+        10,
+        12,
+        12
+      ],
+      "expected": [
+        2,
+        10
+      ],
+      "observed": [
+        2,
+        10
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "official bounded two-for-one",
+      "input": [
+        100,
+        100,
+        200
+      ],
+      "expected": [
+        200,
+        229.73967099940697
+      ],
+      "observed": [
+        200,
+        229.73967099940697
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          100,
+          100
+        ],
+        "single": 200
+      },
+      "observed": {
+        "pair": 200,
+        "single": 229.73967099940697,
+        "ratio": 1.1486983549970349
+      }
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          1000,
+          1000
+        ],
+        "single": 2000
+      },
+      "observed": {
+        "pair": 2000,
+        "single": 2222.6143191484166,
+        "ratio": 1.1113071595742083
+      }
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          4000,
+          4000
+        ],
+        "single": 8000
+      },
+      "observed": {
+        "pair": 8000,
+        "single": 9959.813542516375,
+        "ratio": 1.244976692814547
+      }
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Contender"
+      },
+      "expected": "contend",
+      "observed": "contend",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Contender",
+        "playoffEliminated": true
+      },
+      "expected": "flexible",
+      "observed": "flexible",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Teardown"
+      },
+      "expected": "rebuild",
+      "observed": "rebuild",
+      "agrees": true
+    },
+    {
+      "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "id": "published premiums percent",
+      "observed": [
+        {
+          "format": "sf",
+          "n": 325,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "sf_tep",
+          "n": 328,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "sf_tepp",
+          "n": 330,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "oneQB",
+          "n": 300,
+          "min": -29.7,
+          "max": 495.6,
+          "over100": 6
+        },
+        {
+          "format": "oneQB_tep",
+          "n": 299,
+          "min": -38.1,
+          "max": 495.6,
+          "over100": 6
+        },
+        {
+          "format": "oneQB_tepp",
+          "n": 270,
+          "min": -29.7,
+          "max": 495.6,
+          "over100": 6
+        }
+      ]
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        13.999,
+        0,
+        0
+      ],
+      "expected": "Fair",
+      "observed": "Fair",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        14,
+        2,
+        2
+      ],
+      "expected": "Lopsided",
+      "observed": "Lopsided",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        40.999,
+        -2,
+        0
+      ],
+      "expected": "Lopsided",
+      "observed": "Lopsided",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        41,
+        2,
+        2
+      ],
+      "expected": "Unfair",
+      "observed": "Unfair",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        0,
+        2,
+        -2
+      ],
+      "expected": "Fair",
+      "observed": "Fair",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        0,
+        2,
+        2
+      ],
+      "expected": "Great",
+      "observed": "Great",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        null,
+        0,
+        0
+      ],
+      "expected": null,
+      "observed": "Fair",
+      "agrees": false
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        "bad",
+        2,
+        2
+      ],
+      "expected": null,
+      "observed": "Great",
+      "agrees": false
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute gap grade",
+      "input": [
+        -1,
+        0,
+        0
+      ],
+      "expected": null,
+      "observed": "Fair",
+      "agrees": false
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        1,
+        true
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        2,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        0,
+        false
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "willingness boundary",
+      "input": [
+        null,
+        0,
+        0,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "willingness boundary",
+      "input": [
+        4,
+        5,
+        0,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "research power-two gap",
+      "input": [
+        [
+          3,
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "research power-two gap",
+      "input": [
+        [
+          30,
+          40
+        ],
+        [
+          50
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "research power-two gap",
+      "input": [
+        [
+          5
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "research power-two gap",
+      "input": [
+        [
+          0
+        ],
+        [
+          4
+        ]
+      ],
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "research power-two gap",
+      "input": [
+        [],
+        [
+          5
+        ]
+      ],
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official knownness",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official singleton",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": [
+        1000,
+        2000
+      ],
+      "observed": [
+        1000,
+        2000
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          5000,
+          5000
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official knownness",
+      "input": [
+        [
+          5000,
+          5000
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          900
+        ],
+        [
+          500,
+          500
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official knownness",
+      "input": [
+        [
+          900
+        ],
+        [
+          500,
+          500
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          5000,
+          null
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official knownness",
+      "input": [
+        [
+          5000,
+          null
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "today weighted magnitude",
+      "input": [
+        10,
+        60,
+        60
+      ],
+      "expected": 25,
+      "observed": 25,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "today weighted magnitude",
+      "input": [
+        40,
+        -60,
+        -60
+      ],
+      "expected": 40,
+      "observed": 40,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "today weighted magnitude",
+      "input": [
+        -10,
+        -60,
+        -60
+      ],
+      "expected": -25,
+      "observed": -25,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "today weighted magnitude",
+      "input": [
+        1,
+        -60,
+        -60
+      ],
+      "expected": -17.3,
+      "observed": -17.3,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "today weighted magnitude",
+      "input": [
+        0,
+        60,
+        -60
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 16,
+      "observed": 16,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 26,
+      "agrees": false
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 16,
+      "observed": 25,
+      "agrees": false
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 3,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4
+      ],
+      "observed": [
+        4,
+        4,
+        4
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "joint conservation",
+      "input": {
+        "n": 3
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 8,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "joint conservation",
+      "input": {
+        "n": 8
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 9,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        5.333333333333333,
+        1.3333333333333333,
+        5.333333333333333,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "agrees": false
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "joint conservation",
+      "input": {
+        "n": 9
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "unpriced transaction to Trade Grades",
+      "input": {
+        "roster_ids": [
+          1,
+          2
+        ],
+        "adds": {
+          "a": 1,
+          "b": 2
+        },
+        "created": 1750000000000
+      },
+      "expected": "unavailable",
+      "observed": "even at today’s values (Fair)",
+      "agrees": false
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "Coach unpriced gap",
+      "input": {
+        "roster_ids": [
+          1,
+          2
+        ],
+        "adds": {
+          "a": 1,
+          "b": 2
+        },
+        "created": 1750000000000
+      },
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "Coach signed singleton gap",
+      "input": [
+        6,
+        9
+      ],
+      "expected": 40,
+      "observed": 40,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "linear"
+      },
+      "expected": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "observed": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "snake"
+      },
+      "expected": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "observed": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "3rr"
+      },
+      "expected": [
+        2,
+        5,
+        5,
+        2
+      ],
+      "observed": [
+        2,
+        5,
+        5,
+        2
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "zero-noise bracket",
+      "input": [
+        [
+          "a",
+          6
+        ],
+        [
+          "b",
+          11
+        ],
+        [
+          "c",
+          4
+        ],
+        [
+          "d",
+          9
+        ]
+      ],
+      "expected": "b",
+      "observed": "b",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "future pick before eligibility",
+      "input": {
+        "pickYear": 2029,
+        "asOf": 2026,
+        "ahead": 1
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "six even-cohort marks publisher and Market",
+      "input": [
+        0,
+        0,
+        2,
+        10,
+        12,
+        12
+      ],
+      "expected": [
+        2,
+        10
+      ],
+      "observed": [
+        2,
+        10
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "official bounded two-for-one",
+      "input": [
+        100,
+        100,
+        200
+      ],
+      "expected": [
+        200,
+        229.73967099940697
+      ],
+      "observed": [
+        200,
+        229.73967099940697
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          100,
+          100
+        ],
+        "single": 200
+      },
+      "observed": {
+        "pair": 200,
+        "single": 229.73967099940697,
+        "ratio": 1.1486983549970349
+      }
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          1000,
+          1000
+        ],
+        "single": 2000
+      },
+      "observed": {
+        "pair": 2000,
+        "single": 2222.6143191484166,
+        "ratio": 1.1113071595742083
+      }
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          4000,
+          4000
+        ],
+        "single": 8000
+      },
+      "observed": {
+        "pair": 8000,
+        "single": 9959.813542516375,
+        "ratio": 1.244976692814547
+      }
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Contender"
+      },
+      "expected": "contend",
+      "observed": "contend",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Contender",
+        "playoffEliminated": true
+      },
+      "expected": "flexible",
+      "observed": "flexible",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Teardown"
+      },
+      "expected": "rebuild",
+      "observed": "rebuild",
+      "agrees": true
+    },
+    {
+      "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+      "id": "published premiums percent",
+      "observed": [
+        {
+          "format": "sf",
+          "n": 325,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "sf_tep",
+          "n": 328,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "sf_tepp",
+          "n": 330,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "oneQB",
+          "n": 300,
+          "min": -29.7,
+          "max": 495.6,
+          "over100": 6
+        },
+        {
+          "format": "oneQB_tep",
+          "n": 299,
+          "min": -38.1,
+          "max": 495.6,
+          "over100": 6
+        },
+        {
+          "format": "oneQB_tepp",
+          "n": 270,
+          "min": -29.7,
+          "max": 495.6,
+          "over100": 6
+        }
+      ]
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        13.999,
+        0,
+        0
+      ],
+      "expected": "Fair",
+      "observed": "Fair",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        14,
+        2,
+        2
+      ],
+      "expected": "Lopsided",
+      "observed": "Lopsided",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        40.999,
+        -2,
+        0
+      ],
+      "expected": "Lopsided",
+      "observed": "Lopsided",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        41,
+        2,
+        2
+      ],
+      "expected": "Unfair",
+      "observed": "Unfair",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        0,
+        2,
+        -2
+      ],
+      "expected": "Fair",
+      "observed": "Fair",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        0,
+        2,
+        2
+      ],
+      "expected": "Great",
+      "observed": "Great",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        null,
+        0,
+        0
+      ],
+      "expected": null,
+      "observed": "Fair",
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        "bad",
+        2,
+        2
+      ],
+      "expected": null,
+      "observed": "Great",
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute gap grade",
+      "input": [
+        -1,
+        0,
+        0
+      ],
+      "expected": null,
+      "observed": "Fair",
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        1,
+        true
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        2,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "willingness boundary",
+      "input": [
+        5,
+        5,
+        0,
+        false
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "willingness boundary",
+      "input": [
+        null,
+        0,
+        0,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "willingness boundary",
+      "input": [
+        4,
+        5,
+        0,
+        true
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "research power-two gap",
+      "input": [
+        [
+          3,
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "research power-two gap",
+      "input": [
+        [
+          30,
+          40
+        ],
+        [
+          50
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "research power-two gap",
+      "input": [
+        [
+          5
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "research power-two gap",
+      "input": [
+        [
+          0
+        ],
+        [
+          4
+        ]
+      ],
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "research power-two gap",
+      "input": [
+        [],
+        [
+          5
+        ]
+      ],
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official knownness",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official singleton",
+      "input": [
+        [
+          1000
+        ],
+        [
+          2000
+        ]
+      ],
+      "expected": [
+        1000,
+        2000
+      ],
+      "observed": [
+        1000,
+        2000
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          5000,
+          5000
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official knownness",
+      "input": [
+        [
+          5000,
+          5000
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          900
+        ],
+        [
+          500,
+          500
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official knownness",
+      "input": [
+        [
+          900
+        ],
+        [
+          500,
+          500
+        ]
+      ],
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official oriented totals invariant",
+      "input": [
+        [
+          5000,
+          null
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official knownness",
+      "input": [
+        [
+          5000,
+          null
+        ],
+        [
+          9000
+        ]
+      ],
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "today weighted magnitude",
+      "input": [
+        10,
+        60,
+        60
+      ],
+      "expected": 25,
+      "observed": 25,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "today weighted magnitude",
+      "input": [
+        40,
+        -60,
+        -60
+      ],
+      "expected": 40,
+      "observed": 40,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "today weighted magnitude",
+      "input": [
+        -10,
+        -60,
+        -60
+      ],
+      "expected": -25,
+      "observed": -25,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "today weighted magnitude",
+      "input": [
+        1,
+        -60,
+        -60
+      ],
+      "expected": -17.3,
+      "observed": -17.3,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "today weighted magnitude",
+      "input": [
+        0,
+        60,
+        -60
+      ],
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 16,
+      "observed": 16,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          }
+        ],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "WR",
+          "REC_FLEX",
+          "SUPER_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 26,
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "WR",
+          "WR",
+          "FLEX"
+        ]
+      },
+      "expected": 16,
+      "observed": 25,
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "legal lineup by identity",
+      "input": {
+        "players": [
+          {
+            "id": "q",
+            "pos": "QB",
+            "ppg": 8
+          },
+          {
+            "id": "r",
+            "pos": "RB",
+            "ppg": 3
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          },
+          {
+            "id": "t",
+            "pos": "TE",
+            "ppg": 7
+          },
+          {
+            "id": "n",
+            "pos": "WR",
+            "ppg": -3
+          },
+          {
+            "id": "u",
+            "pos": "TE",
+            "ppg": null
+          },
+          {
+            "id": "w",
+            "pos": "WR",
+            "ppg": 9
+          }
+        ],
+        "slots": [
+          "QB",
+          "TE",
+          "REC_FLEX"
+        ]
+      },
+      "expected": 24,
+      "observed": 24,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 3,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4
+      ],
+      "observed": [
+        4,
+        4,
+        4
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "joint conservation",
+      "input": {
+        "n": 3
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 8,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "joint conservation",
+      "input": {
+        "n": 8
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "joint allocation symmetry",
+      "input": {
+        "n": 9,
+        "rule": "12 lost only when all first three reversed"
+      },
+      "expected": [
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        5.333333333333333,
+        1.3333333333333333,
+        5.333333333333333,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "joint conservation",
+      "input": {
+        "n": 9
+      },
+      "expected": 12,
+      "observed": 12,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "unpriced transaction to Trade Grades",
+      "input": {
+        "roster_ids": [
+          1,
+          2
+        ],
+        "adds": {
+          "a": 1,
+          "b": 2
+        },
+        "created": 1750000000000
+      },
+      "expected": "unavailable",
+      "observed": "even at today’s values (Fair)",
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "Coach unpriced gap",
+      "input": {
+        "roster_ids": [
+          1,
+          2
+        ],
+        "adds": {
+          "a": 1,
+          "b": 2
+        },
+        "created": 1750000000000
+      },
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "Coach signed singleton gap",
+      "input": [
+        6,
+        9
+      ],
+      "expected": 40,
+      "observed": 40,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "linear"
+      },
+      "expected": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "observed": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "snake"
+      },
+      "expected": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "observed": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "six-team pick slot across rounds",
+      "input": {
+        "original": 2,
+        "style": "3rr"
+      },
+      "expected": [
+        2,
+        5,
+        5,
+        2
+      ],
+      "observed": [
+        2,
+        5,
+        5,
+        2
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "zero-noise bracket",
+      "input": [
+        [
+          "a",
+          6
+        ],
+        [
+          "b",
+          11
+        ],
+        [
+          "c",
+          4
+        ],
+        [
+          "d",
+          9
+        ]
+      ],
+      "expected": "b",
+      "observed": "b",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "future pick before eligibility",
+      "input": {
+        "pickYear": 2029,
+        "asOf": 2026,
+        "ahead": 1
+      },
+      "expected": 0,
+      "observed": 0,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "six even-cohort marks publisher and Market",
+      "input": [
+        0,
+        0,
+        2,
+        10,
+        12,
+        12
+      ],
+      "expected": [
+        2,
+        10
+      ],
+      "observed": [
+        2,
+        10
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "official bounded two-for-one",
+      "input": [
+        100,
+        100,
+        200
+      ],
+      "expected": [
+        200,
+        229.73967099940697
+      ],
+      "observed": [
+        200,
+        229.73967099940697
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          100,
+          100
+        ],
+        "single": 200
+      },
+      "observed": {
+        "pair": 200,
+        "single": 229.73967099940697,
+        "ratio": 1.1486983549970349
+      }
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          1000,
+          1000
+        ],
+        "single": 2000
+      },
+      "observed": {
+        "pair": 2000,
+        "single": 2222.6143191484166,
+        "ratio": 1.1113071595742083
+      }
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "absolute-scale sensitivity",
+      "input": {
+        "pair": [
+          4000,
+          4000
+        ],
+        "single": 8000
+      },
+      "observed": {
+        "pair": 8000,
+        "single": 9959.813542516375,
+        "ratio": 1.244976692814547
+      }
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Contender"
+      },
+      "expected": "contend",
+      "observed": "contend",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Contender",
+        "playoffEliminated": true
+      },
+      "expected": "flexible",
+      "observed": "flexible",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "window rule under elimination",
+      "input": {
+        "arch": "Teardown"
+      },
+      "expected": "rebuild",
+      "observed": "rebuild",
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "published premiums percent",
+      "observed": [
+        {
+          "format": "sf",
+          "n": 325,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "sf_tep",
+          "n": 328,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "sf_tepp",
+          "n": 330,
+          "min": -38.5,
+          "max": 130.9,
+          "over100": 3
+        },
+        {
+          "format": "oneQB",
+          "n": 300,
+          "min": -29.7,
+          "max": 495.6,
+          "over100": 6
+        },
+        {
+          "format": "oneQB_tep",
+          "n": 299,
+          "min": -38.1,
+          "max": 495.6,
+          "over100": 6
+        },
+        {
+          "format": "oneQB_tepp",
+          "n": 270,
+          "min": -29.7,
+          "max": 495.6,
+          "over100": 6
+        }
+      ]
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "saved rookie inputs",
+      "input": {
+        "mark": "omitted"
+      },
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "observed": [
+        null,
+        null,
+        null
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "saved rookie inputs",
+      "input": {
+        "mark": null
+      },
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "observed": [
+        0,
+        0,
+        0
+      ],
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "saved rookie inputs",
+      "input": {
+        "mark": 0
+      },
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "saved rookie inputs",
+      "input": {
+        "mark": ""
+      },
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "observed": [
+        null,
+        null,
+        null
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "saved rookie inputs",
+      "input": {
+        "mark": false
+      },
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "observed": [
+        0,
+        0,
+        0
+      ],
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "weekly observed distribution",
+      "input": [
+        0,
+        2,
+        4,
+        10
+      ],
+      "expected": [
+        4,
+        3,
+        1.5,
+        8.2,
+        4.32,
+        2,
+        4
+      ],
+      "observed": [
+        4,
+        3,
+        1.5,
+        8.2,
+        4.32,
+        2,
+        4
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "lineup efficiency ratio of totals",
+      "input": [
+        {
+          "season": 2024,
+          "lineup": {
+            "started": 40,
+            "optimal": 50,
+            "weeks": 2,
+            "status": "known"
+          }
+        },
+        {
+          "season": 2025,
+          "lineup": {
+            "started": 5,
+            "optimal": 10,
+            "weeks": 1,
+            "status": "known"
+          }
+        }
+      ],
+      "expected": 75,
+      "observed": 75,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "pick ownership conservation",
+      "input": [
+        {
+          "rosterId": 1,
+          "picks": []
+        },
+        {
+          "rosterId": 2,
+          "picks": [
+            {
+              "season": 2027,
+              "round": 1,
+              "original": 1,
+              "value": 1000
+            }
+          ]
+        }
+      ],
+      "expected": [
+        -1000,
+        1000
+      ],
+      "observed": [
+        -1000,
+        1000
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "pick ownership conservation",
+      "input": [
+        {
+          "rosterId": 1,
+          "picks": [
+            {
+              "season": 2027,
+              "round": 1,
+              "original": 1,
+              "value": 1000
+            }
+          ]
+        },
+        {
+          "rosterId": 2,
+          "picks": [
+            {
+              "season": 2027,
+              "round": 1,
+              "original": 1,
+              "value": 1000
+            }
+          ]
+        }
+      ],
+      "expected": [
+        0,
+        0
+      ],
+      "observed": [
+        0,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "dispersal budget",
+      "input": {
+        "recipientIds": [
+          "a",
+          "b"
+        ],
+        "budgets": {
+          "a": 10,
+          "b": 10
+        },
+        "minBid": 2,
+        "assignments": [
+          {
+            "key": "0",
+            "to": "a",
+            "price": 2
+          },
+          {
+            "key": "1",
+            "to": "a",
+            "price": 8
+          }
+        ]
+      },
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "dispersal budget",
+      "input": {
+        "recipientIds": [
+          "a",
+          "b"
+        ],
+        "budgets": {
+          "a": 10,
+          "b": 10
+        },
+        "minBid": 2,
+        "assignments": [
+          {
+            "key": "0",
+            "to": "a",
+            "price": 2
+          },
+          {
+            "key": "1",
+            "to": "a",
+            "price": 9
+          }
+        ]
+      },
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "dispersal budget",
+      "input": {
+        "recipientIds": [
+          "a",
+          "b"
+        ],
+        "budgets": {
+          "a": 10,
+          "b": 10
+        },
+        "minBid": 2,
+        "assignments": [
+          {
+            "key": "0",
+            "to": "a",
+            "price": 0
+          },
+          {
+            "key": "1",
+            "to": "a",
+            "price": 9
+          }
+        ]
+      },
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "as-of versus current advantage",
+      "input": {
+        "valuedAt": "trade",
+        "toA": [
+          {
+            "value": 6
+          }
+        ],
+        "toB": [
+          {
+            "value": 4
+          }
+        ],
+        "toAToday": [
+          {
+            "value": 3
+          }
+        ],
+        "toBToday": [
+          {
+            "value": 8
+          }
+        ]
+      },
+      "expected": [
+        2,
+        -5
+      ],
+      "observed": [
+        2,
+        -5
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "as-of versus current advantage",
+      "input": {
+        "valuedAt": "today",
+        "toA": [
+          {
+            "value": 6
+          }
+        ],
+        "toB": [
+          {
+            "value": 4
+          }
+        ],
+        "toAToday": [
+          {
+            "value": 3
+          }
+        ],
+        "toBToday": [
+          {
+            "value": 8
+          }
+        ]
+      },
+      "expected": [
+        null,
+        -5
+      ],
+      "observed": [
+        null,
+        -5
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "package concentration",
+      "input": [
+        {
+          "type": "player",
+          "value": 1
+        },
+        {
+          "type": "pick",
+          "value": 3
+        }
+      ],
+      "expected": [
+        0.625,
+        75,
+        75
+      ],
+      "observed": [
+        0.625,
+        75,
+        75
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "package concentration",
+      "input": [
+        {
+          "type": "player",
+          "value": 10
+        },
+        {
+          "type": "pick",
+          "value": 30
+        }
+      ],
+      "expected": [
+        0.625,
+        75,
+        75
+      ],
+      "observed": [
+        0.625,
+        75,
+        75
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "cross-engine package mix outcomes",
+      "input": [
+        {
+          "type": "player",
+          "value": 4
+        },
+        {
+          "type": "pick",
+          "value": 6
+        }
+      ],
+      "expected": [
+        10,
+        4,
+        6,
+        60,
+        0.52
+      ],
+      "observed": [
+        10,
+        4,
+        6,
+        60,
+        0.52
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "cross-engine package mix price",
+      "input": [
+        {
+          "type": "player",
+          "value": 4
+        },
+        {
+          "type": "pick",
+          "value": 6
+        }
+      ],
+      "expected": [
+        10,
+        4,
+        6,
+        60,
+        0.52
+      ],
+      "observed": [
+        10,
+        4,
+        6,
+        60,
+        0.52
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "cross-engine package mix policy",
+      "input": [
+        {
+          "type": "player",
+          "value": 4
+        },
+        {
+          "type": "pick",
+          "value": 6
+        }
+      ],
+      "expected": [
+        10,
+        4,
+        6,
+        60,
+        0.52
+      ],
+      "observed": [
+        10,
+        4,
+        6,
+        60,
+        0.52
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "two-season luck mean",
+      "input": [
+        {
+          "season": 2024,
+          "actualWins": 5,
+          "expectedWins": 3,
+          "luck": 2
+        },
+        {
+          "season": 2025,
+          "actualWins": 2,
+          "expectedWins": 3,
+          "luck": -1
+        }
+      ],
+      "expected": 0.5,
+      "observed": 0.5,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "owned unique offer",
+      "input": {
+        "teamAId": 1,
+        "teamBId": 2,
+        "giveA": [
+          "player:a"
+        ],
+        "giveB": [
+          "player:b"
+        ]
+      },
+      "expected": true,
+      "observed": true,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "owned unique offer",
+      "input": {
+        "teamAId": 1,
+        "teamBId": 2,
+        "giveA": [
+          "player:b"
+        ],
+        "giveB": [
+          "player:b"
+        ]
+      },
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "owned unique offer",
+      "input": {
+        "teamAId": 1,
+        "teamBId": 2,
+        "giveA": [
+          "player:a",
+          "player:a"
+        ],
+        "giveB": [
+          "player:b"
+        ]
+      },
+      "expected": false,
+      "observed": false,
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "capital roll-forward",
+      "input": {
+        "startAssets": [
+          {
+            "id": "a",
+            "value": 3
+          },
+          {
+            "id": "b",
+            "value": 7
+          }
+        ],
+        "currentAssets": [
+          {
+            "id": "a",
+            "value": 4
+          },
+          {
+            "id": "c",
+            "value": 5
+          }
+        ]
+      },
+      "expected": [
+        10,
+        1,
+        -7,
+        5,
+        9,
+        0
+      ],
+      "observed": [
+        10,
+        1,
+        -7,
+        5,
+        9,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "partial custody production",
+      "input": [
+        {
+          "assetType": "player",
+          "production": {
+            "status": "known",
+            "starts": 1,
+            "bench": 1,
+            "points": 12,
+            "benchPoints": 3
+          }
+        },
+        {
+          "assetType": "player",
+          "production": {
+            "status": "unavailable"
+          }
+        }
+      ],
+      "expected": [
+        "partial",
+        12,
+        3,
+        false,
+        1
+      ],
+      "observed": [
+        "partial",
+        12,
+        3,
+        false,
+        1
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "measured Pareto set",
+      "input": {
+        "vectors": [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            null,
+            5
+          ]
+        ],
+        "missingFlag": false
+      },
+      "expected": [
+        "0",
+        "1"
+      ],
+      "observed": [
+        "0",
+        "1",
+        "3"
+      ],
+      "agrees": false
+    },
+    {
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "id": "measured Pareto set",
+      "input": {
+        "vectors": [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            null,
+            5
+          ]
+        ],
+        "missingFlag": true
+      },
+      "expected": [
+        "0",
+        "1"
+      ],
+      "observed": [
+        "0",
+        "1"
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "trade loss",
+      "input": {
+        "knots": false,
+        "u": [
+          0,
+          -0.5,
+          -0.1,
+          1
+        ]
+      },
+      "expected": 0.03292969498425672,
+      "observed": 0.032929694984256734,
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "gradient of stated objective",
+      "input": {
+        "knots": false,
+        "u": [
+          0,
+          -0.5,
+          -0.1,
+          1
+        ]
+      },
+      "expected": [
+        0.18761217988397247,
+        0.06901866389449896,
+        -0.2566308437586956,
+        0
+      ],
+      "observed": [
+        0.18761217987115486,
+        0.06901866388795656,
+        -0.25663084375911144,
+        0
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "strict training cutoff",
+      "input": {
+        "week": 1,
+        "asset": "future"
+      },
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "trade loss",
+      "input": {
+        "knots": true,
+        "u": [
+          0,
+          -0.5,
+          -0.1,
+          1
+        ]
+      },
+      "expected": 0.023389092514370432,
+      "observed": 0.023389092514370432,
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "gradient of stated objective",
+      "input": {
+        "knots": true,
+        "u": [
+          0,
+          -0.5,
+          -0.1,
+          1
+        ]
+      },
+      "expected": [
+        0.1503530470469555,
+        0.051377087746315435,
+        -0.21628265078066364,
+        0.014552516011505366
+      ],
+      "observed": [
+        0.16490556304107853,
+        0.0513770877396553,
+        -0.21628265078073383,
+        0
+      ],
+      "agrees": false
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "strict training cutoff",
+      "input": {
+        "week": 1,
+        "asset": "future"
+      },
+      "expected": null,
+      "observed": null,
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "two-week regularizers",
+      "input": {
+        "u": [
+          1,
+          2
+        ],
+        "lambda": 3,
+        "ridge": 0.5,
+        "kappa": 2,
+        "prior": 1
+      },
+      "expected": 7.5,
+      "observed": 7.5,
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "two-week penalty derivatives",
+      "input": {
+        "u": [
+          1,
+          2
+        ]
+      },
+      "expected": [
+        -5,
+        12
+      ],
+      "observed": [
+        -5,
+        12
+      ],
+      "agrees": true
+    },
+    {
+      "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+      "id": "public normalization maximum",
+      "input": {
+        "format": "sf",
+        "rows": 761
+      },
+      "expected": 9999,
+      "observed": 9999,
+      "agrees": true
+    }
+  ],
+  "historical": [
+    {
+      "season": 2024,
+      "format": "oneQB",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 215,
+      "decisive": 214,
+      "agreement": 166,
+      "meanAbsoluteGapChange": 18.807906976744178
+    },
+    {
+      "season": 2024,
+      "format": "oneQB",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 215,
+      "decisive": 214,
+      "agreement": 149,
+      "meanAbsoluteGapChange": 30.78976744186044
+    },
+    {
+      "season": 2024,
+      "format": "oneQB_tep",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 196,
+      "decisive": 193,
+      "agreement": 150,
+      "meanAbsoluteGapChange": 16.84336734693878
+    },
+    {
+      "season": 2024,
+      "format": "oneQB_tep",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 196,
+      "decisive": 194,
+      "agreement": 130,
+      "meanAbsoluteGapChange": 33.20612244897956
+    },
+    {
+      "season": 2024,
+      "format": "oneQB_tepp",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 198,
+      "decisive": 198,
+      "agreement": 155,
+      "meanAbsoluteGapChange": 19.116161616161623
+    },
+    {
+      "season": 2024,
+      "format": "oneQB_tepp",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 198,
+      "decisive": 198,
+      "agreement": 146,
+      "meanAbsoluteGapChange": 29.421717171717173
+    },
+    {
+      "season": 2024,
+      "format": "sf",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 218,
+      "decisive": 216,
+      "agreement": 173,
+      "meanAbsoluteGapChange": 17.825229357798168
+    },
+    {
+      "season": 2024,
+      "format": "sf",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 218,
+      "decisive": 216,
+      "agreement": 152,
+      "meanAbsoluteGapChange": 30.492201834862385
+    },
+    {
+      "season": 2024,
+      "format": "sf_tep",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 206,
+      "decisive": 204,
+      "agreement": 152,
+      "meanAbsoluteGapChange": 18.1252427184466
+    },
+    {
+      "season": 2024,
+      "format": "sf_tep",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 206,
+      "decisive": 203,
+      "agreement": 145,
+      "meanAbsoluteGapChange": 33.38300970873785
+    },
+    {
+      "season": 2024,
+      "format": "sf_tepp",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 223,
+      "decisive": 222,
+      "agreement": 173,
+      "meanAbsoluteGapChange": 17.10134529147982
+    },
+    {
+      "season": 2024,
+      "format": "sf_tepp",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 223,
+      "decisive": 221,
+      "agreement": 165,
+      "meanAbsoluteGapChange": 29.730044843049342
+    },
+    {
+      "season": 2025,
+      "format": "oneQB",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 232,
+      "decisive": 232,
+      "agreement": 191,
+      "meanAbsoluteGapChange": 14.428879310344822
+    },
+    {
+      "season": 2025,
+      "format": "oneQB",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 232,
+      "decisive": 232,
+      "agreement": 168,
+      "meanAbsoluteGapChange": 24.072413793103458
+    },
+    {
+      "season": 2025,
+      "format": "oneQB_tep",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 198,
+      "decisive": 197,
+      "agreement": 165,
+      "meanAbsoluteGapChange": 14.170202020202014
+    },
+    {
+      "season": 2025,
+      "format": "oneQB_tep",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 194,
+      "decisive": 193,
+      "agreement": 146,
+      "meanAbsoluteGapChange": 24.23865979381442
+    },
+    {
+      "season": 2025,
+      "format": "oneQB_tepp",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 222,
+      "decisive": 222,
+      "agreement": 188,
+      "meanAbsoluteGapChange": 14.84099099099099
+    },
+    {
+      "season": 2025,
+      "format": "oneQB_tepp",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 219,
+      "decisive": 219,
+      "agreement": 158,
+      "meanAbsoluteGapChange": 26.49086757990867
+    },
+    {
+      "season": 2025,
+      "format": "sf",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 236,
+      "decisive": 235,
+      "agreement": 203,
+      "meanAbsoluteGapChange": 17.026694915254236
+    },
+    {
+      "season": 2025,
+      "format": "sf",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 233,
+      "decisive": 232,
+      "agreement": 171,
+      "meanAbsoluteGapChange": 28.795278969957078
+    },
+    {
+      "season": 2025,
+      "format": "sf_tep",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 222,
+      "decisive": 221,
+      "agreement": 169,
+      "meanAbsoluteGapChange": 16.999999999999993
+    },
+    {
+      "season": 2025,
+      "format": "sf_tep",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 218,
+      "decisive": 217,
+      "agreement": 154,
+      "meanAbsoluteGapChange": 27.61559633027523
+    },
+    {
+      "season": 2025,
+      "format": "sf_tepp",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 259,
+      "decisive": 255,
+      "agreement": 200,
+      "meanAbsoluteGapChange": 17.771814671814656
+    },
+    {
+      "season": 2025,
+      "format": "sf_tepp",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 250,
+      "decisive": 247,
+      "agreement": 184,
+      "meanAbsoluteGapChange": 26.305200000000017
+    },
+    {
+      "season": 2026,
+      "format": "oneQB",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 135,
+      "decisive": 134,
+      "agreement": 102,
+      "meanAbsoluteGapChange": 12.572592592592592
+    },
+    {
+      "season": 2026,
+      "format": "oneQB",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2026,
+      "format": "oneQB_tep",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 152,
+      "decisive": 151,
+      "agreement": 120,
+      "meanAbsoluteGapChange": 12.278947368421056
+    },
+    {
+      "season": 2026,
+      "format": "oneQB_tep",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2026,
+      "format": "oneQB_tepp",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 157,
+      "decisive": 157,
+      "agreement": 134,
+      "meanAbsoluteGapChange": 12.08535031847134
+    },
+    {
+      "season": 2026,
+      "format": "oneQB_tepp",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2026,
+      "format": "sf",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 157,
+      "decisive": 156,
+      "agreement": 133,
+      "meanAbsoluteGapChange": 12.772611464968152
+    },
+    {
+      "season": 2026,
+      "format": "sf",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2026,
+      "format": "sf_tep",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 158,
+      "decisive": 158,
+      "agreement": 126,
+      "meanAbsoluteGapChange": 11.970253164556967
+    },
+    {
+      "season": 2026,
+      "format": "sf_tep",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2026,
+      "format": "sf_tepp",
+      "days": 90,
+      "sampled": 2000,
+      "observed": 147,
+      "decisive": 146,
+      "agreement": 118,
+      "meanAbsoluteGapChange": 12.005442176870753
+    },
+    {
+      "season": 2026,
+      "format": "sf_tepp",
+      "days": 365,
+      "sampled": 2000,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "oneQB",
+      "days": 90,
+      "sampled": 0,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "oneQB",
+      "days": 365,
+      "sampled": 0,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "oneQB_tep",
+      "days": 90,
+      "sampled": 0,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "oneQB_tep",
+      "days": 365,
+      "sampled": 0,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "oneQB_tepp",
+      "days": 90,
+      "sampled": 0,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "oneQB_tepp",
+      "days": 365,
+      "sampled": 0,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "sf",
+      "days": 90,
+      "sampled": 22,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "sf",
+      "days": 365,
+      "sampled": 22,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "sf_tep",
+      "days": 90,
+      "sampled": 14,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "sf_tep",
+      "days": 365,
+      "sampled": 14,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "sf_tepp",
+      "days": 90,
+      "sampled": 2,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    },
+    {
+      "season": 2027,
+      "format": "sf_tepp",
+      "days": 365,
+      "sampled": 2,
+      "observed": 0,
+      "decisive": 0,
+      "agreement": 0,
+      "meanAbsoluteGapChange": null
+    }
+  ]
+}

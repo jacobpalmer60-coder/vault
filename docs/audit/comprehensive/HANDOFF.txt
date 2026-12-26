@@ -27,3 +27,12 @@ No private databases, raw private calculator records, fresh league crawl, bulk a
 
 Continuation
 Use AUDIT_PLAN.md and update findings at pinned revisions. Preserve existing historical receipts and all production models. The audit branch is the durable record of this step.
+
+STEP 2 — MATHEMATICAL AND ANALYTICAL VALIDITY
+Read MATHEMATICAL_AUDIT.md for pins, reproduction command, domain coverage and public historical recount. See ANALYTICAL_FINDINGS.json, FORMULA_REGISTRY.json, INDEPENDENT_VALIDATION.json, CROSS_ENGINE_PARITY.md, TEST_ORACLE_AUDIT.md and PRIORITIZED_CORRECTIONS.md. Append-only adjudication follows the original Step 1 register.
+Step 2 continued on audit/comprehensive-system-baseline from ba610937. Newer Pages build ed37442b41e803550c3d92a1e3ae33d0f2985631 changed market-history publications; baseline, candidate and Values pins remain in the original handoff. Source and aggregate checks used separate local checkouts.
+The 219 reference comparisons include repeats across revisions, 194 agreements and 25 disagreements. Twelve additional observations and 48 public historical cohort cells are recorded separately. The independent harness writes only to stdout. No production engines, formulas, research repositories, data jobs or deployments were changed.
+Confirmed findings are the deployed historical price display for unpriced assets, candidate saved-state null coercion and the optional variable-exponent loss gradient. The nightly fixed-p model passed its control. Boundary assumptions, conditional symmetry, approximate allocation bias, different median conventions, extreme premiums and acceptance-data selection remain distinct findings.
+Not established: full raw historical population or selection, validity of every coefficient, private held-out outcome accuracy, causal manager skill, global optimizer recall, all UI routes with live league state, or production incidence of malformed inputs. Do not use synthetic accuracy or the public complete-case directional counts as release certification. Start with the deployed missing-price display, then saved-state input semantics. Preserve independent numerical references for any later correction.
+
+Later replay: Pages 986dec069c35aea61ae56ec7e0af5a2ae707fe1b, Values fad80a33461f5db06bb314db26b3b6b5738f0de4, unchanged PR 90. Identical reference comparisons; only the source-revision-dependent premium observation changed. Largest one-QB premium +562.5%. Use --later to reproduce this observation separately.

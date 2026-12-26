@@ -1,0 +1,3357 @@
+{
+  "sourceNote": "First 88 method descriptions and field semantics are attributed to the pinned candidate analytical-registry.json. Audit classifications and independentCases are new. Entries with no cases are not independently certified. Additional methods were traced directly from source. No causal metric established.",
+  "pins": [
+    "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+    "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+    "01e3824c7cb5633fae63fec98a3087e74e755a87",
+    "dcaba1c4e2053238bb23485df8ac265b25505e18"
+  ],
+  "metrics": [
+    {
+      "id": "vault.fairnessBucket",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:3682",
+      "method": "pctDiff >= 41 -> Unfair; pctDiff >= 14 -> Lopsided; fitA <= -2 or fitB <= -2 -> Fair; both fit >= 2 -> Great; one fit >= 2 -> Good; else Fair (thresholds VAULT_CONFIG.FAIR_PCT=14, LOPSIDED_PCT=41, GOOD_FIT_THRESHOLD=2).",
+      "inputs": [
+        "pctDiff (absolute % gap)",
+        "fitA (roster fit points side A)",
+        "fitB (roster fit points side B)"
+      ],
+      "outputs": [
+        "Fair",
+        "Lopsided",
+        "Unfair",
+        "Good",
+        "Great"
+      ],
+      "units": "% gap and fit points",
+      "denominator": "Additive asset values in the percentage gap; fit is separate point scale",
+      "population": "Complete for any finite percentage and fit inputs",
+      "assumptions": [
+        "Thresholds are provisional validated legacy cutoffs retained for continuity, not re-fitted to every new price model."
+      ],
+      "unknown": "Non-finite pctDiff falls through threshold checks; callers are responsible for supplying known values. Missing grade-side fit is passed as 0 by strategy market pricing.",
+      "limitations": [
+        "Band is descriptive, not a probability or acceptance prediction.",
+        "Reuse by strategy policy does not alter official grading."
+      ],
+      "interpretation": "Converts an absolute market-value percentage gap into the validated Fair/Lopsided/Unfair band and, inside Fair, upgrades by roster fit.",
+      "classification": "heuristic",
+      "consumer": [
+        "Vault.priceWord",
+        "strategy-optimizer market fairness band (policy side only)",
+        "official trade verdict UI"
+      ],
+      "independentCases": [
+        "absolute gap grade",
+        "unpriced transaction to Trade Grades"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit.",
+      "auditClarification": "The function thresholds an already computed percentage and fit scores. Its denominator depends on the caller: historical gradeTrade supplies the mean of official adjusted sides, whereas the strategy price gate supplies the mean of additive sides."
+    },
+    {
+      "id": "vault.gradeMarketPct",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:1692",
+      "method": "(table && table.get(Vault.gradeKey(a))) || 0; key is 'n:'+normalized player name or 'k:<season>-<round>' for picks.",
+      "inputs": [
+        "asset a (player or pick)",
+        "optional grade market Map"
+      ],
+      "outputs": [
+        "number (percentage)"
+      ],
+      "units": "% adjustment to value",
+      "denominator": "None (lookup)",
+      "population": "Known keys in active market table; every other asset returns 0",
+      "assumptions": [
+        "Grade market table is populated from the approved historical/current grade data source before use."
+      ],
+      "unknown": "Missing key or table returns 0, meaning no grade-market adjustment. This is a no-adjustment default, not a claim the asset is fairly priced.",
+      "limitations": [
+        "0 conflates \"no adjustment known\" with \"zero adjustment\"; callers needing explicit unknown must check table presence separately."
+      ],
+      "interpretation": "Returns the per-asset market adjustment percentage from the active grade market table, or 0 when no key/table exists.",
+      "classification": "descriptive",
+      "consumer": [
+        "Vault.gradeValue",
+        "trade verdict and historical grade calculations"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "vault.gradeValue",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:1693",
+      "method": "a.value * (1 + gradeMarketPct(a, table) / 100)",
+      "inputs": [
+        "asset with value",
+        "optional grade market Map"
+      ],
+      "outputs": [
+        "number"
+      ],
+      "units": "market value units",
+      "denominator": "None",
+      "population": "Assets with a known positive base value; behavior depends on gradeMarketPct",
+      "assumptions": [
+        "a.value is the approved asset value and is not modified in place."
+      ],
+      "unknown": "Base value is expected known by callers; missing grade key contributes 0 adjustment.",
+      "limitations": [
+        "Not the live individual player price itself; it is an adjustment view used by grading research."
+      ],
+      "interpretation": "Applies the grade market adjustment to an asset value.",
+      "classification": "descriptive",
+      "consumer": [
+        "verdictPieceValue",
+        "package-pricing adjusted comparison",
+        "trade verdicts"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "vault.priceWord",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:1684",
+      "method": "(bucket === 'Great' || bucket === 'Good') ? 'Fair' : bucket",
+      "inputs": [
+        "bucket string"
+      ],
+      "outputs": [
+        "Fair",
+        "Lopsided",
+        "Unfair"
+      ],
+      "units": "label",
+      "denominator": "None",
+      "population": "All fairnessBucket outputs",
+      "assumptions": [
+        "Used only for price wording, not fit labels."
+      ],
+      "unknown": "Unknown strings pass through unchanged; caller controls input.",
+      "limitations": [
+        "Presentation mapping only."
+      ],
+      "interpretation": "Maps Good/Great fit buckets to the plain price word Fair so a price never says Good or Great.",
+      "classification": "descriptive",
+      "consumer": [
+        "price displays",
+        "strategy marketPrice.priceWord"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "vault.tradeImprovement",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:3883",
+      "method": "provisional override when supplied; otherwise own = ownTradeRead(valuePct + valueTilt, rosterFit, timelineFit, weights); contend [wOwn=0.5, wPts=2], rebuild [1, 0], default [0.75, 1]; score = wOwn*own + wPts*ptsPerWeek; tier = verdictTier(score).",
+      "inputs": [
+        "valuePct",
+        "rosterFit",
+        "timelineFit",
+        "mode (contend/rebuild/other)",
+        "ptsPerWeek",
+        "optional valueTilt and provisional"
+      ],
+      "outputs": [
+        "score",
+        "own",
+        "level",
+        "tier",
+        "label",
+        "mode",
+        "valuePct",
+        "rosterFit",
+        "timelineFit",
+        "ptsPerWeek",
+        "wOwn",
+        "wPts",
+        "valueTilt"
+      ],
+      "units": "score in value-% and points-per-week blended units",
+      "denominator": "Weights are policy coefficients; no probabilistic denominator",
+      "population": "Requires finite inputs for meaningful score; missing points default 0 by caller contract",
+      "assumptions": [
+        "Mode weights are provisional policy choices from historical research; they are not calibrated probabilities."
+      ],
+      "unknown": "ptsPerWeek falsy defaults to 0 (documented existing behavior); provisional path returns separate provisional fields when present.",
+      "limitations": [
+        "Decision aid, not a forecast or acceptance probability.",
+        "Historical calibration does not guarantee future accuracy."
+      ],
+      "interpretation": "Combines value view, roster/timeline fit and points-per-week into a trade verdict score and tier, with mode-specific weights.",
+      "classification": "heuristic",
+      "consumer": [
+        "trade verdict UI",
+        "historical grading research"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "vault.verdictPieceValue",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:3910",
+      "method": "base = gradeValue(a); adjusted by VERDICT_STRETCH, position adjustment, per-year-over-25 age term clamped [-4, +8], veteran 27+ term for non-QB, QB 32+ term, pick adjustment for picks.",
+      "inputs": [
+        "asset a with gradeable value and optional age/pos"
+      ],
+      "outputs": [
+        "number"
+      ],
+      "units": "market value units",
+      "denominator": "None",
+      "population": "Assets with base > 0; age missing/0 treated as 25 (explicit fallback)",
+      "assumptions": [
+        "Approved grade market table is loaded."
+      ],
+      "unknown": "Age missing or 0 counts as 25 in this verdict adjustment; this is a documented approximation, not a claim of known age.",
+      "limitations": [
+        "Age fallback 25 can bias unknown-age assets; research-only adjustment, not live individual price."
+      ],
+      "interpretation": "Derives a stretch-and-age/position-adjusted piece value used by the trade verdict.",
+      "classification": "heuristic",
+      "consumer": [
+        "tradeImprovement own score",
+        "trade verdicts"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "vault.contentionWindow",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:2932",
+      "method": "Five yearly rows (startYear .. startYear+4): each player value multiplied by POSITION_DECAY[position]^(years past threshold), arrived picks added at face value, lineup re-solved each year with availability-aware slots.",
+      "inputs": [
+        "team t (roster, picks, lineup, opt, strategySeason)",
+        "league pool all"
+      ],
+      "outputs": [
+        "yearly projected value",
+        "yearly lineup PPG",
+        "five-year window rows"
+      ],
+      "units": "roster value units and points per game by year",
+      "denominator": "None (deterministic projection)",
+      "population": "Requires team projection inputs; invalid/absent lineup is handled as illegal/unknown by callers",
+      "assumptions": [
+        "Positional decay thresholds/rates are provisional research parameters; future picks arrive on schedule; no trades or injuries beyond provided availability."
+      ],
+      "unknown": "Missing projection inputs are not silently replaced with a fabricated outcome; memo keys compare known inputs.",
+      "limitations": [
+        "Deterministic scenario, not a probability distribution or promise of future performance."
+      ],
+      "interpretation": "Projects roster value and lineup PPG over a five-year horizon from current roster, age decay and draft picks.",
+      "classification": "predictive",
+      "consumer": [
+        "team assessment",
+        "trade timeline fit",
+        "league intelligence context"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "vault.simulateSeason",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:8540",
+      "method": "Team strength = blend of best-lineup projection and actual PPG relative to league average with weight w = weeksPlayed/(weeksPlayed+ACTUAL_POINTS_WEEKS); weekly game outcomes drawn with default sigmaPct 0.22, trials default 2000; strengthDelta can shift remaining weeks; schedule validated before simulation.",
+      "inputs": [
+        "teams with records/opt",
+        "league settings",
+        "remainingWeeks schedule pairs",
+        "opts trials/sigmaPct/seed/strengthDelta"
+      ],
+      "outputs": [
+        "per-team simulated win/title/playoff frequencies",
+        "record distributions"
+      ],
+      "units": "wins, points, probability frequencies",
+      "denominator": "Number of simulation trials",
+      "population": "Valid remaining schedule and roster IDs required; invalid inputs throw explicit errors",
+      "assumptions": [
+        "Default strength dispersion sigmaPct=0.22; independent seeded draws; no mid-season trades except supplied strengthDelta; league rules/tiebreakers as provided."
+      ],
+      "unknown": "Missing actual points use projection-only rating; invalid schedule throws instead of silently guessing.",
+      "limitations": [
+        "Model-dependent estimate, not a fabricated certainty; seed fixes reproducibility but not real-world accuracy."
+      ],
+      "interpretation": "Simulates remaining weekly matchups with seeded random draws and returns playoff/title/record frequency estimates.",
+      "classification": "predictive",
+      "consumer": [
+        "playoff race odds",
+        "title outlook",
+        "trade future outlook"
+      ],
+      "independentCases": [
+        "zero-noise bracket"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "strategy.normalizeTeam",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:270",
+      "method": "valueKnown = explicit finite value (including known 0) when supplied; otherwise value=null, valueKnown=false; same pattern for age (0 treated as unknown), ppg, projected flag and pick price/valueKnown.",
+      "inputs": [
+        "raw team roster/picks",
+        "slots",
+        "league",
+        "options"
+      ],
+      "outputs": [
+        "normalized team with plist, picks, assets, evidence flags"
+      ],
+      "units": "players/picks with value, age, PPG and key fields",
+      "denominator": "None",
+      "population": "All team assets; unknown fields retained with known=false flags",
+      "assumptions": [
+        "Upstream data is the approved roster snapshot; this layer never invents prices or projections."
+      ],
+      "unknown": "Missing values stay null and known=false; explicit known zero is preserved as valueKnown=true.",
+      "limitations": [
+        "Does not repair bad upstream evidence; downstream handlers decide whether evidence is complete enough to rank."
+      ],
+      "interpretation": "Normalizes roster players and picks into strategy assets, marking missing values/ages/PPG/pick prices as unknown rather than zero.",
+      "classification": "descriptive",
+      "consumer": [
+        "computeTeamMetrics",
+        "validateTrade",
+        "optimizer",
+        "scenario workspace",
+        "trade evidence UI"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "strategy.computeTeamMetrics",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:397",
+      "method": "Best legal lineup PPG from slot assignment; depth reserve minus 0.5*loss; future production/value; capital known value and draft quality; age weighted/young-core/old-value shares; market known value; needs/surpluses by positional scarcity.",
+      "inputs": [
+        "normalized team",
+        "league pool",
+        "slots",
+        "league settings",
+        "options"
+      ],
+      "outputs": [
+        "lineupPpg",
+        "depth",
+        "future",
+        "capital",
+        "market",
+        "age",
+        "needs",
+        "surpluses",
+        "evidenceComplete",
+        "partial"
+      ],
+      "units": "PPG, market value units, age years, dimensionless shares",
+      "denominator": "Best legal starting lineup; known-market base scales for value terms",
+      "population": "Complete when relevant inputs are known; partial flags and missing lists otherwise",
+      "assumptions": [
+        "Lineup legality and replacement levels use league slots/scoring; normalized team evidence is trusted as supplied."
+      ],
+      "unknown": "Unknown evidence reduces completeness and withholds affected components; unknown is never treated as zero.",
+      "limitations": [
+        "Descriptive roster model, not a win/loss forecast or calibrated probability."
+      ],
+      "interpretation": "Computes the shared deterministic roster metrics used by assessment, optimizer, scenarios and team impact.",
+      "classification": "descriptive",
+      "consumer": [
+        "assessTeam",
+        "optimizer evaluation",
+        "partner intelligence",
+        "evaluateScenario",
+        "TeamImpact"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "strategy.assessTeam",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:602",
+      "method": "Criteria from lineup/league context, depth, age, capital, scarcity and price signals; recommendedObjective selected by rules; selectedObjective recorded separately; league rank via peer lineup comparison.",
+      "inputs": [
+        "team",
+        "league teams",
+        "slots",
+        "league",
+        "optional manager objective",
+        "options"
+      ],
+      "outputs": [
+        "assessment",
+        "leagueContext",
+        "metrics"
+      ],
+      "units": "label, criteria booleans, rank",
+      "denominator": "League peer lineup context",
+      "population": "Works for vacant and incomplete teams with explicit unknown/limited context",
+      "assumptions": [
+        "Relative to actual league teams; record alone does not determine classification."
+      ],
+      "unknown": "Missing evidence is reported in metrics/evidence flags; assessment is not zero-filled.",
+      "limitations": [
+        "Rules are descriptive guidance, not a prediction of manager behavior."
+      ],
+      "interpretation": "Assesses roster strengths against the actual league and recommends an objective while keeping manager-selected objective separate.",
+      "classification": "heuristic",
+      "consumer": [
+        "objective selection UI",
+        "optimizer objective source",
+        "partner intelligence"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "strategy.validateTrade",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:679",
+      "method": "Resolve asset keys against active owners; reject duplicates, unknown/unowned, vacant partner, conflicting pick rights and roster-cap violations; protected assets and explicit constraints produce coded errors.",
+      "inputs": [
+        "normalized teams",
+        "trade {teamAId, teamBId, giveA/giveB or give/get}",
+        "slots/league/constraints"
+      ],
+      "outputs": [
+        "valid",
+        "errors",
+        "resolved give/get"
+      ],
+      "units": "valid flag + coded errors",
+      "denominator": "None",
+      "population": "All asset keys supplied by UI/optimizer; unsupported or unknown keys rejected",
+      "assumptions": [
+        "League ownership audit is clean or explicitly passed via internal options."
+      ],
+      "unknown": "Unknown assets/owners are errors, never silently dropped; evidence requirements can block candidate evaluation separately.",
+      "limitations": [
+        "Legality only; does not judge fairness or willingness."
+      ],
+      "interpretation": "Validates ownership, duplicates, picks, vacant franchises, roster limits and explicit manager constraints before a package can be evaluated or applied.",
+      "classification": "descriptive",
+      "consumer": [
+        "optimizer candidate evaluation",
+        "scenario apply/replay",
+        "transition applyDispersal"
+      ],
+      "independentCases": [
+        "owned unique offer"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "strategy.signedSaturate",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-optimizer.js:35",
+      "method": "normalized = raw / (1 + |raw|); utility = Σ weight_k * normalized_k (weights unchanged from Vault 4.6 provisional weights).",
+      "inputs": [
+        "raw component value"
+      ],
+      "outputs": [
+        "normalized component in (-1, 1)"
+      ],
+      "units": "dimensionless normalized component (-1..1)",
+      "denominator": "1 + |raw|",
+      "population": "All seven objective components when finite; null stays null",
+      "assumptions": [
+        "Policy-only transform; separate from official pricing and grading; applied only when objectivePolicy is vault50-bounded-v1."
+      ],
+      "unknown": "Non-numeric stays as-is; missing component prevents complete utility as before, never treated as zero.",
+      "limitations": [
+        "Reduces extreme component leverage but redistributes relative leverage; not calibrated and not a probability."
+      ],
+      "interpretation": "Normalizes each raw objective component with a signed saturating transform before weighted utility.",
+      "classification": "heuristic",
+      "consumer": [
+        "componentsFor",
+        "evaluateOptimizerCandidate",
+        "partnerIntelligence packages"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "strategy.optimizeTrades",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-optimizer.js:1513",
+      "method": "Single shared deterministic core: single-asset matrix, need/value/low-cost seeds, proxy-ranked stratified bundles and adaptive beam expansion; two Pareto frontiers over six manager outcome dimensions: unrestricted diagnostic frontier over all measured valid packages before mode eligibility, and feasible recommendation frontier computed after recommendation-mode eligibility and hard guardrails (balanced: complete both sides, measured partner benefit > 0.01, Fair market band <14%, mutual/competing category, no hard guardrails; strategic: complete manager, known market, market not Unfair <41%, disclosed partner cost/incomplete subtotal; max-benefit: exploration only with partner downside).",
+      "inputs": [
+        "teams",
+        "slots",
+        "league",
+        "myRosterId/partnerRosterId",
+        "objective",
+        "recommendationMode",
+        "objectivePolicy",
+        "options constraints/budget/preset/proposed"
+      ],
+      "outputs": [
+        "recommendation",
+        "alternatives",
+        "modeFilter",
+        "categories",
+        "pareto (unrestricted diagnostic plus feasible)",
+        "sensitivity",
+        "search coverage",
+        "limitations"
+      ],
+      "units": "objective utility (normalized or legacy), market values, PPG deltas",
+      "denominator": "Bounded evaluation budget and candidate pool limits; no probabilistic denominator",
+      "population": "Reported evaluations, pool space, evaluated percentage, truncation and searchComplete; complete only when exhaustive or small-pool complete",
+      "assumptions": [
+        "Provisional weights and policy; acceptance/willingness is unknown; market price is additive current values separate from utility."
+      ],
+      "unknown": "Unknown values block measurement and never become zero; incomplete partner evidence is excluded in balanced and disclosed as known subtotal (not measured zero) in strategic; dominance ignores unmeasured candidates.",
+      "limitations": [
+        "Bounded search never claims global optimality when truncated; no acceptance probability; policy rankings can change with policy version. Diagnostic and feasible frontiers are separate; alternatives and recommendation come from the feasible frontier."
+      ],
+      "interpretation": "Bounded deterministic search for legal, measured, non-dominated trade packages under a selected management objective and recommendation mode.",
+      "classification": "heuristic",
+      "consumer": [
+        "Strategy Lab Trade optimizer UI",
+        "partnerInfo output",
+        "receipts/audits"
+      ],
+      "independentCases": [
+        "measured Pareto set"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "strategy.partnerIntelligence",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-optimizer.js:1522",
+      "method": "For each eligible partner: compatibility from observable roster shape/needs; bounded package search; recommendation-mode eligibility applied before the feasible Pareto frontier while an unrestricted diagnostic frontier is kept separately; mutual flag only for complete evidence with both utilities > 0.01 (never in max-benefit).",
+      "inputs": [
+        "teams",
+        "slots",
+        "league",
+        "myRosterId",
+        "objective",
+        "recommendationMode",
+        "objectivePolicy",
+        "options deadline/budget"
+      ],
+      "outputs": [
+        "partners[]",
+        "summary",
+        "packageSearch metadata",
+        "recommendationMode",
+        "objectivePolicy",
+        "limitations"
+      ],
+      "units": "compatibility score (0-100 descriptive), utilities, package counts",
+      "denominator": "Eligible franchises evaluated; package evaluation budget",
+      "population": "Every eligible franchise assessed; package evaluation may truncate and reports measuredBeforeMode, modeExcluded and truncation",
+      "assumptions": [
+        "Compatibility is roster shape only; willingness is unknown for every manager."
+      ],
+      "unknown": "Incomplete partner evidence cannot be mutual; known-subtotal packages allowed only in strategic with disclosure; unknown never measured zero.",
+      "limitations": [
+        "Truncated or excluded search is not evidence of no fit; no acceptance probability."
+      ],
+      "interpretation": "Assesses each eligible franchise and searches mode-filtered hypothetical packages with disclosed partner benefit/cost components.",
+      "classification": "heuristic",
+      "consumer": [
+        "Strategy Lab partner scan UI",
+        "audits"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "strategy.evaluateScenario",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-optimizer.js:1966",
+      "method": "Re-run shared computeTeamMetrics on scenario.teams and baseline source state; report lineup/needs/unresolved rights/trade log and delta; uses shared deterministic contention-window projection where applicable (no new probability).",
+      "inputs": [
+        "scenario workspace with teams and applied trade steps"
+      ],
+      "outputs": [
+        "status",
+        "baseline",
+        "current",
+        "delta",
+        "lineupChanges",
+        "needs",
+        "unresolvedFutureDraftRights",
+        "allTeams",
+        "trades",
+        "limitations"
+      ],
+      "units": "PPG, market value, pick capital, deltas",
+      "denominator": "Shared metric denominators",
+      "population": "Evaluable while scenario state valid; unavailable/partial reported explicitly",
+      "assumptions": [
+        "Scenario state is hypothetical copy; real Sleeper rosters unchanged."
+      ],
+      "unknown": "Unknown evidence stays unknown; lineup coverage legality null/unknown reported explicitly, never assumed legal.",
+      "limitations": [
+        "Hypothetical sequential application; no execution or Sleeper writes."
+      ],
+      "interpretation": "Recomputes baseline and post-step metrics on the actual hypothetical roster state rather than cached fields.",
+      "classification": "counterfactual",
+      "consumer": [
+        "Scenario workspace UI",
+        "saved scenario comparison"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "strategy.transitionPlan",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-optimizer.js:2064",
+      "method": "Conservation counts before/after (players, rookies, picks, voided, historical snapshots); v2 status = conservation-failure | invalid-plan | rules-incomplete | assignments-incomplete | structurally-valid | ready-for-hypothetical-execution; ok/readyForHypotheticalExecution true only when no errors, rules or unresolved assets/expansion remain. Unresolved future picks whose original franchise dissolved require future-pick-right-treatment unless explicitly treated; dispersal-assigned picks are excluded from unresolved future rights.",
+      "inputs": [
+        "teams",
+        "slots",
+        "league",
+        "transition {contraction/expansion/dispersal/pickTreatment}"
+      ],
+      "outputs": [
+        "schemaVersion vault-league-transition-v2",
+        "structurallyValid",
+        "readyForHypotheticalExecution",
+        "status",
+        "completeness",
+        "ok",
+        "requiresRules",
+        "validation",
+        "teams"
+      ],
+      "units": "asset counts, team counts, draft capital prices when supplied",
+      "denominator": "Baseline active asset inventory",
+      "population": "All dissolved/expansion assets accounted; partial assignments, missing rules and unresolved future rights reported",
+      "assumptions": [
+        "Hypothetical planning only; explicit assignments/budgets/pick treatment come from commissioner input."
+      ],
+      "unknown": "Missing rules or assignments are listed, never invented; future pick ownership rules are not inferred; unassigned assets stay listed.",
+      "limitations": [
+        "No real league writes; readiness is structural/hypothetical, not Sleeper execution."
+      ],
+      "interpretation": "Plans commissioner vacancy/contraction/expansion/dispersal transitions with conserved asset accounting and explicit readiness statuses.",
+      "classification": "counterfactual",
+      "consumer": [
+        "commissioner transition UI",
+        "applyDispersal",
+        "audit receipts"
+      ],
+      "independentCases": [
+        "saved rookie inputs",
+        "dispersal budget"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "lifecycle.buildLifecycle",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:216",
+      "method": "Walks supplied transactions/snapshots in order to create spells and events; applies marketChangeOf/classifyQuote for evidence classes; merges spells; records integrity issues when inputs conflict.",
+      "inputs": [
+        "state with transactions/snapshots/history",
+        "opts as-of/scope"
+      ],
+      "outputs": [
+        "spells",
+        "events",
+        "limitations",
+        "integrityIssues"
+      ],
+      "units": "events, spells, market values",
+      "denominator": "Not applicable (event ledger)",
+      "population": "Only supplied observed history; unobserved periods/components remain unresolved and are listed",
+      "assumptions": [
+        "State input is the approved league history; dates and asset keys are valid."
+      ],
+      "unknown": "Unclassified or missing quote/value evidence stays explicit; no quote is invented or zero-substituted.",
+      "limitations": [
+        "Retrospective reconstruction depends on history completeness; not causal proof."
+      ],
+      "interpretation": "Reconstructs each asset event timeline and ownership/investment spells from supplied state and transition history.",
+      "classification": "retrospective",
+      "consumer": [
+        "investmentLedgerFor",
+        "buildBranchGraph",
+        "lifecycle UI",
+        "DynastyIntelligence"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.tradeTimingReport",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:2431",
+      "method": "Joins lifecycle spells to transaction events and marketChangeOf snapshots; reports timing classification/deltas per transaction and asset.",
+      "inputs": [
+        "lifecycle model",
+        "optional transactionId"
+      ],
+      "outputs": [
+        "per-transaction timing rows",
+        "evidence classes"
+      ],
+      "units": "market value units and % change",
+      "denominator": "Value at transaction or normalized prior window where available",
+      "population": "Transactions and assets with recorded pricing history; unverified market evidence is classified rather than assumed",
+      "assumptions": [
+        "Historical prices are the approved stored values."
+      ],
+      "unknown": "Unverified/absent market marks stay missing/explicit evidence classes; no interpolation or zero substitution.",
+      "limitations": [
+        "Retrospective market timing, not a forecast or causal return attribution."
+      ],
+      "interpretation": "Reports market value timing of assets disposed and acquired at each transaction relative to then/now values.",
+      "classification": "retrospective",
+      "consumer": [
+        "trade timing UI",
+        "investment ledger"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.investmentLedgerFor",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:2799",
+      "method": "Builds lifecycle model from modelInput, traverses manager spells, allocates ledger components per spell and reconciles coverage tier; component verification/integrity tracked separately.",
+      "inputs": [
+        "modelInput state/history",
+        "opts handle/scope"
+      ],
+      "outputs": [
+        "ledger rows",
+        "coverage",
+        "allocatedNet",
+        "limitations"
+      ],
+      "units": "market value units, allocated net, component counts",
+      "denominator": "Allocated components/spells in selected scope",
+      "population": "Coverage tiers report marketVerified/complete/partial components; unresolved components stay listed",
+      "assumptions": [
+        "Supplied history is the complete available record; allocation rules documented in lifecycle module."
+      ],
+      "unknown": "Unpriced or unverified components are excluded from verified totals and reported as missing, never silently zero.",
+      "limitations": [
+        "Historical allocation depends on history evidence; not predictive and not a claim of causation."
+      ],
+      "interpretation": "Allocates transaction costs/proceeds across asset spells for a manager, with component coverage classifications.",
+      "classification": "retrospective",
+      "consumer": [
+        "League of Gold stored-chain verification",
+        "lifecycle UI",
+        "manager history"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.buildBranchGraph",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:3243",
+      "method": "Aggregates spells by shared package/trade and current holder, assigns evidence classes, records integrity issues, exposes limitation lines.",
+      "inputs": [
+        "modelInput/history",
+        "opts handle/source"
+      ],
+      "outputs": [
+        "graph nodes/edges",
+        "evidence classes",
+        "limitations",
+        "integrityIssues"
+      ],
+      "units": "nodes, branches, asset counts",
+      "denominator": "Not applicable (graph aggregation)",
+      "population": "Graph includes only recorded spells; integrity issues surfaced",
+      "assumptions": [
+        "Lifecycle model inputs validated by buildLifecycle."
+      ],
+      "unknown": "Unrecorded paths are not invented; evidence classes distinguish acquisition, disposition, current value and ownership production.",
+      "limitations": [
+        "Visualization/reconstruction of recorded history only."
+      ],
+      "interpretation": "Builds origin-to-shared-packages-to-current-holder graph data and evidence summary for lifecycle branching.",
+      "classification": "retrospective",
+      "consumer": [
+        "branching visualizations",
+        "lifecycle inspector"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "dynasty.rosterValue",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:539",
+      "method": "Require verified snapshot and non-disputed rosters; for each player priced by priceFn (finite >=0), add value; any unpriced player returns status partial, total null, missing list; absent/unverified returns unknown; disputed returns disputed.",
+      "inputs": [
+        "snapshot {verified, disputed, rosters}",
+        "priceFn(playerId, rosterId)"
+      ],
+      "outputs": [
+        "status",
+        "total",
+        "missing",
+        "priced"
+      ],
+      "units": "market value units",
+      "denominator": "All listed players in snapshot rosters",
+      "population": "Only verified snapshots; partial/unverified/disputed not coerced to totals",
+      "assumptions": [
+        "priceFn uses approved prices at the snapshot date; snapshot roster lists are valid arrays."
+      ],
+      "unknown": "Missing price or non-verified snapshot returns null total with status unknown/partial and missing list; never zero-substitutes.",
+      "limitations": [
+        "Total only as verified as the snapshot and price source."
+      ],
+      "interpretation": "Sums verified snapshot roster player values, distinguishing known, partial, disputed and unknown states.",
+      "classification": "retrospective",
+      "consumer": [
+        "dynasty timeline/value history",
+        "reconstruction cache"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "dynasty.managerScorecard",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:1351",
+      "method": "Grade rows for roster (excluding owner-attribution-uncertain); per row tradeInvestment -> coverage tiers, edgeAtTrade, relativeSwing, prior30RelativePct, production deltaPpg, outgoing cohorts; season rows/history/tenure from state; no single composite grade.",
+      "inputs": [
+        "state teams/graded trades/allGraded/portfolios/lineup evidence",
+        "rosterId",
+        "opts outcomes/evidence"
+      ],
+      "outputs": [
+        "tiers",
+        "market edge/swing summaries",
+        "timing counts",
+        "production/usage rows",
+        "season/playoff context",
+        "limitations"
+      ],
+      "units": "mixed counts, value delta, relative %, PPG; tiers A-D counts",
+      "denominator": "Per-trade/per-season available evidence; varying rows filtered by finite evidence",
+      "population": "Only rows with valid attribution and available metrics contribute; evidence gaps shown in counts/limitations",
+      "assumptions": [
+        "State graded history and outcomes are the approved research sources; no hidden inference of manager skill."
+      ],
+      "unknown": "Finite filters exclude missing metrics rather than converting to 0; attribution-uncertain trades excluded from scorecard.",
+      "limitations": [
+        "Descriptive efficiency evidence, not a causal model of manager ability or future prediction."
+      ],
+      "interpretation": "Aggregates a manager's trade investment coverage, market edges/swings, timing, production, lineup usage and season/playoff evidence into a scorecard.",
+      "classification": "retrospective",
+      "consumer": [
+        "Dynasty Intelligence scorecard UI",
+        "manager effectiveness checks"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "dynasty.tradeInvestment",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:695",
+      "method": "Uses side assets/prices and market history at/after trade; combines market edgeAtTrade, relativeSwing, timing prior30 relative %, production deltaPpg, acquired lineup usage; coverage tier A-D reflects verified evidence completeness.",
+      "inputs": [
+        "graded trade g",
+        "side A/B",
+        "opts outcomes/market evidence"
+      ],
+      "outputs": [
+        "market edge/swing",
+        "timing",
+        "production",
+        "outgoing cohorts",
+        "coverage"
+      ],
+      "units": "market value units, relative %, PPG",
+      "denominator": "Trade-date values for edge; available verified components for coverage",
+      "population": "Coverage tiers and verified flags expose partial evidence; missing components not included in verified totals",
+      "assumptions": [
+        "Approved historical market/price records; ownership attribution is valid."
+      ],
+      "unknown": "Unverified market evidence is not treated as verified; missing metrics return null rather than fabricated zero.",
+      "limitations": [
+        "Retrospective investment accounting, not causal attribution of wins."
+      ],
+      "interpretation": "Computes a side's trade investment return components, market edge/swing, timing and coverage tier from a graded trade.",
+      "classification": "retrospective",
+      "consumer": [
+        "managerScorecard",
+        "asset lifecycle investment",
+        "trade outcomes UI"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "teamimpact.assessment",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "team-impact.js:153",
+      "method": "Fit threshold default 2, overpay threshold default 40; evaluates marginal trade need, positional need and price/duration sensitivity; legacyGrades optional; optimize callback optional; returns structured assessment with reasons/caveats.",
+      "inputs": [
+        "analysis",
+        "giveA",
+        "giveB",
+        "options fitThreshold/marketAvailable/overpayThreshold/legacyGrades/remainingWeeks/optimize"
+      ],
+      "outputs": [
+        "assessment object",
+        "reasons",
+        "trade-offs"
+      ],
+      "units": "need fit points, market value, duration weeks",
+      "denominator": "Varies by component; no combined probability",
+      "population": "Depends on available analysis and market evidence; missing evidence flagged in explanation",
+      "assumptions": [
+        "Analysis inputs come from shared Vault/strategy evaluation; thresholds are provisional presentation/evidence heuristics."
+      ],
+      "unknown": "Optional market/legacy inputs disable related claims rather than inventing values.",
+      "limitations": [
+        "Descriptive roster fit analysis, not acceptance or outcome probability."
+      ],
+      "interpretation": "Combines need, duration sensitivity, market availability and optional optimization into a roster-impact assessment per side.",
+      "classification": "heuristic",
+      "consumer": [
+        "Trade Impact UI",
+        "explanation panels"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "teamimpact.priceNeedDuration",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "team-impact.js:91",
+      "method": "Evaluates marginal/positional need across duration years [0,1,2,3] with exchangeRate parameter; returns per-duration need/value rows.",
+      "inputs": [
+        "analysis",
+        "giveA",
+        "giveB",
+        "side",
+        "duration array",
+        "exchangeRate"
+      ],
+      "outputs": [
+        "need rows by duration",
+        "sensitivity"
+      ],
+      "units": "need points and market value",
+      "denominator": "Exchange rate and duration years",
+      "population": "Available analysis inputs; duration sensitivity handles remainingWeeks season length",
+      "assumptions": [
+        "Duration years are horizons for need sensitivity, not forecasts of wins."
+      ],
+      "unknown": "Missing analysis inputs produce unavailable rows rather than fabricated values.",
+      "limitations": [
+        "Need pricing is a descriptive heuristic; not a market-clearing price or probability."
+      ],
+      "interpretation": "Prices a side's positional need across a horizon of seasons.",
+      "classification": "heuristic",
+      "consumer": [
+        "team-impact assessment",
+        "explanation panels"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "league.profileLeague",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "league-intelligence.js:19",
+      "method": "Validates unique roster IDs and as-of date; computes finite peer percentiles pct(v,peers) = (count below + 0.5*(count equal - 1))/(n-1) when at least 4 finite peers; missing values return null; summarizes strengths/needs.",
+      "inputs": [
+        "teams normalized with complete flags",
+        "asOf ISO date"
+      ],
+      "outputs": [
+        "league profile rows",
+        "peer percentiles",
+        "manager evidence inputs"
+      ],
+      "units": "percentiles 0-1, roster summaries",
+      "denominator": "n-1 finite peers (minimum 4 peers)",
+      "population": "Valid complete teams included; incomplete teams flagged",
+      "assumptions": [
+        "Input normalized as-of snapshot is valid and deduplicated by roster ID."
+      ],
+      "unknown": "Missing or non-finite values are null, not zero; fewer than 4 peers returns null percentile.",
+      "limitations": [
+        "Descriptive peer context only, not a trade grade or forecast."
+      ],
+      "interpretation": "Builds a descriptive peer-relative profile of league rosters at an explicit as-of date.",
+      "classification": "descriptive",
+      "consumer": [
+        "league intelligence UI",
+        "managerEvidence"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "league.managerEvidence",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "league-intelligence.js:86",
+      "method": "Aggregates observed activity/grades by manager as-of date with week error reporting; outputs evidence lines and roster actions; no fabricated behavior probabilities.",
+      "inputs": [
+        "teams",
+        "grades",
+        "activity",
+        "asOf",
+        "weekErrors"
+      ],
+      "outputs": [
+        "manager evidence",
+        "evidence lines",
+        "roster actions"
+      ],
+      "units": "counts and descriptive evidence text",
+      "denominator": "Observed recorded events in scope",
+      "population": "Only observed activity/grades in scope; missing weeks reported",
+      "assumptions": [
+        "Supplied activity/grades are accurate as-of snapshots."
+      ],
+      "unknown": "Missing activity is not converted to inactivity or intent; week errors surfaced separately.",
+      "limitations": [
+        "Observed behavior summary, not manager preference prediction or causal model."
+      ],
+      "interpretation": "Summarizes observed manager activity/trade evidence for league context without claiming willingness or intent.",
+      "classification": "retrospective",
+      "consumer": [
+        "league intelligence UI"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "outcomes.careerReports",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:912",
+      "method": "Aggregates realized post-trade outcomes by asset/manager from graded trades; separates direct/allocated outcomes and reports coverage; no counterfactual fabrication.",
+      "inputs": [
+        "graded trades array"
+      ],
+      "outputs": [
+        "career reports",
+        "realized outcome rows"
+      ],
+      "units": "counts, wins, production/value outcome totals",
+      "denominator": "Observed graded trades/outcomes in scope",
+      "population": "Only observed outcomes in grades; missing outcome fields excluded/flagged",
+      "assumptions": [
+        "Grades include realized outcomes on approved data; attribution is valid."
+      ],
+      "unknown": "Unobserved outcomes are not estimated or zero-filled; reports keep observed scope explicit.",
+      "limitations": [
+        "Realized outcomes are retrospective and not causal proof of trade quality."
+      ],
+      "interpretation": "Builds realized career/asset outcome reports from graded trades for retrospective evaluation.",
+      "classification": "retrospective",
+      "consumer": [
+        "trade outcomes UI",
+        "dynasty manager history"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "outcomes.managerHistory",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:556",
+      "method": "Filters grades/activity by owner and evaluates regular/playoff outcomes; aggregates realized gains and records without forecasting.",
+      "inputs": [
+        "grades",
+        "activity",
+        "owner",
+        "regular",
+        "playoffs"
+      ],
+      "outputs": [
+        "manager history summary",
+        "outcome rows"
+      ],
+      "units": "records, wins, outcome totals",
+      "denominator": "Observed games/trades in supplied scope",
+      "population": "Only events supplied in grades/activity; missing periods excluded",
+      "assumptions": [
+        "Owner attribution and outcomes come from approved history records."
+      ],
+      "unknown": "Missing outcomes not imputed as zero or average.",
+      "limitations": [
+        "Retrospective summary; sample size and context limit inference."
+      ],
+      "interpretation": "Summarizes a manager's historical trade/activity outcomes over regular season and playoffs.",
+      "classification": "retrospective",
+      "consumer": [
+        "manager history UI",
+        "manager audit"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "audit.managerAudit",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "manager-audit.js:80",
+      "method": "Combines state grades/outcomes for rosterId with as-of filtering; strategicSide classifies each side's strategic stance with odds; returns record and evidence lines without composite probability.",
+      "inputs": [
+        "state",
+        "rosterId",
+        "outcomes",
+        "asOf"
+      ],
+      "outputs": [
+        "record",
+        "strategic sides",
+        "evidence lines"
+      ],
+      "units": "records, counts, strategic labels",
+      "denominator": "Observed graded trades in as-of scope",
+      "population": "As-of scope and supplied outcomes only; missing evidence stays explicit",
+      "assumptions": [
+        "Supplied state/outcomes are authoritative and as-of-filtered."
+      ],
+      "unknown": "No fabricated odds or missing-outcome zero fills; strategicSide requires valid odds input.",
+      "limitations": [
+        "Retrospective audit, not causal evaluation of manager skill."
+      ],
+      "interpretation": "Audits a manager's trade and strategic record from state and realized outcomes as-of a date.",
+      "classification": "retrospective",
+      "consumer": [
+        "manager audit UI",
+        "trade outcomes"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "pricing.packageCompare",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "package-pricing.js:29",
+      "method": "power(xs,p)=m*(Σ(v/m)^p)^(1/p) with m=max(xs); ratio=va/vb; valueA=ratio>=ra/rb ? rb*ratio : ra; valueB=ratio>=ra/rb ? rb : ra/ratio; bonus=max(0,value-raw); signedPct=200*(va-vb)/(va+vb); additivePct=200*(ra-rb)/(ra+rb).",
+      "inputs": [
+        "arrays a,b of positive finite values",
+        "p >= 1 (default 2)"
+      ],
+      "outputs": [
+        "valueA/valueB",
+        "rawA/rawB",
+        "bonusA/bonusB",
+        "signedPct",
+        "additivePct",
+        "p"
+      ],
+      "units": "market value units and %",
+      "denominator": "va+vb for signedPct; ra+rb for additivePct",
+      "population": "Only valid non-empty positive finite arrays; otherwise returns null",
+      "assumptions": [
+        "Research preview only; p=2 default; not an individual price or official grade."
+      ],
+      "unknown": "Invalid/missing price arrays return null, never a fabricated comparison.",
+      "limitations": [
+        "Not live grading or official KTC result; curve premiums are experimental."
+      ],
+      "interpretation": "Research-only comparison of two asset-value groups using an Lp power curve and equivalent totals.",
+      "classification": "descriptive",
+      "consumer": [
+        "research package preview UI"
+      ],
+      "independentCases": [
+        "research power-two gap"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "player.weeklyMedian",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:790",
+      "method": "sort ascending; n odd -> s[(n-1)/2]; n even -> (s[n/2-1]+s[n/2])/2; empty -> null.",
+      "inputs": [
+        "array of finite weekly points"
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "units": "fantasy points per game",
+      "denominator": "Observed scoring games (null for zero rows)",
+      "population": "Any supplied finite weekly point set; DNP rows excluded",
+      "assumptions": [
+        "Weekly points use actual league scoring."
+      ],
+      "unknown": "Empty input returns null; never zero-filled.",
+      "limitations": [
+        "Descriptive center; no opponent or game-script adjustment."
+      ],
+      "interpretation": "Median of observed weekly scoring values; even counts average the two middle values.",
+      "classification": "descriptive",
+      "consumer": [
+        "playerEvidence weekly distribution",
+        "player card",
+        "rankings",
+        "compare"
+      ],
+      "independentCases": [
+        "weekly observed distribution"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "player.quantileSorted",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:796",
+      "method": "clamp q to [0,1]; i=(n-1)q; lo=floor(i), hi=ceil(i); s[lo]+(s[hi]-s[lo])*(i-lo); empty -> null.",
+      "inputs": [
+        "ascending sorted numeric array",
+        "q in [0,1]"
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "units": "same units as input (points)",
+      "denominator": "n-1 interpolation index over n observations",
+      "population": "Any non-empty sorted numeric array",
+      "assumptions": [
+        "Caller passes ascending values; playerEvidence sorts before calling."
+      ],
+      "unknown": "Empty array returns null.",
+      "limitations": [
+        "Convention-dependent interpolation; no tail extrapolation."
+      ],
+      "interpretation": "Linear-interpolation empirical quantile used for floor (q=.25), ceiling (q=.90), IQR and median parity.",
+      "classification": "descriptive",
+      "consumer": [
+        "playerEvidence",
+        "stat-catalog floor/ceiling/median parity"
+      ],
+      "independentCases": [
+        "weekly observed distribution"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "player.sampleSd",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:802",
+      "method": "m=mean(vals); sqrt(Σ(v-m)^2/(n-1)); n<2 -> null.",
+      "inputs": [
+        "array of finite numbers"
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "units": "same units as input (points or decimal returns)",
+      "denominator": "n-1",
+      "population": "n>=2; otherwise null",
+      "assumptions": [
+        "Observations treated as a sample, not a population."
+      ],
+      "unknown": "Fewer than two observations return null; negative roundoff clamped at zero.",
+      "limitations": [
+        "Sensitive to outliers; irregular return intervals are not annualized."
+      ],
+      "interpretation": "Sample standard deviation for weekly scoring dispersion and observed return volatility; requires at least two observations.",
+      "classification": "descriptive",
+      "consumer": [
+        "playerEvidence weekly.sd",
+        "trendFromSeries volatility",
+        "stat-catalog swing parity"
+      ],
+      "independentCases": [
+        "weekly observed distribution"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "player.weeklyDistribution",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:951",
+      "method": "ppg=Σx/n; median/quantiles by linear interpolation; sd=sampleSd; cv=sd/ppg if ppg>0; MAD=median(|x-median|); IQR=Q75-Q25; aboveMedianRate=count(x>median)/n.",
+      "inputs": [
+        "weeklyPoints as numbers or {points|pts|ppg, played:false} rows"
+      ],
+      "outputs": [
+        "weekly.ppg/median/floorQ25/ceilingQ90/sd/mad/iqr",
+        "weekly.games/dnpRows"
+      ],
+      "units": "points, ratios and counts",
+      "denominator": "n played scoring games (DNP rows excluded)",
+      "population": "Supplied scoring rows; explicit played:false recorded as DNP",
+      "assumptions": [
+        "Weekly rows are final league-scored points."
+      ],
+      "unknown": "No weekly rows -> status unavailable; valueless rows ignored not zeroed.",
+      "limitations": [
+        "Small samples noisy; raw scoring, not opponent-adjusted."
+      ],
+      "interpretation": "Weekly distribution summary: mean, median, min/max, floor Q25, ceiling Q90, sample SD, CV, MAD, IQR and above-median rate.",
+      "classification": "descriptive",
+      "consumer": [
+        "player card",
+        "player_rankings.html",
+        "compare.html",
+        "strategy-evidence-ui"
+      ],
+      "independentCases": [
+        "weekly observed distribution"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "player.starterQuality",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:955",
+      "method": "threshold=supplied starterThreshold, else replacementLevel, else null; count=games x>=threshold; rate=count/n when known; basis labels supplied/replacement/threshold-not-supplied.",
+      "inputs": [
+        "observed weekly points",
+        "starterThreshold or replacementLevel"
+      ],
+      "outputs": [
+        "weekly.starterThreshold/Basis",
+        "starterQualityWeeks/Rate"
+      ],
+      "units": "weeks and proportion",
+      "denominator": "n played scoring games",
+      "population": "Known only when threshold/replacement supplied or derivable",
+      "assumptions": [
+        "Threshold is absolute season scoring, not opponent-adjusted."
+      ],
+      "unknown": "No threshold -> count/rate null and threshold-not-supplied status.",
+      "limitations": [
+        "Single-level count; not playoff or matchup specific."
+      ],
+      "interpretation": "Counts weekly performances at or above a starter-quality threshold with threshold basis; rate divides by observed games.",
+      "classification": "descriptive",
+      "consumer": [
+        "strategy-evidence-ui",
+        "player card",
+        "compare.html",
+        "team-analyzer.html"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.observedAvailability",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:957",
+      "method": "teamGames positive integer >= n else null; denom=teamGames, else explicitRows when dnpRows>0 and explicitRows>=n; share=n/denom; missed=denom-n; adjustedPpg=Σx/denom.",
+      "inputs": [
+        "played weekly rows",
+        "teamGames or explicit DNP rows"
+      ],
+      "outputs": [
+        "weekly.observedAvailabilityShare",
+        "missedGames",
+        "availabilityAdjustedPpg",
+        "availability.observedAvailabilityPct"
+      ],
+      "units": "proportion and points per team game",
+      "denominator": "player team games (or explicit row count fallback)",
+      "population": "Requires teamGames or explicit DNP rows; bye/injury separation unavailable in fallback",
+      "assumptions": [
+        "Missing team weeks represent non-scoring opportunities under disclosed denominator."
+      ],
+      "unknown": "Denominator unknown -> share/missed/adjusted null; played:false is missed opportunity not zero game.",
+      "limitations": [
+        "Byes/injuries not separated in row-count fallback; historical not projected."
+      ],
+      "interpretation": "Availability share is games played divided by team games (or explicit weekly rows when DNP-inclusive rows are supplied); adjusted PPG spreads total points across those opportunities.",
+      "classification": "descriptive",
+      "consumer": [
+        "player card",
+        "compare.html",
+        "team usefulness",
+        "strategy evidence UI"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.replacementAdjusted",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:1101",
+      "method": "healthyEdge=projectedPpg-replacementLevel; share=clamp(gamesLeft/weeksLeft or availability,0,1); availabilityAdjustedValue=healthyEdge*share; observed: aboveReplacementWeeks=count(x>=replacementLevel), totalEdge=Σ(x-replacementLevel), edgePerTeamGame=totalEdge/teamGames.",
+      "inputs": [
+        "projected or healthy PPG",
+        "replacementLevel",
+        "availability or gamesLeft/weeksLeft",
+        "observed weekly points"
+      ],
+      "outputs": [
+        "production.replacementAdjusted.value",
+        "availabilityAdjustedValue",
+        "healthyValue",
+        "observedWeekly.totalEdge/edgePerTeamGame"
+      ],
+      "units": "points per game and total points",
+      "denominator": "Replacement level per game; team games for edgePerTeamGame",
+      "population": "Projected metric requires PPG and replacement; observed requires weekly points and replacement",
+      "assumptions": [
+        "Replacement level is approved positional baseline; availability scales edge linearly."
+      ],
+      "unknown": "Missing replacement or availability leaves value null with status partial/unavailable.",
+      "limitations": [
+        "Linear availability scaling is an assumption; replacement varies by league rules."
+      ],
+      "interpretation": "Separates healthy replacement edge, availability-adjusted value and observed weekly edges above replacement.",
+      "classification": "descriptive",
+      "consumer": [
+        "playerEvidence",
+        "player card",
+        "compare",
+        "team analyzer"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.priceRelativeProduction",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:990",
+      "method": "pointsPer1000Value=ppg/marketValue*1000; valuePerPpg=marketValue/ppg; replacementEdgePer1000Value=(ppg-replacementLevel)/marketValue*1000; rate basis prefers projected PPG, else latest completed actual PPG, else observed weekly PPG.",
+      "inputs": [
+        "market value >0",
+        "projected/actual/weekly PPG",
+        "optional replacementLevel"
+      ],
+      "outputs": [
+        "productionRelativeToPrice.pointsPer1000Value",
+        "valuePerPpg",
+        "replacementEdgePer1000Value",
+        "basis"
+      ],
+      "units": "points per 1,000 value; value per point",
+      "denominator": "Current market value (per 1,000)",
+      "population": "Positive market value and production rate; basis disclosed",
+      "assumptions": [
+        "Market value is approved current model price, not salary."
+      ],
+      "unknown": "Missing value or production -> unavailable; no zero fill.",
+      "limitations": [
+        "Mixes current price with historical/projected production by availability; descriptive only."
+      ],
+      "interpretation": "Descriptive production per 1,000 of current market value with optional replacement-edge variant; not a return or efficiency forecast.",
+      "classification": "descriptive",
+      "consumer": [
+        "player_rankings.html Pts/$1k",
+        "market.html",
+        "player card",
+        "compare"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.positionalScarcity",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:1008",
+      "method": "if demand d and pool has >d same-pos PPG: sort desc, replacement=desc[d]; positionTop=desc[0]; positionMedian=median(pool); replacementPctOfTop=replacement/top; replacementEdgePctOfTop=(top-replacement)/top; VORP=rate-replacement.",
+      "inputs": [
+        "playerPool with pos and ppg/seasonPpg",
+        "starterDemand",
+        "optional replacementLevel",
+        "production rate"
+      ],
+      "outputs": [
+        "positionalScarcity.replacementLevel",
+        "replacementPctOfTop",
+        "replacementEdgePctOfTop",
+        "vorp",
+        "positionTopPpg/positionMedianPpg"
+      ],
+      "units": "PPG, ratio and counts",
+      "denominator": "Position top PPG for ratios; pool size/demand disclosed",
+      "population": "Derived when pool count exceeds demand; else supplied replacement or partial descriptive",
+      "assumptions": [
+        "Pool represents relevant league universe; starter demand is league starting requirement."
+      ],
+      "unknown": "Insufficient pool or missing replacement/rate -> partial/unavailable nulls.",
+      "limitations": [
+        "Static pool; flex/superflex allocation and taxi squads not modeled here."
+      ],
+      "interpretation": "Derives positional replacement from supplied replacement level or pool supply and starter demand; reports top/median positional production and replacement ratios.",
+      "classification": "descriptive",
+      "consumer": [
+        "playerEvidence",
+        "player card",
+        "market.html",
+        "compare"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.trajectory",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:1025",
+      "method": "completed seasons finite PPG sorted by year x and PPG y; slope=Σ(x-mx)(y-my)/Σ(x-mx)^2; delta=latest-first; pctChange=delta/first*100; peak=max(y); >=2 completed seasons.",
+      "inputs": [
+        "seasonHistory keyed by season with ppg, optional games/posRank",
+        "currentSeason to exclude"
+      ],
+      "outputs": [
+        "productionTrajectory.slopePpgPerSeason",
+        "deltaPpg",
+        "pctChange",
+        "peakPpg/peakSeason",
+        "posRankChange"
+      ],
+      "units": "PPG per season, PPG and % change",
+      "denominator": "Σ(x-mx)^2 for slope; first PPG for percent change",
+      "population": "At least two completed seasons with finite PPG; current season excluded",
+      "assumptions": [
+        "Season PPG values are final and comparable as supplied."
+      ],
+      "unknown": "Fewer than two seasons -> insufficient-seasons; no current-season leakage.",
+      "limitations": [
+        "Unweighted OLS sensitive to endpoints/small n; no age adjustment or forecast."
+      ],
+      "interpretation": "OLS slope of completed-season PPG against season year, excluding current season; reports first/latest/peak/rank changes without forecasting.",
+      "classification": "descriptive",
+      "consumer": [
+        "playerEvidence",
+        "player card",
+        "compare",
+        "team analyzer"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.marketWindows",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:820",
+      "method": "sort valid dated rows; for days in [30,90]: inWindow = rows with t>=latest.t-days*86400000; need >=2; change=latest.value-first.value; pct=change/first.value*100; totalChange=latest-first.",
+      "inputs": [
+        "dated series [{date,value,estimated?}]"
+      ],
+      "outputs": [
+        "latestValue",
+        "windows[30/90]",
+        "totalChange/totalPct",
+        "volatility"
+      ],
+      "units": "value units and % change",
+      "denominator": "Window start value; window >=2 marks",
+      "population": "Finite dates and values; windows independently insufficient if <2 marks",
+      "assumptions": [
+        "Dated marks are approved historical market values for active format."
+      ],
+      "unknown": "No rows -> unavailable; insufficient window -> status with count; no interpolation.",
+      "limitations": [
+        "Descriptive trailing change, not forecast; stale/irregular marks reduce comparability."
+      ],
+      "interpretation": "Returns latest dated mark, trailing 30/90-day change and %, total change/pct, and observed volatility/drawdown.",
+      "classification": "retrospective",
+      "consumer": [
+        "player-card chart/evidence",
+        "market.html",
+        "strategy-evidence-ui"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.observedVolatility",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:846",
+      "method": "observed=non-estimated rows; r_i=v_i/v_{i-1}-1 for positive consecutive values; sample SD*100; meanAbsReturnPct=mean(|r|)*100; maxUp/Down=max/min r*100; maxDrawdown=max_t((peak_t-v_t)/peak_t)*100; requires >=2 returns (>=3 observed points).",
+      "inputs": [
+        "dated series with estimated flag"
+      ],
+      "outputs": [
+        "volatility.status",
+        "returnSdPct",
+        "meanAbsReturnPct",
+        "maxDrawdownPct",
+        "observedPoints/estimatedExcluded"
+      ],
+      "units": "percent return, drawdown/range",
+      "denominator": "Consecutive observed pairs; running peak for drawdown",
+      "population": "Estimated marks excluded; insufficient data returns status and partial drawdown/range where >=2 observed points",
+      "assumptions": [
+        "Non-estimated marks are actual; irregular gaps not annualized."
+      ],
+      "unknown": "Fewer than 3 observed points -> insufficient-observations; never substitutes estimated marks or zero.",
+      "limitations": [
+        "Depends on mark frequency; not a risk model or annualized volatility."
+      ],
+      "interpretation": "Dispersion of consecutive non-estimated market-value returns plus max drawdown and range; irregular intervals are not annualized.",
+      "classification": "retrospective",
+      "consumer": [
+        "player-card",
+        "player_rankings.html",
+        "compare.html",
+        "market.html"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.rosterMarginal",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:862",
+      "method": "base=optimal over roster; without=optimal excluding target; marginalLineupPpg=max(0,base-without); weekly mode averages independent optimal lineups over weeks when availability rows exist, else static projections.",
+      "inputs": [
+        "roster with ids/positions/projections",
+        "target player/id",
+        "legal slots",
+        "optional weeks"
+      ],
+      "outputs": [
+        "status",
+        "marginalLineupPpg",
+        "baseLineupPpg",
+        "withoutPlayerLineupPpg",
+        "basis"
+      ],
+      "units": "projected points per week",
+      "denominator": "Mean across modeled periods",
+      "population": "Target on roster, non-empty legal slots and optimizer; missing projections NaN (slots unfilled)",
+      "assumptions": [
+        "Shared Vault lineup optimizer defines legality; other players fixed."
+      ],
+      "unknown": "Missing roster/slots/target -> unavailable with reason; unprojected players not zero.",
+      "limitations": [
+        "Roster/projection-specific; not intrinsic quality and not additive across shared slots."
+      ],
+      "interpretation": "Exact points added by a player to a particular legal optimal lineup: base optimal total minus optimal total without that player, floored at zero.",
+      "classification": "counterfactual",
+      "consumer": [
+        "playerEvidence rosterUsefulness",
+        "compare",
+        "team-analyzer",
+        "team-impact"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.qualityVsUsefulness",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "strategy-core.js:1032",
+      "method": "qualityEdge=replacement or healthyEdge; marginal=lineupMarginal().marginalLineupPpg; roleSignal=adds-starting-lineup-value if marginal>0.05; quality-without-marginal-starting-value if marginal<=0.05 and qualityEdge>0.05; else no-measured-marginal-value; strandedQualityEdge=qualityEdge when stranded.",
+      "inputs": [
+        "production rate and replacement level",
+        "roster, legal slots, optional weeks"
+      ],
+      "outputs": [
+        "rosterUsefulness.roleSignal",
+        "marginalLineupPpg",
+        "qualityReplacementEdge",
+        "strandedQualityEdge"
+      ],
+      "units": "PPG",
+      "denominator": "Not applicable (role classification); margins in PPG",
+      "population": "Known only with roster/slots/optimizer context; quality edge may be known without roster",
+      "assumptions": [
+        "0.05 PPG is a display threshold, not a probability."
+      ],
+      "unknown": "No roster context -> rosterUsefulness unavailable; no implied zero usefulness.",
+      "limitations": [
+        "Stranded quality player can still have trade value; usefulness is specific to tested roster/slots."
+      ],
+      "interpretation": "Separates intrinsic replacement-edge quality from roster-specific marginal lineup contribution and flags quality stranded behind a stronger roster.",
+      "classification": "heuristic",
+      "consumer": [
+        "player card roster contexts",
+        "team-analyzer stranded quality list",
+        "compare"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "player.statCatalogConsistency",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "stat-catalog.js:84",
+      "method": "median=quantile(wk.pts,.5); floor=.25; ceiling=.90 using linear (n-1)q interpolation; swing=sqrt(Σ(x-mean)^2/(n-1)) for n>=2.",
+      "inputs": [
+        "A.wk weekly {pts,finish} array",
+        "A.gp games"
+      ],
+      "outputs": [
+        "median",
+        "floor",
+        "ceiling",
+        "swing"
+      ],
+      "units": "fantasy points",
+      "denominator": "Per-game display; sample SD n-1; quantile index n-1",
+      "population": "Weekly rows for selected games; swing null for fewer than 2 games",
+      "assumptions": [
+        "Weekly points are league-scored from static weekly data."
+      ],
+      "unknown": "Empty weekly array gives null quantile; n<2 null swing.",
+      "limitations": [
+        "Same small-sample/interpolation conventions; no availability/opponent adjustment."
+      ],
+      "interpretation": "Compare catalog weekly consistency stats matching shared player evidence conventions.",
+      "classification": "descriptive",
+      "consumer": [
+        "compare.html stats panel"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.analyze",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:364",
+      "method": "Shared compute(t,slots,full=true) over weekly/static periods; per-period legal optimal lineup with player removal, slot removal, dedicated-only lineup, position-group removal and single-starter absence stress; aggregates by periods and priced value.",
+      "inputs": [
+        "team t with plist, picks, reserveIds, taxiIds",
+        "legal slots",
+        "optional Vault._lineupWeeks weekly projections"
+      ],
+      "outputs": [
+        "lineup",
+        "players",
+        "value",
+        "depth",
+        "construction",
+        "flex",
+        "availability",
+        "concentration",
+        "ageExposure",
+        "capital",
+        "flexibility"
+      ],
+      "units": "points/week, market value, %, counts",
+      "denominator": "Modeled periods n, priced player market value, legal slot count",
+      "population": "Unique player ids, legal slots, usable projections and season match; else unavailable with reason",
+      "assumptions": [
+        "Other players/projections fixed; reserve/taxi follow shared pool and are flagged."
+      ],
+      "unknown": "Unprojected players leave slots unfilled (not zero); unpriced assets excluded from value denominators; missing picks withhold value totals.",
+      "limitations": [
+        "Absence stress is not injury probability; market value not trade value; no future-season projection beyond existing outlook."
+      ],
+      "interpretation": "Comprehensive read-only roster analytics: legal lineup distribution, marginal contributions, value roles, position depth, flex opportunity cost, availability, concentration, age exposure, draft capital and flexibility components.",
+      "classification": "descriptive",
+      "consumer": [
+        "team-analyzer.html",
+        "coach.js",
+        "team-impact.js",
+        "today.html line cover"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.lineupDistribution",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:268",
+      "method": "per-period optimal total; mean=Σ/n; median=median(totals); floor=min; ceiling=max; sd=sqrt(Σ(t-mean)^2/(n-1)); fillRatePct=100*filledSlots/(slots*n).",
+      "inputs": [
+        "roster projections or weekly rows",
+        "legal slots"
+      ],
+      "outputs": [
+        "lineup.mean/median/floor/ceiling/sdPointsPpg",
+        "fillRatePct"
+      ],
+      "units": "points/week and %",
+      "denominator": "n modeled periods; slot count*n for fill rate",
+      "population": "Known when analyze status ok; missing projections leave slots unfilled",
+      "assumptions": [
+        "Vault bestSlotAssignment maximizes legal points and reports unfilled slots."
+      ],
+      "unknown": "Unprojected players NaN and excluded; fewer than two periods -> SD null.",
+      "limitations": [
+        "Weekly variance can reflect byes/injuries; static mode has no week distribution."
+      ],
+      "interpretation": "Distribution of optimal legal lineup totals across modeled periods plus fill rate and unfilled slots.",
+      "classification": "descriptive",
+      "consumer": [
+        "Team Analyzer roster analytics",
+        "Coach",
+        "Today lineup cover",
+        "team-impact positional need"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.valueAccounting",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:209",
+      "method": "roles starter (starts>0), cover (not starter, single-starter absence cover weeks>0), else no-lineup-path/no-projection/not-lineup-eligible; starter+usefulBench+nonContributing must equal priced market value; nonContributingSharePct=100*nonContributing/market.",
+      "inputs": [
+        "player values >0",
+        "analyze roles"
+      ],
+      "outputs": [
+        "value.starterValue/usefulBenchValue/nonContributingValue/nonContributingSharePct/accountingOk"
+      ],
+      "units": "market value units and %",
+      "denominator": "Total priced player market value",
+      "population": "Priced players only; unpriced count disclosed; reserve/taxi subset reported",
+      "assumptions": [
+        "Role classification uses current projections and single-starter absence stress."
+      ],
+      "unknown": "Unpriced players excluded from buckets never zero; zero market -> share null; accountingOk flag.",
+      "limitations": [
+        "Non-contributing market value can still have trade value; not lineup strength or trade pricing."
+      ],
+      "interpretation": "Partitions priced player market value by modeled lineup role into starter value, useful cover value and no-lineup-path value with identity check.",
+      "classification": "descriptive",
+      "consumer": [
+        "Team Analyzer roster analytics",
+        "Coach"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.marginalStarter",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:188",
+      "method": "per period loss_p=baseOptimal-optimal(without p); marginalPpg=Σloss/n; absenceLossMeanPpg=Σloss/starts; absenceLossWorstPpg=max loss; coverWeeks=distinct periods where player enters after another starter removed.",
+      "inputs": [
+        "player projections/availability",
+        "legal slots"
+      ],
+      "outputs": [
+        "players[].marginalPpg",
+        "absenceLossMeanPpg",
+        "absenceLossWorstPpg",
+        "starts",
+        "coverWeeks",
+        "role"
+      ],
+      "units": "points/week and counts",
+      "denominator": "n periods for marginalPpg; starts for absenceLossMeanPpg",
+      "population": "All roster players including ineligible/unprojected (role labels, marginal 0)",
+      "assumptions": [
+        "Other players fixed; shared legal optimizer."
+      ],
+      "unknown": "Unprojected players cannot be removed as starters; roles disclosed; no zero projection substitution.",
+      "limitations": [
+        "Marginal contributions not additive when players compete for same slot or cover each other."
+      ],
+      "interpretation": "Each player's mean loss in optimal legal lineup points when removed, plus starts, points per start and distinct cover weeks.",
+      "classification": "counterfactual",
+      "consumer": [
+        "Team Analyzer",
+        "Coach",
+        "team-impact marginalTradeNeed"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.replacementDepth",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:279",
+      "method": "single-starter loss per period=base optimal-optimal without starter, averaged per starter; position absence loss=base-optimal with all players at position removed, averaged over periods where that position has starter; bestReservePpg=max projected PPG among non-starting projected players at position.",
+      "inputs": [
+        "roster projections/availability",
+        "legal slots"
+      ],
+      "outputs": [
+        "depth.meanStarterLossPpg",
+        "worstStarterLossPpg",
+        "position[pos].absenceLossPpg",
+        "bestReservePpg",
+        "usefulBenchCount"
+      ],
+      "units": "points/week, counts",
+      "denominator": "Periods with filled lineup / periods with starter at position",
+      "population": "Position entries for roster/lineup positions; tests only where projections/modeled rows exist",
+      "assumptions": [
+        "Other positions fixed; refill may use flex legally."
+      ],
+      "unknown": "No periods with starter -> absenceLoss null; no projections -> bestReservePpg null; absences are stress not probability.",
+      "limitations": [
+        "Not injury probability or additive across absences; one position group tested at a time."
+      ],
+      "interpretation": "Mean single-starter absence loss and per-position group absence loss (removing all base starters at a position) using best legal refill.",
+      "classification": "counterfactual",
+      "consumer": [
+        "Team Analyzer",
+        "Coach",
+        "Today line cover ranking"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.flexOpportunity",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:237",
+      "method": "dedicatedOnlyOptimal=optimal using non-flex slots only; flexPremiumPpg=max(0,mean(optimal)-mean(dedicatedOnlyOptimal)); slot marginal=mean(base-optimal without slot); flexOpportunityCostPpg=mean flex slot marginal; per-slot marginals reported.",
+      "inputs": [
+        "player projections/availability",
+        "legal slots with flex definitions"
+      ],
+      "outputs": [
+        "flex.premiumPpg",
+        "opportunityCostPpg",
+        "slotMarginalPpg",
+        "allSlotMarginalPpg"
+      ],
+      "units": "points/week",
+      "denominator": "Modeled periods n; flex slot count for opportunity cost",
+      "population": "Flex slots detected by shared slotAllows length>1; null opportunity if no flex slots",
+      "assumptions": [
+        "Flex meaning follows Vault.slotAllows; overlapping flex slots not additive."
+      ],
+      "unknown": "No flex slots -> opportunity cost null; tie-break assignment to flex slots deliberately not reported.",
+      "limitations": [
+        "Removing flex changes legality; values are local opportunity costs, not market prices."
+      ],
+      "interpretation": "Assignment-invariant value of flex eligibility: premium of optimal lineup with flex over dedicated slots only, and mean points lost removing one flex slot.",
+      "classification": "descriptive",
+      "consumer": [
+        "Team Analyzer roster analytics",
+        "Coach",
+        "team-impact comparison"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.availabilityResilience",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:256",
+      "method": "fillRatePct=100*filledSlots/(slots*n); fullLineupPeriods=periods with zero unfilled; reducedAvailabilityStarters=players starting >=1 period with availabilityShare<1; exposedStarterValue=Σ priced values of those starters; projectedMissedStarterPeriods=Σ missedProjectedPeriods for started players.",
+      "inputs": [
+        "weekly availability/projection rows",
+        "player values",
+        "legal slots"
+      ],
+      "outputs": [
+        "availability.fillRatePct",
+        "fullLineupPeriods",
+        "reducedAvailabilityStarters",
+        "exposedStarterValue",
+        "projectedMissedStarterPeriods"
+      ],
+      "units": "%, counts, market value",
+      "denominator": "slots*periods for fill; priced values for exposed value",
+      "population": "Modeled weekly when weekly rows exist else not-modeled; reduced includes byes per Sleeper weeks",
+      "assumptions": [
+        "Sleeper weekly projections provide availabilityShare."
+      ],
+      "unknown": "No weekly data -> not modeled; unpriced exposed excluded from value sum; missing rows unknown not healthy.",
+      "limitations": [
+        "Byes/injuries not separated; projected availability not guarantee; reserve/taxi remain in pool."
+      ],
+      "interpretation": "Measures lineup fill, full-lineup periods, reduced-availability starters, exposed market value and projected missed starter periods.",
+      "classification": "counterfactual",
+      "consumer": [
+        "Team Analyzer",
+        "Coach",
+        "Today"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.concentration",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:290",
+      "method": "sort values desc; topKSharePct=100*Σ(topK)/market; HHI=Σ(value_i/market)^2; weightedAge=Σ(value*age)/Σ(value) over known-age priced players.",
+      "inputs": [
+        "priced player values",
+        "optional ages"
+      ],
+      "outputs": [
+        "concentration.top1/3/5SharePct",
+        "hhi",
+        "weightedAge"
+      ],
+      "units": "percent shares and HHI (0..1)",
+      "denominator": "Total priced player market value; known-age priced value for weighted age",
+      "population": "Priced subset only; known age subset disclosed",
+      "assumptions": [
+        "Market value approximates roster asset concentration; picks separate."
+      ],
+      "unknown": "Zero priced value -> shares/HHI null; missing age excluded with count disclosed.",
+      "limitations": [
+        "Player value concentration is not competitive concentration or future risk; picks excluded."
+      ],
+      "interpretation": "Concentration of priced player market value: top 1/3/5 shares, HHI and value-weighted age.",
+      "classification": "descriptive",
+      "consumer": [
+        "Team Analyzer roster analytics"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.ageExposure",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:307",
+      "method": "atRisk=players starting >=1 period with known age and age>=VAULT_CONFIG.POSITION_DECAY[pos][0]; agingStarterCount=count; agingStarterValue=Σ priced values; unknownAgePlayers=age==null count.",
+      "inputs": [
+        "player ages",
+        "position decay thresholds",
+        "lineup starts",
+        "values"
+      ],
+      "outputs": [
+        "ageExposure.agingStarterCount",
+        "agingStarterValue",
+        "thresholds",
+        "players",
+        "unknownAgePlayers"
+      ],
+      "units": "counts, market value, years",
+      "denominator": "Priced starter values for agingStarterValue",
+      "population": "Known age with position threshold; unknown ages disclosed",
+      "assumptions": [
+        "Shared thresholds identify exposure, not projected decline."
+      ],
+      "unknown": "Missing age excluded and counted unknown; no assumed age.",
+      "limitations": [
+        "Threshold flags ignore position production curves and are not forecasts."
+      ],
+      "interpretation": "Flags projected starters at or above shared position decay thresholds and reports count and market value.",
+      "classification": "descriptive",
+      "consumer": [
+        "Team Analyzer",
+        "RosterPlan outlook",
+        "opening/declining trend"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.capital",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:331",
+      "method": "pickValue=0 if no picks; Σ values if every pick positive finite else null; firstRoundValue similarly; pickSharePct=100*pickValue/(playerMarket+pickValue); firstRoundSharePct=100*firstRoundValue/pickValue.",
+      "inputs": [
+        "team.picks with value/round",
+        "priced player market value"
+      ],
+      "outputs": [
+        "capital.picksKnown",
+        "pickCount",
+        "pickValue",
+        "pricedPickSubtotal",
+        "firstRoundCount",
+        "firstRoundSharePct",
+        "pickSharePct"
+      ],
+      "units": "value units, %, counts",
+      "denominator": "Total priced player+pick value; pickValue for first-round share",
+      "population": "picksKnown flag; unpriced picks disclosed; total withheld if any pick lacks price",
+      "assumptions": [
+        "Pick values are current modeled prices, not rookie outcomes."
+      ],
+      "unknown": "Missing picks -> picksKnown false, values null; unpriced pick -> pickValue/total/share null, priced subtotal disclosed.",
+      "limitations": [
+        "Current pick inventory only; no slot change/rookie projection."
+      ],
+      "interpretation": "Reports modeled pick inventory and priced pick value relative to player plus pick value; all-or-null valuation when any pick unpriced.",
+      "classification": "descriptive",
+      "consumer": [
+        "Team Analyzer",
+        "Coach",
+        "RosterPlan compare/render"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "roster.flexibility",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "roster-plan.js:337",
+      "method": "component bundle: draftCapitalValue, pickCount, firstRoundPicks, usefulBenchPlayers, nonContributingMarketValue/share, flexOpportunityCostPpg, agingStarters, availabilityFillRatePct.",
+      "inputs": [
+        "outputs of capital, value, flex, ageExposure, availability"
+      ],
+      "outputs": [
+        "flexibility.*"
+      ],
+      "units": "mixed disclosed units",
+      "denominator": "Not applicable (component bundle)",
+      "population": "Same as underlying components; unavailable fields stay null",
+      "assumptions": [
+        "Separate components avoid unsupported composite weighting."
+      ],
+      "unknown": "Never collapses components into weighted index; unavailable components null.",
+      "limitations": [
+        "No single rank; components must be interpreted separately."
+      ],
+      "interpretation": "Reports separate flexibility components (draft capital, useful cover, stranded value, flex opportunity cost, aging starters, fill rate) without a composite score.",
+      "classification": "heuristic",
+      "consumer": [
+        "Team Analyzer",
+        "Coach",
+        "trade context"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "teamimpact.jointMarginalNeed",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "team-impact.js:144",
+      "method": "individual loss_i=max(0,optimize(roster)-optimize(without i)); joint loss=max(0,optimize(roster)-optimize(without all package players)); jointExcess=max(0,jointLoss-Σ individual losses); returned for incoming and outgoing.",
+      "inputs": [
+        "before/after team snapshots",
+        "given trade assets",
+        "optimize(roster) callback"
+      ],
+      "outputs": [
+        "incoming[]",
+        "outgoing[]",
+        "jointIncomingLoss",
+        "jointOutgoingLoss",
+        "incomingJointExcess",
+        "outgoingJointExcess"
+      ],
+      "units": "projected lineup PPG",
+      "denominator": "Single projection basis per optimizer",
+      "population": "Complete before/after plist and opt, <=8 traded players, valid optimizer",
+      "assumptions": [
+        "Individual cases not additive; joint package counterfactual measures shared-slot overlap."
+      ],
+      "unknown": "Invalid optimizer or missing fields -> null; no partial addition of stress cases.",
+      "limitations": [
+        "Stress cases not expected injury outcomes; other roster moves/future development ignored."
+      ],
+      "interpretation": "Measures projected lineup PPG lost if each traded player is removed separately and if the entire incoming/outgoing package is removed together, exposing overlap excess.",
+      "classification": "counterfactual",
+      "consumer": [
+        "team-impact assessmentHtml",
+        "Coach trade analysis",
+        "Calculator"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "pricing.packageMix",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "package-pricing.js:16",
+      "method": "counts by type; valueKnown iff non-empty and every value positive finite; total=Σvalue; pickSharePct=100*pickValue/total; topSharePct=100*max(value/total); hhi=Σ(value/total)^2; largest=max.",
+      "inputs": [
+        "assets with type and value"
+      ],
+      "outputs": [
+        "valueKnown",
+        "count",
+        "playerCount",
+        "pickCount",
+        "total",
+        "pickSharePct",
+        "topSharePct",
+        "hhi",
+        "largest"
+      ],
+      "units": "counts, value, %, HHI",
+      "denominator": "Total package valued at current listed prices",
+      "population": "Counts always; value metrics only with complete positive pricing",
+      "assumptions": [
+        "Not a price/grade input; additive listed values used for concentration only."
+      ],
+      "unknown": "Missing/zero/non-finite value -> valueKnown false and value fields null; counts retained.",
+      "limitations": [
+        "Traded package only; does not measure whole-roster concentration."
+      ],
+      "interpretation": "Package composition: counts, player/pick values, pick share, top-asset share, HHI and largest asset; value fields withheld when any price missing.",
+      "classification": "descriptive",
+      "consumer": [
+        "package-pricing compare/html",
+        "trade-policy priceAudit",
+        "trade-outcomes tradeAudit/riskHorizon"
+      ],
+      "independentCases": [
+        "package concentration"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "pricing.signedGap",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "package-pricing.js:9",
+      "method": "200*(a-b)/(a+b) for finite non-negative a,b with a+b>0; else null.",
+      "inputs": [
+        "non-negative finite a and b"
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "units": "% gap",
+      "denominator": "a+b",
+      "population": "Both totals finite non-negative and sum positive",
+      "assumptions": [
+        "Symmetric gap convention used consistently for additive and package bases."
+      ],
+      "unknown": "Invalid inputs return null.",
+      "limitations": [
+        "Bounded ±200%; not absolute value difference."
+      ],
+      "interpretation": "Signed percentage gap on mean of two totals; positive favors A. Shared convention for official package price and timing.",
+      "classification": "descriptive",
+      "consumer": [
+        "package-pricing.compare",
+        "trade-policy priceAudit",
+        "trade-outcomes priceHorizons/todayPackage"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "outcomes.packageMix",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:27",
+      "method": "counts; valueKnown iff non-empty and all values positive finite; total/pickValue/pickSharePct/topSharePct/hhi=Σ(value/total)^2; largest; missing prices withhold values.",
+      "inputs": [
+        "asset list with type/value"
+      ],
+      "outputs": [
+        "same fields as package-pricing.mix"
+      ],
+      "units": "counts, value, %, HHI",
+      "denominator": "Package total value",
+      "population": "Counts always; values only with complete positive pricing",
+      "assumptions": [
+        "Parity with package-pricing.mix verified on identical packages."
+      ],
+      "unknown": "Unpriced asset -> value fields null, counts retained.",
+      "limitations": [
+        "Package only; not whole-roster risk."
+      ],
+      "interpretation": "Shared package mix/concentration calculation for completed-trade horizons; same contract as package-pricing.mix and trade-policy.mix.",
+      "classification": "descriptive",
+      "consumer": [
+        "trade-outcomes riskHorizon/tradeRisk/tradeAudit",
+        "managerHistory interactions"
+      ],
+      "independentCases": [
+        "cross-engine package mix outcomes"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "outcomes.priceHorizons",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:63",
+      "method": "decision-time additive only when valuedAt=trade and no missing values; package from stored signedPctDiff/dValueAdjA oriented to side; today additive from toAToday/toBToday sums, package from todaySignedPctDiff/dValueAdjAToday; agreement via basisAgreement; change=today-decision.",
+      "inputs": [
+        "graded trade with toA/toB, toAToday/toBToday, signed package fields, valuedAt, anyMissingValue"
+      ],
+      "outputs": [
+        "atTrade.additive/package/agreement",
+        "today.additive/package/agreement",
+        "change.*"
+      ],
+      "units": "value units and %",
+      "denominator": "Additive pct 200*(rec-sent)/(rec+sent); stored package pct official basis",
+      "population": "Each horizon independently available; today available even if decision-time missing",
+      "assumptions": [
+        "Official package fields stored from Vault package curve; additive sums separate basis."
+      ],
+      "unknown": "Missing/incomplete trade-date -> decision-time unavailable null; today still computed; change null if either missing.",
+      "limitations": [
+        "Official package values not recomputed here; yesterday/today mark differences unrealized."
+      ],
+      "interpretation": "Separates decision-time additive sums and official package curve from today marks and their change; flags basis direction disagreement.",
+      "classification": "retrospective",
+      "consumer": [
+        "tradeAudit",
+        "comparisonHtml",
+        "trade-analytics UI"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "outcomes.todayPackage",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:43",
+      "method": "received=Σvalue(toAToday), sent=Σvalue(toBToday) requiring all positive finite; edge=received-sent; pct=200*(received-sent)/(received+sent); packagePct/edge from stored today fields oriented to side.",
+      "inputs": [
+        "trade with toAToday/toBToday and stored today package fields"
+      ],
+      "outputs": [
+        "available",
+        "received",
+        "sent",
+        "edge",
+        "pct",
+        "packageAvailable",
+        "packagePct",
+        "packageEdge"
+      ],
+      "units": "value units, %",
+      "denominator": "received+sent for additive pct",
+      "population": "Additive needs complete today arrays; package availability independent",
+      "assumptions": [
+        "Today marks are current model prices; no trade-date value inferred."
+      ],
+      "unknown": "Incomplete today array -> additive unavailable null; package fields retained if present.",
+      "limitations": [
+        "Unrealized marks; today package fields depend on stored official today valuation."
+      ],
+      "interpretation": "Computes current received/sent additive sums and edge from today arrays plus stored today official package fields without requiring trade-date prices.",
+      "classification": "descriptive",
+      "consumer": [
+        "priceHorizons",
+        "sideResult",
+        "tradeAudit"
+      ],
+      "independentCases": [
+        "as-of versus current advantage"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "outcomes.riskHorizon",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:84",
+      "method": "packageMix both packages; draftCapital: picksReceived/Sent, netPicks difference, pickValueReceived/Sent and netPickValue only if both fully priced; concentration HHI/top share only when both priced.",
+      "inputs": [
+        "received asset list",
+        "sent asset list"
+      ],
+      "outputs": [
+        "available",
+        "received",
+        "sent",
+        "draftCapital.*",
+        "concentration.*"
+      ],
+      "units": "counts, value, HHI",
+      "denominator": "Package total values for concentration",
+      "population": "Counts always; values only when both packages complete positive prices",
+      "assumptions": [
+        "Concentration is package-specific, not roster-wide."
+      ],
+      "unknown": "Unpriced package -> value fields null; counts preserved.",
+      "limitations": [
+        "Does not model future pick slot risk or roster interaction."
+      ],
+      "interpretation": "At one horizon summarizes pick counts/value exchange and package concentration HHI/top-share for received and sent packages.",
+      "classification": "descriptive",
+      "consumer": [
+        "tradeRisk",
+        "tradeAudit decision-time/today risk"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "outcomes.tradeAudit",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:104",
+      "method": "combines sideResult, priceHorizons and tradeRisk: decisionTime (bases, official fairness/bucket, reconstructed strategy, roster construction, lineup/depth, draft capital, concentration, opportunity cost), observed (lineup delta, direct reversal, joint allocation, unresolved/converted picks), today (bases, changes, swing, capital, concentration); separation flags record no lookahead.",
+      "inputs": [
+        "stored graded trade g"
+      ],
+      "outputs": [
+        "sides.A/B.decisionTime",
+        "observed",
+        "today",
+        "change",
+        "separation"
+      ],
+      "units": "mixed disclosed units",
+      "denominator": "Each metric uses its own horizon denominator; no blending",
+      "population": "Fields independently available/missing per horizon; historical strategy is reconstructed",
+      "assumptions": [
+        "Stored official grades/package fields authoritative; reconstructed strategy not archived forecast."
+      ],
+      "unknown": "Missing horizon fields stay null with availability flags; today computed even if decision-time missing; never overwrites decision-time with later data.",
+      "limitations": [
+        "Reconstructed pre-trade strategy approximate; observed outcomes retrospective not causal."
+      ],
+      "interpretation": "For each side of a completed trade separates decision-time evidence, post-trade observed/counterfactual results and today unrealized marks with separation flags.",
+      "classification": "retrospective",
+      "consumer": [
+        "trade_grades.html",
+        "trade outcomes UI",
+        "manager history"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "outcomes.overlapInteraction",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:496",
+      "method": "pair allocated trade-week rows with direct-net rows by year/week/phase; standaloneSum=Σ direct net, jointSum=Σ totalWins, overlapAdjustment=joint-standalone; reconcile each covered week: Σ trade shares equals head+median manager delta (or with-without delta) within 1e-8.",
+      "inputs": [
+        "grades with allocatedOutcome",
+        "managerHistory direct weeks",
+        "regular and playoff portfolios with weekly tradeIds/deltas"
+      ],
+      "outputs": [
+        "pairedTradeWeeks",
+        "standaloneSum",
+        "jointSum",
+        "overlapAdjustment",
+        "reconciliation"
+      ],
+      "units": "win equivalents (head/median), points",
+      "denominator": "Paired trade-weeks; per-week reconciliation over fully covered weeks",
+      "population": "Only weeks with paired direct and allocated rows; unmatched/partial weeks counted and excluded",
+      "assumptions": [
+        "Joint allocations count each game once; standalone sums separate counterfactual."
+      ],
+      "unknown": "Missing direct/allocated row -> unmatched count; unpaired weeks disclosed; no imputation.",
+      "limitations": [
+        "Difference is overlap diagnostic, not causal proof; must not be added to either measure."
+      ],
+      "interpretation": "Compares summed standalone trade reversals with summed joint portfolio shares on overlapping weeks and verifies per-trade joint shares reconcile to the manager weekly delta.",
+      "classification": "counterfactual",
+      "consumer": [
+        "managerHistory interactions diagnostic",
+        "manager audit/UI"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "outcomes.sideResult",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-outcomes.js:422",
+      "method": "today additive/package values from toAToday/toBToday (and stored today fields) independent of valuedAt; trade-date values only when valuedAt=trade and no missing; receivedChangePct only from complete trade-date to today values; swing=trade-date relative change when complete; direct/joint outcomes separate.",
+      "inputs": [
+        "graded trade g",
+        "side A/B"
+      ],
+      "outputs": [
+        "today",
+        "receivedChange",
+        "receivedChangePct",
+        "swing",
+        "direct",
+        "share",
+        "unresolvedPicks"
+      ],
+      "units": "value units, %, wins, points",
+      "denominator": "Trade-date base for changes; per-side horizon denominators",
+      "population": "Today available from today arrays; decision-time/changes limited by completeness flags",
+      "assumptions": [
+        "No future data used for decision-time fields."
+      ],
+      "unknown": "Missing base -> change/return null; missing trade-date -> swing null; no lookahead fill.",
+      "limitations": [
+        "Direct reversal and joint share are counterfactual, not causal returns."
+      ],
+      "interpretation": "Per-side realized/counterfactual outcomes; today's package marks and changes remain available even when decision-time valuation is missing; decision-time swing stays null when unavailable.",
+      "classification": "retrospective",
+      "consumer": [
+        "tradeAudit",
+        "comparisonHtml",
+        "managerHistory",
+        "trade_grades.html"
+      ],
+      "independentCases": [
+        "as-of versus current advantage"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "policy.priceAudit",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "trade-policy.js:147",
+      "method": "listed sum ktcPrice??value; additive market vs raw package sums via shared helpers; package signedPct from package values; divergencePct=|packagePct-additivePct|; materialDisagreement when divergence>=15; directionAgrees sign equality; concentration A/B via shared mix; marginal second-piece equivalent via Vault.tradeValueRatio.",
+      "inputs": [
+        "Vault helper",
+        "asset arrays sendA/sendB with values and grade keys"
+      ],
+      "outputs": [
+        "listed",
+        "market",
+        "additive",
+        "package",
+        "ktc",
+        "marginal",
+        "concentration",
+        "divergencePct",
+        "directionAgrees",
+        "materialDisagreement"
+      ],
+      "units": "value units, %, HHI, flags",
+      "denominator": "Symmetric 200*(A-B)/(A+B) for signed gaps",
+      "population": "Non-empty asset groups; fields depend on price/grade helpers and market table",
+      "assumptions": [
+        "Official grading weights and pricing unchanged; audit descriptive, not new price."
+      ],
+      "unknown": "Unavailable KTC/packaged fields null; divergence/material flags null if either basis missing; missing price not zero-filled.",
+      "limitations": [
+        "Additive and package curves answer different questions; package curve fitted on selected trades; KTC fallback differs."
+      ],
+      "interpretation": "Compares listed, additive and official package price bases for a proposed trade with KTC fallback, concentration mix, marginal second piece and basis agreement flags.",
+      "classification": "descriptive",
+      "consumer": [
+        "trade-price-audit-ui",
+        "Calculator proposed trade audit",
+        "trade.html"
+      ],
+      "independentCases": [
+        "cross-engine package mix policy"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "competitive.allocateTradeMarginals",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:6624",
+      "method": "evaluate(mask) returns {head,median,points}; actual=evaluate(0), without=evaluate(all removed); exact n<=min(14,exactLimit): alloc_i=Σ_{S not containing i} |S|!(n-|S|-1)!/n!*(v(S∪i)-v(S)); else 2n forward/reverse rotation paths weight 1/(2n); delta=actual-without.",
+      "inputs": [
+        "n trades (1..30)",
+        "evaluate(mask) callback returning outcomes or null"
+      ],
+      "outputs": [
+        "method",
+        "actual",
+        "without",
+        "alloc[]",
+        "delta"
+      ],
+      "units": "win equivalents (head/median) and points",
+      "denominator": "Shapley coalition weights; 2n rotation paths in approximation",
+      "population": "Exact only up to exactLimit (default 8, capped 14); larger portfolios labeled approximation; null if callback missing values",
+      "assumptions": [
+        "Outcomes evaluated under defined counterfactual subsets; allocations sum to portfolio delta."
+      ],
+      "unknown": "Callback null/missing outcome -> null allocation; never substitutes zero.",
+      "limitations": [
+        "Balanced-order approximation not exact Shapley for n>limit on non-symmetric higher-order interactions; labeled method; not causal."
+      ],
+      "interpretation": "Allocates joint portfolio wins/points among trades: exact Shapley values for small n, deterministic balanced forward/reverse rotation approximation for larger n, with telescoping reconciliation.",
+      "classification": "counterfactual",
+      "consumer": [
+        "Vault.managerTradePortfolio",
+        "manager history/audit joint trade attribution",
+        "trade-outcomes overlap diagnostics"
+      ],
+      "independentCases": [
+        "joint allocation symmetry",
+        "joint conservation"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "competitive.managerTradePortfolio",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "vault-core.js:6748",
+      "method": "builds weekly portfolios for regular/playoff seasons using slotMap/playersDb; evaluates outcome with/without trade subsets; calls allocateTradeMarginals(n,evaluate,{exactLimit}); constrained to on-site scenario budget with optional offline exactLimit up to 14.",
+      "inputs": [
+        "grade rows",
+        "season roster maps",
+        "slotMap",
+        "playersDb",
+        "phase options"
+      ],
+      "outputs": [
+        "portfolio with/without outcomes",
+        "per-trade allocations",
+        "method/disclosure"
+      ],
+      "units": "wins (head/median), points",
+      "denominator": "Evaluated manager weeks in covered seasons; trade allocation shares",
+      "population": "Only covered/verified weeks and attributed trades; partial coverage disclosed by caller/managerHistory",
+      "assumptions": [
+        "Observed lineup inefficiency held fixed; attribution excludes owner-uncertain trades."
+      ],
+      "unknown": "Missing week/grade evidence excluded or null per shared weekly helpers; no imputed games.",
+      "limitations": [
+        "Counterfactual not causal; approximation for larger trade sets; no forecast."
+      ],
+      "interpretation": "Evaluates manager season/week outcomes with and without sets of attributed trades and allocates joint results across trades.",
+      "classification": "counterfactual",
+      "consumer": [
+        "managerHistory",
+        "manager-audit replay",
+        "trade-outcomes comparison"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.modelPackageLinks",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:3086",
+      "method": "for direction in/out: packages where item.spellId==sp.spellId (preferred); if no spell ids, assetKey match; if neither ids, exact display name fallback; returns acquiredPackages/disposedPackages ids.",
+      "inputs": [
+        "spell/sp with spellId/assetKey",
+        "asset",
+        "packages with received/sent items"
+      ],
+      "outputs": [
+        "acquiredPackages",
+        "disposedPackages"
+      ],
+      "units": "package ids",
+      "denominator": "Not applicable (linkage)",
+      "population": "Only packages present in model events; legacy fallback disclosed by absence of ids",
+      "assumptions": [
+        "Model spellIds unique; package items carry the same spellId."
+      ],
+      "unknown": "Missing ids use legacy fallback only when both sides lack ids; no name conflation when spell ids exist.",
+      "limitations": [
+        "Legacy display-name fallback can conflate duplicate names only in id-less legacy inputs."
+      ],
+      "interpretation": "Links ownership spells to trade package ids by spellId first, then assetKey for legacy models, with name matching only when no ids exist.",
+      "classification": "retrospective",
+      "consumer": [
+        "modelBranchGraph",
+        "lifecycle catalog/family view"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.modelBranchGraph",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:3101",
+      "method": "focusAssetKey: BFS over model.graph edges connecting asset keys; include all spells of reached assets; packages touch shown spells; handle filter includes any asset held/owned by handle; unresolved rights collected without manager-level suppression.",
+      "inputs": [
+        "lifecycle model",
+        "opts.handle/focusAssetKey/assetLimit/packageLimit/all"
+      ],
+      "outputs": [
+        "assets[]",
+        "packages[]",
+        "births[]",
+        "lineage",
+        "family",
+        "summary",
+        "unresolvedRights",
+        "evidence"
+      ],
+      "units": "asset nodes, packages, spells, counts",
+      "denominator": "Not applicable (graph traversal)",
+      "population": "Assets/spells present in model; focus missing -> empty family; limits default 5 embedded/8 normal unless all/focus",
+      "assumptions": [
+        "Graph edges represent verified shared transaction/conversion links."
+      ],
+      "unknown": "Unresolved rights reported per asset/branch; no invented pairings beyond shared trade/conversion edges.",
+      "limitations": [
+        "Recorded history only; shared package edges do not claim direct asset-for-asset pairing."
+      ],
+      "interpretation": "Builds asset family closure across trade and draft-conversion edges in both directions, retaining every spell of reached assets and deduplicating converging branches.",
+      "classification": "retrospective",
+      "consumer": [
+        "managers.html lifecycle explorer",
+        "renderBranchingHtml",
+        "asset detail"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.catalog",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:3476",
+      "method": "resolve model; iterate assets/spells; derive acquisition/disposition/ownership/production summary, categories (drafted/traded/future-pick/converted-pick/waiver/reacquired/multi-trade-chain), verification and return scope from verified components; counts by manager/type/category/components; unknown marks null.",
+      "inputs": [
+        "modelInput state or lifecycle model",
+        "opts"
+      ],
+      "outputs": [
+        "status",
+        "managers",
+        "assets",
+        "counts",
+        "categories"
+      ],
+      "units": "asset rows, counts, value units",
+      "denominator": "All assets/spells in resolved model (or unavailable status)",
+      "population": "Assets with spell records; unavailable model explicit; unresolved pick rights counted",
+      "assumptions": [
+        "Model built from approved league history; ledger verification rules."
+      ],
+      "unknown": "Missing model -> unavailable; unverified/unpriced fields null with verification labels; no zero or benchmark substitution.",
+      "limitations": [
+        "Large leagues produce large catalogs; interpretation governed by verified/approximate and scope labels."
+      ],
+      "interpretation": "League-wide catalog of every live lifecycle asset across all managers with ownership spells, categories, dated marks, holding change, production, descendants, verification and return scope.",
+      "classification": "retrospective",
+      "consumer": [
+        "managers.html assetLifecycleExplorer",
+        "filterLifecycleCatalog",
+        "lifecycleAssetDetailHtml"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.filterCatalog",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:3639",
+      "method": "handle requires manager in asset.managers; type exact; category in asset.categories; query lowercased substring across configured fields; non-ok catalog -> empty array.",
+      "inputs": [
+        "catalog",
+        "filters {handle,type,category,query}"
+      ],
+      "outputs": [
+        "asset[]"
+      ],
+      "units": "asset rows",
+      "denominator": "Catalog assets in scope",
+      "population": "Only catalog assets; unknown handle/category yields no match",
+      "assumptions": [
+        "Filters conjunctive."
+      ],
+      "unknown": "Unavailable catalog -> []; missing fields skipped; lowercase comparisons.",
+      "limitations": [
+        "Simple substring matching, not fuzzy/semantic."
+      ],
+      "interpretation": "Filters universal catalog by manager, asset type, category and free-text search over names, keys, owners, categories, types and labels.",
+      "classification": "retrospective",
+      "consumer": [
+        "managers.html explorer",
+        "renderLifecycleExplorerHtml"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "lifecycle.productionSummary",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "asset-lifecycle.js:3422",
+      "method": "for player spells with production status known/partial: sum finite starts/bench/points/benchPoints; sum replacementAdjusted.total when known/partial; complete only if any observed, no partial/unavailable spells, and all starter/bench fields finite; status known/partial/unavailable/not-applicable.",
+      "inputs": [
+        "raw lifecycle spell rows with production summaries"
+      ],
+      "outputs": [
+        "status",
+        "spells",
+        "starts",
+        "bench",
+        "starterPoints",
+        "benchPoints",
+        "replacementAdjusted",
+        "complete",
+        "missingSpells",
+        "partialSpells"
+      ],
+      "units": "counts and fantasy points",
+      "denominator": "Supplied player spells; completed only where required fields finite",
+      "population": "Player spells only; pick-right spells not applicable; partial/unavailable flagged",
+      "assumptions": [
+        "Spell production rows carry observed starter/bench points from lifecycle model."
+      ],
+      "unknown": "Missing production flags completeness false; partial/unavailable never coerced to zero/complete.",
+      "limitations": [
+        "Only as complete as observed weekly lineup evidence; replacement baseline depends on loaded context."
+      ],
+      "interpretation": "Aggregates player-spell production (starts, bench games, starter/bench points, replacement-adjusted total) and reports completeness and partial/unavailable counts.",
+      "classification": "retrospective",
+      "consumer": [
+        "lifecycleAssetDetailHtml",
+        "managers.html asset detail",
+        "lifecycle returns"
+      ],
+      "independentCases": [
+        "partial custody production"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "manager.tenureEvidence",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:1042",
+      "method": "ownership rows latest-first; current primary tenure walks consecutive years with same primary until gap/change; identityConflict if ownerId differs latest primary; trades bucket by transaction season: currentTenureSeason in tenure, verifiedActor only if tx.attribution primary evidence managerId==primary; waivers require creator==primary and not is_commish; others prior/unknown.",
+      "inputs": [
+        "team ownershipHistory/ownerId",
+        "opts tradeRows/activity/draftReport/rosterId"
+      ],
+      "outputs": [
+        "ownership",
+        "currentTenure",
+        "identityConflict",
+        "attribution.trades/waivers/draft",
+        "tradeBuckets/waiverBuckets/draftBuckets"
+      ],
+      "units": "counts, seasons, buckets",
+      "denominator": "Franchise rows total; tenure-season separate from actor-verified",
+      "population": "Only supplied ownership/activity/trade/draft rows; missing actor evidence leaves actor-unconfirmed",
+      "assumptions": [
+        "ownershipHistory authoritative; tx.attribution/creator are supported actor evidence."
+      ],
+      "unknown": "Missing season -> unknown; conflict/no continuous tenure -> currentTenure null; no personal credit without supported actor evidence.",
+      "limitations": [
+        "Franchise transactions not automatically personal credit; accepting manager may be unprovable; latest block only."
+      ],
+      "interpretation": "Identifies latest uninterrupted consecutive primary-ownership tenure and classifies trades, waivers and draft rows into current-tenure-season, actor-verified, prior-tenure and vacant/unknown buckets.",
+      "classification": "retrospective",
+      "consumer": [
+        "managerScorecard",
+        "auditTenureSummary",
+        "managers.html scorecard"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "manager.inheritedDecomposition",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:1124",
+      "method": "retainedIds=start∩current; departed=start-current; acquired=current-start; holdingChange=Σcurrent(retained)-Σstart(retained); attrition=-Σstart(departed); acquiredValue=Σcurrent(acquired); change=current-start; identityResidual=current-(start+holdingChange+attrition+acquiredValue); missing/duplicate/unpriced -> incomplete/invalid totals withheld.",
+      "inputs": [
+        "startAssets/currentAssets arrays {id,value}"
+      ],
+      "outputs": [
+        "status",
+        "startValue",
+        "currentValue",
+        "inheritedHoldingChange",
+        "inheritedAttrition",
+        "acquiredValue",
+        "inheritedSharePct",
+        "acquiredSharePct",
+        "identityResidual"
+      ],
+      "units": "market value units; % shares of current value",
+      "denominator": "Current value for shares; complete start/current valuations required",
+      "population": "Membership always; totals only if all start/current assets unique and non-negative finite",
+      "assumptions": [
+        "Membership/dated values verified; holding change includes market movement and roster moves, not causal credit."
+      ],
+      "unknown": "Missing/unpriced -> status incomplete totals null; duplicate/absent id -> invalid; identity residual reported.",
+      "limitations": [
+        "Picks excluded from weekly membership; additions not proof of skill; late baseline counts pre-existing as inherited."
+      ],
+      "interpretation": "Decomposes start-to-current roster value change into retained inherited holding change, inherited departure attrition and newly acquired value with identity residual.",
+      "classification": "retrospective",
+      "consumer": [
+        "tenureRosterBaseline",
+        "managerScorecard tenure report",
+        "managers.html"
+      ],
+      "independentCases": [
+        "capital roll-forward"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "manager.tenureBaseline",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:1174",
+      "method": "collect verified non-disputed weekly roster snapshots with dated week ends within tenure.seasons; sort by year/week; require >=2 distinct dates; price start/current rosters via historyPricer.playerValue(playerId,date); decompose; baselineAligned=first.year==tenure.startSeason.",
+      "inputs": [
+        "state with history snapshots/historyPricer",
+        "rosterId",
+        "tenure from managerTenureEvidence"
+      ],
+      "outputs": [
+        "decomposition fields",
+        "baselineSeason/week/date",
+        "latestSeason/week/date",
+        "baselineAligned",
+        "alignmentNote",
+        "limitations"
+      ],
+      "units": "market value units and snapshot dates",
+      "denominator": "Verified priced roster membership at baseline/latest week",
+      "population": "Requires continuous tenure, dated history intelligence, priceFn and >=2 distinct verified snapshots",
+      "assumptions": [
+        "Weekly verified matchup rosters and dated prices are accurate history."
+      ],
+      "unknown": "Missing history/pricer/<2 snapshots -> unavailable/insufficient; late baseline flagged; unpriced player -> decomposition incomplete.",
+      "limitations": [
+        "Weekly membership excludes picks; late history cannot separate pre-baseline additions; historical prices may carry evidence limits."
+      ],
+      "interpretation": "Builds first and latest verified priced weekly roster snapshots within current primary tenure and applies inheritedRosterDecomposition.",
+      "classification": "retrospective",
+      "consumer": [
+        "managerScorecard tenure report",
+        "managers.html"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "manager.lineupSeasonAggregate",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:1217",
+      "method": "valid rows: lineup.status known/partial with finite started, optimal, weeks>0; started=Σ, optimal=Σ, weeks=Σ; benchUsable=Σ if all finite else null; efficiencyPct=100*started/optimal if optimal>0; partialSeasons=count(partial or complete==false).",
+      "inputs": [
+        "season rows with lineup {status,started,optimal,weeks,benchUsable}"
+      ],
+      "outputs": [
+        "status",
+        "seasons",
+        "weeks",
+        "started",
+        "optimal",
+        "benchUsable",
+        "efficiencyPct",
+        "partialSeasons"
+      ],
+      "units": "fantasy points, weeks, %",
+      "denominator": "Summed legal optimal points across covered weeks (not average of season percentages)",
+      "population": "Covered seasons/weeks with finite lineup fields; partial disclosed",
+      "assumptions": [
+        "Started/optimal points additive across weeks even if league rules differ (noted)."
+      ],
+      "unknown": "No valid rows -> unavailable; partial seasons never marked complete.",
+      "limitations": [
+        "Comparable only within same scoring/rules or with disclosed differences; excludes waiver/draft decisions."
+      ],
+      "interpretation": "Pools started and legal optimal points across covered seasons (summing before dividing) and reports total weeks, bench-usable points, efficiency and partial season count.",
+      "classification": "retrospective",
+      "consumer": [
+        "managerScorecard lineup section",
+        "managers.html"
+      ],
+      "independentCases": [
+        "lineup efficiency ratio of totals"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "manager.luckSeasonAggregate",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:1232",
+      "method": "valid rows with finite luck, actualWins, expectedWins; meanLuck=Σluck/n; min/max; meanActualWins/meanExpectedWins; status partial if any complete==false; season years sorted.",
+      "inputs": [
+        "rows with luck, actualWins, expectedWins, season, optional complete"
+      ],
+      "outputs": [
+        "status",
+        "seasons",
+        "meanLuck",
+        "minLuck",
+        "maxLuck",
+        "meanActualWins",
+        "meanExpectedWins",
+        "seasonYears"
+      ],
+      "units": "wins per season",
+      "denominator": "Valid seasons (mean, not total)",
+      "population": "Seasons with computed expected wins; partial marked; no imputation",
+      "assumptions": [
+        "Expected wins from existing league-week schedule calculation."
+      ],
+      "unknown": "No valid rows -> unavailable; missing/partial excluded or flagged.",
+      "limitations": [
+        "Descriptive; seasons can differ in games/league size; not a skill measure."
+      ],
+      "interpretation": "Summarizes actual-minus-expected wins across observed seasons preserving season-level denominators and partial status.",
+      "classification": "retrospective",
+      "consumer": [
+        "managerScorecard luck section",
+        "managers.html"
+      ],
+      "independentCases": [
+        "two-season luck mean"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "manager.draftOutcomeSummary",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "dynasty-intelligence.js:1244",
+      "method": "starterRatePct=100*Σstarts/ΣcoveredWeeks only when every covered row has starts; pointsPerStart=Σpoints/Σstarts over rows with finite points and starts>0; point row totals separate from start denominators; rounds group with same denominators.",
+      "inputs": [
+        "draft rows {draftKind,round,covered,starts,points}"
+      ],
+      "outputs": [
+        "rows counts",
+        "coveredWeeks",
+        "starts",
+        "starterRatePct",
+        "starterPointsTotal",
+        "pointsPerStart",
+        "rounds",
+        "rowsMissing*"
+      ],
+      "units": "counts, weeks, points, %",
+      "denominator": "Covered player-weeks for starter rate; scored starts for points per start",
+      "population": "Missing coverage/starts/points counted in missingRow fields",
+      "assumptions": [
+        "Draft provenance rows and observed weeks accurate; unspecified kind separate."
+      ],
+      "unknown": "Missing fields excluded from denominators and counted; zero denominators null; no zero fill.",
+      "limitations": [
+        "Observed seasons only; no future projection; zero-start verified points included in point totals."
+      ],
+      "interpretation": "Summarizes startup/rookie/unspecified selections: coverage, starts, starter rate, starter points, points per scored start and round breakdowns with separate denominators.",
+      "classification": "retrospective",
+      "consumer": [
+        "managerScorecard drafting section",
+        "league intelligence draftSelectionAnalysis"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "league.draftCapitalFlows",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "league-intelligence.js:234",
+      "method": "key=season|round|original; duplicate keys conflicting in holder/value marked unresolved and excluded; held=clean rights held, originalRights=clean rights originated, acquired=held-original, sent=original-held; value sums only if all required picks priced; HHI over team counts/values; movedRights=original!=holder.",
+      "inputs": [
+        "teams with rosterId and picks {season,round,original,value}"
+      ],
+      "outputs": [
+        "teams[]",
+        "flows[]",
+        "league.{rights,unresolved,movedRights,HHI,topHolder,movedValue,bySeason}"
+      ],
+      "units": "pick counts, value units, HHI, %",
+      "denominator": "Known pick inventory; priced subset for value HHI/moved value",
+      "population": "Current tradable pick inventory only; missing inventory/conflicts/unpriced disclosed",
+      "assumptions": [
+        "Pick key uniquely identifies right; values current modeled prices."
+      ],
+      "unknown": "Missing inventory -> null team counts/values; unpriced picks -> value totals/HHI/moved value withheld; no zero substitution.",
+      "limitations": [
+        "Not cumulative historical capital movement; excludes prior seasons/converted picks; value totals depend on complete pricing."
+      ],
+      "interpretation": "Maps current future pick rights across teams: held/original/acquired/sent counts and values, moved-right flows, HHI concentration and by-season totals, excluding conflicts/malformed records.",
+      "classification": "descriptive",
+      "consumer": [
+        "Draft Center draft intelligence panel",
+        "league intelligence UI"
+      ],
+      "independentCases": [
+        "pick ownership conservation"
+      ],
+      "support": "Selected component or boundary checked; see limits in mathematical audit."
+    },
+    {
+      "id": "league.rosterPositionSupply",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "league-intelligence.js:326",
+      "method": "demand counts base slots QB/RB/WR/TE/K/DEF; flex/inactive not assigned; totals counts/pricedValue by position; bodiesPerBaseStarterSlot=rosteredCount/demand; team counts min/max/median; pricedValueSharePct=100*posPricedValue/Σbase priced values; unknown positions counted separately.",
+      "inputs": [
+        "teams with plist {pos,value}",
+        "league roster_positions"
+      ],
+      "outputs": [
+        "demand",
+        "flexSlots",
+        "positions[].{rosteredCount,demand,bodiesPerBaseStarterSlot,min/max/medianPerTeam,pricedValueSharePct}",
+        "teams[]"
+      ],
+      "units": "counts, bodies per slot, value and %",
+      "denominator": "Base starter demand for bodies per slot; total priced base-position value for value share",
+      "population": "Supplied rosters with known positions in base list; unpriced/unknown positions disclosed",
+      "assumptions": [
+        "Flex/superflex not allocated to position; counts describe bodies not quality."
+      ],
+      "unknown": "Missing plist -> null team counts; unpriced players excluded from values and counted; unknown positions counted separately.",
+      "limitations": [
+        "Bodies per slot is not replacement production or quality; current snapshot only."
+      ],
+      "interpretation": "Counts base-position player supply versus league base starting demand, bodies per slot, per-team distribution and priced value shares; flex/superflex and unknown positions disclosed separately.",
+      "classification": "descriptive",
+      "consumer": [
+        "Draft Center draft intelligence panel",
+        "league intelligence"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "league.draftSelectionAnalysis",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "league-intelligence.js:388",
+      "method": "production: starterRate=Σmatched starts/Σmatched coveredWeeks, pointsPerStart=ΣstarterPoints/ΣscoredStarts; market: paired selection/current values -> change and returnPct, positive/negative/unchanged counts; provenance own vs acquired with retention counts; descendants deduplicated with shared-key/value conflict handling; cohort medians when >=4 paired rows; unsupported questions listed.",
+      "inputs": [
+        "selection rows {draftKind,round,coveredWeeks,starts,starterPoints,selectionValue,currentValue,originalRosterId,selectingRosterId,currentOnRoster,descendants...}"
+      ],
+      "outputs": [
+        "byDraftKind",
+        "production",
+        "market",
+        "provenance",
+        "descendants",
+        "marketVsProduction",
+        "unsupported",
+        "limitations"
+      ],
+      "units": "counts, points, value units, %, medians",
+      "denominator": "Covered weeks, scored starts, priced selections per metric",
+      "population": "Only supplied observed fields; missing values flagged and excluded; descendants only if supplied",
+      "assumptions": [
+        "Selection-day and current values dated observed prices; scoring league-consistent."
+      ],
+      "unknown": "Missing coverage/starts/points/values excluded and counted; unsupported questions disclosed; no zero fill.",
+      "limitations": [
+        "Normal Draft Center snapshot lacks history until lifecycle loaded; historical missingness is disclosed; descriptive no causality."
+      ],
+      "interpretation": "Analyzes startup/rookie selections: observed production rates and points per start, paired selection-day to current value changes, own vs acquired-right utilization/retention, descendant unions and within-cohort market-vs-production medians.",
+      "classification": "retrospective",
+      "consumer": [
+        "Draft Center draft intelligence panel (on-demand lifecycle adapter)",
+        "league intelligence"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "audit.tenureSummary",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "manager-audit.js:49",
+      "method": "from ownershipHistory latest continuous primary block; count trades by season in tenure; actor-verified requires supported tx attribution managerId==primary; prior/vacant/unknown otherwise; conflict when ownerId differs; returns plain text lines.",
+      "inputs": [
+        "team ownershipHistory/ownerId",
+        "trade activity rows"
+      ],
+      "outputs": [
+        "text summary lines"
+      ],
+      "units": "seasons, counts, text",
+      "denominator": "Franchise trade rows; tenure-season and actor-verified counts separate",
+      "population": "Only supplied ownership/trade rows; missing actor evidence not personal",
+      "assumptions": [
+        "Same evidence basis as managerTenureEvidence."
+      ],
+      "unknown": "Conflict/no continuous tenure -> unavailable line with prior/vacant counts; no fabricated attribution.",
+      "limitations": [
+        "Text export only; does not verify trade acceptance actor; prior managers separate."
+      ],
+      "interpretation": "Offline text export summarizing current continuous primary tenure, actor-verified vs tenure-season trades, prior tenure and vacant/unknown counts with conflict disclosure.",
+      "classification": "retrospective",
+      "consumer": [
+        "managerAudit offline export",
+        "manager-audit replay checks"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "league.lifecycleDraftSelections",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "league-intelligence.js:579",
+      "method": "One row per selectionKey, production from original spell, market marks only dated and known; acquired vs own determined by observed conversion spell; walk canonical descendant edges to open terminals.",
+      "inputs": [
+        "Lifecycle model",
+        "AssetLifecycle.getSpellById"
+      ],
+      "outputs": [
+        "selection rows"
+      ],
+      "units": "selection rows, points, value units",
+      "denominator": "Observed selection spells; verified scored starts for points rates",
+      "population": "Loaded selections, not all historical drafts",
+      "assumptions": [
+        "Canonical lifecycle spell and graph IDs are consistent"
+      ],
+      "unknown": "Unknown provenance, time, price and custody remain null; startup pick provenance not applicable.",
+      "limitations": [
+        "No missing historical acquisitions inferred",
+        "Not a return on draft capital or causal effect"
+      ],
+      "interpretation": "Links each unique selection to its original ownership spell and rookie right conversion; resolves current same-player value and open graph descendants without conflating reacquisition.",
+      "classification": "retrospective",
+      "consumer": [
+        "Draft Center"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "league.historicalPickTransfers",
+      "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "source": "league-intelligence.js:514",
+      "method": "gross=number of matched event-right pairs; unique=distinct pick keys; net per franchise=in-out; sum(net)=0.",
+      "inputs": [
+        "Lifecycle transaction events and pick ownership periods"
+      ],
+      "outputs": [
+        "rows",
+        "rejected",
+        "grossTransfers",
+        "uniqueRights",
+        "teams",
+        "byTradeSeason"
+      ],
+      "units": "rights, transfers and first-round counts",
+      "denominator": "Matched recorded movements only",
+      "population": "Only observed applied transactions; rejected observations explicit",
+      "assumptions": [
+        "Transfer IDs and canonical pick keys identify observations"
+      ],
+      "unknown": "Uncertain, duplicate-conflicting, inferred or missing evidence excluded; no inferred opening balance or price.",
+      "limitations": [
+        "Repeat movements are gross turnover, not extra rights",
+        "No acquisition/disposition price inference"
+      ],
+      "interpretation": "Counts each dated applied trade movement only when sender/receiver evidence matches both canonical ownership periods.",
+      "classification": "retrospective",
+      "consumer": [
+        "Draft Center"
+      ],
+      "independentCases": [],
+      "support": "Source/receipt inventory only for this metric; independent numerical or outcome validation remains open."
+    },
+    {
+      "id": "official bilateral price",
+      "source": "vault-core.js:3462–3493,3534–3552",
+      "classification": "heuristic",
+      "method": "Interpolate exponent over log best price and closeness. Recalibrate p to 1+1.25*(p−1), use p-norm with 0.5 extra-piece weight past the opposing count plus one. Convert ratio to side bonuses; cap each by the lower eligible reference allowance across both orientations.",
+      "units": "value units; mean-side % gap",
+      "population": "two offered sides at the selected date",
+      "denominator": "mean of adjusted totals for gap",
+      "inputs": "priced assets, format table, reference maximum",
+      "unknown": "priced flag false on incomplete sides; numeric partial totals can survive",
+      "assumptions": "Accepted trade prices reflect selection; empirical calibration of each cap unverified.",
+      "limitations": "Accepted trade prices reflect selection; empirical calibration of each cap unverified.",
+      "interpretation": "official bilateral price",
+      "independentCases": [
+        "official oriented totals invariant",
+        "absolute-scale sensitivity",
+        "official bounded two-for-one"
+      ]
+    },
+    {
+      "id": "historical today regrade",
+      "source": "vault-core.js:3663",
+      "classification": "heuristic",
+      "method": "Magnitude-selected blend B=.70*clip(price)+.15*clip(roster)+.15*clip(timeline), clip at ±60. Return B only when |B|>|price|.",
+      "units": "signed percentage points",
+      "population": "previously trade-priced deals with a finite today gap",
+      "denominator": "weights sum to 100; raw price uses average package denominator",
+      "inputs": "current price gap, historical factors",
+      "unknown": "null with unavailable current difference or wrong valuation basis",
+      "assumptions": "Relative scale of heterogeneous fit and price factors is a policy choice.",
+      "limitations": "Relative scale of heterogeneous fit and price factors is a policy choice.",
+      "interpretation": "historical today regrade",
+      "independentCases": [
+        "today weighted magnitude"
+      ]
+    },
+    {
+      "id": "willingness",
+      "source": "trade-policy.js:10",
+      "classification": "heuristic",
+      "method": "available AND finite(will,ask) AND will≥ask AND drops≤1",
+      "units": "boolean",
+      "population": "proposed offers",
+      "denominator": "no statistical denominator",
+      "inputs": "will, ask, drops, availability",
+      "unknown": "finite guard on will and ask",
+      "assumptions": "No rejected-offer data; cannot identify propensity.",
+      "limitations": "No rejected-offer data; cannot identify propensity.",
+      "interpretation": "willingness",
+      "independentCases": [
+        "willingness boundary"
+      ]
+    },
+    {
+      "id": "premium sheet",
+      "source": "scripts/build-grade-values.js:46–72",
+      "classification": "retrospective",
+      "method": "Median of 100*(opposite side / target side −1) from main-piece comparables; narrow pool at 10, minimum 5, skip rise ≥20%, round eligible |premium|≥0.5 to tenths.",
+      "units": "percent of base price",
+      "population": "selected completed deals for asset and format",
+      "denominator": "adjusted target-side value per deal",
+      "inputs": "completed comps, TEP and price dates",
+      "unknown": "no premium entry if insufficient pool or rise guard fires",
+      "assumptions": "Unbounded positive support, missing comparable selection, weak provenance of extremes.",
+      "limitations": "Unbounded positive support, missing comparable selection, weak provenance of extremes.",
+      "interpretation": "premium sheet",
+      "independentCases": [
+        "published premiums percent",
+        "six even-cohort marks publisher and Market"
+      ]
+    },
+    {
+      "id": "legal optimal lineup",
+      "source": "vault-core.js:1935–2024",
+      "classification": "counterfactual",
+      "method": "Maximize sum of projected eligible starters over slot assignment, permitting a vacancy at zero.",
+      "units": "points per lineup period",
+      "population": "players on supplied roster with known eligible score",
+      "denominator": "sum over slots, no per-player denominator",
+      "inputs": "position, player identity, projection, league slots",
+      "unknown": "missing projections skipped; unfilled slots contribute zero",
+      "assumptions": "Assumes distinct rows represent distinct eligible players; projections conditional on health.",
+      "limitations": "Assumes distinct rows represent distinct eligible players; projections conditional on health.",
+      "interpretation": "legal optimal lineup",
+      "independentCases": [
+        "legal lineup by identity"
+      ]
+    },
+    {
+      "id": "Value model and optimizer",
+      "source": "vaultvalues/src/model.js:29–155",
+      "classification": "heuristic",
+      "method": "Asset-week price exp(u); log side = log(sum(exp(p*u)))/p. Huber loss on log ratio plus lambda*sum(change²), ridge*sum(u²), asset-specific kappa*sum((u−prior)²). Adam minimizes the summed loss.",
+      "units": "log price, dimensionless loss",
+      "population": "eligible completed trades before trainUntilWeek",
+      "denominator": "no trade averaging in gradient; returned fit loss per training trade",
+      "inputs": "trade week, assets, power, penalties, priors",
+      "unknown": "unrated key null; logValue clamps out-of-range weeks; date coverage must be checked upstream",
+      "assumptions": "Relative scale only; likelihood of acceptance unidentified; knot-mode gradient inconsistent.",
+      "limitations": "Relative scale only; likelihood of acceptance unidentified; knot-mode gradient inconsistent.",
+      "interpretation": "Value model and optimizer",
+      "independentCases": [
+        "trade loss",
+        "gradient of stated objective",
+        "two-week regularizers",
+        "two-week penalty derivatives",
+        "strict training cutoff"
+      ]
+    },
+    {
+      "id": "Values publication normalization",
+      "source": "vaultvalues/src/nightly.js:218",
+      "classification": "descriptive",
+      "method": "Round 9999*exp(u−max(u)) within one format and publication date.",
+      "units": "relative points",
+      "population": "published assets in a format",
+      "denominator": "exp(max(u))",
+      "inputs": "weekly log values",
+      "unknown": "unrated assets absent",
+      "assumptions": "Changes in the maximum can move all other published values.",
+      "limitations": "Changes in the maximum can move all other published values.",
+      "interpretation": "Values publication normalization",
+      "independentCases": [
+        "public normalization maximum"
+      ]
+    },
+    {
+      "id": "draft position",
+      "source": "draft-rules.js:6–10",
+      "classification": "descriptive",
+      "method": "Linear retains slot; snake reverses even rounds; third-round reversal reverses round 2 and odd rounds from 3. Reverse slot=N+1−s.",
+      "units": "ordinal pick",
+      "population": "teams in configured draft",
+      "denominator": "N teams per round",
+      "inputs": "slot, round, count, style",
+      "unknown": "invalid round/slot unavailable",
+      "assumptions": "Projected order is conditional on configured bracket and rules.",
+      "limitations": "Projected order is conditional on configured bracket and rules.",
+      "interpretation": "draft position",
+      "independentCases": [
+        "six-team pick slot across rounds"
+      ]
+    },
+    {
+      "id": "FAAB and waivers",
+      "source": "dynasty-intelligence.js:1084–1112,1520–1540",
+      "classification": "retrospective",
+      "method": "Count eligible waiver/free-agent events, sum recorded nonnegative bids, distinguish all-franchise events from tenure/actor evidence.",
+      "units": "transactions, recorded budget units",
+      "population": "loaded franchise activity / identified current tenure",
+      "denominator": "recorded bids for bid-related summaries",
+      "inputs": "activity, roster ID, ownership intervals, settings.waiver_bid",
+      "unknown": "missing bid does not establish a free acquisition",
+      "assumptions": "Recorded spend and current roster retention cannot identify waiver skill or alternative bids.",
+      "limitations": "Recorded spend and current roster retention cannot identify waiver skill or alternative bids.",
+      "interpretation": "FAAB and waivers",
+      "independentCases": []
+    }
+  ]
+}

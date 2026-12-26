@@ -1,0 +1,595 @@
+{
+  "revisions": {
+    "baseline": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+    "deployed": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+    "candidate": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+    "values": "dcaba1c4e2053238bb23485df8ac265b25505e18"
+  },
+  "findings": [
+    {
+      "id": "M01",
+      "register": [
+        "A03"
+      ],
+      "classification": "confirmed defect",
+      "severity": "high",
+      "source": "vault-core.js:5446, 5516–5568; trade_grades.html:121, 625–674",
+      "consumers": "Historical Trade Grades card; Coach guards its own price gap.",
+      "evidenceCases": [
+        "unpriced transaction to Trade Grades",
+        "absolute gap grade"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+          "id": "unpriced transaction to Trade Grades",
+          "input": {
+            "roster_ids": [
+              1,
+              2
+            ],
+            "adds": {
+              "a": 1,
+              "b": 2
+            },
+            "created": 1750000000000
+          },
+          "expected": "unavailable",
+          "observed": "even at today’s values (Fair)",
+          "agrees": false
+        },
+        {
+          "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+          "id": "unpriced transaction to Trade Grades",
+          "input": {
+            "roster_ids": [
+              1,
+              2
+            ],
+            "adds": {
+              "a": 1,
+              "b": 2
+            },
+            "created": 1750000000000
+          },
+          "expected": "unavailable",
+          "observed": "even at today’s values (Fair)",
+          "agrees": false
+        },
+        {
+          "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+          "id": "unpriced transaction to Trade Grades",
+          "input": {
+            "roster_ids": [
+              1,
+              2
+            ],
+            "adds": {
+              "a": 1,
+              "b": 2
+            },
+            "created": 1750000000000
+          },
+          "expected": "unavailable",
+          "observed": "even at today’s values (Fair)",
+          "agrees": false
+        }
+      ],
+      "interpretation": "Two listed assets without marks survive resolution with zero values. Dollar totals and their percentage difference become zero, and renderGrade passes the Fair bucket into priceRead. The missing-value warning coexists with an affirmative even-price read. Reproduced engine and actual formatter on both site versions and deployed SHA. Production incidence unknown.",
+      "proposedAction": "Gate the price/bucket on complete bilateral evidence, carry null through the formatter and filters, and preserve the transaction for nonprice review."
+    },
+    {
+      "id": "M02",
+      "register": [
+        "A14"
+      ],
+      "classification": "confirmed defect",
+      "severity": "high for hypothetical scenario inputs",
+      "source": "commissioner-transition.js:10, 193–199; transition.html:336, 437",
+      "consumers": "5.0 saved commissioner workspace and transition plan",
+      "evidenceCases": [
+        "saved rookie inputs"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+          "id": "saved rookie inputs",
+          "input": {
+            "mark": null
+          },
+          "expected": [
+            null,
+            null,
+            null
+          ],
+          "observed": [
+            0,
+            0,
+            0
+          ],
+          "agrees": false
+        },
+        {
+          "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+          "id": "saved rookie inputs",
+          "input": {
+            "mark": false
+          },
+          "expected": [
+            null,
+            null,
+            null
+          ],
+          "observed": [
+            0,
+            0,
+            0
+          ],
+          "agrees": false
+        }
+      ],
+      "interpretation": "Null and false in serialized rookie fields become real zeros. Omitted and blank fields stay unknown. Real zero survives. The defect is demonstrated at the built scenario boundary.",
+      "proposedAction": "Require a finite number or a nonempty validated numeric string. Retain unknown separately from zero through import and rendering."
+    },
+    {
+      "id": "M03",
+      "register": [],
+      "classification": "confirmed defect",
+      "severity": "medium; optional research mode",
+      "source": "vaultvalues/src/model.js:83–122; src/nightly.js:113–123",
+      "consumers": "Model.fit callers enabling pKnots. Inspected nightly fit passes a fixed p.",
+      "evidenceCases": [
+        "gradient of stated objective",
+        "trade loss"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+          "id": "gradient of stated objective",
+          "input": {
+            "knots": true,
+            "u": [
+              0,
+              -0.5,
+              -0.1,
+              1
+            ]
+          },
+          "expected": [
+            0.1503530470469555,
+            0.051377087746315435,
+            -0.21628265078066364,
+            0.014552516011505366
+          ],
+          "observed": [
+            0.16490556304107853,
+            0.0513770877396553,
+            -0.21628265078073383,
+            0
+          ],
+          "agrees": false
+        }
+      ],
+      "interpretation": "An asset outside the focal trade sets the weekly maximum. Varying that asset changes the focal exponent and its loss. The production gradient omits that contribution. The independently evaluated scalar objective agrees at the fixture. Fixed-exponent and regularization controls agree.",
+      "proposedAction": "Either differentiate the state-dependent exponent including the maximum term and knot policy, or freeze exponents explicitly and document the resulting iterative surrogate. Add finite-difference checks off knots."
+    },
+    {
+      "id": "M04",
+      "register": [],
+      "classification": "suspected defect at input boundary",
+      "severity": "medium",
+      "source": "vault-core.js:1935–2024; strategy-core.js:679–710",
+      "consumers": "Shared lineup solver, roster, simulation and optimizer consumers",
+      "evidenceCases": [
+        "legal lineup by identity"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+          "id": "legal lineup by identity",
+          "input": {
+            "players": [
+              {
+                "id": "q",
+                "pos": "QB",
+                "ppg": 8
+              },
+              {
+                "id": "r",
+                "pos": "RB",
+                "ppg": 3
+              },
+              {
+                "id": "w",
+                "pos": "WR",
+                "ppg": 9
+              },
+              {
+                "id": "t",
+                "pos": "TE",
+                "ppg": 7
+              },
+              {
+                "id": "n",
+                "pos": "WR",
+                "ppg": -3
+              },
+              {
+                "id": "u",
+                "pos": "TE",
+                "ppg": null
+              },
+              {
+                "id": "w",
+                "pos": "WR",
+                "ppg": 9
+              }
+            ],
+            "slots": [
+              "WR",
+              "REC_FLEX",
+              "SUPER_FLEX"
+            ]
+          },
+          "expected": 24,
+          "observed": 26,
+          "agrees": false
+        }
+      ],
+      "interpretation": "The solver counts roster rows. Repeated player IDs can occupy two slots. The oracle limits one real asset to one start. Valid unique fixtures agree. No legitimate public roster containing these duplicates was demonstrated; optimizer ownership validation is a separate gate.",
+      "proposedAction": "Trace every ingress for uniqueness. Reject a conflicting roster or deduplicate verified identical entries before lineup optimization."
+    },
+    {
+      "id": "M05",
+      "register": [
+        "A09"
+      ],
+      "classification": "suspected defect at internal boundary",
+      "severity": "medium",
+      "source": "strategy-optimizer.js:253–285, 380, 1656",
+      "consumers": "5.0 private frontier calculation for Strategy Lab",
+      "evidenceCases": [
+        "measured Pareto set"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+          "id": "measured Pareto set",
+          "input": {
+            "vectors": [
+              [
+                2,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                null,
+                5
+              ]
+            ],
+            "missingFlag": false
+          },
+          "expected": [
+            "0",
+            "1"
+          ],
+          "observed": [
+            "0",
+            "1",
+            "3"
+          ],
+          "agrees": false
+        }
+      ],
+      "interpretation": "An input with a null dimension and a false missing flag enters the frontier. Normal constructors derive the flag from the vector, and the correctly flagged fixture is excluded. No reachable bad recommendation was demonstrated.",
+      "proposedAction": "Derive eligibility from the six finite dimensions inside the frontier function. Independently verify full generator recall at fixed budget."
+    },
+    {
+      "id": "M06",
+      "register": [],
+      "classification": "methodological risk",
+      "severity": "medium",
+      "source": "vault-core.js:6624 (allocateTradeMarginals)",
+      "consumers": "Portfolio competitive outcome attribution",
+      "evidenceCases": [
+        "joint allocation symmetry",
+        "joint conservation"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+          "id": "joint allocation symmetry",
+          "input": {
+            "n": 9,
+            "rule": "12 lost only when all first three reversed"
+          },
+          "expected": [
+            4,
+            4,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "observed": [
+            5.333333333333333,
+            1.3333333333333333,
+            5.333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "agrees": false
+        }
+      ],
+      "interpretation": "Above eight trades the default approximation preserves the total but may break permutation symmetry. In the nine-trade unanimity game, equivalent contributors deserve four points each. The middle one receives 1.3333. No claim of a causal score.",
+      "proposedAction": "Report approximation sensitivity and label per-trade uncertainty. Use a known reference panel with relabelings and narrow bounds before interpreting small differences."
+    },
+    {
+      "id": "M07",
+      "register": [
+        "A04"
+      ],
+      "classification": "intentional methodological difference; cross-tool ambiguity",
+      "severity": "medium",
+      "source": "scripts/build-grade-values.js:48, 63–71; market-data.js:122, 194, 244; strategy-core.js:790; vault-core.js:6388",
+      "consumers": "Market, published premium tables, weekly player evidence, league median outcomes",
+      "evidenceCases": [
+        "six even-cohort marks publisher and Market",
+        "weekly observed distribution"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+          "id": "six even-cohort marks publisher and Market",
+          "input": [
+            0,
+            0,
+            2,
+            10,
+            12,
+            12
+          ],
+          "expected": [
+            2,
+            10
+          ],
+          "observed": [
+            2,
+            10
+          ],
+          "agrees": true
+        }
+      ],
+      "interpretation": "On [0,0,2,10,12,12], publisher lower median is 2 and Market nearest-index p50 is 10. The usual midpoint is 6. Pools may differ further by format and filters. Presentation of a median without the estimator cannot explain all differences.",
+      "proposedAction": "Name the estimator and cohort in pricing help. Decide whether two prices intended to represent the same question should share the same convention."
+    },
+    {
+      "id": "M08",
+      "register": [
+        "A06"
+      ],
+      "classification": "methodological risk",
+      "severity": "high for extrapolation",
+      "source": "market-data.js:19–20, 233–246, 273; scripts/build-grade-values.js:46–71; vault-core.js:1693",
+      "consumers": "Current grade-adjustment sheet and market consumers",
+      "evidenceCases": [
+        "published premiums percent"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+          "id": "published premiums percent",
+          "observed": [
+            {
+              "format": "sf",
+              "n": 325,
+              "min": -38.5,
+              "max": 130.9,
+              "over100": 3
+            },
+            {
+              "format": "sf_tep",
+              "n": 328,
+              "min": -38.5,
+              "max": 130.9,
+              "over100": 3
+            },
+            {
+              "format": "sf_tepp",
+              "n": 330,
+              "min": -38.5,
+              "max": 130.9,
+              "over100": 3
+            },
+            {
+              "format": "oneQB",
+              "n": 300,
+              "min": -29.7,
+              "max": 495.6,
+              "over100": 6
+            },
+            {
+              "format": "oneQB_tep",
+              "n": 299,
+              "min": -38.1,
+              "max": 495.6,
+              "over100": 6
+            },
+            {
+              "format": "oneQB_tepp",
+              "n": 270,
+              "min": -29.7,
+              "max": 495.6,
+              "over100": 6
+            }
+          ]
+        }
+      ],
+      "interpretation": "The largest published premium in each one-QB sheet is +495.6%, or 5.956 times the base price. Unbounded positive ratios can be very large at small base values. The adjusted-price arithmetic permits it. Population stability, opportunity cost and forecast accuracy remain unverified.",
+      "proposedAction": "Audit the date, sample count, same-format coverage and influence of each extreme before considering any change to policy."
+    },
+    {
+      "id": "M09",
+      "register": [
+        "A05"
+      ],
+      "classification": "methodological risk",
+      "severity": "high if interpreted as acceptance probability",
+      "source": "trade-policy.js:10–30; coach.js:84–101; negotiation.js",
+      "consumers": "Coach, negotiation and proposed-offer policy",
+      "evidenceCases": [
+        "willingness boundary"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+          "id": "willingness boundary",
+          "input": [
+            5,
+            5,
+            1,
+            true
+          ],
+          "expected": true,
+          "observed": true,
+          "agrees": true
+        }
+      ],
+      "interpretation": "A threshold on willingness, ask, availability and drops replicates the policy boundary. Completed exchanges observe neither refused offers nor the opportunity set. A calibrated probability of acceptance is unidentified.",
+      "proposedAction": "Preserve ordinal wording and separate acceptance-frequency research from descriptive accepted-trade distributions."
+    },
+    {
+      "id": "M10",
+      "register": [
+        "A12"
+      ],
+      "classification": "intentional methodological difference",
+      "severity": "medium",
+      "source": "vault-core.js:3462–3493, 3534–3552, 3663–3689; package-pricing.js:1–42",
+      "consumers": "Official calculator prices, package research preview, Trade Grades today regrade",
+      "evidenceCases": [
+        "absolute-scale sensitivity",
+        "today weighted magnitude",
+        "official oriented totals invariant",
+        "official bounded two-for-one"
+      ],
+      "reproduction": "Run independent-math.cjs as specified in MATHEMATICAL_AUDIT.md; filter results by evidenceCases and revision.",
+      "witnesses": [
+        {
+          "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+          "id": "official oriented totals invariant",
+          "input": [
+            [
+              1000
+            ],
+            [
+              2000
+            ]
+          ],
+          "expected": [
+            0,
+            0
+          ],
+          "observed": [
+            0,
+            0
+          ],
+          "agrees": true
+        }
+      ],
+      "interpretation": "The official calculation caps the recalibrated curve against both orientations of a reference adjustment. It is side-symmetric in fixtures but changes relative price with price scale. Power-two research comparisons are homogeneous. A historical regrade uses a separate weighted magnitude.",
+      "proposedAction": "Keep the model and as-of basis next to each number. Independently validate cap transitions and scientific choice of knots and weights before comparative claims."
+    }
+  ],
+  "laterReplay": {
+    "pins": [
+      "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+      "986dec069c35aea61ae56ec7e0af5a2ae707fe1b",
+      "01e3824c7cb5633fae63fec98a3087e74e755a87",
+      "fad80a33461f5db06bb314db26b3b6b5738f0de4"
+    ],
+    "pagesBuild": 1507542620,
+    "pagesBuiltAt": "2026-12-26T17:43:06Z",
+    "node": "v24.22.3",
+    "changedSourcePaths": {
+      "Vault": "52 data/ paths",
+      "Vault Values": "23 out/ paths"
+    },
+    "agreed": 194,
+    "disagreed": 25,
+    "historicalCellsIdentical": true,
+    "observedDifferences": [
+      {
+        "revision": "986dec069c35aea61ae56ec7e0af5a2ae707fe1b",
+        "id": "published premiums percent",
+        "observed": [
+          {
+            "format": "sf",
+            "n": 319,
+            "min": -36.1,
+            "max": 349.3,
+            "over100": 4
+          },
+          {
+            "format": "sf_tep",
+            "n": 329,
+            "min": -36.1,
+            "max": 349.3,
+            "over100": 4
+          },
+          {
+            "format": "sf_tepp",
+            "n": 335,
+            "min": -36.5,
+            "max": 349.3,
+            "over100": 4
+          },
+          {
+            "format": "oneQB",
+            "n": 303,
+            "min": -29.7,
+            "max": 562.5,
+            "over100": 6
+          },
+          {
+            "format": "oneQB_tep",
+            "n": 297,
+            "min": -34.1,
+            "max": 562.5,
+            "over100": 6
+          },
+          {
+            "format": "oneQB_tepp",
+            "n": 271,
+            "min": -29.7,
+            "max": 562.5,
+            "over100": 6
+          }
+        ]
+      }
+    ]
+  }
+}
