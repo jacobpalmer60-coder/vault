@@ -123,13 +123,22 @@ let browser = null, server = null;
       ok(g, 'no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
       let shot = null; if (cfg.name === 'managers') {
         // Lifecycle branching benchmark (Skat Pack) on the evidence-only managers page.
-        await page.evaluate(() => { const d = document.getElementById('lifecycleBranchingBenchmark'); if (d) d.open = true; });
+        // Open every closed <details> ancestor of the load control (PR #90 nests the
+        // archived receipt inside the Universal lifecycle explorer), then wait for
+        // and inspect only the benchmark body.
+        const hasLifecycleControl = await page.evaluate(() => {
+          const control = document.getElementById('loadLifecycleBenchmark');
+          if (!control) return false;
+          let d = control.closest('details');
+          while (d) { d.open = true; d = d.parentElement ? d.parentElement.closest('details') : null; }
+          return true;
+        });
         const btn = page.locator('#loadLifecycleBenchmark');
         ok('lifecycle', 'managers has stored-receipt branching benchmark control', await btn.count() > 0);
-        if (await btn.count()) {
-          await btn.click(); const rendered = await waitFor(page, () => !!document.querySelector('[data-lifecycle-branching]'), null, 20000);
+        if (hasLifecycleControl) {
+          await btn.click(); const rendered = await waitFor(page, () => !!document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'), null, 20000);
           await page.waitForTimeout(400);
-          const lc = await page.evaluate(() => { const b = document.querySelector('[data-lifecycle-branching]'); if (!b) return null; const t = b.textContent.replace(/\s+/g, ' '); return { text: t.slice(0, 600), length: t.length, assets: b.querySelectorAll('[data-branch-asset]').length, nodes: b.querySelectorAll('[data-branch-node]').length, packages: b.querySelectorAll('[data-branch-package]').length, unresolved: b.querySelectorAll('[data-unresolved-rights]').length, evidence: b.querySelectorAll('[data-evidence-class]').length, bad: /\bundefined\b|\bNaN\b/.test(t), names: ['Goff', 'Allen', 'Rice', 'Gainwell', 'Charbonnet'].filter(n => t.includes(n)), scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }; });
+          const lc = await page.evaluate(() => { const b = document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'); if (!b) return null; const t = b.textContent.replace(/\s+/g, ' '); return { text: t.slice(0, 600), length: t.length, assets: b.querySelectorAll('[data-branch-asset]').length, nodes: b.querySelectorAll('[data-branch-node]').length, packages: b.querySelectorAll('[data-branch-package]').length, unresolved: b.querySelectorAll('[data-unresolved-rights]').length, evidence: b.querySelectorAll('[data-evidence-class]').length, bad: /\bundefined\b|\bNaN\b/.test(t), names: ['Goff', 'Allen', 'Rice', 'Gainwell', 'Charbonnet'].filter(n => t.includes(n)), scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }; });
           ok('lifecycle', 'stored Skat Pack branching visualization renders', rendered && lc && lc.length > 500, lc ? lc.length : 'not rendered');
           ok('lifecycle', 'all five benchmark assets appear in branching lanes', !!(lc && lc.names.length === 5), lc ? lc.names.join(',') : '');
           ok('lifecycle', 'package attribution, evidence classes and unresolved rights render', !!(lc && lc.packages >= 1 && lc.evidence >= 10 && lc.unresolved >= 1), lc ? JSON.stringify({ assets: lc.assets, nodes: lc.nodes, packages: lc.packages, evidence: lc.evidence, unresolved: lc.unresolved }) : '');
@@ -291,8 +300,14 @@ let browser = null, server = null;
       { name: 'managers', url: '/managers.html?league_id=' + LEAGUE, ready: async p => {
           await waitFor(p, () => !!document.querySelector('[data-manager-effectiveness], .manager-outcome-table'), null, 12000);
           await p.waitForTimeout(500);
-          await p.evaluate(() => { const d = document.getElementById('lifecycleBranchingBenchmark'); if (d) d.open = true; });
-          const btn = p.locator('#loadLifecycleBenchmark'); if (await btn.count()) { await btn.click().catch(() => {}); await waitFor(p, () => !!document.querySelector('[data-lifecycle-branching]'), null, 20000); }
+          const hasLifecycleControl = await p.evaluate(() => {
+            const control = document.getElementById('loadLifecycleBenchmark');
+            if (!control) return false;
+            let d = control.closest('details');
+            while (d) { d.open = true; d = d.parentElement ? d.parentElement.closest('details') : null; }
+            return true;
+          });
+          const btn = p.locator('#loadLifecycleBenchmark'); if (hasLifecycleControl) { await btn.click().catch(() => {}); await waitFor(p, () => !!document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'), null, 20000); }
           await p.waitForTimeout(400);
         } },
       { name: 'today', url: '/today.html?league_id=' + LEAGUE, ready: async p => { await waitFor(p, () => !!document.querySelector('#teamOutlook [data-strategy-assessment]'), null, 12000); await p.waitForTimeout(400); } },
