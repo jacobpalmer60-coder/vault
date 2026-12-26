@@ -11,12 +11,13 @@ Workspace branch: `freebuff/722f80bb0b06528553523aa6` (based on `88e4ef0d`, desc
 - Baseline receipt with historical-receipt hashes: `docs/audit/vault50/baseline.json`.
 - Pre-change checks: `check-core-loads.js` passed; `check-math.js` passed ("Math unchanged"); `check-vault46-optimizer.js` passed; `check-vault46-guardrails.js` passed.
 - Graphite/gold design, deep links, official pricing, Vault Values and official grading weights were not changed. No Sleeper writes, paid services, crawlers or API limit changes.
-- Environment limits: no `node_modules`/Chromium in sandbox, so browser/visual/mobile/accessibility/screenshot checks did not run. No remote push, PR, hosted CI or deployment ran.
+- Environment limits: no `node_modules`/Chromium in sandbox, so browser/visual/mobile/accessibility/screenshot checks did not run. The workspace branch was pushed to origin on 2026-12-26 to preserve the checkpoint; no PR, hosted CI, merge or deployment ran.
 
 ## Milestones
 
 - Milestone A (code, scripts, receipts, docs): `7576eec4fca912bf58dda6ac69646d95e2239e89` — engine/UI changes, new Vault 5.0 scripts and receipts, `docs/vault-5-0.md`, `docs/ROADMAP.md`, initial ledger and baseline.
-- Milestone B (ledger/roadmap finalization): the commit containing this updated ledger and `docs/audit/vault50/VAULT50_HANDOFF.txt`; see `git log -1` for its SHA.
+- Milestone B (ledger/roadmap finalization): `f46b7e68` — commit that added the checkpoint handoff and updated this ledger. The workspace branch `freebuff/722f80bb0b06528553523aa6` was pushed to `origin` at this commit for preservation (no PR/CI/merge/deploy).
+- Milestone C (continuation): the commit containing this line (see `git log -1`) — phase 4 objective fixtures and phase 5 robustness stress matrix, truncated no-suitable rationale fix, refreshed Vault 5.0 receipts and updated docs.
 - No historical Vault 4.5/4.6 receipts were kept overwritten: scripts that rewrite them were restored to HEAD content after validation. New receipts live under `docs/audit/vault50/`.
 
 ## Phase status (all 33 phases)
@@ -26,8 +27,8 @@ Workspace branch: `freebuff/722f80bb0b06528553523aa6` (based on `88e4ef0d`, desc
 | 1 | Recommendation realism | Completed | Three versioned modes (`balanced` default, `strategic`, `max-benefit`) in `strategy-optimizer.js`; Goedert/Gibbs+first fixture (2,737 for 11,620+3,000; net 11,883; 136.92% apart = Unfair) never recommended in balanced/strategic; max-benefit discloses partner downside; UI mode selector; `scripts/check-vault50-recommendations.js` 9/9. Fairness thresholds reuse `Vault.fairnessBucket` (14/41) as a separate policy-side band, no grading change. |
 | 2 | Two-sided trade optimization | Partial | Existing two-sided categories, partner benefit/cost disclosure, incomplete-partner subtotal, protected constraints and do-nothing retained; mode eligibility adds balanced mutual/competing requirement, strategic cost disclosure, max-benefit disclosure. New constrained Pareto/mutual-frontier/min-side/lexicographic method comparison not implemented. |
 | 3 | Objective normalization | Partial | New default `vault50-bounded-v1` (`c/(1+|c|)`, weights unchanged), legacy `vault46-provisional` pinned for 4.5/4.6 receipts; audit compares linear vs bounded vs log1p on 17 candidates: depreciation leverage 0.184→0.117 relative to lineup, other components rise relative; bounded top differs from legacy; ±25% stress instability legacy 1/14, bounded 0/14; parity error 1.4e-5. Percentile/league-relative/replacement-relative transforms not implemented. Receipts: `docs/audit/vault50/objective-normalization.{json,md}`. |
-| 4 | Eight meaningful strategy objectives | Partial | Existing eight objectives preserved and exercised by the legacy pinned `check-vault46-optimizer.js`; no new Vault 5.0 independent fixtures for all eight objective edge cases (maintain, consolidate, capital, depreciation, undervalued). |
-| 5 | Decision robustness | Partial | Existing provisional-weight sensitivity preserved with `policyVersion`; no expanded stress matrix for prices/projections/replacement/availability or mode-specific near-tie language. |
+| 4 | Eight meaningful strategy objectives | Partial | New `scripts/check-vault50-objectives.js` passes 7/7 and writes `docs/audit/vault50/objectives.json`: all eight objectives expose distinct provisional weight vectors, rank non-dominated measured outcomes in max-benefit exploration mode with sensitivity and no acceptance probability, keep engine assessment separate from manager selection, explain legitimate agreement groups versus contend/rebuild conflict, respond to aging input (all eight utilities change; six change top package), and block all eight when manager evidence is incomplete. Each objective is exercised on the shared fair fixture plus changed/incomplete variants; dedicated isolated edge-case fixtures per objective (retain-only flexibility, surplus-to-starters, capital-accounting, depreciation opportunity cost, undervalued comparables) are still missing. |
+| 5 | Decision robustness | Partial | New `scripts/audit-vault50-robustness.js` passes 8/8 and writes `docs/audit/vault50/robustness.{json,md}`: deterministic fixed-budget stress matrix on the synthetic fair fixture. Base balanced `player:t1-wr2=>player:t2-wr2` (8.4656% apart, Fair, top-two margin 0.28046) is robust to symmetric ±10% price/projection shifts, +25% pick marks and explicit legacy linear policy; changes under single-asset ±10% mark shocks (incoming +10%, outgoing −10%) and mode changes; blocked by incomplete partner evidence (null utility, known subtotal); tight 8-evaluation budget returns do-nothing with explicit truncation/non-proof disclosure. Overall classification: assumption-dependent. Fixed a missing disclosure: truncated do-nothing rationale now states the search was truncated and does not prove no suitable package exists in the full pool. Replacement, availability, depth and timeline stresses plus near-tie plain-language UI examples remain untested. |
 | 6 | Optimizer quality and performance | Partial | 4.6 optimizer search/benchmark assertions pass under explicit legacy policy/mode pinning; bounded default mode now filters candidates before ranking. No new equal-evaluation/equal-time mode benchmark, frontier recall table or memory measurement. |
 | 7 | Universal asset lifecycle visualization | Not started | Existing 4.6 selected lifecycle benchmark untouched; no Vault 5.0 lifecycle integration. |
 | 8 | Hypothetical commissioner transition and dispersal | Partial | `transitionPlan` schema `vault-league-transition-v2` adds `structurallyValid`, `readyForHypotheticalExecution`, `status`, `completeness`; `ok` is no longer true with requiresRules/unresolved assets; future pick rights explicitly assigned in dispersal excluded from unresolved future rights; explicit unresolved future right rule required; conservation-failure/invalid-plan distinct. No transition UI changes; auction/readiness flows rely on existing checks (`check-vault46-guardrails.js` 173/173). |
@@ -62,6 +63,7 @@ Workspace branch: `freebuff/722f80bb0b06528553523aa6` (based on `88e4ef0d`, desc
 1. **`transitionPlan` reported `ok:true` with non-empty `requiresRules` or unresolved assignments/expansion.** Fixed: v2 status model and `readyForHypotheticalExecution`; `ok` only true when ready or structurally valid with no requested change. Evidence: `check-vault50-recommendations.js`, `check-strategy-engine.js`, `check-vault46-guardrails.js`.
 2. **Dispersal-assigned dissolved pick still counted as unresolved future pick right.** Fixed: assigned pick keys excluded from `unresolvedFuturePickRights`; other teams' picks with dissolved originals still require explicit treatment. Evidence: `check-strategy-engine.js`, `check-vault50-recommendations.js`.
 3. **Objective policy leverage asymmetry (policy risk, not official pricing defect).** Legacy linear component leverage measured high (4.6 receipt: depreciation 2.17× lineup). Bounded policy reduces depreciation relative leverage in the 5.0 audit but redistributes leverage to other components; documented, versioned and not described as a uniform calibration. Evidence: `docs/audit/vault50/objective-normalization.json`.
+4. **Truncated do-nothing rationale did not say the search was incomplete.** A bounded search returning do-nothing could read as proof that no suitable package exists. Fixed in `strategy-optimizer.js`: when a do-nothing result comes from an incomplete/truncated search, the rationale now states the truncation/cause and that it does not prove no suitable or better package exists in the full pool. Evidence: `scripts/audit-vault50-robustness.js` (8-evaluation budget check).
 
 ## Tests actually run in this checkpoint
 
@@ -79,10 +81,13 @@ Passing:
 - `node scripts/check-vault50-recommendations.js` (9/9, writes `docs/audit/vault50/recommendations.json`)
 - `node scripts/audit-vault50-policy.js` (writes `docs/audit/vault50/objective-normalization.{json,md}`)
 - `node scripts/build-vault50-registry.js` (32/32 entries exist, 6/6 live checks, writes registry files)
+- `node scripts/check-vault50-objectives.js` (7/7, writes `docs/audit/vault50/objectives.json`)
+- `node scripts/audit-vault50-robustness.js` (8/8, overall classification assumption-dependent; writes `docs/audit/vault50/robustness.{json,md}`)
+- Continuation rerun after the truncated-rationale fix: core loads, math unchanged, strategy engine 17/17, vault451 strategy 19/19, vault45 validation pass, vault46 optimizer pass (legacy pinned), vault46 guardrails exit 0, consolidation 147/147, lifecycle UI 97/97, site assets, html scripts, stamp check, recommendations 9/9, objectives 7/7, robustness 8/8, policy audit and registry 32/32 + 6/6. Historical receipt files regenerated by scripts were restored to HEAD content again.
 
 Not run / blockers:
 - Local browser, Playwright, Chromium/WebKit, visual comparison, mobile widths, keyboard/axe, screenshots: no browser dependencies.
-- Hosted CI, PR, merge, Pages deployment, live production smoke: no push/deploy permitted in this environment.
+- Hosted CI, PR, merge, Pages deployment, live production smoke: workspace branch was pushed to origin to preserve the checkpoint, but no PR/CI/merge/deploy was performed in this environment.
 - Full sitewide `check-site.yml` command set and full historical research suites: out of scope for this scoped checkpoint (not claimed).
 
 ## Evidence limitations and remaining mathematical risks
@@ -97,7 +102,7 @@ Not run / blockers:
 
 1. Review and validate the recommendation mode/normalization changes in a real browser (trade.html, mobile widths, keyboard/axe, mode selector and persisted context).
 2. Run the full `check-site.yml` suite and hosted CI on a proper feature branch; open PR only after review.
-3. Continue phases 2/4/5/6/7/8/9/10 with independent fixtures and benchmarks (all eight objectives, method comparison, lifecycle integration, transition UI, cache/data audit).
+3. Continue phases 2/4/5/6/7/8/9/10: finish isolated edge-case fixtures per objective and replacement/availability/depth/timeline/near-tie robustness cases; add the phase 6 equal-evaluation/equal-time mode benchmark; then method comparison, lifecycle integration, transition UI and cache/data audit.
 4. Complete registry coverage beyond the 32 major functions and add cross-engine parity fixtures for team impact, outcomes, lifecycle and pages.
 5. Re-run Gold real-league read-only validation where evidence/network is authorized; do not overwrite historical receipts.
 6. Only after phases 14–16 and independent review pass, perform release workflow (phase 15) and then mark phase 33 complete.

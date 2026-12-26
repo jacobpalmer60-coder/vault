@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-analytical-registry-v1",
-  "generatedAt": "2026-12-26T03:03:11.349Z",
+  "generatedAt": "2026-12-26T03:25:29.575Z",
   "status": "pass",
   "summary": {
     "totalEntries": 32,
@@ -834,13 +834,13 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1457,
+      "line": 1458,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function optimizeTrades\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1457
+        "line": 1458
       },
       "referenceScriptsChecked": [
         {
@@ -904,13 +904,13 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1466,
+      "line": 1467,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function partnerIntelligence\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1466
+        "line": 1467
       },
       "referenceScriptsChecked": [
         {
@@ -967,13 +967,13 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1874,
+      "line": 1875,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function evaluateScenario\\s*\\(scenario\\)/",
         "found": true,
-        "line": 1874
+        "line": 1875
       },
       "referenceScriptsChecked": [
         {
@@ -1033,13 +1033,13 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1972,
+      "line": 1973,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function transitionPlan\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1972
+        "line": 1973
       },
       "referenceScriptsChecked": [
         {

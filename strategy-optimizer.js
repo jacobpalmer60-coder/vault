@@ -1332,6 +1332,7 @@
         else if (noSuitableOpportunity) doNothingReason = `No suitable opportunity was found in ${modeInfo.label} mode inside the search bounds. ${baseRecommendable.length} measured non-dominated package${baseRecommendable.length === 1 ? '' : 's'} failed the ${modeId} recommendation policy: ${excludedSummary}. Doing nothing remains valid.`;
         else if (baseRecommendable.length === 0 && ranked[0]) doNothingReason = (hardGuardrail(ranked[0]) || !partnerSafe(ranked[0])) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.';
         else doNothingReason = 'No valid trade alternative was found inside the search bounds.';
+        if (!searchComplete && !cancelled) doNothingReason += ` Search was ${truncated ? `truncated (${truncationReason || 'limit'})` : 'incomplete'}: this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool.`;
         const bestDecision = bestRecommended ? bestRecommended.decision : null;
         const bestMp = bestDecision && bestDecision.marketPrice ? bestDecision.marketPrice : null;
         const cheaperAlternatives = bestRecommended ? eligible.slice(1).filter(c => {

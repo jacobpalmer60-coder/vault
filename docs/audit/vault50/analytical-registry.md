@@ -1,6 +1,6 @@
 # Vault 5.0 analytical registry
 
-Generated: 2026-12-26T03:03:11.349Z · status: **pass**
+Generated: 2026-12-26T03:25:29.575Z · status: **pass**
 
 Entries: 32 · existing: 32 · missing: 0 · live reference checks: 6/6 passed
 
@@ -21,10 +21,10 @@ Entries: 32 · existing: 32 · missing: 0 · live reference checks: 6/6 passed
 | `strategy.assessTeam` | `strategy-core.js:602` | descriptive | model | active |
 | `strategy.validateTrade` | `strategy-core.js:679` | descriptive | validation | active |
 | `strategy.signedSaturate` | `strategy-optimizer.js:35` | descriptive | formula | active (provisional strategy policy) |
-| `strategy.optimizeTrades` | `strategy-optimizer.js:1457` | descriptive | model | active |
-| `strategy.partnerIntelligence` | `strategy-optimizer.js:1466` | descriptive | model | active |
-| `strategy.evaluateScenario` | `strategy-optimizer.js:1874` | descriptive | descriptive | active |
-| `strategy.transitionPlan` | `strategy-optimizer.js:1972` | descriptive | validation | active |
+| `strategy.optimizeTrades` | `strategy-optimizer.js:1458` | descriptive | model | active |
+| `strategy.partnerIntelligence` | `strategy-optimizer.js:1467` | descriptive | model | active |
+| `strategy.evaluateScenario` | `strategy-optimizer.js:1875` | descriptive | descriptive | active |
+| `strategy.transitionPlan` | `strategy-optimizer.js:1973` | descriptive | validation | active |
 | `lifecycle.buildLifecycle` | `asset-lifecycle.js:216` | retrospective | ledger | active |
 | `lifecycle.tradeTimingReport` | `asset-lifecycle.js:2431` | retrospective | ledger | active |
 | `lifecycle.investmentLedgerFor` | `asset-lifecycle.js:2799` | retrospective | ledger | active |

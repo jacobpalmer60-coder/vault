@@ -1,0 +1,337 @@
+{
+  "schemaVersion": "vault50-objectives-check-v1",
+  "generatedAt": "2026-12-26T03:25:28.043Z",
+  "engine": {
+    "strategyVersion": null,
+    "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
+    "defaultObjectivePolicy": "vault50-bounded-v1"
+  },
+  "status": "pass",
+  "assertions": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7
+  },
+  "failures": [],
+  "scope": "Phase 4 independent fixtures for all eight strategy objectives (contend, retool, rebuild, maintain, consolidate, accumulate_picks, sell_depreciating, acquire_undervalued): distinct provisional weight vectors, measured ranking and sensitivity, manager-selected objective separation from engine assessment, conflict/agreement explanation, input-response checks, incomplete-evidence blocking and no official pricing/grading changes. Synthetic fixture values only.",
+  "mode": "max-benefit exploration mode with bounded policy (vault50-bounded-v1), fixed maxEvaluations=400 and deadlineMs=120000 for deterministic checks; bounded search still claims no global optimality.",
+  "fixtureValuesChanged": false,
+  "officialPricingChanged": false,
+  "officialGradingWeightsChanged": false,
+  "vaultValuesChanged": false,
+  "sleeperWrites": false,
+  "checks": [
+    {
+      "name": "all eight objectives expose distinct provisional preference vectors and the versioned objective policy",
+      "ok": true,
+      "detail": {
+        "objectives": [
+          "contend",
+          "retool",
+          "rebuild",
+          "maintain",
+          "consolidate",
+          "accumulate_picks",
+          "sell_depreciating",
+          "acquire_undervalued"
+        ],
+        "weightVectors": 8
+      }
+    },
+    {
+      "name": "each objective ranks measured outcomes with sensitivity, non-dominance and no acceptance probability",
+      "ok": true,
+      "detail": {
+        "contend": {
+          "topKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+          "utility": 0.81947,
+          "partnerUtility": 0.0368,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": false
+        },
+        "retool": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.09177,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "rebuild": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.21525,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "maintain": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 0.94344,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "consolidate": {
+          "topKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+          "utility": 0.70399,
+          "partnerUtility": 0.0368,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": false
+        },
+        "accumulate_picks": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.16928,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "sell_depreciating": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.34295,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "acquire_undervalued": {
+          "topKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+          "utility": 0.7405,
+          "partnerUtility": 0.0368,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": false
+        }
+      }
+    },
+    {
+      "name": "engine assessment stays fixed while manager-selected objective changes ranking context",
+      "ok": true,
+      "detail": {
+        "engineRecommendedObjective": "contend",
+        "managerSelections": [
+          "contend",
+          "retool",
+          "rebuild",
+          "maintain",
+          "consolidate",
+          "accumulate_picks",
+          "sell_depreciating",
+          "acquire_undervalued"
+        ]
+      }
+    },
+    {
+      "name": "objective conflicts produce different packages and legitimate agreement groups share multi-dimension packages",
+      "ok": true,
+      "detail": {
+        "groups": {
+          "player:t1-wr0=>player:t2-rb2|player:t2-wr2": [
+            "contend",
+            "consolidate",
+            "acquire_undervalued"
+          ],
+          "player:t1-rb1=>pick:2027-1-2|player:t2-rb2": [
+            "retool",
+            "rebuild",
+            "maintain",
+            "accumulate_picks",
+            "sell_depreciating"
+          ]
+        },
+        "explanation": "Agreement among retool, rebuild, maintain, accumulate_picks and sell_depreciating is legitimate: the shared package (T1 RB1 for 2027 1st + T2 RB2) improves future, capital, youth and depreciation dimensions together, whose weights dominate those objectives. Agreement among contend, consolidate and acquire_undervalued is legitimate: their shared package (T1 WR0 for T2 RB2 + T2 WR2) improves lineup and consolidation/undervalued utility. Contend versus rebuild is a real conflict and selects different packages."
+      }
+    },
+    {
+      "name": "input changes alter measured utility for all eight objectives and change the top package for most",
+      "ok": true,
+      "detail": {
+        "agedByYears": 4,
+        "topChangeCount": 6,
+        "topChanged": [
+          "retool",
+          "rebuild",
+          "maintain",
+          "accumulate_picks",
+          "sell_depreciating",
+          "acquire_undervalued"
+        ],
+        "changed": {
+          "contend": {
+            "keyChanged": false,
+            "beforeKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "afterKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "beforeUtility": 0.81947,
+            "afterUtility": 0.83512
+          },
+          "retool": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+            "beforeUtility": 1.09177,
+            "afterUtility": 0.74702
+          },
+          "rebuild": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-rb1=>pick:2027-1-2|player:t2-wr1",
+            "beforeUtility": 1.21525,
+            "afterUtility": 1.0424
+          },
+          "maintain": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+            "beforeUtility": 0.94344,
+            "afterUtility": 0.76993
+          },
+          "consolidate": {
+            "keyChanged": false,
+            "beforeKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "afterKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "beforeUtility": 0.70399,
+            "afterUtility": 0.71815
+          },
+          "accumulate_picks": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-rb1=>pick:2027-1-2|player:t2-wr1",
+            "beforeUtility": 1.16928,
+            "afterUtility": 0.98171
+          },
+          "sell_depreciating": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-rb1=>pick:2027-1-2|player:t2-wr1",
+            "beforeUtility": 1.34295,
+            "afterUtility": 1.11827
+          },
+          "acquire_undervalued": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "afterKey": "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+            "beforeUtility": 0.7405,
+            "afterUtility": 0.77343
+          }
+        }
+      }
+    },
+    {
+      "name": "incomplete manager evidence blocks every objective and stays unknown instead of zero",
+      "ok": true,
+      "detail": {
+        "contend": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "retool": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "rebuild": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "maintain": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "consolidate": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "accumulate_picks": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "sell_depreciating": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "acquire_undervalued": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        }
+      }
+    },
+    {
+      "name": "objective support stays inside the versioned provisional policy and never claims official pricing or grading changes",
+      "ok": true,
+      "detail": {
+        "objectivePolicy": "vault50-bounded-v1",
+        "weightsChanged": false,
+        "officialPricingChanged": false,
+        "officialGradingWeightsChanged": false,
+        "vaultValuesChanged": false
+      }
+    }
+  ]
+}
