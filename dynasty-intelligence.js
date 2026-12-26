@@ -1510,8 +1510,19 @@
       tile('Value-weighted age', c.weightedAge == null ? '—' : c.weightedAge.toFixed(1), 'Priced players with age') +
       tile('Injury-flagged starters', c.flaggedStarters == null ? '—' : String(c.flaggedStarters), c.flaggedStarters == null ? 'Lineup unavailable' : c.flaggedStarters === 0 ? 'No injury-flagged projected starters' : (c.flaggedStarterValue == null ? 'Starter value unavailable' : n(c.flaggedStarterValue) + ' market value flagged' + (c.flaggedStarterUnpriced ? ' · ' + c.flaggedStarterUnpriced + ' unpriced' : ''))) +
       tile('Bench-only priced assets', c.benchPricedCount == null ? '—' : String(c.benchPricedCount), c.benchTop ? c.benchTop.name + ' · ' + n(c.benchTop.value) : 'No priced bench assets') + '</div>' +
-      '<div class="vault-table-wrap mt-3"><table class="vault-table" aria-label="Position value shares"><thead><tr><th>Position</th><th class="value">Priced</th><th class="value">Value</th><th class="value">Share</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="muted">No positive player prices available.</td></tr>') + '</tbody></table></div>' +
+      '<div class="vault-table-wrap mt-3" tabindex="0" role="region" aria-label="Position value shares table. Scroll sideways to see all columns."><table class="vault-table" aria-label="Position value shares"><thead><tr><th>Position</th><th class="value">Priced</th><th class="value">Value</th><th class="value">Share</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="muted">No positive player prices available.</td></tr>') + '</tbody></table></div>' +
+      '<p class="vault-scroll-hint" hidden>Scroll sideways to see all columns →</p>' +
       '<p class="vault-meta mt-2">Descriptive construction measures from the current priced roster. They are not a projection, a grade, or a recommendation.</p></section>';
+  }
+  // Show the table's sideways-scroll cue only when the wrapper really overflows.
+  function syncScrollRegions(root) {
+    const scope = root && root.querySelectorAll ? root : (typeof document !== 'undefined' ? document : null);
+    if (!scope) return;
+    scope.querySelectorAll('.vault-table-wrap').forEach(wrap => {
+      const hint = wrap.nextElementSibling;
+      if (!hint || !hint.classList || !hint.classList.contains('vault-scroll-hint')) return;
+      hint.hidden = !(wrap.scrollWidth > wrap.clientWidth + 2);
+    });
   }
 
   /* ---------- Actionable roster brief (calculated, not predictive) ----------
@@ -1964,7 +1975,7 @@
     SCHEMA: 'vault-dynasty-intelligence-v2',
     TIER_LABELS, evidenceTier, verifiedMarketEvidence, verifiedRosterEvidence, verifiedTitleResult,
     reconstructTimeline, rosterValue, buildReconstructionCache, historyQuality, historyEvolution, historyIntelligence, historyForFranchise,
-    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, rosterConstruction, renderConstructionProfileHtml, advisorBrief, renderAdvisorBriefHtml, tradeActionBrief, renderTradeActionComparisonHtml, advisorNotes, renderAdvisorNotesHtml,
+    tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, rosterConstruction, renderConstructionProfileHtml, syncScrollRegions, advisorBrief, renderAdvisorBriefHtml, tradeActionBrief, renderTradeActionComparisonHtml, advisorNotes, renderAdvisorNotesHtml,
     outgoingCohorts, acquiredLineupUsage, sideOf, assetKey, assetTitle
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
