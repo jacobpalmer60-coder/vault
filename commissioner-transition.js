@@ -7,7 +7,14 @@
   else root.CommissionerTransition = factory();
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const num = x => Number.isFinite(+x) && String(x).trim() !== '' ? +x : null;
+  // Unknown stays unknown: only a finite number or a non-empty numeric string
+  // counts. null, undefined, booleans, arrays and empty strings become null
+  // (never 0); a real 0 or '0' stays 0.
+  const num = x => {
+    if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+    if (typeof x === 'string' && x.trim() !== '') { const n = +x; return Number.isFinite(n) ? n : null; }
+    return null;
+  };
   const text = x => x == null ? '' : String(x).trim();
   const finiteNonNeg = x => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 
@@ -93,11 +100,11 @@
       const rosterId = teamId(t);
       for (const p of t.plist || []) {
         const key = assetKey({ ...p, type: 'player' });
-        if (key) out.push({ key, type: 'player', name: basename({ ...p, type: 'player' }), pos: p.pos || '', ownerRosterId: rosterId, value: Number.isFinite(+p.value) ? +p.value : null });
+        if (key) out.push({ key, type: 'player', name: basename({ ...p, type: 'player' }), pos: p.pos || '', ownerRosterId: rosterId, value: num(p.value) });
       }
       for (const p of t.picks || []) {
         const key = assetKey({ ...p, type: 'pick' });
-        if (key) out.push({ key, type: 'pick', name: basename({ ...p, type: 'pick' }), pos: 'PICK', ownerRosterId: rosterId, value: Number.isFinite(+p.value) ? +p.value : null });
+        if (key) out.push({ key, type: 'pick', name: basename({ ...p, type: 'pick' }), pos: 'PICK', ownerRosterId: rosterId, value: num(p.value) });
       }
     }
     return out;
@@ -266,7 +273,7 @@
     const used = result?.dispersal?.budgetsUsed || {};
     const budgetRows = recipients.map(id => {
       const b = budgets ? budgets[id] : null;
-      const spent = Number.isFinite(+used[id]) ? +used[id] : 0;
+      const spent = num(used[id]) ?? 0;
       return { rosterId: id, budget: b, spent, remaining: b == null ? null : b - spent };
     });
     return {
