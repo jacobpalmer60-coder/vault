@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-recommendations-check-v1",
-  "generatedAt": "2026-12-26T03:25:21.855Z",
+  "generatedAt": "2026-12-26T04:10:50.167Z",
   "engine": {
     "strategyVersion": null,
     "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
@@ -42,11 +42,12 @@
           }
         },
         "strategic": {
-          "action": "do-nothing",
-          "noSuitable": true,
+          "action": "trade",
+          "candidateKey": "pick:2027-1-1|pick:2027-2-1=>player:p-wr1",
           "excluded": {
             "market-imbalance-beyond-validated-lopsided-boundary": 20
-          }
+          },
+          "rescued": 23
         },
         "maxBenefit": {
           "action": "trade",
@@ -73,7 +74,7 @@
         "partnerUtility": 0.5712,
         "pctApart": 8.4656,
         "category": "competing-strategic-benefits",
-        "eligible": 2
+        "eligible": 3
       }
     },
     {

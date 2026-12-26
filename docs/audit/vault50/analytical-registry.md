@@ -1,6 +1,6 @@
 # Vault 5.0 analytical registry
 
-Generated: 2026-12-26T03:25:29.575Z · status: **pass**
+Generated: 2026-12-26T04:10:45.476Z · status: **pass**
 
 Entries: 32 · existing: 32 · missing: 0 · live reference checks: 6/6 passed
 
@@ -21,10 +21,10 @@ Entries: 32 · existing: 32 · missing: 0 · live reference checks: 6/6 passed
 | `strategy.assessTeam` | `strategy-core.js:602` | descriptive | model | active |
 | `strategy.validateTrade` | `strategy-core.js:679` | descriptive | validation | active |
 | `strategy.signedSaturate` | `strategy-optimizer.js:35` | descriptive | formula | active (provisional strategy policy) |
-| `strategy.optimizeTrades` | `strategy-optimizer.js:1458` | descriptive | model | active |
-| `strategy.partnerIntelligence` | `strategy-optimizer.js:1467` | descriptive | model | active |
-| `strategy.evaluateScenario` | `strategy-optimizer.js:1875` | descriptive | descriptive | active |
-| `strategy.transitionPlan` | `strategy-optimizer.js:1973` | descriptive | validation | active |
+| `strategy.optimizeTrades` | `strategy-optimizer.js:1500` | descriptive | model | active |
+| `strategy.partnerIntelligence` | `strategy-optimizer.js:1509` | descriptive | model | active |
+| `strategy.evaluateScenario` | `strategy-optimizer.js:1953` | descriptive | descriptive | active |
+| `strategy.transitionPlan` | `strategy-optimizer.js:2051` | descriptive | validation | active |
 | `lifecycle.buildLifecycle` | `asset-lifecycle.js:216` | retrospective | ledger | active |
 | `lifecycle.tradeTimingReport` | `asset-lifecycle.js:2431` | retrospective | ledger | active |
 | `lifecycle.investmentLedgerFor` | `asset-lifecycle.js:2799` | retrospective | ledger | active |
@@ -55,6 +55,8 @@ Entries: 32 · existing: 32 · missing: 0 · live reference checks: 6/6 passed
 - `transition-ok-incomplete` (fixed-in-vault50, medium): Vault 4.6 returned ok:true for plans with non-empty requiresRules or unresolved assignments/expansion. Fix: Vault 5.0 adds structurallyValid, readyForHypotheticalExecution, status and completeness; ok is true only when ready (or structurally valid with no requested change). Evidence: scripts/check-vault50-recommendations.js, scripts/check-strategy-engine.js, scripts/check-vault46-guardrails.js
 - `future-pick-rights-assigned-pick` (fixed-in-vault50, low): A dissolved-franchise pick explicitly assigned in dispersal could still appear in unresolvedFuturePickRights and trigger future-pick-right-treatment. Fix: dispersal-assigned pick keys are excluded from unresolvedFuturePickRights; unresolved rights owned by other teams remain listed unless treated. Evidence: scripts/check-strategy-engine.js, scripts/check-vault50-recommendations.js
 - `objective-depreciation-leverage` (policy-risk-addressed-provisional, medium): Under the Vault 4.6 linear objective score, depreciation component magnitude had high leverage relative to lineup (4.6 audit measured 2.17x on its fixture). Fix: Vault 5.0 default vault50-bounded-v1 applies signed saturation c/(1+|c|) to every component with unchanged weights; leverage falls but is redistributed, so policy version is reported. Evidence: docs/audit/vault50/objective-normalization.json, scripts/audit-vault50-policy.js
+- `pareto-before-mode-eligibility` (fixed-in-vault50-milestone-1, high): Pareto dominance was computed over all measured packages before recommendation-mode eligibility filtering, so a package excluded by the selected mode (Unfair market, partner-negative, incomplete partner evidence) could dominate and remove a feasible recommendation and its alternatives. Fix: Eligibility is computed before the feasible recommendation frontier; the unrestricted diagnostic frontier remains separately reported at result.pareto (frontier/dominated/frontierKeys/dominatedKeys) with candidate diagnosticParetoEfficient/diagnosticDominatedBy fields, while result.pareto.feasible and candidate paretoEfficient/dominatedBy represent the feasible frontier. partnerIntelligence reports packageSearch.diagnosticPareto and packageSearch.feasiblePareto. Regression checks plus legacy pinned scripts validate the change. Evidence: scripts/check-vault50-pareto.js, docs/audit/vault50/pareto-frontiers.json, scripts/check-vault50-recommendations.js, scripts/check-vault46-optimizer.js, scripts/check-vault451-strategy.js
+- `generated-package-size-bound` (fixed-in-vault50-milestone-1, medium): The category two-for-one generator emitted a two-asset outgoing package even when maxPackageSize/maxPerSide were set to 1; the out-of-bounds package could become feasible-recommendable once mode eligibility was applied before Pareto. Fix: The two-for-one generator now requires wantMax >= 2; generated packages in bounded mode respect the requested package-size bound, verified by check-vault50-pareto.js. Evidence: scripts/check-vault50-pareto.js, docs/audit/vault50/pareto-frontiers.json
 
 ## Notes
 

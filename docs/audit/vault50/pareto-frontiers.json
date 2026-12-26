@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "vault50-pareto-frontiers-check-v1",
+  "generatedAt": "2026-12-26T04:10:48.103Z",
+  "engine": {
+    "strategyVersion": null,
+    "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
+    "defaultObjectivePolicy": "vault50-bounded-v1"
+  },
+  "status": "pass",
+  "assertions": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7
+  },
+  "failures": [],
+  "scope": "Milestone 1 regression for Pareto ordering: unrestricted diagnostic frontier vs feasible recommendation frontier, eligibility before dominance, independent exhaustive dominance reference, legacy pinned policy reproducibility, package-size bound enforcement and partnerIntelligence parity. Synthetic fixtures only; no pricing or grading change.",
+  "fixtureValuesChanged": false,
+  "officialPricingChanged": false,
+  "officialGradingWeightsChanged": false,
+  "sleeperWrites": false,
+  "checks": [
+    {
+      "name": "balanced feasible frontier includes packages previously removed by mode-ineligible dominators",
+      "ok": true,
+      "detail": {
+        "diagnosticFrontierCount": 28,
+        "feasibleFrontierCount": 3,
+        "rescued": 1,
+        "feasibleKeys": [
+          "player:t1-rb1=>player:t2-rb1",
+          "player:t1-te0=>player:t2-te0",
+          "player:t1-wr2=>player:t2-wr2"
+        ],
+        "rescuedPackage": "player:t1-te0=>player:t2-te0",
+        "rescuedDiagnosticDominators": [
+          "player:t1-rb1=>player:t2-rb2"
+        ]
+      }
+    },
+    {
+      "name": "unrestricted diagnostic frontier matches independent enumeration; feasible packages are mutually non-dominated",
+      "ok": true,
+      "detail": {
+        "independentPackages": 82,
+        "diagnosticFrontier": 28,
+        "feasibleFrontier": 3,
+        "verifiedDiagnosticDominators": 1
+      }
+    },
+    {
+      "name": "diagnostic dominators of a rescued feasible package are mode-ineligible under balanced eligibility",
+      "ok": true,
+      "detail": {
+        "checkedDominators": [
+          {
+            "key": "player:t1-rb1=>player:t2-rb2",
+            "reasons": [
+              "no-measured-partner-benefit",
+              "market-price-outside-validated-fair-band",
+              "two-sided-not-mutual"
+            ],
+            "bucket": "Unfair"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unrestricted diagnostic frontier is invariant across modes and policies; legacy pinned policy reproduces its utility scale",
+      "ok": true,
+      "detail": {
+        "diagnosticFrontierCount": 28,
+        "maxBenefitFeasibleFrontier": 22,
+        "legacyRecommendation": "player:t1-rb1=>player:t2-wr2",
+        "legacyUtility": 1.64149
+      }
+    },
+    {
+      "name": "generated packages respect maxPackageSize/maxPerSide bounds before recommendation frontier ranking",
+      "ok": true,
+      "detail": {
+        "oneForOneAlternatives": [
+          "player:t1-wr2=>player:t2-wr2",
+          "player:t1-te0=>player:t2-te0",
+          "player:t1-rb1=>player:t2-rb1"
+        ],
+        "twoPerSideHasMultiAsset": true,
+        "twoPerSideAlternatives": 15
+      }
+    },
+    {
+      "name": "partnerIntelligence computes its feasible recommendation frontier after mode eligibility and keeps the diagnostic frontier separate",
+      "ok": true,
+      "detail": {
+        "balancedFeasible": [
+          "player:cm6=>player:cp8",
+          "player:cm5=>player:cp7",
+          "player:cm3=>player:cp6"
+        ],
+        "balancedDiagnostic": [
+          "player:cm6=>player:cp8",
+          "player:cm6=>player:cp7",
+          "player:cm5=>player:cp6",
+          "player:cm4=>player:cp6",
+          "player:cm3=>player:cp6",
+          "player:cm3=>player:cp5"
+        ],
+        "rescued": 1,
+        "dominatorReasons": [
+          "market-price-outside-validated-fair-band"
+        ],
+        "dominatorBucket": "Unfair",
+        "maxBenefitFeasibleEqualsDiagnostic": true
+      }
+    },
+    {
+      "name": "synchronous and incremental optimizers agree on both frontiers and the feasible recommendation",
+      "ok": true,
+      "detail": {
+        "steps": 25,
+        "evaluations": 116,
+        "feasibleFrontierCount": 3,
+        "diagnosticFrontierCount": 30
+      }
+    }
+  ]
+}

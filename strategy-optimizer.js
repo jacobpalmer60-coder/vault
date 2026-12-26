@@ -836,7 +836,7 @@
           }
           for (const r of genericGets.slice(0, 8)) {
             if (expendableA.length >= 2 && wantMax >= 2) for (const c of closest(expendableA, 2, valueOf(r) * 0.92, 1)) if (c.total >= valueOf(r) * 0.5) out.push({ tag: 'consolidate-depth', give: c.combo, get: [r], extraTags: ['consolidate-depth'] });
-            if (expendableA.length >= 2) { const pair = expendableA.slice(0, 2); if (valueOf(pair[0]) + valueOf(pair[1]) >= valueOf(r) * 0.45) out.push({ tag: 'two-for-one', give: pair, get: [r], extraTags: ['consolidate-depth'] }); }
+            if (expendableA.length >= 2 && wantMax >= 2) { const pair = expendableA.slice(0, 2); if (valueOf(pair[0]) + valueOf(pair[1]) >= valueOf(r) * 0.45) out.push({ tag: 'two-for-one', give: pair, get: [r], extraTags: ['consolidate-depth'] }); }
           }
           return expand(out);
         }
@@ -1290,47 +1290,87 @@
         const allValidCandidates = state.candidates.filter(c => c.valid);
         const validCandidates = allValidCandidates.filter(c => c.evidenceComplete === true && c.utility != null && isNum(c.objectiveUtility));
         const doNothingTemp = { id: 'do-nothing', key: 'do-nothing', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
+        /* Vault 5.0 Pareto ordering fix: the unrestricted diagnostic frontier is
+           computed over every measured valid package before recommendation-mode
+           eligibility or hard guardrails. Recommendations later use the separate
+           feasible frontier computed only over eligible, safety-passing packages. */
         const paretoAll = computePareto([...validCandidates, doNothingTemp]);
         const doNothingDominated = paretoAll.dominated.includes('do-nothing');
+        for (const c of validCandidates) {
+          c.diagnosticParetoEfficient = c.paretoEfficient === true;
+          c.diagnosticDominatedBy = (c.dominatedBy || []).slice();
+          c.diagnosticParetoScope = 'unrestricted-diagnostic';
+        }
         const doNothing = summaryDoNothing(beforeMy); doNothing.paretoEfficient = !doNothingDominated;
         const candidateById = new Map([...validCandidates, doNothingTemp].map(c => [c.id, c]));
         const keyOfId = id => (candidateById.get(id) && candidateById.get(id).key) || (id === 'do-nothing' ? 'do-nothing' : null);
-        doNothing.pareto = { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId), dominatedKeys: paretoAll.dominated.map(keyOfId), dimensions: paretoAll.dimensions, includesDoNothing: true };
-        for (const c of allValidCandidates) c.improvesOverDoNothing = validCandidates.includes(c) && isNum(c.utility) && c.utility > 0.02 && !(c.dominatedBy || []).includes('do-nothing');
+        for (const c of validCandidates) c.diagnosticDominatedByKeys = (c.diagnosticDominatedBy || []).map(keyOfId).filter(Boolean);
+        const diagnosticPareto = { scope: 'unrestricted-diagnostic', frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId), dominatedKeys: paretoAll.dominated.map(keyOfId), frontierCount: paretoAll.frontier.filter(id => id !== 'do-nothing').length, dominatedCount: paretoAll.dominated.filter(id => id !== 'do-nothing').length, doNothingParetoEfficient: !doNothingDominated, dimensions: paretoAll.dimensions, includesDoNothing: true };
         const proposedCandidate = allValidCandidates.find(c => c.tags.includes('proposed')) || null;
         if (proposedCandidate) proposedRecord = proposedCandidate;
         else if (proposedIn && !proposedRecord) proposedRecord = { id: 'proposed', valid: false, errors: [{ code: 'invalid-proposed', message: 'Proposed package is invalid, violates an explicit constraint, or cannot be measured on complete evidence.' }], tags: ['proposed'], acceptanceAssumption: false };
         const hardGuardrail = c => !!(c && ((c.guardrails && c.guardrails.length) || c.coveragePreserved === false || (c.loss && c.loss.vulnerable)));
         const partnerSafe = c => !!(c && c.partner && !c.partner.damagesPartner);
-        const measuredAndNonDominated = c => !!(c && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
+        /* Eligibility is computed before any recommendation frontier so a package
+           rejected by the selected mode cannot dominate or remove a feasible one. */
+        for (const c of allValidCandidates) c.recommendationEligibility = (c.decision && c.decision.recommendationEligibility) || modeEligibilityFor(c, modeId);
+        const feasibilityOk = c => !!(c && c.recommendationEligibility && c.recommendationEligibility.eligible === true && !hardGuardrail(c));
+        const feasiblePool = validCandidates.filter(feasibilityOk);
+        const paretoFeasible = computePareto([...feasiblePool, doNothingTemp]);
+        const feasibleIds = new Set(feasiblePool.map(c => c.id));
+        for (const c of validCandidates) {
+          if (feasibleIds.has(c.id)) {
+            c.paretoScope = 'feasible-recommendation';
+            c.recommendationParetoExcluded = null;
+          } else {
+            c.paretoEfficient = false;
+            c.dominatedBy = [];
+            c.paretoScope = 'excluded-from-feasible-frontier';
+            c.recommendationParetoExcluded = !(c.recommendationEligibility && c.recommendationEligibility.eligible === true) ? 'recommendation-mode-ineligible' : 'hard-guardrail';
+          }
+        }
+        const feasibleDoNothingDominated = paretoFeasible.dominated.includes('do-nothing');
+        const feasibleFrontierIds = paretoFeasible.frontier.filter(id => id !== 'do-nothing');
+        const feasibleDominatedIds = paretoFeasible.dominated.filter(id => id !== 'do-nothing');
+        const feasiblePareto = { scope: 'feasible-recommendation', mode: modeId, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, criteria: 'complete manager evidence, measured objective utility, recommendation-mode eligibility, no hard guardrail, compared with do-nothing', frontier: feasibleFrontierIds, dominated: feasibleDominatedIds, frontierKeys: feasibleFrontierIds.map(keyOfId).filter(Boolean), dominatedKeys: feasibleDominatedIds.map(keyOfId).filter(Boolean), frontierCount: feasibleFrontierIds.length, dominatedCount: feasibleDominatedIds.length, doNothingParetoEfficient: !feasibleDoNothingDominated, dimensions: paretoFeasible.dimensions, includesDoNothing: true };
+        doNothing.pareto = { ...diagnosticPareto, feasible: feasiblePareto };
+        doNothing.recommendationParetoEfficient = !feasibleDoNothingDominated;
+        const rescuedFromDiagnosticDomination = feasiblePool.filter(c => c.paretoEfficient === true && c.diagnosticParetoEfficient !== true).length;
+        for (const c of allValidCandidates) c.improvesOverDoNothing = validCandidates.includes(c) && isNum(c.utility) && c.utility > 0.02 && !(c.diagnosticDominatedBy || []).includes('do-nothing');
         /* Measured objective utility is the primary ranking. Partner damage is a
            disclosed two-sided classification, not an arbitrary one-point penalty
            that could lift a much weaker package above a stronger measured one. */
         const partnerTiebreak = c => (c.partner && c.partner.damagesPartner ? 0.05 : 0);
         const scoreSort = (a, b) => (Number(b.utility) - partnerTiebreak(b)) - (Number(a.utility) - partnerTiebreak(a)) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id);
         const ranked = [...validCandidates].sort(scoreSort);
-        const baseRecommendable = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c));
-        for (const c of baseRecommendable) c.recommendationEligibility = (c.decision && c.decision.recommendationEligibility) || modeEligibilityFor(c, modeId);
-        const eligible = baseRecommendable.filter(c => c.recommendationEligibility && c.recommendationEligibility.eligible === true);
+        const measuredAndNonDominatedDiagnostic = c => !!(c && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.diagnosticParetoEfficient === true && !(c.diagnosticDominatedBy && c.diagnosticDominatedBy.length));
+        const measuredAndNonDominated = c => !!(c && c.evidenceComplete === true && isNum(c.utility) && c.utility > 0.02 && c.paretoEfficient === true && !(c.dominatedBy && c.dominatedBy.length));
+        /* Diagnostic set for mode-exclusion reporting (unrestricted, pre-eligibility). */
+        const diagnosticRecommendable = ranked.filter(c => measuredAndNonDominatedDiagnostic(c) && !hardGuardrail(c));
+        /* Feasible recommendations: mode-eligible, on the feasible frontier, safety-passing. */
+        const eligible = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c) && c.recommendationEligibility && c.recommendationEligibility.eligible === true);
         const excludedReasons = {};
-        for (const c of baseRecommendable) if (!(c.recommendationEligibility && c.recommendationEligibility.eligible === true)) for (const r of (c.recommendationEligibility && c.recommendationEligibility.reasons) || ['not-eligible']) excludedReasons[r] = (excludedReasons[r] || 0) + 1;
+        for (const c of diagnosticRecommendable) if (!(c.recommendationEligibility && c.recommendationEligibility.eligible === true)) for (const r of (c.recommendationEligibility && c.recommendationEligibility.reasons) || ['not-eligible']) excludedReasons[r] = (excludedReasons[r] || 0) + 1;
+        const modeEligibilityExcludedCount = diagnosticRecommendable.filter(c => !(c.recommendationEligibility && c.recommendationEligibility.eligible === true)).length;
         const bestRecommended = cancelled ? null : eligible[0] || null;
         const alternatives = cancelled ? [] : eligible.slice(0, 15);
-        const modeFilter = { mode: modeId, modeLabel: modeInfo.label, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, baseRecommendable: baseRecommendable.length, eligibleRecommendable: eligible.length, excludedRecommendable: baseRecommendable.length - eligible.length, excludedReasonCounts: excludedReasons };
-        const sensitivity = optimizerWeightSensitivity(objective, eligible.length ? eligible : baseRecommendable, bestRecommended, objectivePolicy);
+        const modeFilter = { mode: modeId, modeLabel: modeInfo.label, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, baseRecommendable: diagnosticRecommendable.length, eligibleRecommendable: eligible.length, excludedRecommendable: modeEligibilityExcludedCount, excludedReasonCounts: excludedReasons, diagnosticFrontierCount: diagnosticPareto.frontierCount, feasibleFrontierCount: feasiblePareto.frontierCount, feasiblePoolCandidates: feasiblePool.length, modeEligibleCandidates: validCandidates.filter(c => c.recommendationEligibility && c.recommendationEligibility.eligible === true).length, feasibleFrontierRescuedFromDiagnosticDomination: rescuedFromDiagnosticDomination };
+        const sensitivity = optimizerWeightSensitivity(objective, eligible.length ? eligible : diagnosticRecommendable, bestRecommended, objectivePolicy);
         const o = bestRecommended ? bestRecommended.outcome : null;
         const runtimeMs = startedAt == null ? 0 : Math.max(0, clock() - startedAt);
         const searchComplete = !cancelled && !truncated && (exhaustive || smallPoolEligible) && sourceDone;
         const hasExplicitConstraint = !!(constraints.protectPlayerKeys.length || constraints.protectPickYears.length || constraints.protectPickRounds.length || constraints.protectPickKeys.length || constraints.targetPlayerKeys.length || constraints.targetPositions.length || constraints.maxTotalAssets != null || constraints.preserveDepth || constraints.minLineupImprovement != null || constraints.maxMarketValueSacrifice != null);
-        const noSuitableOpportunity = !cancelled && !bestRecommended && baseRecommendable.length > 0 && eligible.length === 0;
+        const noSuitableOpportunity = !cancelled && !bestRecommended && diagnosticRecommendable.length > 0 && eligible.length === 0;
         const excludedSummary = Object.entries(excludedReasons).map(([k, v]) => `${k} (${v})`).join(', ');
         let doNothingReason;
         if (cancelled) doNothingReason = 'Search was cancelled before completion; no recommendation is made from partial search results.';
         else if (validCandidates.length === 0 && state.evidenceBlocked > 0) doNothingReason = 'No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation.';
         else if (prepared.ownershipClean === false) doNothingReason = 'The league ownership snapshot has conflicting or duplicate rights; no trade is recommended until ownership is repaired.';
         else if (allValidCandidates.length === 0 && hasExplicitConstraint) doNothingReason = 'No legal package satisfied every explicit constraint and evidence requirement inside the search bounds.';
-        else if (noSuitableOpportunity) doNothingReason = `No suitable opportunity was found in ${modeInfo.label} mode inside the search bounds. ${baseRecommendable.length} measured non-dominated package${baseRecommendable.length === 1 ? '' : 's'} failed the ${modeId} recommendation policy: ${excludedSummary}. Doing nothing remains valid.`;
-        else if (baseRecommendable.length === 0 && ranked[0]) doNothingReason = (hardGuardrail(ranked[0]) || !partnerSafe(ranked[0])) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.';
+        else if (noSuitableOpportunity) doNothingReason = excludedSummary
+          ? `No suitable opportunity was found in ${modeInfo.label} mode inside the search bounds. ${diagnosticRecommendable.length} measured non-dominated package${diagnosticRecommendable.length === 1 ? '' : 's'} failed the ${modeId} recommendation policy: ${excludedSummary}. Doing nothing remains valid.`
+          : `No suitable opportunity was found in ${modeInfo.label} mode inside the search bounds. ${feasiblePool.length} measured package${feasiblePool.length === 1 ? '' : 's'} passed ${modeId} eligibility, but none beat doing nothing on the feasible recommendation frontier. Doing nothing remains valid.`;
+        else if (eligible.length === 0 && diagnosticRecommendable.length === 0 && ranked[0]) doNothingReason = (hardGuardrail(ranked[0]) || !partnerSafe(ranked[0])) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.';
         else doNothingReason = 'No valid trade alternative was found inside the search bounds.';
         if (!searchComplete && !cancelled) doNothingReason += ` Search was ${truncated ? `truncated (${truncationReason || 'limit'})` : 'incomplete'}: this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool.`;
         const bestDecision = bestRecommended ? bestRecommended.decision : null;
@@ -1409,12 +1449,13 @@
           assessment: { myTeam: { assessment: assessmentById.get(String(A.rosterId)).assessment, leagueContext: assessmentById.get(String(A.rosterId)).leagueContext, metrics: compactMetrics(beforeMy) }, partner: { assessment: assessmentById.get(String(B.rosterId)).assessment, leagueContext: assessmentById.get(String(B.rosterId)).leagueContext, metrics: compactMetrics(beforePartner) } },
           constraints: { ...constraints, applied: true, note: 'Explicit manager constraints are applied before a package can be recommended; protected assets are never sent.' },
           doNothing, proposed: proposedRecord, alternatives, categories, categoryStatus,
-          pareto: { frontier: paretoAll.frontier.filter(id => id !== 'do-nothing'), dominated: paretoAll.dominated.filter(id => id !== 'do-nothing'), frontierKeys: paretoAll.frontier.map(keyOfId).filter(Boolean), dominatedKeys: paretoAll.dominated.map(keyOfId).filter(Boolean), dominatedCount: paretoAll.dominated.filter(id => id !== 'do-nothing').length, frontierCount: paretoAll.frontier.filter(id => id !== 'do-nothing').length, doNothingParetoEfficient: !doNothingDominated, dimensions: paretoAll.dimensions, dimensionsNote: 'Lineup PPG, depth proxy, future projection, known pick value, youth and known market value; each is a separate dimension, not a composite grade.' },
+          pareto: { ...diagnosticPareto, frontierKeys: paretoAll.frontier.map(keyOfId).filter(Boolean), dominatedKeys: paretoAll.dominated.map(keyOfId).filter(Boolean), dimensionsNote: 'Lineup PPG, depth proxy, future projection, known pick value, youth and known market value; each is a separate dimension, not a composite grade.', note: 'Unrestricted diagnostic frontier over every measured valid package plus do-nothing before recommendation-mode eligibility or hard guardrails. Recommendation eligibility and alternatives use pareto.feasible.', feasible: feasiblePareto },
           sensitivity,
           recommendation,
           bestAlternative: bestRecommended ? bestRecommended.id : null,
           bestRankedAny: ranked[0] ? ranked[0].id : null,
           bestMeasuredAny: (ranked.find(c => measuredAndNonDominated(c)) || {}).id || null,
+          bestDiagnosticMeasuredAny: (ranked.find(c => measuredAndNonDominatedDiagnostic(c)) || {}).id || null,
           cancelled,
           search: {
             evaluations: state.evaluations, validCandidates: validCandidates.length, unmeasuredValidCandidates: allValidCandidates.length - validCandidates.length,
@@ -1441,6 +1482,7 @@
             'The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search.',
             'Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement.',
             'Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking.',
+            'Pareto dominance is computed twice: an unrestricted diagnostic frontier over all measured valid packages and a separate feasible recommendation frontier over mode-eligible, safety-passing packages compared with doing nothing. Recommendation eligibility is applied before the feasible frontier, so an ineligible package cannot remove a feasible one.',
             'Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately.',
             'Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial.',
             'Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence.',
@@ -1600,12 +1642,48 @@
         }
         for (const pkg of packages) { pkg.valid = true; pkg.outcomeVectorMissing = outcomeVector(pkg).some(v => !isNum(v)); }
         const doNothingPkg = { id: 'do-nothing-pkg', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
-        computePareto([...packages, doNothingPkg]);
-        const measuredBeforeMode = packages.filter(p => {
-          if (p.paretoEfficient !== true) { pkgAttempts.paretoRemoved++; return false; }
+        /* Unrestricted diagnostic frontier first, then mode eligibility, then the
+           feasible recommendation frontier. A mode-ineligible package must never
+           dominate and remove a feasible recommendation. */
+        const paretoDiagPkg = computePareto([...packages, doNothingPkg]);
+        const diagPkgDoNothingDominated = paretoDiagPkg.dominated.includes('do-nothing-pkg');
+        const diagFrontierIds = paretoDiagPkg.frontier.filter(id => id !== 'do-nothing-pkg');
+        const diagDominatedIds = paretoDiagPkg.dominated.filter(id => id !== 'do-nothing-pkg');
+        for (const p of packages) {
+          p.diagnosticParetoEfficient = p.paretoEfficient === true;
+          p.diagnosticDominatedBy = (p.dominatedBy || []).slice();
+          p.diagnosticParetoScope = 'unrestricted-diagnostic';
+        }
+        const feasiblePkgPool = packages.filter(p => p.modeEligible === true);
+        const paretoFeasPkg = computePareto([...feasiblePkgPool, doNothingPkg]);
+        const feasiblePkgIds = new Set(feasiblePkgPool.map(p => p.id));
+        for (const p of packages) {
+          if (feasiblePkgIds.has(p.id)) { p.paretoScope = 'feasible-recommendation'; p.recommendationParetoExcluded = null; }
+          else { p.paretoEfficient = false; p.dominatedBy = []; p.paretoScope = 'excluded-from-feasible-frontier'; p.recommendationParetoExcluded = 'recommendation-mode-ineligible'; }
+        }
+        const feasiblePkgDoNothingDominated = paretoFeasPkg.dominated.includes('do-nothing-pkg');
+        const feasiblePkgFrontierIds = paretoFeasPkg.frontier.filter(id => id !== 'do-nothing-pkg');
+        const feasiblePkgDominatedIds = paretoFeasPkg.dominated.filter(id => id !== 'do-nothing-pkg');
+        const pkgById = new Map([...packages, doNothingPkg].map(p => [p.id, p]));
+        const pkgKeyOfId = id => (pkgById.get(id) && pkgById.get(id).key) || null;
+        for (const p of packages) p.diagnosticDominatedByKeys = (p.diagnosticDominatedBy || []).map(pkgKeyOfId).filter(Boolean);
+        const diagnosticPkgPareto = { scope: 'unrestricted-diagnostic', frontier: diagFrontierIds, dominated: diagDominatedIds, frontierKeys: diagFrontierIds.map(pkgKeyOfId).filter(Boolean), dominatedKeys: diagDominatedIds.map(pkgKeyOfId).filter(Boolean), frontierCount: diagFrontierIds.length, dominatedCount: diagDominatedIds.length, doNothingParetoEfficient: !diagPkgDoNothingDominated, includesDoNothing: true };
+        const feasiblePkgPareto = { scope: 'feasible-recommendation', mode: modeId, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, criteria: 'complete manager evidence, measured objective utility, recommendation-mode eligibility, no hard guardrail, compared with do-nothing', frontier: feasiblePkgFrontierIds, dominated: feasiblePkgDominatedIds, frontierKeys: feasiblePkgFrontierIds.map(pkgKeyOfId).filter(Boolean), dominatedKeys: feasiblePkgDominatedIds.map(pkgKeyOfId).filter(Boolean), frontierCount: feasiblePkgFrontierIds.length, dominatedCount: feasiblePkgDominatedIds.length, doNothingParetoEfficient: !feasiblePkgDoNothingDominated, includesDoNothing: true };
+        const rescuedPkgFromDiagnosticDomination = feasiblePkgPool.filter(p => p.paretoEfficient === true && p.diagnosticParetoEfficient !== true).length;
+        /* Diagnostic pre-eligibility count for reporting; recommendations use the feasible frontier. */
+        const diagnosticMeasuredBeforeMode = packages.filter(p => {
+          if (p.diagnosticParetoEfficient !== true) { pkgAttempts.paretoRemoved++; return false; }
           if (p.outcomeVectorMissing) { pkgAttempts.paretoRemoved++; return false; }
           if (!isNum(p.objectiveUtility) || p.objectiveUtility <= 0.02) { pkgAttempts.lowUtility++; return false; }
-          if ((p.dominatedBy || []).includes('do-nothing-pkg')) { pkgAttempts.doNothingDominated++; return false; }
+          if ((p.diagnosticDominatedBy || []).includes('do-nothing-pkg')) { pkgAttempts.doNothingDominated++; return false; }
+          return true;
+        });
+        const modeExcludedPkgCount = diagnosticMeasuredBeforeMode.filter(p => p.modeEligible !== true).length;
+        const measuredBeforeMode = packages.filter(p => {
+          if (p.paretoEfficient !== true) return false;
+          if (p.outcomeVectorMissing) return false;
+          if (!isNum(p.objectiveUtility) || p.objectiveUtility <= 0.02) return false;
+          if ((p.dominatedBy || []).includes('do-nothing-pkg')) return false;
           return true;
         });
         const measuredPackages = measuredBeforeMode.filter(p => p.modeEligible === true);
@@ -1617,7 +1695,7 @@
           expendable: theirExpendable.slice(0, 5).map(assetBrief),
           mutualNeeds: { iReceive: myNeedsPartnerFills, theyReceive: partnerNeedsIFill },
           packages: measuredPackages.slice(0, 3),
-          packageSearch: { evaluated: packages.length, recommendable: measuredPackages.length, measuredBeforeMode: measuredBeforeMode.length, modeExcluded: measuredBeforeMode.length - measuredPackages.length, mode: modeId, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, evidenceBlocked: evidenceBlockedPartner, reason: evidenceBlockedPartner ? (prepared.ownershipClean === false ? 'league-ownership-conflict' : 'incomplete-evidence') : null, partnerEvidenceIncompletePackages: measuredPackages.filter(p => p.partnerEvidenceComplete === false).length, attempts: pkgAttempts, truncated: truncated || undefined, willingness: 'unknown', note: `Packages are non-dominated measured alternatives eligible under the ${modeId} recommendation mode with partner benefit and cost components disclosed. Balanced requires complete measured partner benefit and a Fair market band; strategic allows measured partner cost inside the non-extreme band; maximum personal benefit requires an exploration-mode label. Acceptance is not assumed.` }
+          packageSearch: { evaluated: packages.length, recommendable: measuredPackages.length, measuredBeforeMode: diagnosticMeasuredBeforeMode.length, modeExcluded: modeExcludedPkgCount, mode: modeId, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, diagnosticPareto: diagnosticPkgPareto, feasiblePareto: feasiblePkgPareto, feasiblePoolCandidates: feasiblePkgPool.length, feasibleFrontierRescuedFromDiagnosticDomination: rescuedPkgFromDiagnosticDomination, evidenceBlocked: evidenceBlockedPartner, reason: evidenceBlockedPartner ? (prepared.ownershipClean === false ? 'league-ownership-conflict' : 'incomplete-evidence') : null, partnerEvidenceIncompletePackages: measuredPackages.filter(p => p.partnerEvidenceComplete === false).length, attempts: pkgAttempts, truncated: truncated || undefined, willingness: 'unknown', note: `Packages are non-dominated alternatives on the ${modeId} feasible recommendation frontier (mode eligibility applied before Pareto dominance), with partner benefit and cost components disclosed and the unrestricted diagnostic frontier kept separately. Balanced requires complete measured partner benefit and a Fair market band; strategic allows measured partner cost inside the non-extreme band; maximum personal benefit requires an exploration-mode label. Acceptance is not assumed.` }
         });
       }
       partners.sort((a, b) => b.compatibility.score - a.compatibility.score || b.packages.filter(p => p.mutual).length - a.packages.filter(p => p.mutual).length || String(a.teamName).localeCompare(String(b.teamName)));

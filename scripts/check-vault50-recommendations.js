@@ -121,12 +121,19 @@ check('Goedert/Gibbs+first fixture: balanced returns no suitable, strategic excl
   eq(pbal.decision.recommendationEligibility.partnerDownsideDisclosed, false);
 
   const strategic = run(GOEDERT.teams, { recommendationMode: 'strategic', proposed: GOEDERT.proposed });
-  eq(strategic.recommendation.action, 'do-nothing');
-  eq(strategic.recommendation.noSuitableOpportunity, true);
-  eq(strategic.alternatives.length, 0);
   assert(strategic.modeFilter.excludedReasonCounts['market-imbalance-beyond-validated-lopsided-boundary'] > 0, 'strategic excludes extreme imbalance');
   eq(strategic.proposed.decision.recommendationEligibility.eligible, false);
   assert(strategic.proposed.decision.recommendationEligibility.reasons.includes('market-imbalance-beyond-validated-lopsided-boundary'), 'strategic proposed package excluded');
+  assert(strategic.recommendation.action === 'do-nothing' || strategic.recommendation.candidateId !== strategic.proposed.id, 'strategic never recommends the Unfair proposed package');
+  assert(!strategic.alternatives.some(c => c.key === strategic.proposed.key), 'Unfair proposed package absent from strategic alternatives');
+  assert(strategic.alternatives.every(c => c.decision && c.decision.marketPrice && c.decision.marketPrice.fairnessBucket !== 'Unfair'), 'no Unfair package in strategic alternatives');
+  if (strategic.recommendation.action === 'trade') {
+    const srec = strategic.alternatives[0];
+    assert(srec && srec.decision.recommendationEligibility.eligible === true, 'strategic top alternative is mode eligible');
+    assert(srec.decision.marketPrice.pctApart < 41, 'strategic top alternative stays inside the non-extreme boundary');
+    eq(strategic.recommendation.partnerDownsideDisclosed, srec.partner.utility == null || srec.partner.utility <= 0.01, 'partner cost disclosed when partner does not measurably benefit');
+  }
+  assert(strategic.modeFilter.feasibleFrontierRescuedFromDiagnosticDomination > 0, 'strategic frontier includes packages rescued from domination by mode-ineligible packages');
 
   const max = run(GOEDERT.teams, { recommendationMode: 'max-benefit', proposed: GOEDERT.proposed });
   eq(max.recommendation.action, 'trade');
@@ -146,7 +153,7 @@ check('Goedert/Gibbs+first fixture: balanced returns no suitable, strategic excl
   assert(/Exploration mode only/i.test(pkg.decision.recommendationEligibility.note), 'exploration note');
   return {
     balanced: { action: balanced.recommendation.action, noSuitable: balanced.recommendation.noSuitableOpportunity, excluded: balanced.modeFilter.excludedReasonCounts },
-    strategic: { action: strategic.recommendation.action, noSuitable: strategic.recommendation.noSuitableOpportunity, excluded: strategic.modeFilter.excludedReasonCounts },
+    strategic: { action: strategic.recommendation.action, candidateKey: strategic.alternatives[0] ? strategic.alternatives[0].key : null, excluded: strategic.modeFilter.excludedReasonCounts, rescued: strategic.modeFilter.feasibleFrontierRescuedFromDiagnosticDomination },
     maxBenefit: { action: max.recommendation.action, candidate: max.recommendation.candidateId, category: max.recommendation.twoSidedCategory, partnerDownsideDisclosed: max.recommendation.partnerDownsideDisclosed },
     proposedMarket: { giveValue: 2737, getValue: 14620, netValue: 11883, pctApart: pbal.decision.marketPrice.pctApart, bucket: pbal.decision.marketPrice.fairnessBucket }
   };

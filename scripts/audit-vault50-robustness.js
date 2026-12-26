@@ -90,7 +90,7 @@ const eq = (a, b, m) => { if (a !== b) throw new Error((m || 'not equal') + `: g
 const close = (a, b, eps = 1e-3, m) => { if (!(typeof a === 'number' && Math.abs(a - b) <= eps)) throw new Error((m || 'not close') + `: got ${a}, expected ${b}`); };
 
 const baseOut = run(fixtureTeams());
-const base = summarize({ id: 'base', driver: 'baseline', description: 'Balanced default, bounded policy, complete fair fixture' }, baseOut, { action: 'trade', key: 'player:t1-wr2=>player:t2-wr2' });
+  const base = summarize({ id: 'base', driver: 'baseline', description: 'Balanced default, bounded policy, complete fair fixture; feasible recommendation frontier computed after mode eligibility' }, baseOut, { action: 'trade', key: 'player:t1-wr2=>player:t2-wr2' });
 rows.push(base);
 
 const variants = [
@@ -130,9 +130,9 @@ check('base balanced recommendation is the fair both-gain package and is determi
   eq(base.mode, 'balanced'); eq(base.policy, 'vault50-bounded-v1');
   eq(base.bucket, 'Fair'); close(base.pctApart, 8.4656, 0.02);
   eq(base.searchComplete, true); eq(base.truncated, false);
-  eq(base.alternatives, 2);
+  eq(base.alternatives, 3);
   assert(base.managerUtility > 0.01 && base.partnerUtility > 0.01, 'both sides measured positive');
-  close(base.topTwoMargin, 0.28046, 1e-4);
+  close(base.topTwoMargin, 0.06285, 1e-4);
   assert(base.topTwoMargin > NEAR_TIE_THRESHOLD, 'base is not a near-tie');
   eq(base.classification, 'robust');
   const again = run(fixtureTeams());

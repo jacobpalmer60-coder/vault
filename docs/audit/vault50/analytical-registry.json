@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-analytical-registry-v1",
-  "generatedAt": "2026-12-26T03:25:29.575Z",
+  "generatedAt": "2026-12-26T04:10:45.476Z",
   "status": "pass",
   "summary": {
     "totalEntries": 32,
@@ -792,7 +792,7 @@
       "name": "Trade package optimizer with recommendation modes",
       "category": "model",
       "definition": "Bounded deterministic search for legal, measured, non-dominated trade packages under a selected management objective and recommendation mode.",
-      "formula": "Single shared deterministic core: single-asset matrix, need/value/low-cost seeds, proxy-ranked stratified bundles and adaptive beam expansion; Pareto screen over six manager outcome dimensions; mode eligibility (balanced: complete both sides, measured partner benefit > 0.01, Fair market band <14%, mutual/competing category, no hard guardrails; strategic: complete manager, known market, market not Unfair <41%, disclosed partner cost/incomplete subtotal; max-benefit: exploration only with partner downside).",
+      "formula": "Single shared deterministic core: single-asset matrix, need/value/low-cost seeds, proxy-ranked stratified bundles and adaptive beam expansion; two Pareto frontiers over six manager outcome dimensions: unrestricted diagnostic frontier over all measured valid packages before mode eligibility, and feasible recommendation frontier computed after recommendation-mode eligibility and hard guardrails (balanced: complete both sides, measured partner benefit > 0.01, Fair market band <14%, mutual/competing category, no hard guardrails; strategic: complete manager, known market, market not Unfair <41%, disclosed partner cost/incomplete subtotal; max-benefit: exploration only with partner downside).",
       "inputs": [
         "teams",
         "slots",
@@ -815,7 +815,7 @@
         "alternatives",
         "modeFilter",
         "categories",
-        "pareto",
+        "pareto (unrestricted diagnostic plus feasible)",
         "sensitivity",
         "search coverage",
         "limitations"
@@ -826,23 +826,27 @@
         "receipts/audits"
       ],
       "limitations": [
-        "Bounded search never claims global optimality when truncated; no acceptance probability; policy rankings can change with policy version."
+        "Bounded search never claims global optimality when truncated; no acceptance probability; policy rankings can change with policy version. Diagnostic and feasible frontiers are separate; alternatives and recommendation come from the feasible frontier."
       ],
       "independentReference": {
-        "script": "scripts/check-vault50-recommendations.js + scripts/check-vault46-optimizer.js + scripts/check-vault451-strategy.js",
-        "method": "Mode boundaries, fairness, incomplete evidence, exhaustive count parity, sync/job parity and determinism."
+        "script": "scripts/check-vault50-pareto.js + scripts/check-vault50-recommendations.js + scripts/check-vault46-optimizer.js + scripts/check-vault451-strategy.js",
+        "method": "Independent exhaustive dominance reference, mode-ineligible dominator exclusion, legacy pinned policy reproducibility, package-size bound enforcement, mode boundaries, fairness, incomplete evidence, sync/job parity and determinism."
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1458,
+      "line": 1500,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function optimizeTrades\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1458
+        "line": 1500
       },
       "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-pareto.js",
+          "exists": true
+        },
         {
           "script": "scripts/check-vault50-recommendations.js",
           "exists": true
@@ -865,7 +869,7 @@
       "name": "League-wide partner intelligence",
       "category": "model",
       "definition": "Assesses each eligible franchise and searches mode-filtered hypothetical packages with disclosed partner benefit/cost components.",
-      "formula": "For each eligible partner: compatibility from observable roster shape/needs; bounded package search; measured candidates screened by Pareto and recommendation-mode eligibility; mutual flag only for complete evidence with both utilities > 0.01 (never in max-benefit).",
+      "formula": "For each eligible partner: compatibility from observable roster shape/needs; bounded package search; recommendation-mode eligibility applied before the feasible Pareto frontier while an unrestricted diagnostic frontier is kept separately; mutual flag only for complete evidence with both utilities > 0.01 (never in max-benefit).",
       "inputs": [
         "teams",
         "slots",
@@ -899,20 +903,24 @@
         "Truncated or excluded search is not evidence of no fit; no acceptance probability."
       ],
       "independentReference": {
-        "script": "scripts/check-vault46-optimizer.js + scripts/check-vault50-recommendations.js",
-        "method": "Vacant-team exclusion, incomplete-partner controls, mode-filtered package counts."
+        "script": "scripts/check-vault50-pareto.js + scripts/check-vault46-optimizer.js + scripts/check-vault50-recommendations.js",
+        "method": "Vacant-team exclusion, incomplete-partner controls, mode-filtered package counts, separate diagnostic/feasible partner frontiers and rescued-package check."
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1467,
+      "line": 1509,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function partnerIntelligence\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1467
+        "line": 1509
       },
       "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-pareto.js",
+          "exists": true
+        },
         {
           "script": "scripts/check-vault46-optimizer.js",
           "exists": true
@@ -967,13 +975,13 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1875,
+      "line": 1953,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function evaluateScenario\\s*\\(scenario\\)/",
         "found": true,
-        "line": 1875
+        "line": 1953
       },
       "referenceScriptsChecked": [
         {
@@ -1033,13 +1041,13 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 1973,
+      "line": 2051,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function transitionPlan\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1973
+        "line": 2051
       },
       "referenceScriptsChecked": [
         {
@@ -2007,6 +2015,33 @@
       "evidence": [
         "docs/audit/vault50/objective-normalization.json",
         "scripts/audit-vault50-policy.js"
+      ]
+    },
+    {
+      "id": "pareto-before-mode-eligibility",
+      "status": "fixed-in-vault50-milestone-1",
+      "severity": "high",
+      "area": "strategy.optimizeTrades + strategy.partnerIntelligence Pareto frontiers",
+      "description": "Pareto dominance was computed over all measured packages before recommendation-mode eligibility filtering, so a package excluded by the selected mode (Unfair market, partner-negative, incomplete partner evidence) could dominate and remove a feasible recommendation and its alternatives.",
+      "fix": "Eligibility is computed before the feasible recommendation frontier; the unrestricted diagnostic frontier remains separately reported at result.pareto (frontier/dominated/frontierKeys/dominatedKeys) with candidate diagnosticParetoEfficient/diagnosticDominatedBy fields, while result.pareto.feasible and candidate paretoEfficient/dominatedBy represent the feasible frontier. partnerIntelligence reports packageSearch.diagnosticPareto and packageSearch.feasiblePareto. Regression checks plus legacy pinned scripts validate the change.",
+      "evidence": [
+        "scripts/check-vault50-pareto.js",
+        "docs/audit/vault50/pareto-frontiers.json",
+        "scripts/check-vault50-recommendations.js",
+        "scripts/check-vault46-optimizer.js",
+        "scripts/check-vault451-strategy.js"
+      ]
+    },
+    {
+      "id": "generated-package-size-bound",
+      "status": "fixed-in-vault50-milestone-1",
+      "severity": "medium",
+      "area": "strategy.optimizeTrades candidate generation",
+      "description": "The category two-for-one generator emitted a two-asset outgoing package even when maxPackageSize/maxPerSide were set to 1; the out-of-bounds package could become feasible-recommendable once mode eligibility was applied before Pareto.",
+      "fix": "The two-for-one generator now requires wantMax >= 2; generated packages in bounded mode respect the requested package-size bound, verified by check-vault50-pareto.js.",
+      "evidence": [
+        "scripts/check-vault50-pareto.js",
+        "docs/audit/vault50/pareto-frontiers.json"
       ]
     }
   ],
