@@ -7,7 +7,7 @@ const ordinal=v=>v+((v%100>=11&&v%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[v%10]||'
 const srcLabel={mpf:'MPF order', 'projected-mpf':'Projected playoff field', 'sleeper-placement':'Sleeper bracket',
  'manual-slot':'Manual override','playoff-pending':'Playoff finish TBD',pending:'Awaiting data',conflict:'Conflicting slot','elimination-band':'Elimination-round range'};
 let inventory=null;
-let draftLifecycleModel=null,draftLifecycleState='idle',draftLifecycleError='',assetLifecyclePromise=null;
+let draftLifecycleModel=null,draftLifecycleState='idle',draftLifecycleError='',assetLifecyclePromise=null,draftHistoryEvidence=null;
 // The asset lifecycle engine is large and only used when the rookie asset
 // lifecycle is requested. Load it on demand instead of on every Draft visit.
 function ensureAssetLifecycle(){
@@ -15,7 +15,7 @@ function ensureAssetLifecycle(){
  if(!assetLifecyclePromise){
   assetLifecyclePromise=new Promise((resolve,reject)=>{
    const s=document.createElement('script');
-   s.src='asset-lifecycle.js?v=028f9873';
+   s.src='asset-lifecycle.js?v=df20115b';
    s.async=true;
    s.onload=()=>window.AssetLifecycle?resolve(window.AssetLifecycle):reject(Error('Asset lifecycle engine unavailable.'));
    s.onerror=()=>{assetLifecyclePromise=null;reject(Error('Asset lifecycle engine unavailable.'));};
@@ -86,8 +86,12 @@ function renderDraftIntelligence(){
  try{
   const flows=LI.draftCapitalFlows(teams);
   const supply=LI.rosterPositionSupply(teams,Array.isArray(league.roster_positions)?league.roster_positions:[]);
-  const draftRows=(Array.isArray(teams)?teams:[]).flatMap(t=>Array.isArray(t.draftReport)?t.draftReport.map(d=>({season:d.year,draftKind:d.draftKind,round:d.round,coveredWeeks:d.covered,starts:d.starts,starterPoints:d.points,selectingRosterId:t.rosterId})):[]);
+  const historicalRows=draftLifecycleState==='ready'?draftHistoryEvidence?.selections??null:null;
+  const currentSeason=draftLifecycleModel?.seasons?.find(s=>String(s.leagueId)===String(leagueId));
+  const filterHandle=selected==='all'?null:Object.entries(currentSeason?.owners||{}).find(([handle,o])=>String(o?.localRosterId??'')===String(selected))?.[0]??String(selected);
+  const draftRows=historicalRows!==null?historicalRows.filter(r=>selected==='all'||String(r.selectingRosterId)===filterHandle):(Array.isArray(teams)?teams:[]).flatMap(t=>Array.isArray(t.draftReport)?t.draftReport.map(d=>({season:d.year,draftKind:d.draftKind,round:d.round,coveredWeeks:d.covered,starts:d.starts,starterPoints:d.points,selectingRosterId:t.rosterId})):[]);
   const selection=draftRows.length?LI.draftSelectionAnalysis(draftRows):null;
+  const ledger=draftLifecycleState==='ready'?draftHistoryEvidence?.ledger??null:null;
   const pct=v=>v==null?'—':v.toFixed(1)+'%';
   const num=v=>v==null?'—':fmt(v);
   const lg=flows.league;
@@ -95,8 +99,9 @@ function renderDraftIntelligence(){
   const flowLines=flows.flows.slice().sort((a,b)=>(b.value??-1)-(a.value??-1)||a.season-b.season||a.round-b.round).slice(0,10).map(f=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1"><span>'+esc(f.season+' R'+f.round+' · '+name(f.from)+' → '+name(f.to))+'</span><span class="mono">'+esc(num(f.value))+'</span></div>').join('');
   const teamLines=flows.teams.slice().sort((a,b)=>(b.netPicksVsOriginal??-9999)-(a.netPicksVsOriginal??-9999)).map(t=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1"><span>'+esc(t.teamName)+'</span><span class="mono">'+esc((t.heldPicks==null?'—':t.heldPicks)+' picks · net '+((t.netPicksVsOriginal==null?'—':(t.netPicksVsOriginal>0?'+':'')+t.netPicksVsOriginal))+' · value '+num(t.heldPickValue))+'</span></div>').join('');
   const posLines=supply.positions.filter(p=>p.rosteredCount>0||p.demand>0).map(p=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1"><span>'+esc(p.pos)+' · '+esc(String(p.rosteredCount))+' rostered · '+esc(String(p.demand))+' base slot(s)</span><span class="mono">'+esc((p.bodiesPerBaseStarterSlot==null?'—':p.bodiesPerBaseStarterSlot.toFixed(2))+' per slot · '+pct(p.pricedValueSharePct)+' of priced value')+'</span></div>').join('');
-  const selHtml=selection?'<div class="border-t border-white/10 mt-2 pt-2"><strong>Loaded selection evidence</strong><p class="vault-meta mt-1">'+esc(String(selection.selections))+' row(s) · startup '+esc(String(selection.byDraftKind.startup.selections))+' / rookie '+esc(String(selection.byDraftKind.rookie.selections))+' · starter share '+esc(pct(selection.production.starterRatePct))+' · points per verified start '+esc(selection.production.pointsPerStart==null?'—':selection.production.pointsPerStart.toFixed(2))+'</p></div>':'<div class="border-t border-white/10 mt-2 pt-2"><strong>Selection outcomes</strong><p class="vault-meta mt-1">Not loaded in this Draft Center snapshot. Startup/rookie selection outcomes, acquired-pick provenance, selection-day market values and current descendants are shown on Managers when the outcome pipeline is loaded, or when supplied to the shared draft selection engine.</p></div>';
-  const unsupported=[...(selection?selection.unsupported:['Startup/rookie selection outcomes are not loaded here.']),'Historical cumulative pick movement is not inferred from today\'s ownership snapshot.'];
+  const selHtml=selection?'<div class="border-t border-white/10 mt-2 pt-2"><strong>Loaded selection evidence</strong><p class="vault-meta mt-1">'+esc(String(selection.selections))+' row(s) · startup '+esc(String(selection.byDraftKind.startup.selections))+' / rookie '+esc(String(selection.byDraftKind.rookie.selections))+' · starter share '+esc(pct(selection.production.starterRatePct))+' · points per verified start '+esc(selection.production.pointsPerStart==null?'—':selection.production.pointsPerStart.toFixed(2))+' · matched starts '+esc(String(selection.production.pairedStarts??'—'))+' / '+esc(String(selection.production.pairedWeeks??'—'))+' covered weeks · proven own/acquired rights '+esc(String(selection.provenance.own.selections))+'/'+esc(String(selection.provenance.acquired.selections))+' · other/unknown '+esc(String(selection.provenance.unknownProvenance))+' · dated paired market change '+esc(num(selection.market.change))+' · unique descendant value '+esc(num(selection.descendants.uniqueDescendantValue))+'</p></div>':'<div class="border-t border-white/10 mt-2 pt-2"><strong>Selection outcomes</strong><p class="vault-meta mt-1">Not loaded in this Draft Center snapshot. Startup/rookie selection outcomes, acquired-pick provenance, selection-day market values and current descendants are shown on Managers when the outcome pipeline is loaded, or when supplied to the shared draft selection engine.</p></div>';
+  const historicalHtml=ledger?'<div class="border-t border-white/10 mt-2 pt-2" data-historical-pick-transfers="1"><strong>Observed historical pick transfers · league totals</strong><p class="vault-meta mt-1">'+esc(String(ledger.grossTransfers))+' transfers · '+esc(String(ledger.uniqueRights))+' distinct rights · '+esc(String(ledger.rejected.length))+' excluded observations. '+esc(ledger.note)+'</p><details class="mt-2"><summary>Gross acquisitions and departures by franchise</summary><div class="mt-1">'+ledger.teams.filter(t=>selected==='all'||String(t.rosterId)===filterHandle).map(t=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1"><span>'+esc(draftLifecycleModel.franchiseNames?.[t.rosterId]||name(t.rosterId))+'</span><span class="mono">'+esc(t.in+' in / '+t.out+' out · net '+t.net+' · firsts '+t.firstsIn+'/'+t.firstsOut)+'</span></div>').join('')+'</div></details><details class="mt-2"><summary>Transfer history (latest 50)</summary><div class="mt-1">'+ledger.rows.filter(t=>selected==='all'||String(t.from)===filterHandle||String(t.to)===filterHandle).slice(-50).reverse().map(t=>'<div class="border-t border-white/5 pt-1">'+esc(new Date(t.at).toISOString().slice(0,10)+' · '+t.season+' R'+t.round+' · '+(draftLifecycleModel.franchiseNames?.[t.from]||name(t.from))+' → '+(draftLifecycleModel.franchiseNames?.[t.to]||name(t.to)))+'</div>').join('')+'</div></details></div>':'<p class="vault-meta mt-2">Load rookie asset lifecycle to include historical selection provenance and observed pick transfers.</p>';
+  const unsupported=[...(selection?selection.unsupported.filter(x=>!ledger||!x.startsWith('Historical pick trade-away')):['Startup/rookie selection outcomes are not loaded here.']),...(ledger?[]:['Historical cumulative pick movement is not inferred from today’s ownership snapshot.'])];
   box.innerHTML='<div class="grid sm:grid-cols-2 gap-3">'+
    '<div class="rounded-lg border border-white/10 p-3 min-w-0" data-draft-capital-flows="1"><strong>Current pick ownership and capital movement</strong>'+
    '<p class="vault-meta mt-1">'+esc(String(lg.rights))+' unambiguous rights across '+esc(String(lg.inventoryKnownTeams))+' teams · '+esc(String(lg.movedRights))+' held by a different team than original · '+esc(String(lg.unpricedRights))+' unpriced · '+esc(String(lg.unresolved))+' unresolved excluded.</p>'+
@@ -106,7 +111,7 @@ function renderDraftIntelligence(){
    '<div class="rounded-lg border border-white/10 p-3 min-w-0" data-draft-position-supply="1"><strong>Roster positional supply</strong>'+
    '<p class="vault-meta mt-1">'+esc(String(supply.rosterPlayers))+' rostered players across '+esc(String(supply.teamsWithRoster))+' teams · '+esc(String(supply.flexSlotCount))+' flex/superflex slot(s) counted separately, not assigned to a position · '+esc(String(supply.unpricedPlayers))+' unpriced player(s) excluded from value share.</p>'+posLines+
    '<p class="text-[11px] text-zinc-500 mt-1.5">Bodies per base starting slot is supply, not player quality or replacement production. Unknown positions: '+esc(String(supply.unknownPositionPlayers))+'.</p></div></div>'+
-   selHtml+
+   selHtml+historicalHtml+
    '<details class="mt-2"><summary>Unsupported questions and limits</summary><ul class="list-disc pl-4 mt-1 vault-meta">'+[...new Set(unsupported),...flows.limitations,...supply.limitations.slice(0,2)].map(u=>'<li>'+esc(u)+'</li>').join('')+'</ul></details>';
  }catch(e){console.warn('Draft intelligence unavailable',e);box.innerHTML='<p class="vault-meta">Draft intelligence could not be calculated from the loaded evidence.</p>';}
 }
@@ -219,15 +224,18 @@ function renderDraftLifecycle(){
 }
 async function loadDraftLifecycle(){
  if(draftLifecycleState==='loading')return;
- draftLifecycleState='loading';draftLifecycleError='';renderDraftLifecycle();
+ draftLifecycleState='loading';draftLifecycleError='';draftHistoryEvidence=null;renderDraftLifecycle();renderDraftIntelligence();
  try{
   const [res]=await Promise.all([Vault.fetchAndGradeAllTrades(leagueId,{includeOutcomes:true,includeManagerPortfolio:true}),ensureAssetLifecycle()]);
   const draftLifecycleAsOf=Number.isFinite(res.lifecycle?.builtAt)?res.lifecycle.builtAt:null;
   draftLifecycleModel=AssetLifecycle.buildLifecycle({lifecycle:res.lifecycle,allGraded:res.allGraded,managerPortfolio:res.managerPortfolio,managerPlayoffPortfolio:res.managerPlayoffPortfolio,seasonMetricsByFranchise:res.seasonMetricsByFranchise},draftLifecycleAsOf!=null?{vault:Vault,asOf:draftLifecycleAsOf}:{vault:Vault});
   window._assetLifecycleModel=draftLifecycleModel;
+  const LI=window.VaultLeagueIntelligence;
+  draftHistoryEvidence=LI?{selections:LI.lifecycleDraftSelections(draftLifecycleModel,window.AssetLifecycle),ledger:LI.historicalPickTransfers(draftLifecycleModel)}:null;
   draftLifecycleState='ready';
  }catch(e){ draftLifecycleState='error';draftLifecycleError=e&&e.message?e.message:'Asset lifecycle history unavailable.';console.warn(e); }
  renderDraftLifecycle();
+ renderDraftIntelligence();
 }
 function attach(){
  ['draftOrderPanel','mpfPanel','capitalPanel'].forEach(id=>{const el=$(id);if(el)el.addEventListener('toggle',()=>{if(!mobilePanel()&&!el.open)el.open=true;});});

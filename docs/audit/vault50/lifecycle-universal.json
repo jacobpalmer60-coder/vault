@@ -1,6 +1,6 @@
 {
   "schema": "vault50-lifecycle-universal-v1",
-  "generated": "2026-12-26T05:07:55.445Z",
+  "generated": "2026-12-26T05:30:25.860Z",
   "milestone": "Milestone 6 / Phase 7 universal asset lifecycle",
   "fixture": {
     "name": "Universal Lifecycle Fixture",
@@ -368,7 +368,7 @@
       "buildBranchGraph receipt path"
     ]
   },
-  "checksPassed": 279,
+  "checksPassed": 289,
   "checksFailed": 0,
   "limitations": [
     "Synthetic fixture and static Node/vm page checks only; no browser, visual, mobile, keyboard or screen-reader validation ran in this environment.",

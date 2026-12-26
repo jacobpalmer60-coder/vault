@@ -234,6 +234,23 @@ function main() {
   const ref = independentReference(fx);
   const model = AL.buildLifecycle(fx.state, { vault: V, asOf: ASOF });
   AL.setActiveModel(model);
+
+  // Historical Draft Center consumes the same real lifecycle model, not a second reconstruction.
+  const LI = require('../league-intelligence.js');
+  const selections = LI.lifecycleDraftSelections(model, AL);
+  eq(selections.length, 9, 'eight startup and one rookie selection');
+  const rookie = selections.find(row => row.playerId === 'P13');
+  eq(rookie.pickProvenance, 'acquired', 'C pick traded to A then drafted');
+  eq(rookie.selectingRosterId, 'A');
+  eq(rookie.selectionValue, 120);
+  eq(rookie.currentOnRoster, true);
+  eq(rookie.currentValue, 130);
+  eq(rookie.descendants.map(x=>x.key), ['player:P13']);
+  const historical = LI.historicalPickTransfers(model);
+  eq(historical.rows.map(r=>[r.key,r.from,r.to]), [['pick:2026-1-C','C','A'],['pick:2027-1-B','B','D']]);
+  eq(historical.uniqueRights, 2);
+  eq(historical.teams.reduce((sum,row)=>sum+row.net,0),0,'gross transfer conservation');
+
   ok(model.schema === 'vault-asset-lifecycle-model-v1' && model.status === 'ok', 'lifecycle model builds');
 
   const catalog = AL.lifecycleCatalog(model);

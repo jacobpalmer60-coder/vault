@@ -240,6 +240,52 @@ const summary = LI.leagueSummary(LI.liveEvidence(fakeTeams), fakeTeams);
 eq(summary.teamCount, 4);
 ok(!JSON.stringify(summary).includes('NaN'));
 
+
+/* ---- 5. Matched populations and historical provenance ---- */
+const unmatched = LI.draftSelectionAnalysis([{ starts:10 }, { coveredWeeks:2, starts:1, starterPoints:-3 }]);
+eq(unmatched.production.starts,11); eq(unmatched.production.pairedStarts,1);
+eq(unmatched.production.pairedWeeks,2); eq(unmatched.production.starterRatePct,50);
+eq(unmatched.production.pointsPerStart,-3);
+eq(LI.draftSelectionAnalysis([{coveredWeeks:1,starts:2}]).production.starterRatePct,null);
+eq(LI.draftSelectionAnalysis([{descendants:[{key:'player:p',value:100},{key:'player:p',value:100}]}]).descendants.sharedDescendants,0);
+const hKey='pick:2027-1-A', badKey='pick:2028-2-A', time=Date.UTC(2026,5,1);
+const event=(id,key,from,to,at=time)=>({id,kind:'transaction',eventType:'trade',applied:true,at,season:2026,tx:{draftPicks:[{key,previousOwnerHandle:from,ownerHandle:to}]}});
+const out=(id,from,to,extra={})=>({owner:from,dispositionType:'trade',dispositionEventId:id,dispositionToHandle:to,...extra});
+const incoming=(id,to,extra={})=>({owner:to,acquisitionType:'trade',acquisitionEventId:id,...extra});
+const e1=event('tx:1',hKey,'A','B'),e2=event('tx:2',hKey,'B','A',time+1),e3=event('tx:3',badKey,'A','B',time+2);
+const history={events:[e1,e2,e3],assets:{
+  [hKey]:{ownershipPeriods:[out(e1.id,'A','B'),incoming(e1.id,'B'),out(e2.id,'B','A'),incoming(e2.id,'A')]},
+  [badKey]:{ownershipPeriods:[out(e3.id,'A','B',{closureInferred:true}),incoming(e3.id,'B',{provenanceIncomplete:true})]}
+}};
+const ledger=LI.historicalPickTransfers(history);
+eq(ledger.status,'partial');eq(ledger.grossTransfers,2);eq(ledger.uniqueRights,1);
+eq(ledger.rejected.length,1);eq(ledger.teams.map(x=>[x.rosterId,x.in,x.out,x.net,x.firstsIn,x.firstsOut]),[['A',1,1,0,1,1],['B',1,1,0,1,1]]);
+eq(ledger.teams.reduce((a,x)=>a+x.net,0),0);
+eq(LI.historicalPickTransfers(null),null);
+const quote=value=>({status:'dated',value});
+const root={spellId:'root',assetKey:'player:p',owner:'A',acquisitionEventId:'draft:1',acquisitionMarketValue:quote(100),production:{covered:2,starts:1,points:-3,pointWeeks:1},status:'closed'};
+const terminal={spellId:'end',assetKey:'player:q',owner:'A',status:'open',snapshotVerified:true,currentMarketValue:quote(300)};
+const current={spellId:'current',assetKey:'player:p',owner:'B',status:'open',snapshotVerified:true,currentMarketValue:quote(150)};
+const selectionRows=[{selectionKey:'first',draftKind:'rookie',season:2027,selectingHandle:'A',originalHandle:'A',pickKey:hKey,usedAcquiredPick:true,playerSpellId:'root',currentAsset:'player:p',draftEventId:'draft:1'}];
+const spells={root,end:terminal,current};
+const hModel={franchises:{A:{draftCapital:{selectionRows}}},assets:{[hKey]:{ownershipPeriods:[{owner:'A',dispositionEventId:'draft:1',acquisitionType:'trade'}]},'player:p':{currentSpellId:'current'}},graph:{edgesByFrom:{root:['end']}}};
+const api={getSpellById:(m,id)=>spells[id]||null};
+const hRows=LI.lifecycleDraftSelections(hModel,api);
+eq(hRows.length,1);eq(hRows[0].pickProvenance,'acquired');eq(hRows[0].currentOnRoster,false);
+eq(hRows[0].selectionValue,100);eq(hRows[0].currentValue,150);
+eq(hRows[0].descendants,[{key:'player:q',value:300}]);
+const hReport=LI.draftSelectionAnalysis(hRows);
+eq(hReport.provenance.acquired.selections,1);eq(hReport.market.change,50);eq(hReport.descendants.uniqueDescendantValue,300);
+eq(hReport.production.pointsPerStart,-3);
+selectionRows[0].approximateTiming=true;
+eq(LI.lifecycleDraftSelections(hModel,api)[0].selectionValue,null);
+current.snapshotVerified=false;
+eq(LI.lifecycleDraftSelections(hModel,api)[0].currentValue,null);
+eq(LI.lifecycleDraftSelections(hModel,api)[0].currentOnRoster,null);
+eq(LI.draftSelectionAnalysis([{draftKind:'startup',pickProvenance:null,originalRosterId:'A',selectingRosterId:'A'}]).provenance.unknownProvenance,1);
+ok(center.includes('LI.lifecycleDraftSelections(draftLifecycleModel'));
+ok(center.includes('LI.historicalPickTransfers(draftLifecycleModel)'));
+
 const receipt = {
   generatedAt: new Date().toISOString(),
   modelVersion: 1,
@@ -251,12 +297,15 @@ const receipt = {
     selectionByKind: Object.fromEntries(Object.entries(sel.byDraftKind).map(([k, v]) => [k, { selections: v.selections, production: v.production, market: v.market }])),
     acquiredRights: sel.provenance.acquired,
     descendants: sel.descendants,
-    marketVsProduction: sel.marketVsProduction
+    marketVsProduction: sel.marketVsProduction,
+    historicalTransferFixture: ledger,
+    matchedPopulationFixture: unmatched.production,
+    selectionProvenanceFixture: hReport.provenance
   },
   limitations: [
     'Fixtures are synthetic; no real-league/browser rendering ran.',
-    'Draft Center shows current pick ownership and roster supply from loaded snapshots; historical selection-level provenance, dated selection values and descendants are disclosed as unavailable unless outcome evidence is loaded.',
-    'No cumulative historical pick-transfer ledger or future selection prediction is produced.'
+    'Draft Center adapts existing lifecycle evidence on demand; historical selection and transfer coverage remains limited to the loaded observations.',
+    'No future selection prediction; historical transfer counts are observed matched spells only, not inferred missing histories.'
   ]
 };
 fs.writeFileSync(path.join(ROOT, 'docs/audit/vault50/draft-league.json'), JSON.stringify(receipt, null, 2) + '\n');

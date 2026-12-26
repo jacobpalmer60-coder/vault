@@ -395,13 +395,15 @@
       const coveredWeeks = covered.reduce((n, r) => n + r.coveredWeeks, 0);
       const pairedWeeks = paired.reduce((n, r) => n + r.coveredWeeks, 0);
       const starts = startRows.reduce((n, r) => n + r.starts, 0);
-      const scored = rs.filter(r => Number.isFinite(r.starterPoints) && r.starterPoints >= 0 && r.pointsComplete !== false);
+      const pairedStarts = paired.reduce((n, r) => n + r.starts, 0);
+      const scored = rs.filter(r => Number.isFinite(r.starterPoints) && r.pointsComplete !== false);
       const scoredStartRows = scored.filter(r => Number.isFinite(r.starts) && r.starts > 0);
       const scoredStarts = scoredStartRows.reduce((n, r) => n + r.starts, 0);
       return {
         selections: rs.length, coveredRows: covered.length, startRows: startRows.length,
         coveredWeeks: covered.length ? coveredWeeks : null, starts: startRows.length ? starts : null,
-        starterRatePct: covered.length && paired.length === covered.length && pairedWeeks > 0 ? 100 * starts / pairedWeeks : null,
+        pairedRows: paired.length, pairedWeeks: paired.length ? pairedWeeks : null, pairedStarts: paired.length ? pairedStarts : null,
+        starterRatePct: covered.length && paired.length === covered.length && pairedWeeks > 0 ? 100 * pairedStarts / pairedWeeks : null,
         scoredRows: scored.length, pointsPerStart: scoredStartRows.length && scoredStarts > 0 ? scoredStartRows.reduce((n, r) => n + r.starterPoints, 0) / scoredStarts : null,
         rowsMissingCoverage: rs.length - covered.length, rowsMissingStarts: rs.length - startRows.length, rowsMissingPoints: rs.length - scored.length
       };
@@ -421,9 +423,13 @@
       };
     };
     const provenanceOf = rs => {
-      const known = rs.filter(r => r.originalRosterId != null && r.selectingRosterId != null);
-      const own = known.filter(r => String(r.originalRosterId) === String(r.selectingRosterId));
-      const acquired = known.filter(r => String(r.originalRosterId) !== String(r.selectingRosterId));
+      const classification = r => {
+        if (Object.hasOwn(r, 'pickProvenance')) return ['own', 'acquired'].includes(r.pickProvenance) ? r.pickProvenance : null;
+        return r.originalRosterId != null && r.selectingRosterId != null ? (String(r.originalRosterId) === String(r.selectingRosterId) ? 'own' : 'acquired') : null;
+      };
+      const own = rs.filter(r => classification(r) === 'own');
+      const acquired = rs.filter(r => classification(r) === 'acquired');
+      const known = [...own, ...acquired];
       return { knownProvenance: known.length, unknownProvenance: rs.length - known.length,
         own: { selections: own.length, production: production(own), market: market(own) },
         acquired: { selections: acquired.length, production: production(acquired), market: market(acquired),
@@ -453,13 +459,15 @@
     for (const r of list) {
       if (!Array.isArray(r.descendants)) continue;
       rowsWithDescendants++;
+      const seenInSelection = new Set();
       for (const d of r.descendants) {
         const key = d?.key != null ? String(d.key) : d?.asset != null ? String(d.asset) : null;
         if (!key) continue;
         if (selfKeys.has(key)) selfDescendantRefs++;
         const value = nonNeg(d.value);
         if (!desc.has(key)) desc.set(key, { key, value, selections: 0, values: new Set() });
-        const e = desc.get(key); e.selections++;
+        const e = desc.get(key);
+        if (!seenInSelection.has(key)) { e.selections++; seenInSelection.add(key); }
         if (value != null) { e.values.add(value); if (e.values.size > 1) descendantValueConflicts++; }
         if (value != null && e.value == null) e.value = value;
         if (e.values.size > 1) e.value = null;
@@ -499,5 +507,104 @@
       ]
     };
   }
-  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary,renderLeagueSummaryHtml,draftCapitalFlows,rosterPositionSupply,draftSelectionAnalysis};
+
+  /* Historical scope is the loaded lifecycle, not the current draft inventory.
+     Observations count only matched recorded outgoing and incoming pick spells.
+     An earlier missing origin does not erase a later recorded transfer. */
+  function historicalPickTransfers(model) {
+    if (!model || !Array.isArray(model.events) || !model.assets) return null;
+    const rows = [], rejected = [], seen = new Set();
+    for (const ev of model.events) {
+      if (ev.kind !== 'transaction' || ev.eventType !== 'trade') continue;
+      if (!ev.applied) {
+        if ((ev.tx?.draftPicks?.length || ev.txSummary?.draftPicksCount || 0) > 0) rejected.push({eventId:ev.id,reason:'transaction-not-applied'});
+        continue;
+      }
+      const picks = ev.tx?.draftPicks;
+      if (!Array.isArray(picks)) {
+        if (ev.txSummary?.draftPicksCount > 0) rejected.push({ eventId: ev.id, reason: 'missing-pick-rows' });
+        continue;
+      }
+      for (const pk of picks) {
+        const key = pk.key, parsed = Contracts.parsePickKey(key);
+        const from = pk.previousOwnerHandle == null ? null : String(pk.previousOwnerHandle);
+        const to = pk.ownerHandle == null ? null : String(pk.ownerHandle);
+        const id = JSON.stringify([ev.id, key]);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const duplicates = picks.filter(p => p.key === key);
+        const consistent = duplicates.every(p => String(p.previousOwnerHandle) === from && String(p.ownerHandle) === to);
+        const periods = model.assets[key]?.ownershipPeriods || [];
+        const outgoing = periods.filter(p => p.dispositionEventId === ev.id && p.dispositionType === 'trade' && String(p.owner) === from && String(p.dispositionToHandle) === to && !p.closureInferred);
+        const incoming = periods.filter(p => p.acquisitionEventId === ev.id && p.acquisitionType === 'trade' && String(p.owner) === to && !p.provenanceIncomplete);
+        if (!parsed || !from || !to || from === to || !consistent || ev.tx?.uncertain || ev.txSummary?.uncertain || !Contracts.timestampOrNull(ev.at) || outgoing.length !== 1 || incoming.length !== 1) {
+          rejected.push({ eventId: ev.id, key, reason: 'unverified-transfer' });
+          continue;
+        }
+        rows.push({ eventId: ev.id, at: ev.at, tradeSeason: Contracts.seasonOrNull(ev.season), key, season: parsed.season, round: parsed.round, from, to });
+      }
+    }
+    rows.sort((a,b) => a.at-b.at || a.eventId.localeCompare(b.eventId) || a.key.localeCompare(b.key));
+    const tally = rs => {
+      const m = new Map();
+      for (const r of rs) for (const [id, dir] of [[r.from,'out'],[r.to,'in']]) {
+        if (!m.has(id)) m.set(id,{ rosterId:id, in:0, out:0, firstsIn:0, firstsOut:0 });
+        const x=m.get(id); x[dir]++; if(r.round===1)x[dir==='in'?'firstsIn':'firstsOut']++;
+      }
+      return [...m.values()].sort((a,b)=>a.rosterId.localeCompare(b.rosterId)).map(x=>({...x,net:x.in-x.out}));
+    };
+    return { status: rejected.length ? 'partial' : 'observed', rows, rejected, grossTransfers:rows.length,
+      uniqueRights:new Set(rows.map(r=>r.key)).size, teams:tally(rows),
+      byTradeSeason:[...new Set(rows.map(r=>r.tradeSeason))].sort((a,b)=>(a??Infinity)-(b??Infinity)).map(season=>({season,teams:tally(rows.filter(r=>r.tradeSeason===season))})),
+      note:'Observed, matched transfers only; repeated sales count separately. Missing or inferred custody is not reconstructed from current ownership. No market value is inferred.' };
+  }
+
+  /* Traverse the canonical spell graph without the inspector's display-depth cap. */
+  function selectionDescendantSpells(model, lifecycleApi, root) {
+    if (!model.graph?.edgesByFrom) return null;
+    const seen = new Set(), open = [], todo = [root];
+    while (todo.length) {
+      const id = todo.pop();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const sp = lifecycleApi.getSpellById(model,id);
+      if (!sp) return null;
+      const next = model.graph.edgesByFrom[id] || [];
+      if (next.length) todo.push(...next);
+      else if (sp.status === 'open') open.push(sp);
+    }
+    return open;
+  }
+
+  function lifecycleDraftSelections(model, lifecycleApi) {
+    if (!model || !model.franchises || !lifecycleApi?.getSpellById) return null;
+    const dated = q => q?.status === 'dated' && Number.isFinite(q.value) && q.value > 0 ? q.value : null;
+    const rows = [], seen = new Set();
+    for (const report of Object.values(model.franchises)) for (const r of report.draftCapital?.selectionRows || []) {
+      if (!r.selectionKey || seen.has(r.selectionKey)) continue;
+      seen.add(r.selectionKey);
+      const sp = r.playerSpellId ? lifecycleApi.getSpellById(model,r.playerSpellId) : null;
+      const a = r.currentAsset ? model.assets?.[r.currentAsset] : null;
+      const current = a?.currentSpellId ? lifecycleApi.getSpellById(model,a.currentSpellId) : null;
+      const linked = !!sp && sp.acquisitionEventId === r.draftEventId && String(sp.owner) === String(r.selectingHandle) && !sp.provenanceIncomplete && !sp.originUnobserved;
+      const p = linked ? sp.production : null;
+      const pick = r.pickKey ? model.assets?.[r.pickKey] : null;
+      const conversion = (pick?.ownershipPeriods || []).filter(x=>x.dispositionEventId === r.draftEventId && String(x.owner) === String(r.selectingHandle) && !x.closureInferred && !x.provenanceIncomplete);
+      let pickProvenance = null;
+      if (r.draftKind === 'rookie' && conversion.length === 1) {
+        if (r.usedAcquiredPick && conversion[0].acquisitionType === 'trade') pickProvenance='acquired';
+        else if (conversion[0].acquisitionType === 'original-own-pick' && String(r.originalHandle)===String(r.selectingHandle)) pickProvenance='own';
+      }
+      const descendants = linked ? selectionDescendantSpells(model,lifecycleApi,sp.spellId) : null;
+      rows.push({ selectionKey:r.selectionKey, season:r.season, draftKind:r.draftKind, round:r.round, slot:r.slot, playerId:r.playerId,
+        assetId:r.currentAsset, selectingRosterId:r.selectingHandle, originalRosterId:r.originalHandle, pickProvenance,
+        coveredWeeks:p?.covered??null, starts:p?.starts??null, starterPoints:p?.points??null, pointsComplete:p?.pointWeeks === p?.starts && p?.starts != null,
+        selectionValue:linked && !r.approximateTiming ? dated(sp.acquisitionMarketValue) : null,
+        currentValue:current?.snapshotVerified === true && !current.custodyMismatch && !current.custodyUnverifiedAtCutoff ? dated(current.currentMarketValue) : null,
+        currentOnRoster:current?.snapshotVerified === true && !current.custodyMismatch && !current.custodyUnverifiedAtCutoff ? String(current.owner)===String(r.selectingHandle) : null,
+        descendants:descendants ? descendants.map(x=>({key:x.assetKey,value:x.snapshotVerified===true&&!x.custodyMismatch&&!x.custodyUnverifiedAtCutoff?dated(x.currentMarketValue):null})) : null });
+    }
+    return rows;
+  }
+  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary,renderLeagueSummaryHtml,draftCapitalFlows,rosterPositionSupply,draftSelectionAnalysis,historicalPickTransfers,lifecycleDraftSelections};
 });

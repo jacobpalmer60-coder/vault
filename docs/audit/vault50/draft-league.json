@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-26T05:07:55.580Z",
+  "generatedAt": "2026-12-26T05:30:25.380Z",
   "modelVersion": 1,
-  "checks": 154,
+  "checks": 184,
   "reference": {
     "capitalFlows": {
       "teamCount": 3,
@@ -118,6 +118,9 @@
           "startRows": 1,
           "coveredWeeks": 10,
           "starts": 4,
+          "pairedRows": 1,
+          "pairedWeeks": 10,
+          "pairedStarts": 4,
           "starterRatePct": 40,
           "scoredRows": 1,
           "pointsPerStart": 10,
@@ -147,6 +150,9 @@
           "startRows": 3,
           "coveredWeeks": 13,
           "starts": 6,
+          "pairedRows": 3,
+          "pairedWeeks": 13,
+          "pairedStarts": 6,
           "starterRatePct": 46.15384615384615,
           "scoredRows": 3,
           "pointsPerStart": 13,
@@ -176,6 +182,9 @@
           "startRows": 1,
           "coveredWeeks": 2,
           "starts": 0,
+          "pairedRows": 1,
+          "pairedWeeks": 2,
+          "pairedStarts": 0,
           "starterRatePct": 0,
           "scoredRows": 1,
           "pointsPerStart": null,
@@ -206,6 +215,9 @@
         "startRows": 2,
         "coveredWeeks": 9,
         "starts": 5,
+        "pairedRows": 2,
+        "pairedWeeks": 9,
+        "pairedStarts": 5,
         "starterRatePct": 55.55555555555556,
         "scoredRows": 2,
         "pointsPerStart": 13.6,
@@ -253,11 +265,174 @@
       "lowMarketHighStarter": 1,
       "lowMarketLowStarter": 2,
       "basis": "Within-cohort median split; relative descriptive split, not an absolute starter threshold or prediction."
+    },
+    "historicalTransferFixture": {
+      "status": "partial",
+      "rows": [
+        {
+          "eventId": "tx:1",
+          "at": 1780272000000,
+          "tradeSeason": 2026,
+          "key": "pick:2027-1-A",
+          "season": 2027,
+          "round": 1,
+          "from": "A",
+          "to": "B"
+        },
+        {
+          "eventId": "tx:2",
+          "at": 1780272000001,
+          "tradeSeason": 2026,
+          "key": "pick:2027-1-A",
+          "season": 2027,
+          "round": 1,
+          "from": "B",
+          "to": "A"
+        }
+      ],
+      "rejected": [
+        {
+          "eventId": "tx:3",
+          "key": "pick:2028-2-A",
+          "reason": "unverified-transfer"
+        }
+      ],
+      "grossTransfers": 2,
+      "uniqueRights": 1,
+      "teams": [
+        {
+          "rosterId": "A",
+          "in": 1,
+          "out": 1,
+          "firstsIn": 1,
+          "firstsOut": 1,
+          "net": 0
+        },
+        {
+          "rosterId": "B",
+          "in": 1,
+          "out": 1,
+          "firstsIn": 1,
+          "firstsOut": 1,
+          "net": 0
+        }
+      ],
+      "byTradeSeason": [
+        {
+          "season": 2026,
+          "teams": [
+            {
+              "rosterId": "A",
+              "in": 1,
+              "out": 1,
+              "firstsIn": 1,
+              "firstsOut": 1,
+              "net": 0
+            },
+            {
+              "rosterId": "B",
+              "in": 1,
+              "out": 1,
+              "firstsIn": 1,
+              "firstsOut": 1,
+              "net": 0
+            }
+          ]
+        }
+      ],
+      "note": "Observed, matched transfers only; repeated sales count separately. Missing or inferred custody is not reconstructed from current ownership. No market value is inferred."
+    },
+    "matchedPopulationFixture": {
+      "selections": 2,
+      "coveredRows": 1,
+      "startRows": 2,
+      "coveredWeeks": 2,
+      "starts": 11,
+      "pairedRows": 1,
+      "pairedWeeks": 2,
+      "pairedStarts": 1,
+      "starterRatePct": 50,
+      "scoredRows": 1,
+      "pointsPerStart": -3,
+      "rowsMissingCoverage": 1,
+      "rowsMissingStarts": 0,
+      "rowsMissingPoints": 1
+    },
+    "selectionProvenanceFixture": {
+      "knownProvenance": 1,
+      "unknownProvenance": 0,
+      "own": {
+        "selections": 0,
+        "production": {
+          "selections": 0,
+          "coveredRows": 0,
+          "startRows": 0,
+          "coveredWeeks": null,
+          "starts": null,
+          "pairedRows": 0,
+          "pairedWeeks": null,
+          "pairedStarts": null,
+          "starterRatePct": null,
+          "scoredRows": 0,
+          "pointsPerStart": null,
+          "rowsMissingCoverage": 0,
+          "rowsMissingStarts": 0,
+          "rowsMissingPoints": 0
+        },
+        "market": {
+          "pricedSelections": 0,
+          "selectionValue": null,
+          "currentValue": null,
+          "change": null,
+          "returnPct": null,
+          "positive": 0,
+          "negative": 0,
+          "unchanged": 0,
+          "rowsMissingSelectionValue": 0,
+          "rowsMissingCurrentValue": 0,
+          "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+        }
+      },
+      "acquired": {
+        "selections": 1,
+        "production": {
+          "selections": 1,
+          "coveredRows": 1,
+          "startRows": 1,
+          "coveredWeeks": 2,
+          "starts": 1,
+          "pairedRows": 1,
+          "pairedWeeks": 2,
+          "pairedStarts": 1,
+          "starterRatePct": 50,
+          "scoredRows": 1,
+          "pointsPerStart": -3,
+          "rowsMissingCoverage": 0,
+          "rowsMissingStarts": 0,
+          "rowsMissingPoints": 0
+        },
+        "market": {
+          "pricedSelections": 1,
+          "selectionValue": 100,
+          "currentValue": 150,
+          "change": 50,
+          "returnPct": 50,
+          "positive": 1,
+          "negative": 0,
+          "unchanged": 0,
+          "rowsMissingSelectionValue": 0,
+          "rowsMissingCurrentValue": 0,
+          "note": "Paired selection-day and current value only; no annualization and no hindsight projection."
+        },
+        "retained": 0,
+        "departed": 1,
+        "retentionUnknown": 0
+      }
     }
   },
   "limitations": [
     "Fixtures are synthetic; no real-league/browser rendering ran.",
-    "Draft Center shows current pick ownership and roster supply from loaded snapshots; historical selection-level provenance, dated selection values and descendants are disclosed as unavailable unless outcome evidence is loaded.",
-    "No cumulative historical pick-transfer ledger or future selection prediction is produced."
+    "Draft Center adapts existing lifecycle evidence on demand; historical selection and transfer coverage remains limited to the loaded observations.",
+    "No future selection prediction; historical transfer counts are observed matched spells only, not inferred missing histories."
   ]
 }
