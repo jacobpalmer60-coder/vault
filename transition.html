@@ -49,6 +49,9 @@
 .ct-check{display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:9px;font-size:12px;min-height:44px}
 .ct-check input{width:18px;height:18px;margin-top:1px;flex:none}
 .ct-table-wrap{overflow-x:auto;margin-top:10px;border:1px solid rgba(255,255,255,.08);border-radius:10px}
+.ct-table-wrap:focus-visible{outline:2px solid #e3b04b;outline-offset:2px}
+.ct-scroll-hint{margin:6px 0 0;font-size:12px;line-height:1.45;color:#e3b04b}
+.ct-scroll-hint[hidden]{display:none!important}
 .ct-table{width:100%;border-collapse:collapse;font-size:12px}
 .ct-table th,.ct-table td{text-align:left;padding:8px 9px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
 .ct-table th{color:#a1a1aa;font-weight:600;white-space:nowrap;background:rgba(255,255,255,.02)}
@@ -89,7 +92,8 @@
       <button type="button" class="ct-btn" id="ctUndo">Undo</button>
       <button type="button" class="ct-btn" id="ctReset">Reset plan</button>
     </div>
-    <div id="ctBaselineTable" class="ct-table-wrap" aria-live="off"></div>
+    <div id="ctBaselineTable" class="ct-table-wrap" tabindex="0" role="region" aria-label="Baseline snapshot table. Scroll sideways to see all columns." aria-live="off"></div>
+    <p class="ct-scroll-hint" id="ctBaselineScrollHint" hidden>Scroll sideways to see all columns →</p>
     <details style="margin-top:10px">
       <summary style="font-size:12px;color:#d4d4d8;cursor:pointer;min-height:32px;display:flex;align-items:center">Import / export snapshot JSON</summary>
       <label class="ct-field" for="ctSnapshotText" style="margin-top:8px">Snapshot JSON (teams, picks, league settings; no prices are invented)
@@ -156,10 +160,10 @@
     <p id="ctAuctionRuleStatus" class="ct-sub" role="status" aria-live="polite"></p>
     <h3>Dissolved asset assignments</h3>
     <p class="ct-sub">Assignments are permissions, not automatic allocations. Picks owned by active teams whose original franchise dissolves need an explicit treatment below.</p>
-    <div id="ctDispersalPool" class="ct-table-wrap"></div>
+    <div id="ctDispersalPool" class="ct-table-wrap" tabindex="0" role="region" aria-label="Dissolved asset assignments table. Scroll sideways to see all columns."></div>
     <h3>Future pick rights whose original franchise dissolves</h3>
     <p class="ct-sub">Choose "Void" or an explicit new owner for each right. Leaving "No rule yet" will keep the plan rules-incomplete; ownership is never inferred.</p>
-    <div id="ctPickTreatment" class="ct-table-wrap"></div>
+    <div id="ctPickTreatment" class="ct-table-wrap" tabindex="0" role="region" aria-label="Future pick rights table. Scroll sideways to see all columns."></div>
     <h3>Dispersal board preview</h3>
     <div id="ctBoard" class="ct-board" aria-live="polite"></div>
   </section>
@@ -190,7 +194,14 @@
   const T = window.CommissionerTransition;
   const $ = id => document.getElementById(id);
   const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const num = x => Number.isFinite(+x) && String(x).trim() !== '' ? +x : null;
+  // Unknown stays unknown: only a finite number or a non-empty numeric string
+  // counts. null, undefined, booleans, arrays and empty strings become null
+  // (never 0); a real 0 or '0' stays 0.
+  const num = x => {
+    if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+    if (typeof x === 'string' && x.trim() !== '') { const n = +x; return Number.isFinite(n) ? n : null; }
+    return null;
+  };
   const STATUS_LABELS = {
     'ready-for-hypothetical-execution':'Ready for hypothetical execution',
     'structurally-valid':'Structurally valid — no changes requested',
@@ -210,7 +221,7 @@
   function leagueKey(){ try { return String(Vault.getLeagueId() || 'offline'); } catch { return 'offline'; } }
   function compactBaseline(built){
     const teams = (built.teams || []).map(t => ({
-      rosterId: t.rosterId, teamName: t.teamName || ('Roster ' + t.rosterId), ownerId: t.ownerId ?? null,
+      rosterId: t.rosterId, teamName: t.teamName || ('Roster ' + t.rosterId), ownerId: t.ownerId ?? null, ownerName: t.username || '',
       record: t.record ? { wins:t.record.wins||0, losses:t.record.losses||0, ties:t.record.ties||0, fpts:t.record.fpts||0 } : null,
       plist: (t.plist || []).map(p => ({ id:p.id, name:p.name || String(p.id), pos:p.pos, age:p.age, value:p.value, ppg:p.ppg, projected:p.projected })),
       picks: (t.picks || []).map(p => ({ season:p.season, round:p.round, original:p.original, value:p.value }))
@@ -232,16 +243,46 @@
   function changed(){ validated = null; if (!$('ctResultCard').hidden) setMsg('ctPlanStatus', 'Plan changed — validate again.'); renderAuctionStatus(); renderBoard(); }
   function teamList(){ return (baseline && baseline.teams) || []; }
   function teamLabel(id){ const t = teamList().find(x => String(x.rosterId) === String(id)); return t ? `${t.teamName || ('Roster ' + id)} (#${id})` : `Roster ${id}`; }
+  // Show manager display names, never raw numeric account IDs. Imported or
+  // incomplete snapshots without a name get readable fallback text.
+  function ownerDisplay(ownerId, ownerName){
+    const name = ownerName == null ? '' : String(ownerName).trim();
+    const id = ownerId == null ? '' : String(ownerId).trim();
+    if (name) return name;
+    if (!id) return 'Unassigned';
+    if (/^\d{12,}$/.test(id)) return 'Manager name unavailable';
+    return id;
+  }
+  function teamOwnerName(ownerId){ const t = teamList().find(x => x.ownerId != null && String(x.ownerId) === String(ownerId)); return t ? (t.ownerName || '') : ''; }
+  function syncScrollRegions(){
+    document.querySelectorAll('main .ct-table-wrap').forEach(wrap => {
+      if (!wrap.hasAttribute('tabindex')) wrap.setAttribute('tabindex', '0');
+      if (!wrap.hasAttribute('role')) wrap.setAttribute('role', 'region');
+      if (!wrap.hasAttribute('aria-label')) {
+        const cap = wrap.querySelector('caption');
+        const label = cap && cap.textContent.trim() ? cap.textContent.trim().replace(/\s+/g, ' ') : 'Transition table';
+        wrap.setAttribute('aria-label', label + '. Scroll sideways to see all columns.');
+      }
+      let hint = wrap.id === 'ctBaselineTable' ? $('ctBaselineScrollHint') : wrap.nextElementSibling;
+      if (!hint || !hint.classList.contains('ct-scroll-hint')) {
+        hint = document.createElement('p');
+        hint.className = 'ct-scroll-hint';
+        hint.textContent = 'Scroll sideways to see all columns →';
+        wrap.after(hint);
+      }
+      hint.hidden = !(wrap.scrollWidth > wrap.clientWidth + 2);
+    });
+  }
 
   function renderBaseline(){
-    if (!baseline) { $('ctBaselineTable').innerHTML = '<p style="padding:10px">No snapshot loaded.</p>'; $('ctTeamChecks').innerHTML = ''; return; }
-    const rows = baseline.teams.map(t => `<tr><td>${esc(t.teamName || ('Roster ' + t.rosterId))}</td><td>${esc(t.rosterId)}</td><td>${esc(t.ownerId == null ? '—' : t.ownerId)}</td><td>${(t.plist || []).length}</td><td>${(t.picks || []).length}</td></tr>`).join('');
+    if (!baseline) { $('ctBaselineTable').innerHTML = '<p style="padding:10px">No snapshot loaded.</p>'; $('ctTeamChecks').innerHTML = ''; syncScrollRegions(); return; }
+    const rows = baseline.teams.map(t => `<tr><td>${esc(t.teamName || ('Roster ' + t.rosterId))}</td><td>${esc(t.rosterId)}</td><td>${esc(ownerDisplay(t.ownerId, t.ownerName))}</td><td>${(t.plist || []).length}</td><td>${(t.picks || []).length}</td></tr>`).join('');
     $('ctBaselineTable').innerHTML = `<table class="ct-table"><caption class="ct-sub" style="text-align:left;padding:8px">Loaded baseline · ${baseline.teams.length} franchises</caption><thead><tr><th>Franchise</th><th>Roster ID</th><th>Primary owner</th><th>Players</th><th>Pick rights</th></tr></thead><tbody>${rows}</tbody></table>`;
     $('ctTeamChecks').innerHTML = baseline.teams.map(t => {
       const id = String(t.rosterId), label = esc(t.teamName || ('Roster ' + id));
       return `<div class="ct-check"><div style="min-width:0"><strong>${label}</strong> <span class="ct-sub">#${esc(id)}</span><br><label style="display:block;min-height:28px"><input type="checkbox" data-dissolve="${esc(id)}" ${state.dissolve.includes(id)?'checked':''}> Dissolve this franchise</label><label style="display:block;min-height:28px"><input type="checkbox" data-vacant="${esc(id)}" ${state.vacant.includes(id)?'checked':''}> Mark vacant</label></div></div>`;
     }).join('');
-    renderReplacements(); renderIdChanges(); renderExpansion(); renderRookies(); renderDispersal();
+    renderReplacements(); renderIdChanges(); renderExpansion(); renderRookies(); renderDispersal(); syncScrollRegions();
   }
   function removeBtn(kind,index){ return `<button type="button" class="ct-btn" data-remove="${kind}" data-index="${index}" aria-label="Remove row">Remove</button>`; }
   function renderReplacements(){
@@ -280,9 +321,9 @@
       <label class="ct-field">Player ID<input data-field="id" type="text" value="${esc(r.id||'')}"></label>
       <label class="ct-field">Player name<input data-field="name" type="text" value="${esc(r.name||'')}"></label>
       <label class="ct-field">Position<select data-field="pos">${['QB','RB','WR','TE','K','DEF'].map(p => `<option ${p===r.pos?'selected':''}>${p}</option>`).join('')}</select></label>
-      <label class="ct-field">Age<input data-field="age" type="number" min="18" max="45" value="${esc(r.age||'')}"></label>
-      <label class="ct-field">Market value<input data-field="value" type="number" min="0" value="${esc(r.value||'')}"></label>
-      <label class="ct-field">PPG<input data-field="ppg" type="number" min="0" step="0.1" value="${esc(r.ppg||'')}"></label>
+      <label class="ct-field">Age<input data-field="age" type="number" min="18" max="45" value="${esc(r.age ?? '')}"></label>
+      <label class="ct-field">Market value<input data-field="value" type="number" min="0" value="${esc(r.value ?? '')}"></label>
+      <label class="ct-field">PPG<input data-field="ppg" type="number" min="0" step="0.1" value="${esc(r.ppg ?? '')}"></label>
       ${removeBtn('rookie',i)}</div>`).join('');
   }
   function activeRecipients(){ return baseline ? T.recipientIds(baseline, state) : []; }
@@ -317,7 +358,7 @@
       <td><label class="sr-only" for="ct-pick-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}">Pick treatment</label><select id="ct-pick-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}" data-pick-action="${esc(r.key)}"><option value="">No rule yet</option><option value="void" ${mode==='void'?'selected':''}>Void pick</option><option value="assign" ${mode==='assign'?'selected':''}>Assign to active team</option></select></td>
       <td><label class="sr-only" for="ct-pick-to-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}">New owner</label><select id="ct-pick-to-${esc(r.key.replace(/[^a-zA-Z0-9_-]/g,'_'))}" data-pick-to="${esc(r.key)}" ${mode==='assign'?'':'disabled'}><option value="">Choose team…</option>${recipients.map(id => `<option value="${esc(id)}" ${String(act.to)===String(id)?'selected':''}>${esc(teamLabel(id))}</option>`).join('')}</select></td></tr>`;
     }).join('')}</tbody></table>`;
-    renderAuctionStatus(); renderBoard();
+    renderAuctionStatus(); renderBoard(); syncScrollRegions();
   }
   function renderBoard(){
     const el = $('ctBoard'); if (!el) return;
@@ -350,8 +391,8 @@
     const warnings = s.warnings.length ? `<ul class="ct-list">${s.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '<p>No warnings.</p>';
     const conc = s.conservation || {};
     const counts = s.assetCounts || {};
-    const budgetRows = s.budgets.length ? `<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>Recipient</th><th>Initial budget</th><th>Committed</th><th>Remaining</th></tr></thead><tbody>${s.budgets.map(b => `<tr><td>${esc(teamLabel(b.rosterId))}</td><td>${b.budget == null ? '—' : esc(b.budget)}</td><td>${esc(b.spent)}</td><td>${b.remaining == null ? '—' : esc(b.remaining)}</td></tr>`).join('')}</tbody></table></div>` : '';
-    const after = s.afterTeams.length ? `<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>After transition</th><th>Owner</th><th>Players</th><th>Pick rights</th></tr></thead><tbody>${s.afterTeams.map(t => `<tr><td>${esc(t.name)} <span class="ct-sub">#${esc(t.rosterId)}</span></td><td>${esc(t.ownerId == null ? 'vacant' : t.ownerId)}</td><td>${esc(t.players)}</td><td>${esc(t.picks)}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const budgetRows = s.budgets.length ? `<div class="ct-table-wrap" tabindex="0" role="region" aria-label="Auction budgets table. Scroll sideways to see all columns."><table class="ct-table"><thead><tr><th>Recipient</th><th>Initial budget</th><th>Committed</th><th>Remaining</th></tr></thead><tbody>${s.budgets.map(b => `<tr><td>${esc(teamLabel(b.rosterId))}</td><td>${b.budget == null ? '—' : esc(b.budget)}</td><td>${esc(b.spent)}</td><td>${b.remaining == null ? '—' : esc(b.remaining)}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const after = s.afterTeams.length ? `<div class="ct-table-wrap" tabindex="0" role="region" aria-label="After transition table. Scroll sideways to see all columns."><table class="ct-table"><thead><tr><th>After transition</th><th>Owner</th><th>Players</th><th>Pick rights</th></tr></thead><tbody>${s.afterTeams.map(t => `<tr><td>${esc(t.name)} <span class="ct-sub">#${esc(t.rosterId)}</span></td><td>${esc(t.ownerId == null ? 'Unassigned' : ownerDisplay(t.ownerId, teamOwnerName(t.ownerId)))}</td><td>${esc(t.players)}</td><td>${esc(t.picks)}</td></tr>`).join('')}</tbody></table></div>` : '';
     const unresolved = (s.unresolvedAssets.length || s.unresolvedFuturePickRights.length) ? `<h3>Unresolved after plan</h3><ul class="ct-list">${s.unresolvedAssets.map(a => `<li>${esc(a.name || a.assetKey)} <span class="ct-sub">(${esc(a.assetKey || a.type)}) — needs an explicit dispersal assignment</span></li>`).join('')}${s.unresolvedFuturePickRights.map(r => `<li>${esc(r.pickKey)} — original franchise ${esc(r.originalFranchise)} dissolved; explicit pick treatment required</li>`).join('')}</ul>` : '<p>No unresolved dissolved assets or future pick rights.</p>';
     const continuity = s.continuity.length ? `<ul class="ct-list">${s.continuity.map(c => `<li>${esc(c.type)}${c.rosterId ? ' · roster ' + esc(c.rosterId) : ''}${c.dissolvedRosterIds ? ' · dissolved ' + esc(c.dissolvedRosterIds.join(', ')) : ''}${c.franchiseContinuityPreserved ? ' · franchise continuity preserved' : ''}${c.historicalStatsPreserved ? ' · history preserved' : ''}</li>`).join('')}</ul>` : '<p>No structural changes.</p>';
     const board = s.dispersalBoard && s.dispersalBoard.ok ? `<h3>Dispersal board</h3><div class="ct-board">${s.dispersalBoard.slots.map(slot => `<span>${esc(slot.overall)}. R${esc(slot.round)} · #${esc(slot.rosterId)}</span>`).join('')}</div>` : '';
@@ -375,6 +416,7 @@
       ${after}
       ${board}
       <p class="ct-sub" style="margin-top:10px">${esc(result.note || '')}</p>`;
+    syncScrollRegions();
   }
 
   function validatePlan(){
@@ -469,6 +511,8 @@
     $('ctStyle').onchange = e => { state.auction.style = e.target.value === 'linear' ? 'linear' : 'snake'; changed(); };
     $('ctOrder').oninput = e => { state.auction.order = e.target.value; changed(); };
     $('ctShowBoard').onchange = e => { state.auction.showBoard = e.target.checked; changed(); };
+    window.addEventListener('resize', syncScrollRegions, { passive: true });
+    window.addEventListener('load', syncScrollRegions, { once: true });
     const main = document.querySelector('main');
     main.addEventListener('focusin', e => {
       if (e.target.matches('input,select,textarea') && preEdit == null) preEdit = { state: T.cloneState(state), el: e.target };

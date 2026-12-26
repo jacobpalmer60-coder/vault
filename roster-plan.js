@@ -485,7 +485,7 @@
       ' · draft capital '+(cap.pickCount==null?'unavailable':cap.pickCount+' pick'+(cap.pickCount===1?'':'s')+(cap.firstRoundCount?' ('+cap.firstRoundCount+' first-round)':''))+
       (cap.pickValue!=null?' worth '+money(cap.pickValue):cap.pricedPickSubtotal!=null?' with priced subtotal '+money(cap.pricedPickSubtotal):'')+'. '+
       (cap.pickSharePct!=null?'Picks are '+pctText(cap.pickSharePct)+' of priced player-plus-pick value.':'')+'</p>');
-    const detail=(title,body)=>'<details class="mt-2"><summary class="cursor-pointer text-zinc-300">'+esc(title)+'</summary><div class="mt-1 space-y-1">'+body+'</div></details>';
+    const detail=(title,body)=>'<details class="mt-2"><summary class="cursor-pointer text-zinc-300" style="min-height:28px;display:flex;align-items:center;padding:3px 0">'+esc(title)+'</summary><div class="mt-1 space-y-1">'+body+'</div></details>';
     let detailHtml='';
     const noPath=a.players.filter(p=>p.priced&&p.role!=='starter'&&p.role!=='cover');
     if(noPath.length){

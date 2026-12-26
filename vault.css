@@ -327,6 +327,9 @@ main table tbody tr:hover { background-color: rgba(255,255,255,.025); }
 .vault-link:hover {color:var(--gold-hi);text-decoration-color:var(--gold-hi);}
 .vault-warning {font-size:13px;line-height:1.5;color:#f2cb8d;background:rgba(232,165,74,.07);border:1px solid rgba(232,165,74,.25);border-radius:9px;padding:9px 12px;}
 .vault-table-wrap {width:100%;overflow-x:auto;scrollbar-width:thin;}
+.vault-table-wrap:focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
+.vault-scroll-hint {margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--gold-hi);}
+.vault-scroll-hint[hidden] {display:none !important;}
 .vault-table {border-collapse:collapse;width:100%;min-width:410px;font-size:13px;color:var(--text);}
 .vault-table th {padding:10px 9px;text-align:left;color:#b6b8c3;font-size:11px;letter-spacing:.045em;text-transform:uppercase;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line-strong);}
 .vault-table td {padding:12px 9px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle;line-height:1.45;}
