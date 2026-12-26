@@ -1,0 +1,85 @@
+{
+  "schema": "vault50-competitive-impact-v1",
+  "generatedAt": "2026-12-26T05:07:55.268Z",
+  "scope": "Milestone 5 competitive impact: exact/approximate overlap allocation investigation, independent 4-team two-trade reference, Taylor/Nico and Skat Pack offsetting portfolio validation.",
+  "checks": [
+    "exact Shapley matches independent full-permutation reference and axioms",
+    "overlapping weekly portfolio attribution matches independent 4-team reference",
+    "balanced-order approximation is labeled and bounded against exact reference",
+    "Taylor/Nico and offsetting Skat Pack portfolio validation from stored Gold receipt",
+    "overlap reporting and manager consumer expose interaction diagnostics"
+  ],
+  "reference": {
+    "fourTeamOverlap": {
+      "manager": "1",
+      "trades": [
+        "t1",
+        "t2"
+      ],
+      "with": {
+        "head": 1,
+        "median": 1,
+        "points": 38
+      },
+      "without": {
+        "head": 0,
+        "median": 0,
+        "points": 11
+      },
+      "portfolioDelta": {
+        "head": 1,
+        "median": 1,
+        "points": 27
+      },
+      "jointShares": {
+        "t1": {
+          "head": 0.5,
+          "median": 0.5,
+          "points": 10
+        },
+        "t2": {
+          "head": 0.5,
+          "median": 0.5,
+          "points": 17
+        }
+      },
+      "standaloneReversalSums": {
+        "head": 2,
+        "median": 0
+      },
+      "interactions": {
+        "headStandaloneExcess": 1,
+        "medianJointExcess": 1
+      },
+      "note": "Standalone reversal sums double-count the head-to-head win (2 vs joint 1) and miss the jointly flipped median loss (0 vs joint 1). Joint Shapley allocates each flipped game once (1 head, 1 median)."
+    },
+    "approximation": {
+      "fixture": "arbitrary 9-trade higher-order interaction table (not lineup-driven) vs pairwise-edge game",
+      "arbitraryHigherOrderMaxAbsDiff": 23.91781746031746,
+      "pairwiseMaxAbsDiff": 3.552713678800501e-15
+    },
+    "taylorNico": {
+      "transactionId": "1394925696073072640",
+      "changedWeeks": 4,
+      "headChangedWeeks": 3,
+      "medianChangedWeeks": 2,
+      "directWins": 5,
+      "jointHead": 3.3336247086247086,
+      "jointMedian": 2.0591491841491845,
+      "jointTotal": 5.392773892773893,
+      "jointPoints": 170.09960295260294,
+      "allocatedAtTrade": 5.392773892773893,
+      "offsettingNegativeTrades": 7,
+      "nonJtAllocatedSum": -5.392773892773892,
+      "allAllocatedTrades": 15,
+      "portfolioNet": 0
+    }
+  },
+  "limitations": [
+    "Exact Shapley is used for up to eight active trades per manager-week; larger overlapping sets use the labeled deterministic balanced-order approximation, which reconciles totals but can differ from exact Shapley on higher-order non-symmetric interactions.",
+    "The arbitrary 9-trade approximation fixture is not a lineup-driven game and only demonstrates the size of possible approximation error; the Gold Skat Pack weeks (9-13 trades) are all labeled approximate.",
+    "Manager portfolios are evaluated from each manager own point of view; the two sides of one trade can receive different joint shares because their overlapping trade sets differ.",
+    "Direct reversal, joint allocation and portfolio reconciliation are counterfactual scenario estimates, not causal effects.",
+    "Gold/Skat Pack is a selected real-league case, not representative population evidence."
+  ]
+}

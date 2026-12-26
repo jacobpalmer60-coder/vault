@@ -14,6 +14,136 @@ const assetKey=a=>a?.type==='player'&&id(a.id)?'player:'+id(a.id):
  a?.type==='pick'&&[a.season,a.round,Number(a.original)].every(v=>Number.isInteger(v)&&v>0)?'pick:'+a.season+'-'+a.round+'-'+a.original:null;
 const assetTitle=(a,mark)=>a?.name||mark?.name||(a?.type==='pick'?'Pick '+[a.season,a.round,a.original].filter(v=>v!=null).join(' '):'Asset');
 const dateText=p=>p?.date||(finite(p?.at)?new Date(p.at).toISOString().slice(0,10):null);
+// Additive package sums from stored asset values. Every listed asset needs a
+// positive finite price; a missing or zero value makes the whole sum unknown.
+const assetValueSum=list=>{
+ if(!Array.isArray(list)||!list.length)return null;
+ if(!list.every(a=>a&&typeof a.value==='number'&&finite(a.value)&&a.value>0))return null;
+ return list.reduce((n,a)=>n+a.value,0);
+};
+const signedGap=(a,b)=>typeof a==='number'&&typeof b==='number'&&finite(a)&&finite(b)&&a>=0&&b>=0&&a+b>0?200*(a-b)/(a+b):null;
+// Descriptive package mix and concentration. Counts stay known when prices are
+// missing; value fields are withheld unless every asset is priced. Not a grade input.
+function packageMix(list){
+ const assets=Array.isArray(list)?list.filter(Boolean):[];
+ const players=assets.filter(a=>a.type==='player').length,picks=assets.filter(a=>a.type==='pick').length;
+ const valueKnown=assets.length>0&&assets.every(a=>typeof a.value==='number'&&finite(a.value)&&a.value>0);
+ const counts={count:assets.length,playerCount:players,pickCount:picks,otherCount:assets.length-players-picks};
+ if(!valueKnown)return {valueKnown:false,...counts,total:null,playerValue:null,pickValue:null,pickSharePct:null,topSharePct:null,hhi:null,largest:null};
+ const total=assets.reduce((n,a)=>n+a.value,0),pickValue=assets.filter(a=>a.type==='pick').reduce((n,a)=>n+a.value,0);
+ const shares=assets.map(a=>a.value/total),hhi=shares.reduce((n,x)=>n+x*x,0);
+ const largest=assets.reduce((best,a)=>a.value>best.value?a:best,assets[0]);
+ return {valueKnown:true,...counts,total,playerValue:total-pickValue,pickValue,
+  pickSharePct:100*pickValue/total,topSharePct:100*Math.max(...shares),hhi,
+  largest:{name:largest.name||null,type:largest.type||null,value:largest.value}};
+}
+// Today's package marks are independent of whether a trustworthy trade-date price
+// exists. They read toAToday/toBToday (and the stored official package-curve fields
+// when available); no trade-date value is inferred from them.
+function todayPackage(g,side='A'){
+ const s=side==='B'?'B':'A',other=s==='A'?'B':'A';
+ const listA=g?.['to'+s+'Today'],listB=g?.['to'+other+'Today'];
+ const received=assetValueSum(listA),sent=assetValueSum(listB);
+ const complete=received!==null&&sent!==null;
+ const pkgPct=finite(g?.todaySignedPctDiff)?(s==='A'?-g.todaySignedPctDiff:g.todaySignedPctDiff):null;
+ const pkgEdge=finite(g?.dValueAdjAToday)?(s==='A'?g.dValueAdjAToday:-g.dValueAdjAToday):null;
+ return {available:complete,received:complete?received:null,sent:complete?sent:null,
+  edge:complete?received-sent:null,pct:complete?signedGap(received,sent):null,
+  packageAvailable:pkgPct!==null||pkgEdge!==null,packagePct:pkgPct,packageEdge:pkgEdge};
+}
+function basisAgreement(additivePct,packagePct){
+ if(!finite(additivePct)||!finite(packagePct))return null;
+ const dir=x=>Math.abs(x)<0.5?0:Math.sign(x);
+ const ad=dir(additivePct),pd=dir(packagePct);
+ return {gapPct:Math.abs(additivePct-packagePct),directionAgrees:ad===pd,
+  material:ad!==0&&pd!==0&&ad!==pd&&Math.abs(additivePct-packagePct)>=10};
+}
+// Same-price-basis evidence for decision time and today. Additive sums and the
+// official package curve are separate measurements; never blend or relabel them.
+function priceHorizons(g,side='A'){
+ const s=side==='B'?'B':'A',other=s==='A'?'B':'A';
+ const atTradeKnown=!!g&&g.valuedAt==='trade'&&!g.anyMissingValue;
+ const recAt=atTradeKnown?assetValueSum(g?.['to'+s]):null,sentAt=atTradeKnown?assetValueSum(g?.['to'+other]):null;
+ const additiveAt=recAt!==null&&sentAt!==null?{available:true,received:recAt,sent:sentAt,edge:recAt-sentAt,pct:signedGap(recAt,sentAt)}:{available:false,received:null,sent:null,edge:null,pct:null};
+ const pkgPctAt=atTradeKnown&&finite(g?.signedPctDiff)?(s==='A'?-g.signedPctDiff:g.signedPctDiff):null;
+ const pkgEdgeAt=atTradeKnown&&finite(g?.dValueAdjA)?(s==='A'?g.dValueAdjA:-g.dValueAdjA):null;
+ const today=todayPackage(g,s);
+ const additiveToday=today.available?{received:today.received,sent:today.sent,edge:today.edge,pct:today.pct}:null;
+ return {side:s,additiveBasis:'sum of stored asset prices (additive)',packageBasis:'Vault official package curve (VBA)',
+  atTrade:{available:additiveAt.available,additive:additiveAt,
+   package:{available:pkgPctAt!==null||pkgEdgeAt!==null,pct:pkgPctAt,edge:pkgEdgeAt},
+   agreement:basisAgreement(additiveAt.pct,pkgPctAt)},
+  today:{available:today.available,additive:additiveToday,
+   package:{available:today.packageAvailable,pct:today.packagePct,edge:today.packageEdge},
+   agreement:basisAgreement(today.pct,today.packagePct)},
+  change:{additiveEdge:additiveAt.available&&today.available?today.edge-additiveAt.edge:null,
+   additivePct:additiveAt.available&&today.available?today.pct-additiveAt.pct:null,
+   packagePct:pkgPctAt!==null&&today.packagePct!==null?today.packagePct-pkgPctAt:null,
+   packageEdge:pkgEdgeAt!==null&&today.packageEdge!==null?today.packageEdge-pkgEdgeAt:null}};
+}
+function riskHorizon(receivedList,sentList){
+ const received=packageMix(receivedList),sent=packageMix(sentList);
+ const available=received.valueKnown&&sent.valueKnown;
+ return {available,received,sent,
+  draftCapital:{picksReceived:received.pickCount,picksSent:sent.pickCount,netPicks:received.pickCount-sent.pickCount,
+   pickValueReceived:available?received.pickValue:null,pickValueSent:available?sent.pickValue:null,
+   netPickValue:available?received.pickValue-sent.pickValue:null},
+  concentration:available?{receivedHhi:received.hhi,sentHhi:sent.hhi,
+   receivedTopSharePct:received.topSharePct,sentTopSharePct:sent.topSharePct}:null};
+}
+function tradeRisk(g,side='A'){
+ const s=side==='B'?'B':'A',other=s==='A'?'B':'A';
+ const atTradeKnown=!!g&&g.valuedAt==='trade'&&!g.anyMissingValue;
+ return {side:s,
+  atTrade:atTradeKnown?riskHorizon(g?.['to'+s],g?.['to'+other]):{available:false,reason:'Trade-date prices unavailable or incomplete',received:null,sent:null,draftCapital:null,concentration:null},
+  today:riskHorizon(g?.['to'+s+'Today'],g?.['to'+other+'Today'])};
+}
+// Explicit three-horizon audit of one recorded trade. Decision-time evidence uses
+// only trade-date inputs; observed evidence is post-trade and counterfactual;
+// today's marks are unrealized. Nothing here rewrites the official grade or price.
+function tradeAudit(g){
+ const sides={};
+ for(const side of ['A','B']){
+  const r=sideResult(g,side),ph=priceHorizons(g,side),risk=tradeRisk(g,side);
+  const strategy=g?.historicalStrategy?.[side]||null;
+  const prov=strategy?.provisional||null,production=prov?.productionChange||null;
+  const atTrade={available:ph.atTrade.available,
+   additive:ph.atTrade.additive,package:ph.atTrade.package,agreement:ph.atTrade.agreement,
+   officialFairnessPct:ph.atTrade.available&&finite(g?.fairness?.overallPct)?g.fairness.overallPct:null,
+   officialGradeBucket:ph.atTrade.available&&g?.bucket?g.bucket:null,
+   strategicUsefulness:strategy?{available:true,mode:strategy.mode||prov?.mode||null,
+    healthyLineupDelta:finite(strategy.healthyDelta)?strategy.healthyDelta:null,label:strategy.label||null,tier:strategy.tier||null,
+    estimatedHistorical:strategy.estimatedHistorical===true,basis:'reconstructed pre-trade evidence; not an archived forecast'}:{available:false,reason:g?.historicalEvidence?.reason||'historical strategic evidence unavailable'},
+   rosterConstruction:prov?{lineupNow:finite(prov.lineupNow)?prov.lineupNow:null,rosterNow:finite(prov.rosterNow)?prov.rosterNow:null,
+    current:finite(prov.current)?prov.current:null,future:Array.isArray(prov.future)?prov.future:null,pickShare:finite(prov.pickShare)?prov.pickShare:null,
+    hasPicks:typeof prov.hasPicks==='boolean'?prov.hasPicks:null,productionChange:production||null}:null,
+   startingLineup:strategy?{healthyDelta:finite(strategy.healthyDelta)?strategy.healthyDelta:null,
+    injuryDelta:finite(strategy.injuryDelta)?strategy.injuryDelta:null,depthCredit:finite(strategy.depthCredit)?strategy.depthCredit:null}:null,
+   depth:production?{cover:finite(production.cover)?production.cover:null,reserve:finite(production.reserve)?production.reserve:null,partial:production.partial===true}:null,
+   draftCapital:risk.atTrade.draftCapital,concentration:risk.atTrade.concentration,
+   opportunityCost:ph.atTrade.available?{additiveValueSent:ph.atTrade.additive.sent,additiveValueReceived:ph.atTrade.additive.received,
+    netAdditiveEdge:ph.atTrade.additive.edge,valueSacrificedIfNegative:ph.atTrade.additive.edge<0?-ph.atTrade.additive.edge:0,
+    note:'Additive market value surrendered at trade; comparable alternatives and manager willingness are not observed.'}:{available:false}};
+  const today={available:ph.today.available,additive:ph.today.additive,package:ph.today.package,agreement:ph.today.agreement,
+   storedPriceOnlyBucket:!g?.valuedAt||g.valuedAt==='today'?(g?.bucket||null):null,
+   storedPriceOnlyFairnessPct:(!g?.valuedAt||g.valuedAt==='today')&&finite(g?.fairness?.overallPct)?g.fairness.overallPct:null,
+   receivedChange:finite(r.receivedChange)?r.receivedChange:null,sentChange:finite(r.sentChange)?r.sentChange:null,
+   receivedChangePct:finite(r.receivedChangePct)?r.receivedChangePct:null,sentChangePct:finite(r.sentChangePct)?r.sentChangePct:null,
+   relativeSwing:finite(r.swing)?r.swing:ph.change.additiveEdge,
+   draftCapital:risk.today.draftCapital,concentration:risk.today.concentration,
+   note:'Current marks are unrealized and independent of whether decision-time prices were complete.'};
+  const observed={lineupDeltaPpg:finite(r.ppg)?r.ppg:null,
+   directReversal:r.direct?{games:r.direct.games,net:r.direct.net,actual:r.direct.actual,without:r.direct.without,rescued:r.direct.rescued,lost:r.direct.lost}:null,
+   jointAllocation:finite(r.share?.total)?{total:r.share.total,regular:r.share.regular,playoff:r.share.playoff,approximate:r.share.approximate}:null,
+   unresolvedPicks:r.unresolvedPicks?.length||0,convertedPicks:r.convertedPicks?.length||0,
+   note:'Observed production and counterfactual results never replace decision-time evidence.'};
+  sides[side]={decisionTime:atTrade,observed,today,change:ph.change,
+   separation:{decisionTimeUsesPostTradeData:false,observedOverwritesDecisionTime:false,
+    consistentBasis:{additive:'asset.value sums',package:'stored official package-curve fields'}}};
+ }
+ return {available:true,tradeId:id(g?.tx?.transaction_id)||null,valuedAt:g?.valuedAt||null,
+  uncertainOwnership:!!g?.tx?._ownerAttributionUncertain,sides};
+}
 // A package figure is comparable only when every asset observation behind it
 // carries a verified calendar date and all of those dates match. Entirely
 // undated prices, partly undated prices and differing dates all withhold it.
@@ -294,18 +424,29 @@ function sideResult(g,s){
  const other=s==='A'?'B':'A';
  const own=g?.['to'+s]||[],sent=g?.['to'+other]||[];
  const total=a=>a.length&&a.every(x=>finite(x.value)&&x.value>0)?a.reduce((n,x)=>n+x.value,0):null;
- const a=total(own),b=total(sent),raw=g?.valuedAt==='trade'&&!g?.anyMissingValue&&a!==null&&b!==null?a-b:null;
+ const a=total(own),b=total(sent),atTradeKnown=g?.valuedAt==='trade'&&!g?.anyMissingValue;
+ const raw=atTradeKnown&&a!==null&&b!==null?a-b:null;
  const m=g?.marketReturn?.[s],sm=g?.marketReturn?.[other],direct=uncertain?null:summarize(g?.gameLedger?.[s]?.weekly);
+ const today=uncertain?null:todayPackage(g,s);
  const share=uncertain?allocated(null,null):allocated(g?.allocatedOutcome?.[s]?.regular,g?.allocatedOutcome?.[s]?.playoff);
  const allocatedWeekly=uncertain?[]:[...(g?.allocatedOutcome?.[s]?.regular?.weekly||[]).map(w=>({...w,phase:'regular'})),...(g?.allocatedOutcome?.[s]?.playoff?.weekly||[]).map(w=>({...w,phase:'playoff'}))];
  const r=uncertain?null:g?.realizedImprovement?.[s];
  const detail=uncertain?null:timingDetail(g),ts=detail?.sides?.[s]||null;
+ const receivedValue=finite(m?.then)?m.then:(atTradeKnown&&a!==null?a:null);
+ const sentValue=finite(sm?.then)?sm.then:(atTradeKnown&&b!==null?b:null);
+ const receivedNow=finite(m?.now)?m.now:(today?.available?today.received:null);
+ const sentNow=finite(sm?.now)?sm.now:(today?.available?today.sent:null);
+ const receivedChange=finite(m?.change)?m.change:(finite(receivedValue)&&finite(receivedNow)?receivedNow-receivedValue:null);
+ const sentChange=finite(sm?.change)?sm.change:(finite(sentValue)&&finite(sentNow)?sentNow-sentValue:null);
+ const current=finite(m?.edgeNow)?m.edgeNow:(today?.available?today.edge:null);
+ const swing=finite(m?.swing)&&raw!==null?m.swing:(raw!==null&&today?.available?today.edge-raw:null);
  return {name:g?.['team'+s]?.teamName||'Unknown team',received:own.map(x=>x.name).filter(Boolean),sent:sent.map(x=>x.name).filter(Boolean),
- initial:raw,current:raw!==null&&finite(m?.edgeNow)?m.edgeNow:null,swing:raw!==null&&finite(m?.swing)?m.swing:null,
- receivedValue:finite(m?.then)?m.then:null,receivedNow:finite(m?.now)?m.now:null,receivedChange:finite(m?.change)?m.change:null,
- receivedChangePct:finite(m?.then)&&m.then>0&&finite(m?.change)?100*m.change/m.then:null,
- sentValue:finite(sm?.then)?sm.then:null,sentNow:finite(sm?.now)?sm.now:null,sentChange:finite(sm?.change)?sm.change:null,
- sentChangePct:finite(sm?.then)&&sm.then>0&&finite(sm?.change)?100*sm.change/sm.then:null,
+ initial:raw,current,swing,
+ receivedValue,receivedNow,receivedChange,
+ receivedChangePct:finite(receivedValue)&&receivedValue>0&&finite(receivedChange)?100*receivedChange/receivedValue:null,
+ sentValue,sentNow,sentChange,
+ sentChangePct:finite(sentValue)&&sentValue>0&&finite(sentChange)?100*sentChange/sentValue:null,
+ today:today?{available:today.available,received:today.received,sent:today.sent,edge:today.edge,pct:today.pct,packagePct:today.packagePct,packageEdge:today.packageEdge}:null,
  marketTiming:ts,outgoing:ts?.outgoing??null,
  unresolvedPicks:ts?.picks?.filter(p=>p.unresolved)??[],convertedPicks:ts?.picks?.filter(p=>p.converted)??[],
  direct,share,allocatedWeekly,ppg:finite(r?.deltaPpg)?r.deltaPpg:null,uncertain,
@@ -348,6 +489,69 @@ function tradeTiming(g){
   return {days,mature:true,swing:next.every(finite)&&next[0]+next[1]>0?gap(...next)-initial:null};
  });
  return {momentum,initial,horizons,mixed};
+}
+// Paired standalone vs joint comparison for overlapping trades, plus an
+// independent reconciliation of summed per-trade shares to the portfolio delta.
+// Both are counterfactual estimates; the difference is not causal attribution.
+function overlapInteraction(rows,regular,playoffs){
+ const weeks=new Map(),allocatedIndex=new Map();
+ let pairedTradeWeeks=0,unmatchedAllocated=0,unmatchedDirect=0;
+ for(const row of rows||[]){
+  const result=row?.result,tid=id(row?.id);
+  if(!tid||!result||row?.g?.tx?._ownerAttributionUncertain)continue;
+  const alloc=Array.isArray(result.allocatedWeekly)?result.allocatedWeekly:[];
+  const directWeeks=new Map();
+  for(const g of result.direct?.weekly||[]){
+   const key=[g.year,g.week,g.phase].join('|');
+   if(!directWeeks.has(key))directWeeks.set(key,{net:0});
+   if(finite(g.actual)&&finite(g.without))directWeeks.get(key).net+=g.actual-g.without;
+  }
+  const seen=new Set();
+  for(const w of alloc){
+   const key=[w.year,w.week,w.phase].join('|');
+   if(seen.has(key))continue;seen.add(key);
+   if(!allocatedIndex.has(key))allocatedIndex.set(key,new Map());
+   allocatedIndex.get(key).set(tid,{totalWins:finite(w.totalWins)?w.totalWins:null,method:w.method||null});
+   if(!weeks.has(key))weeks.set(key,{year:w.year,week:w.week,phase:w.phase,directWins:0,jointWins:0,trades:0,tradeIds:[],approximate:false});
+   const bucket=weeks.get(key);
+   if(!bucket.tradeIds.includes(tid))bucket.tradeIds.push(tid);
+   if(w.method&&w.method!=='exact')bucket.approximate=true;
+   const direct=directWeeks.get(key);
+   if(direct&&finite(w.totalWins)){
+    bucket.directWins+=direct.net;bucket.jointWins+=w.totalWins;bucket.trades++;pairedTradeWeeks++;
+   }else unmatchedAllocated++;
+  }
+  for(const key of directWeeks.keys())if(!seen.has(key))unmatchedDirect++;
+ }
+ const list=[...weeks.values()].filter(w=>w.trades>0).sort((a,b)=>a.year-b.year||a.week-b.week||a.phase.localeCompare(b.phase));
+ const standaloneSum=pairedTradeWeeks?list.reduce((n,w)=>n+w.directWins,0):null;
+ const jointSum=pairedTradeWeeks?list.reduce((n,w)=>n+w.jointWins,0):null;
+ let weeksChecked=0,partialWeeks=0,maxAbsResidual=0,residualSum=0,inconsistentWeeks=0;
+ for(const [p,phase] of [[regular,'regular'],[playoffs,'playoff']]){
+  for(const w of p?.weekly||[]){
+   const key=[w.year,w.week,phase].join('|');
+   const ids=Array.isArray(w.tradeIds)?w.tradeIds.map(String):[];
+   const index=allocatedIndex.get(key);
+   if(!ids.length||!index){partialWeeks++;continue;}
+   if(!ids.every(tid=>index.has(tid)&&finite(index.get(tid).totalWins))){partialWeeks++;continue;}
+   let expected=null;
+   if(finite(w.head))expected=finite(w.median)?w.head+w.median:null;
+   if(expected===null&&finite(w.with?.head)&&finite(w.without?.head)){
+    expected=w.with.head-w.without.head;
+    if(w.hasMedian&&finite(w.with?.median)&&finite(w.without?.median))expected+=w.with.median-w.without.median;
+   }
+   if(expected===null){partialWeeks++;continue;}
+   const shareSum=ids.reduce((n,tid)=>n+index.get(tid).totalWins,0),residual=expected-shareSum;
+   weeksChecked++;residualSum+=residual;maxAbsResidual=Math.max(maxAbsResidual,Math.abs(residual));
+   if(Math.abs(residual)>1e-8)inconsistentWeeks++;
+  }
+ }
+ return {pairedTradeWeeks,unmatchedAllocatedTradeWeeks:unmatchedAllocated,unmatchedDirectTradeWeeks:unmatchedDirect,
+  standaloneSum,jointSum,overlapAdjustment:standaloneSum===null||jointSum===null?null:jointSum-standaloneSum,
+  approximatePairedWeeks:list.filter(w=>w.approximate).length,weeks:list,
+  reconciliation:{weeksChecked,partialWeeks,residualSum,maxAbsResidual,allWithinTolerance:inconsistentWeeks===0,tolerance:1e-8,
+   note:'Checks that summed per-trade joint shares equal the manager portfolio weekly delta on every fully covered week.'},
+  note:'Standalone reversals and joint portfolio shares are separate counterfactual measures. Their difference describes overlap/interaction; it is not causal and must not be added to either measure.'};
 }
 function managerHistory(grades,activity,owner,regular,playoffs){
  const gs=new Map(),txs=new Map(),blocked=new Set(),key=id(owner);
@@ -397,7 +601,7 @@ function managerHistory(grades,activity,owner,regular,playoffs){
  const games=portfolioGames(regular,playoffs),weekRows=weeklySeries(games);
  const years=[...new Set([...rows.map(x=>x.year),...weekRows.map(x=>x.year)].filter(y=>Number.isInteger(y)&&y>=2000))].sort((a,b)=>b-a);
  const seasons=years.map(year=>{const trades=rows.filter(x=>x.year===year),titles=[...new Set(trades.map(x=>x.result?.title).filter(Boolean))];return {year,trades,weeks:weekRows.filter(x=>x.year===year),summary:summarize(games.filter(x=>x.year===year)),draw:opponentDraw(games.filter(x=>x.year===year)),title:titles.length===1?titles[0]:null};});
- return {rows,chains,seasons,unknownSeason:rows.filter(x=>!years.includes(x.year)).length};
+ return {rows,chains,seasons,unknownSeason:rows.filter(x=>!years.includes(x.year)).length,interactions:overlapInteraction(rows,regular,playoffs)};
 }
 const tile=(label,val,cls='text-zinc-200')=>'<div class="rounded-lg bg-white/5 border border-white/10 p-2 min-w-0"><p class="text-[11px] text-zinc-400">'+escape(label)+'</p><p class="text-[20px] font-semibold mono '+cls+'" style="overflow-wrap:anywhere">'+val+'</p></div>';
 const summaryTiles=s=>s?'<div class="grid grid-cols-2 gap-2 mt-2">'+tile('Actual record',formatRecord(s.actual))+tile('Without trades · est.',formatRecord(s.without))+tile('Net win equivalents · est.',signed(s.net),color(s.net))+tile('Covered games',num(s.games))+'</div>':'<p class="text-[12px] text-zinc-400 mt-2">No completed games with enough evidence for a reversal. Unknown is not zero.</p>';
@@ -517,11 +721,19 @@ function effectivenessHtml(g,first='A'){
   const objective=grade?'<strong>'+focus+' · estimated</strong><br>'+emphasis+'<br>'+(d.mode==='rebuild'?future+' · '+current:current+' · '+future)+(picks?'<br>'+picks:''):
    'Objective unavailable · '+escape((g.historicalEvidence?.reason||'insufficient prior evidence').replaceAll('-',' '));
   const disputed=['A','B'].some(k=>g.assetLineage?.[k]?.roots?.some(n=>n.custodyGap));
+  const ph=priceHorizons(g,s),risk=tradeRisk(g,s);
+  const pkgEdge=x=>finite(x)?signed(x,1)+'% (positive favors this team)':'unavailable';
+  const agree=(x,y)=>x?.material||y?.material?line('Price-basis check','Additive and official package directions differ; both are shown separately and never blended.'):'';
+  const mixText=m=>m&&m.valueKnown?'top asset '+m.topSharePct.toFixed(0)+'% · HHI '+m.hhi.toFixed(2)+' · draft-pick share '+m.pickSharePct.toFixed(0)+'%':'Price mix unavailable';
   const price=line('Received',escape(r.received.join(', ')||'—'))+line('Sent',escape(r.sent.join(', ')||'—'))+
-   (finite(r.receivedValue)?line('Received at trade',points(r.receivedValue)):'')+line('Edge at trade',signed(r.initial,0))+
-   line('Received now',finite(r.receivedNow)?points(r.receivedNow)+' ('+pct(r.receivedChangePct)+')':'Not yet priced')+
-   line('Sent now',finite(r.sentNow)?points(r.sentNow)+' ('+pct(r.sentChangePct)+')':'Not yet priced')+
-   line('Edge now',signed(r.current,0))+line('Change in edge',signed(r.swing,0))+line('Received package return',pct(d.received))+(disputed?line('Draft conflict','Marks follow the recorded selection. Check Legacy for custody.'):'');
+   (finite(r.receivedValue)?line('Received at trade (additive)',points(r.receivedValue)):'')+line('Edge at trade (additive)',signed(r.initial,0))+
+   line('Official package edge at trade',pkgEdge(ph.atTrade.package.pct))+
+   line('Received now (additive)',finite(r.receivedNow)?points(r.receivedNow)+' ('+pct(r.receivedChangePct)+')':'Not yet priced')+
+   line('Sent now (additive)',finite(r.sentNow)?points(r.sentNow)+' ('+pct(r.sentChangePct)+')':'Not yet priced')+
+   line('Edge now (additive)',signed(r.current,0))+line('Change in edge (additive)',signed(r.swing,0))+
+   line('Official package edge today',pkgEdge(ph.today.package.pct))+agree(ph.atTrade.agreement,ph.today.agreement)+
+   line('Package mix at trade',risk.atTrade.available?mixText(risk.atTrade.received)+' received · '+mixText(risk.atTrade.sent)+' sent':'Unavailable without complete trade-date prices')+
+   line('Received package return',pct(finite(d.received)?d.received:r.receivedChangePct))+(disputed?line('Draft conflict','Marks follow the recorded selection. Check Legacy for custody.'):'');
   const timingLines=d.timing.filter(t=>t.buy).map(t=>{
    const assetRow=timingData?.assets?.find(a=>a.side===s&&a.type===(t.type||'player')&&String(a.id)===String(t.id));
    const mark=assetRow?.evidence,slot=assetRow?.slotLabel?' · '+escape(assetRow.slotLabel):'';
@@ -587,6 +799,32 @@ function effectivenessHtml(g,first='A'){
   group('Competition','Wins include supported median and playoff decisions. Ties count half. Never sum standalone and joint results.'+rules)+
   group('Legacy','Follow each exchange once. Shared proceeds also depend on the other assets sent.')+'</section>';
 }
+function threeHorizonsHtml(g){
+ const audit=tradeAudit(g);if(!audit?.available)return '';
+ const esc=escape,num=v=>finite(v)?v.toLocaleString(undefined,{maximumFractionDigits:1}):'—';
+ const pg=v=>finite(v)?signed(v,1)+'%':'—',eq=(v,s='')=>finite(v)?(v>0?'+':'')+v.toFixed(1)+s:'—';
+ const agrees=a=>a?.material?' · bases disagree in direction':'';
+ const draft=m=>m?m.picksReceived+' received / '+m.picksSent+' sent'+(finite(m.pickValueReceived)&&finite(m.pickValueSent)?' · pick value '+num(m.pickValueReceived)+' vs '+num(m.pickValueSent):''):'—';
+ const conc=c=>c?'top asset '+c.receivedTopSharePct.toFixed(0)+'% received / '+c.sentTopSharePct.toFixed(0)+'% sent · HHI '+c.receivedHhi.toFixed(2)+' / '+c.sentHhi.toFixed(2):'—';
+ const sideHtml=s=>{
+  const x=audit.sides[s],d=x.decisionTime,o=x.observed,t=x.today;
+  const strat=d.strategicUsefulness?.available?[(d.strategicUsefulness.mode||'mode unavailable'),finite(d.strategicUsefulness.healthyLineupDelta)?eq(d.strategicUsefulness.healthyLineupDelta,' pts/week healthy lineup'):'lineup delta unavailable'].join(' · '):'unavailable ('+esc(d.strategicUsefulness?.reason||'no evidence')+')';
+  return '<div class="rounded-lg bg-white/5 p-2 min-w-0"><strong>'+esc(g?.['team'+s]?.teamName||'Team '+s)+'</strong>'+
+   '<p class="mt-1 text-[11px] uppercase text-zinc-400">Decision time · only trade-date evidence</p>'+
+   '<p class="text-[12px] text-zinc-300">Additive edge '+(finite(d.additive.edge)?signed(d.additive.edge,0):'unavailable')+' ('+(finite(d.additive.pct)?pg(d.additive.pct):'—')+') · official package edge '+(finite(d.package.pct)?pg(d.package.pct):'unavailable')+(finite(d.package.edge)?' · package value edge '+num(d.package.edge):'')+agrees(d.agreement)+'</p>'+
+   '<p class="text-[12px] text-zinc-300">Strategic evidence: '+strat+' · depth cover '+eq(d.depth?.cover)+' · draft capital '+draft(d.draftCapital)+'</p>'+
+   '<p class="text-[12px] text-zinc-300">Concentration: '+conc(d.concentration)+' · value surrendered '+(finite(d.opportunityCost?.valueSacrificedIfNegative)?num(d.opportunityCost.valueSacrificedIfNegative):'—')+' (additive)</p>'+
+   '<p class="mt-1 text-[11px] uppercase text-zinc-400">Observed afterward · counterfactual estimates</p>'+
+   '<p class="text-[12px] text-zinc-300">Lineup gain '+eq(o.lineupDeltaPpg,' pts/week')+' · direct reversal '+eq(o.directReversal?.net,' wins')+' (actual '+formatRecord(o.directReversal?.actual)+' vs without '+formatRecord(o.directReversal?.without)+') · joint allocation '+eq(o.jointAllocation?.total,' wins')+(o.jointAllocation?.approximate?' (approx.)':'')+'</p>'+
+   '<p class="mt-1 text-[11px] uppercase text-zinc-400">Today · current marks, unrealized</p>'+
+   '<p class="text-[12px] text-zinc-300">Received '+(finite(t.additive?.received)?num(t.additive.received):'unavailable')+' · sent '+(finite(t.additive?.sent)?num(t.additive.sent):'unavailable')+' · additive edge '+(finite(t.additive?.edge)?signed(t.additive.edge,0):'unavailable')+' · official package edge '+(finite(t.package?.pct)?pg(t.package.pct):'unavailable')+agrees(t.agreement)+'</p>'+
+   '<p class="text-[12px] text-zinc-400">Received change '+(finite(t.receivedChange)?eq(t.receivedChange):'—')+(finite(t.receivedChangePct)?' ('+pg(t.receivedChangePct)+')':'')+' · sent change '+(finite(t.sentChange)?eq(t.sentChange):'—')+(finite(t.sentChangePct)?' ('+pg(t.sentChangePct)+')':'')+' · draft capital '+draft(t.draftCapital)+'</p>'+
+   '<p class="text-[12px] text-zinc-400">Concentration today: '+conc(t.concentration)+'</p></div>';
+ };
+ return '<details class="mt-3 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">Three horizons · decision time, observed, today</summary>'+
+  '<p class="text-[12px] text-zinc-400 mt-2">Additive market prices and the official package curve are separate bases. Decision time uses only trade-date inputs; observed results are post-trade counterfactuals; today’s marks are unrealized. Missing prices stay unavailable, not zero.</p>'+
+  '<div class="grid sm:grid-cols-2 gap-2 mt-2">'+['A','B'].map(sideHtml).join('')+'</div></details>';
+}
 function comparisonHtml(g){
  const a=sideResult(g,'A'),b=sideResult(g,'B'),fmt=(v,d=1)=>'<span class="'+color(v)+' mono">'+signed(v,d)+'</span>',r=v=>v?formatRecord(v):'—';
  const row=(label,x,y)=>'<tr class="border-t border-white/10"><th scope="row" class="text-left font-normal py-2 pr-1 text-zinc-400">'+escape(label)+'</th><td class="text-right py-2 px-1">'+x+'</td><td class="text-right py-2 pl-1">'+y+'</td></tr>';
@@ -613,7 +851,7 @@ function comparisonHtml(g){
    return fmt(h.avoidedLoss,0)+' avoided / '+fmt(h.missedGain,0)+' missed / '+fmt(h.netChange,0)+' net ('+fmt(h.netReturnPct,1)+'%)<br><span class="text-[11px] text-zinc-400">base '+num(h.base)+' · observed '+escape(h.observedFrom===h.observedTo?String(h.observedFrom||'—'):(h.observedFrom||'—')+' to '+(h.observedTo||'—'))+'</span>';};
   return row('Outgoing '+days+'d · avoided depreciation / missed appreciation / net',cell('A'),cell('B'));
  }).join('');
- return effectivenessHtml(g)+'<details class="mb-3"><summary class="cursor-pointer text-[13px] p-2">Full price and weekly comparison</summary><section aria-label="Trade benefits summary" class="rounded-xl border border-white/10 p-3 mb-3"><h3 class="font-semibold text-[17px]">Trade benefits over time</h3><p class="text-[12px] text-zinc-400 mt-1">Market return and competitive results, side by side.</p><table class="w-full table-fixed text-[12px] mt-2" style="overflow-wrap:anywhere"><thead><tr><th scope="col" class="w-[36%]"></th><th scope="col" class="text-right text-[13px]">'+escape(a.name)+'</th><th scope="col" class="text-right text-[13px]">'+escape(b.name)+'</th></tr></thead><tbody>'+
+ return effectivenessHtml(g)+threeHorizonsHtml(g)+'<details class="mb-3"><summary class="cursor-pointer text-[13px] p-2">Full price and weekly comparison</summary><section aria-label="Trade benefits summary" class="rounded-xl border border-white/10 p-3 mb-3"><h3 class="font-semibold text-[17px]">Trade benefits over time</h3><p class="text-[12px] text-zinc-400 mt-1">Market return and competitive results, side by side.</p><table class="w-full table-fixed text-[12px] mt-2" style="overflow-wrap:anywhere"><thead><tr><th scope="col" class="w-[36%]"></th><th scope="col" class="text-right text-[13px]">'+escape(a.name)+'</th><th scope="col" class="text-right text-[13px]">'+escape(b.name)+'</th></tr></thead><tbody>'+
  row('Received',names(a),names(b))+row('Sent',escape(a.sent.join(', ')||'—'),escape(b.sent.join(', ')||'—'))+row('Received value at trade',fmt(a.receivedValue,0),fmt(b.receivedValue,0))+row('Received value today',fmt(a.receivedNow,0),fmt(b.receivedNow,0))+row('Sent value at trade',fmt(a.sentValue,0),fmt(b.sentValue,0))+row('Sent value today',fmt(a.sentNow,0),fmt(b.sentNow,0))+row('Market edge at trade',fmt(a.initial,0),fmt(b.initial,0))+row('Market edge today',fmt(a.current,0),fmt(b.current,0))+row('Relative value swing',fmt(a.swing,0),fmt(b.swing,0))+outRows+row('Lineup PPG gain · est.',fmt(a.ppg),fmt(b.ppg))+row('Actual covered record',r(a.direct?.actual),r(b.direct?.actual))+row('Without trade · est.',r(a.direct?.without),r(b.direct?.without))+row('Wins rescued / lost · est.',a.direct?a.direct.rescued+' / '+a.direct.lost:'—',b.direct?b.direct.rescued+' / '+b.direct.lost:'—')+row('Net win equivalents · est.',fmt(a.direct?.net),fmt(b.direct?.net))+row('Allocated manager credit',fmt(a.share.total),fmt(b.share.total))+row('Games compared',num(a.direct?.games),num(b.direct?.games))+row('Actual title result',title(a.title),title(b.title))+'</tbody></table>'+
  [a,b].map(x=>x.direct?.net>0&&x.initial!==null&&x.initial<0?'<p class="text-[12px] text-emerald-300 mt-2">'+escape(x.name)+' gave up market value at completion but gained estimated win equivalents in covered games.</p>':x.direct?.net>0&&x.swing!==null&&x.swing<0?'<p class="text-[12px] text-emerald-300 mt-2">'+escape(x.name)+' lost relative market value afterward but gained estimated win equivalents.</p>':'').join('')+
  (a.uncertain||b.uncertain?'<p class="text-[12px] text-amber-300 mt-2">Historical manager identity is uncertain; competitive attribution withheld.</p>':'')+
@@ -701,6 +939,18 @@ function creatorHtml(rows){
   '<h4 class="mt-2">Sleeper manager '+escape(r.managerId)+'</h4>'+[...r.seasons.values()].map(s=>
    '<p class="text-[12px]">'+escape(s.year)+' · '+s.trades+' initiated ('+s.coManaged+' as co-owner) · '+(s.covered?signed(s.wins)+' allocated wins from '+s.covered+' covered':'Win impact unavailable')+'</p>').join('')).join('')+'</details>';
 }
+function interactionHtml(x){
+ if(!x)return '';
+ const signedFix=(v,d=2)=>finite(v)?signed(v,d):'Unavailable';
+ const rec=x.reconciliation;
+ const recon=rec&&rec.weeksChecked?'Portfolio reconciliation: '+rec.weeksChecked+' week'+(rec.weeksChecked===1?'':'s')+' checked, '+(rec.allWithinTolerance?'all sums match within tolerance':'residual above tolerance; inspect weekly rows')+' (max |residual| '+rec.maxAbsResidual.toExponential(2)+'; tolerance '+rec.tolerance.toExponential(0)+')'+(rec.partialWeeks?' · '+rec.partialWeeks+' week'+(rec.partialWeeks===1?'':'s')+' not fully covered':'')+'.':'Portfolio reconciliation: no fully covered week with paired per-trade shares yet'+(rec&&rec.partialWeeks?' ('+rec.partialWeeks+' partial week'+(rec.partialWeeks===1?'':'s')+')':'')+'.';
+ const rows=(x.weeks||[]).slice().sort((a,b)=>Math.abs((b.jointWins-b.directWins))-Math.abs((a.jointWins-a.directWins))||a.year-b.year||a.week-b.week).slice(0,12).map(w=>'<p class="py-1 border-t border-white/10" data-overlap-week="'+escape(w.year+'|'+w.week+'|'+w.phase)+'"><strong>'+escape(w.year)+' W'+escape(w.week)+(w.phase==='playoff'?' playoff':'')+'</strong> · '+w.trades+' paired trade-week'+(w.trades===1?'':'s')+' · standalone '+signedFix(w.directWins)+' vs joint '+signedFix(w.jointWins)+' · difference '+signedFix(w.jointWins-w.directWins)+(w.approximate?' · contains approximate split':'')+'</p>').join('');
+ return '<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold">Overlapping trades · standalone vs joint</summary>'+
+  '<p class="text-[12px] text-zinc-300 mt-2">Paired trade-weeks: '+(x.pairedTradeWeeks??0)+' · sum of standalone reversals '+signedFix(x.standaloneSum)+' vs sum of joint portfolio shares '+signedFix(x.jointSum)+' · difference '+signedFix(x.overlapAdjustment)+(x.approximatePairedWeeks?' · '+x.approximatePairedWeeks+' paired week'+(x.approximatePairedWeeks===1?'':'s')+' use balanced-order approximation':'')+'.</p>'+
+  '<p class="text-[12px] text-zinc-400">'+escape(recon)+'</p>'+
+  '<p class="text-[11px] text-zinc-400 mt-1">Standalone reversal removes one trade with all other decisions held fixed. Joint shares reverse every covered trade active that week together. The difference describes overlap and interaction; it is not a causal effect and never adds to either measure. Exact Shapley shares are used for up to eight active trades; larger sets use a deterministic balanced-order approximation. Unmatched allocated or direct trade-weeks: '+escape(x.unmatchedAllocatedTradeWeeks)+' / '+escape(x.unmatchedDirectTradeWeeks)+'.</p>'+
+  (rows?'<details class="mt-2"><summary class="cursor-pointer text-[12px]">Largest weekly overlap differences</summary>'+rows+'</details>':'')+'</details>';
+}
 function managerHtml(history,{gradeHref,activityHref}){
  const link=r=>escape(r.g&&gradeHref?gradeHref(r.id):activityHref(r.id,r.year));
  const date=r=>escape(r?.at?new Date(r.at).toLocaleDateString():'Date unavailable');
@@ -709,10 +959,10 @@ function managerHtml(history,{gradeHref,activityHref}){
  if(!history.seasons.length)return '<section class="mt-3 pt-3 border-t border-white/10"><h3 class="font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400">No attributable completed trades or covered games yet.</p></section>';
  return '<section aria-label="Trade benefits across seasons" class="mt-3 pt-3 border-t border-white/10"><h3 class="text-[15px] font-semibold">Trade benefits across seasons</h3><p class="text-[12px] text-zinc-400 mt-1">Each week reverses the covered direct-player trades together. This is not the manager’s full-season record unless every game is covered.</p>'+
    creatorHtml(history.rows)+history.seasons.map((s,i)=>'<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold flex justify-between gap-2 flex-wrap"><span>'+s.year+' · '+s.trades.length+' recorded trades</span><span class="'+color(s.summary?.net)+' mono">'+signed(s.summary?.net)+' wins · est.</span></summary>'+summaryTiles(s.summary)+draftDecisionHtml(s.trades)+(s.draw?'<p class="text-[12px] text-zinc-400 mt-2">Actual head-to-head minus median wins: '+signed(s.draw.delta)+' across '+s.draw.weeks+' paired regular weeks. This measures opponent draw for the same lineup scores.</p>':'')+(s.title?'<p class="text-[12px] font-medium mt-2">Actual result: '+(s.title==='champion'?'Champion':s.title==='runner-up'?'Runner-up':'Did not win title')+'</p>':'')+(s.summary?'<p class="text-[12px] text-zinc-400 mt-2">'+s.summary.rescued+' wins rescued · '+s.summary.lost+' lost · '+s.summary.ties+' tie changes'+(s.summary.titleGames?' · title-game credit '+signed(s.summary.titleNet):'')+'</p>':'')+'<div class="mt-3 text-[12px]"><strong>Changed results · actual → without covered trades</strong>'+changedResults(s.summary?.weekly)+'</div><details class="mt-3"><summary class="cursor-pointer text-[13px]">All weeks · running totals</summary>'+weeklyTable(s.weeks)+'</details><h4 class="mt-3 text-[13px] font-medium">All '+s.trades.length+' recorded trades</h4>'+s.trades.map(entry).join('')+'</details>').join('')+
- '<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold">Connected trade chains · '+history.chains.length+'</summary><p class="text-[12px] text-zinc-400 mt-2">Connected by recorded asset transfers, including drafted picks. Each trade appears in at most one chain; allocated win shares are counted once, not attributed in full to every ancestor.</p>'+
+ interactionHtml(history.interactions)+'<details class="mt-3 rounded-lg border border-white/10 p-3"><summary class="cursor-pointer font-semibold">Connected trade chains · '+history.chains.length+'</summary><p class="text-[12px] text-zinc-400 mt-2">Connected by recorded asset transfers, including drafted picks. Each trade appears in at most one chain; allocated win shares are counted once, not attributed in full to every ancestor.</p>'+
  (history.chains.length?history.chains.map(c=>'<details class="mt-2 border-t border-white/10 pt-2"><summary class="cursor-pointer text-[13px] font-medium">'+c.rows.length+' linked trades · '+signed(c.share)+' allocated wins ('+c.covered+' covered)'+(c.partial?' · partial':'')+'</summary>'+c.rows.map(row).join('')+'<div class="mt-2 text-[12px] text-zinc-400">'+c.edges.map(e=>{const a=c.rows.find(r=>r.id===e.from),b=c.rows.find(r=>r.id===e.to);return '<p class="py-1"><a class="vault-link" href="'+link(a)+'">'+date(a)+'</a> → <a class="vault-link" href="'+link(b)+'">'+date(b)+'</a>'+(e.mixed?' · mixed package':'')+'</p>';}).join('')+'</div><p class="text-[11px] text-zinc-400">'+c.edges.length+' recorded connections'+(c.edges.some(e=>e.mixed)?' · includes mixed proceeds':'')+'. Linked credit is part of, not additional to, the season totals.</p></details>').join(''):'<p class="text-[12px] text-zinc-400 mt-2">No verified connections between this manager’s recorded trades.</p>')+'</details>'+(history.unknownSeason?'<p class="text-[11px] text-zinc-400">'+history.unknownSeason+' trades have unknown seasons and cannot be assigned to a season.</p>':'')+'</section>';
 }
-const api=Object.freeze({careerReports,draftExchange,creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,timingDetail,assetTimingHtml,outgoingHtml,outgoingSummary,outgoingLines,pickSlotText,allocatedWeeklyHtml,managerHistory,comparisonHtml,managerHtml,effectivenessHtml,changedResults});
+const api=Object.freeze({careerReports,draftExchange,creatorReports,opponentDraw,cleanGames,summarize,weeklySeries,portfolioGames,allocated,sideResult,tradeTiming,timingDetail,assetTimingHtml,outgoingHtml,outgoingSummary,outgoingLines,pickSlotText,allocatedWeeklyHtml,managerHistory,overlapInteraction,comparisonHtml,managerHtml,effectivenessHtml,changedResults,packageMix,signedGap,todayPackage,priceHorizons,tradeRisk,tradeAudit});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.VaultTradeOutcomes=api;
 })(typeof globalThis==='undefined'?this:globalThis);
