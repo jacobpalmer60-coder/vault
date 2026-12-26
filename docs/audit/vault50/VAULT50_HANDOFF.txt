@@ -63,3 +63,6 @@ Historical draft and league capital movement: matched numerator/denominator fix,
 - Registry 88/88 entries, 12/12 live checks; Pareto 7/7, recommendations 9/9, objectives 7/7, robustness 8/8, cross-engine parity 11/11, legacy optimizer 351/351. Both new audits pass on a selectively materialized source tree; no full checkout, hosted CI, browser or live Gold run. Historical 4.5/4.6 receipts not included in commit. Release withheld.
 
 Prior checkpoint d902fb60 is pushed and is the rollback reference for this decision research checkpoint. Still open: isolated edge cases for each objective, larger benchmarks/memory, complete architecture/cache audit, live Gold, independent review, browser/device/keyboard/axe and hosted CI. No release.
+
+## Hosted validation preparation (unreleased)
+- Added a separate read-only `vault50-analysis` job to existing Check site code, using reviewed pinned checkout and setup-node actions. YAML parsed and all 21 command paths verified at e5148988. Existing check job and schedules remain unchanged. Hosted execution, independent review, browser/device/axe and live validation are still required; no release claim.

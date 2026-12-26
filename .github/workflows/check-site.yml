@@ -180,3 +180,32 @@ jobs:
       - name: Every script parses
         run: for f in vault-core.js vault-nav.js trade-evidence.js trade-outcomes.js dynasty-intelligence.js market-data.js draft-center.js draft-rules.js activity.js activity-model.js scripts/*.js scripts/*.cjs scripts/market-history/*.js; do node --check "$f" || exit 1; done
 
+  vault50-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-vault50-recommendations.js
+      - run: node scripts/check-vault50-pareto.js
+      - run: node scripts/check-vault50-objectives.js
+      - run: node scripts/audit-vault50-robustness.js
+      - run: node scripts/audit-vault50-policy.js
+      - run: node scripts/audit-vault50-decision-methods.js
+      - run: node scripts/audit-vault50-shapley-nine.js
+      - run: node scripts/check-vault50-player-analytics.js
+      - run: node scripts/check-vault50-roster-analytics.js
+      - run: node scripts/check-vault50-trade-analytics.js
+      - run: node scripts/check-vault50-competitive-impact.js
+      - run: node scripts/check-vault50-lifecycle-universal.js
+      - run: node scripts/check-vault50-manager-effectiveness.js
+      - run: node scripts/check-vault50-draft-league.js
+      - run: node scripts/check-vault50-parity.js
+      - run: node scripts/check-vault50-transition-workspace.js
+      - run: node scripts/check-vault50-probability-audit.js
+      - run: node scripts/check-vault50-research-guardrails.js
+      - run: node scripts/check-vault50-accessibility.js
+      - run: node scripts/check-vault50-cache-resilience.js
+      - run: node scripts/build-vault50-registry.js

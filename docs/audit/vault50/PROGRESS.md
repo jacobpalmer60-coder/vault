@@ -144,3 +144,6 @@ Not run / blockers:
 3. Supply Draft Center/history callers with pick provenance and cumulative transfer ledgers; consider exact/labeled-error-bounded Shapley for n>5; expand parity fixtures beyond synthetic deterministic cases.
 4. Run live read-only Gold validation where evidence/network is authorized without overwriting historical receipts; complete screenshots/architecture/rollback/performance docs and Patch Notes only at release.
 5. Only after phases 14–16 and independent review pass, perform release workflow (phase 15), verify deployed assets, then mark phase 33 complete.
+
+## Hosted validation preparation (unreleased)
+- Added a separate read-only `vault50-analysis` job to existing Check site code, using reviewed pinned checkout and setup-node actions. YAML parsed and all 21 command paths verified at e5148988. Existing check job and schedules remain unchanged. Hosted execution, independent review, browser/device/axe and live validation are still required; no release claim.
