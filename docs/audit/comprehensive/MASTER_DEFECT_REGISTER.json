@@ -1,0 +1,1345 @@
+{
+ "schema": "vault-audit-master-defect-register-v1",
+ "kind": "master-defect-register",
+ "generatedAt": "2026-12-26T19:50:25.023Z",
+ "sha": {
+  "main": "986dec069c35aea61ae56ec7e0af5a2ae707fe1b",
+  "pr90": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+  "base27": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+  "crawler": "3d06c9f5",
+  "vaultValues": "dcaba1c4e2053238bb23485df8ac265b25505e18"
+ },
+ "scopeNote": "Consolidates preserved Codex Step 1–2 rows (A01–A17, M01–M10) with independent Step 3 (S3-01..19), Step 4 (S4-01..17) and Step 5 (P-01..13) findings. A/M rows cross-reference each other and S3/S4/S5 rows restate operational detail; counts below count register rows, not deduplicated issues. No production engines, formulas, receipts or Vault Values were modified. Vault Values repository was inaccessible; its tests remain deferred (VV-01..VV-11).",
+ "counts": {
+  "rows": 77,
+  "byPriority": {
+   "P0": 1,
+   "P1": 31,
+   "P2": 28,
+   "P3": 17
+  },
+  "byClass": {
+   "confirmed-test-defect": 2,
+   "missing-evidence": 7,
+   "confirmed-defect": 27,
+   "intentional-difference": 3,
+   "methodological-risk": 8,
+   "unverified": 5,
+   "suspected-defect": 4,
+   "invalid-methodology": 3,
+   "docs": 1,
+   "performance": 6,
+   "pass": 3,
+   "product": 3,
+   "accessibility": 5
+  },
+  "byPhase": {
+   "step1": 17,
+   "step2": 10,
+   "step3": 19,
+   "step4": 17,
+   "step5": 14
+  },
+  "byStatus": {
+   "resolved-test-defect (harness patch pending)": 1,
+   "open-missing-evidence": 7,
+   "confirmed": 28,
+   "open-methodological": 14,
+   "unverified": 5,
+   "suspected": 4,
+   "open": 15,
+   "pass": 3
+  },
+  "note": "row counts include cross-referenced A/M findings and pass rows; use priority/class to filter."
+ },
+ "fixedOrTestOnlyNotes": [
+  "A01/P-01: product rendering satisfies all four acceptance assertions on PR #90 when the receipt is user-opened; remaining action is a test-harness fix, no acceptance requirement weakened.",
+  "S4-06, S4-16, S5-14: verified passes (no require cycles, workflow security, clean populated/responsive shell)."
+ ],
+ "releaseBlockers": [
+  {
+   "id": "A14/M02",
+   "reason": "PR #90 imported rookie null/unknown coerced to zero (scenario integrity).",
+   "gate": "Preserve nulls through save/import round trip; missing-vs-zero fixture passes."
+  },
+  {
+   "id": "A01/P-01",
+   "reason": "PR #90 browser acceptance gate is red because of harness selectors; full 89-check acceptance has not run on PR #90.",
+   "gate": "Patched harness (open ancestor details, scope to #lifecycleBenchmarkBody) passes 89/89 + explorer checks on PR #90."
+  },
+  {
+   "id": "P-04/P-05 (ACC-01/02)",
+   "reason": "Confirmed serious axe violations: scrollable-region-focusable (team-analyzer main+PR90; transition PR90) and PR #90 target-size ×4.",
+   "gate": "Axe serious violations = 0 on key pages; keyboard scroll + touch target tests pass."
+  },
+  {
+   "id": "A02/S3-07",
+   "reason": "Manifest/snapshot drift (PR #90 7/14, recorded snapshot one build behind; 562.5% snapshot unrecorded).",
+   "gate": "Single-commit manifest + snapshot publication; drift 0; identity check in CI."
+  },
+  {
+   "id": "A03/M01",
+   "reason": "Unpriced Trade Grades transaction can display Fair.",
+   "gate": "Unknown-evidence grades withheld; null/NaN caller fixtures pass."
+  },
+  {
+   "id": "A06/M08/S3-01/S3-02",
+   "reason": "Extreme +562.5% market premium from pooled fallback + lower median changes Fair/Unfair verdicts.",
+   "gate": "Robust premium with disclosed pool/fallback/sample size; regression fixtures for DeVito and even cohorts."
+  },
+  {
+   "id": "S3-03/S4-14",
+   "reason": "check-dynasty-intelligence.js fails on main; check-site.yml invokes it (CI integrity).",
+   "gate": "Receipt regenerated in release (or decoupled); check-site green at released SHA."
+  },
+  {
+   "id": "A08/S3-17",
+   "reason": "Vault Values repo/DB inaccessible; Codex Vault Values defects (M03 etc.) unresolved independently.",
+   "gate": "Read-only Vault Values checkout + VV-01..11 executed before any Vault Values release."
+  },
+  {
+   "id": "P-03",
+   "reason": "PR #90 transition page exposes raw numeric owner IDs and clipped table (product readiness).",
+   "gate": "Owner display names resolved/hidden; screenshot review passes."
+  }
+ ],
+ "entries": [
+  {
+   "id": "A01",
+   "phase": 1,
+   "priority": "P0",
+   "classification": "confirmed-test-defect",
+   "title": "Lifecycle browser gate selector/markup mismatch (resolved as test defect)",
+   "observed": "main: 89/89 acceptance pass. PR #90: click times out on hidden #loadLifecycleBenchmark because harness opens removed #lifecycleBranchingBenchmark; after opening real details, first [data-lifecycle-branching] is PR #90 live explorer, not archived receipt. Product receipt renders identically (9,641 chars, 5/5 benchmark names) when correctly opened.",
+   "evidence": "step5-vault46-acceptance-main.json, step5-vault46-acceptance-pr90.log, step5-lifecycle-main.json, step5-lifecycle-pr90.json, AUDIT_REGISTER A01/S5-01/S5-02",
+   "acceptance": "Patch scripts/check-vault46-browser.cjs: open ancestor <details> of #loadLifecycleBenchmark, scope assertions to #lifecycleBenchmarkBody [data-lifecycle-branching]; rerun full PR #90 acceptance unchanged.",
+   "status": "resolved-test-defect (harness patch pending)"
+  },
+  {
+   "id": "A02",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "missing-evidence",
+   "title": "Control-source manifest / recorded snapshot drift",
+   "observed": "Manifest matches: PR90 7/14 paths differ vs main 0/14, base27 2/14, public 0/9. recorded-* snapshots lag one grade build (2026-12-25T14:32Z, source 720a48a5 vs grade file 12-26T13:58Z); +562.5% snapshot unrecorded.",
+   "evidence": "DATA_INTEGRITY_AUDIT.md; step3-integrity-main.json#manifests,#gradePublication; S3-07",
+   "acceptance": "Rebuild/verify manifests from same SHA after publish ordering fix; publish recorded snapshot with build; expose as-of identities in UI.",
+   "status": "open-missing-evidence"
+  },
+  {
+   "id": "A03",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "Unpriced Trade Grades transaction can display a known-evidence grade (Fair)",
+   "observed": "fairnessBucket lacks knownness guard; direct null gap with neutral fit returns Fair on main and PR90; unpriced Trade Grades path reproduces (M01).",
+   "evidence": "MATHEMATICAL_AUDIT.md; ANALYTICAL_FINDINGS.json M01",
+   "acceptance": "Withhold grade when price/fit evidence unknown (explicit unavailable state); add null/NaN caller fixtures.",
+   "status": "confirmed"
+  },
+  {
+   "id": "A04",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "intentional-difference",
+   "title": "Median conventions differ across publisher, Market and league comparison",
+   "observed": "Lower-middle medians vs average-of-two: [2,10] gives 2 (publisher/Market) vs 6 (league comparison); six even-cohort marks differ consistently (M07).",
+   "evidence": "MATHEMATICAL_AUDIT.md; M07; MARKET_PREMIUM_AUDIT.md",
+   "acceptance": "Document per-surface median convention; label or unify where users compare; add parity tests for even cohorts.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "A05",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Receiver policy \"acceptance\" is an unidentifiable willingness boundary",
+   "observed": "receiverDecision requires finite will/ask; accepted deals have no rejection denominator; history quality bands start at 2/4/12 trades (M09).",
+   "evidence": "MATHEMATICAL_AUDIT.md; M09",
+   "acceptance": "Rename to modeled willingness/feasibility; avoid acceptance-probability claims; disclose assumptions.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "A06",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Market premium methodology: pooled fallback, 10-comp minimum, lower median, uncapped outliers",
+   "observed": "Same-TEP pool 7/2/2 <10 falls back to broad pool; DeVito +562.5% from 11 comps (10 Sleeper + 1 KTC); KTC row itself 757.56 not selected; premium uncapped (M08, S3-01/02).",
+   "evidence": "MARKET_PREMIUM_AUDIT.md; premium-impact-main.json; S3-01,S3-02",
+   "acceptance": "Disclose pool/fallback/sample size; cap or robustify outlier premium; add robust median/trimmed sensitivity and KTC-basis label.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "A07",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Comparables and team-outcome research are bounded, overlapping and non-causal",
+   "observed": "Comparables 36,038 rows sampled 12,000/season (2026 0.612% of 1,960,419), 9 dups; team outcomes 511 rows/273 suppressed, 2wk -3.727 PPG, 4wk -8.612, overlapping cohorts, no controls/cluster SEs (S3-11..13).",
+   "evidence": "DATA_INTEGRITY_AUDIT.md; HISTORICAL_RESEARCH_AUDIT.md; S3-11..13",
+   "acceptance": "Publish sampling frame/weights, dedupe, add clustered SEs/controls if raw data; restrict wording to observed associations.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "A08",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "unverified",
+   "title": "Vault Values input prep/training/validation unavailable",
+   "observed": "Repository and private DB not accessible (auth required); all Codex findings carried; VV-01..VV-11 deferred with inputs listed.",
+   "evidence": "VAULT_VALUES_DATA_AUDIT.md; S3-17",
+   "acceptance": "Provide read-only Vault Values checkout at dcaba1c4/fad80a33 + fixtures; run VV-01..11 and private importer/DB tests.",
+   "status": "unverified"
+  },
+  {
+   "id": "A09",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "suspected-defect",
+   "title": "Strategy optimizer Pareto recall / search-budget frontier not proven",
+   "observed": "Internal boundary checks suggest measured Pareto set may miss legal offers under fixed budgets (M05); acceptance tests cover presets/work, not recall.",
+   "evidence": "MATHEMATICAL_AUDIT.md; M05",
+   "acceptance": "Exhaustive small-roster enumeration vs optimizer, report recall with budgets fixed; add do-nothing baselines.",
+   "status": "suspected"
+  },
+  {
+   "id": "A10",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "unverified",
+   "title": "Crawler lifecycle-readiness branch and old reader-dispatch-clock fix unmerged",
+   "observed": "Crawler branch 3d06c9f5 (3 commits, 8 files) synthetic checker PASS; fixes leg=0, draft refresh, exact timestamps, sealed field coverage; private verification pending; reader-clock 1 commit behind 1,150.",
+   "evidence": "INGESTION_RELIABILITY_AUDIT.md; BRANCH_RECONCILIATION_REGISTER.json; S3-18",
+   "acceptance": "Review branch, run private importer/DB tests 1–4, decide reader-clock fix; no merge in audit.",
+   "status": "unverified"
+  },
+  {
+   "id": "A11",
+   "phase": 1,
+   "priority": "P2",
+   "classification": "missing-evidence",
+   "title": "Cloudflare Worker/D1 deployment parity unverified",
+   "observed": "No wrangler configs/CI deploy workflow for 7 workers; cron/bindings/D1 schema versions/secrets not in repo; live code not compared.",
+   "evidence": "SECURITY_AUDIT.md; INFRASTRUCTURE_AUDIT.md; S4-09",
+   "acceptance": "Commit wrangler configs/migrations/deploy receipts; verify live bindings/schemas; add Miniflare tests.",
+   "status": "open-missing-evidence"
+  },
+  {
+   "id": "A12",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Vault today curve and grade/value ratios are scale-dependent",
+   "observed": "Vault today sensitivity varies with absolute scale (M10; official oriented totals invariant, bounded two-for-one); todayGrade/tradeValueRatio side/subset behavior needs independent parity.",
+   "evidence": "MATHEMATICAL_AUDIT.md; M10; FORMULA_REGISTRY.json",
+   "acceptance": "Keep curves scale-consistent or disclose scale dependency; add side-reversal/subset references.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "A13",
+   "phase": 1,
+   "priority": "P2",
+   "classification": "missing-evidence",
+   "title": "Browser/mobile/offline/performance evidence incomplete",
+   "observed": "Step 5 supplied local Chromium lab (main 23 pages, PR90 24 pages; 390/1280 populated; 320–1920 sweeps; 36 screenshots) but no production field data, WebKit/Firefox, touch devices, screen readers, zoom, service-worker runtime.",
+   "evidence": "PERFORMANCE_BASELINE.json; PRODUCT_AUDIT.md; ACCESSIBILITY_AUDIT.md; S5-14/S5-15",
+   "acceptance": "Collect field LCP/INP/CLS; run multi-engine/touch/screen-reader/SW tests.",
+   "status": "open-missing-evidence"
+  },
+  {
+   "id": "A14",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "PR #90 transition imported rookie null/unknown becomes 0 (M02)",
+   "observed": "serializeState→parseState→buildTransition coerces explicit null age/PPG/value to 0; omitted stays absent; real 0 stays 0. Existing suite passed.",
+   "evidence": "ANALYTICAL_FINDINGS.json M02; AUDIT_REGISTER A14",
+   "acceptance": "Preserve null/unknown through saved draft import; add missing-vs-zero fixture before treating imported scenario as complete.",
+   "status": "confirmed"
+  },
+  {
+   "id": "A15",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "Vault Values optional model gradient does not match objective (M03)",
+   "observed": "Variable-exponent gradient fails finite differences; nightly fixed-exponent path passed control fixture.",
+   "evidence": "ANALYTICAL_FINDINGS.json M03",
+   "acceptance": "Fix gradient or restrict model to validated fixed-exponent path; add finite-difference test to nightly.",
+   "status": "confirmed"
+  },
+  {
+   "id": "A16",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "suspected-defect",
+   "title": "Duplicate player identity can fill two starter slots (M04)",
+   "observed": "Two entries with one WR identity can fill two starting slots; solver precondition confirmed, ingress uniqueness unproven.",
+   "evidence": "ANALYTICAL_FINDINGS.json M04",
+   "acceptance": "Enforce identity uniqueness at every ingress (roster/import/optimizer); add adversarial duplicate fixture.",
+   "status": "suspected"
+  },
+  {
+   "id": "A17",
+   "phase": 1,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Trade marginal allocation breaks equivalent-contributor symmetry (M06)",
+   "observed": "Nine-player coalition conserves total but breaks symmetry (5.333/1.333/5.333 vs equal); approximation error measured for Shapley-like attribution.",
+   "evidence": "ANALYTICAL_FINDINGS.json M06",
+   "acceptance": "Label individual marginals as approximate ordering, not exact Shapley values; bound interpretation.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "M01",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "Unpriced Trade Grades transaction shows Fair",
+   "observed": "Source: vault-core.js:5446, 5516–5568; trade_grades.html:121, 625–674. Evidence cases: unpriced transaction to Trade Grades; absolute gap grade. Two listed assets without marks survive resolution with zero values. Dollar totals and their percentage difference become zero, and renderGrade passes the Fair bucket into priceRead. The missing-value warning coexists wi",
+   "evidence": "ANALYTICAL_FINDINGS.json M01; A03",
+   "acceptance": "Gate the price/bucket on complete bilateral evidence, carry null through the formatter and filters, and preserve the transaction for nonprice review.",
+   "status": "confirmed",
+   "registerLinks": [
+    "A03"
+   ],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+     "id": "unpriced transaction to Trade Grades",
+     "input": {
+      "roster_ids": [
+       1,
+       2
+      ],
+      "adds": {
+       "a": 1,
+       "b": 2
+      },
+      "created": 1750000000000
+     },
+     "expected": "unavailable",
+     "observed": "even at today’s values (Fair)",
+     "agrees": false
+    },
+    {
+     "revision": "ed37442b41e803550c3d92a1e3ae33d0f2985631",
+     "id": "unpriced transaction to Trade Grades",
+     "input": {
+      "roster_ids": [
+       1,
+       2
+      ],
+      "adds": {
+       "a": 1,
+       "b": 2
+      },
+      "created": 1750000000000
+     },
+     "expected": "unavailable",
+     "observed": "even at today’s values (Fair)",
+     "agrees": false
+    },
+    {
+     "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+     "id": "unpriced transaction to Trade Grades",
+     "input": {
+      "roster_ids": [
+       1,
+       2
+      ],
+      "adds": {
+       "a": 1,
+       "b": 2
+      },
+      "created": 1750000000000
+     },
+     "expected": "unavailable",
+     "observed": "even at today’s values (Fair)",
+     "agrees": false
+    }
+   ]
+  },
+  {
+   "id": "M02",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "PR #90 imported rookie null → zero",
+   "observed": "Source: commissioner-transition.js:10, 193–199; transition.html:336, 437. Evidence cases: saved rookie inputs. Null and false in serialized rookie fields become real zeros. Omitted and blank fields stay unknown. Real zero survives. The defect is demonstrated at the built scenario boundary.",
+   "evidence": "ANALYTICAL_FINDINGS.json M02; A14",
+   "acceptance": "Require a finite number or a nonempty validated numeric string. Retain unknown separately from zero through import and rendering.",
+   "status": "confirmed",
+   "registerLinks": [
+    "A14"
+   ],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+     "id": "saved rookie inputs",
+     "input": {
+      "mark": null
+     },
+     "expected": [
+      null,
+      null,
+      null
+     ],
+     "observed": [
+      0,
+      0,
+      0
+     ],
+     "agrees": false
+    },
+    {
+     "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+     "id": "saved rookie inputs",
+     "input": {
+      "mark": false
+     },
+     "expected": [
+      null,
+      null,
+      null
+     ],
+     "observed": [
+      0,
+      0,
+      0
+     ],
+     "agrees": false
+    }
+   ]
+  },
+  {
+   "id": "M03",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "Vault Values gradient defect (optional model)",
+   "observed": "Source: vaultvalues/src/model.js:83–122; src/nightly.js:113–123. Evidence cases: gradient of stated objective; trade loss. An asset outside the focal trade sets the weekly maximum. Varying that asset changes the focal exponent and its loss. The production gradient omits that contribution. The independently evaluated scalar objective agrees a",
+   "evidence": "ANALYTICAL_FINDINGS.json M03; ",
+   "acceptance": "Either differentiate the state-dependent exponent including the maximum term and knot policy, or freeze exponents explicitly and document the resulting iterative surrogate. Add finite-difference checks off knots.",
+   "status": "confirmed",
+   "registerLinks": [],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "dcaba1c4e2053238bb23485df8ac265b25505e18",
+     "id": "gradient of stated objective",
+     "input": {
+      "knots": true,
+      "u": [
+       0,
+       -0.5,
+       -0.1,
+       1
+      ]
+     },
+     "expected": [
+      0.1503530470469555,
+      0.051377087746315435,
+      -0.21628265078066364,
+      0.014552516011505366
+     ],
+     "observed": [
+      0.16490556304107853,
+      0.0513770877396553,
+      -0.21628265078073383,
+      0
+     ],
+     "agrees": false
+    }
+   ]
+  },
+  {
+   "id": "M04",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "suspected-defect",
+   "title": "Duplicate player identity / lineup legality",
+   "observed": "Source: vault-core.js:1935–2024; strategy-core.js:679–710. Evidence cases: legal lineup by identity. The solver counts roster rows. Repeated player IDs can occupy two slots. The oracle limits one real asset to one start. Valid unique fixtures agree. No legitimate public roster containing these duplicates was demonstrate",
+   "evidence": "ANALYTICAL_FINDINGS.json M04; ",
+   "acceptance": "Trace every ingress for uniqueness. Reject a conflicting roster or deduplicate verified identical entries before lineup optimization.",
+   "status": "suspected",
+   "registerLinks": [],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+     "id": "legal lineup by identity",
+     "input": {
+      "players": [
+       {
+        "id": "q",
+        "pos": "QB",
+        "ppg": 8
+       },
+       {
+        "id": "r",
+        "pos": "RB",
+        "ppg": 3
+       },
+       {
+        "id": "w",
+        "pos": "WR",
+        "ppg": 9
+       },
+       {
+        "id": "t",
+        "pos": "TE",
+        "ppg": 7
+       },
+       {
+        "id": "n",
+        "pos": "WR",
+        "ppg": -3
+       },
+       {
+        "id": "u",
+        "pos": "TE",
+        "ppg": null
+       },
+       {
+        "id": "w",
+        "pos": "WR",
+        "ppg": 9
+       }
+      ],
+      "slots": [
+       "WR",
+       "REC_FLEX",
+       "SUPER_FLEX"
+      ]
+     },
+     "expected": 24,
+     "observed": 26,
+     "agrees": false
+    }
+   ]
+  },
+  {
+   "id": "M05",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "suspected-defect",
+   "title": "Optimizer Pareto recall unverified",
+   "observed": "Source: strategy-optimizer.js:253–285, 380, 1656. Evidence cases: measured Pareto set. An input with a null dimension and a false missing flag enters the frontier. Normal constructors derive the flag from the vector, and the correctly flagged fixture is excluded. No reachable bad recommendation was demonst",
+   "evidence": "ANALYTICAL_FINDINGS.json M05; A09",
+   "acceptance": "Derive eligibility from the six finite dimensions inside the frontier function. Independently verify full generator recall at fixed budget.",
+   "status": "suspected",
+   "registerLinks": [
+    "A09"
+   ],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+     "id": "measured Pareto set",
+     "input": {
+      "vectors": [
+       [
+        2,
+        1
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        1
+       ],
+       [
+        null,
+        5
+       ]
+      ],
+      "missingFlag": false
+     },
+     "expected": [
+      "0",
+      "1"
+     ],
+     "observed": [
+      "0",
+      "1",
+      "3"
+     ],
+     "agrees": false
+    }
+   ]
+  },
+  {
+   "id": "M06",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Marginal allocation symmetry/conservation",
+   "observed": "Source: vault-core.js:6624 (allocateTradeMarginals). Evidence cases: joint allocation symmetry; joint conservation. Above eight trades the default approximation preserves the total but may break permutation symmetry. In the nine-trade unanimity game, equivalent contributors deserve four points each. The middle one receives 1.3333. No ",
+   "evidence": "ANALYTICAL_FINDINGS.json M06; ",
+   "acceptance": "Report approximation sensitivity and label per-trade uncertainty. Use a known reference panel with relabelings and narrow bounds before interpreting small differences.",
+   "status": "open-methodological",
+   "registerLinks": [],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+     "id": "joint allocation symmetry",
+     "input": {
+      "n": 9,
+      "rule": "12 lost only when all first three reversed"
+     },
+     "expected": [
+      4,
+      4,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "observed": [
+      5.333333333333333,
+      1.3333333333333333,
+      5.333333333333333,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "agrees": false
+    }
+   ]
+  },
+  {
+   "id": "M07",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "intentional-difference",
+   "title": "Median conventions (2 vs 10 vs 6)",
+   "observed": "Source: scripts/build-grade-values.js:48, 63–71; market-data.js:122, 194, 244; strategy-core.js:790; vault-core.js:6388. Evidence cases: six even-cohort marks publisher and Market; weekly observed distribution. On [0,0,2,10,12,12], publisher lower median is 2 and Market nearest-index p50 is 10. The usual midpoint is 6. Pools may differ further by format and filters. Presentation of a median without the estimator cannot explain ",
+   "evidence": "ANALYTICAL_FINDINGS.json M07; A04",
+   "acceptance": "Name the estimator and cohort in pricing help. Decide whether two prices intended to represent the same question should share the same convention.",
+   "status": "open-methodological",
+   "registerLinks": [
+    "A04"
+   ],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+     "id": "six even-cohort marks publisher and Market",
+     "input": [
+      0,
+      0,
+      2,
+      10,
+      12,
+      12
+     ],
+     "expected": [
+      2,
+      10
+     ],
+     "observed": [
+      2,
+      10
+     ],
+     "agrees": true
+    }
+   ]
+  },
+  {
+   "id": "M08",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Extreme market premiums / denominator",
+   "observed": "Source: market-data.js:19–20, 233–246, 273; scripts/build-grade-values.js:46–71; vault-core.js:1693. Evidence cases: published premiums percent. The largest published premium in each one-QB sheet is +495.6%, or 5.956 times the base price. Unbounded positive ratios can be very large at small base values. The adjusted-price arithmetic permits it. Population stabili",
+   "evidence": "ANALYTICAL_FINDINGS.json M08; A06",
+   "acceptance": "Audit the date, sample count, same-format coverage and influence of each extreme before considering any change to policy.",
+   "status": "open-methodological",
+   "registerLinks": [
+    "A06"
+   ],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+     "id": "published premiums percent",
+     "observed": [
+      {
+       "format": "sf",
+       "n": 325,
+       "min": -38.5,
+       "max": 130.9,
+       "over100": 3
+      },
+      {
+       "format": "sf_tep",
+       "n": 328,
+       "min": -38.5,
+       "max": 130.9,
+       "over100": 3
+      },
+      {
+       "format": "sf_tepp",
+       "n": 330,
+       "min": -38.5,
+       "max": 130.9,
+       "over100": 3
+      },
+      {
+       "format": "oneQB",
+       "n": 300,
+       "min": -29.7,
+       "max": 495.6,
+       "over100": 6
+      },
+      {
+       "format": "oneQB_tep",
+       "n": 299,
+       "min": -38.1,
+       "max": 495.6,
+       "over100": 6
+      },
+      {
+       "format": "oneQB_tepp",
+       "n": 270,
+       "min": -29.7,
+       "max": 495.6,
+       "over100": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M09",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "methodological-risk",
+   "title": "Policy acceptance non-identifiability",
+   "observed": "Source: trade-policy.js:10–30; coach.js:84–101; negotiation.js. Evidence cases: willingness boundary. A threshold on willingness, ask, availability and drops replicates the policy boundary. Completed exchanges observe neither refused offers nor the opportunity set. A calibrated probability of acceptance is unidentified.",
+   "evidence": "ANALYTICAL_FINDINGS.json M09; A05",
+   "acceptance": "Preserve ordinal wording and separate acceptance-frequency research from descriptive accepted-trade distributions.",
+   "status": "open-methodological",
+   "registerLinks": [
+    "A05"
+   ],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+     "id": "willingness boundary",
+     "input": [
+      5,
+      5,
+      1,
+      true
+     ],
+     "expected": true,
+     "observed": true,
+     "agrees": true
+    }
+   ]
+  },
+  {
+   "id": "M10",
+   "phase": 2,
+   "priority": "P1",
+   "classification": "intentional-difference",
+   "title": "Scale-dependent Vault today curve",
+   "observed": "Source: vault-core.js:3462–3493, 3534–3552, 3663–3689; package-pricing.js:1–42. Evidence cases: absolute-scale sensitivity; today weighted magnitude; official oriented totals invariant; official bounded two-for-one. The official calculation caps the recalibrated curve against both orientations of a reference adjustment. It is side-symmetric in fixtures but changes relative price with price scale. Power-two research comparisons are h",
+   "evidence": "ANALYTICAL_FINDINGS.json M10; A12",
+   "acceptance": "Keep the model and as-of basis next to each number. Independently validate cap transitions and scientific choice of knots and weights before comparative claims.",
+   "status": "open-methodological",
+   "registerLinks": [
+    "A12"
+   ],
+   "summary": [],
+   "witnesses": [
+    {
+     "revision": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+     "id": "official oriented totals invariant",
+     "input": [
+      [
+       1000
+      ],
+      [
+       2000
+      ]
+     ],
+     "expected": [
+      0,
+      0
+     ],
+     "observed": [
+      0,
+      0
+     ],
+     "agrees": true
+    }
+   ]
+  },
+  {
+   "id": "S3-01",
+   "phase": 3,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "DeVito +562.5% market premium mechanism",
+   "observed": "11-comp pool (10 Sleeper 11-24..12-09 + 1 KTC 12-24); same-TEP 7/2/2 < 10 → broad all-TEP pool; lower-median index moved from 6th of 10 (495.62, PR90) to 6th of 11 (562.50, main) after KTC row (757.56, not selected); marketPaid same comp 147.54%.",
+   "evidence": "MARKET_PREMIUM_AUDIT.md; premium-probe.cjs; premium-impact-main.json",
+   "acceptance": "Disclose pool/fallback/sample; robustify premium; label parity constraints.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-02",
+   "phase": 3,
+   "priority": "P1",
+   "classification": "confirmed-defect",
+   "title": "Premium downstream grading impact",
+   "observed": "Grade value 2,981.25 (450×6.625) makes DeVito vs 2027 3rd Fair (3.65%); KTC-only is Unfair in all three (144.27/158.23/131.19%); vs 2nd/4th Lopsided.",
+   "evidence": "premium-impact-main.json",
+   "acceptance": "Recompute after premium methodology correction; add regression fixture.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-03",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "Stale dynasty audit receipt breaks production check on main",
+   "observed": "check-dynasty-intelligence.js fails: 1201 !== 1202 at line 740 (stale dynasty-intelligence-audit.json vs pick snapshots); check-site.yml invokes it.",
+   "evidence": "Step 3 test run; AUDIT_REGISTER S3-03",
+   "acceptance": "Regenerate receipt in same release or decouple descriptive receipt from hard gate; confirm hosted CI state.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-04",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "docs/asset-lifecycle.md stale vs stored Gold receipt",
+   "observed": "490+39 vs 491+38 verified/approx; 26 vs 25 missing marks; old totals 1,431,037/1,407,249 vs receipt 1,430,758/1,407,045.",
+   "evidence": "lifecycle-main.json.docCompare",
+   "acceptance": "Regenerate docs from receipt or label dated snapshot.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-05",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "KTC trade concise files duplicate rows without identifiers",
+   "observed": "45 oneQB of 3,667 and 320 sf of 21,332 duplicate rows; declared total 25,000 vs stored 24,999; no transaction/league IDs.",
+   "evidence": "step3-integrity-main.json#ktcTrades",
+   "acceptance": "Dedupe on ingest; add stable IDs; fix counts.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-06",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "Recent Sleeper trade files capped 30,000 and only 31 days",
+   "observed": "capReached true; 2026-11-11..12-11 only; 313 oneQB / 776 sf exact duplicates; header claims 45 days.",
+   "evidence": "step3-integrity-main.json#recentTrades",
+   "acceptance": "Dedupe, fix cap/documentation, extend window or publish truncation metadata.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-07",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "Recorded grade snapshots lag one build; PR90 control manifest drift",
+   "observed": "recorded-* ends 2026-12-25T14:32Z (source 720a48a5) vs grade file 12-26T13:58Z; 562.5 snapshot unrecorded; manifest drift PR90 7/14, main 0/14, base27 2/14, public 0/9.",
+   "evidence": "step3-integrity-main.json#manifests,#gradePublication",
+   "acceptance": "Rebuild manifest after recorded copy in same commit; publish snapshot with build.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-08",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "Player identity/crosswalk gaps",
+   "observed": "sleeper-players 12,229: 240 missing position, 9,411 missing team, 335 duplicate names; KTC crosswalk 31/464 unmatched, 12 ambiguous; 16 recent IDs missing.",
+   "evidence": "step3-integrity-main.json crosswalk",
+   "acceptance": "Stable player-ID map, duplicate handling, coverage reporting.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-09",
+   "phase": 3,
+   "priority": "P3",
+   "classification": "confirmed-defect",
+   "title": "Misleading healthResearchCrawled comparator",
+   "observed": "Compares stale trade-lab.json (2,153,861; 2026-10-27) with trade-lab-current.json (8,254,437; 5,842,543 priced=70.78%) → false.",
+   "evidence": "INGESTION_RELIABILITY_AUDIT.md; S4-09 note",
+   "acceptance": "Compare same dataset/date; surface freshness honestly.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-10",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "Crawler cold-start gate has no bootstrap path",
+   "observed": "checkpoint-inputs.cjs requires non-empty .crawl/.league-pull state; empty/missing caches abort job; synthetic valid exit 0, {} exit 1. writeStats not atomic; publish-stats discards all data/market-history changes; single-flight 67.2 calls/min vs 795 ceiling; queue 782,302 managers/34,396 revisits.",
+   "evidence": "INGESTION_RELIABILITY_AUDIT.md; synthetic tests; crawl-stats.json",
+   "acceptance": "Documented recovery/bootstrap, atomic stats, narrower git checkout, coverage disclosure.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S3-11",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "invalid-methodology",
+   "title": "Comparables are a bounded non-random sample",
+   "observed": "36,038 rows (12,000/year 2024–26 + 38 in 2027); 9 dups; omissions 6,816/8,325/110,655; 2026 sample 0.612% (12,000 of 1,960,419), priced 6,387 (53.23%); 90d agree 80.3%, MAE 15.73; 365d 72.2%, MAE 28.63.",
+   "evidence": "step3-integrity-main.json#comparables",
+   "acceptance": "Publish sampling frame/weights; dedupe; never cite as census.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "S3-12",
+   "phase": 3,
+   "priority": "P1",
+   "classification": "invalid-methodology",
+   "title": "Full study census sums verified but qualified population selection-biased",
+   "observed": "6,205,551 entries; 6,079,976 valid; 2,365,814 priced; qualified 616,652 (10.14% valid); missingBase 3,725,447 + missingPrior 173,117 + weakSignal 1,564,760 + qualified = valid; 61.09% valid lack price; player-only 29.63% (254,749/859,815) vs mixed 6.93% (361,903/5,220,161); 814 suppressed excluded; all 8 fingerprints differ from current files; raw archive absent.",
+   "evidence": "step3-integrity-main.json#fullStudy; lifecycle-main.json timingPreservation; RESEARCH_CLAIM_REGISTER RC-03/04",
+   "acceptance": "Re-run from frozen raw archive; report by-mix qualification rates; no unqualified causal/census claims.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "S3-13",
+   "phase": 3,
+   "priority": "P1",
+   "classification": "invalid-methodology",
+   "title": "Team outcome changes are non-causal and overlapping",
+   "observed": "511 rows/273 suppressed; 2wk ΔPPG −3.727, Δwin +0.513pp (282 rows, 1,966,856 sides); 4wk −8.612, +0.388pp (229 rows, 828,658 sides); funnel 2,197,132→492,689/208,439; single partial 2026 season, no controls/cluster SEs; aggregate cells not independent obs.",
+   "evidence": "step3-integrity-main.json#teamOutcomes; HISTORICAL_RESEARCH_AUDIT §4.2",
+   "acceptance": "Observed-change wording only; clustered SEs + controls if raw available.",
+   "status": "open-methodological"
+  },
+  {
+   "id": "S3-14",
+   "phase": 3,
+   "priority": "P1",
+   "classification": "missing-evidence",
+   "title": "Public findings.json claims lack raw inputs/producers",
+   "observed": "overpay n=28,585; playoff/title 4.7/3.4 vs 6.4/5.0 n=90,025; skill corr 0.01–0.14 n=155,062; live-validation receipt is a 5-league convenience sample not re-fetched.",
+   "evidence": "HISTORICAL_RESEARCH_AUDIT §4.3; RC-11/13",
+   "acceptance": "Locate producer inputs; recreate with denominators/controls; otherwise remove from public conclusions.",
+   "status": "open-missing-evidence"
+  },
+  {
+   "id": "S3-15",
+   "phase": 3,
+   "priority": "P1",
+   "classification": "missing-evidence",
+   "title": "Gold/Skat Pack receipt verified but 38 approximate components not promotable",
+   "observed": "529=491+38; 20/20 checks; residual 0; 38 approx = 12 post-draft + 1 unobserved pick + 25 missing dated marks; pick ledger all true; approx descendants 58,199 excluded. Gold8 331+207, Montana 456+446 counts match docs; dollar totals not re-derived.",
+   "evidence": "lifecycle-main.json; lifecycle-probe.cjs",
+   "acceptance": "Private sealed-archive re-derivation; itemise 38 approx Gold components and Gold8/Montana totals; no promotion without dated evidence.",
+   "status": "open-missing-evidence"
+  },
+  {
+   "id": "S3-16",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "missing-evidence",
+   "title": "asset-lifecycle-research.json hash manifest stale",
+   "observed": "34/54 sha256_16 mismatch current files; 54 vs 56 files; eligible 9 files/27.4 MB; older index 3,813,020 trades/155,481 league-seasons verified.",
+   "evidence": "step3-integrity-main.json#assetLifecycleResearch",
+   "acceptance": "Regenerate/freeze receipt; label dated snapshots.",
+   "status": "open-missing-evidence"
+  },
+  {
+   "id": "S3-17",
+   "phase": 3,
+   "priority": "P1",
+   "classification": "unverified",
+   "title": "Vault Values unavailable → all Codex findings carried",
+   "observed": "No checkout/credentials/datasets; M03/M04/M06/M09/M10, A08/A09 unresolved; VV-01..VV-11 deferred; Vault-side risks: rolling KTC window, mixed premium basis, identifier gaps, as-of leakage risk, weekly missingness, fingerprint drift, snapshot lag.",
+   "evidence": "VAULT_VALUES_DATA_AUDIT.md",
+   "acceptance": "Read-only checkout + fixtures; run VV-01..11 and private DB tests.",
+   "status": "unverified"
+  },
+  {
+   "id": "S3-18",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "unverified",
+   "title": "Unmerged crawler lifecycle branch passes synthetic check only",
+   "observed": "feature/crawler-lifecycle-readiness 3d06c9f5: synthetic check-crawler-lifecycle PASS; docs claim 0 week-0 rows/96+31 week-1 rows and 670 repair targets; not re-fetched, not merged.",
+   "evidence": "INGESTION_RELIABILITY_AUDIT §5; BRANCH_RECONCILIATION_REGISTER",
+   "acceptance": "Review + private importer/DB tests 1–4.",
+   "status": "unverified"
+  },
+  {
+   "id": "S3-19",
+   "phase": 3,
+   "priority": "P2",
+   "classification": "docs",
+   "title": "Stale in-code docs contradict current behavior",
+   "observed": "crawl header says 500 calls/min vs workflow 795 (cooldown 395); market-data says 45-day window vs stored 31 days; ROADMAP says dynasty check passes while currently failing.",
+   "evidence": "Source read; test runs",
+   "acceptance": "Correct docs in normal release work.",
+   "status": "open"
+  },
+  {
+   "id": "S4-01",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "vault-core.js monolith",
+   "observed": "9,118 lines, 638,689 raw/206,079 gzip bytes, ~305 methods, 799 internal refs, loaded by 22/23 pages.",
+   "evidence": "step4-architecture-main.json; ARCHITECTURE_AUDIT.md",
+   "acceptance": "Ownership map; split only with parity tests.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-02",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "performance",
+   "title": "Heavy page payloads and script fan-out",
+   "observed": "trade.html 29 scripts, 512KB summed gzip/1,691KB raw; team-analyzer 12/372KB; managers 12/364KB; trade_grades 11/341KB; 10 pages >280KB gzip JS.",
+   "evidence": "step4-architecture-main.json pageMatrix",
+   "acceptance": "Trim/defer modules; validate lab/field metrics.",
+   "status": "open"
+  },
+  {
+   "id": "S4-03",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "performance",
+   "title": "Duplicate fetch/cache implementations",
+   "observed": "market-data, player-card, vault-public-data, vault-core, coach, etc. each implement fetch/cache; Vault 4.6 lists dedupe unresolved; Step 5 lab page fetches 0.5–2.7MB.",
+   "evidence": "CACHE_AND_PERFORMANCE_AUDIT.md; Step 5 lab",
+   "acceptance": "Consolidate or document cache ownership; measure duplicate requests.",
+   "status": "open"
+  },
+  {
+   "id": "S4-04",
+   "phase": 4,
+   "priority": "P3",
+   "classification": "confirmed-defect",
+   "title": "Unwired checks and scripts",
+   "observed": "44/136 check/audit/validate/benchmark scripts not referenced by workflows; 20 scripts unreferenced by workflows/scripts/pages; check-site runs 76 node invocations/70 steps.",
+   "evidence": "step4-architecture-main.json unreferenced",
+   "acceptance": "Wire critical checks; archive obsolete scripts; make receipt generators runnable.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-05",
+   "phase": 4,
+   "priority": "P3",
+   "classification": "confirmed-defect",
+   "title": "Branch inventory and stale triggers",
+   "observed": "109 remote branches: 26 merged, 66 unmerged, 17 patch-equivalent; PR90 review-only; crawler branch useful; reader-dispatch-clock 1 commit/1,150 behind; market-reprice-shadow.yml push trigger on archived chatgpt branch.",
+   "evidence": "BRANCH_RECONCILIATION_REGISTER.json",
+   "acceptance": "Private tests crawler branch; evaluate reader-clock; remove dead trigger; no merges in audit.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-06",
+   "phase": 4,
+   "priority": "P3",
+   "classification": "pass",
+   "title": "Require graph/cycles and strategy split",
+   "observed": "125 nodes/250 edges/0 cycles after comment stripping; all 45 root JS referenced; Vault 4.6 strategy split removed duplicate optimizer; one shared summarize/market math via VM.",
+   "evidence": "step4-architecture-main.json requireGraph",
+   "acceptance": "Preserve; recheck PR90.",
+   "status": "pass"
+  },
+  {
+   "id": "S4-07",
+   "phase": 4,
+   "priority": "P3",
+   "classification": "confirmed-defect",
+   "title": "roster-audit Worker hardening gaps",
+   "observed": "ALLOWED_ORIGINS includes http://localhost:5191 in production; no body size cap before JSON parse; no auth/rate limit/Turnstile; proxies RA_KEY (100/hr upstream); CORS is not auth.",
+   "evidence": "SECURITY_AUDIT.md §4",
+   "acceptance": "Remove localhost, cap body, rate-limit or quota-safe design, tests.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-08",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "No CSP/security headers + unverified DOM XSS surface",
+   "observed": "No _headers/_redirects/CSP meta; innerHTML sinks: player-card 22, draft-center 22, vault-core 7, market 7 etc.; escaping helpers used in samples but no DOM-XSS fixtures; Google Fonts external. SEC-08 suspected.",
+   "evidence": "SECURITY_AUDIT.md §5",
+   "acceptance": "Add CSP/headers (host or meta); browser payload fixtures with HTML/entities in team/league names; self-host fonts or accept.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-09",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "missing-evidence",
+   "title": "Worker deployment/verification gap",
+   "observed": "No wrangler configs/CI deploy for 7 workers (only calculator-research example); no cron/bindings/D1 schema versioning/tests; erasure propagation/exports not implemented per docs; A11 open.",
+   "evidence": "SECURITY_AUDIT.md §4; INFRASTRUCTURE_AUDIT.md",
+   "acceptance": "Commit wrangler/migrations, deploy+rollback receipts, Miniflare tests, D1 backup.",
+   "status": "open-missing-evidence"
+  },
+  {
+   "id": "S4-10",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "Missing workflow timeouts",
+   "observed": "update-data.yml and provider-benchmark.yml lack timeout-minutes (default 360min).",
+   "evidence": "step4-architecture-main.json workflows",
+   "acceptance": "Add explicit timeouts; extend workflow-security check.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-11",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "performance",
+   "title": "Workflow scale/cost and runner memory headroom risk",
+   "observed": "18 workflows; 1,242 nominal scheduled runs/month; worst-case 113,730 job-minutes/month; self-chain adds up to ~720 crawler + ~720 projection dispatches; heaps 6,144MB (reprice)/5,632MB (crawl) near ~7GB runner (prior OOM at 4GB); repo visibility/billing unverified.",
+   "evidence": "INFRASTRUCTURE_AUDIT.md §2/§5",
+   "acceptance": "Confirm visibility/billing; consolidate schedules; memory headroom test; document cost model.",
+   "status": "open"
+  },
+  {
+   "id": "S4-12",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "ktc-trades.json.gz release asset single copy",
+   "observed": "Clobbered daily with no weekday backup (value history has 7 weekday copies; sleeper-trades has daily backup release); interrupted upload could lose snapshot consumed by Vault Values.",
+   "evidence": "INFRASTRUCTURE_AUDIT.md §3",
+   "acceptance": "Add versioned/weekday copies; verify release recovery.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-13",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "Crawler checkpoint gate cold-start",
+   "observed": "checkpoint-inputs.cjs aborts on empty/missing .crawl/.league-pull caches; Actions cache evicts after 7 days unused; no documented recovery path.",
+   "evidence": "crawl-sleeper.yml; synthetic tests",
+   "acceptance": "Documented bootstrap/recovery + test.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-14",
+   "phase": 4,
+   "priority": "P2",
+   "classification": "confirmed-defect",
+   "title": "CI integrity/atomic publication risk",
+   "observed": "check-site.yml invokes failing check-dynasty-intelligence.js on main; no pre-publish gate/canary; Pages builds can be cancelled by rapid bot commits; 5 push workflows rely on rebase retries; derived manifest can lag one cycle.",
+   "evidence": "INFRASTRUCTURE_AUDIT.md §3/§4",
+   "acceptance": "Regenerate/decouple receipt; add post-publish verification and commit batching; confirm hosted CI.",
+   "status": "confirmed"
+  },
+  {
+   "id": "S4-15",
+   "phase": 4,
+   "priority": "P3",
+   "classification": "performance",
+   "title": "Cache/staleness weaknesses",
+   "observed": "fetchKtcTrades fallback expects unpublished full file → slim failure silently returns empty trade pool (suspected); 24h stale fallback disclosure unverified; sleeperJson cache entries unbounded/no prune; no browser fetch retry (20s timeout). Sound: content-hash manifest cache, Worker freshness/backoff, SW shell-only, _tradeEpoch.",
+   "evidence": "CACHE_AND_PERFORMANCE_AUDIT.md; Step 5 states",
+   "acceptance": "Reproduce slim-file block; verify stale badge UI; add pruning/retry.",
+   "status": "open"
+  },
+  {
+   "id": "S4-16",
+   "phase": 4,
+   "priority": "P3",
+   "classification": "pass",
+   "title": "Workflow security checks pass",
+   "observed": "check-workflow-security-441: 639 assertions, 57 action uses all SHA-pinned, 18 workflows, top-level read, no pull_request_target, PR workflows secret-free, write scopes limited to 8 workflows, workflow_run guard, crawl-restore merge data-only, no secret strings, prepared SQL, strict OIDC.",
+   "evidence": "SECURITY_AUDIT.md §2–§4",
+   "acceptance": "Preserve; split crawler job write scopes as hardening (SEC-01).",
+   "status": "pass"
+  },
+  {
+   "id": "S4-17",
+   "phase": 4,
+   "priority": "P3",
+   "classification": "performance",
+   "title": "Node synthetic lab baseline",
+   "observed": "Core load median 2.79ms (+~1.54MiB heap); 11 core JSON feeds 8.64MB raw/1.38MB gzip parsed 123.2ms; gradeValue ~39.4M ops/s; fairnessBucket ~39.9M ops/s; no unbounded hot-path memory found.",
+   "evidence": "step4-architecture-main.json nodeBench",
+   "acceptance": "Combine with Step 5 browser lab; collect field metrics.",
+   "status": "open"
+  },
+  {
+   "id": "P-01",
+   "phase": 5,
+   "priority": "P2",
+   "classification": "confirmed-test-defect",
+   "title": "Lifecycle harness selector defect blocks PR #90 acceptance",
+   "observed": "Main acceptance 89/89 pass. PR #90 times out at #loadLifecycleBenchmark (harness opens removed #lifecycleBranchingBenchmark; nested details closed). Second harness defect: unscoped [data-lifecycle-branching] matches new live explorer, not receipt. Product receipt passes all four assertions when properly opened (9,641 chars, 5/5 names, 3 packages, 23 evidence, 11 unresolved, no bad/overflow).",
+   "evidence": "PRODUCT_AUDIT §5; step5-lifecycle-{main,pr90}.json; step5-vault46-acceptance-main.json; step5-vault46-acceptance-pr90.log",
+   "acceptance": "Patch harness (open ancestor details; scope to #lifecycleBenchmarkBody); rerun full PR #90 acceptance unchanged; add explorer assertions.",
+   "status": "confirmed"
+  },
+  {
+   "id": "P-02",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "confirmed-defect",
+   "title": "Invalid/unavailable league silently falls back to onboarding",
+   "observed": "14 pages with nonexistent id 999999999999999999 → welcome/onboarding (871 chars), 2 Sleeper 404s, 0 errors; incomplete league fixture (4 pages) and invalid JSON (3 pages) → onboarding 701–871 chars, 0 errors; no message, deep-link context lost. Same on PR #90.",
+   "evidence": "step5-main-states.json; step5-pr90-states.json",
+   "acceptance": "Show explicit league-unavailable/invalid state with recovery; add fixtures.",
+   "status": "confirmed"
+  },
+  {
+   "id": "P-03",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "confirmed-defect",
+   "title": "PR #90 transition page shows raw numeric owner IDs",
+   "observed": "Baseline snapshot \"Primary owner\" column displays 860279876333199360, 1356887262712860672, etc. or \"—\"; Team 3/Team 7 generic names; table clipped at 390 with no scroll cue.",
+   "evidence": "screenshots/pr90-transition-{390,1280}.png; VISUAL_AUDIT VIS-01",
+   "acceptance": "Resolve manager display names or remove column; test no raw numeric IDs; add scroll affordance.",
+   "status": "confirmed"
+  },
+  {
+   "id": "P-07",
+   "phase": 5,
+   "priority": "P2",
+   "classification": "product",
+   "title": "Status/research surfaces reflect known misleading health and unsupported claims",
+   "observed": "Control Center/health show misleading healthResearchCrawled comparator and stale trade-lab.json (S3-09); Proof/research surfaces still expose findings.json claims without raw inputs/producers (S3-14). Disclosures on Proof/how_we_grade do not resolve them.",
+   "evidence": "PRODUCT_AUDIT P-07; S3-09; S3-14; INGESTION_RELIABILITY_AUDIT.md",
+   "acceptance": "Fix health comparator/stale source; qualify or remove unsupported public claims; mark descriptive receipts.",
+   "status": "open"
+  },
+  {
+   "id": "ACC-01",
+   "phase": 5,
+   "priority": "P2",
+   "classification": "accessibility",
+   "title": "Keyboard-inaccessible scroll regions",
+   "observed": "axe serious scrollable-region-focusable: team-analyzer .vault-table-wrap (main + PR #90, 1 node at 390) and PR #90 transition #ctBaselineTable (1 node at 390).",
+   "evidence": "step5-*-populated.json; ACCESSIBILITY_AUDIT ACC-01",
+   "acceptance": "tabindex=0 + role=region + label; keyboard scroll test; axe clear.",
+   "status": "open"
+  },
+  {
+   "id": "ACC-02",
+   "phase": 5,
+   "priority": "P2",
+   "classification": "accessibility",
+   "title": "Touch/target-size failures and compact controls",
+   "observed": "PR #90 axe serious target-size ×4 on team-analyzer summaries at 1280 (new vs main). Manual: 579 control instances <24px, 1,474 <44px across both viewports (trade.html 169–176 checkboxes 13×13/chips; managers 32–77; History 42×22; refresh link 20px high; nav 36–40px).",
+   "evidence": "step5-pr90-populated.json; ACCESSIBILITY_AUDIT ACC-02; VISUAL_AUDIT VIS-03",
+   "acceptance": "Fix summaries ≥24×24 and spacing; enlarge hit areas to ≥44px touch; retest.",
+   "status": "open"
+  },
+  {
+   "id": "ACC-03",
+   "phase": 5,
+   "priority": "P2",
+   "classification": "accessibility",
+   "title": "Contrast unconfirmed (axe incomplete)",
+   "observed": "color-contrast incomplete on 259 nodes/18 pages main (284/19 PR #90), mostly text-zinc-400/500 captions, nav labels, gold accents on gradients; no pass claim possible.",
+   "evidence": "step5-*-populated.json; ACCESSIBILITY_AUDIT ACC-03",
+   "acceptance": "Manual contrast measurement all states; fix <4.5:1 (<3:1 large); rerun axe.",
+   "status": "open"
+  },
+  {
+   "id": "ACC-04",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "accessibility",
+   "title": "ARIA/name mismatch items need manual review",
+   "observed": "aria-prohibited-attr 16 nodes/7 pages (#tiles, div[aria-label=\"League trade views\"], …); label-content-name-mismatch 61 nodes/2 pages (player_rankings …).",
+   "evidence": "ACCESSIBILITY_AUDIT ACC-04",
+   "acceptance": "Add roles/remove aria-label; align accessible names; clear incomplete list.",
+   "status": "open"
+  },
+  {
+   "id": "ACC-05",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "accessibility",
+   "title": "Team-switcher focus indicator/combobox semantics unverified",
+   "observed": "No outline/box-shadow focus style detected on \"Your team\" input on 8/8 main league key pages (9/9 PR #90); combobox arrow/Enter/Escape untested; first 22 tabs otherwise logical, skip link first, no traps/off-screen stops.",
+   "evidence": "ACCESSIBILITY_AUDIT ACC-05",
+   "acceptance": "Verify visible focus; implement/test WAI-ARIA combobox keyboard support.",
+   "status": "open"
+  },
+  {
+   "id": "P-04",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "product",
+   "title": "Navigation/entry duplication and competing verdict labels",
+   "observed": "trade.html has tab + journey buttons + promo card + jump buttons + external links; trade cards show \"Lopsided 17% off\" beside \"Slight edge · est.\" and \"Win impact unavailable\"; Today odds tiles unexplained; six overlapping research surfaces.",
+   "evidence": "screenshots main-trade-1280, main-trade_grades-1280, main-today-1280; PRODUCT_AUDIT §4",
+   "acceptance": "Simplify primary/secondary verdict, explain odds/estimated edge or N/A, reduce duplicate trade CTAs.",
+   "status": "open"
+  },
+  {
+   "id": "ACC-06",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "product",
+   "title": "Tiny typography widespread",
+   "observed": "2,189 leaf elements <12px across both viewports: managers 271@390/688@1280; app 163@390; player_rankings 35/140; market 28/107; trade_grades 10/62; compare 52/36; etc. (9.5–11.5px).",
+   "evidence": "VISUAL_AUDIT VIS-02; ACCESSIBILITY_AUDIT ACC-06",
+   "acceptance": "Increase essential caption/label sizes; test 200% zoom and 320px reflow.",
+   "status": "open"
+  },
+  {
+   "id": "P-08",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "unverified",
+   "title": "Deep forms and states not exercised",
+   "observed": "Not exercised: grade.html inputs; trade_grades filters/search/sort; trade_database queries/pagination; draft planner; league_history season switch; playoffs sim; activity filters; transition save/import/export/contraction/dispersal; stale 24h edge/device fallback; SW offline runtime; Turnstile/research/Roster-Audit calls; WebKit/Firefox/touch/screen readers/zoom; full PR #90 acceptance stops at lifecycle; 21 PR #90-only check-vault50/audit-vault50 scripts not run.",
+   "evidence": "PAGE_FUNCTIONALITY_MATRIX.json coverage/limitations",
+   "acceptance": "Deterministic synthetic-fixture tests; patched harness rerun; branch checks in disposable copy.",
+   "status": "unverified"
+  },
+  {
+   "id": "S5-14",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "pass",
+   "title": "Responsive shell and populated loads clean",
+   "observed": "Sweeps: 132 loads main (23 pages at 320/768/1280/1920 + 8 key pages all 9 widths), 137 PR #90 (24 pages + 9 key) with external assets blocked: 0 horizontal overflow. Populated 390/1280: 0 page errors, 0 console errors (excl. blocked 3P), 0 loading leftovers, 0 broken internal .html links, 0 overflow. All pages lang=\"en\", one visible h1, 0 missing img alt, main landmark. Main acceptance 89/89.",
+   "evidence": "step5-*-sweep.json; step5-*-populated.json; PAGE_FUNCTIONALITY_MATRIX.json",
+   "acceptance": "Preserve; add visual/a11y/keyboard regressions to CI.",
+   "status": "pass"
+  },
+  {
+   "id": "S5-15",
+   "phase": 5,
+   "priority": "P3",
+   "classification": "performance",
+   "title": "Step 5 browser lab baseline (not field data)",
+   "observed": "Main 390/1280 full-crawl sums: 905–906 requests, 24.0–24.8MB gzip transfer; median DCL 92–98ms, median load 114–139ms, max load 504ms (trade_grades 1280); heaps 68–171MB on heavy pages; compare 3,078KB/37req; trade_grades 102 req/2.42MB/heap 150–166MB; trade.html 72 req/2.65MB; tab/summary click 11–70ms. PR #90 24-page crawl: 934–935 req, 25.2MB. No production field LCP/INP/CLS.",
+   "evidence": "PERFORMANCE_BASELINE.json; step5-*-populated.json",
+   "acceptance": "Collect field metrics; keep lab baseline for regressions; reduce fetch weight/requests.",
+   "status": "open"
+  }
+ ]
+}

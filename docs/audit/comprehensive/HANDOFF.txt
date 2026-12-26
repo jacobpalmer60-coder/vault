@@ -1,3 +1,46 @@
+VAULT COMPREHENSIVE AUDIT — STEPS 3–5 HANDOFF
+Audit branch: audit/comprehensive-system-baseline (pushed to origin) · Date: 2026-12-26 UTC · Auditor: Freebuff
+
+Repositories, branches and exact commit SHAs
+- Repository: jacobpalmer60-coder/vault (audit branch audit/comprehensive-system-baseline).
+- Audited production main: 986dec069c35aea61ae56ec7e0af5a2ae707fe1b (root local `main` is stale at 6a5b891b; always use origin/main).
+- Vault 5.0 candidate / PR #90 / freebuff/722f...: 01e3824c7cb5633fae63fec98a3087e74e755a87 (review only; not merged or deployed).
+- Base27 (Codex baseline): 27bd9afde0f056b4d6715f3560763f44b4d65b55.
+- Unmerged crawler branch (feature/crawler-lifecycle-readiness): 3d06c9f5 (not merged; synthetic checks only).
+- Vault Values main (inaccessible; auth required): dcaba1c4e2053238bb23485df8ac265b25505e18 (also referenced fad80a33).
+- Audit milestone commits: Step 3 = 6d8602e8; Step 4 = d41d13ad; Step 5 = daa89ab3; overall artifacts = HEAD of audit/comprehensive-system-baseline (parent daa89ab3). Prior Step 1–2 baseline commit on branch: f1779446.
+
+Completed scope (available environment; 77 register rows total)
+- Step 3: data lineage, source registry, integrity/historical research, research claim register, market premium (+562.5% DeVito), Vault Values data audit (deferred tests VV-01..VV-11), ingestion reliability; independent reproductions in probes/results (premium-impact-main, step3-integrity-main, lifecycle-main).
+- Step 4: architecture, security, infrastructure, cache/performance, branch reconciliation (109 remote branches: 26 merged, 66 unmerged, 17 patch-equivalent); architecture probe JSON.
+- Step 5: product/functionality/visual/accessibility audit of 23 main pages + PR #90 transition.html (24), at 320–1920 widths (key pages all 9 widths), populated League of Gold at 390/1280, unavailable/incomplete/invalid league states, axe-core, keyboard, requests/bytes/DCL/load/heap/interaction lab baseline, 36 screenshots (15 visually inspected), lifecycle test investigation; page matrix + performance baseline JSON.
+- Overall: MASTER_DEFECT_REGISTER.json (77 rows: P0 1, P1 31, P2 28, P3 17), INDEPENDENT_VALIDATION.json (prior keys preserved; added auditSteps3to5), PRIORITIZED_CORRECTION_PLAN.md, PROGRESS.md, this handoff.
+
+Key results
+- Premium: DeVito +562.5% from 11-comp pool (10 Sleeper 11-24..12-09 + 1 KTC 12-24); same-TEP 7/2/2 < MARKET_MIN_NARROW=10 → broad pool; lower-median index 6th of 10 (495.62, PR90) → 6th of 11 (562.50, main) after KTC row 757.56 (not selected); marketPaid 147.54%; grade value 450×6.625=2,981.25 makes Fair vs 2027 3rd (3.65%); KTC-only Unfair (144.27/158.23/131.19%); vs 2nd/4th Lopsided.
+- Independent math/data: comparables 36,038 rows (2026 sample 0.612% of 1,960,419), 80.3%/72.2% agreement, MAE 15.73/28.63 pp; full study 6,205,551 entries / 6,079,976 valid / 2,365,814 priced / 616,652 qualified (10.14%; player-only 29.63% vs mixed 6.93%); team outcomes 511/273, 2wk −3.727 PPG, 4wk −8.612; Gold lifecycle 529=491+38, residual 0, 38 approx excluded; crawl 8,357,663 trades / 435,425 league-seasons; stale dynasty receipt breaks main check (1201≠1202); 34/54 hash mismatches; KTC/recent duplicates; 31-day capped recent files.
+- Architecture/security/infra: vault-core 9,118 lines/206 KB gzip on 22/23 pages; trade.html 29 scripts/512 KB gzip; 0 require cycles; 44/136 checks unwired; 18 workflows, 1,242 scheduled runs/month, worst-case 113,730 min/month; missing timeouts update-data + provider-benchmark; no pull_request_target; 57 SHA-pinned actions; 7 workers reviewed (prepared SQL, strict OIDC; roster-audit accepts localhost origin + no body cap; no worker deploy config/tests); no CSP.
+- Step 5: 0 horizontal overflow at all tested widths both branches; populated loads 0 page errors/0 loading leftovers/0 broken internal links; main acceptance 89/89 pass; **PR #90 acceptance failure (A01) is a test-harness defect**: harness opens removed #lifecycleBranchingBenchmark and unscoped [data-lifecycle-branching] matches new live explorer; archived Skat Pack receipt passes all four unchanged assertions when properly opened on PR #90 (9,641 chars, 5/5 names, 3 packages, 23 evidence, 11 unresolved, no undefined/NaN/overflow). Axe: main 1 serious violation (team-analyzer .vault-table-wrap scrollable-region-focusable); PR #90 adds transition #ctBaselineTable + 4 target-size nodes on team-analyzer; contrast incomplete 259 nodes/18 pages (main) and 284/19 (PR #90); 2,189 leaves <12 px; 579 controls <24 px and 1,474 <44 px across viewports; transition page shows raw numeric owner IDs; invalid league silently falls back to onboarding.
+- Synthetic Node/browser lab: core load 2.79 ms; 11 JSON feeds 8.64 MB raw/1.38 MB gzip in 123 ms; main 23-page crawl 905–906 requests/24.0–24.8 MB summed gzip, median load 114–139 ms, max heap 166 MB; compare 3,078 KB; trade_grades 102 req. Not production field data.
+
+Failed / not run
+- Failed: check-dynasty-intelligence.js on main; check-vault46-browser acceptance on PR #90 (harness; product receipt passes manually); axe serious violations above; checkpoint-inputs empty-state synthetic (expected).
+- Not run/deferred: Vault Values VV-01..VV-11; private raw/sealed archive re-derivation; full PR #90 acceptance after harness patch + 21 PR #90 branch check scripts; deep form flows (filters/search/draft/season/playoffs/transition save-import-export); stale 24 h fallback + service-worker runtime; WebKit/Firefox/touch/screen readers/zoom; Worker Miniflare/live D1, Cloudflare/Pages/Actions production logs and billing; production field LCP/INP/CLS.
+
+Release blockers (details in MASTER_DEFECT_REGISTER.json)
+A14/M02 (PR #90 imported null→0); A01/P-01 (harness red + full PR #90 acceptance not run); ACC-01/ACC-02 (scroll regions + PR #90 target-size); A02/S3-07 (manifest 7/14 PR #90, snapshot one build behind); A03/M01 (unpriced grade shows Fair); A06/M08/S3-01/S3-02 (+562.5% premium); S3-03/S4-14 (CI check fails on main); A08/S3-17 (Vault Values unvalidated); P-03/VIS-01 (transition raw owner IDs).
+
+Persistent artifacts (docs/audit/comprehensive/)
+Step 3: DATA_LINEAGE.md, DATA_SOURCE_REGISTRY.json, DATA_INTEGRITY_AUDIT.md, HISTORICAL_RESEARCH_AUDIT.md, RESEARCH_CLAIM_REGISTER.json, MARKET_PREMIUM_AUDIT.md, VAULT_VALUES_DATA_AUDIT.md, INGESTION_RELIABILITY_AUDIT.md.
+Step 4: ARCHITECTURE_AUDIT.md, SECURITY_AUDIT.md, INFRASTRUCTURE_AUDIT.md, CACHE_AND_PERFORMANCE_AUDIT.md, BRANCH_RECONCILIATION_REGISTER.json.
+Step 5: PRODUCT_AUDIT.md, PAGE_FUNCTIONALITY_MATRIX.json, VISUAL_AUDIT.md, ACCESSIBILITY_AUDIT.md, PERFORMANCE_BASELINE.json.
+Overall: INDEPENDENT_VALIDATION.json (extended), MASTER_DEFECT_REGISTER.json, PRIORITIZED_CORRECTION_PLAN.md, PROGRESS.md, HANDOFF.txt (this file; Step 1 content below preserved).
+Supporting: AUDIT_REGISTER.md and AUDIT_PLAN.md (append-only Steps 3–5), probes/*.cjs, probes/results/*, screenshots/ (36 PNG, 2.6 MB). Scratch .audit-tmp is untracked and never committed.
+
+Resume instructions
+1. Read PROGRESS.md and MASTER_DEFECT_REGISTER.json first. 2. To rerun Step 5 browser probes, recreate the non-root Chromium library/font sysroot (see PROGRESS.md "Environment notes") since /tmp is not checkpointed. 3. Start with Phase 0 in PRIORITIZED_CORRECTION_PLAN.md (patch lifecycle harness without weakening assertions, rerun full PR #90 acceptance, fix A14 null coercion, regenerate dynasty receipt, withhold unknown-evidence grades, PR #90 a11y/visual fixes). 4. Do not merge PR #90/crawler branches, modify formulas/weights/receipts, or access private data without authorization.
+
+===== PRESERVED STEP 1 HANDOFF (historical, unchanged) =====
 Vault ecosystem audit · 2026-12-26 UTC · Step 1
 Documentation branch: audit/comprehensive-system-baseline
 
