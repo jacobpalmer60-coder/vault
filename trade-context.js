@@ -1,7 +1,7 @@
 /* Vault 4.6 trading journey context.
    Shared, client-only context for Calculator, Coach and Strategy Lab on trade.html:
-   selected team (myTeamId), objective, partner roster id, canonical give/get asset keys
-   and scenario label. Stored per league in localStorage with a sessionStorage mirror
+   selected team (myTeamId), objective, partner roster id, canonical give/get asset keys,
+   scenario label and optional recommendation mode. Stored per league in localStorage with a sessionStorage mirror
    and fallback. No network, no Sleeper writes, no pricing/grading changes.
    API: VaultTradeContext = { version, read, write, patch, clear, subscribe, toQuery, fromQuery,
    canonicalKey, legacyKey, normalizeAssets, describe, storageKey }.
@@ -18,6 +18,8 @@
 
   function cleanText(v, max) { return String(v == null ? '' : v).trim().slice(0, max || MAX_ID); }
   function cleanObjective(v) { const s = cleanText(v, 40).toLowerCase(); return /^[a-z][a-z0-9_]*$/.test(s) ? s : ''; }
+  const RECOMMENDATION_MODES = ['balanced', 'strategic', 'max-benefit'];
+  function cleanRecommendationMode(v) { const s = cleanText(v, 20).toLowerCase(); return RECOMMENDATION_MODES.indexOf(s) >= 0 ? s : ''; }
 
   /* Canonical asset keys are player:<id> and pick:<season>-<round>-<original>.
      Legacy calculator keys p_<id> and k_<season>-<round>-<original> are converted.
@@ -57,7 +59,7 @@
   function nowOf(options) { return options && typeof options.now === 'function' ? Number(options.now()) || Date.now() : Date.now(); }
 
   function base(leagueId) {
-    return { version: VERSION, leagueId: cleanText(leagueId, 64), myTeamId: '', partnerId: '', objective: '', give: [], get: [], scenarioLabel: '', updatedAt: 0 };
+    return { version: VERSION, leagueId: cleanText(leagueId, 64), myTeamId: '', partnerId: '', objective: '', recommendationMode: '', give: [], get: [], scenarioLabel: '', updatedAt: 0 };
   }
   function normalize(raw, leagueId) {
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -66,6 +68,7 @@
     out.partnerId = cleanText(src.partnerId, MAX_ID);
     if (out.partnerId && out.partnerId === out.myTeamId) out.partnerId = '';
     out.objective = cleanObjective(src.objective);
+    out.recommendationMode = cleanRecommendationMode(src.recommendationMode);
     out.give = normalizeAssets(src.give);
     out.get = normalizeAssets(src.get);
     out.scenarioLabel = cleanText(src.scenarioLabel != null ? src.scenarioLabel : src.scenarioName, MAX_LABEL);
@@ -152,6 +155,7 @@
     if (c.myTeamId) q.vctx_team = c.myTeamId;
     if (c.partnerId) q.vctx_partner = c.partnerId;
     if (c.objective) q.vctx_objective = c.objective;
+    if (c.recommendationMode) q.vctx_mode = c.recommendationMode;
     if (c.give.length) q.vctx_give = c.give.join(',');
     if (c.get.length) q.vctx_get = c.get.join(',');
     if (c.scenarioLabel) q.vctx_scenario = c.scenarioLabel;
@@ -183,6 +187,7 @@
       myTeamId: get('vctx_team') || '',
       partnerId: get('vctx_partner') || '',
       objective: get('vctx_objective') || '',
+      recommendationMode: get('vctx_mode') || '',
       give: String(get('vctx_give') || '').split(',').filter(Boolean),
       get: String(get('vctx_get') || '').split(',').filter(Boolean),
       scenarioLabel: get('vctx_scenario') || ''
@@ -194,9 +199,9 @@
     const obj = c.objective || 'engine-default';
     return {
       myTeamId: c.myTeamId, partnerId: c.partnerId, partnerCount: c.partnerId ? 1 : 0,
-      objective: obj, giveCount: c.give.length, getCount: c.get.length, assetCount: c.give.length + c.get.length,
+      objective: obj, recommendationMode: c.recommendationMode, giveCount: c.give.length, getCount: c.get.length, assetCount: c.give.length + c.get.length,
       scenarioLabel: c.scenarioLabel || '', updatedAt: c.updatedAt,
-      summary: `Team ${c.myTeamId || 'not selected'} · objective ${obj} · partner ${c.partnerId || 'none'} · ${c.give.length} sent / ${c.get.length} received${c.scenarioLabel ? ' · scenario ' + c.scenarioLabel : ''}`
+      summary: `Team ${c.myTeamId || 'not selected'} · objective ${obj} · partner ${c.partnerId || 'none'} · ${c.give.length} sent / ${c.get.length} received${c.scenarioLabel ? ' · scenario ' + c.scenarioLabel : ''}${c.recommendationMode ? ' · mode ' + c.recommendationMode : ''}`
     };
   }
 

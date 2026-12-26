@@ -11,6 +11,11 @@ const { loadVault } = require('./lib-market.js');
 const V = loadVault();
 const DI = require(path.join(ROOT, 'dynasty-intelligence.js'));
 const S = require(path.join(ROOT, 'strategy-engine.js'))(V, C, { DynastyIntelligence: DI });
+/* Vault 4.5 receipt semantics: pin the Vault 4.6 linear policy and explicit
+   maximum-personal-benefit exploration mode for search-mechanics assertions.
+   Vault 5.0 default balanced/bounded behavior is covered by check-vault50-recommendations.js. */
+const OPT = input => S.optimizeTrades({ recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', ...input });
+const PARTNERS = input => S.partnerIntelligence({ recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', ...input });
 const receipt = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/market-history/asset-lifecycle-gold.json'), 'utf8'));
 const results = {}; const failures = [];
 function check(group, name, fn) {
@@ -69,10 +74,10 @@ for (const cfg of [
     return { teams: rows.length, selectedSlotSupport: { starters: cfg.opts.slots.length, leagueRanking: rows.slice(0, 3).map(r => ({ team: r.teamName, rank: r.leagueContext.rank, lineupPpg: r.metrics.lineupPpg, recommended: r.assessment.recommendedObjective })) } };
   });
   check('formats', cfg.key + ' optimizer + partner scan', () => {
-    const f = fixture(cfg.opts); const opt = S.optimizeTrades({ teams: f.teams, slots: cfg.opts.slots, league: f.league, myRosterId: 1, partnerRosterId: 2, options: { weekly: false, maxEvaluations: 60, deadlineMs: 400 } });
+    const f = fixture(cfg.opts); const opt = OPT({ teams: f.teams, slots: cfg.opts.slots, league: f.league, myRosterId: 1, partnerRosterId: 2, options: { weekly: false, maxEvaluations: 60, deadlineMs: 400 } });
     assert(opt.alternatives.length >= 1, 'at least one measured alternative'); assert(opt.search.runtimeMs >= 0 && opt.search.runtimeMs <= 700, 'bounded runtime');
     assert(!opt.recommendation.acceptanceAssumption, 'no acceptance assumption');
-    const pi = S.partnerIntelligence({ teams: f.teams, slots: cfg.opts.slots, league: f.league, myRosterId: 1, options: { weekly: false, maxPartnerEvaluations: 24, deadlineMs: 400 } });
+    const pi = PARTNERS({ teams: f.teams, slots: cfg.opts.slots, league: f.league, myRosterId: 1, options: { weekly: false, maxPartnerEvaluations: 24, deadlineMs: 400 } });
     assert(pi.summary.eligibleFranchisesEvaluated === cfg.opts.teams - 1, 'every eligible partner scanned');
     return { evaluations: opt.search.evaluations, runtimeMs: opt.search.runtimeMs, truncated: opt.search.truncated, alternatives: opt.alternatives.length, recommendation: opt.recommendation.action, partnerCount: pi.partners.length, mutualPackages: pi.summary.withMutualPackages };
   });
@@ -82,7 +87,7 @@ check('vacantFranchise', 'vacant team excluded from partner scan and handled in 
   const f = fixture({ teams: 8, seed: 8, vacant: [7, 8] });
   const rows = S.assessLeague(f.teams, { slots: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX'], league: f.league });
   assert(rows.length === 8, 'all franchises including vacant assessed or marked'); assert(rows.some(r => r.metrics.lineupPpg === 0), 'vacant has zero lineup without inventing assets');
-  const pi = S.partnerIntelligence({ teams: f.teams, slots: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX'], league: f.league, myRosterId: 1, options: { weekly: false, maxPartnerEvaluations: 12 } });
+  const pi = PARTNERS({ teams: f.teams, slots: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX'], league: f.league, myRosterId: 1, options: { weekly: false, maxPartnerEvaluations: 12 } });
   assert(pi.summary.eligibleFranchisesEvaluated === 5, 'vacant excluded: expected 5 eligible of 7 others, got ' + pi.summary.eligibleFranchisesEvaluated); assert(pi.excluded.length === 2, 'two excluded');
   return { eligible: pi.summary.eligibleFranchisesEvaluated, excluded: pi.excluded.map(e => e.reason) };
 });
@@ -101,7 +106,7 @@ check('missingEvidence', 'missing value/age/projection and unpriced picks stay u
   const rights = S.unresolvedFutureDraftRights(nb, { season: 2026 });
   const nm = S.computeTeamMetrics(nb, norm, ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX'], f.league, { weekly: false });
   assert(rights.unresolvedCount >= 1, 'unpriced/unresolved pick right reported');
-  const opt = S.optimizeTrades({ teams: f.teams, slots: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX'], league: f.league, myRosterId: 5, partnerRosterId: 2, options: { weekly: false, maxEvaluations: 30, deadlineMs: 250 } });
+  const opt = OPT({ teams: f.teams, slots: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX'], league: f.league, myRosterId: 5, partnerRosterId: 2, options: { weekly: false, maxEvaluations: 30, deadlineMs: 250 } });
   assert(opt && Array.isArray(opt.alternatives), 'optimizer handles missing evidence'); assert(opt.limitations.some(x => /unknown/i.test(x)), 'limitations mention unknown');
   return { unknownPlayer: { valueKnown: unk.valueKnown, value: unk.value, ageKnown: unk.ageKnown, ppgKnown: unk.ppgKnown }, unresolvedRights: rights.unresolvedCount, unpricedPicks: nm.capital.unpricedPicks, evaluations: opt.search.evaluations };
 });
@@ -159,7 +164,7 @@ check('optimizerReference', 'exhaustive optimizer matches independent reconstruc
   const A = f.teams[0], B = f.teams[1];
   A.plist = A.plist.slice(0, 3); A.picks = []; A.assets = A.plist; B.plist = B.plist.slice(0, 3); B.picks = []; B.assets = B.plist;
   f.teams = f.teams.map(t => t.rosterId > 2 ? { ...t, plist: t.plist, picks: [], assets: t.plist } : t);
-  const opt = S.optimizeTrades({ teams: f.teams, slots, league: f.league, myRosterId: 1, partnerRosterId: 2, options: { weekly: false, exhaustive: true, maxPerSide: 3, maxEvaluations: 5000, deadlineMs: 5000 } });
+  const opt = OPT({ teams: f.teams, slots, league: f.league, myRosterId: 1, partnerRosterId: 2, options: { weekly: false, exhaustive: true, maxPerSide: 3, maxEvaluations: 5000, deadlineMs: 5000 } });
   const expected = (2 ** 3 - 1) * (2 ** 3 - 1);
   assert(opt.search.exhaustive === true, 'exhaustive flag'); assert(opt.search.evaluations === expected, `evaluations ${opt.search.evaluations} != ${expected}`);
   assert(opt.pareto.frontierCount + opt.pareto.dominatedCount === opt.search.validCandidates, 'frontier + dominated covers valid candidates');

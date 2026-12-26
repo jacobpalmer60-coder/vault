@@ -75,7 +75,10 @@ function makeLeague(teamCount = 6, assetCount = 8, opts = {}) {
 }
 
 function optArgs(fx, extra = {}) {
-  return { teams: fx.teams, slots: fx.slots, league: fx.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', options: { maxPerSide: 2, maxPackageSize: 2, weekly: false, ...extra } };
+  /* Vault 4.6 receipt: search-quality comparisons pin the 4.6 linear policy and the
+     explicit maximum-personal-benefit exploration mode. Vault 5.0 balanced default
+     behavior is validated separately by scripts/check-vault50-recommendations.js. */
+  return { teams: fx.teams, slots: fx.slots, league: fx.league, myRosterId: 1, partnerRosterId: 2, objective: 'contend', recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', options: { maxPerSide: 2, maxPackageSize: 2, weekly: false, ...extra } };
 }
 function summaryResult(r, exFront, exTopKeys) {
   const rec = r.alternatives.find(a => a.id === r.recommendation.candidateId) || null;
@@ -318,12 +321,12 @@ for (const [key, cfg] of Object.entries({
   const pPartner = { rosterId: 2, teamName: 'Partner', ownerId: 'u2', record: { wins: 5, losses: 7, ties: 0 }, strategySeason: 2026, picks: [K(2027, 1, 2, 3000)], plist: [pPlayer('cp1', 'QBa', 'QB', 27, 21, 4800), pPlayer('cp2', 'QBb', 'QB', 24, 15, 1800), pPlayer('cp3', 'RBa', 'RB', 25, 17, 4500), pPlayer('cp4', 'WRa', 'WR', 26, 17, 4800), pPlayer('cp5', 'WRb', 'WR', 25, 15, 4000), pPlayer('cp6', 'WRc', 'WR', 23, 13, 3200), pPlayer('cp7', 'WRd', 'WR', 22, 10, 2000), pPlayer('cp8', 'WRe', 'WR', 21, 8, 1400), pPlayer('cp9', 'TEa', 'TE', 25, 13, 3000)] };
   const pOther = (id) => ({ rosterId: id, teamName: 'Other' + id, ownerId: 'uo' + id, record: { wins: 6 + (id % 3), losses: 6 - (id % 3), ties: 0 }, strategySeason: 2026, picks: [], plist: [pPlayer('o' + id + 'q', 'Other QB', 'QB', 27, 21, 4800), pPlayer('o' + id + 'r1', 'Other RB1', 'RB', 25, 15, 3500), pPlayer('o' + id + 'r2', 'Other RB2', 'RB', 24, 12, 2500), pPlayer('o' + id + 'w1', 'Other WR1', 'WR', 25, 15, 4000), pPlayer('o' + id + 'w2', 'Other WR2', 'WR', 24, 12, 2800), pPlayer('o' + id + 'w3', 'Other WR3', 'WR', 23, 9, 1800), pPlayer('o' + id + 't', 'Other TE', 'TE', 26, 11, 2400)] });
   const pTeamsComplete = [clone(pMine), clone(pPartner), pOther(3)];
-  const pFull = S.partnerIntelligence({ teams: pTeamsComplete, slots: pSlots, league: pLeague, myRosterId: 1, options: { deadlineMs: 15000, weekly: false } });
+  const pFull = S.partnerIntelligence({ teams: pTeamsComplete, slots: pSlots, league: pLeague, myRosterId: 1, recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', options: { deadlineMs: 15000, weekly: false } });
   ok((pFull.partners.find(x => String(x.teamId) === '2') || {}).packages.some(k => k.mutual), 'partnerIntelligence control: complete partner fixture has a mutual measured package');
   const pTeamsInc = clone(pTeamsComplete);
   const victim = pTeamsInc[1].plist.find(x => x.id === 'cp8');
   delete victim.ppg; delete victim.age; delete victim.value; delete victim.projected;
-  const piInc = S.partnerIntelligence({ teams: pTeamsInc, slots: pSlots, league: pLeague, myRosterId: 1, objective: 'contend', options: { weekly: false, deadlineMs: 15000 } });
+  const piInc = S.partnerIntelligence({ teams: pTeamsInc, slots: pSlots, league: pLeague, myRosterId: 1, objective: 'contend', recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', options: { weekly: false, deadlineMs: 15000 } });
   const p2 = piInc.partners.find(x => String(x.teamId) === '2');
   const incPkgs = (p2 && p2.packages) || [];
   const hasIncomplete = incPkgs.some(k => k.partnerEvidenceComplete === false && k.partnerKnownSubtotal === true);
@@ -345,12 +348,12 @@ for (const [key, cfg] of Object.entries({
   const pTeamsMine = clone(pTeamsComplete);
   const victimMine = pTeamsMine[0].plist.find(x => x.id === 'cm9');
   delete victimMine.ppg; delete victimMine.age; delete victimMine.value; delete victimMine.projected;
-  const piMine = S.partnerIntelligence({ teams: pTeamsMine, slots: pSlots, league: pLeague, myRosterId: 1, objective: 'contend', options: { weekly: false, deadlineMs: 15000 } });
+  const piMine = S.partnerIntelligence({ teams: pTeamsMine, slots: pSlots, league: pLeague, myRosterId: 1, objective: 'contend', recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', options: { weekly: false, deadlineMs: 15000 } });
   ok(piMine.partners.every(x => (x.packages || []).length === 0) && piMine.partners.some(x => x.packageSearch && x.packageSearch.evidenceBlocked === true), 'partnerIntelligence: incomplete manager evidence still withholds packages');
   report.evidenceCases.partnerIntelligenceOwnIncomplete = { eligible: piMine.summary.eligibleFranchisesEvaluated, allPackageListsEmpty: piMine.partners.every(x => (x.packages || []).length === 0), evidenceBlockedPartners: piMine.partners.filter(x => x.packageSearch && x.packageSearch.evidenceBlocked).length };
 
   const fxVacant = makeLeague(8, 8, { vacant: [7, 8] });
-  const pi = S.partnerIntelligence({ teams: fxVacant.teams, slots: fxVacant.slots, league: fxVacant.league, myRosterId: 1, options: { weekly: false, maxPartnerEvaluations: 8, deadlineMs: 4000 } });
+  const pi = S.partnerIntelligence({ teams: fxVacant.teams, slots: fxVacant.slots, league: fxVacant.league, myRosterId: 1, recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', options: { weekly: false, maxPartnerEvaluations: 8, deadlineMs: 4000 } });
   const assess = S.assessLeague(fxVacant.teams, { slots: fxVacant.slots, league: fxVacant.league, options: { weekly: false } });
   const autoOpt = S.optimizeTrades({ teams: fxVacant.teams, slots: fxVacant.slots, league: fxVacant.league, myRosterId: 1, objective: 'contend', options: { weekly: false, maxPerSide: 2, maxPackageSize: 2, maxEvaluations: 24, deadlineMs: 4000 } });
   ok(pi.summary.eligibleFranchisesEvaluated === 5 && pi.excluded.length === 2, 'vacancies: partner scan excludes two vacant franchises');

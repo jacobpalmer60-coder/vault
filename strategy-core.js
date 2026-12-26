@@ -7,7 +7,7 @@
    Node: const core = require('./strategy-core.js')(Vault, Contracts, {DynastyIntelligence}). */
 (function (root) {
   function factory(Vault, Contracts, deps) {
-    const VERSION = 'vault-strategy-4.6.0';
+    const VERSION = 'vault-strategy-5.0.0';
     const isNum = v => typeof v === 'number' && Number.isFinite(v);
     const finite = isNum;
     const numOrNull = v => Contracts.numberOrNull(v);
@@ -56,6 +56,36 @@
       if (OBJECTIVES[key]) return key;
       if (OBJECTIVE_ALIASES[key]) return OBJECTIVE_ALIASES[key];
       return OBJECTIVES[fallback] ? fallback : 'maintain';
+    }
+    /* Versioned provisional strategy objective utility policies. These are strategy
+       recommendation policies only: they never change official trade grades, official
+       pricing or Vault Values. Utilities from different policy versions are not on
+       the same numerical scale and must not be compared directly. */
+    const OBJECTIVE_POLICIES = Object.freeze({
+      'vault46-provisional': Object.freeze({
+        id: 'vault46-provisional', label: 'Vault 4.6 provisional linear policy', status: 'legacy-provisional-policy-not-calibrated',
+        transform: 'identity (raw components)',
+        normalization: 'Lineup and depth divide by 5% of pre-trade legal-lineup PPG; future adds 5%-lineup-production and 10%-team-value terms; capital, depreciation and undervalued divide value by 5% of known team value; youth adds weighted-age years (divided by 2) plus young-core share.',
+        knownLimitation: 'Component ranges differ materially (depreciation reached about 2.17x lineup on the 4.6 audit fixture), so declared weights are not equal units of influence.',
+        utilityComparableWith: ['vault46-provisional'],
+        note: 'Preserved so Vault 4.6 receipts remain reproducible. Not used as the Vault 5.0 default.'
+      }),
+      'vault50-bounded-v1': Object.freeze({
+        id: 'vault50-bounded-v1', label: 'Vault 5.0 bounded provisional policy', status: 'provisional-policy-not-calibrated',
+        transform: 'signed saturation c / (1 + |c|) applied to each dimensioned raw component',
+        normalization: 'Each raw component keeps its dimensioned definition, then maps monotonically into (-1, 1) by c / (1 + |c|). Zero stays zero, signs are preserved and extreme packages have diminishing marginal utility.',
+        knownLimitation: 'Bounded saturation compresses extreme components and changes utility scale; utilities are not comparable with the legacy linear policy. Weights remain provisional policy choices, not calibrated probabilities.',
+        utilityComparableWith: ['vault50-bounded-v1'],
+        note: 'Default Vault 5.0 provisional strategy policy. Validated on the 8x8 audit fixture by scripts/audit-vault50-policy.js.'
+      })
+    });
+    const DEFAULT_OBJECTIVE_POLICY = 'vault50-bounded-v1';
+    const OBJECTIVE_POLICY_ALIASES = { vault46: 'vault46-provisional', legacy: 'vault46-provisional', vault50: 'vault50-bounded-v1', bounded: 'vault50-bounded-v1', 'vault50-bounded': 'vault50-bounded-v1' };
+    function objectivePolicyId(value) {
+      const key = String(value == null ? '' : value).trim().toLowerCase();
+      if (OBJECTIVE_POLICIES[key]) return key;
+      if (OBJECTIVE_POLICY_ALIASES[key]) return OBJECTIVE_POLICY_ALIASES[key];
+      return DEFAULT_OBJECTIVE_POLICY;
     }
 
     function defaultStartable(slots) {
@@ -1264,14 +1294,14 @@
     const internals = Object.freeze({
       VERSION, isNum, finite, numOrNull, posOrNull, round, clamp, mean, sum, pct, diffOrNull, roundOrNull,
       MAX_SCENARIO_STEPS, SEARCH_PRESETS, DEFAULT_CONSTRAINTS, esc, clock, SKILL, CLIFF, DEPRECIATING_AGE,
-      OBJECTIVES, OBJECTIVE_ALIASES, objectiveId, defaultStartable, canonicalPickKey, canonicalPlayerKey, assetKey, assetAliases,
+      OBJECTIVES, OBJECTIVE_ALIASES, objectiveId, OBJECTIVE_POLICIES, DEFAULT_OBJECTIVE_POLICY, objectivePolicyId, defaultStartable, canonicalPickKey, canonicalPlayerKey, assetKey, assetAliases,
       normalizePlayer, normalizePick, seasonOf, projectionKnown, safeLineupData, normalizeTeam, teamCacheKey, normalizeTeams, teamLabel, findTeam,
       lineupWeeks, scoreFn, pickOpportunity, computeTeamMetrics, compactMetrics, assessLeague, assessTeam, resolveAsset, assetBrief, resolveSide,
       rosterCapacity, auditLeagueOwnership, validateTrade, buildAfterTeamRaw, applyTrade, leagueProductionMedians, isDepreciatingAsset, isUndervaluedAsset,
       unresolvedFutureDraftRights
     });
     const api = {
-      version: VERSION, schemaVersion: 'vault-strategy-engine-4.5', OBJECTIVES, objectiveProfiles: OBJECTIVES, objectiveId, SEARCH_PRESETS, DEFAULT_CONSTRAINTS,
+      version: VERSION, schemaVersion: 'vault-strategy-engine-5.0', OBJECTIVES, objectiveProfiles: OBJECTIVES, objectiveId, OBJECTIVE_POLICIES, DEFAULT_OBJECTIVE_POLICY, objectivePolicyId, SEARCH_PRESETS, DEFAULT_CONSTRAINTS,
       normalizeTeam, normalizeTeams, computeTeamMetrics, compactMetrics, assessLeague, assessTeam,
       validateTrade, applyTrade, auditLeagueOwnership,
       playerEvidence, playerEvidenceSummary, renderPlayerEvidenceHtml, trendFromSeries,

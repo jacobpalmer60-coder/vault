@@ -1,0 +1,175 @@
+{
+  "schemaVersion": "vault50-recommendations-check-v1",
+  "generatedAt": "2026-12-26T03:03:10.397Z",
+  "engine": {
+    "strategyVersion": null,
+    "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
+    "defaultObjectivePolicy": "vault50-bounded-v1"
+  },
+  "status": "pass",
+  "assertions": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9
+  },
+  "failures": [],
+  "scope": "Default balanced recommendations, strategic and max-benefit mode boundaries, market fairness banding (Vault.fairnessBucket), bounded objective normalization parity, incomplete-evidence semantics, constraints, transitionPlan v2 statuses, sync/job parity and determinism. Fixture values are synthetic; no pricing or grading weight was changed.",
+  "fixtureValuesChanged": false,
+  "officialPricingChanged": false,
+  "officialGradingWeightsChanged": false,
+  "sleeperWrites": false,
+  "checks": [
+    {
+      "name": "default recommendation mode is balanced and default objective policy is bounded",
+      "ok": true,
+      "detail": {
+        "defaultMode": "balanced",
+        "policy": "vault50-bounded-v1",
+        "candidate": "do-nothing"
+      }
+    },
+    {
+      "name": "Goedert/Gibbs+first fixture: balanced returns no suitable, strategic excludes Unfair, max-benefit discloses partner downside",
+      "ok": true,
+      "detail": {
+        "balanced": {
+          "action": "do-nothing",
+          "noSuitable": true,
+          "excluded": {
+            "no-measured-partner-benefit": 20,
+            "market-price-outside-validated-fair-band": 20,
+            "two-sided-not-mutual": 20
+          }
+        },
+        "strategic": {
+          "action": "do-nothing",
+          "noSuitable": true,
+          "excluded": {
+            "market-imbalance-beyond-validated-lopsided-boundary": 20
+          }
+        },
+        "maxBenefit": {
+          "action": "trade",
+          "candidate": "c33",
+          "category": "benefits-you-partner-unfavorable",
+          "partnerDownsideDisclosed": true
+        },
+        "proposedMarket": {
+          "giveValue": 2737,
+          "getValue": 14620,
+          "netValue": 11883,
+          "pctApart": 136.9246,
+          "bucket": "Unfair"
+        }
+      }
+    },
+    {
+      "name": "balanced default recommends a fair both-gain package on complete evidence",
+      "ok": true,
+      "detail": {
+        "candidate": "c81",
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "utility": 0.3111,
+        "partnerUtility": 0.5712,
+        "pctApart": 8.4656,
+        "category": "competing-strategic-benefits",
+        "eligible": 2
+      }
+    },
+    {
+      "name": "strategic mode allows measured partner cost inside the non-extreme boundary and never claims mutual benefit when partner is unfavorable",
+      "ok": true,
+      "detail": {
+        "candidate": "c63",
+        "category": "competing-strategic-benefits",
+        "bucket": "Lopsided",
+        "partnerDownsideDisclosed": false
+      }
+    },
+    {
+      "name": "incomplete partner evidence is excluded in balanced and allowed in strategic only with disclosed known subtotal, never measured zero",
+      "ok": true,
+      "detail": {
+        "balanced": {
+          "action": "do-nothing",
+          "reasons": [
+            "partner-evidence-incomplete",
+            "two-sided-not-mutual"
+          ]
+        },
+        "strategic": {
+          "action": "trade",
+          "candidate": "c3",
+          "category": "partner-impact-incomplete",
+          "knownSubtotal": true,
+          "partnerUtility": null
+        }
+      }
+    },
+    {
+      "name": "protected assets are never recommended and incomplete manager evidence blocks recommendation",
+      "ok": true,
+      "detail": {
+        "protectedBlocked": true,
+        "blockedKey": true,
+        "managerIncompleteAction": "do-nothing",
+        "constraints": [
+          "player:t1-wr2"
+        ]
+      }
+    },
+    {
+      "name": "bounded objective policy saturates each raw component with c/(1+|c|) and changes ranking handle without changing weights",
+      "ok": true,
+      "detail": {
+        "comparedComponents": 7,
+        "legacyTop": "player:t1-rb1=>player:t2-wr2",
+        "boundedTop": "player:t1-wr0=>player:t2-wr2",
+        "legacyUtility": 1.6415,
+        "boundedUtility": 0.5855,
+        "legacyTransform": "identity (raw components)",
+        "boundedTransform": "signed saturation c / (1 + |c|) applied to each dimensioned raw component"
+      }
+    },
+    {
+      "name": "transitionPlan v2 statuses distinguish ready, structurally-valid, assignments-incomplete, rules-incomplete, invalid-plan and conservation-failure",
+      "ok": true,
+      "detail": {
+        "statuses": [
+          "structurally-valid",
+          "rules-incomplete",
+          "assignments-incomplete",
+          "ready-for-hypothetical-execution",
+          "invalid-plan",
+          "conservation-failure"
+        ],
+        "schema": "vault-league-transition-v2",
+        "partialCompleteness": {
+          "errors": 0,
+          "requiresRules": 0,
+          "unresolvedAssets": 2,
+          "unresolvedExpansion": 0,
+          "unresolvedFuturePickRights": 0
+        },
+        "readyCompleteness": {
+          "errors": 0,
+          "requiresRules": 0,
+          "unresolvedAssets": 0,
+          "unresolvedExpansion": 0,
+          "unresolvedFuturePickRights": 0
+        }
+      }
+    },
+    {
+      "name": "synchronous and incremental optimizer produce the same balanced mode candidate and recommendations are deterministic",
+      "ok": true,
+      "detail": {
+        "steps": 21,
+        "candidate": "c81",
+        "mode": "balanced",
+        "policy": "vault50-bounded-v1",
+        "evaluations": 81
+      }
+    }
+  ]
+}

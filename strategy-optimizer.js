@@ -12,9 +12,64 @@
     deps = deps || {};
     const core = coreApi._internals || coreApi;
     const { VERSION, isNum, round, mean, sum, diffOrNull, roundOrNull, MAX_SCENARIO_STEPS, SEARCH_PRESETS, clock, SKILL, CLIFF, OBJECTIVES, objectiveId,
+      OBJECTIVE_POLICIES, DEFAULT_OBJECTIVE_POLICY, objectivePolicyId,
       assetKey, assetAliases, normalizePlayer, normalizePick, seasonOf, normalizeTeam, normalizeTeams, teamLabel, findTeam, pickOpportunity,
       computeTeamMetrics, compactMetrics, assessLeague, assetBrief, auditLeagueOwnership, validateTrade, buildAfterTeamRaw, applyTrade,
       leagueProductionMedians, isDepreciatingAsset, isUndervaluedAsset, unresolvedFutureDraftRights } = core;
+
+    /* Vault 5.0 recommendation modes, versioned separately from official grading and
+       pricing. Balanced is the default. Strategic and maximum-personal-benefit must
+       never be presented as balanced or mutual-benefit recommendations. */
+    const RECOMMENDATION_POLICY_VERSION = 'vault50-recommendation-modes-v1';
+    const RECOMMENDATION_MODES = Object.freeze({
+      balanced: Object.freeze({ id: 'balanced', label: 'Balanced opportunities', description: 'Default. Requires complete measured benefit for both sides and a market package inside the validated Fair price band. Returns no suitable opportunity when none exists.' }),
+      strategic: Object.freeze({ id: 'strategic', label: 'Strategic opportunities', description: 'Allows measured partner cost, premium or discount inside the validated non-extreme price boundary for objective alignment. Discloses costs and benefits to both managers and cheaper alternatives; willingness stays unknown.' }),
+      'max-benefit': Object.freeze({ id: 'max-benefit', label: 'Maximum personal benefit', description: 'Exploration only: ranks legal manager-favorable hypotheticals with explicit partner downside. Never labeled balanced or mutually beneficial.' })
+    });
+    const RECOMMENDATION_MODE_ALIASES = { balanced: 'balanced', default: 'balanced', balanced_opportunities: 'balanced', strategic: 'strategic', strategic_opportunities: 'strategic', 'max-benefit': 'max-benefit', max_benefit: 'max-benefit', maxbenefit: 'max-benefit', personal: 'max-benefit', exploration: 'max-benefit', 'maximum-personal-benefit': 'max-benefit', 'maximum_personal_benefit': 'max-benefit' };
+    function normalizeRecommendationMode(value) {
+      const key = String(value == null ? '' : value).trim().toLowerCase().replace(/[\s-]+/g, '_');
+      const id = RECOMMENDATION_MODE_ALIASES[key] || 'balanced';
+      return RECOMMENDATION_MODES[id];
+    }
+    function signedSaturate(v) { return isNum(v) ? v / (1 + Math.abs(v)) : v; }
+    function priceFairnessBand(pctApart) {
+      if (!isNum(pctApart)) return null;
+      if (Vault && typeof Vault.fairnessBucket === 'function') return Vault.fairnessBucket(pctApart, 0, 0);
+      /* Fallback only when the shared Vault fairness helper is unavailable. */
+      return pctApart >= 41 ? 'Unfair' : pctApart >= 14 ? 'Lopsided' : 'Fair';
+    }
+    function modeEligibilityFor(candidate, mode) {
+      const modeInfo = normalizeRecommendationMode(mode);
+      const modeId = modeInfo.id;
+      const c = candidate || {};
+      const d = c.decision || {};
+      const p = c.partner || {};
+      const mp = d.marketPrice || {};
+      const bucket = mp.fairnessBucket || null;
+      const pct = isNum(mp.pctApart) ? mp.pctApart : null;
+      const cat = d.twoSidedCategory || p.twoSidedCategory || null;
+      const partnerComplete = p.evidenceComplete === true;
+      const partnerU = isNum(p.utility) ? p.utility : null;
+      const partnerDownside = !partnerComplete ? 'partner-evidence-incomplete' : (partnerU != null && partnerU < -0.15 ? 'measured-unfavorable-partner' : (partnerU != null && partnerU <= 0.01 ? 'partner-neutral-or-minor-cost' : null));
+      const reasons = [];
+      if (modeId === 'max-benefit') {
+        return { mode: modeId, eligible: true, reasons, partnerDownsideDisclosed: partnerDownside !== null, partnerDownside, marketFairnessBucket: bucket, marketPctApart: pct,
+          note: 'Exploration mode only: legal manager-favorable hypothetical. Partner downside is disclosed; this is never a balanced or mutual-benefit recommendation and willingness is unknown.' };
+      }
+      if (pct == null) reasons.push('market-price-incomplete');
+      if (modeId === 'strategic') {
+        if (bucket === 'Unfair' || (bucket == null && pct != null && pct >= 41)) reasons.push('market-imbalance-beyond-validated-lopsided-boundary');
+        return { mode: modeId, eligible: reasons.length === 0, reasons, partnerDownsideDisclosed: partnerDownside !== null, partnerDownside, marketFairnessBucket: bucket, marketPctApart: pct,
+          note: reasons.length ? 'Not eligible for a strategic opportunity: ' + reasons.join(', ') + '.' : 'Strategic opportunity; partner measured cost/benefit is disclosed and a cheaper alternative is compared when available. Willingness is unknown.' };
+      }
+      if (!partnerComplete) reasons.push('partner-evidence-incomplete');
+      else if (!(partnerU != null && partnerU > 0.01)) reasons.push('no-measured-partner-benefit');
+      if (pct != null && bucket !== 'Fair') reasons.push('market-price-outside-validated-fair-band');
+      if (cat && !['benefits-both', 'competing-strategic-benefits'].includes(cat)) reasons.push('two-sided-not-mutual');
+      return { mode: modeId, eligible: reasons.length === 0, reasons, partnerDownsideDisclosed: false, partnerDownside: null, marketFairnessBucket: bucket, marketPctApart: pct,
+        note: reasons.length ? 'Not eligible for a balanced opportunity: ' + reasons.join(', ') + '.' : 'Balanced opportunity: both sides have measured benefit on complete evidence and the market package is inside the validated Fair price band. Willingness is unknown.' };
+    }
     function normalizeConstraints(raw) {
       const c = raw && typeof raw === 'object' ? raw : {};
       const keys = v => (Array.isArray(v) ? v : []).map(x => String(x == null ? '' : x).trim()).filter(Boolean);
@@ -115,7 +170,8 @@
       return errors;
     }
 
-    function componentsFor(before, after, giveAssets, getAssets, team, objective, medians) {
+    function componentsFor(before, after, giveAssets, getAssets, team, objective, medians, policyId) {
+      const policy = OBJECTIVE_POLICIES[objectivePolicyId(policyId)] || OBJECTIVE_POLICIES[DEFAULT_OBJECTIVE_POLICY];
       const w = OBJECTIVES[objective].weights;
       const lScale = Math.max(2, Math.abs(isNum(before.lineupPpg) ? before.lineupPpg : 0) * 0.05);
       const totalBase = Math.max(1000, (isNum(before.market.totalKnownValue) ? before.market.totalKnownValue : 0) * 0.05);
@@ -147,10 +203,15 @@
       const underGot = underAvailable ? sum(getAssets.filter(a => isUndervaluedAsset(a, medians)).map(a => a.value)) : null;
       const undervalued = underAvailable ? (underGot - underGiven) / totalBase : null;
       if (!underAvailable) missing.push('undervalued');
-      const comps = { lineup, depth, future, capital, youth, depreciation, undervalued };
+      const rawComps = { lineup, depth, future, capital, youth, depreciation, undervalued };
+      const comps = {};
+      for (const k of Object.keys(rawComps)) {
+        const v = rawComps[k];
+        comps[k] = policy.id === 'vault50-bounded-v1' ? signedSaturate(v) : v;
+      }
       let utility = null;
       if (!missing.length) {
-        utility = w.lineup * lineup + w.depth * depth + w.future * future + w.capital * capital + w.youth * youth + w.depreciation * depreciation + w.undervalued * undervalued;
+        utility = w.lineup * comps.lineup + w.depth * comps.depth + w.future * comps.future + w.capital * comps.capital + w.youth * comps.youth + w.depreciation * comps.depreciation + w.undervalued * comps.undervalued;
         if (objective === 'consolidate' && giveAssets.length > getAssets.length && lineup > 0.1) utility += (w.consolidationBonus || 0) * Math.min(2, giveAssets.length - getAssets.length);
       }
       const guardrails = [];
@@ -168,7 +229,7 @@
       const marketValueDelta = before.market.totalKnownValueComplete && after.market.totalKnownValueComplete && isNum(before.market.totalKnownValue) && isNum(after.market.totalKnownValue) ? after.market.totalKnownValue - before.market.totalKnownValue : null;
       const lineupDelta = lineupAvailable ? after.lineupPpg - before.lineupPpg : null;
       return {
-        utility, components: comps, weights: w, guardrails, missingComponents: missing, evidenceComplete: missing.length === 0,
+        utility, components: comps, rawComponents: rawComps, policyVersion: policy.id, weights: w, guardrails, missingComponents: missing, evidenceComplete: missing.length === 0,
         lineupDelta, marketValueDelta, depthAvailable,
         depthProtected: !depthDropped && isNum(before.unfilledSlots) && isNum(after.unfilledSlots) ? after.unfilledSlots <= before.unfilledSlots : false,
         input: { give: giveAssets.length, get: getAssets.length, depreciatingGiven: depGiven, depreciatingReceived: depGot, undervaluedGiven: underGiven, undervaluedReceived: underGot, oldValueShareBefore: before.age.oldValueShare, oldValueShareAfter: after.age.oldValueShare }
@@ -240,8 +301,8 @@
         afterMyM = computeTeamMetrics(afterA, afterPool, ctx.slots, ctx.league, ctx.options);
         afterPartnerM = computeTeamMetrics(afterB, afterPool, ctx.slots, ctx.league, ctx.options);
       } catch (e) { return { valid: false, errors: [{ code: 'metrics-error', message: e.message || 'Metrics failed.' }] }; }
-      const myEval = componentsFor(ctx.beforeMy, afterMyM, giveA, giveB, A, ctx.objective, ctx.medians);
-      const partnerEval = componentsFor(ctx.beforePartner, afterPartnerM, giveB, giveA, B, ctx.partnerObjective, ctx.medians);
+      const myEval = componentsFor(ctx.beforeMy, afterMyM, giveA, giveB, A, ctx.objective, ctx.medians, ctx.objectivePolicy);
+      const partnerEval = componentsFor(ctx.beforePartner, afterPartnerM, giveB, giveA, B, ctx.partnerObjective, ctx.medians, ctx.objectivePolicy);
       const requireKnown = ctx.constraints.requireKnownValuations;
       const constraintErrors = constraintsForCandidate(giveA, giveB, myEval, afterMyM, ctx.beforeMy, ctx.constraints, requireKnown);
       if (constraintErrors.length) return { valid: false, errors: constraintErrors, constraintViolation: true };
@@ -258,6 +319,8 @@
       const partnerComps = roundComponents(partnerEval.components);
       const benefitComponents = Object.entries(partnerEval.components || {}).filter(([, v]) => isNum(v) && v > 0.001).map(([k, v]) => ({ component: k, value: round(v, 4) })).sort((a, b) => b.value - a.value);
       const costComponents = Object.entries(partnerEval.components || {}).filter(([, v]) => isNum(v) && v < -0.001).map(([k, v]) => ({ component: k, value: round(v, 4) })).sort((a, b) => a.value - b.value);
+      const managerBenefitComponents = Object.entries(myEval.components || {}).filter(([, v]) => isNum(v) && v > 0.001).map(([k, v]) => ({ component: k, value: round(v, 4) })).sort((a, b) => b.value - a.value);
+      const managerCostComponents = Object.entries(myEval.components || {}).filter(([, v]) => isNum(v) && v < -0.001).map(([k, v]) => ({ component: k, value: round(v, 4) })).sort((a, b) => a.value - b.value);
       const partnerImpact = {
         classification: !isNum(partnerUtility) ? 'partner-fit-not-measured' : partnerUtility > 0.01 ? 'improves-partner-measured-outcomes' : partnerUtility >= -0.15 ? 'balanced-or-minor-cost' : 'damages-partner-measured-outcomes',
         damagesPartner, utility: roundOrNull(partnerUtility, 4), measuredBenefit: roundOrNull(partnerUtility, 4),
@@ -326,20 +389,23 @@
         partnerKnownSubtotal: !partnerEvidenceComplete,
         managerUtility: roundOrNull(myUtility, 4),
         partnerUtility: roundOrNull(partnerUtility, 4),
+        managerBenefitComponents,
+        managerCostComponents,
         marketPrice,
-        strategicUsefulness: { objective: ctx.objective, objectiveLabel: OBJECTIVES[ctx.objective].label, utility: roundOrNull(myUtility, 4), provisionalPolicyWeights: true },
+        strategicUsefulness: { objective: ctx.objective, objectiveLabel: OBJECTIVES[ctx.objective].label, utility: roundOrNull(myUtility, 4), provisionalPolicyWeights: true, objectivePolicy: ctx.objectivePolicy, recommendationPolicy: RECOMMENDATION_POLICY_VERSION },
         competitiveImprovement: { lineupDelta: outcome.lineupDelta, depthDelta: outcome.depthDelta, futureDelta: outcome.futureDelta, capitalDelta: outcome.capitalDelta, youthDelta: outcome.youthDelta, marketValueDelta: outcome.marketValueDelta, replacementAdjustedDelta: outcome.replacementAdjustedDelta },
         acceptanceProbability: null,
         willingness: 'unknown',
         note: 'Market price, provisional strategic usefulness and measured competitive improvement are separate. No acceptance probability is inferred.'
       };
+      decision.recommendationEligibility = modeEligibilityFor({ utility: myUtility, evidenceComplete, partner: { evidenceComplete: partnerEvidenceComplete, utility: partnerUtility }, decision }, ctx.modeId);
       return {
         valid: true, errors: [],
         give: giveA.map(assetBrief), get: giveB.map(assetBrief),
         giveKeys: giveA.map(assetKey), getKeys: giveB.map(assetKey),
-        objectiveUtility: isNum(myUtility) ? round(myUtility, 5) : null, components: roundComponents(myEval.components),
+        objectiveUtility: isNum(myUtility) ? round(myUtility, 5) : null, objectivePolicy: ctx.objectivePolicy, components: roundComponents(myEval.components), rawComponents: roundComponents(myEval.rawComponents),
         missingComponents: myEval.missingComponents, evidenceComplete, evidenceMissing, outcomeVectorMissing,
-        outcome, partner: { ...partnerImpact, objective: ctx.partnerObjective, outcome: partnerOutcome, components: partnerEval.components, twoSidedCategory: twoSided.category, twoSidedLabel: twoSided.label, managerUtility: roundOrNull(myUtility, 4) },
+        outcome, partner: { ...partnerImpact, objective: ctx.partnerObjective, outcome: partnerOutcome, rawComponents: partnerEval.rawComponents, components: partnerEval.components, twoSidedCategory: twoSided.category, twoSidedLabel: twoSided.label, managerUtility: roundOrNull(myUtility, 4) },
         decision,
         guardrails: myEval.guardrails, depthProtected: myEval.depthProtected,
         after: { my: compactMetrics(afterMyM), partner: compactMetrics(afterPartnerM) },
@@ -380,7 +446,7 @@
       return [...new Set(list.map(assetKey))].filter(Boolean).sort().join('|') + '#' + k;
     }
 
-    function optimizerWeightSensitivity(objective, candidates, baselineCandidate) {
+    function optimizerWeightSensitivity(objective, candidates, baselineCandidate, policyVersion) {
       const baseWeights = OBJECTIVES[objective].weights;
       const components = ['lineup', 'depth', 'future', 'capital', 'youth', 'depreciation', 'undervalued'];
       const baselineKey = baselineCandidate ? baselineCandidate.key : null;
@@ -416,6 +482,7 @@
       }
       return {
         status: 'provisional-policy-sensitivity',
+        objectivePolicy: policyVersion || DEFAULT_OBJECTIVE_POLICY,
         perturbation: 0.25,
         baselineKey,
         recommendationStable: changes.length === 0,
@@ -455,6 +522,9 @@
       const sumKnown = list => sum(list.filter(a => a.valueKnown && isNum(a.value)).map(a => a.value));
       const giveValue = sumKnown(giveAssets), getValue = sumKnown(getAssets);
       const complete = known(giveAssets) && known(getAssets);
+      const total = giveValue + getValue;
+      const pctApart = complete ? (total > 0 ? round(Math.abs(getValue - giveValue) * 200 / total, 4) : 0) : null;
+      const fairnessBucket = pctApart != null ? priceFairnessBand(pctApart) : null;
       return {
         basis: 'additive current market values of the package assets; separate from strategic usefulness and competitive improvement',
         complete,
@@ -462,6 +532,10 @@
         getValue: getAssets.some(a => a.valueKnown && isNum(a.value)) ? getValue : null,
         netValue: complete ? getValue - giveValue : null,
         ratio: complete && giveValue > 0 ? round(getValue / giveValue, 4) : null,
+        pctApart,
+        fairnessBucket,
+        priceWord: fairnessBucket && Vault && typeof Vault.priceWord === 'function' ? Vault.priceWord(fairnessBucket) : fairnessBucket,
+        fairnessBandSource: 'Vault.fairnessBucket(pctApart, 0, 0) on the additive market-value percentage gap; the same validated Fair/Lopsided/Unfair boundaries as official pricing grades, used separately by the strategy recommendation policy and never a grading change',
         note: 'Market price is not a fairness verdict or acceptance probability; an unknown price is never treated as a free asset.'
       };
     }
@@ -477,6 +551,10 @@
       if (!Array.isArray(rawTeams) || rawTeams.length < 2) throw new Error('At least two teams are required');
       const searchPresetName = String(input.searchPreset || input.search || options.searchPreset || options.search || 'balanced').toLowerCase();
       const searchPreset = SEARCH_PRESETS[searchPresetName] || SEARCH_PRESETS.balanced;
+      const modeInfo = normalizeRecommendationMode(input.recommendationMode ?? input.mode ?? options.recommendationMode ?? options.mode);
+      const modeId = modeInfo.id;
+      const objectivePolicy = objectivePolicyId(input.objectivePolicy ?? input.policyVersion ?? options.objectivePolicy ?? options.policyVersion);
+      const policyInfo = OBJECTIVE_POLICIES[objectivePolicy];
       const rawConstraints = { ...((options && options.constraints) || {}), ...((input && input.constraints) || {}) };
       const constraints = normalizeConstraints(rawConstraints);
       const preparedNorm = normalizeTeams(rawTeams, slots, league, options);
@@ -540,7 +618,7 @@
            chains; 20 covers two waves of receive-focused swaps plus send swaps. */
       const auditReserve = completeMode || maxEvaluations < 80 ? 0 : Math.min(20, Math.max(20, Math.round(maxEvaluations * 0.15)));
       const mainEvaluationBudget = Math.max(1, maxEvaluations - auditReserve);
-      const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
+      const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses, objectivePolicy, modeId, modeInfo };
       const proposedIn = input.proposed || input.trade || null;
       let proposedResolved = null, proposedRecord = null;
       if (proposedIn) {
@@ -1231,29 +1309,57 @@
         const partnerTiebreak = c => (c.partner && c.partner.damagesPartner ? 0.05 : 0);
         const scoreSort = (a, b) => (Number(b.utility) - partnerTiebreak(b)) - (Number(a.utility) - partnerTiebreak(a)) || String(a.key || '').localeCompare(String(b.key || '')) || a.id.localeCompare(b.id);
         const ranked = [...validCandidates].sort(scoreSort);
-        const recommendable = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c));
-        const bestRecommended = cancelled ? null : recommendable[0] || null;
-        const alternatives = cancelled ? [] : ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c)).slice(0, 15);
-        const sensitivity = optimizerWeightSensitivity(objective, recommendable, bestRecommended);
+        const baseRecommendable = ranked.filter(c => measuredAndNonDominated(c) && !hardGuardrail(c));
+        for (const c of baseRecommendable) c.recommendationEligibility = (c.decision && c.decision.recommendationEligibility) || modeEligibilityFor(c, modeId);
+        const eligible = baseRecommendable.filter(c => c.recommendationEligibility && c.recommendationEligibility.eligible === true);
+        const excludedReasons = {};
+        for (const c of baseRecommendable) if (!(c.recommendationEligibility && c.recommendationEligibility.eligible === true)) for (const r of (c.recommendationEligibility && c.recommendationEligibility.reasons) || ['not-eligible']) excludedReasons[r] = (excludedReasons[r] || 0) + 1;
+        const bestRecommended = cancelled ? null : eligible[0] || null;
+        const alternatives = cancelled ? [] : eligible.slice(0, 15);
+        const modeFilter = { mode: modeId, modeLabel: modeInfo.label, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, baseRecommendable: baseRecommendable.length, eligibleRecommendable: eligible.length, excludedRecommendable: baseRecommendable.length - eligible.length, excludedReasonCounts: excludedReasons };
+        const sensitivity = optimizerWeightSensitivity(objective, eligible.length ? eligible : baseRecommendable, bestRecommended, objectivePolicy);
         const o = bestRecommended ? bestRecommended.outcome : null;
         const runtimeMs = startedAt == null ? 0 : Math.max(0, clock() - startedAt);
         const searchComplete = !cancelled && !truncated && (exhaustive || smallPoolEligible) && sourceDone;
         const hasExplicitConstraint = !!(constraints.protectPlayerKeys.length || constraints.protectPickYears.length || constraints.protectPickRounds.length || constraints.protectPickKeys.length || constraints.targetPlayerKeys.length || constraints.targetPositions.length || constraints.maxTotalAssets != null || constraints.preserveDepth || constraints.minLineupImprovement != null || constraints.maxMarketValueSacrifice != null);
+        const noSuitableOpportunity = !cancelled && !bestRecommended && baseRecommendable.length > 0 && eligible.length === 0;
+        const excludedSummary = Object.entries(excludedReasons).map(([k, v]) => `${k} (${v})`).join(', ');
         let doNothingReason;
         if (cancelled) doNothingReason = 'Search was cancelled before completion; no recommendation is made from partial search results.';
         else if (validCandidates.length === 0 && state.evidenceBlocked > 0) doNothingReason = 'No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation.';
         else if (prepared.ownershipClean === false) doNothingReason = 'The league ownership snapshot has conflicting or duplicate rights; no trade is recommended until ownership is repaired.';
         else if (allValidCandidates.length === 0 && hasExplicitConstraint) doNothingReason = 'No legal package satisfied every explicit constraint and evidence requirement inside the search bounds.';
-        else if (ranked[0]) doNothingReason = (hardGuardrail(ranked[0]) || !partnerSafe(ranked[0])) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.';
+        else if (noSuitableOpportunity) doNothingReason = `No suitable opportunity was found in ${modeInfo.label} mode inside the search bounds. ${baseRecommendable.length} measured non-dominated package${baseRecommendable.length === 1 ? '' : 's'} failed the ${modeId} recommendation policy: ${excludedSummary}. Doing nothing remains valid.`;
+        else if (baseRecommendable.length === 0 && ranked[0]) doNothingReason = (hardGuardrail(ranked[0]) || !partnerSafe(ranked[0])) ? 'The highest-utility measured package was depth/coverage-unsafe or damaged the partner; no recommended trade.' : 'No non-dominated measured alternative beat doing nothing by the required margin inside the search bounds.';
         else doNothingReason = 'No valid trade alternative was found inside the search bounds.';
+        const bestDecision = bestRecommended ? bestRecommended.decision : null;
+        const bestMp = bestDecision && bestDecision.marketPrice ? bestDecision.marketPrice : null;
+        const cheaperAlternatives = bestRecommended ? eligible.slice(1).filter(c => {
+          const mp = c.decision && c.decision.marketPrice;
+          return !!(mp && isNum(mp.giveValue) && bestMp && isNum(bestMp.giveValue) && mp.giveValue < bestMp.giveValue - 1e-9);
+        }).slice(0, 3).map(c => ({ key: c.key, candidateId: c.id, utility: roundOrNull(c.utility, 4), giveValue: c.decision.marketPrice.giveValue, getValue: c.decision.marketPrice.getValue, give: c.give, get: c.get, twoSidedCategory: c.decision.twoSidedCategory, twoSidedLabel: c.decision.twoSidedLabel })) : [];
+        const modeRationalePrefix = modeId === 'balanced'
+          ? 'Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band)'
+          : modeId === 'strategic'
+            ? `Strategic opportunity (${bestDecision && bestDecision.twoSidedLabel ? bestDecision.twoSidedLabel : 'partner cost/benefit disclosed'})`
+            : `Maximum personal benefit exploration (${bestDecision && bestDecision.twoSidedLabel ? bestDecision.twoSidedLabel : 'partner downside disclosed'})`;
         const recommendation = bestRecommended ? {
           action: 'trade', candidateId: bestRecommended.id,
-          rationale: `Best measured non-dominated alternative inside the ${searchComplete ? 'completed' : 'bounded'} search slice (${OBJECTIVES[objective].label}): lineup ${isNum(o.lineupDelta) ? `${o.lineupDelta >= 0 ? '+' : ''}${o.lineupDelta.toFixed(2)} PPG` : 'unknown'}, depth ${isNum(o.depthDelta) ? `${o.depthDelta >= 0 ? '+' : ''}${o.depthDelta.toFixed(2)}` : 'unknown'}, known draft-capital change ${isNum(o.capitalDelta) ? Math.round(o.capitalDelta).toLocaleString('en-US') : 'unknown'}.${sensitivity.recommendationStable ? '' : ' Provisional policy sensitivity: shifting one policy weight by 25% changes the top choice.'}`, acceptanceAssumption: false,
+          mode: modeId, modeLabel: modeInfo.label, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, objectivePolicy,
+          rationale: `${modeRationalePrefix}: best measured non-dominated alternative inside the ${searchComplete ? 'completed' : 'bounded'} search slice (${OBJECTIVES[objective].label}): lineup ${isNum(o.lineupDelta) ? `${o.lineupDelta >= 0 ? '+' : ''}${o.lineupDelta.toFixed(2)} PPG` : 'unknown'}, depth ${isNum(o.depthDelta) ? `${o.depthDelta >= 0 ? '+' : ''}${o.depthDelta.toFixed(2)}` : 'unknown'}, known draft-capital change ${isNum(o.capitalDelta) ? Math.round(o.capitalDelta).toLocaleString('en-US') : 'unknown'}.${sensitivity.recommendationStable ? '' : ' Provisional policy sensitivity: shifting one policy weight by 25% changes the top choice.'}`, acceptanceAssumption: false,
           evidenceComplete: true, dominatedBy: [],
-          twoSidedCategory: bestRecommended.decision && bestRecommended.decision.twoSidedCategory,
-          twoSidedLabel: bestRecommended.decision && bestRecommended.decision.twoSidedLabel,
-          partnerDisclosure: { measuredBenefit: bestRecommended.partner.measuredBenefit, benefitComponents: bestRecommended.partner.benefitComponents, costComponents: bestRecommended.partner.costComponents, evidenceComplete: bestRecommended.partner.evidenceComplete, knownSubtotal: bestRecommended.partner.knownSubtotal, twoSidedCategory: bestRecommended.decision && bestRecommended.decision.twoSidedCategory, twoSidedLabel: bestRecommended.decision && bestRecommended.decision.twoSidedLabel, note: bestRecommended.partner.note }
-        } : { action: 'do-nothing', candidateId: 'do-nothing', rationale: doNothingReason, acceptanceAssumption: false };
+          twoSidedCategory: bestDecision && bestDecision.twoSidedCategory,
+          twoSidedLabel: bestDecision && bestDecision.twoSidedLabel,
+          managerUtility: bestDecision ? bestDecision.managerUtility : null,
+          partnerUtility: bestDecision ? bestDecision.partnerUtility : null,
+          managerBenefitComponents: bestDecision ? bestDecision.managerBenefitComponents : [],
+          managerCostComponents: bestDecision ? bestDecision.managerCostComponents : [],
+          marketFairness: bestMp ? { pctApart: bestMp.pctApart, fairnessBucket: bestMp.fairnessBucket, priceWord: bestMp.priceWord, giveValue: bestMp.giveValue, getValue: bestMp.getValue, netValue: bestMp.netValue, fairnessBandSource: bestMp.fairnessBandSource } : null,
+          cheaperComparable: cheaperAlternatives[0] || null,
+          cheaperAlternatives,
+          partnerDownsideDisclosed: modeId === 'max-benefit' || (bestRecommended.recommendationEligibility && bestRecommended.recommendationEligibility.partnerDownsideDisclosed === true),
+          partnerDisclosure: { measuredBenefit: bestRecommended.partner.measuredBenefit, partnerUtility: bestRecommended.partner.utility, benefitComponents: bestRecommended.partner.benefitComponents, costComponents: bestRecommended.partner.costComponents, evidenceComplete: bestRecommended.partner.evidenceComplete, knownSubtotal: bestRecommended.partner.knownSubtotal, twoSidedCategory: bestDecision && bestDecision.twoSidedCategory, twoSidedLabel: bestDecision && bestDecision.twoSidedLabel, partnerDownsideDisclosed: modeId === 'max-benefit' || (bestRecommended.recommendationEligibility && bestRecommended.recommendationEligibility.partnerDownsideDisclosed === true), mode: modeId, note: bestRecommended.partner.note }
+        } : { action: 'do-nothing', candidateId: 'do-nothing', mode: modeId, modeLabel: modeInfo.label, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, objectivePolicy, noSuitableOpportunity, rationale: doNothingReason, acceptanceAssumption: false };
         const categoriesDef = [
           ['lower-cost', 'lower-cost'], ['remove-compensation', 'remove-compensation'], ['substitute-expendable', 'substitute-expendable'],
           ['comparable-cheaper', 'comparable-cheaper'], ['consolidate-depth', 'consolidate-depth'], ['multi-need', 'multi-need'],
@@ -1274,7 +1380,8 @@
           categories[key] = hit || null;
           categoryStatus[key] = hit ? {
             status: 'found', candidateId: hit.id, utility: hit.utility,
-            recommendable: strictlyRecommendableCount > 0 && eligibleMatching.includes(hit),
+            modeEligible: !!(modeEligibilityFor(hit, modeId).eligible),
+            recommendable: strictlyRecommendableCount > 0 && eligibleMatching.includes(hit) && modeEligibilityFor(hit, modeId).eligible,
             dominatedBy: hit.dominatedBy || [], partnerDamagesPartner: !!(hit.partner && hit.partner.damagesPartner),
             guardrails: (hit.guardrails || []).map(g => g.code),
             dominatedExcluded: matching.length - strictlyRecommendableCount
@@ -1294,7 +1401,10 @@
         return {
           schemaVersion: 'vault-strategy-optimizer-v1', engineVersion: VERSION,
           myRosterId: A.rosterId, partnerRosterId: B.rosterId, partnerAutoSelected,
-          objective: { selected: objective, label: OBJECTIVES[objective].label, source: objectiveSource, weights: OBJECTIVES[objective].weights, weightsStatus: 'provisional policy weights, not calibrated probabilities' },
+          recommendationMode: { id: modeId, label: modeInfo.label, description: modeInfo.description, policyVersion: RECOMMENDATION_POLICY_VERSION },
+          objectivePolicy: { id: objectivePolicy, label: policyInfo.label, status: policyInfo.status, transform: policyInfo.transform, normalization: policyInfo.normalization, knownLimitation: policyInfo.knownLimitation, utilityComparableWith: policyInfo.utilityComparableWith, note: policyInfo.note },
+          modeFilter,
+          objective: { selected: objective, label: OBJECTIVES[objective].label, source: objectiveSource, weights: OBJECTIVES[objective].weights, objectivePolicy, policyStatus: policyInfo.status, weightsStatus: 'provisional policy weights, not calibrated probabilities' },
           assessment: { myTeam: { assessment: assessmentById.get(String(A.rosterId)).assessment, leagueContext: assessmentById.get(String(A.rosterId)).leagueContext, metrics: compactMetrics(beforeMy) }, partner: { assessment: assessmentById.get(String(B.rosterId)).assessment, leagueContext: assessmentById.get(String(B.rosterId)).leagueContext, metrics: compactMetrics(beforePartner) } },
           constraints: { ...constraints, applied: true, note: 'Explicit manager constraints are applied before a package can be recommended; protected assets are never sent.' },
           doNothing, proposed: proposedRecord, alternatives, categories, categoryStatus,
@@ -1303,6 +1413,7 @@
           recommendation,
           bestAlternative: bestRecommended ? bestRecommended.id : null,
           bestRankedAny: ranked[0] ? ranked[0].id : null,
+          bestMeasuredAny: (ranked.find(c => measuredAndNonDominated(c)) || {}).id || null,
           cancelled,
           search: {
             evaluations: state.evaluations, validCandidates: validCandidates.length, unmeasuredValidCandidates: allValidCandidates.length - validCandidates.length,
@@ -1322,12 +1433,15 @@
             globalOptimalityNote: planComplete && searchComplete ? 'The eligible owned-package space was fully enumerated; no claim is made about packages outside the stated limits or opponent willingness.' : 'Bounded search; no global optimality is claimed for any unevaluated package.'
           },
           limitations: [
+            `Recommendation mode: ${modeInfo.label} (${RECOMMENDATION_POLICY_VERSION}). ${modeInfo.description}`,
+            `Objective policy: ${objectivePolicy} (${policyInfo.transform}). ${policyInfo.knownLimitation}`,
             'Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice.',
             'Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced.',
             'The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search.',
             'Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement.',
             'Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking.',
             'Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately.',
+            'Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial.',
             'Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence.',
             'No official pricing, grading weights or Vault Values are changed.'
           ]
@@ -1356,6 +1470,10 @@
       const league = input.league || {};
       const searchPresetName = String(input.searchPreset || input.search || options.searchPreset || options.search || 'balanced').toLowerCase();
       const partnerPreset = ({ fast: { id: 'fast', max: 16, ms: 200 }, balanced: { id: 'balanced', max: 48, ms: 500 }, thorough: { id: 'thorough', max: 120, ms: 1200 } })[searchPresetName] || { id: 'balanced', max: 48, ms: 500 };
+      const modeInfo = normalizeRecommendationMode(input.recommendationMode ?? input.mode ?? options.recommendationMode ?? options.mode);
+      const modeId = modeInfo.id;
+      const objectivePolicy = objectivePolicyId(input.objectivePolicy ?? input.policyVersion ?? options.objectivePolicy ?? options.policyVersion);
+      const policyInfo = OBJECTIVE_POLICIES[objectivePolicy];
       const constraints = normalizeConstraints({ ...((options && options.constraints) || {}), ...((input && input.constraints) || {}) });
       const preparedNorm = normalizeTeams(input.teams || [], slots, league, options);
       const prepared = { norm: preparedNorm, ownershipErrors: auditLeagueOwnership(preparedNorm) };
@@ -1416,13 +1534,13 @@
         };
         const packages = [];
         const packageSeen = new Set();
-        const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner: bm, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses };
+        const ctx = { slots, league, options, constraints, objective, partnerObjective, beforeMy, beforePartner: bm, medians, mediansByPos: medians, needsA: beforeMy.needs, surplusesA: beforeMy.surpluses, objectivePolicy, modeId, modeInfo };
         /* Manager-side complete evidence is required. Incomplete partner evidence
            no longer withholds every package: measured manager gain can be ranked
            with partner benefit/cost shown as a known subtotal and an explicit
            partner-impact-incomplete category, never as measured zero benefit. */
         const evidenceBlockedPartner = prepared.ownershipClean === false || (constraints.requireKnownValuations && !beforeMy.evidenceComplete);
-        const pkgAttempts = { attempted: 0, invalid: 0, evidenceRejected: 0, partnerDamaging: 0, guardrail: 0, measuredAccepted: 0, paretoRemoved: 0, doNothingDominated: 0, lowUtility: 0 };
+        const pkgAttempts = { attempted: 0, invalid: 0, evidenceRejected: 0, partnerDamaging: 0, guardrail: 0, measuredAccepted: 0, paretoRemoved: 0, doNothingDominated: 0, lowUtility: 0, modeExcluded: 0 };
         const tryPackage = (tag, give, get) => {
           if (truncated || !give.length || !get.length || evidenceBlockedPartner) return;
           const g = [...give].sort((a, b) => String(assetKey(a)).localeCompare(String(assetKey(b))));
@@ -1436,14 +1554,16 @@
           evaluations++;
           if (!res.valid) { pkgAttempts.invalid++; return; }
           if (res.evidenceComplete !== true) { pkgAttempts.evidenceRejected++; return; }
-          if (res.partner.damagesPartner) { pkgAttempts.partnerDamaging++; return; }
+          if (res.partner.damagesPartner && modeId !== 'max-benefit') { pkgAttempts.partnerDamaging++; return; }
           if (res.guardrails && res.guardrails.length) { pkgAttempts.guardrail++; for (const g of res.guardrails) pkgAttempts[g.code] = (pkgAttempts[g.code] || 0) + 1; return; }
           const mineU = res.objectiveUtility;
           if (!isNum(mineU)) { pkgAttempts.evidenceRejected++; return; }
           pkgAttempts.measuredAccepted++;
           const partnerComplete = res.partner.evidenceComplete === true;
           if (!partnerComplete) pkgAttempts.partnerKnownSubtotal = (pkgAttempts.partnerKnownSubtotal || 0) + 1;
-          packages.push({ id: 'p' + (packages.length + 1), key, tag, give: res.give, get: res.get, objectiveUtility: mineU, utility: mineU, evidenceComplete: true, partnerEvidenceComplete: partnerComplete, partnerKnownSubtotal: !partnerComplete, partnerUtility: res.partner.utility, partnerImpact: res.partner.classification, measuredPartnerBenefit: res.partner.measuredBenefit, partnerBenefitComponents: res.partner.benefitComponents, partnerCostComponents: res.partner.costComponents, mutual: partnerComplete && mineU > 0.01 && isNum(res.partner.utility) && res.partner.utility > 0.01, twoSidedCategory: res.decision && res.decision.twoSidedCategory, twoSidedLabel: res.decision && res.decision.twoSidedLabel, decision: res.decision, outcome: res.outcome, partnerOutcome: res.partner.outcome, guardrails: res.guardrails, acceptanceAssumption: false });
+          const eligibility = res.decision && res.decision.recommendationEligibility ? res.decision.recommendationEligibility : modeEligibilityFor({ utility: mineU, evidenceComplete: true, partner: res.partner, decision: res.decision }, modeId);
+          if (!eligibility.eligible) { pkgAttempts.modeExcluded++; pkgAttempts['modeExcluded:' + (eligibility.reasons[0] || 'not-eligible')] = (pkgAttempts['modeExcluded:' + (eligibility.reasons[0] || 'not-eligible')] || 0) + 1; }
+          packages.push({ id: 'p' + (packages.length + 1), key, tag, give: res.give, get: res.get, objectiveUtility: mineU, utility: mineU, evidenceComplete: true, partnerEvidenceComplete: partnerComplete, partnerKnownSubtotal: !partnerComplete, partnerUtility: res.partner.utility, partnerImpact: res.partner.classification, measuredPartnerBenefit: res.partner.measuredBenefit, partnerBenefitComponents: res.partner.benefitComponents, partnerCostComponents: res.partner.costComponents, mutual: partnerComplete && mineU > 0.01 && isNum(res.partner.utility) && res.partner.utility > 0.01, twoSidedCategory: res.decision && res.decision.twoSidedCategory, twoSidedLabel: res.decision && res.decision.twoSidedLabel, decision: res.decision, outcome: res.outcome, partnerOutcome: res.partner.outcome, guardrails: res.guardrails, acceptanceAssumption: false, modeEligible: eligibility.eligible === true, modeExclusionReasons: eligibility.reasons || [] });
         };
         // Directed 1-for-1 swaps that fit both observable positional profiles.
         for (const dir of swapDirections.slice(0, 4)) {
@@ -1480,13 +1600,14 @@
         for (const pkg of packages) { pkg.valid = true; pkg.outcomeVectorMissing = outcomeVector(pkg).some(v => !isNum(v)); }
         const doNothingPkg = { id: 'do-nothing-pkg', valid: true, evidenceComplete: true, utility: 0, objectiveUtility: 0, outcome: { lineupDelta: 0, depthDelta: 0, futureDelta: 0, capitalDelta: 0, youthDelta: 0, marketValueDelta: 0 } };
         computePareto([...packages, doNothingPkg]);
-        const measuredPackages = packages.filter(p => {
+        const measuredBeforeMode = packages.filter(p => {
           if (p.paretoEfficient !== true) { pkgAttempts.paretoRemoved++; return false; }
           if (p.outcomeVectorMissing) { pkgAttempts.paretoRemoved++; return false; }
           if (!isNum(p.objectiveUtility) || p.objectiveUtility <= 0.02) { pkgAttempts.lowUtility++; return false; }
           if ((p.dominatedBy || []).includes('do-nothing-pkg')) { pkgAttempts.doNothingDominated++; return false; }
           return true;
         });
+        const measuredPackages = measuredBeforeMode.filter(p => p.modeEligible === true);
         measuredPackages.sort((a, b) => (b.mutual ? 1 : 0) - (a.mutual ? 1 : 0) || b.objectiveUtility - a.objectiveUtility || Number(b.partnerUtility ?? -Infinity) - Number(a.partnerUtility ?? -Infinity) || String(a.key).localeCompare(String(b.key)));
         partners.push({
           teamId: B.rosterId, teamName: teamLabel(B), eligibility: 'eligible', managerStatus: B.ownerId == null && !(B.coOwners && B.coOwners.length) ? 'ownerId-not-recorded' : 'owner-recorded',
@@ -1495,19 +1616,21 @@
           expendable: theirExpendable.slice(0, 5).map(assetBrief),
           mutualNeeds: { iReceive: myNeedsPartnerFills, theyReceive: partnerNeedsIFill },
           packages: measuredPackages.slice(0, 3),
-          packageSearch: { evaluated: packages.length, recommendable: measuredPackages.length, evidenceBlocked: evidenceBlockedPartner, reason: evidenceBlockedPartner ? (prepared.ownershipClean === false ? 'league-ownership-conflict' : 'incomplete-evidence') : null, partnerEvidenceIncompletePackages: measuredPackages.filter(p => p.partnerEvidenceComplete === false).length, attempts: pkgAttempts, truncated: truncated || undefined, willingness: 'unknown', note: 'Packages are non-dominated measured alternatives with partner benefit and cost components disclosed; partner-impact-incomplete packages show a known subtotal only. Acceptance is not assumed.' }
+          packageSearch: { evaluated: packages.length, recommendable: measuredPackages.length, measuredBeforeMode: measuredBeforeMode.length, modeExcluded: measuredBeforeMode.length - measuredPackages.length, mode: modeId, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, evidenceBlocked: evidenceBlockedPartner, reason: evidenceBlockedPartner ? (prepared.ownershipClean === false ? 'league-ownership-conflict' : 'incomplete-evidence') : null, partnerEvidenceIncompletePackages: measuredPackages.filter(p => p.partnerEvidenceComplete === false).length, attempts: pkgAttempts, truncated: truncated || undefined, willingness: 'unknown', note: `Packages are non-dominated measured alternatives eligible under the ${modeId} recommendation mode with partner benefit and cost components disclosed. Balanced requires complete measured partner benefit and a Fair market band; strategic allows measured partner cost inside the non-extreme band; maximum personal benefit requires an exploration-mode label. Acceptance is not assumed.` }
         });
       }
       partners.sort((a, b) => b.compatibility.score - a.compatibility.score || b.packages.filter(p => p.mutual).length - a.packages.filter(p => p.mutual).length || String(a.teamName).localeCompare(String(b.teamName)));
       return {
         schemaVersion: 'vault-strategy-partners-v1', engineVersion: VERSION,
-        myRosterId: A.rosterId, objective: { selected: objective, source: input.objective ? 'manager-selected' : 'engine-assessment' },
+        myRosterId: A.rosterId, recommendationMode: { id: modeId, label: modeInfo.label, description: modeInfo.description, policyVersion: RECOMMENDATION_POLICY_VERSION },
+        objectivePolicy: { id: objectivePolicy, label: policyInfo.label, status: policyInfo.status, transform: policyInfo.transform, normalization: policyInfo.normalization, knownLimitation: policyInfo.knownLimitation, note: policyInfo.note },
+        objective: { selected: objective, source: input.objective ? 'manager-selected' : 'engine-assessment', objectivePolicy },
         constraints: { ...constraints, applied: true },
         myAssessment: { assessment: mineRow.assessment, leagueContext: mineRow.leagueContext, metrics: compactMetrics(beforeMy) },
         partners, excluded,
         summary: { eligibleFranchisesEvaluated: partners.length, excluded: excluded.length, withMeasuredComplement: partners.filter(p => p.compatibility.band !== 'limited-measured-complement').length, withMutualPackages: partners.filter(p => p.packages.some(x => x.mutual)).length, withIncompleteEvidence: partners.filter(p => p.compatibility.evidenceComplete !== true).length, willingnessKnown: false },
         search: { evaluations, runtimeMs: round(Math.max(0, clock() - startedAt), 2), truncated, truncationReason, searchPreset: partnerPreset.id, searchPresetLabel: partnerPreset.id === 'fast' ? 'Fast bounded partner scan' : partnerPreset.id === 'thorough' ? 'Thorough bounded partner scan' : 'Balanced bounded partner scan', searchComplete: !truncated, globalOptimalityClaimed: false, limits: { maxPartnerEvaluations: maxEvaluations, deadlineMs }, ownershipClean: prepared.ownershipClean },
-        limitations: ['Compatibility is measured from observable roster shape, lineup, age and draft capital. Willingness to trade is unknown for every franchise.', 'Package suggestions are bounded hypotheticals and do not assume acceptance; no global optimality is claimed when partner search is truncated.', 'Managers with incomplete roster/pick/value/age/projection evidence have package recommendations withheld; packages with incomplete partner evidence disclose only a known measured subtotal and are labeled partner-impact-incomplete, never measured zero benefit.', 'Partner benefit and cost components are measured roster fit only, not acceptance probabilities.', 'Every eligible franchise is assessed; package evaluation may be truncated by the reported budget.']
+        limitations: [`Recommendation mode: ${modeInfo.label} (${RECOMMENDATION_POLICY_VERSION}). ${modeInfo.description}`, `Objective policy: ${objectivePolicy} (${policyInfo.transform}). ${policyInfo.knownLimitation}`, 'Compatibility is measured from observable roster shape, lineup, age and draft capital. Willingness to trade is unknown for every franchise.', 'Package suggestions are bounded hypotheticals and do not assume acceptance; no global optimality is claimed when partner search is truncated.', 'Managers with incomplete roster/pick/value/age/projection evidence have package recommendations withheld. Balanced mode excludes incomplete partner evidence; strategic mode may disclose a known measured partner subtotal labeled partner-impact-incomplete, never measured zero benefit or confirmed mutual benefit.', 'Partner benefit and cost components are measured roster fit only, not acceptance probabilities.', 'Every eligible franchise is assessed; package evaluation may be truncated by the reported budget.']
       };
     }
 
@@ -2120,11 +2243,14 @@
             }
           }
           // Any remaining active-owned pick whose original franchise dissolved keeps that historical origin and is listed, never zeroed.
-          for (const id of dissolve) for (const t of remaining) for (const p of t.picks.filter(pk => String(pk.original) === String(id))) {
+          for (const id of dissolve) for (const t of remaining) for (const p of t.picks.filter(pk => String(pk.original) === String(id) && !dispersalPickTarget.has(assetKey(pk)))) {
             unresolvedFuturePickRights.push({ pickKey: assetKey(p), originalFranchise: id, currentOwnerRosterId: t.rosterId, season: p.season, round: p.round, valueKnown: !!p.valueKnown, value: p.valueKnown ? p.value : null, status: 'original-franchise-dissolved', treatment: pickTreatmentApplied ? 'historical-origin-after-explicit-treatment' : 'ownership-rule-not-inferred' });
           }
           if (dispersal && (Array.isArray(dispersal.assignments) || dispersal.auction) && unresolvedFuturePickRights.length) {
             warnings.push('Remaining future picks whose original franchise dissolved keep their historical origin label and stay listed; ownership/void rules were not inferred for them.');
+          }
+          if (unresolvedFuturePickRights.some(r => r.treatment === 'ownership-rule-not-inferred')) {
+            requiresRules.push({ rule: 'future-pick-right-treatment', message: 'Future draft rights whose original franchise dissolved need explicit pickTreatment (reassign or void) before the plan is ready; ownership was not inferred.' });
           }
           for (const h of ownerPool) {
             if (h.key && taken.has(h.key)) continue;
@@ -2238,15 +2364,35 @@
           inactiveSnapshotsHistoricalOnly: inactiveSnapshotsProper, inactiveSnapshotAssetsExcludedFromActive: true
         },
         inactiveSnapshot: { count: inactiveFranchises.length, assetsListed: inactiveSnapshotAssets, players: inactiveSnapshotPlayers, picks: inactiveSnapshotPicks, historicalOnly: inactiveSnapshotsProper, excludedFromActiveCounts: true },
-        unresolvedFuturePickRights: unresolvedFuturePickRights.length, requiresRules: requiresRules.map(r => r.rule)
+        unresolvedFuturePickRights: unresolvedFuturePickRights.length, requiresRules: requiresRules.map(r => r.rule),
+        structurallyValid: null, rulesComplete: requiresRules.length === 0, readyForHypotheticalExecution: null, status: null, completeness: null
       };
+      /* Explicit completion states replace the ambiguous Vault 4.6 ok flag. ok now
+         means ready for hypothetical execution only: no validation or conservation
+         errors and no unresolved rules, assignments or expansion definitions. */
+      const structurallyValid = errors.length === 0 && conserved && historyPreserved && inactiveSnapshotsProper;
+      const conservationFailure = !conserved || !historyPreserved || !inactiveSnapshotsProper || errors.some(e => /conservation|duplicate-active|conflicting|unresolved-also-active|inactive-snapshot-active-ownership/.test(e.code || ''));
+      const changedSomething = teams.length !== beforeTeams.length || continuity.length > 0 || appliedRookieSelections.length > 0 || explicitAssignments.length > 0 || pickActions.length > 0;
+      const rulesIncomplete = requiresRules.length > 0;
+      const assignmentsIncomplete = unresolvedAssets.length > 0 || unresolvedExpansion.length > 0;
+      const readyForHypotheticalExecution = structurallyValid && !rulesIncomplete && !assignmentsIncomplete;
+      const status = !structurallyValid
+        ? (conservationFailure ? 'conservation-failure' : 'invalid-plan')
+        : rulesIncomplete ? 'rules-incomplete'
+          : assignmentsIncomplete ? 'assignments-incomplete'
+            : changedSomething ? 'ready-for-hypothetical-execution' : 'structurally-valid';
+      const completeness = { errors: errors.length, requiresRules: requiresRules.length, unresolvedAssets: unresolvedAssets.length, unresolvedExpansion: unresolvedExpansion.length, unresolvedFuturePickRights: unresolvedFuturePickRights.length };
+      validation.structurallyValid = structurallyValid;
+      validation.readyForHypotheticalExecution = readyForHypotheticalExecution;
+      validation.status = status;
+      validation.completeness = completeness;
       return {
-        schemaVersion: 'vault-league-transition-v1', engineVersion: VERSION, ok: errors.length === 0 && conserved && historyPreserved && inactiveSnapshotsProper, hypothetical: true, errors, warnings, requiresRules,
+        schemaVersion: 'vault-league-transition-v2', engineVersion: VERSION, ok: readyForHypotheticalExecution, structurallyValid, readyForHypotheticalExecution, status, completeness, hypothetical: true, errors, warnings, requiresRules,
         beforeTeamCount: beforeTeams.length, afterTeamCount: teams.length, teams, inactiveFranchises, continuity, appliedRookieSelections, explicitAssignments, pickActions,
         dispersal: { board: transition.dispersal && transition.dispersal.order ? dispersalBoard({ rosterIds: transition.dispersal.order, rounds: transition.dispersal.rounds || 4, style: transition.dispersal.style || 'snake' }) : null, assignments: explicitAssignments, budgetsUsed: explicitAssignments.reduce((m, a) => { if (a.price != null) m[a.toRosterId] = (m[a.toRosterId] || 0) + a.price; return m; }, {}) },
         unresolvedAssets, unresolvedFuturePickRights, unresolvedExpansion, validation,
         preserved: { historicalStats: historyPreserved, sourceTeamsUnmodified: true },
-        note: 'Hypothetical transition plan only. Original league objects are not modified; missing ownership, dispersal or expansion rules are never inferred.'
+        note: 'Hypothetical transition plan only. Original league objects are not modified; missing ownership, dispersal or expansion rules are never inferred. ok is true only when status is ready-for-hypothetical-execution (or structurally-valid with no requested change); rules-incomplete, assignments-incomplete, invalid-plan and conservation-failure are never ready.'
       };
     }
     function applyDispersal(input = {}) {
@@ -2275,6 +2421,7 @@
 
     const api = {
       SEARCH_PRESETS, normalizeConstraints, optimizeTrades, createOptimizerJob, partnerIntelligence,
+      RECOMMENDATION_MODES, RECOMMENDATION_POLICY_VERSION, normalizeRecommendationMode, modeEligibilityFor,
       createScenario, replayScenario, applyScenarioTrade, undoScenario, resetScenario, evaluateScenario, compareScenarios, validateSavedScenario, teamsRevision, scenarioRevisionInfo,
       dispersalBoard, transitionPlan, applyDispersal,
       scenarioSchema: SCENARIO_SCHEMA, savedScenarioSchema: SAVED_SCENARIO_SCHEMA
