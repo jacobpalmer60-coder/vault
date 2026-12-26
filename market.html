@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=7a95eb5c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 @media(max-width:639px){
@@ -123,12 +123,12 @@
 
 <script src="vault-core.js?v=fce2f9aa"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="strategy-core.js?v=f2c4c34e"></script>
-<script src="strategy-evidence-ui.js?v=00ea4d66"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
+<script src="strategy-core.js?v=ca94e0bb"></script>
+<script src="strategy-evidence-ui.js?v=fefa7732"></script>
+<script src="vault-nav.js?v=5500eb32"></script>
 <script src="vault-public-data.js?v=383efa26"></script>
-<script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=367f8b37"></script>
+<script src="market-data.js?v=973803c7"></script>
+<script src="player-card.js?v=b7c8e838"></script>
 <script>
 /* ============================================================
    PLAYER MARKET
@@ -181,6 +181,29 @@ const signed = v => (Math.abs(v) < 0.5 ? 'even' : `${Math.round(Math.abs(v))}% $
 const esc = s => Vault.escapeHtml(s);
 let league = null, sig = null, isSF = true, bonusTe = 0, valueField = 'sf';
 let byNorm = new Map();         // normalized name -> { name, pos, value } from KTC today
+// Lazily loaded projection analytics for the market table and lookup evidence.
+// Production relative to market price is descriptive, not an expected return.
+let marketAnalytics = null, marketAnalyticsLoading = null;
+function loadMarketAnalytics() {
+  if (marketAnalytics) return Promise.resolve(marketAnalytics);
+  if (!marketAnalyticsLoading) marketAnalyticsLoading = (async () => {
+    const proj = await Vault.fetchProjections().catch(() => null);
+    const ppgMap = proj ? Vault.buildProjectedPpgMapByName(proj, league?.scoring_settings || {}) : new Map();
+    const slots = (league?.roster_positions || []).filter(s => !['BN', 'IR', 'TAXI'].includes(s));
+    const teams = league?.total_rosters || league?.settings?.num_teams || 10;
+    let replacementLevels = {};
+    try {
+      if (slots.length && ppgMap.size) {
+        const players = [...byNorm.values()].filter(p => ['QB', 'RB', 'WR', 'TE'].includes(p.pos)).map(p => ({ name: p.name, pos: p.pos }));
+        replacementLevels = Vault.computeReplacementLevels({ players }, ppgMap, slots, teams) || {};
+      }
+    } catch {}
+    const pool = [...byNorm.values()].filter(p => ['QB', 'RB', 'WR', 'TE'].includes(p.pos)).map(p => ({ name: p.name, pos: p.pos, age: p.age, value: p.value, ppg: ppgMap.get(Vault.normalizeName(p.name)) ?? null }));
+    marketAnalytics = { ppgMap, replacementLevels, pool };
+    return marketAnalytics;
+  })().catch(e => { marketAnalyticsLoading = null; throw e; });
+  return marketAnalyticsLoading;
+}
 // What 1.3 million judged trades show (data/market-history/insights.json): the
 // player outlook by age and position. Aggregates only. (Picks and rookie drafts
 // moved to Trade Lab, 2026-10-21.)
@@ -449,13 +472,16 @@ async function lookUp(norm) {
       <span class="text-[12px] text-zinc-400 basis-full flex flex-wrap items-end gap-x-8 gap-y-2 mt-1"><span><span class="num text-[28px] text-zinc-100 block">${Vault.fmtInt(who.value)}</span>KTC value</span>${read ? `<span><span class="num text-[28px] text-zinc-100 block">${Vault.fmtInt(who.value * (1 + mp.adj / 100))}${(Math.abs(read.premium) > MARKET_ADJ_CAP ? '+' : '')}</span>market price, <span title="${MARKET_PEER_TIP}" class="cursor-help ${Math.abs(marketPeerPct(mp) ?? 0) < 3 ? 'text-zinc-300' : marketPeerPct(mp) > 0 ? 'text-emerald-300' : 'text-orange-300'}">${marketPeerPhrase(mp)}</span></span> <span class="text-zinc-500">from ${read.n} trades, leagues like yours (${esc(read.like)})</span>` : ' · <span class="text-zinc-500">not enough completed trades for a market value yet</span>'}</span>
     </div>${facts.length ? `<div class="grid sm:grid-cols-3 gap-x-6 gap-y-3 mt-1 mb-3">${facts.map(factTile).join('')}</div>` : ''}`;
   let evidenceHtml = '';
-  if (!isPick && window.VaultStrategy) {
+  const Sx = window.VaultStrategyCore || window.VaultStrategy;
+  if (!isPick && Sx) {
     try {
-      const ev = VaultStrategy.playerEvidence({ name: who.name, pos: who.pos, value: who.value, age: who.age, ppg: null }, {
-        trendSeries: series, currentSeason: league?.season, playerPool: [...byNorm.values()].filter(x => x.pos !== 'Pick').map(x => ({ name: x.name, pos: x.pos, age: x.age, value: x.value })),
+      const an = await loadMarketAnalytics().catch(() => null);
+      const ev = Sx.playerEvidence({ name: who.name, pos: who.pos, value: who.value, age: who.age, ppg: an?.ppgMap?.get(norm) ?? null, healthyPpg: an?.ppgMap?.get(norm) ?? null }, {
+        trendSeries: series, currentSeason: league?.season, replacementLevel: an?.replacementLevels?.[who.pos] ?? null,
+        playerPool: an?.pool || [...byNorm.values()].filter(x => x.pos !== 'Pick').map(x => ({ name: x.name, pos: x.pos, age: x.age, value: x.value })),
         tradeStats: read && Number.isFinite(read.n) ? { count: read.n, windowDays: 45, source: 'completed trades headlining this player in the loaded format sample' } : null
       });
-      evidenceHtml = `<div class="mt-3 mb-3">${VaultStrategy.renderPlayerEvidenceHtml(ev)}</div>`;
+      evidenceHtml = `<div class="mt-3 mb-3">${Sx.renderPlayerEvidenceHtml(ev)}</div>`;
     } catch (e) { evidenceHtml = ''; }
   }
   if (series.length < 2) { box.innerHTML = head + actions + evidenceHtml + '<div class="text-zinc-500">No KTC history in this range.</div>'; return; }
@@ -651,8 +677,18 @@ let allRows = [], allSort = { key: 'market', dir: -1 }, allPos = 'ALL', allQuery
 function buildAll() {
   allRows = [...byNorm.entries()].map(([norm, p]) => {
     const mp = marketPlayer(league, p.key || p.name, p.pos), m = mp.read;
-    return { ...p, norm, read: m, market: m ? p.value * (1 + mp.adj / 100) : null, adj: m ? mp.adj : null, raw: m ? m.premium : null, peer: m ? marketPeerPct(mp) : null, n: m ? m.n : null };
+    return { ...p, norm, read: m, market: m ? p.value * (1 + mp.adj / 100) : null, adj: m ? mp.adj : null, raw: m ? m.premium : null, peer: m ? marketPeerPct(mp) : null, n: m ? m.n : null, ppg: null, ppgPer1000: null };
   });
+  // Fill production per 1,000 of market price once projections load, then redraw.
+  loadMarketAnalytics().then(an => {
+    allRows.forEach(r => {
+      if (r.pos === 'Pick') return;
+      const ppg = an.ppgMap.get(Vault.normalizeName(r.name)) ?? null;
+      r.ppg = ppg;
+      r.ppgPer1000 = ppg != null && r.market > 0 ? Math.round(ppg / r.market * 1000 * 100) / 100 : null;
+    });
+    if (activeMarketTab === 'all') drawAll();
+  }).catch(() => {});
   const rank = (key, field) => [...allRows].filter(r => r[field] != null).sort((a, b) => b[field] - a[field]).forEach((r, i) => { r[key] = i + 1; });
   rank('ktcRank', 'value'); rank('mktRank', 'market');
   document.getElementById('allPos').innerHTML = ['ALL', 'QB', 'RB', 'WR', 'TE', 'Pick'].map(q => `<button onclick="setAllPos('${q}')" data-pos="${q}" class="text-[12px] px-3 py-1 rounded-lg border transition-colors">${posChip(q)}</button>`).join('');
@@ -675,7 +711,7 @@ function drawAll() {
     .sort((a, b) => (a[key] == null) - (b[key] == null) || dir * ((a[key] ?? 0) - (b[key] ?? 0)) || b.value - a.value);
   // [sort key, label, align]; the Market # column sorts by market value.
   // [sort key, label, align, hide on phones]. On a phone KTC moves under the name so Market and vs KTC fit.
-  const cols = [['market', Vault.term('marketRank', 'Market #'), 'right'], [null, 'Player', 'left'], ['value', Vault.term('ktc', 'KTC'), 'right', true], ['market', Vault.term('market', 'Market'), 'right'], ['peer', Vault.term('vsSimilar', 'vs similar'), 'right', true], ['n', Vault.term('marketTrades', 'Trades'), 'right', true]];
+  const cols = [['market', Vault.term('marketRank', 'Market #'), 'right'], [null, 'Player', 'left'], ['value', Vault.term('ktc', 'KTC'), 'right', true], ['market', Vault.term('market', 'Market'), 'right'], ['peer', Vault.term('vsSimilar', 'vs similar'), 'right', true], ['ppgPer1000', 'Pts/$1k', 'right', true], ['n', Vault.term('marketTrades', 'Trades'), 'right', true]];
   document.getElementById('allHead').innerHTML = `<tr class="text-[11px] uppercase tracking-wider text-zinc-500">${cols.map(([k, l, al, wide]) => !k
     ? `<th class="font-normal pb-2 pr-3 text-left">${l}</th>`
     : `<th class="font-normal pb-2 pr-3 text-${al}${wide ? ' hidden sm:table-cell' : ''}" aria-sort="${key === k ? (dir < 0 ? 'descending' : 'ascending') : 'none'}"><button onclick="sortAll('${k}')" class="uppercase tracking-wider hover:text-zinc-200 ${key === k ? 'text-amber-200' : ''}">${l}${key === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}</tr>`;
@@ -690,12 +726,13 @@ function drawAll() {
       <td class="hidden sm:table-cell py-2 pr-3 text-right mono text-zinc-300">${Vault.fmtInt(r.value)}</td>
       <td class="py-2 pr-3 text-right mono text-zinc-100">${r.market == null ? dash : Vault.fmtInt(r.market) + (Math.abs(r.raw) > MARKET_ADJ_CAP ? '+' : '')}<span class="sm:hidden block text-[11px]">${r.peer == null ? '' : `<span class="${tone(r.peer)}">${marketPeerPhrase({ read: r.read })}</span>`}</span></td>
       <td class="hidden sm:table-cell py-2 pr-3 text-right mono" title="${r.read ? `${MARKET_PEER_TIP} Paid vs KTC: median ${signed(r.read.premium)}, usually ${signed(r.read.low)} to ${signed(r.read.high)}.` : ''}">${r.peer == null ? dash : `<span class="${tone(r.peer)}">${marketPeerText({ read: r.read })}</span>`}</td>
+      <td class="hidden sm:table-cell py-2 pr-3 text-right mono text-zinc-300" title="${r.ppg != null ? 'Projected ' + r.ppg.toFixed(1) + ' PPG per 1,000 of current market value — descriptive production relative to price, not expected return' : 'Projection or market price unavailable'}">${r.ppgPer1000 == null ? dash : r.ppgPer1000.toFixed(2)}</td>
       <td class="hidden sm:table-cell py-2 text-right mono text-zinc-400" title="${r.read ? 'Leagues like yours (' + esc(r.read.like) + ')' : ''}">${r.n || dash}</td>
     </tr>`;
   }).join('');
   document.getElementById('allMore').innerHTML = rows.length > allShown
     ? `<button type="button" onclick="allShown += allPageSize(); drawAll()" class="vault-btn vault-btn-muted">Show next ${Math.min(allPageSize(), rows.length - allShown)} players (${rows.length - allShown} left)</button>`
-    : `<span class="text-[11px] text-zinc-500">${rows.length} players. Market value: his KTC value times what managers paid for him against KTC, the price trade value uses (median of every completed trade he headlined in your format over the last 45 days, counted the way trade value counts extra pieces, so getting a star for more pieces is already counted). ▲▼: places above or below his KTC rank. Click a player to chart him.</span>`;
+    : `<span class="text-[11px] text-zinc-500">${rows.length} players. Market value: his KTC value times what managers paid for him against KTC, the price trade value uses (median of every completed trade he headlined in your format over the last 45 days, counted the way trade value counts extra pieces, so getting a star for more pieces is already counted). Pts/$1k is projected PPG per 1,000 of that market price (descriptive, not an expected return). ▲▼: places above or below his KTC rank. Click a player to chart him.</span>`;
 }
 // From a table row: chart the player at the top of the page.
 /* ---------- Your market ----------

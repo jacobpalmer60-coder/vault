@@ -787,19 +787,108 @@
 
     /* ---------- Unified player evidence contract ---------- */
     function seasonNumber(key) { const m = String(key || '').match(/^(\d{4})/); return m ? Number(m[1]) : null; }
+    function medianSorted(sorted) {
+      const n = sorted.length;
+      if (!n) return null;
+      return n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+    }
+    // Linear-interpolation empirical quantile, identical to stat-catalog.js.
+    function quantileSorted(sorted, q) {
+      if (!sorted.length) return null;
+      const i = (sorted.length - 1) * Math.max(0, Math.min(1, q)), lo = Math.floor(i), hi = Math.ceil(i);
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+    }
+    // Sample standard deviation (n-1), null with fewer than two observations.
+    function sampleSd(vals) {
+      if (!Array.isArray(vals) || vals.length < 2) return null;
+      const m = mean(vals), v = sum(vals.map(x => (x - m) ** 2)) / (vals.length - 1);
+      return Math.sqrt(Math.max(0, v));
+    }
+    function parseWeeklyInput(weeklyInput) {
+      const played = [], rows = [];
+      if (!Array.isArray(weeklyInput)) return { played, rows };
+      for (const w of weeklyInput) {
+        if (isNum(w)) { played.push(w); rows.push({ pts: w, played: true }); continue; }
+        if (!w || typeof w !== 'object') continue;
+        if (w.played === false) { rows.push({ pts: null, played: false }); continue; }
+        const v = Contracts.numberOrNull(w.points ?? w.pts ?? w.ppg);
+        if (v == null) continue;
+        played.push(v); rows.push({ pts: v, played: true });
+      }
+      return { played, rows };
+    }
     function trendFromSeries(series) {
       const rows = (Array.isArray(series) ? series : []).map(p => ({ date: p && p.date, t: Date.parse(p && p.date), value: Contracts.numberOrNull(p && (p.value ?? p.v)), ppg: Contracts.numberOrNull(p && p.ppg), estimated: !!(p && p.estimated) })).filter(p => Number.isFinite(p.t) && p.value != null).sort((a, b) => a.t - b.t);
-      if (!rows.length) return { status: 'unavailable', points: 0, windows: {}, latest: null, basis: 'No dated market series supplied.' };
-      const latest = rows[rows.length - 1];
+      if (!rows.length) return { status: 'unavailable', points: 0, windows: {}, latest: null, volatility: { status: 'unavailable' }, basis: 'No dated market series supplied.' };
+      const latest = rows[rows.length - 1], first = rows[0];
       const windows = {};
       for (const days of [30, 90]) {
         const inWindow = rows.filter(r => r.t >= latest.t - days * 86400000);
         if (inWindow.length >= 2) {
-          const first = inWindow[0], change = latest.value - first.value;
-          windows[days] = { days, from: first.date, to: latest.date, fromValue: first.value, toValue: latest.value, change, pct: first.value > 0 ? change / first.value * 100 : null, observations: inWindow.length };
+          const from = inWindow[0], change = latest.value - from.value;
+          windows[days] = { days, from: from.date, to: latest.date, fromValue: from.value, toValue: latest.value, change, pct: from.value > 0 ? change / from.value * 100 : null, observations: inWindow.length };
         } else windows[days] = { days, status: 'insufficient-observations', observations: inWindow.length };
       }
-      return { status: 'known', points: rows.length, firstDate: rows[0].date, latestDate: latest.date, latestValue: latest.value, windows, latest, estimatedPoints: rows.filter(r => r.estimated).length, basis: 'Dated market values resolved for the active league format; descriptive change, not a forecast.' };
+      // Volatility uses observed (non-estimated) marks so interpolated outage guesses
+      // never manufacture variance. Irregular observation gaps are not annualized.
+      const observed = rows.filter(r => !r.estimated);
+      const returns = [];
+      for (let i = 1; i < observed.length; i++) if (observed[i - 1].value > 0 && observed[i].value > 0) returns.push(observed[i].value / observed[i - 1].value - 1);
+      let peak = null, maxDrawdown = 0;
+      for (const r of observed) { if (peak == null || r.value > peak) peak = r.value; if (peak > 0) maxDrawdown = Math.max(maxDrawdown, (peak - r.value) / peak); }
+      const volSd = sampleSd(returns);
+      const observedValues = observed.map(r => r.value);
+      const maxObs = observedValues.length ? Math.max(...observedValues) : null;
+      const minObs = observedValues.length ? Math.min(...observedValues) : null;
+      const volatility = returns.length >= 2 ? {
+        status: 'known', basis: 'Sample SD of consecutive non-estimated observation returns; irregular intervals are not annualized.',
+        pairs: returns.length, observedPoints: observed.length, estimatedExcluded: rows.length - observed.length,
+        returnSdPct: round(volSd * 100, 2), meanAbsReturnPct: round(mean(returns.map(Math.abs)) * 100, 2),
+        maxUpPct: round(Math.max(...returns) * 100, 2), maxDownPct: round(Math.min(...returns) * 100, 2),
+        maxDrawdownPct: round(maxDrawdown * 100, 2), rangePct: first.value > 0 ? round((maxObs - minObs) / first.value * 100, 1) : null
+      } : {
+        status: 'insufficient-observations', pairs: returns.length, observedPoints: observed.length, estimatedExcluded: rows.length - observed.length,
+        maxDrawdownPct: observed.length >= 2 ? round(maxDrawdown * 100, 2) : null, rangePct: observed.length >= 2 && first.value > 0 ? round((maxObs - minObs) / first.value * 100, 1) : null,
+        basis: 'At least three non-estimated observations are required for return dispersion.'
+      };
+      const totalChange = latest.value - first.value;
+      return { status: 'known', points: rows.length, firstDate: first.date, latestDate: latest.date, latestValue: latest.value, windows, latest, estimatedPoints: rows.filter(r => r.estimated).length,
+        totalChange, totalPct: first.value > 0 ? round(totalChange / first.value * 100, 2) : null, observedPoints: observed.length, volatility,
+        basis: 'Dated market values resolved for the active league format; descriptive change and observed volatility, not a forecast.' };
+    }
+    // Exact roster-specific marginal legal lineup contribution. Quality (intrinsic
+    // production) and usefulness (points added to a particular legal lineup) are
+    // deliberately separate measurements.
+    function lineupMarginal(roster, target, context = {}) {
+      const V = Vault, slots = Array.isArray(context.slots) ? context.slots : [];
+      if (!Array.isArray(roster) || !roster.length || !slots.length || !target || !V || typeof V.bestSlotAssignment !== 'function')
+        return { status: 'unavailable', reason: 'Roster, legal slots and the lineup optimizer are required.' };
+      const idOf = p => p && (p.id != null ? String(p.id) : p.pid != null ? String(p.pid) : null);
+      const tid = idOf(target);
+      const targetEntry = tid != null ? roster.find(p => idOf(p) === tid) : null;
+      const entry = targetEntry || (target.name ? roster.find(p => p && p.name === target.name) : null);
+      if (!entry) return { status: 'unavailable', reason: 'Player is not on the supplied roster.' };
+      const weeks = Array.isArray(context.weeks) ? context.weeks.filter(w => Number.isInteger(w) && w >= 1 && w <= 18) : (Array.isArray(V._lineupWeeks) ? V._lineupWeeks : []);
+      const weekly = !!(weeks.length && roster.some(p => p && p.avail));
+      const total = list => {
+        if (weekly) {
+          let t = 0;
+          weeks.forEach((w, i) => {
+            const lineup = V.bestSlotAssignment(list, slots, (_p, k) => {
+              const v = V.weekPpgs(_p, weeks)[i];
+              return v == null ? NaN : v;
+            });
+            t += lineup.total;
+          });
+          return t / weeks.length;
+        }
+        return V.bestSlotAssignment(list, slots, p => p && p.projected !== false && isNum(p.ppg) ? p.ppg : NaN).total;
+      };
+      const base = total(roster), without = total(roster.filter(p => p !== entry));
+      const marginal = Math.max(0, base - without);
+      return { status: 'known', marginalLineupPpg: round(marginal, 3), baseLineupPpg: round(base, 3), withoutPlayerLineupPpg: round(without, 3),
+        basis: weekly ? 'legal optimal lineup loss across supplied weeks (availability-aware)' : 'legal optimal lineup loss on supplied projections',
+        weeks: weekly ? weeks.length : null, weekly, slots: slots.length };
     }
     function playerEvidence(player, context = {}) {
       const p = player || {};
@@ -823,34 +912,139 @@
       seasonRows.sort((a, b) => (Number(b.season) || 0) - (Number(a.season) || 0));
       const currentSeason = Contracts.seasonOrNull(context.currentSeason ?? p.currentSeason ?? p.season);
       const completed = currentSeason != null ? seasonRows.filter(s => Number(s.season) !== currentSeason) : seasonRows;
+      const completedChronological = completed.filter(s => isNum(s.ppg)).sort((a, b) => (Number(a.season) || 0) - (Number(b.season) || 0));
       const actualLatest = completed[0] || null;
       const seasonPpgValues = seasonRows.map(s => s.ppg).filter(isNum);
+      const pool = Array.isArray(context.playerPool) ? context.playerPool : null;
+      const poolPosPpg = pool ? pool.filter(x => x && String(x.pos || '').toUpperCase() === pos && Contracts.numberOrNull(x.ppg ?? x.seasonPpg) != null).map(x => Contracts.numberOrNull(x.ppg ?? x.seasonPpg)) : [];
+      const demand = Contracts.positiveInteger(context.starterDemand);
+      let replacementLevel = Contracts.numberOrNull(context.replacementLevel ?? p.replacementLevel);
+      let scarcitySource = replacementLevel != null ? 'supplied replacement level' : null;
+      if (replacementLevel == null && demand != null && poolPosPpg.length > demand) {
+        const desc = [...poolPosPpg].sort((a, b) => b - a);
+        replacementLevel = desc[demand];
+        scarcitySource = 'derived from supplied pool: best player outside starter demand';
+      }
+      const thresholdSupplied = Contracts.numberOrNull(context.starterThreshold);
       const weeklyInput = context.weeklyPoints ?? p.weeklyPoints ?? p.weekly ?? null;
+      const parsedWeekly = parseWeeklyInput(weeklyInput);
+      const vals = parsedWeekly.played, nGames = vals.length;
       let weekly = { status: 'unavailable', reason: 'Weekly player scoring history not supplied.' };
-      if (Array.isArray(weeklyInput) && weeklyInput.length) {
-        const vals = weeklyInput.map(w => isNum(w) ? w : (w && w.played === false ? null : Contracts.numberOrNull(w && (w.points ?? w.pts ?? w.ppg)))).filter(isNum);
-        if (vals.length) {
-          const m = mean(vals), variance = vals.length > 1 ? sum(vals.map(v => (v - m) ** 2)) / (vals.length - 1) : null;
-          const threshold = Contracts.numberOrNull(context.starterThreshold);
-          weekly = {
-            status: 'known', games: vals.length, points: round(sum(vals), 2), ppg: round(m, 2), sd: variance != null ? round(Math.sqrt(variance), 2) : null,
-            cv: variance != null && m > 0 ? round(Math.sqrt(variance) / m, 3) : null, starterThreshold: threshold,
-            starterQualityWeeks: threshold != null ? vals.filter(v => v >= threshold).length : null,
-            starterQualityStatus: threshold != null ? 'known' : 'threshold-not-supplied', basis: 'Supplied weekly scoring rows; no projection.'
-          };
-        }
+      if (nGames) {
+        const sorted = [...vals].sort((a, b) => a - b);
+        const m = mean(vals), sd = sampleSd(vals), med = medianSorted(sorted);
+        const q25 = quantileSorted(sorted, 0.25), q75 = quantileSorted(sorted, 0.75), q90 = quantileSorted(sorted, 0.9);
+        const threshold = thresholdSupplied != null ? thresholdSupplied : (replacementLevel != null ? replacementLevel : null);
+        const thresholdBasis = thresholdSupplied != null ? 'supplied starter threshold' : replacementLevel != null ? 'replacement level' : 'threshold-not-supplied';
+        const teamGamesRaw = Contracts.positiveInteger(context.teamGames ?? p.teamGames);
+        const teamGames = teamGamesRaw != null && teamGamesRaw >= nGames ? teamGamesRaw : null;
+        const explicitRows = parsedWeekly.rows.length, dnpRows = parsedWeekly.rows.filter(r => r.played === false).length;
+        const availabilityDenom = teamGames != null ? teamGames : (dnpRows > 0 && explicitRows >= nGames ? explicitRows : null);
+        const observedAvailability = availabilityDenom != null ? nGames / availabilityDenom : null;
+        const availabilityBasis = teamGames != null ? 'games played / player team games' : availabilityDenom != null ? 'games played / weekly rows supplied (bye and injury not separated)' : null;
+        const starterCount = threshold != null ? vals.filter(v => v >= threshold).length : null;
+        weekly = {
+          status: 'known', games: nGames, entriesSupplied: explicitRows, dnpRows,
+          points: round(sum(vals), 2), ppg: round(m, 2), median: round(med, 2),
+          floorQ25: round(q25, 2), ceilingQ90: round(q90, 2), min: round(sorted[0], 2), max: round(sorted[nGames - 1], 2),
+          sd: sd != null ? round(sd, 2) : null, cv: sd != null && m > 0 ? round(sd / m, 3) : null,
+          mad: round(medianSorted(sorted.map(v => Math.abs(v - med)).sort((a, b) => a - b)), 2), iqr: round(q75 - q25, 2),
+          aboveMedianWeeks: vals.filter(v => v > med).length, aboveMedianRate: round(vals.filter(v => v > med).length / nGames, 3),
+          starterThreshold: threshold, starterThresholdBasis: thresholdBasis,
+          starterQualityWeeks: starterCount, starterQualityRate: starterCount != null ? round(starterCount / nGames, 3) : null,
+          starterQualityStatus: threshold != null ? 'known' : 'threshold-not-supplied',
+          teamGames, missedGames: teamGames != null ? teamGames - nGames : null,
+          observedAvailabilityShare: observedAvailability != null ? round(observedAvailability, 3) : null,
+          availabilityBasis,
+          availabilityAdjustedPoints: availabilityDenom != null ? round(sum(vals), 2) : null,
+          availabilityAdjustedPpg: availabilityDenom != null ? round(sum(vals) / availabilityDenom, 2) : null,
+          basis: 'Supplied weekly scoring rows; no projection.'
+        };
       }
       let replacement = Contracts.numberOrNull(p.vorp ?? context.vorp);
       let replacementSource = replacement != null ? 'shared Vorp field' : null;
-      const replacementLevel = Contracts.numberOrNull(context.replacementLevel ?? p.replacementLevel);
       if (replacement == null && isNum(projectedPpg) && replacementLevel != null) { replacement = projectedPpg - replacementLevel; replacementSource = 'projected PPG minus supplied replacement level'; }
-      const availPct = Contracts.numberOrNull(p.availability ?? context.availability) ?? (Contracts.numberOrNull(p.gamesLeft) != null && Contracts.positiveInteger(p.weeksLeft) ? p.gamesLeft / p.weeksLeft : null);
+      const healthyEdge = isNum(projectedPpg) && replacementLevel != null ? projectedPpg - replacementLevel : null;
+      const gamesLeftVal = Contracts.nonNegativeNumber(p.gamesLeft ?? context.gamesLeft);
+      const weeksLeftVal = Contracts.positiveInteger(p.weeksLeft ?? context.weeksLeft);
+      const availPct = Contracts.numberOrNull(p.availability ?? context.availability) ?? (gamesLeftVal != null && weeksLeftVal != null ? gamesLeftVal / weeksLeftVal : null);
+      const projectedShare = availPct != null ? Math.max(0, Math.min(1, availPct)) : null;
+      const expectedPpg = isNum(projectedPpg) && projectedShare != null ? projectedPpg * projectedShare : null;
+      const availabilityAdjustedVorp = healthyEdge != null && projectedShare != null ? healthyEdge * projectedShare : null;
+      const weeklyReplacement = weekly.status === 'known' && replacementLevel != null ? {
+        replacementLevel,
+        aboveReplacementWeeks: vals.filter(v => v >= replacementLevel).length,
+        meanEdgePerPlayedGame: round(weekly.ppg - replacementLevel, 2),
+        totalEdge: round(sum(vals.map(v => v - replacementLevel)), 2),
+        edgePerTeamGame: weekly.availabilityBasis && weekly.missedGames != null ? round(sum(vals.map(v => v - replacementLevel)) / weekly.teamGames, 2) : null
+      } : null;
       const injuryStatus = p.injuryStatus || (typeof p.injury === 'string' ? p.injury : p.injury && p.injury.status) || (p.inj && p.inj.status) || (p.out ? 'out' : p.bench ? 'bench-role' : null);
       const posRank = actualLatest && actualLatest.posRank != null ? actualLatest.posRank : Contracts.positiveInteger(p.posRank ?? context.posRank);
+      const rateBasis = isNum(projectedPpg) ? { ppg: projectedPpg, basis: 'projected PPG' }
+        : actualLatest && isNum(actualLatest.ppg) ? { ppg: actualLatest.ppg, basis: `${actualLatest.season} completed-season actual PPG` }
+        : weekly.status === 'known' ? { ppg: weekly.ppg, basis: 'observed weekly PPG' } : null;
+      let productionRelativeToPrice = { status: 'unavailable', reason: 'Market value and a production rate are both required.' };
+      if (value != null && value > 0 && rateBasis) {
+        productionRelativeToPrice = {
+          status: 'known', basis: rateBasis.basis, ppg: round(rateBasis.ppg, 2), marketValue: value,
+          pointsPer1000Value: round(rateBasis.ppg / value * 1000, 3),
+          valuePerPpg: rateBasis.ppg > 0 ? round(value / rateBasis.ppg, 1) : null,
+          replacementEdgePer1000Value: replacementLevel != null ? round((rateBasis.ppg - replacementLevel) / value * 1000, 3) : null,
+          projectedPointsPer1000Value: isNum(projectedPpg) ? round(projectedPpg / value * 1000, 3) : null,
+          actualPointsPer1000Value: actualLatest && isNum(actualLatest.ppg) ? round(actualLatest.ppg / value * 1000, 3) : null,
+          note: 'Descriptive production per 1,000 of current market value; not expected return, efficiency or a forecast.'
+        };
+      }
+      const sortedPool = [...poolPosPpg].sort((a, b) => b - a);
+      const positionTop = sortedPool.length ? sortedPool[0] : null;
+      const positionMedian = sortedPool.length ? medianSorted([...sortedPool].sort((a, b) => a - b)) : null;
       const scarcity = {
-        pos, replacementLevel: replacementLevel ?? null, positionalRank: posRank ?? null, valueRank: Contracts.positiveInteger(p.valueRank ?? context.valueRank), ppgRank: Contracts.positiveInteger(p.ppgRank ?? context.ppgRank),
-        status: replacementLevel != null || posRank != null ? 'partial-descriptive' : 'unavailable', basis: 'Positional replacement level and observed rank; no scarcity probability.'
+        pos, replacementLevel: replacementLevel ?? null, replacementLevelSource: scarcitySource,
+        starterDemand: demand ?? null, positionPoolSize: sortedPool.length || null,
+        positionTopPpg: positionTop != null ? round(positionTop, 2) : null,
+        positionMedianPpg: positionMedian != null ? round(positionMedian, 2) : null,
+        positionalRank: posRank ?? null, valueRank: Contracts.positiveInteger(p.valueRank ?? context.valueRank), ppgRank: Contracts.positiveInteger(p.ppgRank ?? context.ppgRank),
+        vorp: replacementLevel != null && rateBasis ? round(rateBasis.ppg - replacementLevel, 2) : null,
+        replacementPctOfTop: positionTop && positionTop > 0 && replacementLevel != null ? round(replacementLevel / positionTop, 3) : null,
+        replacementEdgePctOfTop: positionTop && positionTop > 0 && replacementLevel != null ? round((positionTop - replacementLevel) / positionTop, 3) : null,
+        status: replacementLevel != null && rateBasis ? 'known' : (replacementLevel != null || posRank != null ? 'partial-descriptive' : 'unavailable'),
+        basis: 'Positional replacement level, pool supply and observed rank; no scarcity probability.'
       };
+      let productionTrajectory = { status: 'insufficient-seasons', seasons: completedChronological.length, note: 'At least two completed seasons with PPG are required.' };
+      if (completedChronological.length >= 2) {
+        const xs = completedChronological.map(s => Number(s.season) || 0), ys = completedChronological.map(s => s.ppg);
+        const mx = mean(xs), my = mean(ys);
+        let num = 0, den = 0;
+        xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
+        const first = completedChronological[0], last = completedChronological[completedChronological.length - 1], delta = last.ppg - first.ppg, peak = Math.max(...ys);
+        productionTrajectory = {
+          status: 'known', basis: 'OLS slope on completed-season PPG; descriptive, not a forecast or age adjustment.',
+          seasons: ys.length, firstSeason: first.season, latestSeason: last.season,
+          firstPpg: round(first.ppg, 2), latestPpg: round(last.ppg, 2), deltaPpg: round(delta, 2),
+          pctChange: first.ppg > 0 ? round(delta / first.ppg * 100, 1) : null,
+          slopePpgPerSeason: den > 0 ? round(num / den, 2) : null,
+          peakPpg: round(peak, 2), peakSeason: completedChronological[ys.indexOf(peak)].season,
+          posRankFirst: first.posRank ?? null, posRankLatest: last.posRank ?? null,
+          posRankChange: first.posRank != null && last.posRank != null ? last.posRank - first.posRank : null,
+          gamesTotal: completedChronological.every(s => isNum(s.games)) ? sum(completedChronological.map(s => s.games)) : null
+        };
+      }
+      let rosterUsefulness = { status: 'unavailable', reason: 'Roster, legal slots and lineup context not supplied.' };
+      if (Array.isArray(context.roster) && context.roster.length && Array.isArray(context.slots) && context.slots.length) {
+        const lm = lineupMarginal(context.roster, p, { slots: context.slots, weeks: context.weeks });
+        if (lm.status === 'known') {
+          const qualityEdge = replacement != null ? replacement : healthyEdge;
+          const stranded = lm.marginalLineupPpg <= 0.05 && isNum(qualityEdge) && qualityEdge > 0.05 ? round(qualityEdge, 2) : null;
+          rosterUsefulness = {
+            status: 'known', marginalLineupPpg: lm.marginalLineupPpg, baseLineupPpg: lm.baseLineupPpg, withoutPlayerLineupPpg: lm.withoutPlayerLineupPpg,
+            basis: lm.basis, weeks: lm.weeks, qualityPpg: rateBasis ? round(rateBasis.ppg, 2) : null,
+            qualityReplacementEdge: isNum(qualityEdge) ? round(qualityEdge, 2) : null,
+            roleSignal: lm.marginalLineupPpg > 0.05 ? 'adds-starting-lineup-value' : isNum(qualityEdge) && qualityEdge > 0.05 ? 'quality-without-marginal-starting-value' : 'no-measured-marginal-value',
+            strandedQualityEdge: stranded,
+            note: 'Roster-specific marginal legal lineup contribution; separate from intrinsic player quality.'
+          };
+        } else rosterUsefulness = lm;
+      }
       const tradeSrc = context.tradeStats ?? p.tradeStats ?? null;
       let tradeActivity = { status: 'unavailable', reason: 'Observed trade sample not supplied.' };
       if (tradeSrc && Contracts.nonNegativeNumber(tradeSrc.count) != null) {
@@ -877,12 +1071,19 @@
       if (value == null) limitations.push('Current market value unavailable.');
       if (projectedPpg == null) limitations.push('Projected scoring unavailable; no zero substitute.');
       if (!actualLatest) limitations.push('No completed-season actual production supplied.');
-      if (weekly.status !== 'known') limitations.push('Weekly consistency and starter-quality weeks unavailable without weekly scoring history.');
+      if (weekly.status !== 'known') limitations.push('Weekly scoring distribution and starter-quality weeks unavailable without weekly scoring history.');
       if (!ageKnown) limitations.push('Age unavailable.');
       if (tradeActivity.status !== 'known') limitations.push('Observed trade activity/liquidity unavailable without a trade sample.');
       if (comparables.status === 'unavailable') limitations.push('Historical comparable players unavailable.');
       if (acquisition.status !== 'known') limitations.push('Performance relative to acquisition consideration unavailable.');
+      if (productionRelativeToPrice.status !== 'known') limitations.push('Production relative to market price unavailable without both a production rate and market value.');
+      if (productionTrajectory.status !== 'known') limitations.push('Historical production trajectory requires at least two completed seasons.');
+      if (rosterUsefulness.status !== 'known') limitations.push('Roster-specific marginal usefulness unavailable without roster, legal slots and lineup context.');
       limitations.push('Descriptive evidence only; no future projection is derived from historical production.');
+      const consistency = weekly.status === 'known' ? {
+        weeklySd: weekly.sd, weeklyCv: weekly.cv, median: weekly.median, floorQ25: weekly.floorQ25, ceilingQ90: weekly.ceilingQ90, mad: weekly.mad, iqr: weekly.iqr, games: weekly.games,
+        status: 'known', basis: 'supplied weekly scoring rows; sample SD (n-1)'
+      } : (seasonPpgValues.length >= 2 ? { seasonPpgMin: Math.min(...seasonPpgValues), seasonPpgMax: Math.max(...seasonPpgValues), seasonCount: seasonPpgValues.length, status: 'descriptive-season-range-only', weeklyStatus: 'unavailable' } : { status: 'unavailable' });
       return {
         schemaVersion: 'vault-player-evidence-v1', engineVersion: VERSION, playerId: p.pid ?? p.id ?? null, name, pos,
         age: ageKnown ? ageRaw : null, ageStatus: ageKnown ? 'known' : 'missing', yearsExp: Contracts.nonNegativeNumber(p.yearsExp ?? context.yearsExp),
@@ -891,15 +1092,38 @@
         production: {
           actual: actualLatest ? { status: 'known', season: actualLatest.season, ppg: actualLatest.ppg, points: actualLatest.points, games: actualLatest.games, posRank: actualLatest.posRank, overallRank: actualLatest.overallRank, currentSeasonIncluded: false } : { status: 'unavailable' },
           currentSeasonRows: currentSeason != null ? seasonRows.filter(s => Number(s.season) === currentSeason) : [],
-          projected: { ppg: projectedPpg, availabilityAdjustedPpg: adjusted, status: projectedPpg != null ? 'projected' : 'missing', note: 'Existing Vault projection, not historical production.' },
+          projected: { ppg: projectedPpg, availabilityAdjustedPpg: expectedPpg != null ? round(expectedPpg, 2) : null, healthyPpg: healthy, availabilityShare: projectedShare != null ? round(projectedShare, 3) : null, status: projectedPpg != null ? 'projected' : 'missing', note: 'Existing Vault projection, not historical production; availabilityAdjustedPpg = PPG when available * projected availability share.' },
           starterQualityWeeks: weekly.status === 'known' ? weekly.starterQualityWeeks : null,
-          replacementAdjusted: replacement != null ? { value: replacement, source: replacementSource, status: 'known' } : { value: null, status: 'unavailable' },
-          consistency: weekly.status === 'known' ? { weeklySd: weekly.sd, weeklyCv: weekly.cv, status: 'known', basis: 'supplied weekly scoring rows' } : (seasonPpgValues.length >= 2 ? { seasonPpgMin: Math.min(...seasonPpgValues), seasonPpgMax: Math.max(...seasonPpgValues), seasonCount: seasonPpgValues.length, status: 'descriptive-season-range-only', weeklyStatus: 'unavailable' } : { status: 'unavailable' }),
-          availability: { projectedAvailabilityPct: availPct != null ? round(availPct * 100, 1) : null, gamesLeft: Contracts.nonNegativeNumber(p.gamesLeft), weeksLeft: Contracts.positiveInteger(p.weeksLeft), injuryStatus, status: availPct != null || injuryStatus ? 'partial' : 'unavailable' },
-          weekly: weekly
+          starterQualityRate: weekly.status === 'known' ? weekly.starterQualityRate : null,
+          replacementAdjusted: replacement != null ? {
+            value: replacement, source: replacementSource, status: 'known',
+            healthyValue: healthyEdge, healthyStatus: isNum(projectedPpg) ? (replacementLevel != null ? 'known' : 'replacement-level-unavailable') : 'projected-scoring-unavailable',
+            availabilityAdjustedValue: availabilityAdjustedVorp != null ? round(availabilityAdjustedVorp, 2) : null,
+            availabilityShareUsed: projectedShare != null ? round(projectedShare, 3) : null,
+            availabilityBasis: projectedShare != null ? 'projected availability share * healthy replacement edge' : 'availability-share-unavailable',
+            observedWeekly: weeklyReplacement
+          } : { value: null, status: weeklyReplacement ? 'partial-observed-only' : 'unavailable', healthyValue: healthyEdge, availabilityAdjustedValue: availabilityAdjustedVorp != null ? round(availabilityAdjustedVorp, 2) : null, observedWeekly: weeklyReplacement },
+          consistency,
+          availability: {
+            projectedAvailabilityPct: availPct != null ? round(availPct * 100, 1) : null,
+            availabilityShareProjected: projectedShare != null ? round(projectedShare, 3) : null,
+            expectedPpgPerTeamWeek: expectedPpg != null ? round(expectedPpg, 2) : null,
+            gamesLeft: gamesLeftVal, weeksLeft: weeksLeftVal, injuryStatus,
+            observedGames: weekly.status === 'known' ? weekly.games : null,
+            observedTeamGames: weekly.status === 'known' ? weekly.teamGames : null,
+            observedMissedGames: weekly.status === 'known' ? weekly.missedGames : null,
+            observedAvailabilityPct: weekly.status === 'known' && weekly.observedAvailabilityShare != null ? round(weekly.observedAvailabilityShare * 100, 1) : null,
+            observedAvailabilityAdjustedPpg: weekly.status === 'known' ? weekly.availabilityAdjustedPpg : null,
+            observedAvailabilityBasis: weekly.status === 'known' ? weekly.availabilityBasis : null,
+            status: availPct != null || injuryStatus ? 'partial' : (weekly.status === 'known' && weekly.observedAvailabilityShare != null ? 'known-observed' : 'unavailable')
+          },
+          weekly
         },
-        ageAndCareer: { age: ageKnown ? ageRaw : null, seasonsObserved: seasonRows.length, progression: seasonRows.slice().reverse().map(s => ({ season: s.season, ppg: s.ppg, games: s.games, posRank: s.posRank })), status: seasonRows.length ? 'descriptive' : 'unavailable' },
+        productionRelativeToPrice,
+        productionTrajectory,
+        ageAndCareer: { age: ageKnown ? ageRaw : null, seasonsObserved: seasonRows.length, progression: seasonRows.slice().reverse().map(s => ({ season: s.season, ppg: s.ppg, games: s.games, posRank: s.posRank })), trajectoryStatus: productionTrajectory.status, status: seasonRows.length ? 'descriptive' : 'unavailable' },
         positionalScarcity: scarcity,
+        rosterUsefulness,
         observedTradeActivity: tradeActivity,
         comparables,
         performanceVsAcquisition: acquisition,
@@ -914,26 +1138,43 @@
       if (e.production?.actual?.status === 'known') parts.push(`${e.production.actual.season} actual ${fmtNum(e.production.actual.ppg)} PPG`);
       else if (e.production?.projected?.ppg != null) parts.push(`proj. ${fmtNum(e.production.projected.ppg)} PPG`);
       if (e.production?.replacementAdjusted?.value != null) parts.push(`VORP ${fmtNum(e.production.replacementAdjusted.value)}`);
+      if (e.production?.weekly?.median != null) parts.push(`median ${fmtNum(e.production.weekly.median)}`);
+      if (e.productionRelativeToPrice?.status === 'known') parts.push(`${fmtNum(e.productionRelativeToPrice.pointsPer1000Value, 2)} pts/$1k`);
       if (e.observedTradeActivity?.status === 'known') parts.push(`${e.observedTradeActivity.count} trades loaded`);
       return parts.join(' · ');
     }
     function renderPlayerEvidenceHtml(e) {
       if (!e) return '';
-      const val = e.marketValue?.value, tr = e.historicalMarket, prod = e.production || {}, act = prod.actual || {}, proj = prod.projected || {}, consistency = prod.consistency || {};
-      const trendRows = tr && tr.status === 'known' ? [30, 90].map(d => { const w = tr.windows?.[d]; return w && w.pct != null ? `${d}d ${w.pct >= 0 ? '+' : ''}${w.pct.toFixed(1)}%` : `${d}d —`; }).join(' · ') : '—';
+      const val = e.marketValue?.value, tr = e.historicalMarket || {}, prod = e.production || {}, act = prod.actual || {}, proj = prod.projected || {}, consistency = prod.consistency || {}, wk = prod.weekly || {};
+      const av = prod.availability || {}, rep = prod.replacementAdjusted || {}, price = e.productionRelativeToPrice || {}, sc = e.positionalScarcity || {}, ru = e.rosterUsefulness || {}, traj = e.productionTrajectory || {}, vol = tr.volatility || {};
+      const trendRows = tr.status === 'known' ? [30, 90].map(d => { const w = tr.windows?.[d]; return w && w.pct != null ? `${d}d ${w.pct >= 0 ? '+' : ''}${w.pct.toFixed(1)}%` : `${d}d —`; }).join(' · ') : '—';
+      const volatilityTxt = vol.status === 'known' ? ` · vol SD ${fmtNum(vol.returnSdPct, 2)}% · max DD ${fmtNum(vol.maxDrawdownPct, 1)}%` : '';
       const seasons = (e.ageAndCareer?.progression || []).slice(-4).map(s => `${s.season}: ${fmtNum(s.ppg)} PPG/${s.games ?? '—'} gp`).join(' · ') || '—';
       const comps = (e.comparables?.peers || []).map(x => esc(x.name || '—')).join(', ') || '—';
+      const distTxt = wk.status === 'known' ? `${wk.games} gp · median ${fmtNum(wk.median)} · floor ${fmtNum(wk.floorQ25)} · ceiling ${fmtNum(wk.ceilingQ90)} · SD ${fmtNum(wk.sd)}${wk.cv != null ? ' (CV ' + fmtNum(wk.cv, 2) + ')' : ''}${wk.mad != null ? ' · MAD ' + fmtNum(wk.mad) : ''} · range ${fmtNum(wk.min)}–${fmtNum(wk.max)}` : (consistency.seasonPpgMin != null ? `season range ${fmtNum(consistency.seasonPpgMin)}–${fmtNum(consistency.seasonPpgMax)} PPG` : 'unavailable');
+      const starterTxt = wk.status === 'known' && wk.starterQualityWeeks != null ? `${wk.starterQualityWeeks} of ${wk.games} (${fmtNum(wk.starterQualityRate * 100, 0)}%) at ≥ ${fmtNum(wk.starterThreshold)} (${esc(wk.starterThresholdBasis || '')})` : 'unavailable';
+      const repTxt = rep.value != null ? `${fmtNum(rep.value)}${rep.healthyValue != null ? ' · healthy ' + fmtNum(rep.healthyValue) : ''}${rep.availabilityAdjustedValue != null ? ' · availability-adj. ' + fmtNum(rep.availabilityAdjustedValue) : ''}${rep.observedWeekly?.edgePerTeamGame != null ? ' · observed ' + fmtNum(rep.observedWeekly.edgePerTeamGame) + '/team game' : ''}` : 'unavailable';
+      const availTxt = `${av.projectedAvailabilityPct != null ? fmtNum(av.projectedAvailabilityPct) + '% projected' : 'projection —'}${av.expectedPpgPerTeamWeek != null ? ' · expected ' + fmtNum(av.expectedPpgPerTeamWeek) + ' PPG/team week' : ''}${av.observedAvailabilityPct != null ? ' · observed ' + fmtNum(av.observedAvailabilityPct) + '% (' + (av.observedGames ?? '—') + '/' + (av.observedTeamGames ?? '—') + ', missed ' + (av.observedMissedGames ?? '—') + ')' : ''}${av.injuryStatus ? ' · ' + esc(av.injuryStatus) : ''}`;
+      const priceTxt = price.status === 'known' ? `${fmtNum(price.pointsPer1000Value, 2)} PPG per 1,000 value (${esc(price.basis || '')})${price.valuePerPpg != null ? ' · ' + fmtMoney(price.valuePerPpg) + ' per PPG' : ''}${price.replacementEdgePer1000Value != null ? ' · replacement edge ' + fmtNum(price.replacementEdgePer1000Value, 2) + '/$1k' : ''}` : 'unavailable';
+      const scarcityTxt = `${sc.positionalRank ? 'pos rank #' + sc.positionalRank : 'rank —'}${sc.replacementLevel != null ? ' · replacement ' + fmtNum(sc.replacementLevel) : ''}${sc.vorp != null ? ' · VORP ' + fmtNum(sc.vorp) : ''}${sc.replacementPctOfTop != null ? ' · replacement is ' + fmtNum(sc.replacementPctOfTop * 100, 0) + '% of position top' : ''}${sc.positionPoolSize ? ' · pool ' + sc.positionPoolSize : ''}`;
+      const roleTxt = { 'adds-starting-lineup-value': 'starts', 'quality-without-marginal-starting-value': 'quality without starting-lineup value', 'no-measured-marginal-value': 'no measured marginal value' }[ru.roleSignal] || '';
+      const rosterTxt = ru.status === 'known' ? `adds ${fmtNum(ru.marginalLineupPpg)} lineup PPG${ru.qualityReplacementEdge != null ? ' · quality edge ' + fmtNum(ru.qualityReplacementEdge) : ''}${ru.strandedQualityEdge != null ? ' · stranded quality ' + fmtNum(ru.strandedQualityEdge) : ''} (${esc(roleTxt)}) · ${esc(ru.basis || '')}` : 'unavailable';
+      const trajTxt = traj.status === 'known' ? `${traj.seasons} seasons · ${traj.firstSeason} ${fmtNum(traj.firstPpg)} → ${traj.latestSeason} ${fmtNum(traj.latestPpg)} (${traj.deltaPpg >= 0 ? '+' : ''}${fmtNum(traj.deltaPpg)})${traj.slopePpgPerSeason != null ? ' · slope ' + fmtNum(traj.slopePpgPerSeason) + '/season' : ''}${traj.peakSeason ? ' · peak ' + fmtNum(traj.peakPpg) + ' (' + traj.peakSeason + ')' : ''}${traj.posRankChange != null ? ' · pos-rank change ' + (traj.posRankChange > 0 ? '+' : '') + traj.posRankChange : ''}` : 'insufficient completed seasons';
       return `<section class="mt-3 rounded-lg border border-white/10 bg-white/[0.02] p-3 text-[12px] text-zinc-300" data-player-evidence="1" aria-label="Shared player evidence">` +
         `<div class="flex flex-wrap items-center gap-x-3 gap-y-1"><strong class="text-[13px] text-zinc-100">Shared player evidence</strong><span class="text-zinc-400">${esc(playerEvidenceSummary(e))}</span></div>` +
         `<div class="grid sm:grid-cols-2 gap-x-4 gap-y-1 mt-2">` +
-        `<p><span class="text-zinc-500">Market:</span> ${val != null ? fmtMoney(val) : 'unavailable'}${e.marketValue?.status === 'known' ? '' : ' (missing)'} · 30/90d ${trendRows}</p>` +
+        `<p><span class="text-zinc-500">Market:</span> ${val != null ? fmtMoney(val) : 'unavailable'}${e.marketValue?.status === 'known' ? '' : ' (missing)'} · 30/90d ${trendRows}${tr.totalPct != null ? ' · total ' + (tr.totalPct >= 0 ? '+' : '') + fmtNum(tr.totalPct) + '%' : ''}${volatilityTxt}</p>` +
         `<p><span class="text-zinc-500">Actual:</span> ${act.status === 'known' ? `${esc(act.season)} · ${fmtNum(act.ppg)} PPG · ${act.games ?? '—'} gp${act.posRank ? ' · pos #' + act.posRank : ''}` : 'no completed-season sample'} · <span class="text-zinc-500">Projected:</span> ${proj.ppg != null ? fmtNum(proj.ppg) + ' PPG' : 'unavailable'}</p>` +
-        `<p><span class="text-zinc-500">Replacement-adjusted:</span> ${prod.replacementAdjusted?.value != null ? fmtNum(prod.replacementAdjusted.value) : 'unavailable'} · <span class="text-zinc-500">Starter-quality weeks:</span> ${prod.starterQualityWeeks != null ? prod.starterQualityWeeks : 'unavailable'} · <span class="text-zinc-500">Consistency:</span> ${consistency.weeklySd != null ? 'SD ' + fmtNum(consistency.weeklySd) + ' (CV ' + fmtNum(consistency.weeklyCv, 2) + ')' : consistency.seasonPpgMin != null ? `season range ${fmtNum(consistency.seasonPpgMin)}–${fmtNum(consistency.seasonPpgMax)} PPG` : 'unavailable'}</p>` +
-        `<p><span class="text-zinc-500">Availability:</span> ${prod.availability?.projectedAvailabilityPct != null ? fmtNum(prod.availability.projectedAvailabilityPct) + '%' : '—'}${prod.availability?.injuryStatus ? ' · ' + esc(prod.availability.injuryStatus) : ''} · <span class="text-zinc-500">Age:</span> ${e.age != null ? fmtNum(e.age, 1) : 'unavailable'} · <span class="text-zinc-500">Scarcity:</span> ${e.positionalScarcity?.positionalRank ? 'pos rank #' + e.positionalScarcity.positionalRank : '—'}${e.positionalScarcity?.replacementLevel != null ? ' · repl. ' + fmtNum(e.positionalScarcity.replacementLevel) : ''}</p>` +
+        `<p><span class="text-zinc-500">Weekly distribution:</span> ${distTxt}</p>` +
+        `<p><span class="text-zinc-500">Starter-quality:</span> ${starterTxt} · <span class="text-zinc-500">Replacement-adjusted:</span> ${repTxt}</p>` +
+        `<p><span class="text-zinc-500">Availability:</span> ${availTxt} · <span class="text-zinc-500">Age:</span> ${e.age != null ? fmtNum(e.age, 1) : 'unavailable'}</p>` +
+        `<p><span class="text-zinc-500">Production vs price:</span> ${priceTxt} · <span class="text-zinc-500">Scarcity:</span> ${scarcityTxt}</p>` +
+        `<p><span class="text-zinc-500">Roster usefulness:</span> ${rosterTxt}</p>` +
+        `<p><span class="text-zinc-500">Trajectory:</span> ${trajTxt} · <span class="text-zinc-500">Career:</span> ${seasons}</p>` +
         `<p><span class="text-zinc-500">Observed trades:</span> ${e.observedTradeActivity?.status === 'known' ? `${e.observedTradeActivity.count} in ${e.observedTradeActivity.windowDays ?? '—'}d (${esc(e.observedTradeActivity.liquidity)})` : 'unavailable'} · <span class="text-zinc-500">Comparables:</span> ${comps}</p>` +
-        `<p><span class="text-zinc-500">Vs acquisition:</span> ${e.performanceVsAcquisition?.status === 'known' ? `${e.performanceVsAcquisition.pctChange >= 0 ? '+' : ''}${fmtNum(e.performanceVsAcquisition.pctChange)}% (${fmtMoney(e.performanceVsAcquisition.absoluteChange)}) vs ${fmtMoney(e.performanceVsAcquisition.consideration)}` : 'unavailable'} · <span class="text-zinc-500">Career:</span> ${seasons}</p>` +
+        `<p><span class="text-zinc-500">Vs acquisition:</span> ${e.performanceVsAcquisition?.status === 'known' ? `${e.performanceVsAcquisition.pctChange >= 0 ? '+' : ''}${fmtNum(e.performanceVsAcquisition.pctChange)}% (${fmtMoney(e.performanceVsAcquisition.absoluteChange)}) vs ${fmtMoney(e.performanceVsAcquisition.consideration)}` : 'unavailable'}</p>` +
         `</div>` +
-        `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-zinc-400">Evidence basis and limitations</summary><p class="mt-1 text-[11px] text-zinc-400">${esc((e.limitations || []).join(' '))}</p><p class="mt-1 text-[11px] text-zinc-500">${esc(tr && tr.basis || '')} ${esc(e.comparables?.basis || '')}</p></details>` +
+        `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-zinc-400">Evidence basis and limitations</summary><p class="mt-1 text-[11px] text-zinc-400">${esc((e.limitations || []).join(' '))}</p><p class="mt-1 text-[11px] text-zinc-500">${esc(tr.basis || '')} ${esc(e.comparables?.basis || '')}</p></details>` +
         `</section>`;
     }
 
@@ -1304,7 +1545,7 @@
       version: VERSION, schemaVersion: 'vault-strategy-engine-5.0', OBJECTIVES, objectiveProfiles: OBJECTIVES, objectiveId, OBJECTIVE_POLICIES, DEFAULT_OBJECTIVE_POLICY, objectivePolicyId, SEARCH_PRESETS, DEFAULT_CONSTRAINTS,
       normalizeTeam, normalizeTeams, computeTeamMetrics, compactMetrics, assessLeague, assessTeam,
       validateTrade, applyTrade, auditLeagueOwnership,
-      playerEvidence, playerEvidenceSummary, renderPlayerEvidenceHtml, trendFromSeries,
+      playerEvidence, playerEvidenceSummary, renderPlayerEvidenceHtml, trendFromSeries, lineupMarginal,
       rookieProductionAnalysis, unresolvedFutureDraftRights, draftCapitalConcentration, draftIntelligence,
       managerEffectiveness, renderManagerEffectivenessHtml,
       probabilityResearch, deterministicOutlook, validateGoldReceipt, evaluateSkatPackPortfolio

@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=7a95eb5c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
   /* Phones: tighter cells, so value, market price and projected points fit without scrolling sideways (2026-10-23). */
@@ -148,10 +148,12 @@
             <th class="hidden sm:table-cell px-4 py-3 font-medium sortable text-right" data-key="trendDelta"><span data-term="trend">Trend</span> <span class="sort-ind"></span></th>
             <th class="px-4 py-3 font-medium sortable text-right" data-key="ppg"><span data-term="projPpg">Proj. PPG</span> <span class="sort-ind"></span></th>
             <th class="hidden sm:table-cell px-4 py-3 font-medium sortable text-right" data-key="vorp"><span data-term="vorp">VORP</span> <span class="sort-ind"></span></th>
+            <th class="hidden lg:table-cell px-4 py-3 font-medium sortable text-right" data-key="ppgPer1000" title="Projected PPG per 1,000 of current market value (descriptive, not a forecast or expected return)">Pts/$1k <span class="sort-ind"></span></th>
+            <th class="hidden lg:table-cell px-4 py-3 font-medium sortable text-right" data-key="weeklyMedian" title="Median weekly points when playing and 25th-percentile floor from the loaded season">Median (floor) <span class="sort-ind"></span></th>
           </tr>
         </thead>
         <tbody id="tbody" class="divide-y divide-white/[0.06]">
-          <tr><td colspan="8" class="px-4 py-16 text-center text-zinc-400">Loading data…</td></tr>
+          <tr><td colspan="10" class="px-4 py-16 text-center text-zinc-400">Loading data…</td></tr>
         </tbody>
       </table>
     </div>
@@ -165,11 +167,11 @@
 
 <script src="vault-core.js?v=fce2f9aa"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="strategy-core.js?v=f2c4c34e"></script>
-<script src="strategy-evidence-ui.js?v=00ea4d66"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
-<script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=367f8b37"></script>
+<script src="strategy-core.js?v=ca94e0bb"></script>
+<script src="strategy-evidence-ui.js?v=fefa7732"></script>
+<script src="vault-nav.js?v=5500eb32"></script>
+<script src="market-data.js?v=973803c7"></script>
+<script src="player-card.js?v=b7c8e838"></script>
 <script>
 (() => {
   const $ = sel => document.querySelector(sel);
@@ -193,7 +195,7 @@
   let multiSort = false;
   // Min and max on each number column (user, 2026-11-04). A row with nothing in a
   // filtered column is left out: Out, Bench and picks don't pass a PPG minimum.
-  const RANGE_COLS = [['age', 'Age'], ['value', 'Value'], ['marketPrice', 'Market price'], ['trendDelta', 'Trend'], ['ppg', 'Proj. PPG'], ['vorp', 'VORP']];
+  const RANGE_COLS = [['age', 'Age'], ['value', 'Value'], ['marketPrice', 'Market price'], ['trendDelta', 'Trend'], ['ppg', 'Proj. PPG'], ['vorp', 'VORP'], ['ppgPer1000', 'Pts/$1k'], ['weeklyMedian', 'Weekly median']];
   let rangeFilters = {};
   let posFilter = 'ALL';
   let searchQuery = '';
@@ -295,6 +297,8 @@
       document.getElementById('statPicks').textContent = allRows.filter(r => r.isPick).length.toLocaleString();
 
       applyFiltersAndRender();
+      // Weekly distributions load after the first paint; null fields stay shown as —.
+      if (PlayerCard.loadDistributions) PlayerCard.loadDistributions().then(() => { if (allRows.length) applyFiltersAndRender(); }).catch(() => {});
       if (leagueObj) marketLoad(leagueObj).then(() => {
         if (!Market.data || Market.data.failed) return;
         allRows.forEach(r => { if (r.isPick) return; const m = marketPlayer(leagueObj, r.player, r.pos); r.marketAdj = m.read ? m.adj : null; r.marketPrice = m.read ? Math.round(r.value * (1 + m.adj / 100)) : null; r.marketPeer = m.read ? marketPeerPct(m) : null; r.marketText = m.read ? marketAdjText(m) : null; r.marketPeerText = m.read ? marketPeerPhrase(m) : null; });
@@ -303,7 +307,7 @@
     } catch (e) {
       console.error(e);
       log(e.message, 'error');
-      tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-16 text-center text-zinc-300">${Vault.escapeHtml(Vault.loadError(e))}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-16 text-center text-zinc-300">${Vault.escapeHtml(Vault.loadError(e))}</td></tr>`;
     }
   }
 
@@ -365,7 +369,7 @@
     document.querySelectorAll('th.sortable').forEach(th => th.removeAttribute('aria-sort'));
     document.querySelectorAll('th.sortable .sort-ind').forEach(el => el.textContent = '');
     const expanded=$('#rankingTable').dataset.columns==='expanded';
-    const labels=rankPhone.matches&&!expanded?[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['player','Name']]:[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['trendDelta','Trend'],['vorp','VORP'],['age','Age'],['player','Name']];
+          const labels=rankPhone.matches&&!expanded?[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['player','Name']]:[['value','Value'],['marketPrice','Market'],['ppg','Proj. PPG'],['trendDelta','Trend'],['vorp','VORP'],['ppgPer1000','Pts/$1k'],['weeklyMedian','Median'],['age','Age'],['player','Name']];
     $('#rankingMobileSort').innerHTML=labels.map(([key,label])=>{const s=sortKeys.find(v=>v.key===key);return '<button type="button" data-rank-sort="'+key+'" aria-pressed="'+!!s+'">'+label+(s?(s.dir==='asc'?' ↑':' ↓'):'')+'</button>';}).join('');
     sortKeys.forEach((s, i) => {
       const th = document.querySelector(`th.sortable[data-key="${s.key}"] .sort-ind`);
@@ -381,7 +385,7 @@
     $("#rankingMoreButton").hidden=shown.length===filteredRows.length;
     $("#rankingMoreButton").textContent="Show next "+Math.min(PAGE_SIZE,filteredRows.length-shown.length)+" players";
     if (filteredRows.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-16 text-center text-zinc-400">No players match filters</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-16 text-center text-zinc-400">No players match filters</td></tr>`;
       return;
     }
     const frag = document.createDocumentFragment();
@@ -395,7 +399,7 @@
       if (byValue && dropAt && above && r.value >= 1000 && above.value - r.value >= 150 && (above.value - r.value) / above.value >= dropAt) {
         tier++;
         const row = document.createElement('tr');
-        row.innerHTML = `<td colspan="8" class="px-4 py-1 text-[11px] uppercase tracking-wider text-zinc-500 bg-white/[0.03]">Tier ${tier} <span class="normal-case tracking-normal">· ${Math.round((above.value - r.value) / above.value * 100)}% drop in value</span></td>`;
+        row.innerHTML = `<td colspan="10" class="px-4 py-1 text-[11px] uppercase tracking-wider text-zinc-500 bg-white/[0.03]">Tier ${tier} <span class="normal-case tracking-normal">· ${Math.round((above.value - r.value) / above.value * 100)}% drop in value</span></td>`;
         frag.appendChild(row);
       }
       const tr = document.createElement('tr');
@@ -411,13 +415,15 @@
         <td class="px-4 py-3 text-right mono font-medium text-zinc-100">${fmtInt(r.value)}</td>
         <td class="px-4 py-3 text-right whitespace-nowrap" title="${r.marketAdj == null ? 'Not enough completed trades yet' : 'Market price ' + fmtInt(r.marketPrice) + ', ' + (r.marketText === 'even' ? 'right at' : r.marketText) + ' his KTC value' + (r.marketPeerText ? '; ' + r.marketPeerText : '') + '.'}">${r.marketPrice == null ? '<span class="text-zinc-500 text-xs">—</span>'
           : `<div class="mono text-zinc-200">${fmtInt(r.marketPrice)}</div><div class="mono text-[11px] ${Math.abs(r.marketAdj) < 3 ? 'text-zinc-500' : r.marketAdj > 0 ? 'text-emerald-400' : 'text-orange-400'}">${r.marketText === 'even' ? 'at KTC value' : r.marketText + '<span class="hidden sm:inline"> KTC</span>'}</div>`}</td>
-        <td class="hidden sm:table-cell px-4 py-3 text-right">
+        <td class="hidden sm:table-cell px-4 py-3 text-right" title="${r.trendVolatility != null ? 'Observed return SD ' + r.trendVolatility + '% · max drawdown ' + (r.trendMaxDrawdown != null ? r.trendMaxDrawdown + '%' : '—') + (r.trendTotalPct != null ? ' · total change ' + (r.trendTotalPct >= 0 ? '+' : '') + r.trendTotalPct + '%' : '') : 'Observed market volatility needs at least three non-estimated marks'}">
           ${r.trendDelta != null
             ? `<div class="flex items-center justify-end gap-2">${sparkline(r.trendValues)}<span class="mono text-xs ${r.trendDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.trendDelta > 0 ? '+' : r.trendDelta < 0 ? '−' : ''}${fmtInt(Math.abs(r.trendDelta))}</span></div>`
             : '<span class="text-zinc-400 text-xs">—</span>'}
         </td>
         <td class="px-4 py-3 text-right">${r.out ? `<span class="text-[12px] text-rose-300" title="${outTip(r)}">Out</span>` : r.bench ? `<span class="text-[12px] text-zinc-500" title="${outTip(r)}">Bench</span>` : r.ppgRank ? `<span class="inline-block min-w-[3.25rem] px-1.5 py-0.5 rounded-md text-center mono ${ppgTone(r.ppgRank, r.ppgCount)}" title="${r.pos}${r.ppgRank} by projected points">${fmtFloat(r.ppg, 1)}</span>` : '<span class="text-zinc-500 mono">—</span>'}</td>
         <td class="hidden sm:table-cell px-4 py-3 text-right mono ${r.vorp != null && r.vorp >= 0 ? 'text-emerald-400' : r.vorp != null ? 'text-rose-400' : 'text-zinc-400'}">${r.vorp != null ? fmtSigned(r.vorp) : '—'}</td>
+        <td class="hidden lg:table-cell px-4 py-3 text-right mono text-zinc-300" title="${r.ppgPer1000Basis ? 'Production per 1,000 of market value based on ' + Vault.escapeHtml(r.ppgPer1000Basis) : 'Production rate or market value unavailable'}">${r.ppgPer1000 != null ? r.ppgPer1000.toFixed(2) : '<span class="text-zinc-600">—</span>'}</td>
+        <td class="hidden lg:table-cell px-4 py-3 text-right mono text-zinc-300" title="${r.weeklyMedian != null ? r.weeklyGames + ' games · median ' + r.weeklyMedian.toFixed(1) + ' · floor ' + r.weeklyFloor.toFixed(1) + ' · ceiling ' + r.weeklyCeiling.toFixed(1) + ' · SD ' + (r.weeklySd != null ? r.weeklySd.toFixed(1) : '—') + (r.starterQualityRate != null ? ' · starter-quality ' + Math.round(r.starterQualityRate * 100) + '%' : '') + (r.weeklyAvailabilityPct != null ? ' · availability ' + r.weeklyAvailabilityPct + '%' : '') : 'Weekly distribution not loaded for this player'}">${r.weeklyMedian != null ? r.weeklyMedian.toFixed(1) + ' <span class="text-zinc-500">(' + r.weeklyFloor.toFixed(1) + ')</span>' : '<span class="text-zinc-600">—</span>'}</td>
       `;
       frag.appendChild(tr);
     });

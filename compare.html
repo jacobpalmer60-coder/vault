@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=7a95eb5c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
   /* Up to four series, in the dataviz reference order for dark surfaces
@@ -86,7 +86,7 @@
     </div>
     <div class="flex items-center gap-2">
       <button id="shareBtn" onclick="shareCompare(this)" class="hidden text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25 transition-colors">Share</button>
-      <a id="tradeBtn" class="hidden text-[12px] px-3 py-1.5 rounded-lg btn-gold-solid"></a>
+      <a id="tradeBtn" class="hidden text-[12px] px-3 py-1.5 rounded-lg btn-gold-solid" aria-label="Open this trade in the Trade Calculator"></a>
     </div>
   </div>
   <p id="tradeNote" class="hidden text-[12px] text-zinc-400 -mt-3 mb-4 text-right"></p>
@@ -150,12 +150,12 @@
 
 <script src="vault-core.js?v=fce2f9aa"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="strategy-core.js?v=f2c4c34e"></script>
-<script src="strategy-evidence-ui.js?v=00ea4d66"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
-<script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=367f8b37"></script>
-<script src="stat-catalog.js?v=4d00ad41"></script>
+<script src="strategy-core.js?v=ca94e0bb"></script>
+<script src="strategy-evidence-ui.js?v=fefa7732"></script>
+<script src="vault-nav.js?v=5500eb32"></script>
+<script src="market-data.js?v=973803c7"></script>
+<script src="player-card.js?v=b7c8e838"></script>
+<script src="stat-catalog.js?v=2c2a8fe8"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MAX_PLAYERS = 4;
@@ -173,6 +173,7 @@ function toggleTradeDots() { showTradeDots = !showTradeDots; try { localStorage.
 const marketOf = p => { if (!marketLeague || !Market.data || Market.data.failed) return null; const m = marketPlayer(marketLeague, p.name, p.pos); return m.read ? m : null; };
 let windowDays = 365, customRange = null;   // customRange: { from, to } ISO dates
 let statMode = 'game', statSeason = 'career';
+let compareWeekly = null, compareSlots = [], compareWeeks = [];
 let lastHistorySeason = '';
 const seasonFinish = new Map();  // "pid-year" -> { points, gp, posRank }
 const weeklyCache = new Map();   // "pid-season" -> Promise<{ week: entry|null }>
@@ -228,7 +229,8 @@ async function init() {
       return {
         norm, pid, name: p.name, pos: p.pos, team: p.team || 'FA', age: p.age, rookie: p.rookie,
         value: p[field] ?? p[isSF ? 'sf' : 'oneQB'] ?? null,
-        ppg, vorp: Vault.vorp(ppg, p.pos, built.replacementLevels),
+        ppg, healthyPpg: ppg, replacementLevel: built.replacementLevels?.[p.pos] ?? null,
+        vorp: Vault.vorp(ppg, p.pos, built.replacementLevels),
         vol: volatility.get(norm) ?? null, exp: sleeper?.[pid]?.years_exp ?? null,
         owner: (pid && ownerById.get(pid)) || ownerByName.get(norm) || null,
         seasons: pid ? (careers.players?.[pid]?.seasons || null) : null
@@ -242,9 +244,13 @@ async function init() {
     byNorm = new Map(universe.map(p => [p.norm, p]));
 
     $('status').textContent = `${universe.length} players • ${league.name} • ${isSF ? 'Superflex' : '1QB'}${Vault.ktcTepSuffix(tep) ? ', TE premium' : ''}`;
+    compareSlots = built.slots || (league.roster_positions || []).filter(s => !['BN', 'IR', 'TAXI'].includes(s));
+    compareWeeks = Vault._lineupWeeks || [];
     picked = defaultPlayers();
     setupControls();
     renderAll();
+    // Weekly distributions load after the first paint and refresh the card evidence.
+    loadSeason(statSeason).then(sd => { compareWeekly = sd; if (players().length >= 2) renderCards(players()); }).catch(() => {});
   } catch (e) {
     console.error(e);
     $('status').textContent = Vault.loadError(e);
@@ -281,7 +287,10 @@ function setupControls() {
 
   $('modeBtns').innerHTML = [['game', 'Per game'], ['total', 'Totals']].map(([k, l]) => `<button data-mode="${k}" class="mode-btn text-[12px] px-2.5 py-1 rounded-lg border transition-colors">${l}</button>`).join('');
   document.querySelectorAll('.mode-btn').forEach(b => b.onclick = () => { statMode = b.dataset.mode; renderStats(); });
-  $('seasonPick').onchange = () => { statSeason = $('seasonPick').value; selWeeks = null; renderStats(); };
+  $('seasonPick').onchange = () => {
+    statSeason = $('seasonPick').value; selWeeks = null; renderStats();
+    if (statSeason !== 'career') loadSeason(statSeason).then(sd => { compareWeekly = sd; if (players().length >= 2) renderCards(players()); }).catch(() => {});
+  };
   // Close the stat picker when clicking anywhere outside it.
   document.addEventListener('click', e => { if (!e.target.closest('#statsPanel, #statsPickBtn')) $('statsPanel').classList.add('hidden'); });
   window.addEventListener('resize', () => { renderChart(); prepareCompareTables(); });
@@ -403,8 +412,28 @@ function renderCards(ps) {
         <div><div class="mono text-[14px]">${p.exp != null ? (p.exp === 0 ? 'Rookie' : p.exp + ' yr') : '—'}</div><div class="text-[12px] text-zinc-400">NFL exp</div></div>
         <div><div class="mono text-[14px]">${Number.isFinite(p.ppg) ? p.ppg.toFixed(1) : '—'}</div><div class="text-[12px] text-zinc-400">${Vault.term('projPpg', 'Proj. PPG')}</div></div>
       </div>
-      ${(() => { if (!window.VaultStrategyUI) return ''; try { const trendSeries = histSnaps.map(s => ({ date: s.date, value: Vault.resolveHistoricalValue(s.players?.[p.norm], isSF, tep) })); return VaultStrategyUI.compareEvidenceLine(p, { trendSeries, currentSeason, playerPool: universe.map(x => ({ name: x.name, pos: x.pos, age: x.age, value: x.value })), score: st => Vault.scoreStats(st, scoring) }); } catch (e) { return ''; } })()}
+      ${(() => { if (!window.VaultStrategyUI) return ''; try {
+        const trendSeries = histSnaps.map(s => ({ date: s.date, value: Vault.resolveHistoricalValue(s.players?.[p.norm], isSF, tep) }));
+        const wf = weeklyForCompare(p);
+        return VaultStrategyUI.compareEvidenceLine(p, {
+          trendSeries, currentSeason, weeklyPoints: wf?.weeklyPoints || null, teamGames: wf?.teamGames ?? null,
+          replacementLevel: p.replacementLevel ?? null, starterThreshold: p.replacementLevel ?? null,
+          roster: p.owner?.plist || null, slots: compareSlots, weeks: compareWeeks,
+          playerPool: universe.map(x => ({ name: x.name, pos: x.pos, age: x.age, value: x.value, ppg: x.healthyPpg ?? x.ppg })),
+          score: st => Vault.scoreStats(st, scoring)
+        });
+      } catch (e) { return ''; } })()}
     </div>`).join('');
+}
+// Weekly scoring rows + team games for the card evidence line from the loaded season.
+function weeklyForCompare(p) {
+  if (!compareWeekly || !p?.pid) return null;
+  const pl = compareWeekly.players.get(String(p.pid));
+  if (!pl || !pl.games?.size) return null;
+  const games = [...pl.games.values()].sort((a, b) => a.wk - b.wk);
+  const teamWeeks = new Set();
+  games.forEach(g => { const tm = g.team && compareWeekly.teams.get(g.team); if (tm) tm.forEach((_, wk) => teamWeeks.add(wk)); });
+  return { weeklyPoints: games.map(g => ({ week: g.wk, pts: g.pts, played: true })), teamGames: teamWeeks.size || null };
 }
 
 // ---- Value chart ----

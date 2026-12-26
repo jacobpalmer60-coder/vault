@@ -56,6 +56,38 @@
     return map;
   }
 
+  // Player analytics derived from the shared engine: production per 1,000 of
+  // value, weekly distribution, market volatility, trajectory and scarcity. All
+  // fields are additive and null when evidence is unknown; nothing is zero-filled.
+  function refreshDerived(r) {
+    const Sx = window.VaultStrategyCore || window.VaultStrategy;
+    if (!Sx || typeof Sx.playerEvidence !== 'function' || !r || r.isPick) return;
+    try {
+      const ev = Sx.playerEvidence({ ...r, pid: r.pid, name: r.player, pos: r.pos, age: r.age, value: r.value, ppg: r.ppg, healthyPpg: r.healthyPpg, vorp: r.vorp, seasonHistory: r.seasonHistory, trendSeries: r.trendSeries }, {
+        currentSeason: leagueObj?.season, trendSeries: r.trendSeries, seasonHistory: r.seasonHistory,
+        weeklyPoints: r._weeklyPlayed || null, teamGames: r._weeklyTeamGames ?? null,
+        replacementLevel: r.replacementLevel ?? null, starterThreshold: r.replacementLevel ?? (Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null)
+      });
+      const price = ev.productionRelativeToPrice || {}, wk = ev.production.weekly || {}, vol = ev.historicalMarket?.volatility || {}, traj = ev.productionTrajectory || {}, ru = ev.rosterUsefulness || {};
+      r.ppgPer1000 = price.status === 'known' ? price.pointsPer1000Value : null;
+      r.ppgPer1000Basis = price.status === 'known' ? price.basis : null;
+      r.weeklyMedian = wk.status === 'known' ? wk.median : null;
+      r.weeklyFloor = wk.status === 'known' ? wk.floorQ25 : null;
+      r.weeklyCeiling = wk.status === 'known' ? wk.ceilingQ90 : null;
+      r.weeklySd = wk.status === 'known' ? wk.sd : null;
+      r.starterQualityRate = wk.status === 'known' && wk.starterQualityRate != null ? wk.starterQualityRate : null;
+      r.starterQualityWeeks = wk.status === 'known' ? wk.starterQualityWeeks : null;
+      r.weeklyGames = wk.status === 'known' ? wk.games : null;
+      r.weeklyAvailabilityPct = wk.status === 'known' && wk.observedAvailabilityShare != null ? Math.round(wk.observedAvailabilityShare * 1000) / 10 : null;
+      r.availabilityAdjustedPpg = wk.status === 'known' ? wk.availabilityAdjustedPpg : null;
+      r.trendVolatility = vol.status === 'known' ? vol.returnSdPct : null;
+      r.trendMaxDrawdown = vol.status === 'known' ? vol.maxDrawdownPct : null;
+      r.trendTotalPct = ev.historicalMarket?.totalPct ?? null;
+      r.trajectoryDelta = traj.status === 'known' ? traj.deltaPpg : null;
+      r.trajectorySlope = traj.status === 'known' ? traj.slopePpgPerSeason : null;
+      r.evidence = ev;
+    } catch (e) { /* additive analytics only; never block the page */ }
+  }
   // Recomputes each row's windowed trend series (and the sparkline/delta/modal
   // charts derived from it) from the full trendSeries every row already
   // carries — called once on load and again whenever the window toggle
@@ -327,9 +359,25 @@
   function renderEvidence(r) {
     const box = document.getElementById('pcEvidence');
     if (!box || !r || !window.VaultStrategyUI) return;
-    const pool = (allRows || []).filter(x => x && x.player).map(x => ({ name: x.player, pos: x.pos, age: x.age, value: x.value, seasonPpg: x.seasonHistory ? (Object.keys(x.seasonHistory).sort().reverse().map(k => x.seasonHistory[k] && x.seasonHistory[k].ppg).find(v => Number.isFinite(v)) ?? null) : null }));
-    const threshold = Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null;
-    box.innerHTML = VaultStrategyUI.playerEvidenceHtml(r, { currentSeason: leagueObj?.season, weeklyPoints: r._weeklyPlayed || null, starterThreshold: threshold, playerPool: pool, tradeStats: r._tradeStats || null });
+    const pool = (allRows || []).filter(x => x && x.player).map(x => ({ name: x.player, pos: x.pos, age: x.age, value: x.value, ppg: x.healthyPpg ?? x.ppg, seasonPpg: x.seasonHistory ? (Object.keys(x.seasonHistory).sort().reverse().map(k => x.seasonHistory[k] && x.seasonHistory[k].ppg).find(v => Number.isFinite(v)) ?? null) : null }));
+    const threshold = r.replacementLevel ?? (Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null);
+    // When a league roster is available on the page, compute exact roster-specific
+    // marginal lineup usefulness; otherwise the evidence contract marks it unavailable.
+    let ownedTeam = null;
+    try {
+      const candidates = [];
+      if (typeof teamsBuilt !== 'undefined' && Array.isArray(teamsBuilt)) candidates.push(teamsBuilt);
+      if (Array.isArray(window._allTeams)) candidates.push(window._allTeams);
+      if (Array.isArray(window._teams)) candidates.push(window._teams);
+      if (Array.isArray(window.teamsBuilt)) candidates.push(window.teamsBuilt);
+      const teams = candidates.find(a => a.length) || [];
+      ownedTeam = teams.find(t => Array.isArray(t.plist) && t.plist.some(p => String(p.id) === String(r.pid))) || null;
+    } catch {}
+    box.innerHTML = VaultStrategyUI.playerEvidenceHtml(r, {
+      currentSeason: leagueObj?.season, weeklyPoints: r._weeklyPlayed || null, teamGames: r._weeklyTeamGames ?? null,
+      starterThreshold: threshold, replacementLevel: r.replacementLevel ?? null, playerPool: pool, tradeStats: r._tradeStats || null,
+      roster: ownedTeam?.plist || null, slots: window._slots || null, weeks: Vault._lineupWeeks || null
+    });
   }
   function renderWeekly(r) {
     const box = document.getElementById('pcWeekly');
@@ -342,11 +390,15 @@
         const week = i + 1, row = pl.w[week];
         if (!row) return { week };
         const st = {}; file.keys.forEach((k, j) => { st[k] = row[j + 3]; });
-        return { week, opp: row[1], pts: Vault.scoreStats(st, scoringSettings), played: row[snaps + 3] > 0 || st.gp > 0 };
+        return { week, team: row[0], opp: row[1], pts: Vault.scoreStats(st, scoringSettings), played: row[snaps + 3] > 0 || st.gp > 0 };
       });
       const played = weeks.filter(w => w.played);
       if (!played.length) return;
       r._weeklyPlayed = weeks.map(w => ({ week: w.week, pts: w.pts, played: !!w.played }));
+      const teamWeeks = new Set();
+      played.forEach(w => { const t = w.team; if (t && file.teams?.[t]) Object.keys(file.teams[t]).forEach(k => teamWeeks.add(k)); });
+      r._weeklyTeamGames = teamWeeks.size || null;
+      refreshDerived(r);
       renderEvidence(r);
       const avg = l => l.reduce((s, w) => s + w.pts, 0) / l.length, recent = played.slice(-4);
       const W = 460, H = 96, B = 16, T = 12, max = Math.max(...played.map(w => w.pts), 1), step = W / weeks.length, y = v => T + (1 - v / max) * (H - B - T);
@@ -605,7 +657,7 @@
         });
         if (!Object.keys(seasonHistory).length) seasonHistory = null;
       }
-      return { player: p.name, norm, inj, playoff, pos: p.pos, team: sp?.team || TEAM_ALIAS[p.team] || p.team, age: p.age, value, ppg, vorp, trendSeries, yearsExp, seasonHistory, pid, out, bench, gamesLeft, weeksLeft: weeksLeft.length, healthyPpg };
+      return { player: p.name, norm, inj, playoff, pos: p.pos, team: sp?.team || TEAM_ALIAS[p.team] || p.team, age: p.age, value, ppg, vorp, replacementLevel: replacementLevels[p.pos] ?? null, trendSeries, yearsExp, seasonHistory, pid, out, bench, gamesLeft, weeksLeft: weeksLeft.length, healthyPpg };
     });
 
     // Draft picks, ranked among the players (2026-10-25, user: "i want picks to be
@@ -636,7 +688,37 @@
       const scored = list.filter(r => r.ppg > 0).sort((a, b) => b.ppg - a.ppg);
       scored.forEach((r, i) => { r.ppgRank = i + 1; r.ppgCount = scored.length; });
     });
+    // Shared player analytics for every priced row (price-relative production,
+    // market volatility/appreciation, trajectory, scarcity). Weekly distribution
+    // fields fill in lazily from loadDistributions().
+    allRows.forEach(r => { if (!r.isPick) refreshDerived(r); });
 
+    return allRows;
+  }
+  // Lazily attach observed weekly scoring distributions for rankings analysis.
+  // Loaded from the same static current-season file the player card uses; rows
+  // keep null distribution fields when a player has no weekly rows.
+  async function loadDistributions() {
+    if (!leagueObj || !allRows.length) return allRows;
+    const file = await loadWeekly();
+    if (!file || !file.players) return allRows;
+    const keys = file.keys || [];
+    allRows.forEach(r => {
+      if (r.isPick || !r.pid) return;
+      const pl = file.players[String(r.pid)];
+      if (!pl || !pl.w) return;
+      const played = [], teamWeeks = new Set();
+      Object.entries(pl.w).forEach(([week, arr]) => {
+        const st = {}; keys.forEach((k, i) => { const v = arr[3 + i]; if (v) st[k] = v; });
+        played.push({ week: +week, pts: Vault.scoreStats(st, scoringSettings), played: true });
+        if (arr[0] && file.teams?.[arr[0]]) Object.keys(file.teams[arr[0]]).forEach(k => teamWeeks.add(k));
+      });
+      if (!played.length) return;
+      r._weeklyPlayed = played;
+      r._weeklyTeamGames = teamWeeks.size || null;
+      refreshDerived(r);
+    });
+    applyTrendWindow();
     return allRows;
   }
   function load(cfg) {
@@ -811,5 +893,5 @@
   }
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } });
   document.addEventListener('click', e => { if (e.target.closest?.('#vnSearch')) openSearch(); });
-  window.PlayerCard = { load, open, outTip, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
+  window.PlayerCard = { load, loadDistributions, open, outTip, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
 })();
