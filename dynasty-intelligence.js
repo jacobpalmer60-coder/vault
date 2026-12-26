@@ -1008,6 +1008,280 @@
     };
   }
 
+  /* ---------- Manager tenure attribution and inherited roster decomposition ---------- */
+  function ownershipRows(team) {
+    const rows = Array.isArray(team?.ownershipHistory) ? team.ownershipHistory : [];
+    return rows.filter(r => r && Contracts.seasonOrNull(r.year) != null).map(r => ({
+      year: Contracts.seasonOrNull(r.year),
+      primary: r.primary != null && String(r.primary).trim() !== '' ? String(r.primary) : null,
+      coOwners: Array.isArray(r.coOwners) ? r.coOwners.filter(v => v != null && String(v).trim() !== '').map(String) : []
+    })).sort((a, b) => b.year - a.year);
+  }
+  function transactionYear(tx, fallbackAt) {
+    const season = Contracts.seasonOrNull(tx?.season);
+    if (season != null) return season;
+    const at = finite(tx?.created) ? tx.created : finite(fallbackAt) ? fallbackAt : null;
+    if (at == null) return null;
+    const d = new Date(at);
+    return Number.isFinite(d.getTime()) ? d.getUTCFullYear() : null;
+  }
+  function seasonTenureBucket(ownership, currentTenure, latestPrimary, year) {
+    const row = (ownership || []).find(r => r.year === year) || null;
+    if (!row) return { bucket: 'unknown', row: null, reason: 'no ownership row for that season' };
+    if (row.primary == null) return { bucket: 'vacant', row, reason: 'vacant roster-season' };
+    if (currentTenure && row.primary === currentTenure.primary && currentTenure.seasons.includes(year))
+      return { bucket: 'current', row, reason: 'primary account during its continuous tenure' };
+    if (latestPrimary && row.primary === latestPrimary)
+      return { bucket: 'prior', row, reason: 'primary account before a break in continuous tenure' };
+    return { bucket: 'prior', row, reason: 'different primary account' };
+  }
+  // Separates current primary tenure seasons from earlier managers, vacancies and
+  // seasons without ownership rows. Actor-verified counts additionally require the
+  // existing supported creator/manager evidence; they never infer a personal actor
+  // from a roster snapshot alone.
+  function managerTenureEvidence(team, opts = {}) {
+    const ownership = ownershipRows(team);
+    const latest = ownership[0] || null;
+    const latestPrimary = latest?.primary ?? null;
+    const identityConflict = latestPrimary != null && team?.ownerId != null && String(team.ownerId) !== latestPrimary;
+    let currentTenure = null;
+    if (latestPrimary && !identityConflict) {
+      const seasons = [];
+      let expected = latest.year, contiguous = true;
+      for (const row of ownership) {
+        if (row.primary !== latestPrimary) break;
+        if (row.year !== expected) { contiguous = false; break; }
+        seasons.push(row.year); expected--;
+      }
+      if (seasons.length) {
+        const sorted = seasons.slice().sort((a, b) => a - b);
+        currentTenure = { primary: latestPrimary, seasons: sorted, startSeason: sorted[0], endSeason: sorted[sorted.length - 1], contiguous, observedFromSeason: sorted[0] };
+      }
+    }
+    const rosterId = opts.rosterId != null ? String(opts.rosterId) : null;
+    const tradeRows = Array.isArray(opts.tradeRows) ? opts.tradeRows : [];
+    const tradeBuckets = [];
+    const tradeCounts = { franchise: tradeRows.length, currentTenureSeason: 0, currentVerifiedActor: 0, priorTenure: 0, vacantOrUnknown: 0, actorUnconfirmedWithinCurrent: 0 };
+    for (const row of tradeRows) {
+      const g = row?.g || row || {}, tx = g.tx || {};
+      const year = transactionYear(tx, g.created);
+      const scope = year == null ? { bucket: 'unknown', row: null, reason: 'season and date unavailable' } : seasonTenureBucket(ownership, currentTenure, latestPrimary, year);
+      const evidence = Array.isArray(tx.attribution) && rosterId != null
+        ? tx.attribution.find(a => String(a?.handle) === rosterId && a?.role === 'primary' && a?.managerId != null && String(a.managerId).trim() !== '') : null;
+      const actorManagerId = evidence ? String(evidence.managerId) : null;
+      const inCurrent = scope.bucket === 'current';
+      const actorConfirmed = inCurrent && actorManagerId === latestPrimary;
+      let bucket;
+      if (inCurrent) {
+        tradeCounts.currentTenureSeason++;
+        if (actorConfirmed) { bucket = 'currentVerifiedActor'; tradeCounts.currentVerifiedActor++; }
+        else { bucket = 'currentTenureSeason'; tradeCounts.actorUnconfirmedWithinCurrent++; }
+      } else if (scope.bucket === 'prior') { bucket = 'priorTenure'; tradeCounts.priorTenure++; }
+      else { bucket = 'vacantOrUnknown'; tradeCounts.vacantOrUnknown++; }
+      tradeBuckets.push({ year, scope: scope.bucket, reason: scope.reason, bucket, actorConfirmed, actorManagerId, inCurrent });
+    }
+    const activity = Array.isArray(opts.activity) ? opts.activity : [];
+    const waiverTx = activity.filter(tx => ['waiver', 'free_agent'].includes(String(tx?.type || '')));
+    const waiverCounts = { franchise: waiverTx.length, currentTenureSeason: 0, currentVerifiedActor: 0, priorTenure: 0, vacantOrUnknown: 0, actorUnconfirmedWithinCurrent: 0 };
+    const waiverBuckets = waiverTx.map(tx => {
+      const year = transactionYear(tx, tx?.created);
+      const scope = year == null ? { bucket: 'unknown', row: null, reason: 'season and date unavailable' } : seasonTenureBucket(ownership, currentTenure, latestPrimary, year);
+      const creator = tx?.creator != null && String(tx.creator).trim() !== '' ? String(tx.creator) : null;
+      const verified = scope.bucket === 'current' && !tx?.settings?.is_commish && creator != null && creator === latestPrimary;
+      if (scope.bucket === 'current') {
+        waiverCounts.currentTenureSeason++;
+        if (verified) waiverCounts.currentVerifiedActor++; else waiverCounts.actorUnconfirmedWithinCurrent++;
+      } else if (scope.bucket === 'prior') waiverCounts.priorTenure++;
+      else waiverCounts.vacantOrUnknown++;
+      return { year, scope: scope.bucket, reason: scope.reason, verified, creator };
+    });
+    const draftReport = Array.isArray(opts.draftReport) ? opts.draftReport : [];
+    const draftCounts = { franchise: draftReport.length, currentTenureSeason: 0, priorTenure: 0, vacantOrUnknown: 0, actorUnconfirmedWithinCurrent: draftReport.length };
+    const draftBuckets = draftReport.map(d => {
+      const year = Contracts.seasonOrNull(d?.year ?? d?.season);
+      const scope = year == null ? { bucket: 'unknown', row: null, reason: 'draft year unavailable' } : seasonTenureBucket(ownership, currentTenure, latestPrimary, year);
+      if (scope.bucket === 'current') draftCounts.currentTenureSeason++;
+      else if (scope.bucket === 'prior') draftCounts.priorTenure++;
+      else draftCounts.vacantOrUnknown++;
+      return { year, scope: scope.bucket, reason: scope.reason };
+    });
+    draftCounts.actorUnconfirmedWithinCurrent = draftCounts.currentTenureSeason;
+    return {
+      ownership, latestSeason: latest?.year ?? null, latestPrimary, identityConflict, currentTenure,
+      attribution: { trades: tradeCounts, waivers: waiverCounts, draft: draftCounts },
+      tradeBuckets, waiverBuckets, draftBuckets,
+      scope: 'Current primary tenure is the latest uninterrupted consecutive ownership block. Tenure-season counts use ownershipHistory year and are not personal credit without supported actor evidence; actor-verified counts require existing creator/manager evidence.'
+    };
+  }
+  const decompositionBase = () => ({
+    status: 'unavailable', reason: null,
+    startValue: null, currentValue: null, inheritedRetainedValue: null, inheritedRetainedStartValue: null,
+    inheritedHoldingChange: null, inheritedDepartedValue: null, inheritedAttrition: null, acquiredValue: null,
+    change: null, inheritedSharePct: null, acquiredSharePct: null, identityResidual: null,
+    startCount: null, currentCount: null, retainedIds: [], departedIds: [], acquiredIds: [], missingStartIds: [], missingCurrentIds: [],
+    note: 'Membership and dated value decomposition only. Holding change combines market movement and roster moves; additions are not proof of causal manager credit.'
+  });
+  function inheritedRosterDecomposition(input = {}) {
+    const out = decompositionBase();
+    if (!Array.isArray(input.startAssets) || !Array.isArray(input.currentAssets))
+      return { ...out, reason: 'Start and current membership arrays required.' };
+    const clean = list => {
+      const seen = new Set(), items = [], dup = [];
+      for (const a of list) {
+        const id = a?.id != null && String(a.id).trim() !== '' ? String(a.id) : null;
+        if (!id) return { invalid: 'Asset without a usable identity.' };
+        if (seen.has(id)) dup.push(id); else seen.add(id);
+        const raw = a.value;
+        const value = typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw
+          : raw == null || raw === '' || typeof raw === 'boolean' ? null : Contracts.nonNegativeNumber(raw);
+        items.push({ id, value: value != null && value >= 0 ? value : null });
+      }
+      if (dup.length) return { invalid: 'Duplicate asset identities: ' + [...new Set(dup)].join(', ') };
+      return { items };
+    };
+    const start = clean(input.startAssets), current = clean(input.currentAssets);
+    if (start.invalid || current.invalid) return { ...out, status: 'invalid', reason: start.invalid || current.invalid };
+    const startIds = start.items.map(a => a.id), currentIds = current.items.map(a => a.id);
+    const startSet = new Set(startIds), currentSet = new Set(currentIds);
+    const retainedIds = startIds.filter(id => currentSet.has(id)).sort();
+    const departedIds = startIds.filter(id => !currentSet.has(id)).sort();
+    const acquiredIds = currentIds.filter(id => !startSet.has(id)).sort();
+    const missingStartIds = start.items.filter(a => a.value == null).map(a => a.id).sort();
+    const missingCurrentIds = current.items.filter(a => a.value == null).map(a => a.id).sort();
+    const membership = { startCount: startIds.length, currentCount: currentIds.length, retainedIds, departedIds, acquiredIds, missingStartIds, missingCurrentIds };
+    if (missingStartIds.length || missingCurrentIds.length)
+      return { ...out, ...membership, status: 'incomplete', reason: 'Missing or unpriced asset value(s); totals withheld.' };
+    const startMap = new Map(start.items.map(a => [a.id, a.value])), currentMap = new Map(current.items.map(a => [a.id, a.value]));
+    const sum = (ids, map) => ids.reduce((n, id) => n + map.get(id), 0);
+    const startValue = sum(startIds, startMap), currentValue = sum(currentIds, currentMap);
+    const inheritedRetainedStartValue = sum(retainedIds, startMap);
+    const inheritedRetainedValue = sum(retainedIds, currentMap);
+    const inheritedDepartedValue = sum(departedIds, startMap);
+    const acquiredValue = sum(acquiredIds, currentMap);
+    const inheritedHoldingChange = inheritedRetainedValue - inheritedRetainedStartValue;
+    const inheritedAttrition = -inheritedDepartedValue;
+    const change = currentValue - startValue;
+    const identityResidual = currentValue - (startValue + inheritedHoldingChange + inheritedAttrition + acquiredValue);
+    return {
+      ...out, ...membership, status: 'ok',
+      startValue, currentValue, inheritedRetainedValue, inheritedRetainedStartValue,
+      inheritedHoldingChange, inheritedDepartedValue, inheritedAttrition, acquiredValue,
+      change, inheritedSharePct: currentValue > 0 ? 100 * inheritedRetainedValue / currentValue : null,
+      acquiredSharePct: currentValue > 0 ? 100 * acquiredValue / currentValue : null,
+      identityResidual
+    };
+  }
+  function tenureRosterBaseline(state, rosterId, tenure) {
+    if (!tenure || !Array.isArray(tenure.seasons) || !tenure.seasons.length)
+      return { ...decompositionBase(), status: 'unavailable', reason: 'No continuous current primary tenure in ownership history.' };
+    const priceFn = state?.historyPricer && typeof state.historyPricer.playerValue === 'function' ? state.historyPricer : null;
+    const intelligence = historyIntelligence(state);
+    if (!priceFn || !intelligence.seasons.length)
+      return { ...decompositionBase(), status: 'unavailable', reason: 'No dated history snapshots and price function loaded.' };
+    const seasonRows = historyForFranchise(state, rosterId).seasons || [];
+    const snapshots = [];
+    for (const s of seasonRows) {
+      const year = Contracts.seasonOrNull(s.season);
+      if (!tenure.seasons.includes(year) || !s.evolution || s.evolution.rosterId == null) continue;
+      const intel = intelligence.seasons.find(x => Contracts.seasonOrNull(x.season) === year && String(x.leagueId) === String(s.leagueId));
+      const timeline = intel?.timeline || null, weekDates = intel?.weekEndDates || {};
+      const localId = String(s.evolution.rosterId);
+      for (const w of timeline?.weeks || []) {
+        if (!(w.known && w.verified && !w.disputed && w.rosters && Array.isArray(w.rosters[localId]))) continue;
+        const date = weekDates[w.week] ?? weekDates[String(w.week)] ?? null;
+        if (!date) continue;
+        snapshots.push({ year, week: w.week, date, ids: w.rosters[localId].map(String) });
+      }
+    }
+    snapshots.sort((a, b) => a.year - b.year || a.week - b.week);
+    if (snapshots.length < 2 || snapshots[0].date === snapshots[snapshots.length - 1].date)
+      return { ...decompositionBase(), status: 'insufficient-observations', reason: 'At least two distinct verified priced weeks within the current tenure are required.' };
+    const first = snapshots[0], last = snapshots[snapshots.length - 1];
+    const startAssets = first.ids.map(pid => ({ id: pid, value: priceFn.playerValue(pid, first.date) }));
+    const currentAssets = last.ids.map(pid => ({ id: pid, value: priceFn.playerValue(pid, last.date) }));
+    const decomposition = inheritedRosterDecomposition({ startAssets, currentAssets });
+    const baselineAligned = first.year === tenure.startSeason;
+    return {
+      ...decomposition,
+      baselineSeason: first.year, baselineWeek: first.week, baselineDate: first.date,
+      latestSeason: last.year, latestWeek: last.week, latestDate: last.date,
+      tenureStartSeason: tenure.startSeason, baselineAligned,
+      alignmentNote: baselineAligned ? 'First verified snapshot falls in the tenure start season.'
+        : 'History begins after the tenure start season; players added before the first verified snapshot cannot be separated and are counted as inherited membership.',
+      limitations: [
+        'Weekly membership comes from verified matchup rosters; picks are not part of weekly roster membership.',
+        'Holding change combines market movement and roster moves. Membership additions are not proof that the current manager acquired them alone.'
+      ]
+    };
+  }
+  function lineupSeasonAggregate(rows) {
+    const valid = (Array.isArray(rows) ? rows : []).filter(r => r && r.lineup && ['known', 'partial'].includes(r.lineup.status) && finite(r.lineup.started) && finite(r.lineup.optimal) && finite(r.lineup.weeks) && r.lineup.weeks > 0);
+    if (!valid.length) return { status: 'unavailable', seasons: 0, weeks: 0, started: null, optimal: null, benchUsable: null, efficiencyPct: null, partialSeasons: 0, seasonYears: [] };
+    const started = valid.reduce((n, r) => n + r.lineup.started, 0);
+    const optimal = valid.reduce((n, r) => n + r.lineup.optimal, 0);
+    const weeks = valid.reduce((n, r) => n + r.lineup.weeks, 0);
+    const benchUsable = valid.every(r => finite(r.lineup.benchUsable)) ? valid.reduce((n, r) => n + r.lineup.benchUsable, 0) : null;
+    const partialSeasons = valid.filter(r => r.lineup.status === 'partial' || r.complete === false).length;
+    return {
+      status: partialSeasons ? 'partial' : 'observed', seasons: valid.length, weeks, started, optimal, benchUsable,
+      efficiencyPct: optimal > 0 ? 100 * started / optimal : null, partialSeasons,
+      seasonYears: valid.map(r => r.season).filter(Contracts.seasonOrNull).sort((a, b) => a - b),
+      note: 'Weekly started and legal optimal points are additive across covered weeks; missing or partial seasons stay explicit. League size/rules can differ by season.'
+    };
+  }
+  function luckSeasonAggregate(rows) {
+    const valid = (Array.isArray(rows) ? rows : []).filter(r => finite(r?.luck) && finite(r?.actualWins) && finite(r?.expectedWins));
+    if (!valid.length) return { status: 'unavailable', seasons: 0, meanLuck: null, minLuck: null, maxLuck: null, meanActualWins: null, meanExpectedWins: null, seasonYears: [] };
+    const meanOf = fn => valid.reduce((n, r) => n + fn(r), 0) / valid.length;
+    return {
+      status: valid.some(r => r.complete === false) ? 'partial' : 'observed', seasons: valid.length,
+      meanLuck: meanOf(r => r.luck), minLuck: Math.min(...valid.map(r => r.luck)), maxLuck: Math.max(...valid.map(r => r.luck)),
+      meanActualWins: meanOf(r => r.actualWins), meanExpectedWins: meanOf(r => r.expectedWins),
+      seasonYears: valid.map(r => r.season).filter(Contracts.seasonOrNull).sort((a, b) => a - b),
+      note: 'Per-season actual minus expected wins; seasons can differ in games and league size, so the mean is descriptive and not a comparable total.'
+    };
+  }
+  function draftOutcomeSummary(rows) {
+    const valid = (Array.isArray(rows) ? rows : []).filter(Boolean);
+    const kindOf = d => d.draftKind === 'startup' ? 'startup' : d.draftKind === 'rookie' ? 'rookie' : d.draftKind == null || d.draftKind === '' ? 'unspecified' : String(d.draftKind);
+    const summarize = list => {
+      const coveredRows = list.filter(d => finite(d.covered) && d.covered >= 0);
+      const startRows = list.filter(d => finite(d.starts) && d.starts >= 0);
+      const pointRows = list.filter(d => finite(d.points));
+      const coveredWeeks = coveredRows.reduce((n, d) => n + d.covered, 0);
+      const starts = startRows.reduce((n, d) => n + d.starts, 0);
+      const completeStartRows = coveredRows.filter(d => finite(d.starts) && d.starts >= 0);
+      const starterRatePct = coveredRows.length && completeStartRows.length === coveredRows.length && coveredWeeks > 0 ? 100 * starts / coveredWeeks : null;
+      const pointStartRows = pointRows.filter(d => finite(d.starts) && d.starts > 0);
+      const pointStarts = pointStartRows.reduce((n, d) => n + d.starts, 0);
+      const points = pointRows.reduce((n, d) => n + d.points, 0);
+      const rounds = [...new Set(list.map(d => Contracts.positiveInteger(d.round)).filter(v => v != null))].sort((a, b) => a - b).map(round => {
+        const rr = list.filter(d => Contracts.positiveInteger(d.round) === round);
+        const c = rr.filter(d => finite(d.covered) && finite(d.starts));
+        return { round, rows: rr.length, coveredWeeks: c.reduce((n, d) => n + d.covered, 0), starts: c.reduce((n, d) => n + d.starts, 0), starterRatePct: c.length && c.reduce((n, d) => n + d.covered, 0) > 0 ? 100 * c.reduce((n, d) => n + d.starts, 0) / c.reduce((n, d) => n + d.covered, 0) : null };
+      });
+      return {
+        rows: list.length, coveredRows: coveredRows.length, startRows: startRows.length, pointRows: pointRows.length,
+        coveredWeeks: coveredRows.length ? coveredWeeks : null, starts: startRows.length ? starts : null,
+        starterRatePct, starterPointsTotal: pointRows.length ? points : null,
+        pointsPerStart: pointStartRows.length && pointStarts > 0 ? points / pointStarts : null,
+        rowsMissingCoverage: list.length - coveredRows.length, rowsMissingStarts: list.length - startRows.length,
+        rowsMissingPoints: list.length - pointRows.length, rounds
+      };
+    };
+    return {
+      rows: valid.length, all: summarize(valid),
+      startup: summarize(valid.filter(d => kindOf(d) === 'startup')),
+      rookie: summarize(valid.filter(d => kindOf(d) === 'rookie')),
+      unspecified: summarize(valid.filter(d => kindOf(d) === 'unspecified')),
+      otherKinds: [...new Set(valid.map(kindOf).filter(k => !['startup', 'rookie', 'unspecified'].includes(k)))],
+      limitations: [
+        'draftReport rows keyed to one selecting franchise cover verified full regular weeks before first departure; a dash stays missing, never zero.',
+        'Rows do not identify original vs acquired pick rights, selection-day prices, positions or current descendants; those questions require separate selection evidence.'
+      ]
+    };
+  }
+
   /* ---------- Manager / franchise report card ---------- */
   function mean(xs) { return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; }
   function sumFinite(xs) { const v = xs.filter(finite); return v.length ? v.reduce((a, b) => a + b, 0) : null; }
@@ -1131,18 +1405,23 @@
     const titleList = [...new Set(titlesBySeason.values())];
     const bracketList = [...new Set(bracketBySeason.values())];
     const placeList = [...placeBySeason.values()].sort((a, b) => a - b);
-    let netPicks = 0, netFirsts = 0, pickTrades = 0, pickDataIncomplete = 0;
-    for (const r of rows) {
-      const picks = r.g.tx?.draft_picks || [];
-      if (!picks.length) continue;
-      if (picks.some(p => !p || p.owner_id == null || p.previous_owner_id == null || Contracts.positiveInteger(p.round) == null || Contracts.seasonOrNull(p.season) == null)) { pickDataIncomplete++; continue; }
-      pickTrades++;
-      for (const p of picks) {
-        const owner = String(p.owner_id), prev = String(p.previous_owner_id), round = Contracts.positiveInteger(p.round);
-        if (owner === String(rosterId) && prev !== String(rosterId)) { netPicks++; if (round === 1) netFirsts++; }
-        else if (prev === String(rosterId) && owner !== String(rosterId)) { netPicks--; if (round === 1) netFirsts--; }
+    const pickTransferSummary = list => {
+      let netPicks = 0, netFirsts = 0, pickTrades = 0, pickDataIncomplete = 0;
+      for (const r of list) {
+        const picks = r.g.tx?.draft_picks || [];
+        if (!picks.length) continue;
+        if (picks.some(p => !p || p.owner_id == null || p.previous_owner_id == null || Contracts.positiveInteger(p.round) == null || Contracts.seasonOrNull(p.season) == null)) { pickDataIncomplete++; continue; }
+        pickTrades++;
+        for (const p of picks) {
+          const owner = String(p.owner_id), prev = String(p.previous_owner_id), round = Contracts.positiveInteger(p.round);
+          if (owner === String(rosterId) && prev !== String(rosterId)) { netPicks++; if (round === 1) netFirsts++; }
+          else if (prev === String(rosterId) && owner !== String(rosterId)) { netPicks--; if (round === 1) netFirsts--; }
+        }
       }
-    }
+      return { netPicks, netFirsts, pickTrades, pickDataIncomplete };
+    };
+    const allPicks = pickTransferSummary(rows);
+    let netPicks = allPicks.netPicks, netFirsts = allPicks.netFirsts, pickTrades = allPicks.pickTrades, pickDataIncomplete = allPicks.pickDataIncomplete;
     const unresolved = rows.reduce((n, r) => n + (r.inv.picks?.unresolved?.length || 0), 0);
     const converted = rows.reduce((n, r) => n + (r.inv.picks?.converted?.length || 0), 0);
     // Per-season ledger reuses the same row-level evidence as the report card.
@@ -1200,6 +1479,33 @@
     const draftCovered = coveredRows.length ? coveredRows.reduce((n, d) => n + d.covered, 0) : null;
     const activity = (state?.tradeActivity || []).filter(tx => !tx._ownerAttributionUncertain && (tx.roster_ids || []).some(r => String(r) === String(rosterId)));
     const pending = (state?.pendingTrades || []).filter(tx => (tx.roster_ids || []).some(r => String(r) === String(rosterId)));
+    const managerTenure = managerTenureEvidence(team, { rosterId, tradeRows: rows, activity, draftReport });
+    const tenureBucket = year => seasonTenureBucket(managerTenure.ownership, managerTenure.currentTenure, managerTenure.latestPrimary, year);
+    const currentTradeRows = managerTenure.currentTenure ? rows.filter((r, i) => managerTenure.tradeBuckets[i]?.inCurrent === true) : [];
+    const currentVerifiedRows = managerTenure.currentTenure ? rows.filter((r, i) => managerTenure.tradeBuckets[i]?.actorConfirmed === true) : [];
+    const currentDraftRows = managerTenure.draftBuckets.map((b, i) => b.scope === 'current' ? draftReport[i] : null).filter(Boolean);
+    const currentSeasonRows = managerTenure.currentTenure ? seasonRows.filter(r => tenureBucket(Contracts.seasonOrNull(r.season)).bucket === 'current') : [];
+    const allDraftSummary = draftOutcomeSummary(draftReport), currentDraftSummary = draftOutcomeSummary(currentDraftRows);
+    const lineupAll = lineupSeasonAggregate(seasonRows), lineupCurrent = lineupSeasonAggregate(currentSeasonRows);
+    const luckAll = luckSeasonAggregate(seasonRows), luckCurrent = luckSeasonAggregate(currentSeasonRows);
+    const inherited = tenureRosterBaseline(state, rosterId, managerTenure.currentTenure);
+    const currentCohorts = managerTenure.currentTenure ? outgoingCohorts(currentTradeRows) : [];
+    const currentPickTransfers = pickTransferSummary(currentTradeRows);
+    const currentUsage = managerTenure.currentTenure ? acquiredLineupUsage(currentTradeRows) : null;
+    const summarizeStandalone = list => {
+      const vals = list.map(r => r.inv.competition?.standaloneDirectWinsNet).filter(finite);
+      return vals.length ? {
+        trades: vals.length, positive: vals.filter(v => v > 0.000001).length,
+        negative: vals.filter(v => v < -0.000001).length, neutral: vals.filter(v => Math.abs(v) <= 0.000001).length,
+        min: Math.min(...vals), max: Math.max(...vals), sumNotUsed: true
+      } : null;
+    };
+    const currentStandaloneSummary = managerTenure.currentTenure ? summarizeStandalone(currentTradeRows) : null;
+    let currentAllocWins = null, currentAllocTrades = 0;
+    if (managerTenure.currentTenure) for (const r of currentTradeRows) {
+      const v = portfolio?.byTrade?.[String(r.g.tx?.transaction_id ?? '')];
+      if (v && Contracts.positiveInteger(v.weeks) != null && finite(v.head) && finite(v.median)) { currentAllocWins = (currentAllocWins || 0) + v.head + v.median; currentAllocTrades++; }
+    }
     const lineupExplicit = lineup && [lineup.actual, lineup.optimal, lineup.weeks].some(finite);
     const lineupActual = numeric(lineup?.actual), lineupOptimal = numeric(lineup?.optimal), lineupWeeks = numeric(lineup?.weeks), benchLeft = numeric(lineup?.benchPointsLeft);
     const rosterPlayers = Array.isArray(team?.rosterPlayers) ? team.rosterPlayers : null;
@@ -1212,24 +1518,32 @@
     // unknown, never zero. This is activity and retained-asset evidence, not a
     // causal waiver grade.
     const currentRosterKnown = Array.isArray(team?.rosterPlayers);
+    const waiverForRows = idx => managerTenure.waiverBuckets[idx] || null;
     const currentRosterIds = new Set((currentRosterKnown ? team.rosterPlayers : []).map(String));
     const lineupKnown = Array.isArray(team?.lineup) && team.lineup.length > 0;
     const lineupStarterIds = new Set((lineupKnown ? team.lineup : []).filter(s => s && s.id != null && String(s.id) !== '0' && String(s.id) !== '').map(s => String(s.id)));
     const playerById = new Map((Array.isArray(team?.plist) ? team.plist : []).map(p => [String(p.id), p]));
     const waiverTx = activity.filter(tx => ['waiver', 'free_agent'].includes(String(tx.type || '')));
+    const waiverRowIndex = new Map(waiverTx.map((tx, i) => [tx, i]));
     const waiverAdded = new Set(), waiverDropped = new Set();
-    let faabRecorded = 0, faabBids = 0;
+    const currentWaiverAdded = new Set();
+    let faabRecorded = 0, faabBids = 0, currentFaabRecorded = 0, currentFaabBids = 0;
     for (const tx of waiverTx) {
-      for (const [pid, to] of Object.entries(tx.adds || {})) if (String(to) === String(rosterId)) waiverAdded.add(String(pid));
+      const wb = waiverForRows(waiverRowIndex.get(tx));
+      for (const [pid, to] of Object.entries(tx.adds || {})) {
+        if (String(to) === String(rosterId)) { waiverAdded.add(String(pid)); if (wb?.scope === 'current') currentWaiverAdded.add(String(pid)); }
+      }
       for (const [pid, from] of Object.entries(tx.drops || {})) if (String(from) === String(rosterId)) waiverDropped.add(String(pid));
       const bid = Contracts.nonNegativeNumber(tx.settings?.waiver_bid ?? tx.waiver_bid);
-      if (bid != null) { faabRecorded += bid; faabBids++; }
+      if (bid != null) { faabRecorded += bid; faabBids++; if (wb?.scope === 'current') { currentFaabRecorded += bid; currentFaabBids++; } }
     }
     const waiverStill = currentRosterKnown ? [...waiverAdded].filter(id => currentRosterIds.has(id)) : null;
     const waiverPricedStill = waiverStill ? waiverStill.map(id => playerById.get(id)).filter(p => p && finite(p.value) && p.value > 0) : null;
     const waiverStillStarters = waiverStill && lineupKnown ? waiverStill.filter(id => lineupStarterIds.has(id)) : null;
     const waiverStarterRows = waiverStillStarters ? waiverStillStarters.map(id => playerById.get(id)).filter(Boolean) : null;
     const waiverStarterPpg = waiverStarterRows && waiverStarterRows.length && waiverStarterRows.every(p => p.projected !== false && finite(p.ppg)) ? waiverStarterRows.reduce((n, p) => n + p.ppg, 0) : null;
+    const currentWaiverStill = currentRosterKnown ? [...currentWaiverAdded].filter(id => currentRosterIds.has(id)) : null;
+    const currentWaiverStarterCount = currentWaiverStill && lineupKnown ? currentWaiverStill.filter(id => lineupStarterIds.has(id)).length : null;
     const rc = team ? rosterConstruction(team, state?.league) : null;
     const ownership = Array.isArray(team?.ownershipHistory) ? team.ownershipHistory : [];
     const years = ownership.map(h => Contracts.seasonOrNull(h?.year ?? h?.season)).filter(y => y != null).sort((a, b) => a - b);
@@ -1262,8 +1576,59 @@
       highlights.push({ key: 'history', text: 'History: ' + c.verified + ' verified, ' + c.partial + ' partial, ' + c.disputed + ' disputed, ' + c.unavailable + ' unavailable weeks', detail: hq.historyStatus === 'partial' ? 'Weekly roster membership can be verified from snapshots; transaction replay validation is partial.' : 'See reconstruction detail.' });
     }
     if (!highlights.length) highlights.push({ key: 'empty', text: 'No season or trade evidence loaded yet.', detail: 'Load a league to populate the report card.' });
+    const currentMarketVerified = currentTradeRows.filter(r => r.inv.coverage.marketVerified);
+    const currentTimingRows = currentTradeRows.filter(r => r.inv.timing && finite(r.inv.timing.prior30RelativePct));
+    const currentProdRows = currentTradeRows.filter(r => finite(r.inv.production?.deltaPpg));
+    const currentWaiverTx = waiverTx.filter(tx => managerTenure.waiverBuckets[waiverRowIndex.get(tx)]?.scope === 'current');
+    const tenureAvailable = !!managerTenure.currentTenure;
+    const tenureCard = {
+      schema: 'vault-manager-tenure-v1',
+      status: tenureAvailable ? 'available' : 'unavailable',
+      reason: tenureAvailable ? null : managerTenure.identityConflict ? 'Current team ownerId differs from the latest primary ownership row.' : 'No continuous current primary tenure in ownership history.',
+      scope: managerTenure.scope,
+      currentPrimary: managerTenure.currentTenure?.primary ?? null,
+      latestPrimary: managerTenure.latestPrimary,
+      identityConflict: managerTenure.identityConflict,
+      ownershipSeasons: managerTenure.ownership.length,
+      currentTenure: managerTenure.currentTenure,
+      attribution: managerTenure.attribution,
+      franchise: { lineup: lineupAll, luck: luckAll, draft: allDraftSummary },
+      inheritedRoster: inherited,
+      measures: tenureAvailable ? {
+        trades: { total: currentTradeRows.length, actorVerified: currentVerifiedRows.length, marketVerified: currentMarketVerified.length,
+          meanAtTradeEdge: mean(currentMarketVerified.map(r => r.inv.market.edgeAtTrade).filter(finite)),
+          meanRelativeSwing: mean(currentMarketVerified.map(r => r.inv.market.relativeSwing).filter(finite)) },
+        timing: { trades: currentTimingRows.length, meanPrior30RelativePct: mean(currentTimingRows.map(r => r.inv.timing.prior30RelativePct)),
+          boughtLowerQuarter: sumFinite(currentTradeRows.map(r => r.inv.timing?.boughtLowerQuarter)),
+          soldUpperQuarter: sumFinite(currentTradeRows.map(r => r.inv.timing?.soldUpperQuarter)) },
+        preservation: currentCohorts,
+        production: { trades: currentProdRows.length, meanDeltaPpg: mean(currentProdRows.map(r => r.inv.production.deltaPpg)),
+          meanObservedPpgDelta: mean(currentTradeRows.map(r => r.inv.production?.observedPpgDelta).filter(finite)) },
+        picks: currentPickTransfers,
+        waivers: { transactions: currentWaiverTx.length, actorVerified: managerTenure.attribution.waivers.currentVerifiedActor,
+          actorUnconfirmed: managerTenure.attribution.waivers.actorUnconfirmedWithinCurrent,
+          recordedFaab: currentFaabBids ? currentFaabRecorded : null, faabTransactions: currentFaabBids,
+          addsStillOnRoster: currentWaiverStill == null ? null : currentWaiverStill.length,
+          addsCurrentlyStarting: currentWaiverStarterCount },
+        draft: currentDraftSummary,
+        lineup: lineupCurrent,
+        luck: luckCurrent,
+        acquiredUsage: currentUsage,
+        competition: { allocatedWins: currentAllocTrades ? currentAllocWins : null, allocatedTrades: currentAllocTrades, standalone: currentStandaloneSummary }
+      } : null,
+      limitations: [
+        'Current tenure is the latest uninterrupted consecutive ownership block in ownershipHistory. Tenure-season counts use the season owner and do not prove which person executed a move.',
+        'Actor-verified counts require existing supported primary creator/manager evidence. Co-owner, vacant, unknown or prior-manager seasons stay separate.',
+        'Inherited roster decomposition compares verified dated snapshots inside the tenure. Holding change includes market movement; membership additions are not causal proof.',
+        'These are separate descriptive measures. No composite manager grade or causal ranking is produced.'
+      ]
+    };
+    if (tenureAvailable) highlights.push({ key: 'tenure',
+      text: 'Current primary tenure: ' + managerTenure.currentTenure.seasons.length + ' consecutive season' + (managerTenure.currentTenure.seasons.length === 1 ? '' : 's') + ' (' + managerTenure.currentTenure.startSeason + '–' + managerTenure.currentTenure.endSeason + ') · ' + currentTradeRows.length + ' tenure-season trade' + (currentTradeRows.length === 1 ? '' : 's') + ' (' + currentVerifiedRows.length + ' actor-verified)',
+      detail: tenureCard.attribution.trades.priorTenure + ' prior-tenure trade(s), ' + tenureCard.attribution.trades.vacantOrUnknown + ' vacant/unknown-season trade(s). Inherited vs acquired: ' + (inherited.status === 'ok' ? inherited.inheritedSharePct.toFixed(1) + '% inherited / ' + inherited.acquiredSharePct.toFixed(1) + '% added' : 'unavailable (' + (inherited.reason || inherited.status) + ')') + '.' });
     const card = {
       highlights,
+      tenure: tenureCard,
       schema: 'vault-dynasty-report-card-v2',
       rosterId: String(rosterId),
       teamName: team?.teamName || 'Franchise',
@@ -1310,24 +1675,31 @@
           { label: 'Verified starter points', value: draftPoints == null ? '—' : num(draftPoints, 2) },
           { label: 'Net picks in complete pick records', value: pickDataIncomplete ? num(netPicks, 0) + ' (partial)' : num(netPicks, 0), detail: pickTrades + ' trades with complete pick fields' + (pickDataIncomplete ? ' · ' + pickDataIncomplete + ' incomplete' : '') },
           { label: 'Net first-round picks', value: num(netFirsts, 0) },
-          { label: 'Converted rights with recorded player', value: String(converted) }
-        ], note: 'Draft report covers verified full regular-week starts on the selecting franchise before first departure. Null points/coverage stay missing, never zero.' },
+          { label: 'Converted rights with recorded player', value: String(converted) },
+          { label: 'Startup / rookie report rows', value: allDraftSummary.startup.rows + ' / ' + allDraftSummary.rookie.rows, detail: allDraftSummary.unspecified.rows ? allDraftSummary.unspecified.rows + ' row(s) with draft kind unspecified' : 'Rows classified by recorded draft kind' },
+          { label: 'Starter share of covered draft player-weeks', value: allDraftSummary.all.starterRatePct == null ? '—' : allDraftSummary.all.starterRatePct.toFixed(1) + '%', detail: allDraftSummary.all.starterRatePct == null ? 'Needs starts and covered weeks for every covered row' : allDraftSummary.all.starts + ' verified starts / ' + allDraftSummary.all.coveredWeeks + ' covered player-weeks across ' + allDraftSummary.all.coveredRows + ' complete row(s)' },
+          { label: 'Starter points per verified start', value: allDraftSummary.all.pointsPerStart == null ? '—' : allDraftSummary.all.pointsPerStart.toFixed(2), detail: allDraftSummary.all.pointsPerStart == null ? 'Needs scored starts on rows with verified points' : allDraftSummary.all.pointRows + ' row(s) with points; ' + allDraftSummary.all.rowsMissingPoints + ' missing points' }
+        ], note: 'Draft report covers verified full regular-week starts on the selecting franchise before first departure. Null points/coverage stay missing, never zero. Startup and rookie classes are separated; pick provenance, positions and descendants require separate selection evidence.' },
         { key: 'waivers', title: 'Waiver and free-agent activity', measures: [
           { label: 'Waiver / free-agent transactions', value: String(waiverTx.length), detail: 'Loaded completed transactions in this franchise\'s activity only' },
           { label: 'Recorded FAAB bids', value: faabBids ? faabRecorded.toLocaleString('en-US') : '—', detail: faabBids ? faabBids + ' of ' + waiverTx.length + ' transactions include a bid field; missing bids are not counted' : 'No recorded bid field; missing FAAB is not zero' },
           { label: 'Players added / dropped', value: waiverAdded.size + ' / ' + waiverDropped.size, detail: 'Unique players in observed waiver and free-agent transactions' },
           { label: 'Waiver adds still on roster', value: waiverStill == null ? '—' : String(waiverStill.length), detail: waiverStill == null ? 'Current roster snapshot unavailable' : 'Join with current roster snapshot; dropped or departed adds are not counted' },
           { label: 'Waiver adds currently starting', value: waiverStillStarters == null ? '—' : String(waiverStillStarters.length), detail: waiverStarterRows && waiverStarterRows.length ? (waiverStarterPpg == null ? 'Starter projections incomplete' : 'Projected ' + waiverStarterPpg.toFixed(1) + ' starter PPG') : 'No starter evidence or no retained waiver adds starting' },
-          { label: 'Current market value of retained waiver adds', value: waiverPricedStill == null ? '—' : waiverPricedStill.length ? waiverPricedStill.reduce((n, p) => n + p.value, 0).toLocaleString('en-US') : '—', detail: waiverPricedStill == null ? 'Current roster snapshot unavailable' : waiverPricedStill.length + ' of ' + (waiverStill ? waiverStill.length : 0) + ' retained adds have a positive price; unpriced adds stay excluded' }
-        ], note: 'Observed waiver and free-agent adds/drops joined to the current roster snapshot. Production while held, drop outcomes and FAAB not present in source fields are not inferred; this is not a waiver effectiveness grade.' },
+          { label: 'Current market value of retained waiver adds', value: waiverPricedStill == null ? '—' : waiverPricedStill.length ? waiverPricedStill.reduce((n, p) => n + p.value, 0).toLocaleString('en-US') : '—', detail: waiverPricedStill == null ? 'Current roster snapshot unavailable' : waiverPricedStill.length + ' of ' + (waiverStill ? waiverStill.length : 0) + ' retained adds have a positive price; unpriced adds stay excluded' },
+          { label: 'Current-tenure waiver transactions', value: tenureAvailable ? String(currentWaiverTx.length) : '—', detail: tenureAvailable ? managerTenure.attribution.waivers.currentVerifiedActor + ' actor-verified · ' + managerTenure.attribution.waivers.actorUnconfirmedWithinCurrent + ' tenure-season with unconfirmed actor · ' + managerTenure.attribution.waivers.priorTenure + ' prior-tenure' : (tenureCard.reason || 'No continuous current tenure') },
+          { label: 'Current-tenure retained waiver adds', value: currentWaiverStill == null ? '—' : String(currentWaiverStill.length), detail: currentWaiverStill == null ? 'Current roster snapshot unavailable' : currentWaiverStarterCount == null ? 'Lineup snapshot unavailable' : currentWaiverStarterCount + ' currently starting; ' + (currentFaabBids ? 'recorded FAAB ' + currentFaabRecorded : 'no recorded FAAB bid') }
+        ], note: 'Observed waiver and free-agent adds/drops joined to the current roster snapshot. Production while held, drop outcomes and FAAB not present in source fields are not inferred; this is not a waiver effectiveness grade. Current-tenure counts use ownershipHistory season scope and separate actor-verified bids.' },
         { key: 'renewal', title: 'Rebuilding and renewal evidence', measures: [
           { label: 'Current value-weighted age', value: rc && finite(rc.weightedAge) ? rc.weightedAge.toFixed(1) : '—', detail: rc && rc.pricedPlayers ? rc.pricedPlayers + ' priced players with age' : 'Priced roster evidence unavailable' },
           { label: 'Draft capital share', value: rc && finite(rc.pickSharePct) ? rc.pickSharePct.toFixed(1) + '%' : '—', detail: rc ? rc.pricedPicks + ' of ' + rc.pickCount + ' picks priced' : 'Priced pick evidence unavailable' },
           { label: 'Verified snapshot value change', value: tenure.valueChange == null ? '—' : tenure.valueChange.toFixed(0), detail: tenure.firstVerifiedWeek && tenure.latestVerifiedWeek ? 'Weeks ' + tenure.firstVerifiedWeek + ' to ' + tenure.latestVerifiedWeek + '; market movement and roster moves combined' : 'Needs two verified priced snapshots' },
           { label: 'Roster turnover from first verified snapshot', value: tenure.retained == null ? '—' : tenure.retained + ' retained · ' + tenure.added + ' added · ' + tenure.removed + ' removed', detail: 'Membership evidence only; no manager credit inferred' },
           { label: 'Net picks in complete records', value: pickTrades ? num(netPicks, 0) + ' picks / ' + num(netFirsts, 0) + ' firsts' : '—', detail: pickDataIncomplete ? pickDataIncomplete + ' trade(s) had incomplete pick fields and were excluded' : 'Pick transfers only, including picks later traded away' },
-          { label: 'Draft report verified starter points', value: draftPoints == null ? '—' : num(draftPoints, 2), detail: draftStarts == null ? 'No verified starts' : draftStarts + ' starts on selecting franchise' }
-        ], note: 'Separate age, capital, turnover and drafted-player evidence. Younger players are not automatically better for every plan and picks are not guaranteed production. This is not a rebuild grade.' },
+          { label: 'Draft report verified starter points', value: draftPoints == null ? '—' : num(draftPoints, 2), detail: draftStarts == null ? 'No verified starts' : draftStarts + ' starts on selecting franchise' },
+          { label: 'Inherited vs acquired current value', value: inherited.status === 'ok' ? 'Inherited ' + inherited.inheritedRetainedValue.toFixed(0) + ' (' + inherited.inheritedSharePct.toFixed(1) + '%) · acquired ' + inherited.acquiredValue.toFixed(0) + ' (' + inherited.acquiredSharePct.toFixed(1) + '%)' : '—', detail: inherited.status === 'ok' ? 'Start ' + inherited.startValue.toFixed(0) + ' → current ' + inherited.currentValue.toFixed(0) + ' · ' + inherited.baselineSeason + ' W' + inherited.baselineWeek + ' → ' + inherited.latestSeason + ' W' + inherited.latestWeek + (inherited.baselineAligned ? '' : ' · baseline after tenure start') : (inherited.reason || inherited.status) },
+          { label: 'Inherited roster holding change', value: inherited.status === 'ok' ? num(inherited.inheritedHoldingChange, 0) : '—', detail: inherited.status === 'ok' ? 'Retained ' + inherited.retainedIds.length + ' · departed ' + inherited.departedIds.length + ' (−' + inherited.inheritedDepartedValue.toFixed(0) + ' start value) · added ' + inherited.acquiredIds.length + ' · identity residual ' + inherited.identityResidual.toFixed(6) : 'Decomposition unavailable' }
+        ], note: 'Separate age, capital, turnover and drafted-player evidence. Younger players are not automatically better for every plan and picks are not guaranteed production. This is not a rebuild grade. Inherited vs acquired value compares dated verified snapshots within the current tenure; holding change includes market movement.' },
         { key: 'roster', title: 'Roster construction', measures: [
           { label: 'Current roster size', value: rosterSize == null ? '—' : String(rosterSize), detail: rosterSize == null ? 'Roster snapshot field unavailable' : 'Current snapshot only' },
           { label: 'Current QB / RB / WR / TE', value: [pos('qb'), pos('rb'), pos('wr'), pos('te')].every(v => v != null) ? [pos('qb'), pos('rb'), pos('wr'), pos('te')].join(' / ') : '—' },
@@ -1359,8 +1731,10 @@
           ] : []),
           { label: 'Acquired-player covered player-weeks', value: usage.covered ? String(usage.covered) : '—', detail: usage.covered ? (usage.partial ? 'Partial coverage' : 'Verified lineup entries') : 'No covered acquired-player weeks' },
           { label: 'Acquired-player starts', value: usage.covered ? String(usage.starts) : '—' },
-          { label: 'Starter points from acquired players', value: usage.starterPoints == null ? '—' : usage.starterPoints.toFixed(1), detail: usage.missingStartedPoints ? usage.missingStartedPoints + ' started weeks missing points' : 'Gross starter points' }
-        ], note: 'Full-season efficiency uses actual starters and the legal optimal lineup from weekly matchup rosters (existing optimal-slot math). Non-starters on the season-end taxi/IR lists are excluded because weekly designation is unavailable; actual starters always count. Acquired-player usage is separate and never added to team totals.' },
+          { label: 'Starter points from acquired players', value: usage.starterPoints == null ? '—' : usage.starterPoints.toFixed(1), detail: usage.missingStartedPoints ? usage.missingStartedPoints + ' started weeks missing points' : 'Gross starter points' },
+          { label: 'Pooled lineup efficiency, observed seasons', value: lineupAll.efficiencyPct == null ? '—' : lineupAll.efficiencyPct.toFixed(1) + '%', detail: lineupAll.seasons ? lineupAll.seasons + ' season(s) · ' + lineupAll.weeks + ' weeks · started ' + lineupAll.started.toFixed(1) + ' / optimal ' + lineupAll.optimal.toFixed(1) + (lineupAll.partialSeasons ? ' · ' + lineupAll.partialSeasons + ' partial season(s)' : '') : 'No full-season lineup evidence' },
+          { label: 'Current-tenure lineup efficiency', value: tenureAvailable ? (lineupCurrent.efficiencyPct == null ? '—' : lineupCurrent.efficiencyPct.toFixed(1) + '%') : '—', detail: tenureAvailable ? (lineupCurrent.seasons ? lineupCurrent.seasons + ' season(s) · ' + lineupCurrent.weeks + ' weeks · bench ' + (lineupCurrent.benchUsable == null ? '—' : lineupCurrent.benchUsable.toFixed(1)) : 'No season within current tenure loaded') : (tenureCard.reason || 'No continuous current tenure') }
+        ], note: 'Full-season efficiency uses actual starters and the legal optimal lineup from weekly matchup rosters (existing optimal-slot math). Non-starters on the season-end taxi/IR lists are excluded because weekly designation is unavailable; actual starters always count. Acquired-player usage is separate and never added to team totals. Pooled efficiency sums started and optimal points over covered weeks, not a mean of percentages.' },
         { key: 'depth', title: 'Bench and depth management', measures: [
           { label: 'Acquired-player bench appearances', value: usage.covered ? String(usage.bench) : '—' },
           { label: 'Bench points from acquired players', value: usage.benchPoints == null ? '—' : usage.benchPoints.toFixed(1), detail: usage.missingBenchPoints ? usage.missingBenchPoints + ' bench weeks missing points' : 'Gross bench points, not replacement value' },
@@ -1370,8 +1744,10 @@
           { label: 'Joint regular net win equivalents', value: num(regNet, 2), detail: portfolio && portfolio.weeks ? portfolio.weeks + ' covered weeks · ' + (portfolio.exactWeeks || 0) + ' exact · ' + (portfolio.approxWeeks || 0) + ' approximate · ' + (portfolio.skipped || 0) + ' skipped' : 'No jointly scoreable regular portfolio' },
           { label: 'With covered trades (win equivalents)', value: num(withEq, 2) },
           { label: 'Counterfactual without covered trades', value: num(withoutEq, 2) },
-          { label: 'Standalone direct reversal coverage', value: standaloneSummary ? String(standaloneSummary.trades) + ' trades (not summed)' : '—', detail: standaloneSummary ? '+' + standaloneSummary.positive + ' / −' + standaloneSummary.negative + ' / 0 ' + standaloneSummary.neutral + ' · range ' + num(standaloneSummary.min, 2) + ' to ' + num(standaloneSummary.max, 2) : 'No standalone reversal evidence' }
-        ], note: 'Combined impact comes only from the existing joint manager portfolio allocation, which handles overlapping trades each covered week. Standalone reversals are shown separately and are never added together or to the joint total.' },
+          { label: 'Standalone direct reversal coverage', value: standaloneSummary ? String(standaloneSummary.trades) + ' trades (not summed)' : '—', detail: standaloneSummary ? '+' + standaloneSummary.positive + ' / −' + standaloneSummary.negative + ' / 0 ' + standaloneSummary.neutral + ' · range ' + num(standaloneSummary.min, 2) + ' to ' + num(standaloneSummary.max, 2) : 'No standalone reversal evidence' },
+          { label: 'Current-tenure allocated joint wins', value: tenureAvailable ? (currentAllocTrades ? num(currentAllocWins, 2) : '—') : '—', detail: tenureAvailable ? currentAllocTrades + ' tenure-season trade(s) with joint allocation' : (tenureCard.reason || 'No continuous current tenure') },
+          { label: 'Current-tenure standalone reversal coverage', value: tenureAvailable && currentStandaloneSummary ? String(currentStandaloneSummary.trades) + ' trades (not summed)' : '—', detail: tenureAvailable && currentStandaloneSummary ? '+' + currentStandaloneSummary.positive + ' / −' + currentStandaloneSummary.negative + ' / 0 ' + currentStandaloneSummary.neutral : 'No current-tenure standalone reversal evidence' }
+        ], note: 'Combined impact comes only from the existing joint manager portfolio allocation, which handles overlapping trades each covered week. Standalone reversals are shown separately and are never added together or to the joint total. Current-tenure measures include tenure-season trades even where the personal actor is unconfirmed.' },
         { key: 'playoffs', title: 'Playoff and championship outcomes', measures: [
           { label: 'Covered playoff matchup weeks', value: playoffs && finite(playoffs.weeks) ? String(playoffs.weeks) : '—', detail: playoffs ? (playoffs.skipped || 0) + ' skipped' : 'No joint playoff portfolio' },
           { label: 'Playoff win equivalents', value: num(postNet, 2) },
@@ -1389,6 +1765,8 @@
             { label: 'Schedule luck', value: num(seasonLuck.luck, 2), detail: seasonLuck.luckSd.toFixed(2) + ' SD · ' + seasonLuck.weeksCovered + ' weeks' }
           ] : []),
           { label: 'Covered-week opponent draw', value: draw && finite(draw.delta) ? num(draw.delta, 2) : '—', detail: draw && draw.weeks ? draw.weeks + ' paired regular weeks · head-to-head wins minus median wins' : 'Requires paired head-to-head and median portfolio games' },
+          { label: 'Pooled schedule luck, observed seasons', value: luckAll.meanLuck == null ? '—' : num(luckAll.meanLuck, 2), detail: luckAll.seasons ? luckAll.seasons + ' season(s) · mean actual ' + luckAll.meanActualWins.toFixed(1) + ' vs expected ' + luckAll.meanExpectedWins.toFixed(1) + ' · range ' + num(luckAll.minLuck, 2) + ' to ' + num(luckAll.maxLuck, 2) : 'No multi-season schedule evidence' },
+          { label: 'Current-tenure mean schedule luck', value: tenureAvailable ? num(luckCurrent.meanLuck, 2) : '—', detail: tenureAvailable ? (luckCurrent.seasons ? luckCurrent.seasons + ' season(s) · mean actual ' + luckCurrent.meanActualWins.toFixed(1) + ' vs expected ' + luckCurrent.meanExpectedWins.toFixed(1) : 'No season within current tenure loaded') : (tenureCard.reason || 'No continuous current tenure') },
           ...(!seasonLuck && fullLuck && finite(fullLuck.luck) ? [
             { label: 'Full-season actual minus expected wins', value: num(fullLuck.luck, 2), detail: fullLuck.weeks ? fullLuck.weeks + ' weeks supplied' : 'Supplied schedule evidence' },
             ...(finite(fullLuck.actualWins) && finite(fullLuck.expectedWins) ? [{ label: 'Actual vs expected wins', value: fullLuck.actualWins.toFixed(1) + ' vs ' + fullLuck.expectedWins.toFixed(1) }] : [])
@@ -1402,8 +1780,11 @@
           { label: 'Latest observed roster record', value: hasLatestRecord ? [latestRecord.wins, latestRecord.losses, latestRecord.ties].every(v => v != null) ? latestRecord.wins + '–' + latestRecord.losses + '–' + latestRecord.ties : '—' : '—', detail: hasLatestRecord && latestRecord.points != null ? latestRecord.points.toFixed(2) + ' points' : 'Record unavailable' },
           { label: 'Latest primary account tenure', value: tenure.consecutiveSeasons ? tenure.consecutiveSeasons + ' consecutive season' + (tenure.consecutiveSeasons === 1 ? '' : 's') : '—', detail: tenure.latestPrimary ? 'Same primary account across latest observed roster-seasons' : 'Latest observed roster is vacant' },
           { label: 'Primary-manager changes observed', value: tenure.managerChanges == null ? '—' : String(tenure.managerChanges), detail: tenure.latestSeason ? 'Latest observed season ' + tenure.latestSeason : 'No dated ownership rows' },
-          { label: 'Manager tenure attribution', value: 'Franchise only', detail: 'Account continuity is shown. No personal credit for prior-seat trades is inferred without corroborated actor evidence.' }
-        ], note: 'Reads existing team.ownershipHistory roster-season rows. Account continuity, vacancy and manager changes are shown as evidence, not used to credit one person with another’s results.' },
+          { label: 'Manager tenure attribution', value: 'Franchise only', detail: 'Account continuity is shown. No personal credit for prior-seat trades is inferred without corroborated actor evidence.' },
+          { label: 'Current primary tenure seasons', value: tenureAvailable ? String(managerTenure.currentTenure.seasons.length) : '—', detail: tenureAvailable ? managerTenure.currentTenure.startSeason + '–' + managerTenure.currentTenure.endSeason + ' · consecutive block' + (managerTenure.currentTenure.contiguous ? '' : ' (year gap detected)') + ' · primary ' + managerTenure.currentTenure.primary : (tenureCard.reason || 'No continuous current tenure') },
+          { label: 'Trades in current primary tenure', value: tenureAvailable ? currentTradeRows.length + ' tenure-season · ' + currentVerifiedRows.length + ' actor-verified' : '—', detail: managerTenure.attribution.trades.franchise + ' franchise trade(s) total · ' + managerTenure.attribution.trades.priorTenure + ' prior-tenure · ' + managerTenure.attribution.trades.vacantOrUnknown + ' vacant/unknown-season' },
+          { label: 'Current-tenure draft report rows', value: tenureAvailable ? String(currentDraftSummary.rows) : '—', detail: 'Selections are attributed to the primary account holding the roster that season; no individual draft-actor evidence is inferred.' }
+        ], note: 'Reads existing team.ownershipHistory roster-season rows. Account continuity, vacancy and manager changes are shown as evidence, not used to credit one person with another’s results. Current-tenure rows require the latest uninterrupted consecutive primary block; prior managers, vacancies and unknown seasons stay separate.' },
         { key: 'evidence', title: 'Evidence coverage', measures: [
           { label: 'Tier A · verified market, roster and title result', value: String(tiers.A) },
           { label: 'Tier B · verified market and roster', value: String(tiers.B) },
@@ -1435,9 +1816,48 @@
     const fnum = (v, d = 2) => finite(v) ? (v > 0 ? '+' : '') + v.toFixed(d) : '—';
     const seasonRows = Array.isArray(card.seasons) ? card.seasons.map(s => '<div class="border-t border-white/10 py-2" data-season-ledger="' + esc(String(s.season)) + '"><div class="flex justify-between gap-2 flex-wrap"><strong>Season ' + esc(String(s.season)) + ' · ' + esc(String(s.trades)) + ' trade' + (s.trades === 1 ? '' : 's') + '</strong><span>' + esc(s.title === 'champion' ? 'Champion' : s.title === 'runner-up' ? 'Runner-up' : s.title === 'not champion' ? 'Did not win title' : (s.bracket || '')) + '</span></div><p class="text-[11px] text-zinc-400 mt-0.5">Mean at-trade edge ' + esc(s.meanAtTradeEdge == null ? '—' : Math.round(s.meanAtTradeEdge).toLocaleString('en-US')) + ' · mean swing ' + esc(s.meanRelativeSwing == null ? '—' : Math.round(s.meanRelativeSwing).toLocaleString('en-US')) + ' · mean prior-30d ' + esc(s.meanPrior30RelativePct == null ? '—' : fnum(s.meanPrior30RelativePct)) + ' · mean production ' + esc(s.meanProductionDelta == null ? '—' : fnum(s.meanProductionDelta)) + ' PPG · allocated joint wins ' + esc(s.allocatedWins == null ? '—' : fnum(s.allocatedWins)) + ' · net picks ' + esc(s.netPicks == null ? '—' : (s.netPicks > 0 ? '+' : '') + s.netPicks) + (s.netFirsts == null ? '' : ' (firsts ' + (s.netFirsts > 0 ? '+' : '') + s.netFirsts + ')') + (s.pickIncomplete ? ' · ' + s.pickIncomplete + ' incomplete pick trade(s)' : '') + '</p></div>').join('') : '';
     const seasonsBlock = seasonRows ? '<details class="mt-2 rounded-lg border border-white/10 p-2 text-[12px] text-zinc-300" data-dynasty-seasons="1"><summary class="cursor-pointer text-[13px] text-zinc-100">Season-by-season trade ledger (' + card.seasons.length + ')</summary><div class="mt-1">' + seasonRows + '</div><p class="text-[11px] text-zinc-500 mt-1">Same evidence as the report card, grouped by trade season. Allocated portfolio wins are joint allocated shares; standalone reversal estimates are never added.</p></details>' : '';
+    const tenureBlock = (() => {
+      const t = card.tenure; if (!t) return '';
+      const num = (v, d = 2) => finite(v) ? (v > 0 ? '+' : '') + v.toFixed(d) : '—';
+      const val = v => v == null ? '—' : String(v);
+      const att = t.attribution || {}, tr = att.trades || {}, wa = att.waivers || {}, dr = att.draft || {};
+      const cur = t.currentTenure, m = t.measures;
+      const line = (label, value) => '<div class="flex justify-between gap-2"><span class="text-zinc-400">' + esc(label) + '</span><span class="mono text-zinc-100 text-right">' + esc(value) + '</span></div>';
+      const tenureRows = [];
+      if (cur) {
+        tenureRows.push(line('Current primary tenure', cur.seasons.length + ' season' + (cur.seasons.length === 1 ? '' : 's') + ' · ' + cur.startSeason + '–' + cur.endSeason));
+        tenureRows.push(line('Tenure-season trades', (tr.currentTenureSeason ?? 0) + ' · ' + (tr.currentVerifiedActor ?? 0) + ' actor-verified'));
+        tenureRows.push(line('Prior / vacant / unknown trades', (tr.priorTenure ?? 0) + ' / ' + (tr.vacantOrUnknown ?? 0) + ' (classified together above)'));
+        tenureRows.push(line('Tenure-season waivers', (wa.currentTenureSeason ?? 0) + ' · ' + (wa.currentVerifiedActor ?? 0) + ' actor-verified'));
+        tenureRows.push(line('Tenure-season draft rows', val(dr.currentTenureSeason)));
+        if (m) {
+          tenureRows.push(line('Current-tenure trades · mean edge / swing', m.trades.marketVerified + ' verified · edge ' + num(m.trades.meanAtTradeEdge, 0) + ' · swing ' + num(m.trades.meanRelativeSwing, 0)));
+          tenureRows.push(line('Current-tenure timing · prior-30d', m.timing.trades + ' dated · mean ' + num(m.timing.meanPrior30RelativePct) + '% · bought low ' + val(m.timing.boughtLowerQuarter) + ' / sold high ' + val(m.timing.soldUpperQuarter)));
+          tenureRows.push(line('Current-tenure production', m.production.trades + ' trades · mean starter-window ' + num(m.production.meanDeltaPpg) + ' PPG · observed ' + num(m.production.meanObservedPpgDelta) + ' PPG'));
+          tenureRows.push(line('Current-tenure picks', m.picks.pickTrades + ' complete record(s) · net ' + (m.picks.netPicks > 0 ? '+' : '') + m.picks.netPicks + ' picks / ' + (m.picks.netFirsts > 0 ? '+' : '') + m.picks.netFirsts + ' firsts'));
+          tenureRows.push(line('Current-tenure lineup efficiency', m.lineup.efficiencyPct == null ? '—' : m.lineup.efficiencyPct.toFixed(1) + '% · ' + m.lineup.seasons + ' season(s) · ' + m.lineup.weeks + ' weeks'));
+          tenureRows.push(line('Current-tenure mean schedule luck', num(m.luck.meanLuck) + ' · ' + m.luck.seasons + ' season(s)'));
+          tenureRows.push(line('Current-tenure joint / standalone', (m.competition.allocatedTrades ? num(m.competition.allocatedWins) + ' allocated (' + m.competition.allocatedTrades + ')' : 'no joint allocation') + ' · standalone ' + (m.competition.standalone ? m.competition.standalone.trades + ' trades (not summed)' : 'none')));
+        }
+      } else {
+        tenureRows.push('<p class="text-zinc-400">' + esc(t.reason || 'Current tenure unavailable') + '</p>');
+      }
+      const inh = t.inheritedRoster || {};
+      const inhHtml = inh.status === 'ok'
+        ? line('Inherited vs acquired current value', 'inherited ' + inh.inheritedRetainedValue.toFixed(0) + ' (' + inh.inheritedSharePct.toFixed(1) + '%) · acquired ' + inh.acquiredValue.toFixed(0) + ' (' + inh.acquiredSharePct.toFixed(1) + '%)') +
+          line('Inherited holding change / attrition', num(inh.inheritedHoldingChange, 0) + ' / ' + num(inh.inheritedAttrition, 0) + ' · start ' + inh.startValue.toFixed(0) + ' → current ' + inh.currentValue.toFixed(0)) +
+          '<p class="text-[11px] text-zinc-500 mt-1">Baseline ' + esc(String(inh.baselineSeason)) + ' W' + esc(String(inh.baselineWeek)) + ' → ' + esc(String(inh.latestSeason)) + ' W' + esc(String(inh.latestWeek)) + '. ' + esc(inh.alignmentNote || '') + ' Holding change combines market movement and roster moves; membership additions are not causal proof. Identity residual ' + esc(inh.identityResidual.toFixed(6)) + '.</p>'
+        : '<p class="text-zinc-400">Inherited roster decomposition: ' + esc(inh.reason || inh.status || 'unavailable') + '</p>';
+      const f = t.franchise || {};
+      const franchiseLine = line('Pooled observed-seasons lineup efficiency', f.lineup && f.lineup.efficiencyPct != null ? f.lineup.efficiencyPct.toFixed(1) + '% · ' + f.lineup.seasons + ' season(s) · bench ' + (f.lineup.benchUsable == null ? '—' : f.lineup.benchUsable.toFixed(1)) : '—') +
+        line('Observed-seasons mean schedule luck', f.luck && f.luck.meanLuck != null ? num(f.luck.meanLuck) + ' · ' + f.luck.seasons + ' season(s)' : '—') +
+        line('Draft report rows · starter rate', f.draft ? f.draft.all.rows + ' rows · ' + (f.draft.all.starterRatePct == null ? '—' : f.draft.all.starterRatePct.toFixed(1) + '%') : '—');
+      return '<details class="mt-2 rounded-lg border border-white/10 p-2 text-[12px] text-zinc-300" data-manager-tenure="1"><summary class="cursor-pointer text-[13px] text-zinc-100">Current manager tenure · separate measures, no composite grade</summary><div class="mt-1.5 space-y-0.5">' + tenureRows.join('') + '<div class="border-t border-white/10 mt-2 pt-2 space-y-0.5"><strong>Inherited roster strength</strong>' + inhHtml + '</div><div class="border-t border-white/10 mt-2 pt-2 space-y-0.5"><strong>Franchise observed-season aggregates</strong>' + franchiseLine + '</div><p class="text-[11px] text-zinc-500 mt-1.5">' + esc(t.scope) + ' No composite manager grade or causal ranking is produced.</p></div></details>';
+    })();
     return '<section class="card rounded-vault-sm px-4 py-3 mt-3" aria-label="Franchise intelligence report" data-dynasty-report="' + esc(card.rosterId) + '">' +
       '<div class="flex items-center justify-between gap-2 flex-wrap"><h3 class="text-[15px] font-semibold text-zinc-100">Franchise intelligence report</h3><span class="text-[11px] text-zinc-400">' + esc(card.teamName) + ' · ' + esc(card.identity.tradesIncluded) + ' verified trades</span></div>' +
       (highlights ? '<div class="grid gap-1.5 mt-2">' + highlights + '</div>' : '') +
+      tenureBlock +
       '<details class="mt-2 text-[12px] text-zinc-400" data-dynasty-details><summary class="cursor-pointer text-[13px] text-zinc-200">Full evidence sections · separate measures, no composite score</summary>' +
       '<div class="grid sm:grid-cols-2 gap-2 mt-2">' + card.sections.map(section).join('') + '</div></details>' + seasonsBlock +
       '<details class="mt-2 text-[12px] text-zinc-400"><summary class="cursor-pointer">Limits and attribution</summary><p class="mt-1">' + esc(card.identity.attribution) + ' ' + esc(card.identity.ownerLabel) + '. ' + esc(card.identity.pendingCount) + ' pending trade(s). ' + esc(card.identity.tradesExcludedUncertain) + ' uncertain-ownership trade(s) excluded.</p><ul class="list-disc pl-4 mt-1">' + card.limitations.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>' +
@@ -1965,6 +2385,7 @@
     TIER_LABELS, evidenceTier, verifiedMarketEvidence, verifiedRosterEvidence, verifiedTitleResult,
     reconstructTimeline, rosterValue, buildReconstructionCache, historyQuality, historyEvolution, historyIntelligence, historyForFranchise,
     tradeInvestment, tradeChains, managerScorecard, renderScorecardHtml, rosterConstruction, renderConstructionProfileHtml, advisorBrief, renderAdvisorBriefHtml, tradeActionBrief, renderTradeActionComparisonHtml, advisorNotes, renderAdvisorNotesHtml,
+    managerTenureEvidence, inheritedRosterDecomposition, tenureRosterBaseline, lineupSeasonAggregate, luckSeasonAggregate, draftOutcomeSummary,
     outgoingCohorts, acquiredLineupUsage, sideOf, assetKey, assetTitle
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

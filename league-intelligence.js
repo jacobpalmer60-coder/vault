@@ -215,5 +215,289 @@
       (insightHtml?'<div class="grid sm:grid-cols-2 gap-2 mt-2">'+insightHtml+'</div>':'') + balanceHtml +
       '<p class="text-[11px] text-zinc-500 mt-2">Expand a row for its leaders. Missing prices and incomplete lineups are excluded, never treated as zero. Recent-trade beneficiaries and live market trends are reported in Managers and Trade Grades, not inferred from roster snapshots.</p></details>';
   }
-  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary,renderLeagueSummaryHtml};
+  const nonNeg = v => Contracts.nonNegativeNumber(v);
+  const positive = v => Contracts.positiveNumber(v);
+  const medianOf = xs => {
+    const s = xs.slice().sort((a, b) => a - b);
+    if (!s.length) return null;
+    const i = Math.floor(s.length / 2);
+    return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2;
+  };
+  const hhiValues = xs => {
+    const vals = xs.filter(v => finite(v));
+    const total = vals.reduce((a, b) => a + b, 0);
+    return vals.length && total > 0 ? vals.reduce((n, v) => n + (v / total) ** 2, 0) : null;
+  };
+  // Current future-pick ownership snapshot. Missing pick prices are never zero:
+  // value totals, value HHI and flows require complete pricing for the included
+  // subset; pick counts remain available when inventory is known.
+  function draftCapitalFlows(teams) {
+    if (!Array.isArray(teams)) throw Error('Teams array required');
+    const ids = [], idSet = new Set();
+    for (const t of teams) {
+      if (t?.rosterId == null) throw Error('Unique roster IDs required');
+      const id = String(t.rosterId);
+      if (idSet.has(id)) throw Error('Unique roster IDs required');
+      idSet.add(id); ids.push(id);
+    }
+    const rights = new Map();
+    let invalid = 0, missingInventoryTeams = 0;
+    for (const t of teams) {
+      const holder = String(t.rosterId);
+      if (!Array.isArray(t.picks)) { missingInventoryTeams++; continue; }
+      for (const p of t.picks) {
+        const season = Contracts.seasonOrNull(p?.season), round = Contracts.positiveInteger(p?.round);
+        const original = p?.original != null ? String(p.original) : null;
+        if (season == null || round == null || !original || !idSet.has(original)) { invalid++; continue; }
+        const key = [season, round, original].join('|');
+        const value = nonNeg(p?.value);
+        const existing = rights.get(key);
+        if (!existing) rights.set(key, { key, season, round, original, holder, value, conflict: false });
+        else if (existing.holder !== holder || existing.value !== value) existing.conflict = true;
+      }
+    }
+    const allInventoryKnown = missingInventoryTeams === 0;
+    const clean = [...rights.values()].filter(r => !r.conflict);
+    const unresolved = invalid + [...rights.values()].filter(r => r.conflict).length;
+    const sumVals = list => list.every(r => r.value != null) ? list.reduce((n, r) => n + r.value, 0) : null;
+    const teamRows = ids.map(id => {
+      const t = teams.find(x => String(x.rosterId) === id);
+      const known = Array.isArray(t.picks);
+      const held = clean.filter(r => r.holder === id);
+      const originalRights = clean.filter(r => r.original === id);
+      const acquired = held.filter(r => r.original !== id);
+      const sent = originalRights.filter(r => r.holder !== id);
+      const heldValue = known ? sumVals(held) : null;
+      const originalValue = allInventoryKnown ? sumVals(originalRights) : null;
+      const acquiredListValue = sumVals(acquired);
+      const sentValue = allInventoryKnown ? sumVals(sent) : null;
+      return {
+        rosterId: id, teamName: t?.teamName || 'Roster ' + id, inventoryKnown: known,
+        heldPicks: known ? held.length : null, firstsHeld: known ? held.filter(r => r.round === 1).length : null,
+        heldPickValue: heldValue, unpricedHeldPicks: known ? held.filter(r => r.value == null).length : null,
+        originalRights: allInventoryKnown ? originalRights.length : known ? originalRights.length : null,
+        originalFirsts: allInventoryKnown ? originalRights.filter(r => r.round === 1).length : null,
+        acquiredPicks: known ? acquired.length : null, sentPicks: allInventoryKnown ? sent.length : null,
+        acquiredPickValue: acquiredListValue, sentPickValue: sentValue,
+        netPicksVsOriginal: allInventoryKnown && known ? held.length - originalRights.length : null,
+        netPickValueVsOriginal: heldValue != null && originalValue != null ? heldValue - originalValue : null,
+        acquiredFrom: known ? [...new Set(acquired.map(r => r.original))] : null
+      };
+    });
+    const flows = clean.filter(r => r.original !== r.holder).map(r => ({ key: r.key, season: r.season, round: r.round, from: r.original, to: r.holder, value: r.value })).sort((a, b) => a.season - b.season || a.round - b.round || a.from.localeCompare(b.from));
+    const pricedTeams = teamRows.filter(r => r.inventoryKnown && r.heldPickValue != null);
+    const countHhi = hhiValues(teamRows.filter(r => r.heldPicks != null).map(r => r.heldPicks));
+    const firstHhi = hhiValues(teamRows.filter(r => r.firstsHeld != null).map(r => r.firstsHeld));
+    const valueHhi = hhiValues(pricedTeams.map(r => r.heldPickValue));
+    const totalPriced = pricedTeams.reduce((n, r) => n + r.heldPickValue, 0);
+    const top = pricedTeams.slice().sort((a, b) => b.heldPickValue - a.heldPickValue)[0] || null;
+    const seasonMap = new Map();
+    for (const r of clean) {
+      if (!seasonMap.has(r.season)) seasonMap.set(r.season, { season: r.season, rights: 0, firsts: 0, moved: 0, pricedRights: 0, pricedValue: 0, unpriced: 0 });
+      const row = seasonMap.get(r.season); row.rights++; if (r.round === 1) row.firsts++; if (r.original !== r.holder) row.moved++;
+      if (r.value == null) row.unpriced++; else { row.pricedRights++; row.pricedValue += r.value; }
+    }
+    const bySeason = [...seasonMap.values()].sort((a, b) => a.season - b.season).map(s => ({ ...s, pricedValue: s.unpriced ? null : s.pricedValue, pricedTeamComplete: s.unpriced === 0 }));
+    const flowPriced = flows.every(f => f.value != null);
+    return {
+      modelVersion: 1,
+      teams: teamRows,
+      flows,
+      league: {
+        teamCount: teamRows.length, inventoryKnownTeams: teamRows.filter(r => r.inventoryKnown).length,
+        missingInventoryTeams, allInventoryKnown, rights: clean.length, unresolved,
+        movedRights: flows.length, unpricedRights: clean.filter(r => r.value == null).length,
+        pricedTeams: pricedTeams.length, totalPricedPickValue: pricedTeams.length ? totalPriced : null,
+        pickCountHhi: countHhi, firstRoundCountHhi: firstHhi, pickValueHhi: valueHhi,
+        topHolder: top ? { rosterId: top.rosterId, value: top.heldPickValue, sharePct: totalPriced > 0 ? 100 * top.heldPickValue / totalPriced : null } : null,
+        movedValue: flowPriced && flows.length ? flows.reduce((n, f) => n + f.value, 0) : null,
+        movedValueUnpriced: flows.filter(f => f.value == null).length,
+        bySeason
+      },
+      limitations: [
+        'Current future tradable pick ownership only; this is not cumulative historical capital movement.',
+        'Counts require known pick inventory. Value totals, value HHI and moved value require complete pricing in the included subset; unpriced picks are never zero.',
+        'Conflicting or malformed pick records are excluded and counted as unresolved.'
+      ]
+    };
+  }
+  // League roster supply by base starting slot. Flex/superflex slots are disclosed
+  // but never allocated to a position; bodies per slot are not a quality measure.
+  function rosterPositionSupply(teams, rosterPositions) {
+    if (!Array.isArray(teams)) throw Error('Teams array required');
+    const basePositions = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
+    const demand = Object.fromEntries(basePositions.map(p => [p, 0]));
+    const flexSlots = [], inactive = new Set(['BN', 'IR', 'TAXI']);
+    for (const raw of Array.isArray(rosterPositions) ? rosterPositions : []) {
+      const u = String(raw || '').toUpperCase();
+      if (!u || inactive.has(u)) continue;
+      if (Object.hasOwn(demand, u)) demand[u]++;
+      else if (u.includes('FLEX') || u.includes('SUPER')) flexSlots.push(String(raw));
+    }
+    const totals = Object.fromEntries(basePositions.map(p => [p, { rosterCount: 0, teamsWith: 0, pricedCount: 0, pricedValue: 0 }]));
+    let rosterPlayers = 0, pricedPlayers = 0, unpricedPlayers = 0, unknownPositionPlayers = 0, teamsWithRoster = 0;
+    const rows = teams.map(t => {
+      const known = Array.isArray(t?.plist);
+      const counts = Object.fromEntries(basePositions.map(p => [p, known ? 0 : null]));
+      const values = Object.fromEntries(basePositions.map(p => [p, known ? 0 : null]));
+      let pricedInTeam = 0, pricedValueTeam = 0, total = 0, unknownPos = 0;
+      if (known) {
+        teamsWithRoster++;
+        for (const p of t.plist) {
+          if (!p) continue;
+          total++; rosterPlayers++;
+          const pos = String(p.pos || '').toUpperCase();
+          if (!Object.hasOwn(counts, pos)) { unknownPositionPlayers++; unknownPos++; continue; }
+          counts[pos]++; totals[pos].rosterCount++; if (counts[pos] === 1) totals[pos].teamsWith++;
+          const v = positive(p.value);
+          if (v != null) {
+            pricedInTeam++; pricedPlayers++; pricedValueTeam += v; values[pos] += v; totals[pos].pricedCount++; totals[pos].pricedValue += v;
+          } else unpricedPlayers++;
+        }
+      }
+      return {
+        rosterId: t?.rosterId ?? null, rosterKnown: known, rosterPlayers: known ? total : null, pricedPlayers: known ? pricedInTeam : null,
+        unknownPositionPlayers: known ? unknownPos : null, counts,
+        valueSharesPct: Object.fromEntries(basePositions.map(p => [p, known && pricedValueTeam > 0 ? 100 * values[p] / pricedValueTeam : null]))
+      };
+    });
+    const totalBasePricedValue = Object.values(totals).reduce((n, t) => n + t.pricedValue, 0);
+    return {
+      modelVersion: 1, basePositions, demand, flexSlots, flexSlotCount: flexSlots.length,
+      teamsWithRoster, rosterPlayers, pricedPlayers, unpricedPlayers, unknownPositionPlayers,
+      positions: basePositions.map(pos => {
+        const t = totals[pos];
+        const counts = rows.filter(r => r.rosterKnown).map(r => r.counts[pos]);
+        return {
+          pos, demand: demand[pos], rosteredCount: t.rosterCount, teamsWith: t.teamsWith,
+          pricedCount: t.pricedCount, pricedValue: t.pricedCount ? t.pricedValue : null,
+          pricedValueSharePct: totalBasePricedValue > 0 && t.pricedCount ? 100 * t.pricedValue / totalBasePricedValue : null,
+          bodiesPerBaseStarterSlot: demand[pos] > 0 ? t.rosterCount / demand[pos] : null,
+          minPerTeam: counts.length ? Math.min(...counts) : null, maxPerTeam: counts.length ? Math.max(...counts) : null,
+          medianPerTeam: medianOf(counts)
+        };
+      }),
+      teams: rows,
+      limitations: [
+        'Rostered players per base starting slot, not player quality or replacement production.',
+        'Flex and superflex slots are counted separately and never assigned to a position. Inactive BN/IR/TAXI slots are excluded.',
+        'Player values are priced-subset estimates; unpriced players are disclosed and excluded, never zero. Unknown positions are counted separately.'
+      ]
+    };
+  }
+  function draftSelectionAnalysis(rows, opts = {}) {
+    const list = Array.isArray(rows) ? rows.filter(Boolean) : [];
+    const kindOf = r => ['startup', 'rookie'].includes(String(r.draftKind || '').toLowerCase()) ? String(r.draftKind).toLowerCase() : 'unspecified';
+    const production = rs => {
+      const covered = rs.filter(r => Number.isFinite(r.coveredWeeks) && r.coveredWeeks >= 0);
+      const startRows = rs.filter(r => Number.isFinite(r.starts) && r.starts >= 0);
+      const paired = covered.filter(r => Number.isFinite(r.starts) && r.starts >= 0 && r.starts <= r.coveredWeeks);
+      const coveredWeeks = covered.reduce((n, r) => n + r.coveredWeeks, 0);
+      const pairedWeeks = paired.reduce((n, r) => n + r.coveredWeeks, 0);
+      const starts = startRows.reduce((n, r) => n + r.starts, 0);
+      const scored = rs.filter(r => Number.isFinite(r.starterPoints) && r.starterPoints >= 0 && r.pointsComplete !== false);
+      const scoredStartRows = scored.filter(r => Number.isFinite(r.starts) && r.starts > 0);
+      const scoredStarts = scoredStartRows.reduce((n, r) => n + r.starts, 0);
+      return {
+        selections: rs.length, coveredRows: covered.length, startRows: startRows.length,
+        coveredWeeks: covered.length ? coveredWeeks : null, starts: startRows.length ? starts : null,
+        starterRatePct: covered.length && paired.length === covered.length && pairedWeeks > 0 ? 100 * starts / pairedWeeks : null,
+        scoredRows: scored.length, pointsPerStart: scoredStartRows.length && scoredStarts > 0 ? scoredStartRows.reduce((n, r) => n + r.starterPoints, 0) / scoredStarts : null,
+        rowsMissingCoverage: rs.length - covered.length, rowsMissingStarts: rs.length - startRows.length, rowsMissingPoints: rs.length - scored.length
+      };
+    };
+    const market = rs => {
+      const priced = rs.filter(r => nonNeg(r.selectionValue) != null && nonNeg(r.selectionValue) > 0 && nonNeg(r.currentValue) != null && r.sameAsset !== false && r.currentValueObserved !== false);
+      const selectionSum = priced.reduce((n, r) => n + nonNeg(r.selectionValue), 0);
+      const currentSum = priced.reduce((n, r) => n + nonNeg(r.currentValue), 0);
+      const changes = priced.map(r => nonNeg(r.currentValue) - nonNeg(r.selectionValue));
+      return {
+        pricedSelections: priced.length, selectionValue: priced.length ? selectionSum : null, currentValue: priced.length ? currentSum : null,
+        change: priced.length ? currentSum - selectionSum : null, returnPct: selectionSum > 0 ? 100 * (currentSum - selectionSum) / selectionSum : null,
+        positive: changes.filter(v => v > 1e-9).length, negative: changes.filter(v => v < -1e-9).length, unchanged: changes.filter(v => Math.abs(v) <= 1e-9).length,
+        rowsMissingSelectionValue: rs.filter(r => nonNeg(r.selectionValue) == null || nonNeg(r.selectionValue) <= 0).length,
+        rowsMissingCurrentValue: rs.filter(r => nonNeg(r.currentValue) == null || r.sameAsset === false || r.currentValueObserved === false).length,
+        note: 'Paired selection-day and current value only; no annualization and no hindsight projection.'
+      };
+    };
+    const provenanceOf = rs => {
+      const known = rs.filter(r => r.originalRosterId != null && r.selectingRosterId != null);
+      const own = known.filter(r => String(r.originalRosterId) === String(r.selectingRosterId));
+      const acquired = known.filter(r => String(r.originalRosterId) !== String(r.selectingRosterId));
+      return { knownProvenance: known.length, unknownProvenance: rs.length - known.length,
+        own: { selections: own.length, production: production(own), market: market(own) },
+        acquired: { selections: acquired.length, production: production(acquired), market: market(acquired),
+          retained: acquired.filter(r => r.currentOnRoster === true).length, departed: acquired.filter(r => r.currentOnRoster === false).length,
+          retentionUnknown: acquired.filter(r => r.currentOnRoster !== true && r.currentOnRoster !== false).length } };
+    };
+    const pairedMarketProduction = list.filter(r => {
+      const cv = nonNeg(r.currentValue), covered = r.coveredWeeks, starts = r.starts;
+      return cv != null && r.sameAsset !== false && r.currentValueObserved !== false && Number.isFinite(covered) && covered > 0 && Number.isFinite(starts) && starts >= 0 && starts <= covered;
+    }).map(r => ({ currentValue: nonNeg(r.currentValue), rate: r.starts / r.coveredWeeks }));
+    let marketVsProduction = null;
+    if (pairedMarketProduction.length >= 4) {
+      const mv = medianOf(pairedMarketProduction.map(x => x.currentValue));
+      const mr = medianOf(pairedMarketProduction.map(x => x.rate));
+      marketVsProduction = {
+        selections: pairedMarketProduction.length, marketMedian: mv, starterRateMedianPct: 100 * mr,
+        highMarketLowStarter: pairedMarketProduction.filter(x => x.currentValue > mv && x.rate < mr).length,
+        highMarketHighStarter: pairedMarketProduction.filter(x => x.currentValue > mv && x.rate >= mr).length,
+        lowMarketHighStarter: pairedMarketProduction.filter(x => x.currentValue <= mv && x.rate >= mr).length,
+        lowMarketLowStarter: pairedMarketProduction.filter(x => x.currentValue <= mv && x.rate < mr).length,
+        basis: 'Within-cohort median split; relative descriptive split, not an absolute starter threshold or prediction.'
+      };
+    } else marketVsProduction = { status: 'insufficient', reason: 'Needs at least four selections with both observed current value and covered-week starter evidence.' };
+    const selfKeys = new Set(list.map(r => r.assetId != null ? String(r.assetId) : r.playerId != null ? 'player:' + String(r.playerId) : null).filter(Boolean));
+    const desc = new Map();
+    let rowsWithDescendants = 0, selfDescendantRefs = 0, descendantValueConflicts = 0;
+    for (const r of list) {
+      if (!Array.isArray(r.descendants)) continue;
+      rowsWithDescendants++;
+      for (const d of r.descendants) {
+        const key = d?.key != null ? String(d.key) : d?.asset != null ? String(d.asset) : null;
+        if (!key) continue;
+        if (selfKeys.has(key)) selfDescendantRefs++;
+        const value = nonNeg(d.value);
+        if (!desc.has(key)) desc.set(key, { key, value, selections: 0, values: new Set() });
+        const e = desc.get(key); e.selections++;
+        if (value != null) { e.values.add(value); if (e.values.size > 1) descendantValueConflicts++; }
+        if (value != null && e.value == null) e.value = value;
+        if (e.values.size > 1) e.value = null;
+      }
+    }
+    const descendantRows = [...desc.values()];
+    const descUnpriced = descendantRows.filter(d => d.value == null);
+    const descendants = {
+      status: !descendantRows.length ? 'unavailable' : descUnpriced.length ? 'partial' : 'complete',
+      rowsWithDescendants, uniqueDescendants: descendantRows.length,
+      sharedDescendants: descendantRows.filter(d => d.selections > 1).length,
+      sharedKeys: descendantRows.filter(d => d.selections > 1).map(d => d.key).sort(),
+      uniqueDescendantValue: descendantRows.length && !descUnpriced.length ? descendantRows.reduce((n, d) => n + d.value, 0) : null,
+      unpricedOrConflicting: descUnpriced.length, valueConflicts: descendantValueConflicts,
+      overlapsSelectionAssetRefs: selfDescendantRefs,
+      note: 'Unique descendant keys are deduplicated across selections; value is not added to currentValue because selections may share or overlap descendants.'
+    };
+    const overallProv = provenanceOf(list);
+    const unsupported = [];
+    if (overallProv.unknownProvenance > 0) unsupported.push('Acquired-pick utilization limited: original vs selecting roster provenance missing on ' + overallProv.unknownProvenance + ' of ' + list.length + ' selection(s).');
+    if (overallProv.acquired.selections === 0 && overallProv.knownProvenance > 0) unsupported.push('No selection with original vs acquired rights differs in this evidence; acquired-pick utilization not established.');
+    const missingMarket = list.filter(r => nonNeg(r.selectionValue) == null || nonNeg(r.currentValue) == null || r.sameAsset === false || r.currentValueObserved === false).length;
+    if (missingMarket > 0) unsupported.push('Selection-day or current market value missing/unpaired on ' + missingMarket + ' selection(s).');
+    if (!descendantRows.length) unsupported.push('Current selection descendants were not supplied; descendant union and shared paths are unavailable.');
+    unsupported.push('Historical pick trade-away ledger and cumulative capital movement are not inferred from selection rows.');
+    const kinds = { startup: [], rookie: [], unspecified: [] };
+    for (const r of list) kinds[kindOf(r)].push(r);
+    return {
+      modelVersion: 1, selections: list.length,
+      byDraftKind: Object.fromEntries(['startup', 'rookie', 'unspecified'].map(k => [k, { selections: kinds[k].length, production: production(kinds[k]), market: market(kinds[k]), provenance: provenanceOf(kinds[k]) }])),
+      production: production(list), market: market(list), provenance: overallProv,
+      descendants, marketVsProduction, unsupported,
+      limitations: [
+        'Only supplied observed fields are used; missing evidence stays null, never zero.',
+        'Starter rate uses verified starts divided by covered player-weeks. Points per start covers only rows with scored starts; coverage gaps are disclosed.',
+        'Same-cohort medians and value changes are descriptive; no future projection, causality or championship inference is produced.'
+      ]
+    };
+  }
+  return {profileLeague,liveEvidence,managerEvidence,evidenceLines,rosterActions,leagueSummary,renderLeagueSummaryHtml,draftCapitalFlows,rosterPositionSupply,draftSelectionAnalysis};
 });

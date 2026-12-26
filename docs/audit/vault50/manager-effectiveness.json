@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-12-26T05:07:55.523Z",
+  "modelVersion": 1,
+  "checks": 204,
+  "reference": {
+    "tenureSeasons": [
+      2026
+    ],
+    "tradeBuckets": {
+      "franchise": 4,
+      "currentTenureSeason": 2,
+      "currentVerifiedActor": 1,
+      "priorTenure": 1,
+      "vacantOrUnknown": 1,
+      "actorUnconfirmedWithinCurrent": 1
+    },
+    "waiverBuckets": {
+      "franchise": 4,
+      "currentTenureSeason": 3,
+      "currentVerifiedActor": 1,
+      "priorTenure": 1,
+      "vacantOrUnknown": 0,
+      "actorUnconfirmedWithinCurrent": 2
+    },
+    "inheritedDecomposition": {
+      "start": 600,
+      "current": 850,
+      "retained": 400,
+      "holding": -100,
+      "attrition": -100,
+      "acquired": 450,
+      "residual": 0
+    },
+    "baselineSnapshots": {
+      "start": "2025-1",
+      "latest": "2026-1",
+      "aligned": true,
+      "inheritedSharePct": 38.46153846153846
+    },
+    "multiSeasonLineup": {
+      "seasons": 2,
+      "weeks": 28,
+      "efficiencyPct": 89.65517241379311
+    },
+    "multiSeasonLuck": {
+      "seasons": 2,
+      "meanLuck": -0.25
+    },
+    "draftOutcomes": {
+      "overall": {
+        "rows": 5,
+        "coveredRows": 4,
+        "startRows": 4,
+        "pointRows": 3,
+        "coveredWeeks": 25,
+        "starts": 7,
+        "starterRatePct": 28,
+        "starterPointsTotal": 58,
+        "pointsPerStart": 9.666666666666666,
+        "rowsMissingCoverage": 1,
+        "rowsMissingStarts": 1,
+        "rowsMissingPoints": 2,
+        "rounds": [
+          {
+            "round": 1,
+            "rows": 2,
+            "coveredWeeks": 16,
+            "starts": 6,
+            "starterRatePct": 37.5
+          },
+          {
+            "round": 2,
+            "rows": 2,
+            "coveredWeeks": 4,
+            "starts": 0,
+            "starterRatePct": 0
+          },
+          {
+            "round": 3,
+            "rows": 1,
+            "coveredWeeks": 5,
+            "starts": 1,
+            "starterRatePct": 20
+          }
+        ]
+      },
+      "startup": 1,
+      "rookie": 3,
+      "unspecified": 1
+    }
+  },
+  "limitations": [
+    "Fixture evidence is synthetic; no real-league/browser validation ran.",
+    "Tenure-season attribution uses ownershipHistory season scope; personal actor credit requires supported existing attribution evidence.",
+    "Inherited roster decomposition uses verified dated snapshots only and combines market movement with roster moves."
+  ]
+}

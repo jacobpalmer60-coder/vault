@@ -79,6 +79,37 @@ const slotFormat=p=>p.roundSlot==null?'TBD':p.round+'.'+String(p.roundSlot).padS
 function compute(){
  model=VaultDraftOrder.build({teams,rosters:future()?[]:rosters,bracket:future()?[]:bracket,league,settings});
 }
+function renderDraftIntelligence(){
+ const box=$('draftIntelBody'); if(!box)return;
+ const LI=window.VaultLeagueIntelligence;
+ if(!LI||typeof LI.draftCapitalFlows!=='function'){box.innerHTML='<p class="vault-meta">Draft intelligence engine unavailable.</p>';return;}
+ try{
+  const flows=LI.draftCapitalFlows(teams);
+  const supply=LI.rosterPositionSupply(teams,Array.isArray(league.roster_positions)?league.roster_positions:[]);
+  const draftRows=(Array.isArray(teams)?teams:[]).flatMap(t=>Array.isArray(t.draftReport)?t.draftReport.map(d=>({season:d.year,draftKind:d.draftKind,round:d.round,coveredWeeks:d.covered,starts:d.starts,starterPoints:d.points,selectingRosterId:t.rosterId})):[]);
+  const selection=draftRows.length?LI.draftSelectionAnalysis(draftRows):null;
+  const pct=v=>v==null?'—':v.toFixed(1)+'%';
+  const num=v=>v==null?'—':fmt(v);
+  const lg=flows.league;
+  const top=lg.topHolder?name(lg.topHolder.rosterId)+' · '+num(lg.topHolder.value)+(lg.topHolder.sharePct==null?'':' ('+pct(lg.topHolder.sharePct)+' of priced picks)'):'—';
+  const flowLines=flows.flows.slice().sort((a,b)=>(b.value??-1)-(a.value??-1)||a.season-b.season||a.round-b.round).slice(0,10).map(f=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1"><span>'+esc(f.season+' R'+f.round+' · '+name(f.from)+' → '+name(f.to))+'</span><span class="mono">'+esc(num(f.value))+'</span></div>').join('');
+  const teamLines=flows.teams.slice().sort((a,b)=>(b.netPicksVsOriginal??-9999)-(a.netPicksVsOriginal??-9999)).map(t=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1"><span>'+esc(t.teamName)+'</span><span class="mono">'+esc((t.heldPicks==null?'—':t.heldPicks)+' picks · net '+((t.netPicksVsOriginal==null?'—':(t.netPicksVsOriginal>0?'+':'')+t.netPicksVsOriginal))+' · value '+num(t.heldPickValue))+'</span></div>').join('');
+  const posLines=supply.positions.filter(p=>p.rosteredCount>0||p.demand>0).map(p=>'<div class="flex justify-between gap-2 border-t border-white/5 pt-1"><span>'+esc(p.pos)+' · '+esc(String(p.rosteredCount))+' rostered · '+esc(String(p.demand))+' base slot(s)</span><span class="mono">'+esc((p.bodiesPerBaseStarterSlot==null?'—':p.bodiesPerBaseStarterSlot.toFixed(2))+' per slot · '+pct(p.pricedValueSharePct)+' of priced value')+'</span></div>').join('');
+  const selHtml=selection?'<div class="border-t border-white/10 mt-2 pt-2"><strong>Loaded selection evidence</strong><p class="vault-meta mt-1">'+esc(String(selection.selections))+' row(s) · startup '+esc(String(selection.byDraftKind.startup.selections))+' / rookie '+esc(String(selection.byDraftKind.rookie.selections))+' · starter share '+esc(pct(selection.production.starterRatePct))+' · points per verified start '+esc(selection.production.pointsPerStart==null?'—':selection.production.pointsPerStart.toFixed(2))+'</p></div>':'<div class="border-t border-white/10 mt-2 pt-2"><strong>Selection outcomes</strong><p class="vault-meta mt-1">Not loaded in this Draft Center snapshot. Startup/rookie selection outcomes, acquired-pick provenance, selection-day market values and current descendants are shown on Managers when the outcome pipeline is loaded, or when supplied to the shared draft selection engine.</p></div>';
+  const unsupported=[...(selection?selection.unsupported:['Startup/rookie selection outcomes are not loaded here.']),'Historical cumulative pick movement is not inferred from today\'s ownership snapshot.'];
+  box.innerHTML='<div class="grid sm:grid-cols-2 gap-3">'+
+   '<div class="rounded-lg border border-white/10 p-3 min-w-0" data-draft-capital-flows="1"><strong>Current pick ownership and capital movement</strong>'+
+   '<p class="vault-meta mt-1">'+esc(String(lg.rights))+' unambiguous rights across '+esc(String(lg.inventoryKnownTeams))+' teams · '+esc(String(lg.movedRights))+' held by a different team than original · '+esc(String(lg.unpricedRights))+' unpriced · '+esc(String(lg.unresolved))+' unresolved excluded.</p>'+
+   '<p class="vault-meta mt-1">Top priced holder: '+esc(top)+' · pick value HHI '+esc(lg.pickValueHhi==null?'—':lg.pickValueHhi.toFixed(3))+' ('+esc(String(lg.pricedTeams))+' fully priced team(s)) · count HHI '+esc(lg.pickCountHhi==null?'—':lg.pickCountHhi.toFixed(3))+'.</p>'+
+   '<details class="mt-2"><summary>Moved rights ('+esc(String(flows.flows.length))+(flows.flows.length>10?' · top 10 by value':'')+')</summary><div class="mt-1">'+(flowLines||'<p class="vault-meta">No moved rights in loaded picks.</p>')+'</div></details>'+
+   '<details class="mt-2"><summary>Team net picks vs original rights ('+esc(String(flows.teams.length))+' teams)</summary><div class="mt-1">'+teamLines+'</div></details></div>'+
+   '<div class="rounded-lg border border-white/10 p-3 min-w-0" data-draft-position-supply="1"><strong>Roster positional supply</strong>'+
+   '<p class="vault-meta mt-1">'+esc(String(supply.rosterPlayers))+' rostered players across '+esc(String(supply.teamsWithRoster))+' teams · '+esc(String(supply.flexSlotCount))+' flex/superflex slot(s) counted separately, not assigned to a position · '+esc(String(supply.unpricedPlayers))+' unpriced player(s) excluded from value share.</p>'+posLines+
+   '<p class="text-[11px] text-zinc-500 mt-1.5">Bodies per base starting slot is supply, not player quality or replacement production. Unknown positions: '+esc(String(supply.unknownPositionPlayers))+'.</p></div></div>'+
+   selHtml+
+   '<details class="mt-2"><summary>Unsupported questions and limits</summary><ul class="list-disc pl-4 mt-1 vault-meta">'+[...new Set(unsupported),...flows.limitations,...supply.limitations.slice(0,2)].map(u=>'<li>'+esc(u)+'</li>').join('')+'</ul></details>';
+ }catch(e){console.warn('Draft intelligence unavailable',e);box.innerHTML='<p class="vault-meta">Draft intelligence could not be calculated from the loaded evidence.</p>';}
+}
 function render(){
  if(!league)return;
  compute();
@@ -142,7 +173,8 @@ function render(){
   return '<div class="draft-rule-row"><label><input type="checkbox" data-playoff="'+esc(r.rosterId)+'" '+(checked?'checked':'')+'> '+esc(r.teamName)+'</label><select data-slot="'+esc(r.rosterId)+'" aria-label="Slot override for '+esc(r.teamName)+'">'+opts+'</select></div>';
  }).join('');
  $('selectedCount').textContent=(settings.playoffIds||[]).length+' selected of '+settings.playoffCount+' playoff teams. If the count is wrong, Sleeper bracket or projected standings will be used.';
- $('draftReady').textContent=model.complete?'All draft-order slots calculated from available inputs.':'Some slots remain projected or unresolved. No official order is claimed.';
+   $('draftReady').textContent=model.complete?'All draft-order slots calculated from available inputs.':'Some slots remain projected or unresolved. No official order is claimed.';
+ renderDraftIntelligence();
  $('draftContent').classList.remove('hidden');
  renderDraftLifecycle();
 }
