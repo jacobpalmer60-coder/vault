@@ -1,0 +1,356 @@
+{
+ "generatedAt": "2026-12-26T19:25:51.476Z",
+ "label": "pr90",
+ "root": "/workspace/chats/cf69be50e7311e7b4efc74c0/.audit-tmp/pr90",
+ "browser": {
+  "name": "chromium-headless-shell",
+  "version": "161.0.8219.4"
+ },
+ "origin": "http://127.0.0.1:43083",
+ "node": "v24.22.1",
+ "environment": "audit VM local static server; synthetic/lab measurements, not production field data",
+ "schema": "vault-audit-step5-states-v1",
+ "unavailableLeague": {
+  "today.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "app.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "trade.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "trade_grades.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "managers.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "draft.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "team-analyzer.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "weekly_recap.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "playoffs.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "league_history.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "activity.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "player_rankings.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "market.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  },
+  "compare.html": {
+   "textLen": 871,
+   "overflow": false,
+   "loadingVisible": false,
+   "keywords": {
+    "LeagueOfGold": false,
+    "draft": false,
+    "noLeague": true,
+    "stale": false
+   },
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": [],
+   "failedRequests": 2,
+   "httpErrors": 2,
+   "httpErrorList": [
+    "404 https://api.sleeper.app/v1/league/999999999999999999",
+    "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+   ]
+  }
+ },
+ "incompleteLeague": {
+  "today.html": {
+   "textLen": 701,
+   "overflow": false,
+   "offender": null,
+   "loadingVisible": false,
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  "app.html": {
+   "textLen": 701,
+   "overflow": false,
+   "offender": null,
+   "loadingVisible": false,
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  "trade.html": {
+   "textLen": 701,
+   "overflow": false,
+   "offender": null,
+   "loadingVisible": false,
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  "team-analyzer.html": {
+   "textLen": 701,
+   "overflow": false,
+   "offender": null,
+   "loadingVisible": false,
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": []
+  }
+ },
+ "invalidJson": {
+  "today.html": {
+   "textLen": 871,
+   "loadingVisible": false,
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  "app.html": {
+   "textLen": 871,
+   "loadingVisible": false,
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  "trade.html": {
+   "textLen": 871,
+   "loadingVisible": false,
+   "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+   "pageErrors": [],
+   "consoleErrors": []
+  }
+ }
+}

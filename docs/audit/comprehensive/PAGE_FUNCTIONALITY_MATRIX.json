@@ -1,0 +1,2816 @@
+{
+ "schema": "vault-audit-step5-page-matrix-v1",
+ "kind": "page-functionality-matrix",
+ "generatedAt": "2026-12-26T19:39:47.303Z",
+ "baseline": {
+  "main": "986dec069c35aea61ae56ec7e0af5a2ae707fe1b",
+  "pr90": "01e3824c7cb5633fae63fec98a3087e74e755a87"
+ },
+ "coverage": {
+  "mainPages": 23,
+  "pr90Pages": 24,
+  "widthSweep": {
+   "allPagesAt": [
+    320,
+    768,
+    1280,
+    1920
+   ],
+   "keyPagesAtAllNineWidths": [
+    320,
+    375,
+    390,
+    430,
+    768,
+    1024,
+    1280,
+    1920
+   ],
+   "keyPages": [
+    "app.html",
+    "draft.html",
+    "index.html",
+    "managers.html",
+    "team-analyzer.html",
+    "today.html",
+    "trade.html",
+    "trade_grades.html"
+   ]
+  },
+  "populatedViewports": [
+   390,
+   1280
+  ],
+  "statesTested": [
+   "populated League of Gold (public Sleeper read-only)",
+   "unavailable league id",
+   "incomplete league fixture",
+   "invalid JSON league response",
+   "external assets blocked (sweep)",
+   "empty onboarding/static pages"
+  ],
+  "interactions": {
+   "genericTabOrSummaryClick": 22,
+   "keyboardTabStopsPerKeyPage": 22,
+   "acceptanceJourneyOnMain": "89 checks passed (Vault 4.6 browser acceptance, --only=acceptance)",
+   "deepFormsNotExercised": [
+    "trade asset add/remove/grade calculation in this probe (covered by Vault 4.6 acceptance trade journey on main only)",
+    "trade_grades filters/search/sort",
+    "trade_database queries/pagination",
+    "draft planning controls",
+    "league_history season switching",
+    "playoffs simulation",
+    "activity filters",
+    "grade.html quick-check inputs",
+    "status/control-center actions",
+    "transition.html save/import/export/contraction/dispersal flows"
+   ]
+  },
+  "limitations": [
+   "Local static server; loopback; lab measurements only, not production field data.",
+   "Sleeper reads are live public read-only calls for one league (The League of Gold, 10 teams, 2026 post-season); not population evidence.",
+   "Edge Worker forced to 503 so local fallback data files were used; Turnstile/research submission and Roster Audit calls were not exercised.",
+   "Axe automated scan with wcag2a/aa/21a/21aa/22a/22aa tags; incomplete results require manual review and are not confirmations.",
+   "Screenshots are viewport images at 390/1280 for selected pages, not every state or width."
+  ]
+ },
+ "screenshotFiles": [
+  "lifecycle-main-390.png",
+  "lifecycle-pr90-390.png",
+  "main-app-390.png",
+  "main-compare-390.png",
+  "main-draft-390.png",
+  "main-index-1280.png",
+  "main-index-390.png",
+  "main-managers-1280.png",
+  "main-managers-390.png",
+  "main-market-390.png",
+  "main-player_rankings-390.png",
+  "main-team-analyzer-390.png",
+  "main-today-1280.png",
+  "main-today-390.png",
+  "main-trade-1280.png",
+  "main-trade-390.png",
+  "main-trade_grades-1280.png",
+  "main-trade_grades-390.png",
+  "pr90-app-390.png",
+  "pr90-compare-390.png",
+  "pr90-draft-390.png",
+  "pr90-index-1280.png",
+  "pr90-index-390.png",
+  "pr90-managers-1280.png",
+  "pr90-managers-390.png",
+  "pr90-market-390.png",
+  "pr90-player_rankings-390.png",
+  "pr90-team-analyzer-390.png",
+  "pr90-today-1280.png",
+  "pr90-today-390.png",
+  "pr90-trade-1280.png",
+  "pr90-trade-390.png",
+  "pr90-trade_grades-1280.png",
+  "pr90-trade_grades-390.png",
+  "pr90-transition-1280.png",
+  "pr90-transition-390.png"
+ ],
+ "pagesMain": [
+  {
+   "title": "Activity",
+   "purpose": "League transaction activity feed and analysis.",
+   "data": "Sleeper league/transactions/drafts/rosters/users",
+   "controls": [
+    "activity filters/tabs"
+   ],
+   "findings": "45 requests, 521 KB. 36 small controls at 1280 (filter chips ~24px high). No page errors.",
+   "status": "pass-with-notes",
+   "page": "activity.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 45,
+     "transferBytes": 533422,
+     "transferKB": 521,
+     "dclMs": 113,
+     "loadMs": 140,
+     "heapUsedBytes": 7991665,
+     "heapMB": 8,
+     "nodes": 517,
+     "bodyTextLen": 3532,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 228676
+      },
+      "fetch": {
+       "n": 35,
+       "bytes": 242302
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 45,
+     "transferBytes": 533422,
+     "transferKB": 521,
+     "dclMs": 80,
+     "loadMs": 94,
+     "heapUsedBytes": 8243264,
+     "heapMB": 8,
+     "nodes": 825,
+     "bodyTextLen": 5956,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 228676
+      },
+      "fetch": {
+       "n": 35,
+       "bytes": 242302
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "League Overview",
+   "purpose": "League-wide dashboard with standings, team snapshots and league context.",
+   "data": "Sleeper league/rosters/users/matchups; local values",
+   "controls": [
+    "Tabs/disclosures in league layout",
+    "manager/team deep links"
+   ],
+   "findings": "Populated and loaded. Highest density of <12px text at 390px (163 leaf elements; 74 at 1280) on the page after how_we_grade/patch_notes. Accessibility manual contrast review needed.",
+   "status": "pass-with-notes",
+   "page": "app.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": true,
+    "invalidJson": true,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 45,
+     "transferBytes": 696427,
+     "transferKB": 680,
+     "dclMs": 105,
+     "loadMs": 202,
+     "heapUsedBytes": 10927327,
+     "heapMB": 10,
+     "nodes": 1517,
+     "bodyTextLen": 2381,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 258314
+      },
+      "fetch": {
+       "n": 33,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 45,
+     "transferBytes": 696427,
+     "transferKB": 680,
+     "dclMs": 96,
+     "loadMs": 306,
+     "heapUsedBytes": 11343939,
+     "heapMB": 11,
+     "nodes": 1517,
+     "bodyTextLen": 2761,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 258314
+      },
+      "fetch": {
+       "n": 33,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-app-390.png"
+   ]
+  },
+  {
+   "title": "Player Compare",
+   "purpose": "Side-by-side player comparison with shared strategy evidence.",
+   "data": "Sleeper players, ktc-values, projections, grade-values, recent-* comparable files",
+   "controls": [
+    "player selectors",
+    "Consistency/other tabs"
+   ],
+   "findings": "37 requests but 3.08 MB lab transfer (largest transfer; 2.7 MB fetch). Tab click 11–14ms. Acceptance evidence-page checks passed on main.",
+   "status": "pass-with-notes",
+   "page": "compare.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 37,
+     "transferBytes": 3151769,
+     "transferKB": 3078,
+     "dclMs": 92,
+     "loadMs": 130,
+     "heapUsedBytes": 130131558,
+     "heapMB": 124,
+     "nodes": 1004,
+     "bodyTextLen": 2973,
+     "failedRequests": 4,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 8,
+       "bytes": 300270
+      },
+      "fetch": {
+       "n": 21,
+       "bytes": 2789055
+      },
+      "img": {
+       "n": 3,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 37,
+     "transferBytes": 3151769,
+     "transferKB": 3078,
+     "dclMs": 78,
+     "loadMs": 104,
+     "heapUsedBytes": 137760511,
+     "heapMB": 131,
+     "nodes": 1006,
+     "bodyTextLen": 3704,
+     "failedRequests": 4,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 8,
+       "bytes": 300270
+      },
+      "fetch": {
+       "n": 21,
+       "bytes": 2789055
+      },
+      "img": {
+       "n": 3,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-compare-390.png"
+   ]
+  },
+  {
+   "title": "Draft Center",
+   "purpose": "Draft picks, capital, order modeling and manager holdings.",
+   "data": "Sleeper league, rosters, users, drafts, traded picks, league drafts; pick values",
+   "controls": [
+    "Draft tab",
+    "manager holdings selector",
+    "multiyear draft capital details",
+    "pick tables"
+   ],
+   "findings": "26 requests, 735 KB; 10 small checkbox controls (13×13). Acceptance evidence-page checks passed on main. Populated text 2,634 (main 390) / 4,330–6,300 PR90; PR90 draft content expanded (consistent with branch changes).",
+   "status": "pass-with-notes",
+   "page": "draft.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 26,
+     "transferBytes": 752556,
+     "transferKB": 735,
+     "dclMs": 121,
+     "loadMs": 165,
+     "heapUsedBytes": 12387332,
+     "heapMB": 12,
+     "nodes": 806,
+     "bodyTextLen": 2634,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 8,
+       "bytes": 314443
+      },
+      "fetch": {
+       "n": 12,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 26,
+     "transferBytes": 752556,
+     "transferKB": 735,
+     "dclMs": 125,
+     "loadMs": 177,
+     "heapUsedBytes": 12167614,
+     "heapMB": 12,
+     "nodes": 854,
+     "bodyTextLen": 4580,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 8,
+       "bytes": 314443
+      },
+      "fetch": {
+       "n": 12,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-draft-390.png"
+   ]
+  },
+  {
+   "title": "Quick trade check",
+   "purpose": "Lightweight standalone trade check entry page.",
+   "data": "grade-values, ktc-values, core math (no league)",
+   "controls": [
+    "quick trade check inputs (not exercised)"
+   ],
+   "findings": "12 requests, 327 KB, short body (434 chars): interactive grading inputs here were NOT exercised by this probe; grading math verified elsewhere by existing checks/acceptance on trade.html.",
+   "status": "not-fully-exercised",
+   "page": "grade.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 12,
+     "transferBytes": 335096,
+     "transferKB": 327,
+     "dclMs": 73,
+     "loadMs": 76,
+     "heapUsedBytes": 4359919,
+     "heapMB": 4,
+     "nodes": 1078,
+     "bodyTextLen": 434,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      },
+      "script": {
+       "n": 4,
+       "bytes": 239468
+      },
+      "fetch": {
+       "n": 2,
+       "bytes": 33184
+      }
+     }
+    },
+    "1280": {
+     "requests": 12,
+     "transferBytes": 335096,
+     "transferKB": 327,
+     "dclMs": 98,
+     "loadMs": 98,
+     "heapUsedBytes": 4340993,
+     "heapMB": 4,
+     "nodes": 1078,
+     "bodyTextLen": 434,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      },
+      "script": {
+       "n": 4,
+       "bytes": 239468
+      },
+      "fetch": {
+       "n": 2,
+       "bytes": 33184
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Methodology / How we grade",
+   "purpose": "Explains grading, pricing and disclosures.",
+   "data": "static + core glossary",
+   "controls": [
+    "glossary tooltips",
+    "links"
+   ],
+   "findings": "12 requests, 278 KB, 5,246 chars, 2 scripts; readable at all widths; 5–17 tiny-text leaves. Disclosure accuracy is covered by math/Step 2–3 audits (misleading/unsupported wording items remain, see MASTER_DEFECT_REGISTER.json).",
+   "status": "pass-with-notes",
+   "page": "how_we_grade.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 12,
+     "transferBytes": 284297,
+     "transferKB": 278,
+     "dclMs": 66,
+     "loadMs": 79,
+     "heapUsedBytes": 3787067,
+     "heapMB": 4,
+     "nodes": 651,
+     "bodyTextLen": 5246,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 2,
+       "bytes": 221853
+      },
+      "fetch": {
+       "n": 4,
+       "bytes": 0
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 12,
+     "transferBytes": 284297,
+     "transferKB": 278,
+     "dclMs": 64,
+     "loadMs": 74,
+     "heapUsedBytes": 3793208,
+     "heapMB": 4,
+     "nodes": 651,
+     "bodyTextLen": 5461,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 2,
+       "bytes": 221853
+      },
+      "fetch": {
+       "n": 4,
+       "bytes": 0
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Welcome / league connection",
+   "purpose": "Landing page; resume last league or find Sleeper leagues by username or league ID.",
+   "data": "localStorage league hints; Sleeper username/league lookups on demand",
+   "controls": [
+    "Open league",
+    "Find leagues",
+    "Sleeper Username input",
+    "Use a league ID instead (details)"
+   ],
+   "findings": "Populated resume card and onboarding both render. League discovery form not submitted (would call Sleeper user lookup; covered partially by acceptance flows on other pages). Small summary control 316×21px.",
+   "status": "pass-with-notes",
+   "page": "index.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 9,
+     "transferBytes": 269979,
+     "transferKB": 264,
+     "dclMs": 62,
+     "loadMs": 62,
+     "heapUsedBytes": 3172780,
+     "heapMB": 3,
+     "nodes": 115,
+     "bodyTextLen": 754,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      },
+      "script": {
+       "n": 2,
+       "bytes": 207535
+      },
+      "fetch": {
+       "n": 1,
+       "bytes": 0
+      }
+     }
+    },
+    "1280": {
+     "requests": 9,
+     "transferBytes": 269979,
+     "transferKB": 264,
+     "dclMs": 53,
+     "loadMs": 53,
+     "heapUsedBytes": 3184180,
+     "heapMB": 3,
+     "nodes": 115,
+     "bodyTextLen": 1057,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      },
+      "script": {
+       "n": 2,
+       "bytes": 207535
+      },
+      "fetch": {
+       "n": 1,
+       "bytes": 0
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-index-1280.png",
+    "main-index-390.png"
+   ]
+  },
+  {
+   "title": "Seasons / League history",
+   "purpose": "Historical league seasons, standings and records.",
+   "data": "Sleeper league chain, rosters, users, matchups, brackets, drafts",
+   "controls": [
+    "season navigation",
+    "history tables"
+   ],
+   "findings": "81 requests (highest static count after trade_grades) for only 315 KB. Populated loaded (2,340–2,385 chars at 390); no page errors; deep season navigation not exercised.",
+   "status": "pass-with-notes",
+   "page": "league_history.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 81,
+     "transferBytes": 320758,
+     "transferKB": 313,
+     "dclMs": 67,
+     "loadMs": 91,
+     "heapUsedBytes": 6278628,
+     "heapMB": 6,
+     "nodes": 488,
+     "bodyTextLen": 2340,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 258314
+      },
+      "fetch": {
+       "n": 71,
+       "bytes": 0
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 81,
+     "transferBytes": 320758,
+     "transferKB": 313,
+     "dclMs": 67,
+     "loadMs": 80,
+     "heapUsedBytes": 6219971,
+     "heapMB": 6,
+     "nodes": 488,
+     "bodyTextLen": 2550,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 258314
+      },
+      "fetch": {
+       "n": 71,
+       "bytes": 0
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Managers & lifecycles",
+   "purpose": "Manager records, transaction history, evidence coverage and asset lifecycle explorer/benchmark.",
+   "data": "Sleeper multi-season leagues/rosters/users/transactions/matchups; asset-lifecycle.js (loaded dynamically); stored Skat Pack receipt",
+   "controls": [
+    "Managers / Transactions / Seasons / Draft tabs",
+    "Refresh Sleeper trades",
+    "Asset lifecycle branching details → Load benchmark button",
+    "Manager career details"
+   ],
+   "findings": "Loaded: 32 completed trades, 32 reliably graded. Generic click opened a manager career details (17–30ms). 61 requests, 2.6 MB, 93 MB heap; 32/77 small controls at 390/1280 (History 42×22, Refresh link 20px high). PR90 nests archived Skat Pack receipt inside the new Universal asset lifecycle details; test harness selector A01 fails (see PRODUCT_AUDIT).",
+   "status": "pass-with-notes",
+   "page": "managers.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 61,
+     "transferBytes": 2630100,
+     "transferKB": 2568,
+     "dclMs": 170,
+     "loadMs": 222,
+     "heapUsedBytes": 101572502,
+     "heapMB": 97,
+     "nodes": 2887,
+     "bodyTextLen": 13423,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 13,
+       "bytes": 448810
+      },
+      "fetch": {
+       "n": 42,
+       "bytes": 2118846
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 61,
+     "transferBytes": 2630100,
+     "transferKB": 2568,
+     "dclMs": 120,
+     "loadMs": 184,
+     "heapUsedBytes": 102491908,
+     "heapMB": 98,
+     "nodes": 2889,
+     "bodyTextLen": 13528,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 13,
+       "bytes": 448810
+      },
+      "fetch": {
+       "n": 42,
+       "bytes": 2118846
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-managers-1280.png",
+    "main-managers-390.png"
+   ]
+  },
+  {
+   "title": "Player Market",
+   "purpose": "Player price lookup, KTC/market comparables and player card entry.",
+   "data": "Sleeper players, ktc-values, ktc-trades, recent-* files, player-history, grade-values; player card overlay",
+   "controls": [
+    "Look up a player tab",
+    "search/rows",
+    "player card modal"
+   ],
+   "findings": "41 requests, 1.6–2.7 MB lab transfer; 7 small controls at 1280. Acceptance test passed market lookup, player card opening with evidence in 390px viewport. PR90 lab run fetched 0.76 MB less in one pass (run-to-run fetch variation; not a measured speedup).",
+   "status": "pass-with-notes",
+   "page": "market.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 41,
+     "transferBytes": 1964744,
+     "transferKB": 1919,
+     "dclMs": 118,
+     "loadMs": 169,
+     "heapUsedBytes": 103545963,
+     "heapMB": 99,
+     "nodes": 1371,
+     "bodyTextLen": 2526,
+     "failedRequests": 2,
+     "httpErrors": 1,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 8,
+       "bytes": 299039
+      },
+      "fetch": {
+       "n": 26,
+       "bytes": 1603261
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 41,
+     "transferBytes": 2755824,
+     "transferKB": 2691,
+     "dclMs": 100,
+     "loadMs": 128,
+     "heapUsedBytes": 137376811,
+     "heapMB": 131,
+     "nodes": 2920,
+     "bodyTextLen": 4167,
+     "failedRequests": 2,
+     "httpErrors": 1,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 8,
+       "bytes": 299039
+      },
+      "fetch": {
+       "n": 27,
+       "bytes": 2394341
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-market-390.png"
+   ]
+  },
+  {
+   "title": "Offline fallback",
+   "purpose": "Service-worker offline page (shell + message).",
+   "data": "static, no JS dependencies",
+   "controls": [
+    "none/links"
+   ],
+   "findings": "1 request, 0 KB transfer, 505 chars; renders standalone without overflow at all widths. Correctly cached by vault-sw.js.",
+   "status": "pass",
+   "page": "offline.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 1,
+     "transferBytes": 0,
+     "transferKB": 0,
+     "dclMs": 13,
+     "loadMs": 14,
+     "heapUsedBytes": 1419247,
+     "heapMB": 1,
+     "nodes": 20,
+     "bodyTextLen": 505,
+     "failedRequests": 0,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {}
+    },
+    "1280": {
+     "requests": 1,
+     "transferBytes": 0,
+     "transferKB": 0,
+     "dclMs": 13,
+     "loadMs": 14,
+     "heapUsedBytes": 1419247,
+     "heapMB": 1,
+     "nodes": 20,
+     "bodyTextLen": 505,
+     "failedRequests": 0,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {}
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Patch notes",
+   "purpose": "Release history and change log.",
+   "data": "static",
+   "controls": [
+    "release sections"
+   ],
+   "findings": "12 requests, 278 KB, 13,103 chars (longest text page). 5–32 tiny-text leaves.",
+   "status": "pass-with-notes",
+   "page": "patch_notes.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 12,
+     "transferBytes": 284297,
+     "transferKB": 278,
+     "dclMs": 94,
+     "loadMs": 112,
+     "heapUsedBytes": 4396288,
+     "heapMB": 4,
+     "nodes": 399,
+     "bodyTextLen": 13103,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 2,
+       "bytes": 221853
+      },
+      "fetch": {
+       "n": 4,
+       "bytes": 0
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 12,
+     "transferBytes": 284297,
+     "transferKB": 278,
+     "dclMs": 85,
+     "loadMs": 95,
+     "heapUsedBytes": 4408064,
+     "heapMB": 4,
+     "nodes": 399,
+     "bodyTextLen": 13320,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 2,
+       "bytes": 221853
+      },
+      "fetch": {
+       "n": 4,
+       "bytes": 0
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Player Rankings",
+   "purpose": "Ranked player board with shared evidence and player card access.",
+   "data": "Sleeper players, ktc-values, projections, grade-values, recent-*",
+   "controls": [
+    "position/format filters",
+    "player rows → player card"
+   ],
+   "findings": "29 requests, 2.2–2.5 MB lab transfer; 150–171 MB heap (high); 35/140 tiny-text leaves at 390/1280. Acceptance evidence-page checks passed on main.",
+   "status": "pass-with-notes",
+   "page": "player_rankings.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 29,
+     "transferBytes": 2576884,
+     "transferKB": 2516,
+     "dclMs": 76,
+     "loadMs": 89,
+     "heapUsedBytes": 157619266,
+     "heapMB": 150,
+     "nodes": 1045,
+     "bodyTextLen": 2449,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 3,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 7,
+       "bytes": 295082
+      },
+      "fetch": {
+       "n": 16,
+       "bytes": 2219358
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 29,
+     "transferBytes": 2576884,
+     "transferKB": 2516,
+     "dclMs": 109,
+     "loadMs": 158,
+     "heapUsedBytes": 173789437,
+     "heapMB": 166,
+     "nodes": 1048,
+     "bodyTextLen": 2826,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 7,
+       "bytes": 295082
+      },
+      "fetch": {
+       "n": 16,
+       "bytes": 2219358
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-player_rankings-390.png"
+   ]
+  },
+  {
+   "title": "Playoffs",
+   "purpose": "Bracket, standings and playoff simulation views.",
+   "data": "Sleeper winners bracket/losers bracket/matchups/rosters; projections",
+   "controls": [
+    "playoff tabs/season"
+   ],
+   "findings": "38 requests, 680 KB, 1,543–1,822 chars. Populated loaded; simulation controls not exercised in this pass.",
+   "status": "pass-with-notes",
+   "page": "playoffs.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 38,
+     "transferBytes": 696427,
+     "transferKB": 680,
+     "dclMs": 60,
+     "loadMs": 99,
+     "heapUsedBytes": 10480581,
+     "heapMB": 10,
+     "nodes": 383,
+     "bodyTextLen": 1543,
+     "failedRequests": 16,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 258314
+      },
+      "fetch": {
+       "n": 14,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 15,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 38,
+     "transferBytes": 696427,
+     "transferKB": 680,
+     "dclMs": 96,
+     "loadMs": 147,
+     "heapUsedBytes": 12331180,
+     "heapMB": 12,
+     "nodes": 383,
+     "bodyTextLen": 1753,
+     "failedRequests": 16,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 258314
+      },
+      "fetch": {
+       "n": 14,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 15,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Research & limitations",
+   "purpose": "Public evidence hub: research claims, limitations, data sources.",
+   "data": "static + public research manifests",
+   "controls": [
+    "links/accordions"
+   ],
+   "findings": "13 requests, 279 KB; 1,131–1,391 chars. Public claims assessed in HISTORICAL_RESEARCH_AUDIT.md.",
+   "status": "pass-with-notes",
+   "page": "proof.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 13,
+     "transferBytes": 285198,
+     "transferKB": 279,
+     "dclMs": 116,
+     "loadMs": 117,
+     "heapUsedBytes": 3673224,
+     "heapMB": 4,
+     "nodes": 353,
+     "bodyTextLen": 1131,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      },
+      "script": {
+       "n": 2,
+       "bytes": 221853
+      },
+      "fetch": {
+       "n": 5,
+       "bytes": 901
+      }
+     }
+    },
+    "1280": {
+     "requests": 13,
+     "transferBytes": 285198,
+     "transferKB": 279,
+     "dclMs": 135,
+     "loadMs": 139,
+     "heapUsedBytes": 3684133,
+     "heapMB": 4,
+     "nodes": 353,
+     "bodyTextLen": 1346,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      },
+      "script": {
+       "n": 2,
+       "bytes": 221853
+      },
+      "fetch": {
+       "n": 5,
+       "bytes": 901
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Control Center / status",
+   "purpose": "Data freshness, workflow health and job status.",
+   "data": "status/health JSON feeds, crawl stats, public manifest",
+   "controls": [
+    "links to control center / status tables"
+   ],
+   "findings": "16 requests, 284 KB. Health indicators include known misleading fields (S3-09 healthResearchCrawled comparator) and stale trade-lab.json; this page reflects them (see INGESTION_RELIABILITY_AUDIT.md).",
+   "status": "pass-with-notes",
+   "page": "status.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 16,
+     "transferBytes": 290327,
+     "transferKB": 284,
+     "dclMs": 90,
+     "loadMs": 114,
+     "heapUsedBytes": 3917642,
+     "heapMB": 4,
+     "nodes": 340,
+     "bodyTextLen": 1628,
+     "failedRequests": 3,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 226956
+      },
+      "fetch": {
+       "n": 6,
+       "bytes": 927
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 16,
+     "transferBytes": 290327,
+     "transferKB": 284,
+     "dclMs": 81,
+     "loadMs": 110,
+     "heapUsedBytes": 3928683,
+     "heapMB": 4,
+     "nodes": 340,
+     "bodyTextLen": 1845,
+     "failedRequests": 3,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 4,
+       "bytes": 226956
+      },
+      "fetch": {
+       "n": 6,
+       "bytes": 927
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Team Analyzer / Team rankings",
+   "purpose": "Roster analysis, needs, competitive window and next move by team.",
+   "data": "Sleeper league/rosters/users/matchups, values, picks, Strategy evidence",
+   "controls": [
+    "team selector",
+    "More roster statistics details",
+    "Trade grades / Manager record / Transactions buttons",
+    "Overview/Roster/This season tabs"
+   ],
+   "findings": "79 requests, 1.37 MB, 85–86 MB heap. Axe violation: serious scrollable-region-focusable on .vault-table-wrap (main, 1 node); PR90 adds target-size violation on 4 summary nodes at 1280. Acceptance evidence-page checks passed on main.",
+   "status": "fail-minor-a11y",
+   "page": "team-analyzer.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": true,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 79,
+     "transferBytes": 1364294,
+     "transferKB": 1332,
+     "dclMs": 140,
+     "loadMs": 165,
+     "heapUsedBytes": 100714110,
+     "heapMB": 96,
+     "nodes": 1816,
+     "bodyTextLen": 3948,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [
+      {
+       "id": "scrollable-region-focusable",
+       "impact": "serious",
+       "nodes": 1,
+       "targets": [
+        ".vault-table-wrap"
+       ]
+      }
+     ],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 12,
+       "bytes": 384503
+      },
+      "fetch": {
+       "n": 61,
+       "bytes": 917347
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 79,
+     "transferBytes": 1364294,
+     "transferKB": 1332,
+     "dclMs": 150,
+     "loadMs": 207,
+     "heapUsedBytes": 101409107,
+     "heapMB": 97,
+     "nodes": 1816,
+     "bodyTextLen": 4170,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 12,
+       "bytes": 384503
+      },
+      "fetch": {
+       "n": 61,
+       "bytes": 917347
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-team-analyzer-390.png"
+   ]
+  },
+  {
+   "title": "Dashboard — Your Team Today",
+   "purpose": "Personal team dashboard: record, playoff/title odds, roster value rank, quick actions, overview/opportunities/league-intelligence tabs.",
+   "data": "Sleeper league, rosters, users, matchups, brackets, transactions; local grade-values/ktc-values/projections",
+   "controls": [
+    "Overview / Opportunities / League intelligence tabs",
+    "Build a trade →",
+    "Find a trade",
+    "Check a trade",
+    "Review my roster",
+    "Review my trades"
+   ],
+   "findings": "Populated state shows Skat Pack 21-7, Playoff odds 100%, Title odds 25%, Roster value rank 2nd of 10. 6 small (<24px) controls are player-name spans on the overview. Axe: contrast/aria-prohibited-attr flagged as incomplete (manual review).",
+   "status": "pass-with-notes",
+   "page": "today.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": true,
+    "invalidJson": true,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 26,
+     "transferBytes": 742299,
+     "transferKB": 725,
+     "dclMs": 81,
+     "loadMs": 109,
+     "heapUsedBytes": 14683472,
+     "heapMB": 14,
+     "nodes": 669,
+     "bodyTextLen": 4171,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 9,
+       "bytes": 304186
+      },
+      "fetch": {
+       "n": 11,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 26,
+     "transferBytes": 742299,
+     "transferKB": 725,
+     "dclMs": 118,
+     "loadMs": 180,
+     "heapUsedBytes": 12850381,
+     "heapMB": 12,
+     "nodes": 669,
+     "bodyTextLen": 4587,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 9,
+       "bytes": 304186
+      },
+      "fetch": {
+       "n": 11,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-today-1280.png",
+    "main-today-390.png"
+   ]
+  },
+  {
+   "title": "Trade Calculator",
+   "purpose": "Headline tool: build trades from two rosters, price both sides, view grades, market evidence, team impact, Strategy Lab/Coach links.",
+   "data": "Sleeper league/rosters/users/matchups, transactions, projections, grade-values, ktc-values, ktc-trades, recent-* trade files, peer-baseline",
+   "controls": [
+    "Trade Calculator / Trade Coach tabs",
+    "Calculator / Coach / Strategy Lab journey buttons",
+    "Undo / Redo / Refresh live data",
+    "team selectors",
+    "player/pick add selects (data-search)",
+    "Value sort",
+    "Layout options",
+    "Strategy Lab presets (covered by acceptance)"
+   ],
+   "findings": "29 scripts, 72 requests, 2.1–2.65 MB lab transfer, 68–93 MB heap; densest interaction surface. 169 small (<24px) controls at 390 (asset checkboxes 13×13 and compact chips). Generic tab click 31ms. Strategy Lab acceptance journey passed on main (33 trade checks: presets, context carry, scenario save/undo/reload, Coach jump, partner scan). Empty state shows placeholder with external calculator links.",
+   "status": "pass-with-notes",
+   "page": "trade.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": true,
+    "invalidJson": true,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 72,
+     "transferBytes": 2715827,
+     "transferKB": 2652,
+     "dclMs": 239,
+     "loadMs": 291,
+     "heapUsedBytes": 98165853,
+     "heapMB": 94,
+     "nodes": 1520,
+     "bodyTextLen": 6619,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 29,
+       "bytes": 533362
+      },
+      "fetch": {
+       "n": 37,
+       "bytes": 2120021
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 72,
+     "transferBytes": 2715827,
+     "transferKB": 2652,
+     "dclMs": 252,
+     "loadMs": 365,
+     "heapUsedBytes": 81921468,
+     "heapMB": 78,
+     "nodes": 1520,
+     "bodyTextLen": 6945,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 29,
+       "bytes": 533362
+      },
+      "fetch": {
+       "n": 37,
+       "bytes": 2120021
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-trade-1280.png",
+    "main-trade-390.png"
+   ]
+  },
+  {
+   "title": "Trade Database",
+   "purpose": "Searchable public trade archive and evidence explorer.",
+   "data": "archive worker + data/trade archive / recent-* files + public manifest",
+   "controls": [
+    "Search input",
+    "filters/tabs",
+    "archive result rows"
+   ],
+   "findings": "46 requests, 558 KB lab transfer. Populated content (4,783 chars at 390). Search executed only via generic first-tab click (36ms); deep query/pagination not exercised in this pass (archive worker tests exist elsewhere).",
+   "status": "pass-with-notes",
+   "page": "trade_database.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 46,
+     "transferBytes": 569024,
+     "transferKB": 556,
+     "dclMs": 82,
+     "loadMs": 93,
+     "heapUsedBytes": 16346619,
+     "heapMB": 16,
+     "nodes": 1477,
+     "bodyTextLen": 4834,
+     "failedRequests": 2,
+     "httpErrors": 1,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 6,
+       "bytes": 264046
+      },
+      "fetch": {
+       "n": 7,
+       "bytes": 242534
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 47,
+     "transferBytes": 569024,
+     "transferKB": 556,
+     "dclMs": 94,
+     "loadMs": 117,
+     "heapUsedBytes": 15635333,
+     "heapMB": 15,
+     "nodes": 1477,
+     "bodyTextLen": 5036,
+     "failedRequests": 2,
+     "httpErrors": 1,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 6,
+       "bytes": 264046
+      },
+      "fetch": {
+       "n": 7,
+       "bytes": 242534
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Trade Grades",
+   "purpose": "Review graded completed Sleeper trades for the league with evidence coverage tiles, filters, search and sorts.",
+   "data": "Sleeper league/rosters/users/transactions/matchups (multiple seasons), grade-values, market files, asset lifecycle evidence",
+   "controls": [
+    "All trades / Reliable grades / Needs evidence / All transactions tabs",
+    "Search graded player or team",
+    "Grade filter (All/Fair/Lopsided/Unfair)",
+    "Sort (Most Recent/Win impact/Most Lopsided)",
+    "Team filter"
+   ],
+   "findings": "Main populated: 32 reliably graded of 32 completed trades, 0 need evidence, missing weeks None. 102 requests, 2.6 MB lab transfer, 132–142 MB heap (highest). No tab/summary clicked by generic interaction probe (skipped). One trade card shows \"Win impact unavailable\"; \"Slight edge · est.\" without value visible in screenshot.",
+   "status": "pass-with-notes",
+   "page": "trade_grades.html",
+   "branch": "main",
+   "widthsSwept": 8,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 102,
+     "transferBytes": 2650848,
+     "transferKB": 2589,
+     "dclMs": 161,
+     "loadMs": 248,
+     "heapUsedBytes": 149821311,
+     "heapMB": 143,
+     "nodes": 559,
+     "bodyTextLen": 3458,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 2,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 12,
+       "bytes": 424396
+      },
+      "fetch": {
+       "n": 84,
+       "bytes": 2164008
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 102,
+     "transferBytes": 2650848,
+     "transferKB": 2589,
+     "dclMs": 343,
+     "loadMs": 504,
+     "heapUsedBytes": 139178992,
+     "heapMB": 133,
+     "nodes": 955,
+     "bodyTextLen": 7887,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 12,
+       "bytes": 424396
+      },
+      "fetch": {
+       "n": 84,
+       "bytes": 2164008
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "main-trade_grades-1280.png",
+    "main-trade_grades-390.png"
+   ]
+  },
+  {
+   "title": "Trade Lab (Market research)",
+   "purpose": "Market/trade research lab with aggregate pricing and evidence exploration.",
+   "data": "recent-* files, ktc-values, ktc-trades, grade-values, market-history/public-manifest",
+   "controls": [
+    "tabs",
+    "filters/tables"
+   ],
+   "findings": "32 requests, 782 KB lab transfer; 4,120 DOM nodes (largest DOM). No page errors; deep filters not exercised.",
+   "status": "pass-with-notes",
+   "page": "trade_lab.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": false,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 32,
+     "transferBytes": 798695,
+     "transferKB": 780,
+     "dclMs": 92,
+     "loadMs": 130,
+     "heapUsedBytes": 15275198,
+     "heapMB": 15,
+     "nodes": 4117,
+     "bodyTextLen": 2839,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 6,
+       "bytes": 266841
+      },
+      "fetch": {
+       "n": 20,
+       "bytes": 469410
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 32,
+     "transferBytes": 798695,
+     "transferKB": 780,
+     "dclMs": 151,
+     "loadMs": 300,
+     "heapUsedBytes": 16721422,
+     "heapMB": 16,
+     "nodes": 4117,
+     "bodyTextLen": 3041,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 6,
+       "bytes": 266841
+      },
+      "fetch": {
+       "n": 20,
+       "bytes": 469410
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  },
+  {
+   "title": "Weekly Recap",
+   "purpose": "Week-by-week recap of scores, storylines and transactions.",
+   "data": "Sleeper league, rosters, users, matchups, transactions",
+   "controls": [
+    "week/season selection",
+    "recap cards"
+   ],
+   "findings": "70 requests, 700 KB; 919–1,176 chars visible in current view (most content behind week state). Populated loaded, no errors; week switching not exercised.",
+   "status": "pass-with-notes",
+   "page": "weekly_recap.html",
+   "branch": "main",
+   "widthsSwept": 4,
+   "states": {
+    "populated": true,
+    "unavailableLeague": true,
+    "incompleteLeague": false,
+    "invalidJson": false,
+    "externalBlockedSweep": true
+   },
+   "lab": {
+    "390": {
+     "requests": 70,
+     "transferBytes": 714364,
+     "transferKB": 698,
+     "dclMs": 82,
+     "loadMs": 107,
+     "heapUsedBytes": 12025900,
+     "heapMB": 11,
+     "nodes": 316,
+     "bodyTextLen": 919,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 6,
+       "bytes": 276251
+      },
+      "fetch": {
+       "n": 58,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 70,
+     "transferBytes": 714364,
+     "transferKB": 698,
+     "dclMs": 110,
+     "loadMs": 148,
+     "heapUsedBytes": 12064207,
+     "heapMB": 12,
+     "nodes": 316,
+     "bodyTextLen": 1131,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26529
+      },
+      "script": {
+       "n": 6,
+       "bytes": 276251
+      },
+      "fetch": {
+       "n": 58,
+       "bytes": 375669
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": []
+  }
+ ],
+ "pagesPr90Only": [
+  {
+   "title": "Commissioner transition (PR #90 only)",
+   "purpose": "Read-only hypothetical league transition planner: contraction, expansion, vacancies, roster-ID changes, rookie/auction/allocation dispersal; save/load draft, export/import JSON.",
+   "data": "Sleeper league/rosters/users/drafts/traded picks + transition engine (commissioner-transition.js)",
+   "controls": [
+    "Reload active league",
+    "Save draft",
+    "Load saved draft",
+    "Undo",
+    "Reset plan",
+    "snapshot import/export (below fold)"
+   ],
+   "findings": "PR90-only page loads 10 franchises read-only; populated (4,398/4,624 chars), 24 requests, 741 KB, 11 MB heap. Visual defect: Baseline snapshot table \"Primary owner\" column shows raw numeric Sleeper owner IDs (e.g. 860279876333199360) or \"—\", not manager names; Team 3/Team 7 rows use generic names. Axe violation serious scrollable-region-focusable on #ctBaselineTable. Plan workflows (contraction/dispersal/export) not exercised here; PR90 branch unit checks not run.",
+   "status": "pass-with-findings",
+   "page": "transition.html",
+   "branch": "pr90",
+   "lab": {
+    "390": {
+     "requests": 24,
+     "transferBytes": 758545,
+     "transferKB": 741,
+     "dclMs": 134,
+     "loadMs": 165,
+     "heapUsedBytes": 11569830,
+     "heapMB": 11,
+     "nodes": 461,
+     "bodyTextLen": 4398,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [
+      {
+       "id": "scrollable-region-focusable",
+       "impact": "serious",
+       "nodes": 1,
+       "targets": [
+        "#ctBaselineTable"
+       ]
+      }
+     ],
+     "axeIncompleteCount": 1,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26666
+      },
+      "script": {
+       "n": 7,
+       "bytes": 320581
+      },
+      "fetch": {
+       "n": 11,
+       "bytes": 375383
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    },
+    "1280": {
+     "requests": 24,
+     "transferBytes": 758545,
+     "transferKB": 741,
+     "dclMs": 148,
+     "loadMs": 198,
+     "heapUsedBytes": 11553298,
+     "heapMB": 11,
+     "nodes": 461,
+     "bodyTextLen": 4624,
+     "failedRequests": 2,
+     "httpErrors": 0,
+     "pageErrors": 0,
+     "consoleErrors": 0,
+     "overflow": false,
+     "axeViolations": [],
+     "axeIncompleteCount": 0,
+     "byType": {
+      "link": {
+       "n": 3,
+       "bytes": 26666
+      },
+      "script": {
+       "n": 7,
+       "bytes": 320581
+      },
+      "fetch": {
+       "n": 11,
+       "bytes": 375383
+      },
+      "img": {
+       "n": 1,
+       "bytes": 35915
+      }
+     }
+    }
+   },
+   "screenshots": [
+    "pr90-transition-1280.png",
+    "pr90-transition-390.png"
+   ],
+   "pr90DeltaNotes": "New page on PR90; not present on main."
+  }
+ ],
+ "pr90CommonDeltas": {
+  "note": "Single-run lab variation; not a controlled performance comparison. Structural deltas: transition.html added; team-analyzer gains 4 target-size axe violation nodes at 1280; all common pages loaded with zero overflow and zero page errors at 390/1280 in both branches.",
+  "teamAnalyzerAxe": "main 1 violation node (scrollable-region-focusable .vault-table-wrap) -> PR90 adds target-size ×4 at 1280 plus transition #ctBaselineTable scrollable-region-focusable",
+  "weeklyRecap390TextLen": {
+   "main": 919,
+   "pr90": 940
+  },
+  "managersHeading": "PR90 adds Universal asset lifecycle details wrapping the archived Skat Pack receipt."
+ },
+ "sweepSummary": {
+  "main": {
+   "320": {
+    "tested": 23,
+    "overflow": []
+   },
+   "375": {
+    "tested": 8,
+    "overflow": []
+   },
+   "390": {
+    "tested": 8,
+    "overflow": []
+   },
+   "430": {
+    "tested": 8,
+    "overflow": []
+   },
+   "768": {
+    "tested": 23,
+    "overflow": []
+   },
+   "1024": {
+    "tested": 8,
+    "overflow": []
+   },
+   "1280": {
+    "tested": 23,
+    "overflow": []
+   },
+   "1920": {
+    "tested": 23,
+    "overflow": []
+   }
+  },
+  "pr90": {
+   "320": {
+    "tested": 24,
+    "overflow": []
+   },
+   "375": {
+    "tested": 9,
+    "overflow": []
+   },
+   "390": {
+    "tested": 9,
+    "overflow": []
+   },
+   "430": {
+    "tested": 9,
+    "overflow": []
+   },
+   "768": {
+    "tested": 24,
+    "overflow": []
+   },
+   "1024": {
+    "tested": 9,
+    "overflow": []
+   },
+   "1280": {
+    "tested": 24,
+    "overflow": []
+   },
+   "1920": {
+    "tested": 24,
+    "overflow": []
+   }
+  },
+  "result": "No horizontal overflow found on any tested page at any tested width in either branch."
+ },
+ "stateSummary": {
+  "main": {
+   "today.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "app.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "trade.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "trade_grades.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "managers.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "draft.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "team-analyzer.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "weekly_recap.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "playoffs.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "league_history.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "activity.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters",
+     "404 https://api.sleeper.app/v1/league/999999999999999999"
+    ]
+   },
+   "player_rankings.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "market.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   },
+   "compare.html": {
+    "textLen": 871,
+    "overflow": false,
+    "loadingVisible": false,
+    "keywords": {
+     "LeagueOfGold": false,
+     "draft": false,
+     "noLeague": true,
+     "stale": false
+    },
+    "bodySample": "THE VAULT DYNASTY FRONT OFFICE Make every roster move count. Build a better dynasty team with league-specific analysis, real trade evidence and a clear view of your competitive window. Free to use No Vault account Read-o",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": 2,
+    "httpErrors": 2,
+    "httpErrorList": [
+     "404 https://api.sleeper.app/v1/league/999999999999999999",
+     "404 https://api.sleeper.app/v1/league/999999999999999999/rosters"
+    ]
+   }
+  },
+  "pr90": 14,
+  "result": "Unavailable league id: all 14 tested pages fall back to the welcome/onboarding view (no page errors; Sleeper 404 on league/rosters logged). Incomplete league fixture and invalid JSON: tested pages fall back to welcome/onboarding without errors. No explicit \"league not found / invalid league\" message was observed; deep links silently lose league context. PR90 behaved identically."
+ }
+}

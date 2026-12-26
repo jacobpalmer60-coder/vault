@@ -1,0 +1,542 @@
+{
+ "schema": "vault-audit-step5-lifecycle-v1",
+ "label": "main",
+ "root": "/workspace/chats/cf69be50e7311e7b4efc74c0/.audit-tmp/main",
+ "generatedAt": "2026-12-26T19:36:02.986Z",
+ "browser": "161.0.8219.4",
+ "league": "1313454100225990656",
+ "page": "managers.html",
+ "viewport": {
+  "width": 390,
+  "height": 844
+ },
+ "detailsInventory": [
+  {
+   "id": "lifecycleBranchingBenchmark",
+   "open": false,
+   "summary": "Asset lifecycle branching · Skat Pack benchmark",
+   "hasLoadButton": true
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Manager career · 860279876333199360",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "2026 · 23 trades",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Results by pre-trade standings",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Decisions with verified creator evidence",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "2026 · 23 recorded trades 0.0 wins · est.",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Connected trade chains · 3",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": true,
+   "summary": "How trade contributions combine · 4 positive / 7 negative / 4 neutral",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Draft, waivers, tenure and preservation",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Full evidence sections · separate measures, no composite score",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Season-by-season trade ledger (1)",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Limits and attribution",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Approximate / excluded investments · 4 component(s), never added to verified totals",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Ownership-period market change (not complete lifetime return)",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Best, worst and current holdings",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Draft capital transformed and unresolved future investments",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Buying, selling and timing by horizon",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Held from earlier transactions, seasons and manager continuity",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Asset lifecycle branching · origin → shared packages → current holder",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Franchise trade record · realized impact",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Which games changed?",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "Trade ownership & outcome timeline",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": null,
+   "open": false,
+   "summary": "",
+   "hasLoadButton": false
+  },
+  {
+   "id": "managerMarketDetails",
+   "open": false,
+   "summary": "Market history by position",
+   "hasLoadButton": false
+  }
+ ],
+ "harnessTarget": {
+  "lifecycleBranchingBenchmark": true,
+  "legacyReceipt": false,
+  "buttonCount": 1,
+  "buttonVisible": true
+ },
+ "harnessStepWithExistingScriptSelector": {
+  "ok": true
+ },
+ "openedDetailsForButton": 0,
+ "buttonVisibleAfterUserOpen": true,
+ "manualClick": {
+  "ok": true
+ },
+ "legacyRendered": true,
+ "legacyBranching": {
+  "source": "receipt",
+  "text": " Skat Pack investment chain · League of Gold benchmarkThe League of Gold · 2026-12-25T01:49:12.901Z Branching view of origins, shared trade packages and current holders. Draft-day, trade-day and current prices use dated Vault marks; empty or unpriced marks are shown as unavailable, never zero. 5 assets · 12 ownership spells · 3 shared packages · 11 unresolved rights · 2 verified / 2 approximate components Goff Jared Goffplayer Current holder: Allen’s Creamy Surprise · handle 4 Origin → transitio",
+  "length": 9641,
+  "assets": 5,
+  "nodes": 12,
+  "packages": 3,
+  "unresolved": 11,
+  "evidence": 23,
+  "bad": false,
+  "names": [
+   "Goff",
+   "Allen",
+   "Rice",
+   "Gainwell",
+   "Charbonnet"
+  ],
+  "scrollWidth": 390,
+  "innerWidth": 390
+ },
+ "legacyStatus": "Stored receipt loaded. Branching marks use dated Vault prices from the receipt; unpriced or unavailable marks are never shown as zero. Selected benchmark, not population evidence.",
+ "legacyAcceptanceEquivalent": {
+  "existsAndLong": true,
+  "fiveNames": true,
+  "packageEvidenceUnresolved": true,
+  "noBadOrOverflow": true
+ },
+ "rendered": true,
+ "branching": {
+  "text": " Skat Pack investment chain · League of Gold benchmarkThe League of Gold · 2026-12-25T01:49:12.901Z Branching view of origins, shared trade packages and current holders. Draft-day, trade-day and current prices use dated Vault marks; empty or unpriced marks are shown as unavailable, never zero. 5 assets · 12 ownership spells · 3 shared packages · 11 unresolved rights · 2 verified / 2 approximate components Goff Jared Goffplayer Current holder: Allen’s Creamy Surprise · handle 4 Origin → transitio",
+  "length": 9641,
+  "assets": 5,
+  "nodes": 12,
+  "packages": 3,
+  "unresolved": 11,
+  "evidence": 23,
+  "bad": false,
+  "names": [
+   "Goff",
+   "Allen",
+   "Rice",
+   "Gainwell",
+   "Charbonnet"
+  ],
+  "scrollWidth": 390,
+  "innerWidth": 390
+ },
+ "acceptanceEquivalent": {
+  "existsAndLong": true,
+  "fiveNames": true,
+  "packageEvidenceUnresolved": true,
+  "noBadOrOverflow": true
+ },
+ "pageErrors": [],
+ "consoleErrors": [],
+ "screenshot": "docs/audit/comprehensive/screenshots/lifecycle-main-390.png"
+}

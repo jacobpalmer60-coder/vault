@@ -1,0 +1,38 @@
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#loadLifecycleBenchmark')
+    - locator resolved to <button type="button" id="loadLifecycleBenchmark" onclick="loadBranchingBenchmark()" class="vault-btn vault-btn-muted mt-2">Load archived Skat Pack receipt</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+      - waiting 100ms
+    58 × waiting for element to be visible, enabled and stable
+       - element is not visible
+     - retrying click action
+       - waiting 500ms
+
+    at /workspace/chats/cf69be50e7311e7b4efc74c0/.audit-tmp/pr90/scripts/check-vault46-browser.cjs:130:21 {
+  log: [
+    "  - waiting for locator('#loadLifecycleBenchmark')",
+    '    - locator resolved to <button type="button" id="loadLifecycleBenchmark" onclick="loadBranchingBenchmark()" class="vault-btn vault-btn-muted mt-2">Load archived Skat Pack receipt</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    58 × waiting for element to be visible, enabled and stable',
+    '       - element is not visible',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}

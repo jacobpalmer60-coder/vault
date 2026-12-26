@@ -1,0 +1,14 @@
+{
+ "engine": "chromium",
+ "browser": "161.0.8219.4",
+ "mode": "acceptance",
+ "summary": {
+  "passed": 89,
+  "failed": 0,
+  "total": 89,
+  "failedChecks": []
+ },
+ "sweepPages": [],
+ "shots": 0,
+ "a11y": {}
+}

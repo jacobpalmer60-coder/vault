@@ -1,0 +1,995 @@
+{
+  "schema": "vault46-browser-acceptance-v2",
+  "generated": "2026-12-26T19:08:28.774Z",
+  "engine": "chromium",
+  "browserVersion": "161.0.8219.4",
+  "league": "The League of Gold",
+  "myRosterId": "1",
+  "mode": "acceptance",
+  "widths": [
+    320,
+    375,
+    390,
+    430,
+    768,
+    1024,
+    1280,
+    1920
+  ],
+  "screenshotsDir": "../shots46-main",
+  "acceptance": {
+    "evidence": {
+      "team-analyzer": {
+        "scripts": [
+          "vault-core.js",
+          "vault-contracts.js",
+          "roster-plan.js",
+          "dynasty-intelligence.js",
+          "strategy-core.js",
+          "league-intelligence.js",
+          "vault-nav.js",
+          "season-report.js",
+          "market-data.js",
+          "player-card.js",
+          "timeline.js",
+          "strategy-evidence-ui.js"
+        ],
+        "strategyScripts": [
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "hasCore": true,
+        "hasOptimizer": false,
+        "hasOptimizeTrades": false,
+        "aliasIsCore": true,
+        "uiPlayerEvidence": true,
+        "uiCompare": true,
+        "uiOptimize": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "found": true,
+        "excerpt": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #2 of 10current lineup strength is top-of-league and the projection window remains openOpen Strategy LabLegal lin",
+        "errors": [],
+        "screenshot": null
+      },
+      "today": {
+        "scripts": [
+          "vault-core.js",
+          "vault-contracts.js",
+          "strategy-core.js",
+          "strategy-evidence-ui.js",
+          "activity-model.js",
+          "league-intelligence.js",
+          "vault-nav.js",
+          "market-data.js",
+          "player-card.js"
+        ],
+        "strategyScripts": [
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "hasCore": true,
+        "hasOptimizer": false,
+        "hasOptimizeTrades": false,
+        "aliasIsCore": true,
+        "uiPlayerEvidence": true,
+        "uiCompare": true,
+        "uiOptimize": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "found": true,
+        "excerpt": "Strategy assessment Championship contention · lineup #2 of 10 (181.3 PPG) · reserve 12.3 · future 158.7 · picks 31,566current lineup strength is top-of-league and the projection window remains open Re",
+        "errors": [],
+        "screenshot": null
+      },
+      "compare": {
+        "scripts": [
+          "vault-core.js",
+          "vault-contracts.js",
+          "strategy-core.js",
+          "strategy-evidence-ui.js",
+          "vault-nav.js",
+          "market-data.js",
+          "player-card.js",
+          "stat-catalog.js"
+        ],
+        "strategyScripts": [
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "hasCore": true,
+        "hasOptimizer": false,
+        "hasOptimizeTrades": false,
+        "aliasIsCore": true,
+        "uiPlayerEvidence": true,
+        "uiCompare": true,
+        "uiOptimize": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "found": true,
+        "excerpt": "Shared evidence: value 8,697 · 2025 actual 19.6 PPG · VORP 9.9 · -3.9% 90d · weekly consistency not loaded here",
+        "errors": [],
+        "screenshot": null
+      },
+      "draft": {
+        "scripts": [
+          "vault-core.js",
+          "vault-contracts.js",
+          "vault-nav.js",
+          "dynasty-intelligence.js",
+          "strategy-core.js",
+          "strategy-evidence-ui.js",
+          "draft-rules.js",
+          "draft-center.js"
+        ],
+        "strategyScripts": [
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "hasCore": true,
+        "hasOptimizer": false,
+        "hasOptimizeTrades": false,
+        "aliasIsCore": true,
+        "uiPlayerEvidence": true,
+        "uiCompare": true,
+        "uiOptimize": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "found": true,
+        "excerpt": "Draft intelligence · descriptive onlyMatched format: 48 cohort rows across 5 classes (2021, 2022, 2023, 2024, 2025) · 509763 selections · 475474 covered (93%).RoundClassesSelectionsCoveredWeighted PPG",
+        "errors": [],
+        "screenshot": null
+      },
+      "lifecycle": {
+        "text": " Skat Pack investment chain · League of Gold benchmarkThe League of Gold · 2026-12-25T01:49:12.901Z Branching view of origins, shared trade packages and current holders. Draft-day, trade-day and current prices use dated Vault marks; empty or unpriced marks are shown as unavailable, never zero. 5 assets · 12 ownership spells · 3 shared packages · 11 unresolved rights · 2 verified / 2 approximate components Goff Jared Goffplayer Current holder: Allen’s Creamy Surprise · handle 4 Origin → transitions → current holder Skat Packstartup draft 2026-02-06 → 2026-06-29 · closed Draft-day price 4,478 (d",
+        "length": 9641,
+        "assets": 5,
+        "nodes": 12,
+        "packages": 3,
+        "unresolved": 11,
+        "evidence": 23,
+        "bad": false,
+        "names": [
+          "Goff",
+          "Allen",
+          "Rice",
+          "Gainwell",
+          "Charbonnet"
+        ],
+        "scrollWidth": 390,
+        "innerWidth": 390
+      },
+      "managers": {
+        "scripts": [
+          "asset-lifecycle.js",
+          "vault-core.js",
+          "vault-contracts.js",
+          "league-intelligence.js",
+          "vault-nav.js",
+          "market-data.js",
+          "player-card.js",
+          "trade-evidence.js",
+          "manager-audit.js",
+          "trade-outcomes.js",
+          "dynasty-intelligence.js",
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "strategyScripts": [
+          "asset-lifecycle.js",
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "hasCore": true,
+        "hasOptimizer": false,
+        "hasOptimizeTrades": false,
+        "aliasIsCore": true,
+        "uiPlayerEvidence": true,
+        "uiCompare": true,
+        "uiOptimize": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "found": true,
+        "excerpt": "Decision vs outcome · separate measures, no composite gradeDecision evidence: 19 of 23 attributable trades have market verification; 10 positive / 9 negative at-trade edges. Timing: 7 assets bought in",
+        "errors": [],
+        "screenshot": "../shots46-main/vault46-managers-lifecycle-390.png"
+      },
+      "player_rankings": {
+        "scripts": [
+          "vault-core.js",
+          "vault-contracts.js",
+          "strategy-core.js",
+          "strategy-evidence-ui.js",
+          "vault-nav.js",
+          "market-data.js",
+          "player-card.js"
+        ],
+        "strategyScripts": [
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "hasCore": true,
+        "hasOptimizer": false,
+        "hasOptimizeTrades": false,
+        "aliasIsCore": true,
+        "uiPlayerEvidence": true,
+        "uiCompare": true,
+        "uiOptimize": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "found": true,
+        "excerpt": "Shared player evidencevalue 9,616 · 2025 actual 21.6 PPG · VORP 16.9Market: 9,616 · 30/90d 30d +0.6% · 90d -0.2%Actual: 2025 · 21.6 PPG · 17 gp · pos #3 · Projected: 27.0 PPGReplacement-adjusted: 16.9",
+        "errors": [],
+        "screenshot": null
+      },
+      "marketCard": {
+        "opened": true,
+        "evidence": true,
+        "dialogFits": true,
+        "closed": true
+      },
+      "market": {
+        "scripts": [
+          "vault-core.js",
+          "vault-contracts.js",
+          "strategy-core.js",
+          "strategy-evidence-ui.js",
+          "vault-nav.js",
+          "vault-public-data.js",
+          "market-data.js",
+          "player-card.js"
+        ],
+        "strategyScripts": [
+          "strategy-core.js",
+          "strategy-evidence-ui.js"
+        ],
+        "hasCore": true,
+        "hasOptimizer": false,
+        "hasOptimizeTrades": false,
+        "aliasIsCore": true,
+        "uiPlayerEvidence": true,
+        "uiCompare": true,
+        "uiOptimize": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "found": false,
+        "excerpt": null,
+        "errors": [],
+        "screenshot": null
+      }
+    },
+    "tradeLab": {
+      "partnerVal": "3",
+      "contextAfterSelect": {
+        "objective": "rebuild",
+        "partner": "3",
+        "text": " Trading journey Team: Skat Pack · Objective: Rebuilding · Partner: Team 3 · Assets: 0 sent / 0 received Calculator Coach Strategy Lab Clear context "
+      },
+      "presets": {
+        "fast": {
+          "missing": false,
+          "header": "Trade optimizer · Rebuilding",
+          "meta": "21 evaluated · 121.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 21 legal packages",
+          "evaluations": 21,
+          "sensitivity": "stable",
+          "visibleLoadButtons": 5,
+          "allLoadButtons": 5,
+          "details": [
+            {
+              "summary": "Limits and policy basis",
+              "open": false
+            }
+          ],
+          "hasMarketPrice": true,
+          "hasPolicyUtility": true,
+          "hasTwoSided": true,
+          "text": "Trade optimizer · Rebuilding21 evaluated · 121.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 21 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup +13.30 PPG, depth +0.33, known draft-capital change 0. Acceptance not assumed.Benefits you; measured unfavorable to partnerPartner benefit components: depth +0.04 · cost components: lineup -1.71, future -0.93, depreciation -0.34, youth -0.10 · measured partner costProvisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: Pareto dominated· 5 Pareto-efficient · 16 dominated (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Dallas Goedert · Receive Jahmyr Gibbs+1.19Lineup +13.30 PPG · depth +0.33 · future +14.79 · picks 0 · age +0.25 · partner measured net -1.97 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 9,616 · net +6886Partner benefit components: depth +0.04 · cost components: lineup -1.71, future -0.93, depreciation -0.34, youth -0.10 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3+0.90Lineup 0.00 PPG · depth -0.03 · future +4.53 · picks +5029 · age +0.04 · partner measured net -0.27 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,084 · receive 5,029 · net +2945Partner benefit components: none measured · cost components: capital -0.74, depreciation -0.26, future -0.23, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Darren Waller · Receive 2027 Round 1 pick · 3+0.86Lineup 0.00 PPG · depth -0.26 · future +4.46 · picks +5029 · age +0.13 · partner measured net -0.23 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,151 · receive 5,029 · net +2878Partner benefit components: undervalued +0.27, depth +0.03 · cost components: capital -0.74, depreciation -0.27, future -0.23, youth -0.08 · measured partner costLoad in calculatorAdd to scenarioSend Tyreek Hill · Receive 2027 Round 1 pick · 3+0.83Lineup 0.00 PPG · depth -0.11 · future +4.92 · picks +5029 · age +0.07 · partner measured net -0.25 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,335 · receive 5,029 · net +3694Partner benefit components: undervalued +0.17, depth +0.00 · cost components: capital -0.74, future -0.24, depreciation -0.17, youth -0.04 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3+0.76Lineup -3.00 PPG · depth -0.41 · future +2.54 · picks +5029 · age +0.17 · partner measured net +0.10 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,167 · receive 5,029 · net +1862Partner benefit components: undervalued +0.40, lineup +0.28, depth +0.08 · cost components: capital -0.74, depreciation -0.40, future -0.11, youth -0.10Load in calculatorAdd to scenarioLimits and policy basisPolicy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 80 evaluations or 120 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "context": {
+            "objective": "rebuild",
+            "partner": "3"
+          },
+          "wallMs": 627,
+          "done": true
+        },
+        "balanced": {
+          "missing": false,
+          "header": "Trade optimizer · Rebuilding",
+          "meta": "61 evaluated · 352 ms · Balanced bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 61 legal packages",
+          "evaluations": 61,
+          "sensitivity": "stable",
+          "visibleLoadButtons": 5,
+          "allLoadButtons": 15,
+          "details": [
+            {
+              "summary": "Show 10 more measured alternatives",
+              "open": false
+            },
+            {
+              "summary": "Limits and policy basis",
+              "open": false
+            }
+          ],
+          "hasMarketPrice": true,
+          "hasPolicyUtility": true,
+          "hasTwoSided": true,
+          "text": "Trade optimizer · Rebuilding61 evaluated · 352 ms · Balanced bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 61 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup +13.30 PPG, depth +0.33, known draft-capital change 5,029. Acceptance not assumed.Benefits you; measured unfavorable to partnerPartner benefit components: depth +0.04 · cost components: lineup -1.71, future -1.22, capital -0.74, depreciation -0.34 · measured partner costProvisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: Pareto dominated· 15 Pareto-efficient · 46 dominated (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Dallas Goedert · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.97Lineup +13.30 PPG · depth +0.33 · future +20.01 · picks +5029 · age +0.25 · partner measured net -2.23 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 14,645 · net +11915Partner benefit components: depth +0.04 · cost components: lineup -1.71, future -1.22, capital -0.74, depreciation -0.34 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.92Lineup +13.30 PPG · depth +0.62 · future +20.39 · picks +5029 · age +0.18 · partner measured net -2.24 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,084 · receive 14,645 · net +12561Partner benefit components: none measured · cost components: lineup -1.71, future -1.23, capital -0.74, depreciation -0.26 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.89Lineup +13.30 PPG · depth +0.64 · future +20.88 · picks +5029 · age +0.16 · partner measured net -2.23 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,371 · receive 14,645 · net +13274Partner benefit components: none measured · cost components: lineup -1.71, future -1.25, capital -0.74, depreciation -0.17 · measured partner costLoad in calculatorAdd to scenarioSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.54Lineup -3.02 PPG · depth -0.62 · future +4.99 · picks +9266 · age +0.06 · partner measured net -0.16 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 5,457 · receive 9,266 · net +3809Partner benefit components: lineup +0.28, depth +0.08 · cost components: capital -1.37, depreciation -0.68, future -0.23, youth -0.06 · measured partner costLoad in calculatorAdd to scenarioSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.47Lineup -3.02 PPG · depth -0.62 · future +5.37 · picks +8807 · age +0.06 · partner measured net -0.13 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 5,457 · receive 8,807 · net +3350Partner benefit components: lineup +0.28, depth +0.08 · cost components: capital -1.27, depreciation -0.68, future -0.24, youth -0.06Load in calculatorAdd to scenarioShow 10 more measured alternativesSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.43Lineup 0.00 PPG · depth -0.03 · future +6.56 · picks +9266 · age +0.04 · partner measured net -0.44 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,084 · receive 9,266 · net +7182Partner benefit components: none measured · cost components: capital -1.37, future -0.29, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.40Lineup 0.00 PPG · depth 0.00 · future +7.06 · picks +9266 · age +0.01 · partner measured net -0.44 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,371 · receive 9,266 · net +7895Partner benefit components: none measured · cost components: capital -1.37, future -0.31, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.37Lineup 0.00 PPG · depth -0.03 · future +6.95 · picks +8807 · age +0.04 · partner measured net -0.42 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,084 · receive 8,807 · net +6723Partner benefit components: none measured · cost components: capital -1.27, future -0.30, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Dallas Goedert · Receive Elic Ayomanor, Jahmyr Gibbs+1.35Lineup +13.30 PPG · depth +0.52 · future +16.37 · picks 0 · age +0.33 · partner measured net -2.05 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 12,098 · net +9368Partner benefit components: none measured · cost components: lineup -1.71, future -1.00, depreciation -0.34, undervalued -0.31 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.29Lineup -3.00 PPG · depth -0.41 · future +4.65 · picks +9266 · age +0.17 · partner measured net -0.07 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,167 · receive 9,266 · net +6099Partner benefit components: undervalued +0.40, lineup +0.28, depth +0.08 · cost components: capital -1.37, depreciation -0.40, future -0.17, youth -0.10Load in calculatorAdd to scenarioSend Dallas Goedert · Receive Zachariah Branch, Jahmyr Gibbs+1.34Lineup +13.30 PPG · depth +0.40 · future +16.27 · picks 0 · age +0.34 · partner measured net -2.02 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 11,912 · net +9182Partner benefit components: depth +0.04 · cost components: lineup -1.71, future -0.98, depreciation -0.34, undervalued -0.29 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.33Lineup 0.00 PPG · depth 0.00 · future +7.44 · picks +8807 · age +0.01 · partner measured net -0.42 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,371 · receive 8,807 · net +7436Partner benefit components: none measured · cost components: capital -1.27, future -0.32, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.23Lineup -3.00 PPG · depth -0.41 · future +4.96 · picks +8807 · age +0.17 · partner measured net -0.05 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,167 · receive 8,807 · net +5640Partner benefit components: undervalued +0.40, lineup +0.28, depth +0.08 · cost components: capital -1.27, depreciation -0.40, future -0.18, youth -0.10Load in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, Zachariah Branch+0.91Lineup -3.00 PPG · depth -0.29 · future +4.01 · picks +5029 · age +0.26 · partner measured net +0.05 (improves partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,167 · receive 7,325 · net +4158Partner benefit components: lineup +0.28, undervalued +0.11, depth +0.08 · cost components: capital -0.74, depreciation -0.40, future -0.16, youth -0.15Load in calculatorAdd to scenarioSend Dallas Goedert · Receive Harold Fannin Jr.+0.57Lineup +0.39 PPG · depth +1.01 · future +5.27 · picks 0 · age +0.35 · partner measured net -0.49 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 5,735 · net +3005Partner benefit components: none measured · cost components: lineup -0.35, depreciation -0.34, future -0.31, youth -0.19 · measured partner costLoad in calculatorAdd to scenarioLimits and policy basisPolicy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 240 evaluations or 350 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "context": {
+            "objective": "rebuild",
+            "partner": "3"
+          },
+          "wallMs": 715,
+          "done": true
+        },
+        "thorough": {
+          "missing": false,
+          "header": "Trade optimizer · Rebuilding",
+          "meta": "89 evaluated · 914 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 89 legal packages",
+          "evaluations": 89,
+          "sensitivity": "stable",
+          "visibleLoadButtons": 5,
+          "allLoadButtons": 15,
+          "details": [
+            {
+              "summary": "Show 10 more measured alternatives",
+              "open": false
+            },
+            {
+              "summary": "Limits and policy basis",
+              "open": false
+            }
+          ],
+          "hasMarketPrice": true,
+          "hasPolicyUtility": true,
+          "hasTwoSided": true,
+          "text": "Trade optimizer · Rebuilding89 evaluated · 914 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 89 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup +13.30 PPG, depth +0.33, known draft-capital change 5,029. Acceptance not assumed.Benefits you; measured unfavorable to partnerPartner benefit components: depth +0.04 · cost components: lineup -1.71, future -1.22, capital -0.74, depreciation -0.34 · measured partner costProvisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: Pareto dominated· 17 Pareto-efficient · 72 dominated (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Dallas Goedert · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.97Lineup +13.30 PPG · depth +0.33 · future +20.01 · picks +5029 · age +0.25 · partner measured net -2.23 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 14,645 · net +11915Partner benefit components: depth +0.04 · cost components: lineup -1.71, future -1.22, capital -0.74, depreciation -0.34 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.92Lineup +13.30 PPG · depth +0.62 · future +20.39 · picks +5029 · age +0.18 · partner measured net -2.24 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,084 · receive 14,645 · net +12561Partner benefit components: none measured · cost components: lineup -1.71, future -1.23, capital -0.74, depreciation -0.26 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.89Lineup +13.30 PPG · depth +0.64 · future +20.88 · picks +5029 · age +0.16 · partner measured net -2.23 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,371 · receive 14,645 · net +13274Partner benefit components: none measured · cost components: lineup -1.71, future -1.25, capital -0.74, depreciation -0.17 · measured partner costLoad in calculatorAdd to scenarioSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.54Lineup -3.02 PPG · depth -0.62 · future +4.99 · picks +9266 · age +0.06 · partner measured net -0.16 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 5,457 · receive 9,266 · net +3809Partner benefit components: lineup +0.28, depth +0.08 · cost components: capital -1.37, depreciation -0.68, future -0.23, youth -0.06 · measured partner costLoad in calculatorAdd to scenarioSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.47Lineup -3.02 PPG · depth -0.62 · future +5.37 · picks +8807 · age +0.06 · partner measured net -0.13 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 5,457 · receive 8,807 · net +3350Partner benefit components: lineup +0.28, depth +0.08 · cost components: capital -1.27, depreciation -0.68, future -0.24, youth -0.06Load in calculatorAdd to scenarioShow 10 more measured alternativesSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.43Lineup 0.00 PPG · depth -0.03 · future +6.56 · picks +9266 · age +0.04 · partner measured net -0.44 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,084 · receive 9,266 · net +7182Partner benefit components: none measured · cost components: capital -1.37, future -0.29, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.40Lineup 0.00 PPG · depth 0.00 · future +7.06 · picks +9266 · age +0.01 · partner measured net -0.44 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,371 · receive 9,266 · net +7895Partner benefit components: none measured · cost components: capital -1.37, future -0.31, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.37Lineup 0.00 PPG · depth -0.03 · future +6.95 · picks +8807 · age +0.04 · partner measured net -0.42 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,084 · receive 8,807 · net +6723Partner benefit components: none measured · cost components: capital -1.27, future -0.30, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Dallas Goedert · Receive Elic Ayomanor, Jahmyr Gibbs+1.35Lineup +13.30 PPG · depth +0.52 · future +16.37 · picks 0 · age +0.33 · partner measured net -2.05 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 12,098 · net +9368Partner benefit components: none measured · cost components: lineup -1.71, future -1.00, depreciation -0.34, undervalued -0.31 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.29Lineup -3.00 PPG · depth -0.41 · future +4.65 · picks +9266 · age +0.17 · partner measured net -0.07 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,167 · receive 9,266 · net +6099Partner benefit components: undervalued +0.40, lineup +0.28, depth +0.08 · cost components: capital -1.37, depreciation -0.40, future -0.17, youth -0.10Load in calculatorAdd to scenarioSend Dallas Goedert · Receive Zachariah Branch, Jahmyr Gibbs+1.34Lineup +13.30 PPG · depth +0.40 · future +16.27 · picks 0 · age +0.34 · partner measured net -2.02 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 11,912 · net +9182Partner benefit components: depth +0.04 · cost components: lineup -1.71, future -0.98, depreciation -0.34, undervalued -0.29 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.33Lineup 0.00 PPG · depth 0.00 · future +7.44 · picks +8807 · age +0.01 · partner measured net -0.42 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,371 · receive 8,807 · net +7436Partner benefit components: none measured · cost components: capital -1.27, future -0.32, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.23Lineup -3.00 PPG · depth -0.41 · future +4.96 · picks +8807 · age +0.17 · partner measured net -0.05 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,167 · receive 8,807 · net +5640Partner benefit components: undervalued +0.40, lineup +0.28, depth +0.08 · cost components: capital -1.27, depreciation -0.40, future -0.18, youth -0.10Load in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, Zachariah Branch+0.91Lineup -3.00 PPG · depth -0.29 · future +4.01 · picks +5029 · age +0.26 · partner measured net +0.05 (improves partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,167 · receive 7,325 · net +4158Partner benefit components: lineup +0.28, undervalued +0.11, depth +0.08 · cost components: capital -0.74, depreciation -0.40, future -0.16, youth -0.15Load in calculatorAdd to scenarioSend Dallas Goedert · Receive Tetairoa McMillan+0.58Lineup +0.91 PPG · depth +0.73 · future +5.85 · picks 0 · age +0.30 · partner measured net -0.55 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,730 · receive 6,142 · net +3412Partner benefit components: none measured · cost components: lineup -0.41, depreciation -0.34, future -0.34, youth -0.17 · measured partner costLoad in calculatorAdd to scenarioLimits and policy basisPolicy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 600 evaluations or 900 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "context": {
+            "objective": "rebuild",
+            "partner": "3"
+          },
+          "wallMs": 1551,
+          "done": true
+        }
+      },
+      "scenario": {
+        "added": true,
+        "status": "Added hypothetical trade: send Dallas Goedert · receive 2027 Round 1 pick · 3, Jahmyr Gibbs. Real roster unchanged.",
+        "saved": {
+          "select": true,
+          "scenarioLabel": "Scenario: vault46 browser check",
+          "hidden": false
+        },
+        "afterAdd": {
+          "barAssets": 3,
+          "give": [
+            "player:5022"
+          ],
+          "get": [
+            "pick:2027-1-3",
+            "player:9221"
+          ],
+          "selectedA": 1,
+          "selectedB": 2
+        },
+        "afterUndo": {
+          "status": "Undid the last hypothetical trade.",
+          "resetDisabled": true
+        },
+        "readded": true
+      },
+      "coachJump": {
+        "coachReady": true,
+        "panelVisible": true,
+        "objective": "rebuild",
+        "partner": "3",
+        "calculatorPartner": "3",
+        "coachWork": {
+          "partner": "3",
+          "giveLen": 1,
+          "getLen": 2
+        },
+        "coachText": " Trade CoachSkat Pack × Start Plan Match Team 3 Trade Likely no Team 3 · model suggests a possible no They'd want about 137% more value, or less to worry about: Graded from their s",
+        "barHidden": false
+      },
+      "restored": {
+        "restored": true,
+        "objective": "rebuild",
+        "partner": "3",
+        "barObjective": "rebuild",
+        "barPartner": "3",
+        "barAssets": "3",
+        "barHidden": false,
+        "scenarioLabel": "Scenario: vault46 browser check",
+        "scenarioHidden": false,
+        "checkedBoxes": 3,
+        "savedOptions": 1
+      },
+      "cleared": {
+        "barObjective": "",
+        "barAssets": "0",
+        "clearDisabled": true,
+        "objectiveSelect": "",
+        "clearState": {
+          "clicked": true,
+          "wasDisabled": false
+        }
+      }
+    }
+  },
+  "sweep": {},
+  "a11y": {},
+  "checks": [
+    {
+      "group": "evidence.team-analyzer",
+      "name": "loads strategy-core.js without strategy-engine.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.team-analyzer",
+      "name": "loads strategy-evidence-ui.js without strategy-ui.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.team-analyzer",
+      "name": "never loads strategy-optimizer.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.team-analyzer",
+      "name": "VaultStrategy is lightweight core (no optimizeTrades, no optimizer global)",
+      "ok": true,
+      "detail": "{\"aliasIsCore\":true,\"hasOptimizeTrades\":false,\"hasOptimizer\":false}"
+    },
+    {
+      "group": "evidence.team-analyzer",
+      "name": "VaultStrategyUI exposes evidence helpers and not trade optimizer controls",
+      "ok": true,
+      "detail": "{\"uiPlayerEvidence\":true,\"uiCompare\":true,\"uiOptimize\":false}"
+    },
+    {
+      "group": "evidence.team-analyzer",
+      "name": "evidence section rendered",
+      "ok": true,
+      "detail": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #2 of 10current lineup strength i"
+    },
+    {
+      "group": "evidence.team-analyzer",
+      "name": "no horizontal page overflow at 390px",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "group": "evidence.team-analyzer",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "evidence.today",
+      "name": "loads strategy-core.js without strategy-engine.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.today",
+      "name": "loads strategy-evidence-ui.js without strategy-ui.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.today",
+      "name": "never loads strategy-optimizer.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.today",
+      "name": "VaultStrategy is lightweight core (no optimizeTrades, no optimizer global)",
+      "ok": true,
+      "detail": "{\"aliasIsCore\":true,\"hasOptimizeTrades\":false,\"hasOptimizer\":false}"
+    },
+    {
+      "group": "evidence.today",
+      "name": "VaultStrategyUI exposes evidence helpers and not trade optimizer controls",
+      "ok": true,
+      "detail": "{\"uiPlayerEvidence\":true,\"uiCompare\":true,\"uiOptimize\":false}"
+    },
+    {
+      "group": "evidence.today",
+      "name": "evidence section rendered",
+      "ok": true,
+      "detail": "Strategy assessment Championship contention · lineup #2 of 10 (181.3 PPG) · reserve 12.3 · future 158.7 · picks 31,566cu"
+    },
+    {
+      "group": "evidence.today",
+      "name": "no horizontal page overflow at 390px",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "group": "evidence.today",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "evidence.compare",
+      "name": "loads strategy-core.js without strategy-engine.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.compare",
+      "name": "loads strategy-evidence-ui.js without strategy-ui.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.compare",
+      "name": "never loads strategy-optimizer.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.compare",
+      "name": "VaultStrategy is lightweight core (no optimizeTrades, no optimizer global)",
+      "ok": true,
+      "detail": "{\"aliasIsCore\":true,\"hasOptimizeTrades\":false,\"hasOptimizer\":false}"
+    },
+    {
+      "group": "evidence.compare",
+      "name": "VaultStrategyUI exposes evidence helpers and not trade optimizer controls",
+      "ok": true,
+      "detail": "{\"uiPlayerEvidence\":true,\"uiCompare\":true,\"uiOptimize\":false}"
+    },
+    {
+      "group": "evidence.compare",
+      "name": "evidence section rendered",
+      "ok": true,
+      "detail": "Shared evidence: value 8,697 · 2025 actual 19.6 PPG · VORP 9.9 · -3.9% 90d · weekly consistency not loaded here"
+    },
+    {
+      "group": "evidence.compare",
+      "name": "no horizontal page overflow at 390px",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "group": "evidence.compare",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "evidence.draft",
+      "name": "loads strategy-core.js without strategy-engine.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.draft",
+      "name": "loads strategy-evidence-ui.js without strategy-ui.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.draft",
+      "name": "never loads strategy-optimizer.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.draft",
+      "name": "VaultStrategy is lightweight core (no optimizeTrades, no optimizer global)",
+      "ok": true,
+      "detail": "{\"aliasIsCore\":true,\"hasOptimizeTrades\":false,\"hasOptimizer\":false}"
+    },
+    {
+      "group": "evidence.draft",
+      "name": "VaultStrategyUI exposes evidence helpers and not trade optimizer controls",
+      "ok": true,
+      "detail": "{\"uiPlayerEvidence\":true,\"uiCompare\":true,\"uiOptimize\":false}"
+    },
+    {
+      "group": "evidence.draft",
+      "name": "evidence section rendered",
+      "ok": true,
+      "detail": "Draft intelligence · descriptive onlyMatched format: 48 cohort rows across 5 classes (2021, 2022, 2023, 2024, 2025) · 50"
+    },
+    {
+      "group": "evidence.draft",
+      "name": "no horizontal page overflow at 390px",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "group": "evidence.draft",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "evidence.managers",
+      "name": "loads strategy-core.js without strategy-engine.js",
+      "ok": true,
+      "detail": "asset-lifecycle.js,strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.managers",
+      "name": "loads strategy-evidence-ui.js without strategy-ui.js",
+      "ok": true,
+      "detail": "asset-lifecycle.js,strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.managers",
+      "name": "never loads strategy-optimizer.js",
+      "ok": true,
+      "detail": "asset-lifecycle.js,strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.managers",
+      "name": "VaultStrategy is lightweight core (no optimizeTrades, no optimizer global)",
+      "ok": true,
+      "detail": "{\"aliasIsCore\":true,\"hasOptimizeTrades\":false,\"hasOptimizer\":false}"
+    },
+    {
+      "group": "evidence.managers",
+      "name": "VaultStrategyUI exposes evidence helpers and not trade optimizer controls",
+      "ok": true,
+      "detail": "{\"uiPlayerEvidence\":true,\"uiCompare\":true,\"uiOptimize\":false}"
+    },
+    {
+      "group": "evidence.managers",
+      "name": "evidence section rendered",
+      "ok": true,
+      "detail": "Decision vs outcome · separate measures, no composite gradeDecision evidence: 19 of 23 attributable trades have market v"
+    },
+    {
+      "group": "evidence.managers",
+      "name": "no horizontal page overflow at 390px",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "group": "evidence.managers",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "lifecycle",
+      "name": "managers has stored-receipt branching benchmark control",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "group": "lifecycle",
+      "name": "stored Skat Pack branching visualization renders",
+      "ok": true,
+      "detail": "9641"
+    },
+    {
+      "group": "lifecycle",
+      "name": "all five benchmark assets appear in branching lanes",
+      "ok": true,
+      "detail": "Goff,Allen,Rice,Gainwell,Charbonnet"
+    },
+    {
+      "group": "lifecycle",
+      "name": "package attribution, evidence classes and unresolved rights render",
+      "ok": true,
+      "detail": "{\"assets\":5,\"nodes\":12,\"packages\":3,\"evidence\":23,\"unresolved\":11}"
+    },
+    {
+      "group": "lifecycle",
+      "name": "no literal undefined/NaN and no horizontal overflow at 390px",
+      "ok": true,
+      "detail": "false / 390 vs 390"
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "loads strategy-core.js without strategy-engine.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "loads strategy-evidence-ui.js without strategy-ui.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "never loads strategy-optimizer.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "VaultStrategy is lightweight core (no optimizeTrades, no optimizer global)",
+      "ok": true,
+      "detail": "{\"aliasIsCore\":true,\"hasOptimizeTrades\":false,\"hasOptimizer\":false}"
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "VaultStrategyUI exposes evidence helpers and not trade optimizer controls",
+      "ok": true,
+      "detail": "{\"uiPlayerEvidence\":true,\"uiCompare\":true,\"uiOptimize\":false}"
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "evidence section rendered",
+      "ok": true,
+      "detail": "Shared player evidencevalue 9,616 · 2025 actual 21.6 PPG · VORP 16.9Market: 9,616 · 30/90d 30d +0.6% · 90d -0.2%Actual: "
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "no horizontal page overflow at 390px",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "group": "evidence.player_rankings",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "evidence.market",
+      "name": "market lookup renders after row click",
+      "ok": true,
+      "detail": "\n      WR\n      Jaxon Smith-Njigba SEA · 24\n      9,528KTC value9,757market pric"
+    },
+    {
+      "group": "evidence.market",
+      "name": "player card opens with shared player evidence inside 390px viewport",
+      "ok": true,
+      "detail": "{\"opened\":true,\"evidence\":true,\"dialogFits\":true,\"closed\":true}"
+    },
+    {
+      "group": "evidence.market",
+      "name": "loads strategy-core.js without strategy-engine.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.market",
+      "name": "loads strategy-evidence-ui.js without strategy-ui.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.market",
+      "name": "never loads strategy-optimizer.js",
+      "ok": true,
+      "detail": "strategy-core.js,strategy-evidence-ui.js"
+    },
+    {
+      "group": "evidence.market",
+      "name": "VaultStrategy is lightweight core (no optimizeTrades, no optimizer global)",
+      "ok": true,
+      "detail": "{\"aliasIsCore\":true,\"hasOptimizeTrades\":false,\"hasOptimizer\":false}"
+    },
+    {
+      "group": "evidence.market",
+      "name": "VaultStrategyUI exposes evidence helpers and not trade optimizer controls",
+      "ok": true,
+      "detail": "{\"uiPlayerEvidence\":true,\"uiCompare\":true,\"uiOptimize\":false}"
+    },
+    {
+      "group": "evidence.market",
+      "name": "evidence section rendered",
+      "ok": true,
+      "detail": "{\"opened\":true,\"evidence\":true,\"dialogFits\":true,\"closed\":true}"
+    },
+    {
+      "group": "evidence.market",
+      "name": "no horizontal page overflow at 390px",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "group": "evidence.market",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "trade",
+      "name": "Strategy Lab loads with partner choices",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "group": "trade",
+      "name": "loads trade-context.js, core, optimizer, facade, evidence UI and Trade Lab UI",
+      "ok": true,
+      "detail": "trade-context.js,strategy-core.js,strategy-optimizer.js,strategy-engine.js,coach.js,strategy-evidence-ui.js,strategy-ui.js"
+    },
+    {
+      "group": "trade",
+      "name": "full VaultStrategy facade has optimizer and VaultStrategyUI has trade + evidence functions",
+      "ok": true,
+      "detail": "{\"hasOptimizeTrades\":true,\"uiOptimize\":true,\"uiPlayerEvidence\":true}"
+    },
+    {
+      "group": "trade",
+      "name": "trading journey context bar is present and visible",
+      "ok": true,
+      "detail": "{\"exists\":true,\"hidden\":false,\"text\":\" Trading journey Team: Skat Pack · Objective: Engine default · Partner: none · Assets: 0 sent / 0 received Calculator Coach Strategy Lab Clear context \"}"
+    },
+    {
+      "group": "trade",
+      "name": "Strategy Lab objective/partner selection updates shared context",
+      "ok": true,
+      "detail": "{\"objective\":\"rebuild\",\"partner\":\"3\",\"text\":\" Trading journey Team: Skat Pack · Objective: Rebuilding · Partner: Team 3 · Assets: 0 sent / 0 received Calculator Coach Strategy Lab Clear context \"}"
+    },
+    {
+      "group": "trade",
+      "name": "fast preset finishes inside the UI and shows result metadata",
+      "ok": true,
+      "detail": "21 evaluated · 121.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 21 legal packages"
+    },
+    {
+      "group": "trade",
+      "name": "balanced preset finishes with more evaluations than fast",
+      "ok": true,
+      "detail": "{\"fast\":21,\"balanced\":61}"
+    },
+    {
+      "group": "trade",
+      "name": "thorough preset does more work and takes longer than fast",
+      "ok": true,
+      "detail": "{\"fast\":{\"evals\":21,\"wallMs\":627},\"balanced\":{\"evals\":61,\"wallMs\":715},\"thorough\":{\"evals\":89,\"wallMs\":1551}}"
+    },
+    {
+      "group": "trade",
+      "name": "presets are meaningfully distinct in evaluated work",
+      "ok": true,
+      "detail": "{\"fast\":21,\"balanced\":61,\"thorough\":89}"
+    },
+    {
+      "group": "trade",
+      "name": "result shows separate market price and policy utility",
+      "ok": true,
+      "detail": "{\"market\":true,\"utility\":true}"
+    },
+    {
+      "group": "trade",
+      "name": "result shows provisional policy sensitivity disclosure",
+      "ok": true,
+      "detail": "stable"
+    },
+    {
+      "group": "trade",
+      "name": "two-sided decision language is rendered",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "group": "trade",
+      "name": "top 5 measured alternatives stay visible with extra alternatives collapsed",
+      "ok": true,
+      "detail": "{\"visible\":5,\"all\":15,\"details\":[{\"summary\":\"Show 10 more measured alternatives\",\"open\":false},{\"summary\":\"Limits and policy basis\",\"open\":false}]}"
+    },
+    {
+      "group": "trade",
+      "name": "limits and policy basis are disclosed in progressive disclosure",
+      "ok": true,
+      "detail": "[\"Show 10 more measured alternatives\",\"Limits and policy basis\"]"
+    },
+    {
+      "group": "trade",
+      "name": "no horizontal page overflow at 1280px",
+      "ok": true,
+      "detail": "1280 vs 1280"
+    },
+    {
+      "group": "trade",
+      "name": "Load in calculator fills calculator partner/assets without leaving trade.html",
+      "ok": true,
+      "detail": "{\"selectedA\":1,\"selectedB\":2,\"teamB\":\"3\",\"barAssets\":\"3\"}"
+    },
+    {
+      "group": "trade",
+      "name": "shared context records the calculator package assets",
+      "ok": true,
+      "detail": "{\"barAssets\":\"3\",\"barText\":\" Trading journey Team: Skat Pack · Objective: Rebuilding · Partner: Team 3 · Assets: 1 sent / 2 received Calculator Coach Strategy Lab Clear context \"}"
+    },
+    {
+      "group": "trade",
+      "name": "Add to scenario applies a hypothetical trade and saves a scenario",
+      "ok": true,
+      "detail": "{\"added\":true,\"status\":\"Added hypothetical trade: send Dallas Goedert · receive 2027 Round 1 pick · 3, Jahmyr Gibbs. Real roster unchanged.\",\"saved\":{\"select\":true,\"scenarioLabel\":\"Scenario: vault46 browser check\",\"hidden\":false},\"afterAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2},\"afterUndo\":{\"status\":\"Undid the last hypothetical tra"
+    },
+    {
+      "group": "trade",
+      "name": "Add to scenario keeps the pending calculator package in shared context",
+      "ok": true,
+      "detail": "{\"beforeAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2},\"afterAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2}}"
+    },
+    {
+      "group": "trade",
+      "name": "Undo works and re-adding the package succeeds",
+      "ok": true,
+      "detail": "{\"status\":\"Undid the last hypothetical trade.\",\"resetDisabled\":true}"
+    },
+    {
+      "group": "trade",
+      "name": "Coach jump preserves context, shows Coach and resumes the pending trade work view",
+      "ok": true,
+      "detail": "{\"coachReady\":true,\"panelVisible\":true,\"objective\":\"rebuild\",\"partner\":\"3\",\"calculatorPartner\":\"3\",\"coachWork\":{\"partner\":\"3\",\"giveLen\":1,\"getLen\":2},\"coachText\":\" Trade CoachSkat Pack × Start Plan Match Team 3 Trade Likely no Team 3 · model suggests a possible no They'd want about 137% more value, or less to worry about: Graded from their s\",\"barHidden\":false}"
+    },
+    {
+      "group": "trade",
+      "name": "reload restores objective, partner, saved scenario label, calculator assets and scenario selections",
+      "ok": true,
+      "detail": "{\"beforeAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2},\"restoredState\":{\"objective\":\"rebuild\",\"partner\":\"3\",\"barObjective\":\"rebuild\",\"barPartner\":\"3\",\"barAssets\":\"3\",\"barHidden\":false,\"scenarioLabel\":\"Scenario: vault46 browser check\",\"scenarioHidden\":false,\"checkedBoxes\":3,\"savedOptions\":1}}"
+    },
+    {
+      "group": "trade",
+      "name": "Cancel search button appears and stops the bounded search without a crash",
+      "ok": true,
+      "detail": "{\"hadCancel\":true,\"cancelGone\":true,\"status\":\"\",\"result\":\"Trade optimizer · Rebuilding17 evaluated · 2061.2 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 17 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search \"}"
+    },
+    {
+      "group": "trade",
+      "name": "League-wide partner scan completes and lists eligible partners",
+      "ok": true,
+      "detail": "{\"partners\":9,\"text\":\"League-wide partner scan9 eligible · 0 excluded · 0 with a mutual package · 22 evaluations · 76.6 msEvery eligible franchise is assessed. Compatibility is measured from roster shape only; willingness to trade is unknown \"}"
+    },
+    {
+      "group": "trade",
+      "name": "Clear context resets objective/assets and disables Clear",
+      "ok": true,
+      "detail": "{\"cleared\":{\"barObjective\":\"\",\"barAssets\":\"0\",\"clearDisabled\":true,\"objectiveSelect\":\"\"},\"clearState\":{\"clicked\":true,\"wasDisabled\":false}}"
+    },
+    {
+      "group": "trade",
+      "name": "no page errors during trade journey",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "limitations": [
+    "Local static server; request/byte counts are unminified local transfers, not CDN production web-vitals.",
+    "Single-run measurements on a shared runner CPU; wall times vary and are not performance guarantees.",
+    "Synthetic 8-team and real league-of-Gold public data are selected cases, not population evidence.",
+    "Screenshots are viewport images for 320/375/430/768/1024/1920 and full-page images for 390/1280; hover/focus states and screen readers are not fully exercised.",
+    "Real Sleeper public reads only; no roster or transaction change is submitted."
+  ],
+  "pages": {
+    "evidence-team-analyzer": {
+      "errors": []
+    },
+    "evidence-today": {
+      "errors": []
+    },
+    "evidence-compare": {
+      "errors": []
+    },
+    "evidence-draft": {
+      "errors": []
+    },
+    "evidence-managers": {
+      "errors": []
+    },
+    "evidence-player_rankings": {
+      "errors": []
+    },
+    "evidence-market": {
+      "errors": []
+    }
+  },
+  "trade-lab": {
+    "errors": []
+  },
+  "summary": {
+    "passed": 89,
+    "failed": 0,
+    "total": 89,
+    "failedChecks": []
+  }
+}
