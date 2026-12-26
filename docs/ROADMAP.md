@@ -4,6 +4,8 @@ Status and outstanding validation for Phases 12–15 are recorded in the [compet
 
 ## 2026-12-26 · Vault 5.0 scoped checkpoint (not released)
 
+Objective continuation after `755f73c8`: eight isolated proposal fixtures added (15/15 total), with explicit starter/youth/capital/depth/age/value checks; policy unchanged. Draft PR validation continues, release withheld.
+
 Cache and gate continuation after `ef80239b`: four cache recovery/season-scope fixes, 9/9 mock checks, 24-page responsibility inventory and five-module fetch map. Draft PR #90: hosted analytical and live-league jobs passed; first legacy/browser jobs failed on stale transition stamp and directory count, corrected pending rerun. No merge/deploy.
 
 Decision research continuation after `d902fb60`: fixed sensitivity ranking mismatch and withheld empty-recommendation stability, added near-tie text; independent constrained method/normalization comparisons and equal-budget/time recall, nine-trade Shapley reference (retain labeled approximation), registry 88 entries/12 live checks. Legacy optimizer 351/351, parity 11/11; browser/CI not run. See [progress](audit/vault50/PROGRESS.md).

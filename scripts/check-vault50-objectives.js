@@ -180,6 +180,29 @@ check('objective support stays inside the versioned provisional policy and never
   return { objectivePolicy: 'vault50-bounded-v1', weightsChanged: false, officialPricingChanged: false, officialGradingWeightsChanged: false, vaultValuesChanged: false };
 });
 
+
+/* Separate edge-case proposals, not a claim the optimizer chooses these trades.
+ * Each fixture modifies only named owned assets; the independent references use
+ * explicit arithmetic or sign/guardrail conditions rather than top-key matching. */
+const edgeCases=[
+ {id:'contend',give:['player:t1-wr2'],get:['player:t2-wr2'],test:c=>eq(c.outcome.lineupDelta,3.2,'exact starter PPG gain')},
+ {id:'retool',give:['player:t1-wr2'],get:['player:t2-wr2'],edit:t=>Object.assign(t[1].plist.find(p=>p.id==='t2-wr2'),{age:21,ppg:13.9,value:5430}),test:c=>{eq(c.outcome.lineupDelta,0);assert(c.rawComponents.youth>0,'same production, younger core');}},
+ {id:'rebuild',give:['player:t1-rb0'],get:['player:t2-rb2','pick:2027-1-2'],edit:t=>Object.assign(t[1].plist.find(p=>p.id==='t2-rb2'),{age:21}),test:c=>{assert(c.outcome.lineupDelta<0,'current output sacrificed');assert(c.rawComponents.capital>0,'future capital received');}},
+ {id:'maintain',give:['player:t1-wr2'],get:['player:t2-wr2'],edit:t=>Object.assign(t[1].plist.find(p=>p.id==='t2-wr2'),{age:25,ppg:13.9,value:5430}),test:c=>{eq(c.outcome.lineupDelta,0);eq(c.outcome.marketValueDelta,0);assert(Math.abs(c.utility)<0.01,'identical swap has no measured gain');}},
+ {id:'consolidate',give:['player:t1-rb1','player:t1-wr0'],get:['player:t2-wr2'],test:c=>{assert(c.outcome.lineupDelta>0,'bench consolidation improves starter lineup');assert(c.rawComponents.depth<0,'fewer reserve assets exposes depth cost');}},
+ {id:'accumulate_picks',give:['pick:2027-1-1'],get:['pick:2027-1-2'],edit:t=>{t[0].picks[0].value=2000;t[1].picks[0].value=4500;},test:c=>{eq(c.outcome.lineupDelta,0);eq(c.outcome.marketValueDelta,2500);assert(c.rawComponents.capital>0,'pick-only capital gain');}},
+ {id:'sell_depreciating',give:['player:t1-rb1'],get:['player:t2-rb1'],edit:t=>Object.assign(t[1].plist.find(p=>p.id==='t2-rb1'),{age:21,ppg:8.2,value:2790}),test:c=>{eq(c.outcome.lineupDelta,0);assert(c.rawComponents.depreciation>0,'old RB removed');assert(c.rawComponents.youth>0,'age improves');}},
+ {id:'acquire_undervalued',give:['player:t1-wr2'],get:['player:t2-wr2'],edit:t=>Object.assign(t[1].plist.find(p=>p.id==='t2-wr2'),{age:25,ppg:17.1,value:2200}),test:c=>{assert(c.rawComponents.undervalued>0,'productive low-price WR improves positional price rate');eq(c.outcome.lineupDelta,3.2);}}
+];
+for(const f of edgeCases)check('isolated objective edge: '+f.id,()=>{
+ const t=fixtureTeams();if(f.edit)f.edit(t);
+ const r=S.optimizeTrades({teams:t,slots:SLOTS,league:LEAGUE,myRosterId:1,partnerRosterId:2,objective:f.id,recommendationMode:'max-benefit',proposed:{give:f.give,get:f.get},options:{maxPerSide:2,maxPackageSize:2,maxEvaluations:8,deadlineMs:120000,weekly:false}});
+ const c=r.proposed;
+ assert(c&&c.valid&&c.evidenceComplete,'proposed package measured');
+ f.test(c);
+ return {key:c.key,outcome:c.outcome,rawComponents:c.rawComponents,utility:c.utility};
+});
+
 const outPath = path.join(ROOT, 'docs', 'audit', 'vault50', 'objectives.json');
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 const receipt = {

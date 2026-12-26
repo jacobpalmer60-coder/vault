@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-objectives-check-v1",
-  "generatedAt": "2026-12-26T05:08:20.740Z",
+  "generatedAt": "2026-12-26T05:45:11.239Z",
   "engine": {
     "strategyVersion": null,
     "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
@@ -8,9 +8,9 @@
   },
   "status": "pass",
   "assertions": {
-    "passed": 7,
+    "passed": 15,
     "failed": 0,
-    "total": 7
+    "total": 15
   },
   "failures": [],
   "scope": "Phase 4 independent fixtures for all eight strategy objectives (contend, retool, rebuild, maintain, consolidate, accumulate_picks, sell_depreciating, acquire_undervalued): distinct provisional weight vectors, measured ranking and sensitivity, manager-selected objective separation from engine assessment, conflict/agreement explanation, input-response checks, incomplete-evidence blocking and no official pricing/grading changes. Synthetic fixture values only.",
@@ -55,7 +55,7 @@
             "undervalued",
             "youth"
           ],
-          "sensitivityStable": false
+          "sensitivityStable": true
         },
         "retool": {
           "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
@@ -160,7 +160,7 @@
             "undervalued",
             "youth"
           ],
-          "sensitivityStable": false
+          "sensitivityStable": true
         }
       }
     },
@@ -331,6 +331,359 @@
         "officialPricingChanged": false,
         "officialGradingWeightsChanged": false,
         "vaultValuesChanged": false
+      }
+    },
+    {
+      "name": "isolated objective edge: contend",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 3.2,
+          "depthDelta": -0.2286,
+          "futureDelta": -0.056,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.5851,
+          "marketValueDelta": 480,
+          "knownMarketValueDelta": 480,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 26.153,
+          "top3ShareAfter": 0.5137,
+          "futureProductionAfter": 87.736,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0.6979,
+          "depth": -0.0499,
+          "future": 0.0759,
+          "capital": 0,
+          "youth": -0.2948,
+          "depreciation": -2.7643,
+          "undervalued": 0
+        },
+        "utility": 0.3111
+      }
+    },
+    {
+      "name": "isolated objective edge: retool",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 2.4318,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": 0.6828,
+          "marketValueDelta": 0,
+          "knownMarketValueDelta": 0,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.026,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 88.596,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0.2803,
+          "capital": 0,
+          "youth": 0.4097,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0.25854
+      }
+    },
+    {
+      "name": "isolated objective edge: rebuild",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-rb0=>pick:2027-1-2|player:t2-rb2",
+        "outcome": {
+          "lineupDelta": -4.2,
+          "depthDelta": 0.3,
+          "futureDelta": 0.8449,
+          "capitalDelta": 3000,
+          "draftQualityDelta": 1,
+          "youthDelta": 0.1236,
+          "marketValueDelta": 1370,
+          "knownMarketValueDelta": 1370,
+          "knownCapitalDelta": 3000,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.422,
+          "top3ShareAfter": 0.5117,
+          "futureProductionAfter": 84.168,
+          "draftQualityAfter": 2,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": -0.916,
+          "depth": 0.0654,
+          "future": -0.3349,
+          "capital": 1.2822,
+          "youth": 0.0485,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0.20572
+      }
+    },
+    {
+      "name": "isolated objective edge: maintain",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 0,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": 0,
+          "marketValueDelta": 0,
+          "knownMarketValueDelta": 0,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.572,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 86.906,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0,
+          "capital": 0,
+          "youth": 0,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0
+      }
+    },
+    {
+      "name": "isolated objective edge: consolidate",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-rb1|player:t1-wr0=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 7.9,
+          "depthDelta": -4.4769,
+          "futureDelta": 2.1641,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.527,
+          "marketValueDelta": -820,
+          "knownMarketValueDelta": -820,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 26.006,
+          "top3ShareAfter": 0.5308,
+          "futureProductionAfter": 91.448,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": -0.9839999999999999,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "RB",
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 1.723,
+          "depth": -0.9764,
+          "future": 0.5978,
+          "capital": 0,
+          "youth": -0.3101,
+          "depreciation": -1.4593,
+          "undervalued": 0
+        },
+        "utility": 0.28273
+      }
+    },
+    {
+      "name": "isolated objective edge: accumulate_picks",
+      "ok": true,
+      "detail": {
+        "key": "pick:2027-1-1=>pick:2027-1-2",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 5.9866,
+          "capitalDelta": 2500,
+          "draftQualityDelta": 0,
+          "youthDelta": 0,
+          "marketValueDelta": 2500,
+          "knownMarketValueDelta": 2500,
+          "knownCapitalDelta": 2500,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.572,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 87.104,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0.1796,
+          "capital": 0.8381,
+          "youth": 0,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0.54732
+      }
+    },
+    {
+      "name": "isolated objective edge: sell_depreciating",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 2.1059,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": 0.6315,
+          "marketValueDelta": 0,
+          "knownMarketValueDelta": 0,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.011,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 87.042,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0.0632,
+          "capital": 0,
+          "youth": 0.3509,
+          "depreciation": 1.305,
+          "undervalued": 0
+        },
+        "utility": 0.59654
+      }
+    },
+    {
+      "name": "isolated objective edge: acquire_undervalued",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 3.2,
+          "depthDelta": -0.2286,
+          "futureDelta": -4.1736,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.0173,
+          "marketValueDelta": -3230,
+          "knownMarketValueDelta": -3230,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.623,
+          "top3ShareAfter": 0.5658,
+          "futureProductionAfter": 90.043,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0.6979,
+          "depth": -0.0499,
+          "future": 0.2353,
+          "capital": 0,
+          "youth": 0.008,
+          "depreciation": 0,
+          "undervalued": 1.029
+        },
+        "utility": 0.78099
       }
     }
   ]
