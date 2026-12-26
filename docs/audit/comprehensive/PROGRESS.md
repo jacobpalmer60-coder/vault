@@ -59,6 +59,16 @@ Auditor: Freebuff. Baseline SHAs: main `986dec069c35aea61ae56ec7e0af5a2ae707fe1b
   `node scripts/check-vault46-browser.cjs chromium --only=acceptance` inside worktree (with `VAULT46_SHOT_DIR` outside repo).
 - Git: root repo on `audit/comprehensive-system-baseline`; push via Freebuff `cloud_git` works; root local `main` stale — compare against `origin/main` (`986dec06`).
 
+## Phase 0 remediation (2026-12-26 UTC)
+
+All six Phase 0 items were corrected on two fix branches and pushed; see `PHASE0_REMEDIATION.md` for the full handoff, commit SHAs, test results and remaining issues. Branch tips: `fix/phase0-pr90-readiness` `c852d91c013ffd27cc49b0b5d9b098130f69a1cd`; `fix/phase0-main-readiness` `b4353446b3e62a235ee065f1b0e52cc5d697c500`. No merge, deploy, workflow, pricing, weights, Vault Values or crawler settings changed. Tracked historical receipts were restored in the fix worktrees.
+
+- PR #90 acceptance: 89/89 including five lifecycle assertions (one earlier run had a timing-only trade-preset flake, 87/89, then a clean rerun passed).
+- Main acceptance: 89/89. Axe `scrollable-region-focusable` and `target-size`: 0 on team-analyzer/transition at 390 and 1280.
+- Focused regression script added on both branches (`scripts/check-phase0-corrections.js`); all listed node checks and `check-browser-ui.cjs` exited 0.
+
 ## Release blockers (summary; see `MASTER_DEFECT_REGISTER.json`)
+
+Remaining release blockers after Phase 0 are Phase 1/2 items: A02/S3-07, A06/M08/S3-01/02, A08/S3-17, broader accessibility work and CI confirmation on the pushed branches.
 
 A14/M02 (PR #90 null→0), A01/P-01 (harness red, full PR #90 acceptance not run), ACC-01/ACC-02 (axe serious scroll regions + PR #90 target-size), A02/S3-07 (manifest/snapshot drift), A03/M01 (unpriced grade Fair), A06/M08/S3-01/02 (+562.5% premium mechanism), S3-03/S4-14 (failing check in CI path), A08/S3-17 (Vault Values unvalidated), P-03/VIS-01 (transition raw owner IDs).
