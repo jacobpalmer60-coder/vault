@@ -286,8 +286,8 @@ async function main(){
       await page.locator('#v2BoardValue').click();
       await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
       assert.ok(await page.locator('#v2Directory').isVisible(),'Workspace directory available '+width);
-      assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),12,'Unified workspace directory '+width);
-      for(const key of ['app','trade','managers','draft','market','trade_lab'])assert.ok(await page.locator('#v2DirectoryResults a[href*="'+key+'.html"]').isVisible(),'Direct destination '+key+' '+width);
+      assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),13,'Unified workspace directory '+width);
+      for(const key of ['app','trade','managers','draft','market','trade_lab','transition'])assert.ok(await page.locator('#v2DirectoryResults a[href*="'+key+'.html"]').isVisible(),'Direct destination '+key+' '+width);
       await page.locator('#v2DirectorySearch').fill('trade grades');
       assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
       assert.ok((await page.locator('#v2DirectoryResults a:visible').getAttribute('href')).includes('trade_grades.html?league_id=123'));

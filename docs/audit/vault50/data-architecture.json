@@ -1,0 +1,639 @@
+{
+  "schema": "vault50-data-architecture-v1",
+  "pages": [
+    {
+      "page": "activity.html",
+      "responsibility": "transaction activity",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32",
+        "activity-model.js?v=3b3133c2",
+        "activity.js?v=3ed6ae7e"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "app.html",
+      "responsibility": "league overview",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "compare.html",
+      "responsibility": "player comparison",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-evidence-ui.js?v=fefa7732",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21",
+        "stat-catalog.js?v=2c2a8fe8"
+      ],
+      "fetchSites": [
+        {
+          "line": 203,
+          "expressions": 1,
+          "source": "fetch('data/weekly/index.json').then(r => r.ok ? r.json() : { seasons: [] }).catch(() => ({ seasons: [] }))"
+        },
+        {
+          "line": 627,
+          "expressions": 1,
+          "source": "if (!seasonCache.has(season)) seasonCache.set(season, fetch(`data/weekly/${season}.json`).then(r => r.ok ? r.json() : null).then(raw => {"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "draft.html",
+      "responsibility": "draft and pick history",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "vault-nav.js?v=5500eb32",
+        "dynasty-intelligence.js?v=449c8a39",
+        "league-intelligence.js?v=c9d4a22b",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-evidence-ui.js?v=fefa7732",
+        "draft-rules.js?v=3523bb90",
+        "draft-center.js?v=16a26ce2"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "grade.html",
+      "responsibility": "individual trade evaluation",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "package-pricing.js?v=19ae330e",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805"
+      ],
+      "fetchSites": [
+        {
+          "line": 167,
+          "expressions": 1,
+          "source": "[ktc, gradeData] = await Promise.all([fetch(VAULT_CONFIG.KTC_URL).then(r => r.json()), Vault.fetchGradeValues()]);"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "how_we_grade.html",
+      "responsibility": "methodology",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "index.html",
+      "responsibility": "entry and navigation",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-analytics.js?v=01174e43"
+      ],
+      "fetchSites": [
+        {
+          "line": 144,
+          "expressions": 1,
+          "source": "const getJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "league_history.html",
+      "responsibility": "historical league evidence",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "managers.html",
+      "responsibility": "manager and investment evidence",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "league-intelligence.js?v=c9d4a22b",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21",
+        "trade-evidence.js?v=01076079",
+        "manager-audit.js?v=d0e191ec",
+        "trade-outcomes.js?v=ed50383f",
+        "dynasty-intelligence.js?v=449c8a39",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-evidence-ui.js?v=fefa7732"
+      ],
+      "fetchSites": [
+        {
+          "line": 633,
+          "expressions": 1,
+          "source": "branchingBenchmarkPromise = fetch('data/market-history/asset-lifecycle-gold.json', { cache:'force-cache' })"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "market.html",
+      "responsibility": "market and player lookup",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-evidence-ui.js?v=fefa7732",
+        "vault-nav.js?v=5500eb32",
+        "vault-public-data.js?v=270df456",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [
+        {
+          "line": 211,
+          "expressions": 1,
+          "source": "fetch('data/market-history/insights.json').then(r => (r.ok ? r.json() : null)).then(d => { INSIGHTS = d; if (lookupNorm) lookUp(lookupNorm); }).catch(() => {});"
+        },
+        {
+          "line": 231,
+          "expressions": 1,
+          "source": "fetch('data/market-history/seasonal.json').then(r => (r.ok ? r.json() : null)).then(d => { SEASONAL = d; if (lookupNorm) lookUp(lookupNorm); if (byNorm.size) renderPicks().catch(() => {}); }).catch(() => {});"
+        },
+        {
+          "line": 874,
+          "expressions": 1,
+          "source": "league = await fetch(`https://api.sleeper.app/v1/league/${leagueId}`).then(r => r.json());"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "offline.html",
+      "responsibility": "offline fallback",
+      "scripts": [],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "patch_notes.html",
+      "responsibility": "release notes",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "player_rankings.html",
+      "responsibility": "player rankings",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-evidence-ui.js?v=fefa7732",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [
+        {
+          "line": 544,
+          "expressions": 1,
+          "source": "const league = await fetch(`https://api.sleeper.app/v1/league/${id}`).then(r => r.json());"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "playoffs.html",
+      "responsibility": "playoff race",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [
+        {
+          "line": 132,
+          "expressions": 1,
+          "source": "const get = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "proof.html",
+      "responsibility": "research validation",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32"
+      ],
+      "fetchSites": [
+        {
+          "line": 133,
+          "expressions": 1,
+          "source": "const r = await fetch('data/market-history/proof.json');"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "status.html",
+      "responsibility": "control and data coverage",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32",
+        "vault-performance.js?v=a67368d1",
+        "vault-public-data.js?v=270df456"
+      ],
+      "fetchSites": [
+        {
+          "line": 179,
+          "expressions": 1,
+          "source": "const getJson = url => fetch(url,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(12000)})"
+        },
+        {
+          "line": 409,
+          "expressions": 1,
+          "source": "const config=fetch('https://vault-calculator-research.jacob-palmer60.workers.dev/v1/config',{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);"
+        },
+        {
+          "line": 434,
+          "expressions": 1,
+          "source": "const response=await fetch('https://vault-control-audit.jacob-palmer60.workers.dev/v1/status',{credentials:'omit',signal:globalThis.AbortSignal?.timeout?.(7000)});"
+        },
+        {
+          "line": 531,
+          "expressions": 1,
+          "source": "const response=await fetch('data/market-history/control-model-priorities.json',{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(7000)});"
+        },
+        {
+          "line": 557,
+          "expressions": 1,
+          "source": "const response=await fetch('data/market-history/control-strategy-validation.json',{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(7000)});"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "team-analyzer.html",
+      "responsibility": "roster construction",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "roster-plan.js?v=c3cf0b40",
+        "dynasty-intelligence.js?v=449c8a39",
+        "strategy-core.js?v=ca94e0bb",
+        "league-intelligence.js?v=c9d4a22b",
+        "vault-nav.js?v=5500eb32",
+        "season-report.js?v=3015cf67",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21",
+        "timeline.js?v=19e51ade",
+        "strategy-evidence-ui.js?v=fefa7732"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "today.html",
+      "responsibility": "team summary",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "roster-plan.js?v=c3cf0b40",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-evidence-ui.js?v=fefa7732",
+        "activity-model.js?v=3b3133c2",
+        "league-intelligence.js?v=c9d4a22b",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "trade.html",
+      "responsibility": "calculator, Coach and hypothetical strategy",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "trade-context.js?v=bdefc527",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-optimizer.js?v=c0828682",
+        "strategy-engine.js?v=1043ba53",
+        "vault-public-data.js?v=270df456",
+        "vault-comparable-evidence.js?v=b4aabffc",
+        "vault-package-evidence.js?v=b68b3aff",
+        "trade-archive-client.js?v=ee17f10e",
+        "calculator-research.js?v=24eb67e4",
+        "vault-performance.js?v=a67368d1",
+        "package-pricing.js?v=19ae330e",
+        "roster-plan.js?v=c3cf0b40",
+        "league-intelligence.js?v=c9d4a22b",
+        "vault-nav.js?v=5500eb32",
+        "trade-policy.js?v=c0aae5f5",
+        "trade-price-audit-ui.js?v=3ed634e4",
+        "team-impact.js?v=0b178c6b",
+        "trade-stress.js?v=65136d98",
+        "share-image.js?v=a944f964",
+        "negotiation.js?v=cd9d7579",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21",
+        "market.js?v=2c84b709",
+        "dynasty-intelligence.js?v=449c8a39",
+        "coach.js?v=7a54ac43",
+        "strategy-evidence-ui.js?v=fefa7732",
+        "strategy-ui.js?v=9c59271b"
+      ],
+      "fetchSites": [
+        {
+          "line": 1071,
+          "expressions": 1,
+          "source": "fetch('data/market-history/age-curve.json').then(r => (r.ok ? r.json() : null)).then(d => { ageCurve = d?.[built.isSF ? 'sf' : 'oneQB'] || null; if (selectedA.size + selectedB.size) updateTrade(); }).catch(() => {});"
+        },
+        {
+          "line": 2032,
+          "expressions": 1,
+          "source": "const res = await fetch(VAULT_CONFIG.ROSTER_AUDIT_VERDICT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ side_a, side_b, is_superflex: isSF, is_te_premium: tep }) }).then(r => (r.ok ? r.json() : nul"
+        },
+        {
+          "line": 2630,
+          "expressions": 1,
+          "source": "Promise.all(['insights', 'findings'].map(f => fetch(`data/market-history/${f}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)))"
+        }
+      ],
+      "strategyOptimizer": true,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "trade_database.html",
+      "responsibility": "observed trade archive",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "package-pricing.js?v=19ae330e",
+        "vault-nav.js?v=5500eb32",
+        "vault-public-data.js?v=270df456",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [
+        {
+          "line": 532,
+          "expressions": 1,
+          "source": "try { const res = await fetch(`data/market-history/${field}.json`); if (!res.ok) return; doc = await res.json(); } catch { return; }"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "trade_grades.html",
+      "responsibility": "completed trade evaluation",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "package-pricing.js?v=19ae330e",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21",
+        "season-report.js?v=3015cf67",
+        "trade-evidence.js?v=01076079",
+        "manager-audit.js?v=d0e191ec",
+        "trade-outcomes.js?v=ed50383f",
+        "dynasty-intelligence.js?v=449c8a39"
+      ],
+      "fetchSites": [
+        {
+          "line": 866,
+          "expressions": 1,
+          "source": "recordedMarket=await fetch('data/grade-values-history/recorded-'+format+'.json').then(r=>r.ok?r.json():[]).then(x=>Array.isArray(x)?x:[]).catch(()=>[]);"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "trade_lab.html",
+      "responsibility": "market trade research",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32",
+        "vault-public-data.js?v=270df456",
+        "vault-comparable-evidence.js?v=b4aabffc",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21"
+      ],
+      "fetchSites": [
+        {
+          "line": 471,
+          "expressions": 1,
+          "source": "const league = leagueId ? await fetch(`https://api.sleeper.app/v1/league/${leagueId}`).then(r => r.json()).catch(() => null) : null;"
+        },
+        {
+          "line": 477,
+          "expressions": 1,
+          "source": "fetch(`data/market-history/rookies-${PR.isSF ? 'sf' : 'oneQB'}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)"
+        },
+        {
+          "line": 622,
+          "expressions": 1,
+          "source": "fetch('data/market-history/trade-lab.json').then(r => { if (!r.ok) throw new Error('Trade data unavailable'); return r.json(); }),"
+        },
+        {
+          "line": 623,
+          "expressions": 1,
+          "source": "fetch('data/market-history/insights.json').then(r => (r.ok ? r.json() : null)).catch(() => null),"
+        },
+        {
+          "line": 624,
+          "expressions": 1,
+          "source": "fetch('data/market-history/findings.json').then(r => (r.ok ? r.json() : null)).catch(() => null),"
+        },
+        {
+          "line": 660,
+          "expressions": 1,
+          "source": "const res=await fetch('data/market-history/trade-lab-current.json',{cache:'no-store'});"
+        }
+      ],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    },
+    {
+      "page": "transition.html",
+      "responsibility": "hypothetical league transition",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-contracts.js?v=41e0aafe",
+        "strategy-core.js?v=ca94e0bb",
+        "strategy-optimizer.js?v=c0828682",
+        "strategy-engine.js?v=1043ba53",
+        "vault-nav.js?v=5500eb32",
+        "commissioner-transition.js?v=8b778fcd"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": true,
+      "sharedPlayerCard": false
+    },
+    {
+      "page": "weekly_recap.html",
+      "responsibility": "weekly results",
+      "scripts": [
+        "vault-core.js?v=fce2f9aa",
+        "vault-nav.js?v=5500eb32",
+        "market-data.js?v=a4966805",
+        "player-card.js?v=30d0ce21",
+        "share-image.js?v=a944f964",
+        "season-report.js?v=3015cf67"
+      ],
+      "fetchSites": [],
+      "strategyOptimizer": false,
+      "sharedPlayerCard": true
+    }
+  ],
+  "modules": [
+    {
+      "file": "vault-core.js",
+      "sha256": "62975e866e7388046ff80e2c959f328e36dc5d23bbbc8ea99ff63057c261fd6f",
+      "fetchSites": [
+        {
+          "line": 883,
+          "expressions": 1,
+          "source": "return fetch(url,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(20000)});"
+        },
+        {
+          "line": 1574,
+          "expressions": 1,
+          "source": "const r = await fetch(`data/grade-values-history/${key}.json`);"
+        },
+        {
+          "line": 2223,
+          "expressions": 1,
+          "source": "const r = await fetch(url, { ...(keepMinutes === 0 ? { cache: 'no-store' } : {}), signal: globalThis.AbortSignal?.timeout?.(20000) });"
+        },
+        {
+          "line": 3361,
+          "expressions": 1,
+          "source": "if (!Vault._ddValues) Vault._ddValues = fetch(VAULT_CONFIG.DYNASTY_DADDY_URL).then(r => (r.ok ? r.json() : null)).catch(() => null);"
+        },
+        {
+          "line": 3403,
+          "expressions": 1,
+          "source": "const get = path => fetch(`https://rosteraudit.com/wp-json/ra/v1/${path}`).then(r => (r.ok ? r.json() : null)).catch(() => null);"
+        },
+        {
+          "line": 7954,
+          "expressions": 1,
+          "source": "const books=new Map(await Promise.all(replayYears.map(async y=>[y,await fetch('data/weekly/'+y+'.json').then(r=>r.ok?r.json():null).catch(()=>null)])));"
+        }
+      ]
+    },
+    {
+      "file": "market-data.js",
+      "sha256": "33d6f3b25c6ef4c18e55084dd0601518062f87e827a4e18ee220d05243723cab",
+      "fetchSites": [
+        {
+          "line": 40,
+          "expressions": 2,
+          "source": "const pending = Market.loading = Promise.all([Vault.fetchKtcTrades(qbs), Vault.fetchKtcValues(), fetch(recentFile).then(r => (r.ok ? r.json() : null)).catch(() => null), grade, fetch('data/market-history/peer-baseline.json').then(r => (r.ok"
+        },
+        {
+          "line": 686,
+          "expressions": 1,
+          "source": "const load = f => fetch(`data/market-history/${f}-${qb}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);"
+        }
+      ]
+    },
+    {
+      "file": "player-card.js",
+      "sha256": "0401f73177dbbebceeb93c69983c0c6aba906d62e676be8276ec62c4d1048ac9",
+      "fetchSites": [
+        {
+          "line": 561,
+          "expressions": 1,
+          "source": "return (statsLoad ||= fetch('data/history/player-stats.json').then(res => (res.ok ? res.json() : null)).catch(() => null).then(stats => {"
+        },
+        {
+          "line": 741,
+          "expressions": 1,
+          "source": "return loading ||= fetch(`https://api.sleeper.app/v1/league/${Vault.getLeagueId()}`).then(r => r.json()).catch(() => null).then(league => {"
+        }
+      ]
+    },
+    {
+      "file": "vault-public-data.js",
+      "sha256": "93a1f79e98716492dd05dfce5a30c1b54b2bd0b1a5f3854c317f3f861dc5634d",
+      "fetchSites": [
+        {
+          "line": 37,
+          "expressions": 1,
+          "source": "const task=fetch('data/market-history/public-manifest.json',{cache:'no-cache',signal:timeout(1800)}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).then(d=>d?.schema===1&&d.algorithm==='git-blob-sha1'&&d.files?d.fil"
+        },
+        {
+          "line": 81,
+          "expressions": 1,
+          "source": "try{res=await fetch(BASE+'/data/'+key,{credentials:'omit',signal:timeout(6500)})}catch(e){pause();throw e}"
+        },
+        {
+          "line": 89,
+          "expressions": 1,
+          "source": "const res=await fetch(direct,{cache:'no-cache',signal:timeout(12000)});"
+        },
+        {
+          "line": 118,
+          "expressions": 1,
+          "source": "const r=await fetch(BASE+'/status',{credentials:'omit',cache:'no-store',signal:timeout(5000)});"
+        }
+      ]
+    },
+    {
+      "file": "trade-context.js",
+      "sha256": "d0b8ec0e18a44bc88ac08db7f92a3e0487598327bf7dce89057c6fdc03305742",
+      "fetchSites": []
+    }
+  ],
+  "scope": "Static source inventory, including dynamic fetch expressions. Not a runtime request or cache-hit count.",
+  "findings": [
+    "Market trade research and observed trade archive serve distinct populations; retain deep links and do not collapse until behavior parity can be measured.",
+    "Shared player card now uses Vault.fetchKtcValues for the search feed; weekly cache keyed by season, missing years not requested, failed loads retry.",
+    "Market requested monthly and grade/history feeds retry after partial or null result; public content manifest failures retry without retaining a failed promise.",
+    "Further work: cross-page journey glue, duplicate fetch ownership across all individual modules and service-worker behavior, runtime deduplication and latency/memory measurements."
+  ]
+}

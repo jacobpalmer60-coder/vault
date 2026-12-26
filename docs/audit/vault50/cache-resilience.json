@@ -1,6 +1,6 @@
 {
   "schema": "vault50-cache-resilience-v1",
-  "generatedAt": "2026-12-26T05:08:02.163Z",
+  "generatedAt": "2026-12-26T05:41:33.146Z",
   "status": "passed",
   "checks": [
     {
@@ -65,6 +65,40 @@
         "historyCalls": 1,
         "recovered": true
       }
+    },
+    {
+      "name": "partial monthly failure is retryable without losing usable daily marks",
+      "ok": true,
+      "detail": {
+        "dailyCalls": 2,
+        "monthlyCalls": 2
+      }
+    },
+    {
+      "name": "resolved-null grade/history responses do not stick in loader",
+      "ok": true,
+      "detail": {
+        "gradeCalls": 2,
+        "historyCalls": 2
+      }
+    },
+    {
+      "name": "public manifest failures recover while concurrent fetches deduplicate",
+      "ok": true,
+      "detail": {
+        "requests": 2
+      }
+    },
+    {
+      "name": "player weekly feed keyed by season, no undefined URI, concurrent reads share and failed reads retry",
+      "ok": true,
+      "detail": {
+        "requested": [
+          "data/weekly/2025.json",
+          "data/weekly/2025.json",
+          "data/weekly/2026.json"
+        ]
+      }
     }
   ],
   "defectFixed": {
@@ -74,7 +108,7 @@
     "fix": "Evict the cache entry before returning null so a later request retries; successful results stay cached.",
     "evidence": "checks: missing daily feed is evicted and recovers on a later call (daily fetch count 2, third call cached)"
   },
-  "scope": "isolated VM execution of market-data.js with mock fetch; no browser/network measurement",
+  "scope": "isolated VM execution of market-data.js, vault-public-data.js and player-card.js with mock fetch; no browser/network measurement",
   "notRun": [
     "Real network failure/recovery in a browser",
     "Full 29-script trade chain load timing and memory",

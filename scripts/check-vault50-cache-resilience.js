@@ -146,6 +146,69 @@ check('market grade history load deduplicates concurrent callers and retries aft
   return { gradeCalls, historyCalls, recovered: true };
 });
 
+
+check('partial monthly failure is retryable without losing usable daily marks', async () => {
+  let monthlyOnline=false, dailyCalls=0, monthlyCalls=0;
+  const {api}=loadMarketModule(async url=>{
+    if(url.includes('daily')){dailyCalls++;return {ok:true,json:async()=>({from:'2026-01-10',players:{p:[[0,10,5]]}})};}
+    monthlyCalls++;
+    return {ok:monthlyOnline,json:async()=>({players:{p:[['2025-12',9,4]]}})};
+  });
+  eq((await api.fetchMarketDaily(1)).from,'2026-01-10');
+  monthlyOnline=true;
+  eq((await api.fetchMarketDaily(1)).from,'2025-12-15');
+  eq((await api.fetchMarketDaily(1)).from,'2025-12-15');
+  eq(dailyCalls,2);eq(monthlyCalls,2);
+  return {dailyCalls,monthlyCalls};
+});
+
+check('resolved-null grade/history responses do not stick in loader', async () => {
+  let online=false, gradeCalls=0, historyCalls=0;
+  const {api,Vault}=loadMarketModule(null,{
+    fetchGradeValues:async()=>{gradeCalls++;return online?{formats:{oneQB:{p:1500}}}:null;},
+    loadGradeHistory:async()=>{historyCalls++;Vault._historyFormat='oneQB';return Vault._gradeHistory=online?[]:null;}
+  });
+  const league={league_id:'L1',qbs:1,scoring_settings:{}};
+  await api.marketGradeLoad(league);
+  assert(!Vault._gradeMarket&&!Vault._gradeHistory,'missing feeds remain unavailable');
+  online=true;
+  await Promise.all([api.marketGradeLoad(league),api.marketGradeLoad(league)]);
+  assert(Vault._gradeMarket&&Vault._gradeHistory,'both recover');
+  await api.marketGradeLoad(league);eq(gradeCalls,2);eq(historyCalls,2);
+  return {gradeCalls,historyCalls};
+});
+
+check('public manifest failures recover while concurrent fetches deduplicate',async()=>{
+  const src=fs.readFileSync(path.join(ROOT,'vault-public-data.js'),'utf8');
+  let requests=0,online=false;
+  const sandbox={window:{},AbortSignal,Date,console,fetch:async()=>{requests++;await Promise.resolve();return {ok:online,json:async()=>({schema:1,algorithm:'git-blob-sha1',files:{players:{hash:'a'.repeat(40)}}})};}};
+  vm.createContext(sandbox);
+  vm.runInContext(src.replace(/\}\)\(\);\s*$/, 'globalThis.__manifest=manifest;})();'),sandbox);
+  const fn=sandbox.__manifest;
+  const [a,b]=await Promise.all([fn(),fn()]);eq(a,null);eq(b,null);eq(requests,1);
+  online=true;
+  const [c,d]=await Promise.all([fn(),fn()]);eq(c.players.hash,'a'.repeat(40));eq(d.players.hash,c.players.hash);eq(requests,2);
+  await fn();eq(requests,2);
+  return {requests};
+});
+
+check('player weekly feed keyed by season, no undefined URI, concurrent reads share and failed reads retry',async()=>{
+  const src=fs.readFileSync(path.join(ROOT,'player-card.js'),'utf8');
+  const requested=[];let online=false;
+  const response=async url=>{requested.push(url);await Promise.resolve();return {ok:online,json:async()=>({source:url})};};
+  const sandbox={window:{},document:{addEventListener(){},createElement(){return {}},body:{appendChild(){}}},Vault:{publicDataResponse:response},console};
+  vm.createContext(sandbox);
+  vm.runInContext(src.replace(/\}\)\(\);\s*$/, 'globalThis.__weekly={read:loadWeekly,set(s){leagueObj=s==null?null:{season:s}}};})();'),sandbox);
+  const api=sandbox.__weekly;
+  eq(await api.read(),null);eq(requested.length,0);
+  api.set(2025);const [a,b]=await Promise.all([api.read(),api.read()]);eq(a,null);eq(b,null);eq(requested.length,1);
+  online=true;eq((await api.read()).source,'data/weekly/2025.json');
+  await api.read();eq(requested.length,2);
+  api.set(2026);eq((await api.read()).source,'data/weekly/2026.json');
+  api.set(2025);eq((await api.read()).source,'data/weekly/2025.json');eq(requested.length,3);
+  return {requested};
+});
+
 (async () => {
   const results = [];
   for (const [name, fn] of checks) {
@@ -165,7 +228,7 @@ check('market grade history load deduplicates concurrent callers and retries aft
       fix: 'Evict the cache entry before returning null so a later request retries; successful results stay cached.',
       evidence: 'checks: missing daily feed is evicted and recovers on a later call (daily fetch count 2, third call cached)'
     },
-    scope: 'isolated VM execution of market-data.js with mock fetch; no browser/network measurement',
+    scope: 'isolated VM execution of market-data.js, vault-public-data.js and player-card.js with mock fetch; no browser/network measurement',
     notRun: ['Real network failure/recovery in a browser', 'Full 29-script trade chain load timing and memory', 'Service-worker/cache-storage behavior across reloads']
   };
   fs.writeFileSync(path.join(ROOT, 'docs/audit/vault50/cache-resilience.json'), JSON.stringify(receipt, null, 2) + '\n');

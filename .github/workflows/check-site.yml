@@ -208,4 +208,5 @@ jobs:
       - run: node scripts/check-vault50-research-guardrails.js
       - run: node scripts/check-vault50-accessibility.js
       - run: node scripts/check-vault50-cache-resilience.js
+      - run: node scripts/audit-vault50-data-architecture.js
       - run: node scripts/build-vault50-registry.js

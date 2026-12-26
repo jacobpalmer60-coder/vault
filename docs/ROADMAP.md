@@ -4,6 +4,8 @@ Status and outstanding validation for Phases 12–15 are recorded in the [compet
 
 ## 2026-12-26 · Vault 5.0 scoped checkpoint (not released)
 
+Cache and gate continuation after `ef80239b`: four cache recovery/season-scope fixes, 9/9 mock checks, 24-page responsibility inventory and five-module fetch map. Draft PR #90: hosted analytical and live-league jobs passed; first legacy/browser jobs failed on stale transition stamp and directory count, corrected pending rerun. No merge/deploy.
+
 Decision research continuation after `d902fb60`: fixed sensitivity ranking mismatch and withheld empty-recommendation stability, added near-tie text; independent constrained method/normalization comparisons and equal-budget/time recall, nine-trade Shapley reference (retain labeled approximation), registry 88 entries/12 live checks. Legacy optimizer 351/351, parity 11/11; browser/CI not run. See [progress](audit/vault50/PROGRESS.md).
 
 Continuation after `24ca3144`: corrected draft starter-rate matched populations and signed fantasy points; integrated observed historical selection provenance, dated marks, descendants and cumulative matched pick transfers into existing on-demand Draft Center history. Draft/league 184 and lifecycle 289 checks pass, along with core load and unchanged math. Browser/CI/release withheld; see [progress ledger](audit/vault50/PROGRESS.md).

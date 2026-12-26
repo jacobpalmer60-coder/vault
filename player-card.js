@@ -332,7 +332,7 @@
       </div>`;
   }
   // What he really scored each week, in this league's scoring. Loaded with the first card.
-  let weeklyLoad = null;
+  const weeklyLoads = new Map();
   // Who holds him in this league (user's list, 2026-11-05). Sleeper's rosters, so it works before the page's teams are built.
   function renderHolder(r) {
     const box = document.getElementById('pcHolder'), id = leagueObj?.league_id;
@@ -348,7 +348,18 @@
       box.innerHTML = `<div class="mb-1">On ${Vault.teamLink({ rosterId: held.roster_id, teamName: Vault.teamLabel(u, held.roster_id) })}</div><div class="flex flex-wrap gap-2"><a class="vault-btn vault-btn-muted" href="${url('team-analyzer.html',{team:held.roster_id})}">Owner's roster</a><a class="vault-btn vault-btn-muted" href="${url('managers.html',{team:held.roster_id})}">Manager record</a><a class="vault-btn vault-btn-muted" href="${url('trade.html',{coach:'player',player:'p_'+r.pid,with:held.roster_id})}">Build offer</a></div>`;
     }).catch(() => {});
   }
-  const loadWeekly = () => (weeklyLoad ||= fetch(`data/weekly/${leagueObj?.season}.json`).then(res => (res.ok ? res.json() : null)).catch(() => null));
+  const loadWeekly = () => {
+    const season = String(leagueObj?.season ?? '');
+    if (!/^20\d{2}$/.test(season)) return Promise.resolve(null);
+    if (!weeklyLoads.has(season)) {
+      const task = Vault.publicDataResponse(`data/weekly/${season}.json`).then(res => (res.ok ? res.json() : null)).catch(() => null).then(file => {
+        if (!file && weeklyLoads.get(season) === task) weeklyLoads.delete(season);
+        return file;
+      });
+      weeklyLoads.set(season, task);
+    }
+    return weeklyLoads.get(season);
+  };
   function boomBust(played, r) {
     if (played.length < 3) return '';
     const pts = played.map(w => w.pts), line = Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null;
@@ -860,7 +871,7 @@
   let searchList = null;
   async function loadSearch() {
     if (searchList) return searchList;
-    const ktc = await fetch('data/ktc-values.json').then(r => r.json());
+    const ktc = await Vault.fetchKtcValues();
     const id = Vault.getLeagueId(), url = what => `https://api.sleeper.app/v1/league/${id}/${what}`;
     const [rosters, users] = id ? await Promise.all([Vault.sleeperJson(url('rosters'), 5), Vault.sleeperJson(url('users'), 5)]).catch(() => [[], []]) : [[], []];
     const teams = rosters.map(r => ({ team: r.roster_id, name: Vault.teamLabel(users.find(u => u.user_id === r.owner_id), r.roster_id) }));
