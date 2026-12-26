@@ -23,6 +23,7 @@
     {key:'rankings',label:'Player Rankings',href:'player_rankings.html'},
     {key:'compare',label:'Compare Players',href:'compare.html'},
     {key:'draft',label:'Draft Center',href:'draft.html'},
+    {key:'transition',label:'Commissioner transition',href:'transition.html'},
     RESEARCH
   ];
   const ICONS={
@@ -90,7 +91,8 @@
           ['activity','Activity','transactions'],['grades','Trade Grades','trade grades completed trades then vs now trade outcomes asset lineage']]},
         {key:'playoffs',name:'Seasons',aliases:'league performance season record',views:[
           ['playoffs','Playoffs','playoff race odds'],['history','Season history','league history past seasons']]},
-        {key:'draft',name:'Draft',aliases:'draft center rookie draft picks capital order'}
+        {key:'draft',name:'Draft',aliases:'draft center rookie draft picks capital order'},
+        {key:'transition',name:'Commissioner transition',aliases:'commissioner transition contraction expansion dispersal auction vacancy dispersal board'}
       ]},
       {name:'Trade',workspaces:[
         {key:'trade',name:'Trade Calculator',aliases:'trade center coach discover build offer negotiation counteroffers'}
@@ -529,6 +531,20 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
   });
 
 
+  // Vault 5.0 accessibility: one keyboard skip link for every page using the shared nav.
+  function installSkipLink() {
+    try {
+      if (document.querySelector('.skip-link')) return;
+      const main = document.querySelector('main');
+      if (!main) return;
+      if (!main.id) main.id = 'vaultMainContent';
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      main.style.outline = 'none';
+      const link = document.createElement('a');
+      link.className = 'skip-link'; link.href = '#' + main.id; link.textContent = 'Skip to main content';
+      document.body.prepend(link);
+    } catch {}
+  }
   // The age check waits its turn: it reads files the page is already fetching, and those win.
-  document.addEventListener('DOMContentLoaded', () => { render(); mountMyTeamPicker(); enhance(); setTimeout(dataAgeNotice, 6000); });
+  document.addEventListener('DOMContentLoaded', () => { render(); installSkipLink(); mountMyTeamPicker(); enhance(); setTimeout(dataAgeNotice, 6000); });
 })();

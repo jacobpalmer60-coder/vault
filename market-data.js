@@ -682,7 +682,9 @@ function fetchMarketDaily(qbs, { history = true, league = null } = {}) {
   if (!marketDailyCache.has(cacheKey)) marketDailyCache.set(cacheKey, (async () => {
     const load = f => fetch(`data/market-history/${f}-${qb}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     const [daily, monthly] = await Promise.all([load('daily'), history ? load('monthly') : null]);
-    if (!daily?.from) return null;
+    // A failed or missing daily feed must not be memoized for the session:
+    // evict it so a later page action or returning online can recover.
+    if (!daily?.from) { marketDailyCache.delete(cacheKey); return null; }
     const monthKeys = Object.values(monthly?.players || {}).flat().map(m => m[0]).sort();
     if (!monthKeys.length) return daily;
     const from = `${monthKeys[0]}-15` < daily.from ? `${monthKeys[0]}-15` : daily.from;

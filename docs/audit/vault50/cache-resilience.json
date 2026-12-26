@@ -1,0 +1,83 @@
+{
+  "schema": "vault50-cache-resilience-v1",
+  "generatedAt": "2026-12-26T05:08:02.163Z",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "concurrent daily requests share one in-flight fetch and merge monthly offsets independently",
+      "ok": true,
+      "detail": {
+        "requests": 2,
+        "from": "2025-12-15",
+        "mergedPoints": [
+          [
+            0,
+            9,
+            4
+          ],
+          [
+            26,
+            10,
+            5
+          ],
+          [
+            28,
+            12,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "history option and QB format use separate cache keys without cross-talk",
+      "ok": true,
+      "detail": {
+        "requests": [
+          "data/market-history/daily-oneQB.json",
+          "data/market-history/daily-oneQB.json",
+          "data/market-history/monthly-oneQB.json",
+          "data/market-history/daily-sf.json",
+          "data/market-history/monthly-sf.json"
+        ]
+      }
+    },
+    {
+      "name": "missing daily feed is evicted and recovers on a later call",
+      "ok": true,
+      "detail": {
+        "failedCallsBeforeRecovery": 1,
+        "dailyCalls": 2,
+        "recovered": true
+      }
+    },
+    {
+      "name": "daily feed with no monthly keys returns daily rows unchanged",
+      "ok": true,
+      "detail": {
+        "unchanged": true
+      }
+    },
+    {
+      "name": "market grade history load deduplicates concurrent callers and retries after rejection",
+      "ok": true,
+      "detail": {
+        "gradeCalls": 2,
+        "historyCalls": 1,
+        "recovered": true
+      }
+    }
+  ],
+  "defectFixed": {
+    "file": "market-data.js",
+    "function": "fetchMarketDaily",
+    "defect": "A failed or missing daily market feed stored its resolved null promise in marketDailyCache for the session, preventing recovery without reload.",
+    "fix": "Evict the cache entry before returning null so a later request retries; successful results stay cached.",
+    "evidence": "checks: missing daily feed is evicted and recovers on a later call (daily fetch count 2, third call cached)"
+  },
+  "scope": "isolated VM execution of market-data.js with mock fetch; no browser/network measurement",
+  "notRun": [
+    "Real network failure/recovery in a browser",
+    "Full 29-script trade chain load timing and memory",
+    "Service-worker/cache-storage behavior across reloads"
+  ]
+}

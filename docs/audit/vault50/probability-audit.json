@@ -1,0 +1,170 @@
+{
+  "schema": "vault50-probability-audit-v1",
+  "generatedAt": "2026-12-26T05:08:02.019Z",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "simulated bracket: independent reference across sizes, byes, ties and reseeding",
+      "ok": true,
+      "detail": {
+        "sizes": 8,
+        "fixed": "s6",
+        "reseeded": "s6"
+      }
+    },
+    {
+      "name": "deterministic season with no remaining weeks follows records and strength",
+      "ok": true,
+      "detail": {
+        "playoff": [
+          100,
+          100,
+          0,
+          0
+        ],
+        "title": [
+          0,
+          100,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "median game reference: deterministic H2H + median outcomes and ties",
+      "ok": true,
+      "detail": {
+        "deterministic": [
+          [
+            2,
+            0,
+            0,
+            100,
+            100
+          ],
+          [
+            2,
+            0,
+            0,
+            100,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0
+          ]
+        ],
+        "tieRows": [
+          {
+            "projWins": 0,
+            "projLosses": 0,
+            "projTies": 2,
+            "byePct": 0,
+            "playoffPct": 0,
+            "championshipPct": 0
+          },
+          {
+            "projWins": 0,
+            "projLosses": 0,
+            "projTies": 2,
+            "byePct": 0,
+            "playoffPct": 100,
+            "championshipPct": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "seeded reproducibility, independent seed variation and invariant totals",
+      "ok": true,
+      "detail": {
+        "seed2026": [
+          87.5,
+          69.25,
+          34.5,
+          8.75
+        ],
+        "seed2027": [
+          89.75,
+          73.5,
+          26.75,
+          10
+        ]
+      }
+    },
+    {
+      "name": "Monte Carlo convergence across fixed seeds (descriptive, not calibrated)",
+      "ok": true,
+      "detail": {
+        "referenceTeam0PlayoffPct": 95.81,
+        "seeds": 20,
+        "rows": [
+          {
+            "trials": 50,
+            "mae": 2.762,
+            "min": 90,
+            "max": 100
+          },
+          {
+            "trials": 200,
+            "mae": 1.237,
+            "min": 92.5,
+            "max": 97.5
+          },
+          {
+            "trials": 1000,
+            "mae": 0.513,
+            "min": 94.3,
+            "max": 96.5
+          }
+        ],
+        "defaultSigmaPct": 0.22
+      }
+    },
+    {
+      "name": "odds calibration preserves coherence and totals; raw differs only within bounds",
+      "ok": true,
+      "detail": {
+        "calibrationMaxPlayoffDeltaPts": 0,
+        "rawPlayoff": [
+          100,
+          100,
+          100,
+          100
+        ],
+        "calibratedPlayoff": [
+          100,
+          100,
+          100,
+          100
+        ]
+      }
+    },
+    {
+      "name": "deterministic outlook and offline probability guardrails remain intact",
+      "ok": true,
+      "detail": {
+        "outlookStatus": "deterministic",
+        "probabilityStatus": "new-probability-publication-offline"
+      }
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "population": "synthetic small leagues (2-9 teams, deterministic and seeded Monte Carlo)",
+    "empiricalCalibration": "not supported: no chronological league-separated holdout archive in repository",
+    "defaultSigmaPct": 0.22,
+    "note": "This audit verifies mathematical mechanics and guards. It does not validate or promote a predictive probability model; existing live odds behavior is unchanged."
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schema": "vault50-transition-workspace-v1",
+  "generatedAt": "2026-12-26T05:07:56.053Z",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "allocation contraction: ready status, history, conservation and explicit moves",
+      "ok": true,
+      "detail": {
+        "status": "ready-for-hypothetical-execution",
+        "afterTeams": 3,
+        "assigned": 4
+      }
+    },
+    {
+      "name": "partial allocation and unresolved future pick right are never reported ready",
+      "ok": true,
+      "detail": {
+        "partial": "assignments-incomplete",
+        "missingRule": "rules-incomplete"
+      }
+    },
+    {
+      "name": "auction rules: equal budgets, minimum bid, per-recipient budget and price required",
+      "ok": true,
+      "detail": {
+        "budgetRemaining": [
+          [
+            "1",
+            0
+          ],
+          [
+            "2",
+            190
+          ],
+          [
+            "4",
+            170
+          ]
+        ],
+        "precheck": "passed"
+      }
+    },
+    {
+      "name": "vacancy, manager replacement, roster-ID change, expansion and rookie selection compose",
+      "ok": true,
+      "detail": {
+        "expansionTeams": 4,
+        "vacancy": true,
+        "replacement": true,
+        "rosterIdMoved": true,
+        "rookieApplied": true
+      }
+    },
+    {
+      "name": "dispersal board preview and saved-workspace round trip are deterministic",
+      "ok": true,
+      "detail": {
+        "snake": "4,2,1,1,2,4",
+        "linear": "4,2,1,4,2,1"
+      }
+    },
+    {
+      "name": "transition page integrates authoritative engine, explicit disclosures and navigation",
+      "ok": true,
+      "detail": {
+        "inlineScriptsParsed": 1,
+        "nav": true
+      }
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "population": "synthetic 4-team baseline with unique canonical picks; independent hand references for budgets, snake/linear board and conservation",
+    "browserVerification": "not run (no Chromium/Playwright in sandbox)",
+    "note": "The shared transitionPlan engine remains authoritative. The page is a hypothetical, read-only connector; no league or Sleeper writes exist."
+  }
+}
