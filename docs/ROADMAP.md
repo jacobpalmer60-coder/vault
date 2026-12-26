@@ -1,5 +1,9 @@
 # Vault site roadmap
 
+## Independent ecosystem inventory · 2026-12-26
+
+The documentation-only [audit handoff](audit/comprehensive/HANDOFF.txt) records Vault main at 27bd9afd, draft PR #90 at 01e3824c and Vault Values main at dcaba1c4. It links the baseline checks, independent findings, exclusions and verification plan. The draft remains unreleased.
+
 Status and outstanding validation for Phases 12–15 are recorded in the [competitive intelligence checkpoint](competitive-intelligence.md).
 
 ## 2026-12-25 · Vault 4.6 decision quality, product consolidation and performance

@@ -1,0 +1,1224 @@
+# Vault system inventory
+
+At the observation time in BASELINE.json, GitHub Pages reported main built at 27bd9afd. Vault 5.0 was an open draft at 01e3824c. The candidate had 18 commits outside main, and main had 16 outside the candidate. The original site and Values worktrees were clean and had no commits unique to local refs after the fetch. This inventory uses the fetched main in each repository.
+
+| Surface | Scope and evidence |
+|---|---|
+| Site on main | 23 root HTML pages, 18 workflow files, 689 tracked files. Root pages and headings, executable modules, release receipts, archive partitions, configuration and ancillary assets appear below. |
+| Draft PR 90 | 24 root pages. The new transition workspace exercises hypothetical commissioner operations. Existing player, roster, draft, manager, optimizer, lifecycle and trade surfaces also change. 111 paths changed from the common ancestor. |
+| Vault Values | Separate repository with nightly values, accepted-trade research, historical reconstruction, price recovery, week-aligned competitive outcomes and five hosted workflows. Its approved primary market window starts in 2024, validation starts 2025-01-06 and testing starts 2026-01-05. Those are protocol requirements; raw partition compliance remains untested. |
+| Historical work | 106 Vault and eight Vault Values remote heads. BASELINE.json records fork points, directional commit counts, unique commits versus main and fork-relative path deltas. A divergent commit can have a squash-merged equivalent. |
+| Legacy and shadow | The old weighted grade adapters, direct additive and unrecalibrated references, historical 4.x optimizer policy, comparison-only providers and research tournaments have distinct roles. A callable legacy function can still feed a historical display. The active price path calls the recalibrated engine explicitly. |
+| Public evidence | Weekly files span 2018–2026 and rookie production files 2021–2026. Published comparable partitions contain 12,000 rows each for 2024–2026 and 38 in the 2027-labelled partition. Season labels alone do not identify dates or complete seasons. |
+
+### Validation evidence
+
+The math snapshot accepts the implementation’s recorded answers. The load check proves the browser-oriented code starts in a Node VM. Site-assets and HTML checks inspect links and syntax. Policy fixtures verify invariants such as side reversal and also inspect source text. The outcome-independence fixture deliberately makes the model favor one side while the hand-specified later marks favor the other; that independently tests label direction. It supplies no population-level calibration evidence.
+
+This audit independently counted stored rows and available marks. Published sample, priced and observed-horizon totals agreed for every format in each of the four partitions at both revisions. Among the 12,000 rows in the 2026 partition, 6,387 had trade-date prices, 906 had a 90-day outcome and zero had a 365-day outcome. These are public sampled rows, subject to horizon and player-only eligibility. Neither the raw archive population nor retention for missing rows was independently verified.
+
+The exact source corpus and its inspection depth are in HANDOFF.txt. Separate workflow results, dates, source identities and local timings are in BASELINE.json.
+
+Scope is pinned in BASELINE.json. Main and candidate are separate trees. Values refers to the companion repository. File presence establishes availability at a revision. Public exposure, effective traffic and retirement require separate evidence.
+
+
+## main — tracked tree
+
+
+### Workflows
+
+- `.github/workflows/browser-smoke.yml` — Browser UI smoke — Vault
+- `.github/workflows/check-site.yml` — Check site code
+- `.github/workflows/confidence-shadow.yml` — Confidence price model shadow — Vault
+- `.github/workflows/control-source-receipts.yml` — Control source receipts
+- `.github/workflows/crawl-sleeper.yml` — Unified Sleeper ingestion
+- `.github/workflows/full-completed-trade-study.yml` — Full completed trade study
+- `.github/workflows/historical-archive-lookup.yml` — Build historical archive lookup
+- `.github/workflows/live-league-smoke.yml` — Live Sleeper league acceptance — Vault
+- `.github/workflows/market-history.yml` — Market history
+- `.github/workflows/market-reprice-shadow.yml` — Market repricing full-archive shadow — Vault
+- `.github/workflows/package-tournament.yml` — Package valuation tournament — Vault
+- `.github/workflows/prospective-prices.yml` — Prospective price research — Vault
+- `.github/workflows/provider-benchmark.yml` — Provider valuation benchmark
+- `.github/workflows/refresh-projections.yml` — Refresh projections
+- `.github/workflows/reprice-market.yml` — Price Sleeper market history — Vault
+- `.github/workflows/research-validation.yml` — Retrospective price research — Vault
+- `.github/workflows/update-data.yml` — Update data
+- `.github/workflows/valuation-tournament.yml` — Valuation model tournament — Vault
+
+### Client, shared engines, assets and configuration
+
+- `.gitignore`
+- `activity-model.js` — Pure, parity-safe event normalization for Sleeper season activity.
+- `activity.js` — Read-only Sleeper league activity. One season at a time, all managers by default.
+- `asset-lifecycle.js`
+- `brand/icon-192.png`
+- `brand/icon-512.png`
+- `brand/og-image.png`
+- `brand/the-vault-logo-source.webp`
+- `brand/vault-dial-128.png`
+- `brand/vault-dial-180.png`
+- `brand/vault-dial-32.png`
+- `brand/vault-dial-64.png`
+- `brand/vault-logo.webp`
+- `calculator-research.js` — Research collection is opt-in, accountless, and independent of calculator operation.
+- `coach.js`
+- `draft-center.js` — Draft Center browser controller. Uses VaultDraftOrder; never writes league data to Sleeper.
+- `draft-rules.js` — Pure commissioner-configurable rookie draft model; source and status travel with each slot.
+- `dynasty-intelligence.js`
+- `league-intelligence.js` — Vault league intelligence v0 — descriptive, not a trade grade or forecast.
+- `manager-audit.js` — One side of one completed transaction. Keep the different measures separate.
+- `market-data.js`
+- `market.js`
+- `negotiation.js`
+- `package-lock.json`
+- `package-pricing.js` — Shared, research-only package pricing. Side A/B are the supplied asset groups,
+- `package.json`
+- `player-card.js` — The player card (user, 2026-11-05): click a player's name anywhere and it opens over the page.
+- `robots.txt`
+- `roster-plan.js` — Read-only live roster scenarios. No price or grade adjustments.
+- `season-report.js`
+- `share-image.js`
+- `site.webmanifest`
+- `sitemap.xml`
+- `stat-catalog.js`
+- `strategy-core.js` — Vault 4.6 strategy core: shared normalization, Vault lineup metrics, league/team
+- `strategy-engine.js` — Vault 4.6 strategy facade. Composes strategy-core.js (shared Vault math, assessment,
+- `strategy-evidence-ui.js` — Vault 4.6 lightweight evidence UI helpers: player evidence, compare evidence lines,
+- `strategy-optimizer.js` — Vault 4.6 strategy optimizer, partner intelligence, hypothetical scenario workspace and
+- `strategy-ui.js` — Vault 4.5 strategy UI: Trade Lab optimizer, partner discovery and a purely hypothetical
+- `tailwind.config.js` — Tailwind is pre-built into tailwind.css instead of compiled in the browser by
+- `tailwind.css`
+- `tailwind.src.css`
+- `team-impact.js` — Pure, side-neutral before/after impact summaries for Vault trades.
+- `timeline.js`
+- `trade-archive-client.js` — Opt-in owner backup. No GitHub credentials in the browser.
+- `trade-context.js` — Vault 4.6 trading journey context.
+- `trade-evidence.js` — Shared league-wide evidence, independent of the viewer's saved team.
+- `trade-outcomes.js` — Shared retrospective trade outcomes for any league, not a new grading formula.
+- `trade-policy.js` — Trade policy shared by the calculator, Even It Out and negotiation.
+- `trade-price-audit-ui.js` — Reconciliation UI: recalibrated VBA is authoritative; additive totals are diagnostic.
+- `trade-stress.js` — Trade Stress Test — hypothetical sensitivity, NOT a second trade grade.
+- `vault-analytics.js` — Optional free site-performance analytics. No user accounts or calculator data.
+- `vault-archive-search-worker.js` — Search user-selected public archive files locally. No fetch or uploads.
+- `vault-calculation-worker.js` — Browser calculation worker; not a Cloudflare Worker. Same lineup algorithm as live UI.
+- `vault-comparable-evidence.js` — Historical comparable evidence: local matching, no grade or ranking mutation.
+- `vault-contracts.js` — Vault shared data-contract helpers (browser + Node).
+- `vault-core.js`
+- `vault-nav.js`
+- `vault-package-evidence.js` — Read-only historical market behavior; independent from official grades.
+- `vault-performance.js` — Bounded local performance observations. Never transmits data or league identifiers.
+- `vault-public-data.js` — Read-only public research data, not used for live roster or valuation decisions.
+- `vault-sw.js` — Offline shell only. Never cache private league/offer URLs, live prices,
+- `vault.css`
+
+### Documentation, studies and receipts
+
+- `AGENTS.md` — Vault development
+- `README.md` — The Vault
+- `docs/ALL_TEAM_PARITY_2026-11-22.md` — Vault: all-team consistency and browser acceptance
+- `docs/CALCULATOR_RESEARCH.md` — Accountless calculator research (free-only)
+- `docs/CLOUD_OPERATIONS.md` — Vault free-tier cloud operations
+- `docs/COACH_DISCOVERY_2026-11-24.md` — Integrated Trade Coach discovery
+- `docs/COACH_QUALITY_RANKING.md` — Discover recommendation quality
+- `docs/DRAFT_ACTIVITY_UI.md` — Draft and activity enhancements
+- `docs/DRAFT_ORDER_RULES_2026-11-22.md` — Draft Center — rule and evidence contract
+- `docs/HISTORICAL_MARKET_RECONCILIATION.md` — Completed trade pricing reconciliation
+- `docs/HISTORICAL_REGISTRY.md` — Historical registry and archive lookup
+- `docs/INTELLIGENCE_INTEGRATION_2026-11-24.md` — Vault intelligence integration
+- `docs/LEAGUE_INTELLIGENCE_FOUNDATION_2026-11-24.md` — Vault league intelligence foundation
+- `docs/LEAGUE_TOOLS_SIMPLE_FIRST.md` — League tools — progressive detail
+- `docs/LEGACY_RUNTIME_AUDIT_2026-11-30.md` — Legacy runtime audit — 2026-11-30
+- `docs/MANAGER_NEGOTIATION_EVIDENCE.md` — Manager negotiation evidence
+- `docs/MODERN_UI_2026-11-25.md` — Vault modern UI — simple first
+- `docs/PACKAGE_VALUATION_TOURNAMENT_2026-11-26.md` — Package valuation tournament — November 26, 2026
+- `docs/PENDING_PATCH_AUDIT_20261204.md` — Vault pending-patch audit — 2026-12-04
+- `docs/PHASE_TWO_2026-12-19.md` — Vault quality and performance follow-up · 19 December 2026
+- `docs/PREMIUM_CALIBRATION_PLAN_2026-11-24.md` — Independent player and pick premium calibration
+- `docs/PRODUCT_AUDIT_2026-12-19.md` — Vault product audit · 19 December 2026
+- `docs/PROSPECTIVE_PRICE_VALIDATION.md` — Prospective price validation
+- `docs/RECOMMENDATION_QUALITY_RESEARCH_2026-11-24.md` — Recommendation quality: phase 1
+- `docs/RESEARCH_ARCHIVE.md` — Calculator research archival and recovery
+- `docs/ROADMAP.md` — Vault site roadmap
+- `docs/SIMPLE_FIRST_USABILITY.md` — Simple-first usability roadmap
+- `docs/SITEWIDE_FOLLOWTHROUGH_2026-11-22.md` — Vault site-wide follow-through — November 22, 2026
+- `docs/TRADE_ARCHIVE.md` — Private trade evaluation archives
+- `docs/TRADE_CALCULATOR_FOUR_PHASE_PASS_2026-11-22.md` — Trade Calculator four-area pass — November 22, 2026
+- `docs/TRADE_CALCULATOR_NEXT_PASS_2026-11-18.md` — Trade Calculator next pass — 2026-11-18
+- `docs/TRADE_IMPACT_AUDIT_2026-11-18.md` — Trade impact and pick valuation audit — November 18, 2026
+- `docs/TRADE_PRICE_SEPARATION_RESEARCH.md` — Trade valuation separation — research prototype (November 2026)
+- `docs/VALUATION_TOURNAMENT_2026-11-26.md` — Valuation model tournament (2026-11-26)
+- `docs/VALUE_FORECAST_VALIDATION_2026-11-18.md` — Dynasty value validation — November 18, 2026
+- `docs/VAULT_3_PERFORMANCE.md` — Vault 3.0 performance foundation
+- `docs/VAULT_CONTROL_CENTER.md` — Vault Control Center
+- `docs/architecture-roadmap-2026-12.md` — Vault architecture and model integration audit — December 2026
+- `docs/asset-lifecycle.md` — Universal asset lifecycle and manager investment intelligence
+- `docs/audit/vault4/VAULT4_AUDIT.md` — Vault 4.0 product design and UX audit
+- `docs/audit/vault4/VAULT4_HANDOFF.txt` — VAULT 4.0 - FULL-SCALE PRODUCT DESIGN AND UX AUDIT
+- `docs/audit/vault4/after/activity-1280.png`
+- `docs/audit/vault4/after/activity-390.png`
+- `docs/audit/vault4/after/app-1280.png`
+- `docs/audit/vault4/after/app-390.png`
+- `docs/audit/vault4/after/compare-1280.png`
+- `docs/audit/vault4/after/compare-390.png`
+- `docs/audit/vault4/after/database-1280.png`
+- `docs/audit/vault4/after/database-390.png`
+- `docs/audit/vault4/after/draft-1280.png`
+- `docs/audit/vault4/after/draft-390.png`
+- `docs/audit/vault4/after/grade-1280.png`
+- `docs/audit/vault4/after/grade-390.png`
+- `docs/audit/vault4/after/grades-1280.png`
+- `docs/audit/vault4/after/grades-390.png`
+- `docs/audit/vault4/after/history-1280.png`
+- `docs/audit/vault4/after/history-390.png`
+- `docs/audit/vault4/after/index-1280.png`
+- `docs/audit/vault4/after/index-390.png`
+- `docs/audit/vault4/after/lab-1280.png`
+- `docs/audit/vault4/after/lab-390.png`
+- `docs/audit/vault4/after/live-managers-1280.png`
+- `docs/audit/vault4/after/live-today-390.png`
+- `docs/audit/vault4/after/managers-1280.png`
+- `docs/audit/vault4/after/managers-390.png`
+- `docs/audit/vault4/after/market-1280.png`
+- `docs/audit/vault4/after/market-390.png`
+- `docs/audit/vault4/after/method-1280.png`
+- `docs/audit/vault4/after/method-390.png`
+- `docs/audit/vault4/after/offline-1280.png`
+- `docs/audit/vault4/after/offline-390.png`
+- `docs/audit/vault4/after/patch-1280.png`
+- `docs/audit/vault4/after/patch-390.png`
+- `docs/audit/vault4/after/playoffs-1280.png`
+- `docs/audit/vault4/after/playoffs-390.png`
+- `docs/audit/vault4/after/proof-1280.png`
+- `docs/audit/vault4/after/proof-390.png`
+- `docs/audit/vault4/after/rankings-1280.png`
+- `docs/audit/vault4/after/rankings-390.png`
+- `docs/audit/vault4/after/recap-1280.png`
+- `docs/audit/vault4/after/recap-390.png`
+- `docs/audit/vault4/after/status-1280.png`
+- `docs/audit/vault4/after/status-390.png`
+- `docs/audit/vault4/after/team-1280.png`
+- `docs/audit/vault4/after/team-390.png`
+- `docs/audit/vault4/after/today-1280.png`
+- `docs/audit/vault4/after/today-390.png`
+- `docs/audit/vault4/after/trade-1280.png`
+- `docs/audit/vault4/after/trade-390.png`
+- `docs/audit/vault4/before/activity-1280.png`
+- `docs/audit/vault4/before/activity-390.png`
+- `docs/audit/vault4/before/app-1280.png`
+- `docs/audit/vault4/before/app-390.png`
+- `docs/audit/vault4/before/compare-1280.png`
+- `docs/audit/vault4/before/compare-390.png`
+- `docs/audit/vault4/before/database-1280.png`
+- `docs/audit/vault4/before/database-390.png`
+- `docs/audit/vault4/before/draft-1280.png`
+- `docs/audit/vault4/before/draft-390.png`
+- `docs/audit/vault4/before/grade-1280.png`
+- `docs/audit/vault4/before/grade-390.png`
+- `docs/audit/vault4/before/grades-1280.png`
+- `docs/audit/vault4/before/grades-390.png`
+- `docs/audit/vault4/before/history-1280.png`
+- `docs/audit/vault4/before/history-390.png`
+- `docs/audit/vault4/before/index-1280.png`
+- `docs/audit/vault4/before/index-390.png`
+- `docs/audit/vault4/before/lab-1280.png`
+- `docs/audit/vault4/before/lab-390.png`
+- `docs/audit/vault4/before/managers-1280.png`
+- `docs/audit/vault4/before/managers-390.png`
+- `docs/audit/vault4/before/market-1280.png`
+- `docs/audit/vault4/before/market-390.png`
+- `docs/audit/vault4/before/method-1280.png`
+- `docs/audit/vault4/before/method-390.png`
+- `docs/audit/vault4/before/offline-1280.png`
+- `docs/audit/vault4/before/offline-390.png`
+- `docs/audit/vault4/before/patch-1280.png`
+- `docs/audit/vault4/before/patch-390.png`
+- `docs/audit/vault4/before/playoffs-1280.png`
+- `docs/audit/vault4/before/playoffs-390.png`
+- `docs/audit/vault4/before/proof-1280.png`
+- `docs/audit/vault4/before/proof-390.png`
+- `docs/audit/vault4/before/rankings-1280.png`
+- `docs/audit/vault4/before/rankings-390.png`
+- `docs/audit/vault4/before/recap-1280.png`
+- `docs/audit/vault4/before/recap-390.png`
+- `docs/audit/vault4/before/status-1280.png`
+- `docs/audit/vault4/before/status-390.png`
+- `docs/audit/vault4/before/team-1280.png`
+- `docs/audit/vault4/before/team-390.png`
+- `docs/audit/vault4/before/today-390.png`
+- `docs/audit/vault4/before/trade-1280.png`
+- `docs/audit/vault4/before/trade-390.png`
+- `docs/audit/vault41/VAULT41_AUDIT.md` — Vault 4.1 — backend, analytical and functional audit
+- `docs/audit/vault41/VAULT41_HANDOFF.txt` — VAULT 4.1 — COPYABLE HANDOFF
+- `docs/audit/vault41/benchmarks.json`
+- `docs/audit/vault42/VAULT42_AUDIT.md` — Vault 4.2 audit — investment accounting and decision intelligence
+- `docs/audit/vault42/benchmarks.json`
+- `docs/audit/vault43/VAULT43_HANDOFF.txt` — VAULT 4.3 — DYNASTY DECISION INTELLIGENCE (VAULT 4.0 UPGRADE) — COPYABLE HANDOFF
+- `docs/audit/vault44/VAULT44_HANDOFF.txt` — VAULT FOUNDATION OVERHAUL (VAULT 4.4) — ARCHITECTURE, MATHEMATICS, DATA INTEGRITY AND RESEARCH RELIABILITY — COPYABLE HANDOFF
+- `docs/audit/vault44/benchmarks.json`
+- `docs/audit/vault441/VAULT441_HANDOFF.txt` — VAULT 4.4.1 — FOUNDATION HARDENING AND RELEASE RELIABILITY HANDOFF
+- `docs/audit/vault441/browser-441.json`
+- `docs/audit/vault441/performance-441.json`
+- `docs/audit/vault441/performance-audit.md` — Vault 4.4.1 Performance Audit and Regression Budgets
+- `docs/audit/vault441/security-audit.md` — Vault 4.4.1 Security, Dependency and Release-Permission Audit
+- `docs/audit/vault441/web-vitals.json`
+- `docs/audit/vault45/VAULT45_HANDOFF.txt` — VAULT 4.5 — DYNASTY STRATEGY, SIMULATION AND OPTIMIZATION — HANDOFF
+- `docs/audit/vault45/browser-45.json`
+- `docs/audit/vault45/performance-foundation-45.json`
+- `docs/audit/vault45/strategy-engine-check.json`
+- `docs/audit/vault45/strategy-performance-45.json`
+- `docs/audit/vault451/VAULT451_HANDOFF.txt` — VAULT 4.5.1 — STRATEGY ENGINE CORRECTNESS AND OPTIMIZATION QUALITY — HANDOFF
+- `docs/audit/vault451/browser-451.json`
+- `docs/audit/vault451/strategy-correctness-check.json`
+- `docs/audit/vault451/strategy-performance-451.json`
+- `docs/audit/vault46/VAULT46_HANDOFF.txt` — VAULT 4.6 — DECISION QUALITY, PRODUCT CONSOLIDATION & PERFORMANCE
+- `docs/audit/vault46/architecture-audit.md` — Vault 4.6 architecture audit
+- `docs/audit/vault46/architecture-inventory.json`
+- `docs/audit/vault46/browser-46-acceptance.json`
+- `docs/audit/vault46/browser-46.json`
+- `docs/audit/vault46/consolidation.json`
+- `docs/audit/vault46/guardrails.json`
+- `docs/audit/vault46/lifecycle-branching.json`
+- `docs/audit/vault46/objective-sensitivity.json`
+- `docs/audit/vault46/objective-sensitivity.md` — Vault 4.6 objective and sensitivity audit
+- `docs/audit/vault46/optimizer-quality.json`
+- `docs/audit/vault46/page-audit.json`
+- `docs/audit/vault46/page-audit.md` — Vault 4.6 page audit and product consolidation
+- `docs/audit/vault46/performance-46.json`
+- `docs/audit/vault46/visual-compare-46.json`
+- `docs/cloud-operations.md` — Vault zero-spend cloud operations
+- `docs/competitive-intelligence.md` — Competitive intelligence checkpoint
+- `docs/contextual-validation.md` — Contextual trade judgment validation (read-only)
+- `docs/dynasty-intelligence-3.md` — Vault Dynasty Intelligence 3.0 — completion ledger
+- `docs/full-completed-trade-study.md` — Full completed trade study
+- `docs/historical-strategy-estimate.md` — Historical strategy estimate
+- `docs/historical-strategy-evidence.md` — Historical strategic evidence — production-only prototype
+- `docs/phase10/README.md` — Phase 10 progress
+- `docs/phase11/README.md` — Phase 11 · Coach Discover
+- `docs/phase3/README.md` — Phase 3 engineering and quantitative audit
+- `docs/phase3/archive.csv`
+- `docs/phase3/case.md` — Season replay and overlap validation
+- `docs/phase3/comparable.csv`
+- `docs/phase3/data.csv`
+- `docs/phase3/dependencies.csv`
+- `docs/phase3/functions.csv`
+- `docs/phase3/jobs.csv`
+- `docs/phase3/modules.csv`
+- `docs/phase3/published.csv`
+- `docs/phase3/reprice-summary.json`
+- `docs/phase3/run-history.csv`
+- `docs/phase3/shadow.csv`
+- `docs/phase4/README.md` — Phase 4 progress ledger
+- `docs/phase4/contracts.md` — Decision contracts · version 4.1
+- `docs/phase4/history.txt` — 2023 ('54ee9f06', '2026-10-28T05:29:00Z', (797973, 28747, 19172)) 162947e4 2026-10-28T09:13:42Z (837, 36, 28)
+- `docs/phase4/price-evidence.json`
+- `docs/phase4/reconciliation.jsonl`
+- `docs/phase4/workflows.csv`
+- `docs/phase5/README.md` — Phase 5 · 2026-12-19 UTC
+- `docs/phase5/simulation.json`
+- `docs/phase6/README.md` — Phase 6 · Targeted development
+- `docs/phase7/README.md` — Phase 7 · Actionable dynasty intelligence
+- `docs/phase8/README.md` — Phase 8 · Vault navigation and dashboard
+- `docs/phase9/README.md` — Phase 9 implementation following Phase 10
+- `docs/price-need-duration-shadow.md` — Price–Need–Duration: live comparison (research only)
+- `docs/provisional-pnd.md` — Temporary live PND grades
+- `docs/roster-window-v1.md` — Roster and competitive-window revision (2026-12-02)
+- `docs/sitewide-grading-consistency.md` — Site-wide consistency audit
+- `docs/strategic-effectiveness.md` — Strategic trade effectiveness
+- `docs/strategic-evidence-refinement.md` — Strategic evidence refinements
+- `docs/trade-separation-example.json`
+- `docs/vault-4-1.md` — Vault 4.1 progress ledger
+- `docs/vault-4-2.md` — Vault 4.2 — Investment accounting and decision intelligence
+- `docs/vault-4-3.md` — Vault 4.3 — Dynasty decision intelligence (Vault 4.0 upgrade)
+- `docs/vault-4-4.md` — Vault 4.4 — Foundation overhaul: architecture, mathematics, data integrity and research reliability
+- `docs/vault-4-5-1.md` — Vault 4.5.1 — Strategy engine correctness and optimization quality
+- `docs/vault-4-5.md` — Vault 4.5 — Dynasty strategy, simulation and optimization
+- `docs/vault-4-6.md` — Vault 4.6 — decision quality, product consolidation and performance
+- `research/roster-fit-constructed-2026-11-28.json`
+- `research/timeline-availability-2026-11-28.json`
+- `research/timeline-market-appreciation-2026-11-28.json`
+- `research/timeline-production-2026-11-28.json`
+- `research/timeline-rookie-outcomes-2026-11-28.json`
+
+### Pages
+
+- `activity.html` — League Activity — The Vault · League Activity · Transaction timeline
+- `app.html` — League Overview — The Vault · Team Rankings ? · Value Over Time · What the numbers mean · Archetypes
+- `compare.html` — Compare Players — The Vault · Compare Players · Value over time · Head to head · Stats · Game log — fantasy points in your scoring · Points per game by season
+- `draft.html` — Draft Center — The Vault · Draft Center · Pick ownership · Traded picks included · Rookie draft lifecycle
+- `grade.html` — Grade a Trade — The Vault · Grade a Trade · You send · You get · Want to know if it's good for your team?
+- `how_we_grade.html` — How We Grade — The Vault · How We Grade · Where the numbers come from · Good trade or bad trade? · Trade price: Fair, Lopsided, or Unfair · Roster fit and timeline · Grading past trades · VORP · Playoff odds and contention windows · The market · Manager styles · What 2.7 million trades say · Player stats on Compare Players · Trade Coach: negotiating · Trade Coach: building a trade
+- `index.html` — The Vault — Dynasty tools for Sleeper · Make every roster move count. · Find your Sleeper leagues
+- `league_history.html` — League History — The Vault · League History
+- `managers.html` — Managers — The Vault · Managers ? · Franchise comparison · Competitive return on trades · Season strategy · Market record & estimated grades
+- `market.html` — Player Market — The Vault · Player Market ? · Player value history · How each position trades · Rising and cooling · Market highs & lows · Pick market · All players by market
+- `offline.html` — The Vault — Offline · Offline access · Last known public research
+- `patch_notes.html` — Patch Notes — The Vault · Patch Notes
+- `player_rankings.html` — Player Rankings — The Vault · Player Rankings ?
+- `playoffs.html` — Playoff Race — The Vault · Playoff race · Standings ? · This week's big games
+- `proof.html` — Does It Work? — The Vault · Does It Work? · Current pricing: what we actually know
+- `status.html` — Vault Control Center — The Vault · Vault Control Center ? · Published data · Continuous cloud audit · Vault Health Center · Device performance · Background jobs · Values and players · Completed trades · Historical research snapshots · Historical recovery · 100% archive target · Sleeper trade crawl · Priced trades by format
+- `team-analyzer.html` — Team Analyzer — The Vault · Team Analyzer ? · Trade results · '+esc(team.teamName)+' · Individual graded trades · Why this direction? · Team outlook · Where this team needs help · Potential trade partners · Players · Picks
+- `today.html` — Your Team Today — The Vault · Your Team Today · Quick actions · Team rankings · Roster needs and market movement · Recent transactions · Related tools · Opportunity radar · League power shifts · Roster composition · '+esc(modeLabel)+' · Your next steps
+- `trade.html` — Trade Calculator — The Vault · Trade Calculator · Which team is yours? · Pricing breakdown and team plans
+- `trade_database.html` — Trade Database — The Vault · Trade Database ?
+- `trade_grades.html` — Trade Grades — The Vault · Trade Grades ? · Market return & trade timing · Trade return · value vs. winning · Asset lineage · Asset lineage · What these assets became
+- `trade_lab.html` — Trade Lab — The Vault · Trade Lab ? · Current trade collection · How managers trade · What happened after · Picks and rookie drafts · Deep dives · Your league vs everyone · Explore it yourself
+- `weekly_recap.html` — Weekly Recap — The Vault · Weekly Recap
+
+### Datasets and archives
+
+- `data/dynasty-daddy-values.json` — 22611 bytes
+- `data/grade-values-history/oneQB.json` — 360963 bytes
+- `data/grade-values-history/oneQB_tep.json` — 366245 bytes
+- `data/grade-values-history/oneQB_tepp.json` — 360732 bytes
+- `data/grade-values-history/recorded-oneQB.json` — 207263 bytes
+- `data/grade-values-history/recorded-oneQB_tep.json` — 209451 bytes
+- `data/grade-values-history/recorded-oneQB_tepp.json` — 190125 bytes
+- `data/grade-values-history/recorded-sf.json` — 224402 bytes
+- `data/grade-values-history/recorded-sf_tep.json` — 225002 bytes
+- `data/grade-values-history/recorded-sf_tepp.json` — 226584 bytes
+- `data/grade-values-history/sf.json` — 418130 bytes
+- `data/grade-values-history/sf_tep.json` — 419342 bytes
+- `data/grade-values-history/sf_tepp.json` — 425349 bytes
+- `data/grade-values.json` — 41028 bytes
+- `data/history/injuries-2026.jsonl`
+- `data/history/injuries-index.json` — 139 bytes
+- `data/history/player-stats.json` — 18064516 bytes
+- `data/history/players-oneQB.json` — 2363607 bytes
+- `data/history/players-oneQB_tep.json` — 2366360 bytes
+- `data/history/players-oneQB_tepp.json` — 2368936 bytes
+- `data/history/players-sf.json` — 2403567 bytes
+- `data/history/players-sf_tep.json` — 2407328 bytes
+- `data/history/players-sf_tepp.json` — 2410658 bytes
+- `data/injury-details.json` — 16178 bytes
+- `data/ktc-trades-oneQB.json` — 132183 bytes
+- `data/ktc-trades-sf.json` — 762321 bytes
+- `data/ktc-values.json` — 99605 bytes
+- `data/league-pull-known.txt.gz`
+- `data/market-history/age-curve.json` — 3117 bytes
+- `data/market-history/archive-lookup/2024.json` — 2322740 bytes
+- `data/market-history/archive-lookup/2025.json` — 2491372 bytes
+- `data/market-history/archive-lookup/2026.json` — 2672943 bytes
+- `data/market-history/archive-lookup/2027.json` — 5307 bytes
+- `data/market-history/asset-lifecycle-gold.json` — 1362638 bytes
+- `data/market-history/asset-lifecycle-research.json` — 131060 bytes
+- `data/market-history/coach-ranking-validation.json` — 871 bytes
+- `data/market-history/comparables/2024.json` — 1036906 bytes
+- `data/market-history/comparables/2025.json` — 1055856 bytes
+- `data/market-history/comparables/2026.json` — 1055204 bytes
+- `data/market-history/comparables/2027.json` — 8192 bytes
+- `data/market-history/control-model-priorities.json` — 9585 bytes
+- `data/market-history/control-price-shadow.json` — 2257 bytes
+- `data/market-history/control-research-summary.json` — 6005 bytes
+- `data/market-history/control-source-manifest.json` — 1278 bytes
+- `data/market-history/control-strategy-validation.json` — 598 bytes
+- `data/market-history/crawl-stats.json` — 8117 bytes
+- `data/market-history/daily-oneQB.json` — 1010818 bytes
+- `data/market-history/daily-sf.json` — 1322692 bytes
+- `data/market-history/dynasty-intelligence-audit.json` — 20549 bytes
+- `data/market-history/dynasty-intelligence-full-study.json` — 52347 bytes
+- `data/market-history/dynasty-intelligence-gold.json` — 54643 bytes
+- `data/market-history/dynasty-intelligence-live-validation.json` — 29791 bytes
+- `data/market-history/dynasty-intelligence-research.json` — 32858 bytes
+- `data/market-history/findings.json` — 12663 bytes
+- `data/market-history/glance-oneQB.json` — 1395021 bytes
+- `data/market-history/glance-sf.json` — 4558726 bytes
+- `data/market-history/health-summary.json` — 1823 bytes
+- `data/market-history/historical-recovery-coverage.json` — 855 bytes
+- `data/market-history/insights.json` — 6702 bytes
+- `data/market-history/league-pull-coverage.json` — 567 bytes
+- `data/market-history/monthly-oneQB.json` — 248732 bytes
+- `data/market-history/monthly-sf.json` — 276237 bytes
+- `data/market-history/oneQB.json` — 155619 bytes
+- `data/market-history/oneQB_tep.json` — 129960 bytes
+- `data/market-history/oneQB_tepp.json` — 109826 bytes
+- `data/market-history/peer-baseline.json` — 40252 bytes
+- `data/market-history/player-history-build.json` — 2400 bytes
+- `data/market-history/player-history.json` — 351869 bytes
+- `data/market-history/proof.json` — 1547 bytes
+- `data/market-history/public-manifest.json` — 666 bytes
+- `data/market-history/recent-oneQB.json` — 2602742 bytes
+- `data/market-history/recent-sf.json` — 2614099 bytes
+- `data/market-history/relative-timing-summary.json` — 5533 bytes
+- `data/market-history/rookies-oneQB.json` — 31956 bytes
+- `data/market-history/rookies-sf.json` — 32448 bytes
+- `data/market-history/seasonal.json` — 2588 bytes
+- `data/market-history/sf.json` — 159157 bytes
+- `data/market-history/sf_tep.json` — 156395 bytes
+- `data/market-history/sf_tepp.json` — 150376 bytes
+- `data/market-history/team-outcomes.json` — 153273 bytes
+- `data/market-history/trade-lab-current.json` — 19490 bytes
+- `data/market-history/trade-lab.json` — 216089 bytes
+- `data/market-history/value-diagnostic-2026-11-17.json` — 2292 bytes
+- `data/market-history/vault45-strategy-validation.json` — 10440 bytes
+- `data/market/oneQB-2026-09.json` — 19745 bytes
+- `data/market/oneQB-2026-10.json` — 208249 bytes
+- `data/market/oneQB-2026-11.json` — 197189 bytes
+- `data/market/oneQB-2026-12.json` — 117618 bytes
+- `data/market/sf-2026-09.json` — 23177 bytes
+- `data/market/sf-2026-10.json` — 241652 bytes
+- `data/market/sf-2026-11.json` — 230260 bytes
+- `data/market/sf-2026-12.json` — 167977 bytes
+- `data/pick-value-history.json` — 1451322 bytes
+- `data/player-history.json` — 1545964 bytes
+- `data/projections.json` — 492275 bytes
+- `data/rookie-production/2021.json` — 333782 bytes
+- `data/rookie-production/2022.json` — 429814 bytes
+- `data/rookie-production/2023.json` — 588412 bytes
+- `data/rookie-production/2024.json` — 563429 bytes
+- `data/rookie-production/2025.json` — 345620 bytes
+- `data/rookie-production/2026.json` — 134 bytes
+- `data/roster-audit-values.json` — 107398 bytes
+- `data/sleeper-players.json` — 1507811 bytes
+- `data/weekly/2018.json` — 1222475 bytes
+- `data/weekly/2019.json` — 1195527 bytes
+- `data/weekly/2020.json` — 1261445 bytes
+- `data/weekly/2021.json` — 1404019 bytes
+- `data/weekly/2022.json` — 1444582 bytes
+- `data/weekly/2023.json` — 1581701 bytes
+- `data/weekly/2024.json` — 1503690 bytes
+- `data/weekly/2025.json` — 1509599 bytes
+- `data/weekly/2026.json` — 1376655 bytes
+- `data/weekly/index.json` — 76 bytes
+
+### Acquisition, publication, research and supporting programs
+
+- `scripts/archive-recorded-market.js` — Archive the previously published price table, never a reconstructed/backdated one.
+- `scripts/archive-release.cjs` — Two-phase per-file promotion under the existing single-writer workflow.
+- `scripts/build-control-model-priorities.js`
+- `scripts/build-control-research-summary.js` — Compact audit summary derived from already-published evidence. No collection.
+- `scripts/build-control-source-manifest.js` — Public file identities only. No raw research, secrets, or league identifiers.
+- `scripts/build-grade-values.js` — What each player and pick actually trades for, for the grade (2026-10-09; user
+- `scripts/build-health-summary.cjs` — Only aggregates from already-published data. Stable output avoids a new
+- `scripts/build-peer-baseline.js`
+- `scripts/build-slim-data.js`
+- `scripts/build-trade-lab-current.js` — Rebuild factual, current collection statistics for Trade Lab from the
+- `scripts/build-weekly-stats.js`
+- `scripts/calculator-research-audit.cjs` — Owner-only, offline comparison of opted-in calculator evidence. No network,
+- `scripts/capture-prospective-prices.js` — Pin public inputs for later offline replay using the checked-out commit.
+- `scripts/collect-web-vitals-441.cjs` — Collect production Core Web Vitals (where supported by Chromium) from the
+- `scripts/compare-vault46-visual.cjs` — Vault 4.6 before/after visual comparison.
+- `scripts/crawl-guard.js`
+- `scripts/crawl-sleeper-trades.js`
+- `scripts/diagnose-value-aggregates.js` — Reproduce the existing player history and published proof summary. This does
+- `scripts/dynasty-evidence-audit.js` — Historical evidence inventory for Dynasty Intelligence 3.0.
+- `scripts/dynasty-full-study-summary.js` — Validate the downloaded full-completed-trade-study artifact and publish a
+- `scripts/dynasty-strategy-research.js` — Descriptive Dynasty Intelligence 3.0 research over all existing checked-in
+- `scripts/fetch-dynasty-daddy.js` — Today's Dynasty Daddy trade values for the Trade Calculator's side-by-side
+- `scripts/fetch-injury-details.js` — What each injury actually is, for the injury card and tags (user, 2026-11-04). Sleeper says
+- `scripts/fetch-ktc-trades.js` — Scrapes KeepTradeCut's real dynasty trade database and writes data/ktc-trades.json.
+- `scripts/fetch-ktc.js` — Scrapes KeepTradeCut's dynasty rankings page and writes data/ktc-values.json.
+- `scripts/fetch-nfl-draft-years.js` — Download the public nflverse NFL draft registry for local validation.
+- `scripts/fetch-player-history.js` — Real season stat totals for every skill-position player relevant to dynasty (anyone in
+- `scripts/fetch-projections.js` — Fetches fantasy projections from Sleeper's (undocumented but public, CORS-enabled)
+- `scripts/fetch-roster-audit.mjs` — Independent benchmark only. Values by https://rosteraudit.com
+- `scripts/grade-publication.cjs` — Keep the reporting period separate from the first usable day. Trades
+- `scripts/historical-registry-sync.cjs` — Runs AFTER encrypted release publication and crawler checkpoint save.
+- `scripts/keys/league-pull.pub.pem`
+- `scripts/lib-atomic-write.cjs` — Atomic publication helpers for generated Vault data.
+- `scripts/lib-market.js`
+- `scripts/lib-strategy-production.js` — Pure historical outcome adapter for the same raw weekly data as Player Card.
+- `scripts/market-history/build-age-curve.js` — How much of a player's KTC value is left one, two and three years on, by position and age
+- `scripts/market-history/build-archive-lookup.js` — Small derived lookup from existing raw trade archives. No Sleeper calls.
+- `scripts/market-history/build-comparable-evidence.js` — Public, bounded historical comparable sample and descriptive price-outcome audit.
+- `scripts/market-history/build-dynasty-gold-case.js` — Bounded real-league case builder for Dynasty Intelligence 3.0.
+- `scripts/market-history/build-player-history-if-changed.cjs` — Content-addressed guard for the existing player-history rebuild. Never
+- `scripts/market-history/build-player-history.js` — Each player's trade history for the Player Market lookup (2026-10-27, user picked
+- `scripts/market-history/build-public-manifest.js` — Public research only. Git-blob hashes are content identities, not signatures.
+- `scripts/market-history/build-seasonal.js` — When each kind of player is cheapest and dearest in the year, for the Player Market's
+- `scripts/market-history/confidence-shadow.js` — Only observations after model selection on November 26, not backfilled results.
+- `scripts/market-history/forecast-training.js` — Training must use only outcomes that had already been observed when the
+- `scripts/market-history/full-completed-trade-study.js` — One-pass full archive census and descriptive outcome research. No network,
+- `scripts/market-history/historical-identity.cjs` — Offline analysis. A normalized catalog collision never resolves by order.
+- `scripts/market-history/ktc-book.js` — KTC's price for a piece on a given day, for the Player Market builders in this folder
+- `scripts/market-history/local-archive-index.cjs` — Owner-local, optional disk index. Never upload this database or its WAL.
+- `scripts/market-history/outcome-values.js` — Price-retention label for the originally traded pieces, one year later.
+- `scripts/market-history/package-tournament.js` — Package research: same assets, same prior-only prices, distinct pricing models.
+- `scripts/market-history/premium-calibration.js` — Fixed research grid. Selection is based exclusively on older training rows.
+- `scripts/market-history/premium-validation.js` — Archived premiums are reconstructed, not sealed contemporaneous forecasts.
+- `scripts/market-history/prospective-prices.js` — Require GitHub release asset creation metadata. Capture date alone is not
+- `scripts/market-history/relative-growth.js` — Research only. All prices are additive, in one format, observed as-of dates.
+- `scripts/market-history/rookie-evidence.js` — Explicit NFL-draft year evidence only. Source: nflverse/nfldata draft_picks.csv.
+- `scripts/market-history/rookie-slot.js` — Research-only draft slot identification.
+- `scripts/market-history/search-completed-archive.js` — Exact local search of existing gzip archives, no new API calls or identifier export.
+- `scripts/market-history/trade-timing-evidence.js` — Full-archive relative buy-low/sell-high diagnostic. No fitting, no causal claims.
+- `scripts/market-history/valuation-tournament.js` — Research-only candidate models. All inputs must have been available before
+- `scripts/math-snapshot.json`
+- `scripts/name-aliases.json`
+- `scripts/projection-coverage.cjs` — A season-wide player count can pass even when every weekly endpoint is
+- `scripts/publish-control-research.js` — Compact aggregate only, allowlisted fields from existing research output.
+- `scripts/publish-refresh.sh`
+- `scripts/pull-league-deltas.js`
+- `scripts/report-separated-trade-pricing.js`
+- `scripts/research-asset-lifecycle.js` — Historical research synthesis for universal asset lifecycle intelligence.
+- `scripts/research-trade-separation.js` — RESEARCH ONLY. No browser imports; cannot change live trade grades.
+- `scripts/review-historical-prices.cjs` — Read the existing six slim books and the catalog. Emit coverage only.
+- `scripts/review-trade-separation.js` — Research-only human-readable four-question trade review; requires explicit
+- `scripts/rookie-production.cjs` — Run one release archive at a time. Each completed shard can be resumed independently.
+- `scripts/run-price-need-duration-league.ps1` — Isolated local League of Gold comparison. No production deployment.
+- `scripts/run-private-strategy-audit.ps1` — Run the private research audit without a hosted runner. No private file upload.
+- `scripts/sleeper-endpoint-cache.js` — Runner-local sharing only. Raw responses never enter the persistent Actions cache.
+- `scripts/sleeper-historical-checkpoint.js` — One unfinished historical league per season, authenticated and encrypted.
+- `scripts/sleeper-rate-safety.js`
+- `scripts/slim-ktc-trades.js`
+- `scripts/snapshot-injuries.js` — Daily injury statuses, kept so a "react to news" adjustment for Vault values can be
+- `scripts/snapshot-market.js`
+- `scripts/snapshot-value-history.js` — Daily snapshot of REAL, UNIVERSAL (not league-specific) KTC price history for
+- `scripts/stamp-assets.js`
+- `scripts/strategic-prices.cjs` — Offline diagnostic for the trailing range rule. The two published feeds are
+- `scripts/strategic-replay.cjs` — Private offline census. Input is one serialized Managers state per file,
+- `scripts/summarize-rookie-pick-outcomes.js` — Compact historical rookie-slot research summary.
+- `scripts/summarize-sleeper-trades.js`
+- `scripts/summarize-value-research.js` — Print a compact diagnostic from the two research result files.
+- `scripts/trade-archive-bridge.cjs` — Owner-operated, loopback-only archive bridge. Node 20+ and authenticated gh CLI.
+- `scripts/unpack-trade-archives.cjs` — Decrypt and merge downloaded archives into newline-delimited JSON for offline research.
+- `scripts/validate-asset-lifecycle.js` — Real-league validation for the universal asset lifecycle engine.
+- `scripts/validate-contextual-decisions.js` — Read-only comparison of contextual-v3 and frozen objective-v2 on
+- `scripts/validate-dynasty-live.js` — Real-league validation for Dynasty Intelligence live integration.
+
+### Checks, benchmarks and audits
+
+- `scripts/audit-coach-quality.cjs` — Live read-only evaluation of the actual browser Coach for EVERY roster.
+- `scripts/audit-local-roster-timeline.cjs` — Read-only local review of the actual Trade Grades page. No data uploads.
+- `scripts/audit-price-need-duration.cjs` — Live read-only evaluation of the actual browser Coach for EVERY roster.
+- `scripts/audit-season-sensitivity.cjs` — Synthetic integration checks only. No fitted parameters, production data
+- `scripts/audit-trade-accuracy.js` — Research-only accuracy audit of the version-2 historical price-direction test.
+- `scripts/audit-vault46-architecture.js` — Vault 4.6 architecture inventory generated from committed source files.
+- `scripts/audit-vault46-sensitivity.js` — Vault 4.6 objective and sensitivity audit.
+- `scripts/benchmark-441-compare.cjs` — Measure equivalent Vault 4.4 (baseline commit) and Vault 4.4.1 (working tree)
+- `scripts/benchmark-45-strategy.cjs` — Vault 4.5 strategy engine benchmark: runtime, search quality, large league,
+- `scripts/benchmark-confidence-shadow.js`
+- `scripts/benchmark-foundation.cjs` — Deterministic foundation benchmark harness.
+- `scripts/benchmark-future-values.js` — Forward-time, player-level 365-day VALUE benchmark; no manager/team labels.
+- `scripts/benchmark-prospective-prices.js`
+- `scripts/benchmark-provider-values.js` — Independent cross-provider benchmark. Never trains or changes production prices.
+- `scripts/benchmark-rebuild-horizon.js` — Rebuild-oriented player-value research at 1-, 2-, and 3-year horizons.
+- `scripts/benchmark-relative-growth.js` — Exclude picks, IDP, and ambiguous or missing player identities rather
+- `scripts/benchmark-rookie-pick-outcomes.js` — Historical Sleeper rookie draft outcomes, research only.
+- `scripts/benchmark-separated-trade-pricing.js` — RESEARCH ONLY; reproduces the existing historical 365-day label and sample.
+- `scripts/benchmark-trade-value-outcomes.js` — Retrospective 365-day completed-trade diagnostic; never an acceptance model.
+- `scripts/benchmark-valuation-tournament.js` — Reconstruct prior-only evidence from completed Sleeper trades, not from
+- `scripts/benchmark-vault41.cjs` — Vault 4.1 comparable local benchmark.
+- `scripts/benchmark-vault42.cjs` — Vault 4.2 comparable local benchmark (Vault 4.1 baseline vs current).
+- `scripts/benchmark-vault451.cjs` — Vault 4.5.1 before/after strategy benchmark.
+- `scripts/benchmark-vault46.cjs` — Vault 4.6 before/after strategy benchmark.
+- `scripts/check-archive-release.cjs`
+- `scripts/check-asof-pick-pricing.cjs`
+- `scripts/check-asset-lifecycle.js` — Regression tests for the universal asset lifecycle engine.
+- `scripts/check-audit-regressions.js` — Regression checks for equal treatment of trade sides and historical honesty.
+- `scripts/check-browser-ui.cjs` — Headless real Chromium acceptance at phone/tablet/desktop widths, using a
+- `scripts/check-calculator-deep.js` — Even It Out is user-invoked for balanced trades too, with independent
+- `scripts/check-coach-discover.cjs` — Execute the real async search with a cache epoch changing during the first yield.
+- `scripts/check-coach-reality.cjs`
+- `scripts/check-competitive-intelligence.cjs` — Integrated draft order: complete bracket, non-playoff MPF order and snake slot mapping.
+- `scripts/check-confidence-shadow.js`
+- `scripts/check-core-loads.js` — vault-core.js also runs outside a browser: the crawl's pricing and the nightly update load it
+- `scripts/check-crawl-guard.cjs` — Private runner receipt. Never touch the checkout's actual release files.
+- `scripts/check-daily-history-recovery.cjs`
+- `scripts/check-decision-consistency.js` — Cross-tool consistency regressions for Vault 4.3 decision intelligence.
+- `scripts/check-draft-activity.js`
+- `scripts/check-dynasty-intelligence.js` — ---- Shared production-schema grade fixture ----
+- `scripts/check-foundation-441.js` — Vault 4.4.1 independent foundation-hardening checks.
+- `scripts/check-foundation-contracts.js` — Independent contract and regression tests for the foundation overhaul.
+- `scripts/check-foundation-parity.js` — Cross-engine parity tests. Shared definitions must give equivalent outputs
+- `scripts/check-foundation-property.js` — Deterministic property and adversarial tests. Each random case uses a fixed
+- `scripts/check-foundation-research.js` — Research publication and provenance guards. Runs scripts in isolated temp files;
+- `scripts/check-franchise-identity.cjs` — The reference league has two vacant seats. Reproduce its participant
+- `scripts/check-gold-benchmark-timing.js` — Independent verification of League of Gold transaction 1435045049179045888.
+- `scripts/check-grade-publication.cjs`
+- `scripts/check-historical-outcomes.js`
+- `scripts/check-historical-price-panel.cjs`
+- `scripts/check-historical-strategy.cjs` — Observed results do not use grade scores or present-day roster IDs. Week 2 is mixed and excluded.
+- `scripts/check-history-roster-evidence.js` — Conservative historical roster replay; no historical lineup-fit scoring.
+- `scripts/check-html-scripts.js` — Parse all inline JavaScript on the website without requiring a browser.
+- `scripts/check-intelligence-integration.cjs`
+- `scripts/check-ktc-refresh.js` — Exercise KTC's known page embeddings without contacting the upstream site.
+- `scripts/check-league-history.js` — Missing-season discovery must belong to the league, not the viewer.
+- `scripts/check-league-intelligence.js`
+- `scripts/check-league-recent-trades.js` — Read-only, direct Sleeper transaction diagnostic. This makes no price
+- `scripts/check-leaguewide-parity.js` — League-wide parity checks: features labeled league-wide must include other managers.
+- `scripts/check-live-manager-browser.cjs` — Real-league UI acceptance, not a stubbed Sleeper fixture.
+- `scripts/check-live-trade-parity.js` — Real, read-only Sleeper acceptance: a completed trade must count for both
+- `scripts/check-long-session-441.cjs` — Vault 4.4.1 repeated-interaction / long-session browser check.
+- `scripts/check-manager-negotiation-evidence.cjs`
+- `scripts/check-manager-record-parity.js` — Every league manager gets an equivalent historical trade-record breakdown.
+- `scripts/check-manager-trade-freshness.js` — Expanded manager cards must expose the *same* raw trade on BOTH sides,
+- `scripts/check-market-price-rollout.js` — Regressions for the recalibrated VBA pricing rollout, including the live
+- `scripts/check-math.js` — Fixed primary additive market prices, historical package reference, and team verdicts. Intentional changes must update this snapshot, so a change to the math sh
+- `scripts/check-mixed-package-timing.js` — Regression coverage for mixed player-and-pick longitudinal trade evaluation.
+- `scripts/check-nested-odds.cjs` — Independent finite frequency tables. Every outcome consists of a full
+- `scripts/check-overall-price-reconciliation.cjs`
+- `scripts/check-package-tournament.js` — Historical prices are already dated, tiered base prices. The historical
+- `scripts/check-performance-budget-441.js` — Vault 4.4.1 performance regression budgets and saved measurement checks.
+- `scripts/check-phase-eleven.cjs`
+- `scripts/check-phase-four.cjs`
+- `scripts/check-phase-nine-grades.cjs`
+- `scripts/check-phase-nine.cjs` — Independent assignment by exhaustive enumeration, with no Vault position helper.
+- `scripts/check-phase-seven.cjs`
+- `scripts/check-phase-six.cjs`
+- `scripts/check-phase-ten.cjs` — Independent exhaustive assignment, including empty slots and non-overlapping eligibility.
+- `scripts/check-phase-three.cjs` — Independent small-state enumeration. No web reads and no production snapshots.
+- `scripts/check-phase-two-browser.cjs` — Reproducible local routes only. No real league, service calls, or archive uploads.
+- `scripts/check-phase-two.cjs`
+- `scripts/check-price-need-duration.js`
+- `scripts/check-product-audit.cjs` — Synthetic isolated leagues. No network access or dependency on the wall-clock season.
+- `scripts/check-production-resilience-441.js` — Vault 4.4.1 production-resilience checks:
+- `scripts/check-prospective-prices.js`
+- `scripts/check-provisional-pnd.js`
+- `scripts/check-published-routing.cjs` — Reconcile one publication, never a later collector watermark.
+- `scripts/check-published-site.cjs` — Public Pages smoke check. No Sleeper reads, linked leagues, worker calls or analytics.
+- `scripts/check-rebuild-forecast-chronology.js`
+- `scripts/check-refresh-publish.sh`
+- `scripts/check-relative-growth.js`
+- `scripts/check-research-report.js`
+- `scripts/check-rookie-pick-outcomes.js`
+- `scripts/check-rookie-slot-benchmark.js`
+- `scripts/check-rookie-slot-weighting.js` — Regression: repeated rookie selections must use EACH draft's 365-day
+- `scripts/check-rookie-slot.js`
+- `scripts/check-rookie-summary.js`
+- `scripts/check-roster-evidence.js`
+- `scripts/check-season-integrity.cjs`
+- `scripts/check-simple-dashboard.cjs`
+- `scripts/check-site-assets.js` — Check every public page, not just the small set used in browser fixtures.
+- `scripts/check-sitewide-grading.cjs` — Archived League of Gold regular-season standings, 22 decisions per team.
+- `scripts/check-sitewide-quality.js`
+- `scripts/check-sleeper-paced-reader.cjs` — Exercise the actual paced reader, without contacting Sleeper or touching real archives.
+- `scripts/check-strategy-engine.js` — Vault 4.5 independent strategy-engine checks.
+- `scripts/check-summarizer-sharding.js` — Execute the actual market summarizer on a tiny two-season public-style archive
+- `scripts/check-team-impact.js` — Zero transfers show no phantom changes.
+- `scripts/check-trade-accuracy-diagnostics.js` — With one traded asset on each side the nonlinear consolidation rule MUST
+- `scripts/check-trade-decision-policy.js` — No network or historical outcome files: deterministic correctness checks.
+- `scripts/check-trade-evidence.js`
+- `scripts/check-trade-lab-current.js`
+- `scripts/check-trade-mobile-tabs.js`
+- `scripts/check-trade-outcome-independence.js` — The future label must NOT be derived from a candidate trade formula.
+- `scripts/check-trade-outcomes.js` — The price signal must not depend on subsequent moves or later prices.
+- `scripts/check-trade-price-separation.js` — Opt-in focused mode: a user can start with a small, relevant subset rather
+- `scripts/check-trade-pricing-reconciliation.js` — Screenshot-based deterministic audit: Nov 22, 2026 SF with TE premium.
+- `scripts/check-trade-reliability-pass.js` — Exercise the protection, not just the presence of the source text.
+- `scripts/check-trade-stress-ui.js` — Exercise real trade.html controller functions using deterministic DOM doubles.
+- `scripts/check-trade-stress.js`
+- `scripts/check-trade-walkthrough-audit.js` — Independent user-journey invariants for the Trade Builder / grades / Coach
+- `scripts/check-unified-sleeper.js` — Isolated regression test for the two sequential phases of unified Sleeper ingestion.
+- `scripts/check-valuation-tournament.js`
+- `scripts/check-value-research-summary.js`
+- `scripts/check-vault45-browser.cjs` — Vault 4.5 browser acceptance + responsiveness artifact (real League of Gold, public data).
+- `scripts/check-vault45-validation.js` — Vault 4.5 cross-league and unusual-configuration validation.
+- `scripts/check-vault451-browser.cjs` — Vault 4.5.1 browser acceptance for Strategy Lab, Calculator, Coach and Market history regression.
+- `scripts/check-vault451-strategy.js` — Vault 4.5.1 strategy correctness and optimization-quality regression checks.
+- `scripts/check-vault46-browser.cjs` — Vault 4.6 browser acceptance, width sweep and screenshot audit.
+- `scripts/check-vault46-consolidation.cjs` — Vault 4.6 consolidation verification: trade-context.js API/storage/URL behavior,
+- `scripts/check-vault46-guardrails.js` — Vault 4.6 reliability guardrails: league transitions and historical/research honesty.
+- `scripts/check-vault46-lifecycle-ui.js` — Vault 4.6 asset-lifecycle branching visualization check.
+- `scripts/check-vault46-optimizer.js` — Vault 4.6 optimizer search-quality, decision-intelligence and objective audit.
+- `scripts/check-workflow-security-441.js` — Vault 4.4.1 workflow and dependency integrity checks.
+- `scripts/checkpoint-inputs.cjs`
+- `scripts/smoke-trade-flow.js` — Browser exercise for both sides of a real populated Vault trade.
+- `scripts/smoke.js` — Opens every page and fails on what a person would call broken: a script error, "undefined" or
+
+### Cloudflare endpoints and storage schemas
+
+- `worker/calculator-archive/index.mjs` — Private GitHub-to-D1 coordinator. Authenticated by a short-lived GitHub OIDC token.
+- `worker/calculator-research/.gitignore`
+- `worker/calculator-research/archive-migration.sql`
+- `worker/calculator-research/audit.sql`
+- `worker/calculator-research/daily-budget.sql`
+- `worker/calculator-research/index.mjs` — Accountless, opt-in research ingestion. No public read endpoint.
+- `worker/calculator-research/matching.sql`
+- `worker/calculator-research/outcomes.sql`
+- `worker/calculator-research/schema.sql`
+- `worker/calculator-research/setup.ps1` — One-time owner setup. This never enables a paid product or changes the existing crawler.
+- `worker/calculator-research/wrangler.example.toml`
+- `worker/control-audit/index.mjs` — Lightweight public-data audits, never private research or live grading.
+- `worker/historical-registry/index.mjs` — Private GitHub-to-D1 coordinator. Authenticated by a short-lived GitHub OIDC token.
+- `worker/historical-registry/priority.sql`
+- `worker/historical-registry/schema.sql`
+- `worker/public-data/index.mjs` — Public read-only evidence cache. Never accepts league IDs, roster data or arbitrary URLs.
+- `worker/research-matcher/index.mjs` — Private bounded scheduled intent matcher. No public route, no account for visitors.
+- `worker/roster-audit-verdict.js` — Cloudflare Worker: asks Roster Audit's trade calculator for its verdict, so
+
+## pr90 — changed and added paths relative to main tip
+
+
+### Workflows
+
+- `.github/workflows/check-site.yml` — Check site code
+
+### Pages
+
+- `activity.html` — League Activity — The Vault · League Activity · Transaction timeline
+- `app.html` — League Overview — The Vault · Team Rankings ? · Value Over Time · What the numbers mean · Archetypes
+- `compare.html` — Compare Players — The Vault · Compare Players · Value over time · Head to head · Stats · Game log — fantasy points in your scoring · Points per game by season
+- `draft.html` — Draft Center — The Vault · Draft Center · Draft capital, positional supply and selection evidence · Pick ownership · Traded picks included · Rookie draft lifecycle
+- `grade.html` — Grade a Trade — The Vault · Grade a Trade · You send · You get · Want to know if it's good for your team?
+- `how_we_grade.html` — How We Grade — The Vault · How We Grade · Where the numbers come from · Good trade or bad trade? · Trade price: Fair, Lopsided, or Unfair · Roster fit and timeline · Grading past trades · VORP · Playoff odds and contention windows · The market · Manager styles · What 2.7 million trades say · Player stats on Compare Players · Trade Coach: negotiating · Trade Coach: building a trade
+- `index.html` — The Vault — Dynasty tools for Sleeper · Make every roster move count. · Find your Sleeper leagues
+- `league_history.html` — League History — The Vault · League History
+- `managers.html` — Managers — The Vault · Managers ? · Franchise comparison · Competitive return on trades · Season strategy · Market record & estimated grades
+- `market.html` — Player Market — The Vault · Player Market ? · Player value history · How each position trades · Rising and cooling · Market highs & lows · Pick market · All players by market
+- `patch_notes.html` — Patch Notes — The Vault · Patch Notes
+- `player_rankings.html` — Player Rankings — The Vault · Player Rankings ?
+- `playoffs.html` — Playoff Race — The Vault · Playoff race · Standings ? · This week's big games
+- `proof.html` — Does It Work? — The Vault · Does It Work? · Current pricing: what we actually know
+- `status.html` — Vault Control Center — The Vault · Vault Control Center ? · Published data · Continuous cloud audit · Vault Health Center · Device performance · Background jobs · Values and players · Completed trades · Historical research snapshots · Historical recovery · 100% archive target · Sleeper trade crawl · Priced trades by format
+- `team-analyzer.html` — Team Analyzer — The Vault · Team Analyzer ? · Trade results · '+esc(team.teamName)+' · Individual graded trades · Why this direction? · Team outlook · Where this team needs help · Potential trade partners · Players · Picks
+- `today.html` — Your Team Today — The Vault · Your Team Today · Quick actions · Team rankings · Roster needs and market movement · Recent transactions · Related tools · Opportunity radar · League power shifts · Roster composition · '+esc(modeLabel)+' · Your next steps
+- `trade.html` — Trade Calculator — The Vault · Trade Calculator · Which team is yours? · Pricing breakdown and team plans
+- `trade_database.html` — Trade Database — The Vault · Trade Database ?
+- `trade_grades.html` — Trade Grades — The Vault · Trade Grades ? · Market return & trade timing · Trade return · value vs. winning · Asset lineage · Asset lineage · What these assets became
+- `trade_lab.html` — Trade Lab — The Vault · Trade Lab ? · Current trade collection · How managers trade · What happened after · Picks and rookie drafts · Deep dives · Your league vs everyone · Explore it yourself
+- `transition.html` — Commissioner Transition Planner — The Vault · Plan a league transition · 1 · Baseline snapshot · 2 · Franchises and ownership · Dissolve (contraction) or mark vacant · Manager replacements (explicit new primary owner; history is preserved) · Roster-ID changes (franchise identity and history are preserved) · Explicit expansion franchises (new roster ID, name and owner; empty explicit roster) · 3 · Rookie draft before dispersal · 4 · Dispersal rules · Dissolved asset assignments · Future pick rights whose original franchise dissolves · Dispersal board preview · 5 · Plan check · Unresolved after plan · Dispersal board · Status meaning · Auction budgets · Required rules still missing · Validation errors · Disclosures and warnings
+- `weekly_recap.html` — Weekly Recap — The Vault · Weekly Recap
+
+### Client, shared engines, assets and configuration
+
+- `asset-lifecycle.js`
+- `coach.js`
+- `commissioner-transition.js` — Vault 5.0 hypothetical commissioner transition workspace connector.
+- `draft-center.js` — Draft Center browser controller. Uses VaultDraftOrder; never writes league data to Sleeper.
+- `dynasty-intelligence.js`
+- `league-intelligence.js` — Vault league intelligence v0 — descriptive, not a trade grade or forecast.
+- `manager-audit.js` — One side of one completed transaction. Keep the different measures separate.
+- `market-data.js`
+- `package-pricing.js` — Shared, research-only package pricing. Side A/B are the supplied asset groups,
+- `player-card.js` — The player card (user, 2026-11-05): click a player's name anywhere and it opens over the page.
+- `roster-plan.js` — Read-only live roster scenarios and roster-construction analytics.
+- `stat-catalog.js`
+- `strategy-core.js` — Vault 4.6 strategy core: shared normalization, Vault lineup metrics, league/team
+- `strategy-engine.js` — Vault 4.6 strategy facade. Composes strategy-core.js (shared Vault math, assessment,
+- `strategy-evidence-ui.js` — Vault 4.6 lightweight evidence UI helpers: player evidence, compare evidence lines,
+- `strategy-optimizer.js` — Vault 4.6 strategy optimizer, partner intelligence, hypothetical scenario workspace and
+- `strategy-ui.js` — Vault 4.5 strategy UI: Trade Lab optimizer, partner discovery and a purely hypothetical
+- `team-impact.js` — Pure, side-neutral before/after impact summaries for Vault trades.
+- `trade-context.js` — Vault 4.6 trading journey context.
+- `trade-outcomes.js` — Shared retrospective trade outcomes for any league, not a new grading formula.
+- `trade-policy.js` — Trade policy shared by the calculator, Even It Out and negotiation.
+- `vault-nav.js`
+- `vault-public-data.js` — Read-only public research data, not used for live roster or valuation decisions.
+- `vault.css`
+
+### Datasets and archives
+
+- `data/injury-details.json` — 16069 bytes
+- `data/market-history/control-source-manifest.json` — 1278 bytes
+- `data/market-history/crawl-stats.json` — 8104 bytes
+- `data/market-history/health-summary.json` — 1823 bytes
+- `data/market-history/historical-recovery-coverage.json` — 855 bytes
+- `data/market-history/league-pull-coverage.json` — 565 bytes
+- `data/projections.json` — 492279 bytes
+
+### Documentation, studies and receipts
+
+- `docs/ROADMAP.md` — Vault site roadmap
+- `docs/VAULT_5_MASTER_PLAN.md` — Vault 5.0 — Comprehensive Dynasty Intelligence Overhaul
+- `docs/audit/vault50/PROGRESS.md` — Vault 5.0 progress ledger
+- `docs/audit/vault50/VAULT50_HANDOFF.txt` — VAULT 5.0 ANALYTICAL ENGINE SPRINT HANDOFF (NOT RELEASED)
+- `docs/audit/vault50/accessibility-audit.json`
+- `docs/audit/vault50/analytical-registry.json`
+- `docs/audit/vault50/analytical-registry.md` — Vault 5.0 analytical registry
+- `docs/audit/vault50/baseline.json`
+- `docs/audit/vault50/cache-resilience.json`
+- `docs/audit/vault50/competitive-impact.json`
+- `docs/audit/vault50/data-architecture.json`
+- `docs/audit/vault50/decision-method-research.json`
+- `docs/audit/vault50/draft-league.json`
+- `docs/audit/vault50/lifecycle-universal.json`
+- `docs/audit/vault50/manager-effectiveness.json`
+- `docs/audit/vault50/objective-normalization.json`
+- `docs/audit/vault50/objective-normalization.md` — Vault 5.0 objective normalization audit
+- `docs/audit/vault50/objectives.json`
+- `docs/audit/vault50/pareto-frontiers.json`
+- `docs/audit/vault50/parity.json`
+- `docs/audit/vault50/parity.md` — Vault 5.0 cross-engine mathematical parity
+- `docs/audit/vault50/player-analytics.json`
+- `docs/audit/vault50/probability-audit.json`
+- `docs/audit/vault50/recommendations.json`
+- `docs/audit/vault50/research-guardrails.json`
+- `docs/audit/vault50/research-protocol.json`
+- `docs/audit/vault50/robustness.json`
+- `docs/audit/vault50/robustness.md` — Vault 5.0 decision robustness
+- `docs/audit/vault50/roster-analytics.json`
+- `docs/audit/vault50/shapley-nine-audit.json`
+- `docs/audit/vault50/trade-analytics.json`
+- `docs/audit/vault50/transition-workspace.json`
+- `docs/vault-5-0.md` — Vault 5.0 — scoped checkpoint (not released)
+
+### Checks, benchmarks and audits
+
+- `scripts/audit-vault46-sensitivity.js` — Vault 4.6 objective and sensitivity audit.
+- `scripts/audit-vault50-data-architecture.js` — Static responsibility and fetch-site inventory: does not measure network or cache hits.
+- `scripts/audit-vault50-decision-methods.js` — Independent decision method, normalization and search-quality experiment.
+- `scripts/audit-vault50-policy.js` — Vault 5.0 objective-normalization audit (provisional strategy policy only).
+- `scripts/audit-vault50-robustness.js` — Vault 5.0 Phase 5: decision robustness stress matrix on a synthetic fair
+- `scripts/audit-vault50-shapley-nine.js` — Nine-trade approximation decision. Independent order enumeration and
+- `scripts/check-browser-ui.cjs` — Headless real Chromium acceptance at phone/tablet/desktop widths, using a
+- `scripts/check-strategy-engine.js` — Vault 4.5 independent strategy-engine checks.
+- `scripts/check-vault45-validation.js` — Vault 4.5 cross-league and unusual-configuration validation.
+- `scripts/check-vault451-strategy.js` — Vault 4.5.1 strategy correctness and optimization-quality regression checks.
+- `scripts/check-vault46-consolidation.cjs` — Vault 4.6 consolidation verification: trade-context.js API/storage/URL behavior,
+- `scripts/check-vault46-guardrails.js` — Vault 4.6 reliability guardrails: league transitions and historical/research honesty.
+- `scripts/check-vault46-optimizer.js` — Vault 4.6 optimizer search-quality, decision-intelligence and objective audit.
+- `scripts/check-vault50-accessibility.js` — Vault 5.0 static accessibility and product-guardrail audit.
+- `scripts/check-vault50-cache-resilience.js` — Vault 5.0 shared data loading and cache resilience audit.
+- `scripts/check-vault50-competitive-impact.js` — Vault 5.0 Milestone 5: independent competitive-impact reference checks.
+- `scripts/check-vault50-draft-league.js` — Vault 5.0 Milestone 8 independent reference checks.
+- `scripts/check-vault50-lifecycle-universal.js` — Vault 5.0 Milestone 6 — universal asset lifecycle regression and independent
+- `scripts/check-vault50-manager-effectiveness.js` — Vault 5.0 Milestone 7 independent reference checks.
+- `scripts/check-vault50-objectives.js` — Vault 5.0 Phase 4: independent fixtures for all eight strategy objectives.
+- `scripts/check-vault50-pareto.js` — Vault 5.0 Milestone 1 regression: Pareto dominance must be computed after
+- `scripts/check-vault50-parity.js` — Vault 5.0 Milestone 9: cross-engine analytical parity checks.
+- `scripts/check-vault50-player-analytics.js` — Vault 5.0 Milestone 2: independent reference checks for player analytics.
+- `scripts/check-vault50-probability-audit.js` — Vault 5.0 probability and simulation audit.
+- `scripts/check-vault50-recommendations.js` — Vault 5.0 recommendation policy, objective normalization, evidence and transition
+- `scripts/check-vault50-research-guardrails.js` — Vault 5.0 historical research and evidence guardrails audit.
+- `scripts/check-vault50-roster-analytics.js` — Vault 5.0 Milestone 3 — independent roster analytics reference.
+- `scripts/check-vault50-trade-analytics.js` — Vault 5.0 Milestone 4: independent trade-analytics reference checks.
+- `scripts/check-vault50-transition-workspace.js` — Vault 5.0 hypothetical commissioner transition workspace checks.
+
+### Acquisition, publication, research and supporting programs
+
+- `scripts/build-vault50-registry.js` — Vault 5.0 analytical registry builder.
+
+## values — tracked tree
+
+
+### Workflows
+
+- `.github/workflows/calculator-archive.yml` — Calculator research archive
+- `.github/workflows/inseason.yml` — In-season verdict check
+- `.github/workflows/nightly.yml` — Nightly values
+- `.github/workflows/pnd-coverage.yml` — One-time price need duration coverage
+- `.github/workflows/strategy-validation.yml` — Strategic model validation
+
+### Client, shared engines, assets and configuration
+
+- `.gitignore`
+
+### Documentation, studies and receipts
+
+- `AGENTS.md` — Vault development
+- `INSEASON.md` — Nightly in-season check of the trade verdict (2026)
+- `PND-REMOTE.md` — Remote Price–Need–Duration coverage
+- `README.md` — Vault trade values (prototype)
+- `docs/ROADMAP.md` — Vault Values research roadmap
+- `docs/dynasty-research-program.md` — Vault dynasty research program — 2026-12-18
+- `docs/phase3/README.md` — Phase 3 · independent market and process audit
+- `docs/phase3/benchmarks.csv`
+- `docs/phase3/cohorts.csv`
+- `docs/phase3/data.csv`
+- `docs/phase3/dependencies.csv`
+- `docs/phase3/evaluation.csv`
+- `docs/phase3/functions.csv`
+- `docs/phase3/jobs.csv`
+- `docs/phase3/modules.csv`
+- `docs/phase3/negative-control.json`
+- `docs/phase3/run-history.csv`
+- `docs/phase4/README.md` — Phase 4 progress ledger
+- `docs/phase4/diagnostic.json`
+- `docs/phase4/pc.md` — One offline research campaign on Windows
+- `docs/phase4/protocol.md` — Phase 4 protocol 1 · 19 December 2026 UTC
+- `docs/phase4/returns.json`
+- `docs/phase4/stress.json`
+- `docs/phase4/validation.md` — Phase 4 statistical validation and attribution
+- `docs/phase4/workflows.csv`
+- `docs/phase5/README.md` — Phase 5 · 2026-12-19 UTC
+- `docs/phase5/protocol.md` — Phase 5 training population protocol · 19 December 2026 UTC
+- `docs/phase6/README.md` — Phase 6 · Offline valuation
+- `docs/phase6/protocol.md` — Phase 6 diagnostic protocol
+- `docs/phase7/README.md` — Phase 7 · Offline signal and prospective research
+- `docs/phase7/protocol.md` — Phase 7 research protocol
+- `out/acceptable.json`
+- `out/acceptable2.json`
+- `out/age-study.md` — Age curves: when production falls
+- `out/age-trades.md` — Slight edge or better: does it hold up when the team gets older?
+- `out/calculator-real-trades.md` — Every collected trade through the calculator
+- `out/calibration.json`
+- `out/calibration.md` — Calibrating the consolidation curve
+- `out/coach-ranking-validation.json`
+- `out/consolidation.md` — How should a side's pieces combine?
+- `out/control-strategy-validation.json`
+- `out/cutoffs-by-format.md` — Price grade cutoffs by format
+- `out/fair-curve.json`
+- `out/fair-curve2.json`
+- `out/history-oneQB.jsonl`
+- `out/history-oneQB_tep.jsonl`
+- `out/history-oneQB_tepp.jsonl`
+- `out/history-sf.jsonl`
+- `out/history-sf_tep.jsonl`
+- `out/history-sf_tepp.jsonl`
+- `out/inseason-report.md` — In-season check: the trade verdict on 2026 trades
+- `out/market-backtest.md` — How accurate is market value?
+- `out/nightly.log`
+- `out/odds-calibration.json`
+- `out/odds-calibration.md` — Playoff and title odds: calibration
+- `out/payoff-grid.json`
+- `out/payoff.md` — Did consolidating pay off?
+- `out/pick-study.md` — Rookie picks: what they cost against what they became
+- `out/pick-tiers.md` — Pick tiers: what managers pay, and does the projection hold?
+- `out/points-study.md` — Predicting rest-of-season points
+- `out/rebuild-2026.md` — Did "good for a rebuild" pay off in 2026?
+- `out/report.md` — Vault trade values: prototype report (sf_tep)
+- `out/run-log.txt` — sf_tep: 304,035 trades 2024-12-11 to 2026-10-06; training before 2026-09-22 (279,849), holdout 24,186
+- `out/scorecard-1qb.md` — Trade verdict scorecard
+- `out/scorecard-v4.md` — Trade verdict scorecard
+- `out/scorecard.md` — Trade verdict scorecard
+- `out/star-bonus-outcomes.md` — How big should the star bonus be?
+- `out/star-bonus-test.md` — Is the star bonus too small?
+- `out/star-bonus-verdict.md` — Star bonus inside the verdict (TEST half)
+- `out/star-for-two.md` — Elite player for two good ones: what real trades settle at
+- `out/state-oneQB.json`
+- `out/state-oneQB_tep.json`
+- `out/state-oneQB_tepp.json`
+- `out/state-sf.json`
+- `out/state-sf_tep.json`
+- `out/state-sf_tepp.json`
+- `out/track-oneQB.json`
+- `out/track-oneQB_tep.json`
+- `out/track-oneQB_tepp.json`
+- `out/track-report.md` — VaultValues track record
+- `out/track-sf.json`
+- `out/track-sf_tep.json`
+- `out/track-sf_tepp.json`
+- `out/user-round-checks.md` — Checks from the user's trade-rating rounds
+- `out/values-oneQB.json`
+- `out/values-oneQB_tep.json`
+- `out/values-oneQB_tepp.json`
+- `out/values-sf.json`
+- `out/values-sf_tep.json`
+- `out/values-sf_tepp.json`
+- `out/verdict-study.md` — The trade verdict against real trades
+- `out/worth-test.md` — Price or worth: which values pick the real winner?
+- `research/primary-research-scope.md` — Vault primary research scope
+- `research/sources/community-trade-values/pick-history-2024-2025.json`
+
+### Acquisition, publication, research and supporting programs
+
+- `scripts/calculator-archive-public.pem`
+- `scripts/calculator-archive.cjs` — Owner-only private backup. No plaintext files, no raw data in logs.
+- `scripts/compare-archives.cjs` — Read-only comparison. One process per season, use --expose-gc --max-old-space-size=4608.
+- `scripts/forecast-stress.cjs` — Deterministic synthetic sensitivity diagnostic. No observations or price changes.
+- `scripts/forecast_validation.py` — Freeze one vintage per observation horizon. Reject duplicates in both directions.
+- `scripts/linked_partitions.py`
+- `scripts/phase3-market.cjs` — Offline adapter for the published compressed two-sided exchange archive.
+- `scripts/phase3-placebo.cjs` — Diagnostic for price compression. Each control swaps the other side of
+- `scripts/phase3-score.cjs` — Independent read-only evaluation of published release adapter and v1 emissions.
+- `scripts/phase4-campaign.ps1`
+- `scripts/phase4-market.cjs` — Protocol 1. Diagnostic only. Read-only, one chronological pass, no model exports.
+- `scripts/phase4-returns.cjs` — Diagnostic only. Use the same frozen census, book and catalog as protocol 1.
+- `scripts/phase4_campaign.py` — A missing-format market record may predate its season. Match by exact
+- `scripts/phase4_replay.py`
+- `scripts/phase5-analysis.cjs`
+- `scripts/phase5-census.cjs` — Independent reconstruction. No import of the nightly decoder or fit.
+- `scripts/phase7-prospective.cjs` — The linked split and book receipt come from the read-only PC campaign and its trusted publication metadata.
+- `scripts/phase7-signals.cjs`
+- `scripts/price-evidence.cjs` — Offline audit of production's inclusive 14-day descriptive quote rules.
+- `scripts/reference_replay.py`
+- `scripts/run-strategy-validation.ps1` — Offline validation launcher: never uploads league data, installs anything, or starts a new crawler.
+- `scripts/strategy-health.cjs` — No artifact upload. Disclose only sufficiently supported counts.
+- `scripts/vault-archive-gap-audit.cjs` — Exact league-season inventory and settings-recovery candidates; read-only.
+- `scripts/vault-audit-roster-conflicts.cjs` — Cross-check every exact-market nonconflicting overlay with existing
+- `scripts/vault-coach-ranking-validation.cjs` — Retrospective challenger audit, not an evaluation of unaccepted Coach offers.
+- `scripts/vault-context-competitive-v6.cjs` — Read-only archive research; writes aggregate JSON only. No network or dependencies.
+- `scripts/vault-context-draft-boundaries-v5.cjs` — Read-only archive research; writes aggregate JSON only. No network or dependencies.
+- `scripts/vault-context-pick-chronology-v3.cjs` — Read-only archive research; writes aggregate JSON only. No network or dependencies.
+- `scripts/vault-context-pick-chronology-v4.cjs` — Read-only archive research; writes aggregate JSON only. No network or dependencies.
+- `scripts/vault-control-strategy-audit.cjs` — Private local research, aggregate-only export. No network and no grade changes.
+- `scripts/vault-coverage-target-v1.cjs`
+- `scripts/vault-directional-pick-outcomes.cjs` — Read-only local outcome export from completed frozen league history and
+- `scripts/vault-draft-capital-v1.cjs` — Historical current-year pick reversal and future net capital features.
+- `scripts/vault-extend-market-v1.cjs` — Extend a completed research database from a verified staged release.
+- `scripts/vault-freeze-research-v1.cjs` — Versioned private archive snapshot and targeted recovery inventory.
+- `scripts/vault-full-coverage-audit-2024-2026.cjs` — One-pass full archive census and descriptive outcome research. No network,
+- `scripts/vault-full-research-v1.cjs` — Read-only archive research; writes aggregate JSON only. No network or dependencies.
+- `scripts/vault-historical-player-panel.cjs` — Independent historical player evidence, no KTC input, no network.
+- `scripts/vault-import-league-pulls.cjs` — Download and authenticate sealed GitHub snapshots. Never modify old archives.
+- `scripts/vault-independent-market-v1.cjs` — Independent, chronological market-only shadow model. No KTC data is read
+- `scripts/vault-integrate-recovery-v1.cjs` — Build routing index, not a second copy of large ownership payloads.
+- `scripts/vault-league-history-v1.cjs` — Frozen league-season evidence, historical standings and actual draft results.
+- `scripts/vault-league-lineage-v1.cjs` — Private, offline league renewal census. No Sleeper calls, no raw IDs in reports.
+- `scripts/vault-linked-pick-outcomes-v6.cjs` — Read-only local outcome export from completed frozen league history and
+- `scripts/vault-linked-pick-outcomes.cjs` — Read-only local outcome export from completed frozen league history and
+- `scripts/vault-market-competition-bridge.cjs` — Vault Values -> competitive outcomes, full eligible census. Frozen local DBs only.
+- `scripts/vault-pick-portfolios-v1.cjs` — Build conditional future-pick ownership portfolios; no network or pricing.
+- `scripts/vault-player-asof-v1.cjs` — Read-only evidence integration. No market prices or future stats as features.
+- `scripts/vault-player-longevity-v6.cjs` — All eligible offensive player-season records in the pinned weekly stat books.
+- `scripts/vault-price-gap-audit.cjs` — Read-only census of the missing-price reasons in the completed research DB.
+- `scripts/vault-price-recovery-v1.cjs` — Private research overlay; never modifies the completed research database.
+- `scripts/vault-price-recovery-v2.cjs` — Private research overlay; never modifies the completed research database.
+- `scripts/vault-reconcile-archives-v1.cjs` — Offline endpoint inventory, market identity reconciliation and repair plan.
+- `scripts/vault-reconstruct-rosters-v1.cjs` — Read-only source evidence; standalone resumable roster overlay.
+- `scripts/vault-recover-price-and-r5.cjs` — One-pass full archive census and descriptive outcome research. No network,
+- `scripts/vault-recover-price-v6.cjs` — One-pass full archive census and descriptive outcome research. No network,
+- `scripts/vault-recover-price-v7.cjs` — One-pass full archive census and descriptive outcome research. No network,
+- `scripts/vault-roster-prediction-challenger.cjs` — Read-only local outcome export from completed frozen league history and
+- `scripts/vault-run-control-research.cjs` — Owner-only orchestration for existing private research. Never upload automatically.
+- `scripts/vault-run-market-competition.cjs` — Local owner-only runner. No collection, upload, or provider data changes.
+- `scripts/vault-stage-market.ps1`
+- `scripts/vault-sync-market.ps1`
+- `scripts/vault-trade-magnitude-outcomes.cjs` — Read-only local outcome export from completed frozen league history and
+- `scripts/vault-trade-outcome-lab.cjs` — Read-only local outcome export from completed frozen league history and
+- `scripts/vault-trade-team-outcomes.cjs` — Read-only local outcome export from completed frozen league history and
+- `scripts/vault-training-index-v1.cjs` — All 2024+ market trades, explicit context availability, separate outcome routes.
+- `src/acceptable.js` — How lopsided do accepted trades get? For the calculator's "acceptable" read.
+- `src/acceptable2.js` — The site's "acceptable" table (VAULT_CONFIG.ACCEPTED_TRADES) on the site's own
+- `src/accepted-cache.js` — Every collected trade, priced, in one compact local file for fitting the fair
+- `src/additive-test.js` — RosterAudit's philosophy vs ours (2026-10-09; user: "do some homework on
+- `src/age-study.js` — When does production start falling, by position, and how fast? Checks the
+- `src/age-trades.js` — Does the verdict hold up when a team gets older? From the pulled 2025 trades:
+- `src/calibrate.js` — Calibrate the consolidation curve so real trades come out even.
+- `src/consolidation.js` — How should a trade side's pieces combine? Tested on every priced trade.
+- `src/consolidator-premium.js` — How far behind on trade value does the side getting the best piece (for more
+- `src/contender-value-weight.js` — How much should a contender's verdict count value? (2026-10-09)
+- `src/cutoffs-by-format.js` — Do Fair / Lopsided / Unfair mean the same in every league format? The site's
+- `src/fair-curve.js` — The fair price curve: how pieces add up so that what managers accept reads
+- `src/fair-curve2.js` — The fair price curve, in the form the site can use (2026-10-09). fair-curve.js
+- `src/grade-all.js` — Every collected trade through the site calculator's value grade.
+- `src/grade-history.js` — The market prices in force at past dates, for grading past trades at their own
+- `src/inseason.js` — Nightly in-season check of the trade verdict, on the live 2026 season.
+- `src/ktc-fairness-all.js` — Every collected trade on KTC's values and KTC's own calculator math (user,
+- `src/ktc-vs-ours-calls.js` — Where KTC's calculator and trade value give a different call, and who was
+- `src/ktc.js` — KTC's price for a piece on a given day, from the site's own daily history
+- `src/ladder-at-strength.js` — The verdict ladder at a given star-bonus strength (STRENGTH, default 1.5; the
+- `src/load.js` — Load completed trades for one league format from the crawl's season files
+- `src/many-pieces-fit.js` — Extra-piece discount (2026-10-09): on the fair curve a pile of pieces is
+- `src/many-pieces.js` — Trades with many pieces on one side (2026-10-09): on the fair curve, 1-for-4+
+- `src/market-backtest.js` — How accurate is the site's market value? The site prices each player at the
+- `src/market-blend-test.js` — How far should the grade's values move toward each player's market price?
+- `src/market-scope-test.js` — How league-specific should market prices be? (2026-10-09; user: "does market
+- `src/model.js` — Trade-implied values.
+- `src/monotone-check.js` — Adding a piece to your side must never make your side look worse (2026-10-09).
+- `src/nightly-shards.cjs` — Read each large season once. Only filtered trades reach per-format scratch.
+- `src/nightly-state.cjs` — Preserve historical snapshots, including revisions on the same date. A
+- `src/nightly.js` — Nightly shadow run: build a track record before anything goes near the site.
+- `src/observations.cjs` — Compare multisets so a missing component cannot be hidden by a priced one.
+- `src/odds-calibration.js` — Are the site's playoff and title odds honest? Vault.simulateSeason plays out
+- `src/odds-observation.cjs` — A player list cannot identify a franchise. Require a verified seasonal seat
+- `src/payoff.js` — Did consolidating pay off? Is the market's consolidation premium right?
+- `src/pick-study.js` — What were rookie picks worth, against what they cost? From the crawl's
+- `src/pick-tiers.js` — Early, mid or late: what do managers really pay for a pick by its original
+- `src/points-study.js` — Best predictor of a player's points per game for the rest of the season?
+- `src/prior.js` — A starting guess for every player's value, for the ones trades say little
+- `src/pull-leagues.js` — Pull completed 2025 Sleeper dynasty leagues and judge every trade in them with
+- `src/rate-pool.js` — The trades the site's Rate Trades page shows (DynastyTool/data/rate/pool- .json).
+- `src/rebuild-2026.js` — Did "good for a rebuild" pay off a year later? 2025 trades (league pull) where
+- `src/rebuild-timeline.js` — Should a rebuilding team's verdict count timeline? (2026-10-09) The site
+- `src/release-inputs.cjs`
+- `src/robust-eval.js` — Accuracy of the "never less" valuation on real held-out trades (2026-10-09).
+- `src/roster-settings-test.js` — Do roster settings change how trades balance? (2026-10-09; user asked whether
+- `src/run.js` — Prototype run, one league format (default sf_tep: Superflex, TE+).
+- `src/scorecard.js` — The trade verdict's scorecard: how well a version of the verdict predicts what
+- `src/site-sandbox.js` — The site's own trade math, runnable in Node for any league on any past day.
+- `src/star-bonus-by-gap.js` — Is the star bonus right for every kind of uneven trade? (2026-10-09; user:
+- `src/star-bonus-outcomes.js` — How big should the star bonus be? Set by what wins trades, not by what managers
+- `src/star-bonus-test.js` — Is the site's star bonus too small? (2026-10-08: Ja'Marr Chase for CeeDee Lamb +
+- `src/star-bonus-verdict.js` — Does a bigger star bonus make the whole verdict better, or just double-count
+- `src/star-for-two.js` — What do managers actually accept when an elite player goes for two good ones?
+- `src/star-sellers.js` — Do managers give up their stars, and what does it take? (2026-10-09; user on
+- `src/strategy-validation.js` — Offline audit of existing private in-season judgments. No network, identifiers,
+- `src/timeline-premium.js` — Where do real trades balance between different kinds of teams? (2026-10-09;
+- `src/user-round-checks.js` — Three checks from the user's trade-rating rounds (2026-10-08), on 2024 + 2025 pulled
+- `src/verdict-study.js` — How the Trade Calculator's verdict compares with what real managers did and
+- `src/worth-test.js` — Price or worth? Which values better pick the side of a real trade that came out
+
+### Checks, benchmarks and audits
+
+- `scripts/check-archive-comparison.cjs`
+- `scripts/check-market-competition-bridge.cjs` — Deterministic synthetic SQLite integration fixture. Never read real data.
+- `scripts/check-nightly-shards.cjs` — A plausible lower mark must still agree with the saved log book.
+- `scripts/check-observations.cjs`
+- `scripts/check-phase3.cjs` — Synthetic shadow pipeline. Never call downloads or write in out/.
+- `scripts/check-phase6-research.cjs`
+- `scripts/check-phase7.cjs`
+- `scripts/check-replay-contract.cjs` — Exercise the real Vault reader with offline simulated responses.
+- `scripts/check_forecasts.py`
+- `scripts/check_reference_replay.py`
+- `scripts/verify-nightly.cjs` — Offline completion gate. Never emit keys, paths, ranks or private prices in CI.
+- `src/audit-metrics.cjs` — Retrospective replays, including replays with a current snapshot prior,
+
+## Additional paths on divergent branch histories
+
+Grouped by repository and path. Branch ancestry can survive a squash merge; see the merge bases, commit lists and changed paths in BASELINE.json before classifying these as unreleased features.
+- vault `commissioner-transition.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/CONSOLIDATION_DISAGREEMENT.md` — origin/chatgpt/vault-consolidation-disagreement-20261126
+- vault `docs/CONTEXTUAL_PACKAGE_MARKET.md` — origin/chatgpt/vault-contextual-package-pricing-20261126
+- vault `docs/PLAYER_MARKET_CHART_UI.md` — origin/chatgpt/vault-player-market-chart-enhancements-20261125
+- vault `docs/VAULT_5_MASTER_PLAN.md` — origin/docs/vault-5-master-plan, origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/PROGRESS.md` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/VAULT50_HANDOFF.txt` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/accessibility-audit.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/analytical-registry.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/analytical-registry.md` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/baseline.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/cache-resilience.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/competitive-impact.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/data-architecture.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/decision-method-research.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/draft-league.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/lifecycle-universal.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/manager-effectiveness.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/objective-normalization.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/objective-normalization.md` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/objectives.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/pareto-frontiers.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/parity.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/parity.md` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/player-analytics.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/probability-audit.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/recommendations.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/research-guardrails.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/research-protocol.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/robustness.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/robustness.md` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/roster-analytics.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/shapley-nine-audit.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/trade-analytics.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/audit/vault50/transition-workspace.json` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `docs/crawler-lifecycle-readiness.md` — origin/feature/crawler-lifecycle-readiness
+- vault `docs/historical-league-context-backfill.md` — origin/chatgpt/full-league-context-backfill-20261128
+- vault `docs/vault-5-0.md` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `package-market.js` — origin/chatgpt/vault-contextual-package-pricing-20261126
+- vault `research/calibrate-pnd.js` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `research/dynamic-trade-grade.js` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `research/dynamic-trade-grade.md` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `research/pnd-calibration-evidence-2026-11-29.md` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `research/price-need-duration.js` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `research/price-need-duration.md` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `scripts/audit-vault50-data-architecture.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/audit-vault50-decision-methods.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/audit-vault50-policy.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/audit-vault50-robustness.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/audit-vault50-shapley-nine.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/build-vault50-registry.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/calibrate-pnd.js` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `scripts/check-calibrate-pnd.js` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `scripts/check-crawler-lifecycle.cjs` — origin/feature/crawler-lifecycle-readiness
+- vault `scripts/check-dynamic-trade-grade.js` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `scripts/check-historical-league-context.js` — origin/chatgpt/full-league-context-backfill-20261128
+- vault `scripts/check-lineup-trade-parity.js` — origin/fix/trade-calculator-lineup-and-parity-20261117
+- vault `scripts/check-package-market.cjs` — origin/chatgpt/vault-contextual-package-pricing-20261126
+- vault `scripts/check-vault50-accessibility.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-cache-resilience.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-competitive-impact.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-draft-league.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-lifecycle-universal.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-manager-effectiveness.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-objectives.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-pareto.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-parity.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-player-analytics.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-probability-audit.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-recommendations.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-research-guardrails.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-roster-analytics.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-trade-analytics.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/check-vault50-transition-workspace.js` — origin/freebuff/722f80bb0b06528553523aa6
+- vault `scripts/historical-league-context.js` — origin/chatgpt/full-league-context-backfill-20261128
+- vault `scripts/research-price-need-duration.js` — origin/chatgpt/dynamic-trade-grade-research-20261128
+- vault `scripts/validate-strategy-all.cjs` — origin/chatgpt/historical-standings-v5
+- vault `transition.html` — origin/freebuff/722f80bb0b06528553523aa6
+- vaultvalues `scripts/vault-context-outcome-audit-v1.cjs` — origin/chatgpt/context-outcome-audit
+- vaultvalues `scripts/vault-five-phase-expanded-v2.cjs` — origin/chatgpt/context-outcome-audit
+- vaultvalues `scripts/vault-five-phase-pilot-v1.cjs` — origin/chatgpt/context-outcome-audit
+- vaultvalues `scripts/vault-five-phase-resumable-v3.cjs` — origin/chatgpt/context-outcome-audit
+- vaultvalues `scripts/vault-research-v3.cjs` — origin/chatgpt/context-outcome-audit

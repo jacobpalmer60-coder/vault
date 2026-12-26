@@ -1,0 +1,29 @@
+Vault ecosystem audit · 2026-12-26 UTC · Step 1
+Documentation branch: audit/comprehensive-system-baseline
+
+Observed release state
+Vault main and latest Pages build: 27bd9afde0f056b4d6715f3560763f44b4d65b55
+Freebuff and fetched refs/pull/90/head: 01e3824c7cb5633fae63fec98a3087e74e755a87
+Companion Values main: dcaba1c4e2053238bb23485df8ac265b25505e18
+PR API base, common ancestor, branch differences and prior local work trees: BASELINE.json. The PR API base reflects its observation; use Git's recorded merge base for the comparison.
+GitHub's Pages record and workflow confirmed a successful build. A direct request for the public manifest returned HTTP 403 from this environment. Served asset bytes remain unverified.
+
+Inspection depth
+Enumerated Git history and fork-relative path changes across all fetched remote branch heads in both repos, including outstanding local work refs. Catalogued all tracked files on the three primary trees (candidate changes inherit the main catalog for identical paths). Parsed JS and inline scripts in the three trees; 5,157 named function/method records on main, 3,172 on changed candidate sources, 1,576 on Values. These include helpers and tests. Anonymous functions, generated expressions, Python, SQL and arbitrary runtime bindings are outside the named-JS count.
+Inspected AGENTS, READMEs, architecture, operations, roadmap, legacy runtime guidance, 5.0 master plan, progress ledger and handoff history; catalogued docs/audit and research receipts. Reviewed the full completed trade study contract and Values primary scope, research program and phase protocols. Receipt existence, inherited formulas and past test counts are descriptive evidence only.
+Manually traced package pricing, current regrades, thresholds, receiver policy, median variants, public content caching, market premium publisher, comparative evidence builder, candidate transition importer, disclosure markup and legacy browser setup. Inspected source/workflow wiring for both repositories. Other branches received ancestry/path inspection with selected code deltas, not individual semantic review of every historical function.
+The registry's 88 inherited candidate entries carry their original formula descriptions and a new literal source-location check. The independent source census and targeted recalculations are separate. Numeric-rule line indices locate expressions; classification of every coefficient and its derivation is outstanding.
+
+Fresh checks
+Six local repository checks on main and again on candidate: core load, math snapshot, inline JS, site assets, trade decision policy, trade outcome independence. Each returned 0. Ran all 21 candidate check-vault50-* and audit-vault50-* JS programs in a disposable source copy with receipt writes restricted to its own vault50 directory. All returned 0. The original receipts remain intact.
+Independent threshold, singleton-ratio and missing-value probes, fixed two-by-two timings and a 390px offline Chromium visibility check are in BASELINE.json. Earlier full-script offline page attempt could not exercise the button without league state; the recorded visibility probe isolates native markup with app scripts blocked. No populated local league journey was validated.
+Independently recounted all published comparable rows and observed horizons. Compared nine public manifest keys and all control manifest identities to the trees. Hosted PR site and live-league checks succeeded; Chromium job 160476341511 failed at #loadLifecycleBenchmark. Current-main hosted result captured at this exact SHA was a Pages build.
+
+Open findings
+Start with A01 (obsolete disclosure setup) and A14 (explicit nulls become zeros in imported rookie inputs). On main the crawl-stats and historical-recovery-coverage identities diverge from the control manifest. Unknown gaps can yield Fair at helper level; user-visible reachability is open. See AUDIT_REGISTER.md for classifications, scope, evidence and next verification.
+
+Excluded or unavailable
+No private databases, raw private calculator records, fresh league crawl, bulk acquisition, paid service, production mutation, account-level Cloudflare inspection, workflow dispatch, merge or deployment. No claim of review of other people's unpushed commits, deleted refs or unreachable objects. Other devices, live Worker bindings, historic release asset population, private held-out evaluation, cold/warm field performance and comprehensive browser accessibility remain unverified. Major source families are catalogued; semantic correctness, production reachability, branch patch equivalence, all coefficients, dormant/obsolete status and full test-oracle independence are not certified.
+
+Continuation
+Use AUDIT_PLAN.md and update findings at pinned revisions. Preserve existing historical receipts and all production models. The audit branch is the durable record of this step.
