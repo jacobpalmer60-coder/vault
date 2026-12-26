@@ -1,8 +1,8 @@
 # Vault 5.0 analytical registry
 
-Generated: 2026-12-26T05:07:55.859Z · status: **pass**
+Generated: 2026-12-26T05:37:34.375Z · status: **pass**
 
-Entries: 86 · existing: 86 · missing: 0 · live reference checks: 11/11 passed
+Entries: 88 · existing: 88 · missing: 0 · live reference checks: 12/12 passed
 
 ## Entries
 
@@ -21,10 +21,10 @@ Entries: 86 · existing: 86 · missing: 0 · live reference checks: 11/11 passed
 | `strategy.assessTeam` | `strategy-core.js:602` | descriptive | model | active |
 | `strategy.validateTrade` | `strategy-core.js:679` | descriptive | validation | active |
 | `strategy.signedSaturate` | `strategy-optimizer.js:35` | descriptive | formula | active (provisional strategy policy) |
-| `strategy.optimizeTrades` | `strategy-optimizer.js:1500` | descriptive | model | active |
-| `strategy.partnerIntelligence` | `strategy-optimizer.js:1509` | descriptive | model | active |
-| `strategy.evaluateScenario` | `strategy-optimizer.js:1953` | descriptive | descriptive | active |
-| `strategy.transitionPlan` | `strategy-optimizer.js:2051` | descriptive | validation | active |
+| `strategy.optimizeTrades` | `strategy-optimizer.js:1513` | descriptive | model | active |
+| `strategy.partnerIntelligence` | `strategy-optimizer.js:1522` | descriptive | model | active |
+| `strategy.evaluateScenario` | `strategy-optimizer.js:1966` | descriptive | descriptive | active |
+| `strategy.transitionPlan` | `strategy-optimizer.js:2064` | descriptive | validation | active |
 | `lifecycle.buildLifecycle` | `asset-lifecycle.js:216` | retrospective | ledger | active |
 | `lifecycle.tradeTimingReport` | `asset-lifecycle.js:2431` | retrospective | ledger | active |
 | `lifecycle.investmentLedgerFor` | `asset-lifecycle.js:2799` | retrospective | ledger | active |
@@ -94,6 +94,8 @@ Entries: 86 · existing: 86 · missing: 0 · live reference checks: 11/11 passed
 | `league.rosterPositionSupply` | `league-intelligence.js:326` | descriptive | aggregate | active |
 | `league.draftSelectionAnalysis` | `league-intelligence.js:388` | retrospective | aggregate | active |
 | `audit.tenureSummary` | `manager-audit.js:49` | retrospective | aggregate | active |
+| `league.lifecycleDraftSelections` | `league-intelligence.js:579` | retrospective | aggregate | active |
+| `league.historicalPickTransfers` | `league-intelligence.js:514` | retrospective | aggregate | active |
 
 ## Live independent reference checks
 
@@ -108,6 +110,7 @@ Entries: 86 · existing: 86 · missing: 0 · live reference checks: 11/11 passed
 - PASS — inherited roster decomposition identity reference
 - PASS — draft capital flows reference and conflict exclusion
 - PASS — allocateTradeMarginals exact Shapley additive reference
+- PASS — draft matched coverage reference
 
 ## Confirmed defects
 

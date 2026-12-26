@@ -1064,12 +1064,12 @@ entries.push(...[
     id: 'league.draftSelectionAnalysis', file: 'league-intelligence.js', symbol: 'draftSelectionAnalysis', match: /function draftSelectionAnalysis\s*\(rows,\s*opts/,
     name: 'Draft selection production, market and provenance analysis', category: 'aggregate',
     definition: 'Analyzes startup/rookie selections: observed production rates and points per start, paired selection-day to current value changes, own vs acquired-right utilization/retention, descendant unions and within-cohort market-vs-production medians.',
-    formula: 'production: starterRate=Σstarts/ΣcoveredWeeks, pointsPerStart=ΣstarterPoints/ΣscoredStarts; market: paired selection/current values -> change and returnPct, positive/negative/unchanged counts; provenance own vs acquired with retention counts; descendants deduplicated with shared-key/value conflict handling; cohort medians when >=4 paired rows; unsupported questions listed.',
+    formula: 'production: starterRate=Σmatched starts/Σmatched coveredWeeks, pointsPerStart=ΣstarterPoints/ΣscoredStarts; market: paired selection/current values -> change and returnPct, positive/negative/unchanged counts; provenance own vs acquired with retention counts; descendants deduplicated with shared-key/value conflict handling; cohort medians when >=4 paired rows; unsupported questions listed.',
     inputs: ['selection rows {draftKind,round,coveredWeeks,starts,starterPoints,selectionValue,currentValue,originalRosterId,selectingRosterId,currentOnRoster,descendants...}'], units: 'counts, points, value units, %, medians', denominator: 'Covered weeks, scored starts, priced selections per metric',
     coverage: 'Only supplied observed fields; missing values flagged and excluded; descendants only if supplied', observationPeriod: 'Selection day to current observed period (no annualization or hindsight projection)',
     unknownSemantics: 'Missing coverage/starts/points/values excluded and counted; unsupported questions disclosed; no zero fill.', assumptions: ['Selection-day and current values dated observed prices; scoring league-consistent.'],
-    outputs: ['byDraftKind', 'production', 'market', 'provenance', 'descendants', 'marketVsProduction', 'unsupported', 'limitations'], consumers: ['Draft Center draft intelligence panel (when draftReport loaded)', 'league intelligence'],
-    limitations: ['Normal Draft Center snapshot may lack historical selection provenance; historical pick trade-away ledger not inferred; descriptive no causality.'],
+    outputs: ['byDraftKind', 'production', 'market', 'provenance', 'descendants', 'marketVsProduction', 'unsupported', 'limitations'], consumers: ['Draft Center draft intelligence panel (on-demand lifecycle adapter)', 'league intelligence'],
+    limitations: ['Normal Draft Center snapshot lacks history until lifecycle loaded; historical missingness is disclosed; descriptive no causality.'],
     independentReference: { script: 'scripts/check-vault50-draft-league.js', method: 'Selection fixtures for production denominators, paired market values, own vs acquired and descendant conflicts.' },
     epistemicType: 'retrospective', status: 'active'
   },
@@ -1121,6 +1121,27 @@ const legacyObservationPeriods = {
   'audit.managerAudit': 'Observed history up to supplied as-of date',
   'pricing.packageCompare': 'Evaluation time of supplied package prices'
 };
+entries.push(
+  {
+    id:'league.lifecycleDraftSelections',file:'league-intelligence.js',symbol:'lifecycleDraftSelections',match:/function lifecycleDraftSelections\s*\(/,name:'Historical draft selection evidence adapter',category:'aggregate',
+    definition:'Links each unique selection to its original ownership spell and rookie right conversion; resolves current same-player value and open graph descendants without conflating reacquisition.',
+    formula:'One row per selectionKey, production from original spell, market marks only dated and known; acquired vs own determined by observed conversion spell; walk canonical descendant edges to open terminals.',
+    inputs:['Lifecycle model','AssetLifecycle.getSpellById'],units:'selection rows, points, value units',denominator:'Observed selection spells; verified scored starts for points rates',
+    coverage:'Loaded selections, not all historical drafts',observationPeriod:'Selection through loaded lifecycle cutoff',unknownSemantics:'Unknown provenance, time, price and custody remain null; startup pick provenance not applicable.',
+    assumptions:['Canonical lifecycle spell and graph IDs are consistent'],outputs:['selection rows'],consumers:['Draft Center'],limitations:['No missing historical acquisitions inferred','Not a return on draft capital or causal effect'],
+    independentReference:{script:'scripts/check-vault50-draft-league.js + scripts/check-vault50-lifecycle-universal.js',method:'Signed points, matched denominator and full lifecycle synthetic selection conversion.'},epistemicType:'retrospective',status:'active'
+  },
+  {
+    id:'league.historicalPickTransfers',file:'league-intelligence.js',symbol:'historicalPickTransfers',match:/function historicalPickTransfers\s*\(/,name:'Observed historical pick-transfer ledger',category:'aggregate',
+    definition:'Counts each dated applied trade movement only when sender/receiver evidence matches both canonical ownership periods.',
+    formula:'gross=number of matched event-right pairs; unique=distinct pick keys; net per franchise=in-out; sum(net)=0.',
+    inputs:['Lifecycle transaction events and pick ownership periods'],units:'rights, transfers and first-round counts',denominator:'Matched recorded movements only',coverage:'Only observed applied transactions; rejected observations explicit',observationPeriod:'Loaded historical events',
+    unknownSemantics:'Uncertain, duplicate-conflicting, inferred or missing evidence excluded; no inferred opening balance or price.',
+    assumptions:['Transfer IDs and canonical pick keys identify observations'],outputs:['rows','rejected','grossTransfers','uniqueRights','teams','byTradeSeason'],consumers:['Draft Center'],limitations:['Repeat movements are gross turnover, not extra rights','No acquisition/disposition price inference'],
+    independentReference:{script:'scripts/check-vault50-draft-league.js + scripts/check-vault50-lifecycle-universal.js',method:'Reacquisition and disputed custody fixtures, actual synthetic lifecycle two transfers and conserved net.'},epistemicType:'retrospective',status:'active'
+  }
+);
+
 for (const e of entries) {
   if (!e.observationPeriod) e.observationPeriod = legacyObservationPeriods[e.id] || 'Evaluation time of supplied evidence';
   if (!e.missingDataHandling) e.missingDataHandling = e.unknownSemantics;
@@ -1281,6 +1302,12 @@ const defects = [
   { id: 'pareto-before-mode-eligibility', status: 'fixed-in-vault50-milestone-1', severity: 'high', area: 'strategy.optimizeTrades + strategy.partnerIntelligence Pareto frontiers', description: 'Pareto dominance was computed over all measured packages before recommendation-mode eligibility filtering, so a package excluded by the selected mode (Unfair market, partner-negative, incomplete partner evidence) could dominate and remove a feasible recommendation and its alternatives.', fix: 'Eligibility is computed before the feasible recommendation frontier; the unrestricted diagnostic frontier remains separately reported at result.pareto (frontier/dominated/frontierKeys/dominatedKeys) with candidate diagnosticParetoEfficient/diagnosticDominatedBy fields, while result.pareto.feasible and candidate paretoEfficient/dominatedBy represent the feasible frontier. partnerIntelligence reports packageSearch.diagnosticPareto and packageSearch.feasiblePareto. Regression checks plus legacy pinned scripts validate the change.', evidence: ['scripts/check-vault50-pareto.js', 'docs/audit/vault50/pareto-frontiers.json', 'scripts/check-vault50-recommendations.js', 'scripts/check-vault46-optimizer.js', 'scripts/check-vault451-strategy.js'] },
   { id: 'generated-package-size-bound', status: 'fixed-in-vault50-milestone-1', severity: 'medium', area: 'strategy.optimizeTrades candidate generation', description: 'The category two-for-one generator emitted a two-asset outgoing package even when maxPackageSize/maxPerSide were set to 1; the out-of-bounds package could become feasible-recommendable once mode eligibility was applied before Pareto.', fix: 'The two-for-one generator now requires wantMax >= 2; generated packages in bounded mode respect the requested package-size bound, verified by check-vault50-pareto.js.', evidence: ['scripts/check-vault50-pareto.js', 'docs/audit/vault50/pareto-frontiers.json'] }
 ];
+
+live('draft matched coverage reference', () => {
+  const r = LeagueIntel.draftSelectionAnalysis([{starts:10},{starts:1,coveredWeeks:2,starterPoints:-3}]).production;
+  if(r.starterRatePct!==50||r.pairedStarts!==1||r.pairedWeeks!==2||r.pointsPerStart!==-3)throw new Error('unmatched starts or signed points');
+  return {starterRatePct:r.starterRatePct,starts:r.starts,pairedStarts:r.pairedStarts,pairedWeeks:r.pairedWeeks,pointsPerStart:r.pointsPerStart};
+});
 
 const outDir = path.join(ROOT, 'docs', 'audit', 'vault50');
 fs.mkdirSync(outDir, { recursive: true });

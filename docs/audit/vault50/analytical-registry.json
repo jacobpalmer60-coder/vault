@@ -1,12 +1,12 @@
 {
   "schemaVersion": "vault50-analytical-registry-v1",
-  "generatedAt": "2026-12-26T05:07:55.859Z",
+  "generatedAt": "2026-12-26T05:37:34.375Z",
   "status": "pass",
   "summary": {
-    "totalEntries": 86,
-    "existing": 86,
+    "totalEntries": 88,
+    "existing": 88,
     "missing": [],
-    "liveChecksPassed": 11,
+    "liveChecksPassed": 12,
     "liveChecksFailed": [],
     "referenceScriptsMissing": []
   },
@@ -864,13 +864,13 @@
       "status": "active",
       "observationPeriod": "Current projections, values and league state at search time",
       "missingDataHandling": "Unknown values block measurement and never become zero; incomplete partner evidence is excluded in balanced and disclosed as known subtotal (not measured zero) in strategic; dominance ignores unmeasured candidates.",
-      "line": 1500,
+      "line": 1513,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function optimizeTrades\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1500
+        "line": 1513
       },
       "referenceScriptsChecked": [
         {
@@ -940,13 +940,13 @@
       "status": "active",
       "observationPeriod": "Current projections, values and league state at search time",
       "missingDataHandling": "Incomplete partner evidence cannot be mutual; known-subtotal packages allowed only in strategic with disclosure; unknown never measured zero.",
-      "line": 1509,
+      "line": 1522,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function partnerIntelligence\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1509
+        "line": 1522
       },
       "referenceScriptsChecked": [
         {
@@ -1009,13 +1009,13 @@
       "status": "active",
       "observationPeriod": "Supplied scenario evaluation state",
       "missingDataHandling": "Unknown evidence stays unknown; lineup coverage legality null/unknown reported explicitly, never assumed legal.",
-      "line": 1953,
+      "line": 1966,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function evaluateScenario\\s*\\(scenario\\)/",
         "found": true,
-        "line": 1953
+        "line": 1966
       },
       "referenceScriptsChecked": [
         {
@@ -1077,13 +1077,13 @@
       "status": "active",
       "observationPeriod": "Hypothetical commissioner transition plan",
       "missingDataHandling": "Missing rules or assignments are listed, never invented; future pick ownership rules are not inferred; unassigned assets stay listed.",
-      "line": 2051,
+      "line": 2064,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function transitionPlan\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 2051
+        "line": 2064
       },
       "referenceScriptsChecked": [
         {
@@ -4983,7 +4983,7 @@
       "name": "Draft selection production, market and provenance analysis",
       "category": "aggregate",
       "definition": "Analyzes startup/rookie selections: observed production rates and points per start, paired selection-day to current value changes, own vs acquired-right utilization/retention, descendant unions and within-cohort market-vs-production medians.",
-      "formula": "production: starterRate=Σstarts/ΣcoveredWeeks, pointsPerStart=ΣstarterPoints/ΣscoredStarts; market: paired selection/current values -> change and returnPct, positive/negative/unchanged counts; provenance own vs acquired with retention counts; descendants deduplicated with shared-key/value conflict handling; cohort medians when >=4 paired rows; unsupported questions listed.",
+      "formula": "production: starterRate=Σmatched starts/Σmatched coveredWeeks, pointsPerStart=ΣstarterPoints/ΣscoredStarts; market: paired selection/current values -> change and returnPct, positive/negative/unchanged counts; provenance own vs acquired with retention counts; descendants deduplicated with shared-key/value conflict handling; cohort medians when >=4 paired rows; unsupported questions listed.",
       "inputs": [
         "selection rows {draftKind,round,coveredWeeks,starts,starterPoints,selectionValue,currentValue,originalRosterId,selectingRosterId,currentOnRoster,descendants...}"
       ],
@@ -5006,11 +5006,11 @@
         "limitations"
       ],
       "consumers": [
-        "Draft Center draft intelligence panel (when draftReport loaded)",
+        "Draft Center draft intelligence panel (on-demand lifecycle adapter)",
         "league intelligence"
       ],
       "limitations": [
-        "Normal Draft Center snapshot may lack historical selection provenance; historical pick trade-away ledger not inferred; descriptive no causality."
+        "Normal Draft Center snapshot lacks history until lifecycle loaded; historical missingness is disclosed; descriptive no causality."
       ],
       "independentReference": {
         "script": "scripts/check-vault50-draft-league.js",
@@ -5083,6 +5083,124 @@
       "referenceScriptsChecked": [
         {
           "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "league.lifecycleDraftSelections",
+      "file": "league-intelligence.js",
+      "symbol": "lifecycleDraftSelections",
+      "match": {},
+      "name": "Historical draft selection evidence adapter",
+      "category": "aggregate",
+      "definition": "Links each unique selection to its original ownership spell and rookie right conversion; resolves current same-player value and open graph descendants without conflating reacquisition.",
+      "formula": "One row per selectionKey, production from original spell, market marks only dated and known; acquired vs own determined by observed conversion spell; walk canonical descendant edges to open terminals.",
+      "inputs": [
+        "Lifecycle model",
+        "AssetLifecycle.getSpellById"
+      ],
+      "units": "selection rows, points, value units",
+      "denominator": "Observed selection spells; verified scored starts for points rates",
+      "coverage": "Loaded selections, not all historical drafts",
+      "observationPeriod": "Selection through loaded lifecycle cutoff",
+      "unknownSemantics": "Unknown provenance, time, price and custody remain null; startup pick provenance not applicable.",
+      "assumptions": [
+        "Canonical lifecycle spell and graph IDs are consistent"
+      ],
+      "outputs": [
+        "selection rows"
+      ],
+      "consumers": [
+        "Draft Center"
+      ],
+      "limitations": [
+        "No missing historical acquisitions inferred",
+        "Not a return on draft capital or causal effect"
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-draft-league.js + scripts/check-vault50-lifecycle-universal.js",
+        "method": "Signed points, matched denominator and full lifecycle synthetic selection conversion."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Unknown provenance, time, price and custody remain null; startup pick provenance not applicable.",
+      "line": 579,
+      "exists": true,
+      "existenceCheck": {
+        "file": "league-intelligence.js",
+        "pattern": "/function lifecycleDraftSelections\\s*\\(/",
+        "found": true,
+        "line": 579
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-draft-league.js",
+          "exists": true
+        },
+        {
+          "script": "scripts/check-vault50-lifecycle-universal.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "league.historicalPickTransfers",
+      "file": "league-intelligence.js",
+      "symbol": "historicalPickTransfers",
+      "match": {},
+      "name": "Observed historical pick-transfer ledger",
+      "category": "aggregate",
+      "definition": "Counts each dated applied trade movement only when sender/receiver evidence matches both canonical ownership periods.",
+      "formula": "gross=number of matched event-right pairs; unique=distinct pick keys; net per franchise=in-out; sum(net)=0.",
+      "inputs": [
+        "Lifecycle transaction events and pick ownership periods"
+      ],
+      "units": "rights, transfers and first-round counts",
+      "denominator": "Matched recorded movements only",
+      "coverage": "Only observed applied transactions; rejected observations explicit",
+      "observationPeriod": "Loaded historical events",
+      "unknownSemantics": "Uncertain, duplicate-conflicting, inferred or missing evidence excluded; no inferred opening balance or price.",
+      "assumptions": [
+        "Transfer IDs and canonical pick keys identify observations"
+      ],
+      "outputs": [
+        "rows",
+        "rejected",
+        "grossTransfers",
+        "uniqueRights",
+        "teams",
+        "byTradeSeason"
+      ],
+      "consumers": [
+        "Draft Center"
+      ],
+      "limitations": [
+        "Repeat movements are gross turnover, not extra rights",
+        "No acquisition/disposition price inference"
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-draft-league.js + scripts/check-vault50-lifecycle-universal.js",
+        "method": "Reacquisition and disputed custody fixtures, actual synthetic lifecycle two transfers and conserved net."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Uncertain, duplicate-conflicting, inferred or missing evidence excluded; no inferred opening balance or price.",
+      "line": 514,
+      "exists": true,
+      "existenceCheck": {
+        "file": "league-intelligence.js",
+        "pattern": "/function historicalPickTransfers\\s*\\(/",
+        "found": true,
+        "line": 514
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-draft-league.js",
+          "exists": true
+        },
+        {
+          "script": "scripts/check-vault50-lifecycle-universal.js",
           "exists": true
         }
       ]
@@ -5205,6 +5323,17 @@
           2
         ],
         "delta": 3
+      }
+    },
+    {
+      "name": "draft matched coverage reference",
+      "ok": true,
+      "detail": {
+        "starterRatePct": 50,
+        "starts": 11,
+        "pairedStarts": 1,
+        "pairedWeeks": 2,
+        "pointsPerStart": -3
       }
     }
   ],

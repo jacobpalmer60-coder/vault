@@ -451,7 +451,8 @@
       const components = ['lineup', 'depth', 'future', 'capital', 'youth', 'depreciation', 'undervalued'];
       const baselineKey = baselineCandidate ? baselineCandidate.key : null;
       const changes = [];
-      const cmpRank = (a, b) => (Number(b.utility) - Number(a.utility)) || String(a.key || '').localeCompare(String(b.key || '')) || String(a.id).localeCompare(String(b.id));
+      const rankingUtility = c => c.utility - (c.partner?.damagesPartner ? 0.05 : 0);
+      const cmpRank = (a, b) => (rankingUtility(b) - rankingUtility(a)) || String(a.key || '').localeCompare(String(b.key || '')) || String(a.id).localeCompare(String(b.id));
       /* Single-pass top-two margin (the original sort's order is utility descending,
          then key ascending, then id ascending). */
       const margin = (() => {
@@ -462,9 +463,9 @@
           if (cmpRank(c, first) < 0) { second = first; first = c; }
           else if (!second || cmpRank(c, second) < 0) second = c;
         }
-        return first && second && isNum(first.utility) && isNum(second.utility) ? round(first.utility - second.utility, 5) : null;
+        return first && second && isNum(first.utility) && isNum(second.utility) ? round(rankingUtility(first) - rankingUtility(second), 5) : null;
       })();
-      for (const comp of components) {
+      if (baselineCandidate) for (const comp of components) {
         const w = baseWeights[comp];
         if (!isNum(w) || w === 0) continue;
         for (const factor of [0.75, 1.25]) {
@@ -473,7 +474,7 @@
              full sort. Only the top key is needed per single-weight perturbation. */
           let top = null, topU = -Infinity;
           for (const c of candidates) {
-            const u = Number(c.utility) + deltaW * (isNum(c.components && c.components[comp]) ? c.components[comp] : 0);
+            const u = rankingUtility(c) + deltaW * (isNum(c.components && c.components[comp]) ? c.components[comp] : 0);
             if (!top || u > topU || (u === topU && (String(c.key || '').localeCompare(String(top.key || '')) < 0 || (String(c.key || '') === String(top.key || '') && String(c.id).localeCompare(String(top.id)) < 0)))) { top = c; topU = u; }
           }
           const topKey = top ? top.key : null;
@@ -485,11 +486,14 @@
         objectivePolicy: policyVersion || DEFAULT_OBJECTIVE_POLICY,
         perturbation: 0.25,
         baselineKey,
-        recommendationStable: changes.length === 0,
+        evaluated: baselineCandidate != null,
+        recommendationStable: baselineCandidate ? changes.length === 0 : null,
+        nearTie: margin == null ? null : margin <= 0.01,
+        nearTieThreshold: 0.01,
         changedWeights: [...new Set(changes.map(x => x.component))],
         changes: changes.slice(0, 12),
         baselineMargin: margin,
-        note: 'Sensitivity re-scores the measured, non-dominated candidates after changing one provisional policy weight by ±25%. It reports how fragile the top choice is to the provisional policy; it is not a probability or confidence estimate.'
+        note: 'Sensitivity re-scores the same measured, eligible non-dominated candidates after changing one provisional policy weight by ±25%, retaining the partner-cost ranking adjustment. Near ties use the ranking-score margin of 0.01; no recommendation means sensitivity is not evaluated. This is not a probability or confidence estimate.'
       };
     }
 
@@ -1355,7 +1359,7 @@
         const bestRecommended = cancelled ? null : eligible[0] || null;
         const alternatives = cancelled ? [] : eligible.slice(0, 15);
         const modeFilter = { mode: modeId, modeLabel: modeInfo.label, recommendationPolicyVersion: RECOMMENDATION_POLICY_VERSION, baseRecommendable: diagnosticRecommendable.length, eligibleRecommendable: eligible.length, excludedRecommendable: modeEligibilityExcludedCount, excludedReasonCounts: excludedReasons, diagnosticFrontierCount: diagnosticPareto.frontierCount, feasibleFrontierCount: feasiblePareto.frontierCount, feasiblePoolCandidates: feasiblePool.length, modeEligibleCandidates: validCandidates.filter(c => c.recommendationEligibility && c.recommendationEligibility.eligible === true).length, feasibleFrontierRescuedFromDiagnosticDomination: rescuedFromDiagnosticDomination };
-        const sensitivity = optimizerWeightSensitivity(objective, eligible.length ? eligible : diagnosticRecommendable, bestRecommended, objectivePolicy);
+        const sensitivity = optimizerWeightSensitivity(objective, eligible, bestRecommended, objectivePolicy);
         const o = bestRecommended ? bestRecommended.outcome : null;
         const runtimeMs = startedAt == null ? 0 : Math.max(0, clock() - startedAt);
         const searchComplete = !cancelled && !truncated && (exhaustive || smallPoolEligible) && sourceDone;
@@ -1449,6 +1453,15 @@
           assessment: { myTeam: { assessment: assessmentById.get(String(A.rosterId)).assessment, leagueContext: assessmentById.get(String(A.rosterId)).leagueContext, metrics: compactMetrics(beforeMy) }, partner: { assessment: assessmentById.get(String(B.rosterId)).assessment, leagueContext: assessmentById.get(String(B.rosterId)).leagueContext, metrics: compactMetrics(beforePartner) } },
           constraints: { ...constraints, applied: true, note: 'Explicit manager constraints are applied before a package can be recommended; protected assets are never sent.' },
           doNothing, proposed: proposedRecord, alternatives, categories, categoryStatus,
+          // Explicit local research opt-in: a complete record of evaluated valid packages,
+          // not just the top 15. Never included in ordinary interactive responses.
+          ...(options.auditCandidates === true ? { auditCandidates: allValidCandidates.map(c => ({
+            key: c.key, valid: c.valid, evidenceComplete: c.evidenceComplete, outcomeVectorMissing: c.outcomeVectorMissing,
+            objectiveUtility: c.objectiveUtility, utility: c.utility, rawComponents: c.rawComponents,
+            outcome: c.outcome, afterMy: c.after?.my ?? null, partner: { utility: c.partner?.utility ?? null, evidenceComplete: c.partner?.evidenceComplete === true, damagesPartner: c.partner?.damagesPartner === true, rawComponents: c.partner?.rawComponents ?? null, objective: c.partner?.objective ?? null, outcome: c.partner?.outcome ?? null },
+            market: c.decision?.marketPrice ?? null, modeEligible: c.recommendationEligibility?.eligible === true,
+            hardGuardrail: hardGuardrail(c), feasiblePareto: c.paretoEfficient === true, diagnosticPareto: c.diagnosticParetoEfficient === true
+          })) } : {}),
           pareto: { ...diagnosticPareto, frontierKeys: paretoAll.frontier.map(keyOfId).filter(Boolean), dominatedKeys: paretoAll.dominated.map(keyOfId).filter(Boolean), dimensionsNote: 'Lineup PPG, depth proxy, future projection, known pick value, youth and known market value; each is a separate dimension, not a composite grade.', note: 'Unrestricted diagnostic frontier over every measured valid package plus do-nothing before recommendation-mode eligibility or hard guardrails. Recommendation eligibility and alternatives use pareto.feasible.', feasible: feasiblePareto },
           sensitivity,
           recommendation,
