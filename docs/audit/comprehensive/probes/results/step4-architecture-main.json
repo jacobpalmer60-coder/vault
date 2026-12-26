@@ -1,0 +1,1401 @@
+{
+ "meta": {
+  "root": "/workspace/chats/cf69be50e7311e7b4efc74c0/.audit-tmp/main",
+  "auditedAt": "2026-12-26T18:56:06.854Z",
+  "node": "v24.22.1",
+  "head": "986dec069c35aea61ae56ec7e0af5a2ae707fe1b"
+ },
+ "inventory": {
+  "pages": 23,
+  "rootJsFiles": 45,
+  "scriptsRoot": 197,
+  "scriptsMarketHistory": 25,
+  "workerFiles": 18,
+  "totalFilesInspected": 311,
+  "topByLines": [
+   {
+    "file": "vault-core.js",
+    "lines": 9119,
+    "rawBytes": 638689,
+    "gzipBytes": 206079
+   },
+   {
+    "file": "trade.html",
+    "lines": 4015,
+    "rawBytes": 317538,
+    "gzipBytes": 94630
+   },
+   {
+    "file": "asset-lifecycle.js",
+    "lines": 3297,
+    "rawBytes": 306247,
+    "gzipBytes": 72076
+   },
+   {
+    "file": "strategy-optimizer.js",
+    "lines": 2293,
+    "rawBytes": 198207,
+    "gzipBytes": 46414
+   },
+   {
+    "file": "coach.js",
+    "lines": 2081,
+    "rawBytes": 159652,
+    "gzipBytes": 49264
+   },
+   {
+    "file": "dynasty-intelligence.js",
+    "lines": 1973,
+    "rawBytes": 176362,
+    "gzipBytes": 44247
+   },
+   {
+    "file": "scripts/validate-asset-lifecycle.js",
+    "lines": 1477,
+    "rawBytes": 160268,
+    "gzipBytes": 40209
+   },
+   {
+    "file": "strategy-core.js",
+    "lines": 1295,
+    "rawBytes": 117757,
+    "gzipBytes": 30769
+   },
+   {
+    "file": "trade_database.html",
+    "lines": 1085,
+    "rawBytes": 90981,
+    "gzipBytes": 26434
+   },
+   {
+    "file": "app.html",
+    "lines": 1009,
+    "rawBytes": 78871,
+    "gzipBytes": 24093
+   },
+   {
+    "file": "patch_notes.html",
+    "lines": 946,
+    "rawBytes": 245356,
+    "gzipBytes": 75445
+   },
+   {
+    "file": "compare.html",
+    "lines": 942,
+    "rawBytes": 67061,
+    "gzipBytes": 21305
+   },
+   {
+    "file": "scripts/check-dynasty-intelligence.js",
+    "lines": 926,
+    "rawBytes": 87785,
+    "gzipBytes": 22142
+   },
+   {
+    "file": "scripts/check-asset-lifecycle.js",
+    "lines": 912,
+    "rawBytes": 83705,
+    "gzipBytes": 20369
+   },
+   {
+    "file": "trade_grades.html",
+    "lines": 900,
+    "rawBytes": 96272,
+    "gzipBytes": 29828
+   },
+   {
+    "file": "market.html",
+    "lines": 888,
+    "rawBytes": 81684,
+    "gzipBytes": 25642
+   },
+   {
+    "file": "vault.css",
+    "lines": 864,
+    "rawBytes": 66712,
+    "gzipBytes": 15604
+   },
+   {
+    "file": "player-card.js",
+    "lines": 816,
+    "rawBytes": 63340,
+    "gzipBytes": 20321
+   },
+   {
+    "file": "negotiation.js",
+    "lines": 738,
+    "rawBytes": 52929,
+    "gzipBytes": 17176
+   },
+   {
+    "file": "trade-outcomes.js",
+    "lines": 719,
+    "rawBytes": 69662,
+    "gzipBytes": 21353
+   },
+   {
+    "file": "season-report.js",
+    "lines": 710,
+    "rawBytes": 48460,
+    "gzipBytes": 15462
+   },
+   {
+    "file": "trade_lab.html",
+    "lines": 709,
+    "rawBytes": 78171,
+    "gzipBytes": 25428
+   },
+   {
+    "file": "managers.html",
+    "lines": 705,
+    "rawBytes": 78729,
+    "gzipBytes": 22754
+   },
+   {
+    "file": "market-data.js",
+    "lines": 697,
+    "rawBytes": 44802,
+    "gzipBytes": 15540
+   },
+   {
+    "file": "status.html",
+    "lines": 613,
+    "rawBytes": 58851,
+    "gzipBytes": 18006
+   }
+  ],
+  "oversizedOver1000Lines": [
+   {
+    "file": "app.html",
+    "lines": 1009,
+    "rawBytes": 78871,
+    "gzipBytes": 24093
+   },
+   {
+    "file": "trade.html",
+    "lines": 4015,
+    "rawBytes": 317538,
+    "gzipBytes": 94630
+   },
+   {
+    "file": "trade_database.html",
+    "lines": 1085,
+    "rawBytes": 90981,
+    "gzipBytes": 26434
+   },
+   {
+    "file": "asset-lifecycle.js",
+    "lines": 3297,
+    "rawBytes": 306247,
+    "gzipBytes": 72076
+   },
+   {
+    "file": "coach.js",
+    "lines": 2081,
+    "rawBytes": 159652,
+    "gzipBytes": 49264
+   },
+   {
+    "file": "dynasty-intelligence.js",
+    "lines": 1973,
+    "rawBytes": 176362,
+    "gzipBytes": 44247
+   },
+   {
+    "file": "strategy-core.js",
+    "lines": 1295,
+    "rawBytes": 117757,
+    "gzipBytes": 30769
+   },
+   {
+    "file": "strategy-optimizer.js",
+    "lines": 2293,
+    "rawBytes": 198207,
+    "gzipBytes": 46414
+   },
+   {
+    "file": "vault-core.js",
+    "lines": 9119,
+    "rawBytes": 638689,
+    "gzipBytes": 206079
+   },
+   {
+    "file": "scripts/validate-asset-lifecycle.js",
+    "lines": 1477,
+    "rawBytes": 160268,
+    "gzipBytes": 40209
+   }
+  ],
+  "oversizedOver2000Lines": [
+   "trade.html",
+   "asset-lifecycle.js",
+   "coach.js",
+   "strategy-optimizer.js",
+   "vault-core.js"
+  ]
+ },
+ "pageMatrix": [
+  {
+   "page": "activity.html",
+   "scripts": 4,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js",
+    "activity-model.js",
+    "activity.js"
+   ],
+   "rawJsBytes": 701429,
+   "summedGzipJsBytes": 227476,
+   "htmlBytes": 4863,
+   "inlineScriptBlocks": 0,
+   "staticDataRefs": []
+  },
+  {
+   "page": "app.html",
+   "scripts": 4,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 792861,
+   "summedGzipJsBytes": 257114,
+   "htmlBytes": 78871,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "compare.html",
+   "scripts": 8,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "strategy-core.js",
+    "strategy-evidence-ui.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js",
+    "stat-catalog.js"
+   ],
+   "rawJsBytes": 946777,
+   "summedGzipJsBytes": 297870,
+   "htmlBytes": 67061,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": [
+    "data/weekly/index.json"
+   ]
+  },
+  {
+   "page": "draft.html",
+   "scripts": 8,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "vault-nav.js",
+    "dynasty-intelligence.js",
+    "strategy-core.js",
+    "strategy-evidence-ui.js",
+    "draft-rules.js",
+    "draft-center.js"
+   ],
+   "rawJsBytes": 1024359,
+   "summedGzipJsBytes": 312043,
+   "htmlBytes": 10765,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "grade.html",
+   "scripts": 4,
+   "scriptList": [
+    "vault-core.js",
+    "package-pricing.js",
+    "vault-nav.js",
+    "market-data.js"
+   ],
+   "rawJsBytes": 732618,
+   "summedGzipJsBytes": 238268,
+   "htmlBytes": 11340,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "how_we_grade.html",
+   "scripts": 2,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js"
+   ],
+   "rawJsBytes": 684719,
+   "summedGzipJsBytes": 221253,
+   "htmlBytes": 64704,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "index.html",
+   "scripts": 2,
+   "scriptList": [
+    "vault-core.js",
+    "vault-analytics.js"
+   ],
+   "rawJsBytes": 639545,
+   "summedGzipJsBytes": 206605,
+   "htmlBytes": 23363,
+   "inlineScriptBlocks": 2,
+   "staticDataRefs": []
+  },
+  {
+   "page": "league_history.html",
+   "scripts": 4,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 792861,
+   "summedGzipJsBytes": 257114,
+   "htmlBytes": 17393,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "managers.html",
+   "scripts": 12,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "league-intelligence.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js",
+    "trade-evidence.js",
+    "manager-audit.js",
+    "trade-outcomes.js",
+    "dynasty-intelligence.js",
+    "strategy-core.js",
+    "strategy-evidence-ui.js"
+   ],
+   "rawJsBytes": 1210747,
+   "summedGzipJsBytes": 372834,
+   "htmlBytes": 78729,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": [
+    "data/market-history/asset-lifecycle-gold.json"
+   ]
+  },
+  {
+   "page": "market.html",
+   "scripts": 8,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "strategy-core.js",
+    "strategy-evidence-ui.js",
+    "vault-nav.js",
+    "vault-public-data.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 935086,
+   "summedGzipJsBytes": 296639,
+   "htmlBytes": 81684,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": [
+    "data/market-history/insights.json",
+    "data/market-history/seasonal.json"
+   ]
+  },
+  {
+   "page": "offline.html",
+   "scripts": 0,
+   "scriptList": [],
+   "rawJsBytes": 0,
+   "summedGzipJsBytes": 0,
+   "htmlBytes": 2600,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "patch_notes.html",
+   "scripts": 2,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js"
+   ],
+   "rawJsBytes": 684719,
+   "summedGzipJsBytes": 221253,
+   "htmlBytes": 245356,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "player_rankings.html",
+   "scripts": 7,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "strategy-core.js",
+    "strategy-evidence-ui.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 925527,
+   "summedGzipJsBytes": 292982,
+   "htmlBytes": 36368,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "playoffs.html",
+   "scripts": 4,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 792861,
+   "summedGzipJsBytes": 257114,
+   "htmlBytes": 29861,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "proof.html",
+   "scripts": 2,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js"
+   ],
+   "rawJsBytes": 684719,
+   "summedGzipJsBytes": 221253,
+   "htmlBytes": 11694,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": [
+    "data/market-history/proof.json"
+   ]
+  },
+  {
+   "page": "status.html",
+   "scripts": 4,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js",
+    "vault-performance.js",
+    "vault-public-data.js"
+   ],
+   "rawJsBytes": 695827,
+   "summedGzipJsBytes": 225756,
+   "htmlBytes": 58851,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": [
+    "data/market-history/health-summary.json",
+    "data/market-history/crawl-stats.json",
+    "data/market-history/league-pull-coverage.json",
+    "data/market-history/historical-recovery-coverage.json",
+    "data/market-history/control-model-priorities.json",
+    "data/market-history/control-strategy-validation.json"
+   ]
+  },
+  {
+   "page": "team-analyzer.html",
+   "scripts": 12,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "roster-plan.js",
+    "dynasty-intelligence.js",
+    "strategy-core.js",
+    "league-intelligence.js",
+    "vault-nav.js",
+    "season-report.js",
+    "market-data.js",
+    "player-card.js",
+    "timeline.js",
+    "strategy-evidence-ui.js"
+   ],
+   "rawJsBytes": 1232731,
+   "summedGzipJsBytes": 380903,
+   "htmlBytes": 49322,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "today.html",
+   "scripts": 9,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "strategy-core.js",
+    "strategy-evidence-ui.js",
+    "activity-model.js",
+    "league-intelligence.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 949593,
+   "summedGzipJsBytes": 301486,
+   "htmlBytes": 34387,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "trade.html",
+   "scripts": 29,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "trade-context.js",
+    "strategy-core.js",
+    "strategy-optimizer.js",
+    "strategy-engine.js",
+    "vault-public-data.js",
+    "vault-comparable-evidence.js",
+    "vault-package-evidence.js",
+    "trade-archive-client.js",
+    "calculator-research.js",
+    "vault-performance.js",
+    "package-pricing.js",
+    "roster-plan.js",
+    "league-intelligence.js",
+    "vault-nav.js",
+    "trade-policy.js",
+    "trade-price-audit-ui.js",
+    "team-impact.js",
+    "trade-stress.js",
+    "share-image.js",
+    "negotiation.js",
+    "market-data.js",
+    "player-card.js",
+    "market.js",
+    "dynasty-intelligence.js",
+    "coach.js",
+    "strategy-evidence-ui.js",
+    "strategy-ui.js"
+   ],
+   "rawJsBytes": 1731193,
+   "summedGzipJsBytes": 524662,
+   "htmlBytes": 317538,
+   "inlineScriptBlocks": 2,
+   "staticDataRefs": [
+    "data/market-history/age-curve.json"
+   ]
+  },
+  {
+   "page": "trade_database.html",
+   "scripts": 6,
+   "scriptList": [
+    "vault-core.js",
+    "package-pricing.js",
+    "vault-nav.js",
+    "vault-public-data.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 805517,
+   "summedGzipJsBytes": 262246,
+   "htmlBytes": 90981,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "trade_grades.html",
+   "scripts": 11,
+   "scriptList": [
+    "vault-core.js",
+    "vault-contracts.js",
+    "package-pricing.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js",
+    "season-report.js",
+    "trade-evidence.js",
+    "manager-audit.js",
+    "trade-outcomes.js",
+    "dynasty-intelligence.js"
+   ],
+   "rawJsBytes": 1114096,
+   "summedGzipJsBytes": 348720,
+   "htmlBytes": 96272,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  },
+  {
+   "page": "trade_lab.html",
+   "scripts": 6,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js",
+    "vault-public-data.js",
+    "vault-comparable-evidence.js",
+    "market-data.js",
+    "player-card.js"
+   ],
+   "rawJsBytes": 813712,
+   "summedGzipJsBytes": 265041,
+   "htmlBytes": 78171,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": [
+    "data/market-history/trade-lab.json",
+    "data/market-history/insights.json",
+    "data/market-history/findings.json",
+    "data/market-history/trade-lab-current.json"
+   ]
+  },
+  {
+   "page": "weekly_recap.html",
+   "scripts": 6,
+   "scriptList": [
+    "vault-core.js",
+    "vault-nav.js",
+    "market-data.js",
+    "player-card.js",
+    "share-image.js",
+    "season-report.js"
+   ],
+   "rawJsBytes": 845912,
+   "summedGzipJsBytes": 274451,
+   "htmlBytes": 12873,
+   "inlineScriptBlocks": 1,
+   "staticDataRefs": []
+  }
+ ],
+ "unreferenced": {
+  "rootJsNotStaticallyInHtml": [],
+  "scriptsNotReferencedInWorkflowsOtherScriptsOrHtml": [
+   "audit-local-roster-timeline.cjs",
+   "audit-price-need-duration.cjs",
+   "audit-season-sensitivity.cjs",
+   "benchmark-441-compare.cjs",
+   "benchmark-rebuild-horizon.js",
+   "check-asof-pick-pricing.cjs",
+   "check-price-need-duration.js",
+   "check-roster-evidence.js",
+   "check-value-research-summary.js",
+   "collect-web-vitals-441.cjs",
+   "diagnose-value-aggregates.js",
+   "dynasty-evidence-audit.js",
+   "dynasty-strategy-research.js",
+   "fetch-nfl-draft-years.js",
+   "lib-strategy-production.js",
+   "research-asset-lifecycle.js",
+   "review-historical-prices.cjs",
+   "strategic-prices.cjs",
+   "trade-archive-bridge.cjs",
+   "validate-dynasty-live.js"
+  ]
+ },
+ "duplicationAndCoupling": {
+  "duplicateTopLevelFunctionNamesAcrossRootJs": [
+   {
+    "name": "build",
+    "files": [
+     "activity-model.js",
+     "draft-rules.js"
+    ]
+   },
+   {
+    "name": "render",
+    "files": [
+     "activity.js",
+     "draft-center.js",
+     "timeline.js"
+    ]
+   }
+  ],
+  "vaultCoreMethodDefinitionsApprox": 305,
+  "vaultReferencesByFileTop": [
+   [
+    "vault-core.js",
+    799
+   ],
+   [
+    "player-card.js",
+    117
+   ],
+   [
+    "coach.js",
+    111
+   ],
+   [
+    "scripts/check-sitewide-grading.cjs",
+    88
+   ],
+   [
+    "negotiation.js",
+    66
+   ],
+   [
+    "scripts/check-historical-strategy.cjs",
+    64
+   ],
+   [
+    "market-data.js",
+    62
+   ],
+   [
+    "vault-nav.js",
+    45
+   ],
+   [
+    "timeline.js",
+    31
+   ],
+   [
+    "strategy-core.js",
+    23
+   ],
+   [
+    "scripts/check-market-price-rollout.js",
+    22
+   ],
+   [
+    "asset-lifecycle.js",
+    18
+   ],
+   [
+    "scripts/check-foundation-contracts.js",
+    18
+   ],
+   [
+    "season-report.js",
+    15
+   ],
+   [
+    "scripts/summarize-sleeper-trades.js",
+    15
+   ],
+   [
+    "scripts/benchmark-provider-values.js",
+    14
+   ],
+   [
+    "draft-center.js",
+    12
+   ],
+   [
+    "trade-policy.js",
+    12
+   ],
+   [
+    "scripts/check-foundation-parity.js",
+    12
+   ],
+   [
+    "activity.js",
+    11
+   ]
+  ],
+  "fetchCallCounts": {
+   "calculator-research.js": 2,
+   "coach.js": 1,
+   "draft-center.js": 2,
+   "market-data.js": 3,
+   "market.js": 2,
+   "player-card.js": 4,
+   "season-report.js": 1,
+   "trade-archive-client.js": 1,
+   "vault-core.js": 6,
+   "vault-nav.js": 2,
+   "vault-public-data.js": 4,
+   "vault-sw.js": 2
+  },
+  "emptyCatchCounts": {
+   "calculator-research.js": 1,
+   "coach.js": 1,
+   "draft-center.js": 2,
+   "dynasty-intelligence.js": 1,
+   "roster-plan.js": 1,
+   "season-report.js": 1,
+   "strategy-core.js": 3,
+   "strategy-ui.js": 6,
+   "trade-archive-client.js": 2,
+   "vault-analytics.js": 1,
+   "vault-archive-search-worker.js": 1,
+   "vault-core.js": 9,
+   "vault-nav.js": 8,
+   "vault-performance.js": 3,
+   "vault-public-data.js": 8
+  },
+  "innerHtmlCounts": {
+   "activity.js": 5,
+   "asset-lifecycle.js": 1,
+   "calculator-research.js": 1,
+   "coach.js": 3,
+   "draft-center.js": 22,
+   "market.js": 7,
+   "negotiation.js": 4,
+   "player-card.js": 22,
+   "roster-plan.js": 2,
+   "season-report.js": 6,
+   "strategy-ui.js": 3,
+   "timeline.js": 4,
+   "vault-core.js": 7,
+   "vault-nav.js": 2
+  },
+  "comment": "Top-level function duplicates exclude methods and IIFE-internal definitions; method duplication assessed by source ownership and Step 2 register."
+ },
+ "requireGraph": {
+  "nodes": 125,
+  "edges": 250,
+  "cycles": [],
+  "cycleCount": 0
+ },
+ "workflows": {
+  "count": 18,
+  "list": [
+   {
+    "file": "browser-smoke.yml",
+    "name": "Browser UI smoke — Vault",
+    "triggers": [
+     "push",
+     "pull_request",
+     "workflow_dispatch"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     20,
+     4
+    ],
+    "maxTimeoutMinutes": 20,
+    "concurrencyGroup": null,
+    "cancelInProgress": null,
+    "actionUses": 3,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "check-site.yml",
+    "name": "Check site code",
+    "triggers": [
+     "push",
+     "pull_request"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     5
+    ],
+    "maxTimeoutMinutes": 5,
+    "concurrencyGroup": null,
+    "cancelInProgress": null,
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "confidence-shadow.yml",
+    "name": "Confidence price model shadow — Vault",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "45 13 * * *"
+    ],
+    "cronRunsPerMonth": 30,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [
+     25,
+     25
+    ],
+    "maxTimeoutMinutes": 25,
+    "concurrencyGroup": "vault-confidence-shadow",
+    "cancelInProgress": "false",
+    "actionUses": 5,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "control-source-receipts.yml",
+    "name": "Control source receipts",
+    "triggers": [
+     "push",
+     "workflow_dispatch",
+     "workflow_run"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [
+     5
+    ],
+    "maxTimeoutMinutes": 5,
+    "concurrencyGroup": "control-source-receipts",
+    "cancelInProgress": "false",
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "crawl-sleeper.yml",
+    "name": "Unified Sleeper ingestion",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "5 * * * *"
+    ],
+    "cronRunsPerMonth": 720,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents",
+     "actions",
+     "id-token"
+    ],
+    "timeouts": [
+     105,
+     5
+    ],
+    "maxTimeoutMinutes": 105,
+    "concurrencyGroup": null,
+    "cancelInProgress": null,
+    "actionUses": 10,
+    "unpinnedActions": [],
+    "secrets": [
+     "LEAGUE_REPAIR_PLAN_KEY"
+    ]
+   },
+   {
+    "file": "full-completed-trade-study.yml",
+    "name": "Full completed trade study",
+    "triggers": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     45
+    ],
+    "maxTimeoutMinutes": 45,
+    "concurrencyGroup": "full-completed-trade-study",
+    "cancelInProgress": "false",
+    "actionUses": 3,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "historical-archive-lookup.yml",
+    "name": "Build historical archive lookup",
+    "triggers": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [
+     45
+    ],
+    "maxTimeoutMinutes": 45,
+    "concurrencyGroup": "market-history",
+    "cancelInProgress": "false",
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "live-league-smoke.yml",
+    "name": "Live Sleeper league acceptance — Vault",
+    "triggers": [
+     "push",
+     "pull_request",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "25 11 * * *"
+    ],
+    "cronRunsPerMonth": 30,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     30
+    ],
+    "maxTimeoutMinutes": 30,
+    "concurrencyGroup": "vault-live-league-${{ github.event.pull_request.number || 'daily' }}",
+    "cancelInProgress": "true",
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "market-history.yml",
+    "name": "Market history",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "0 10 * * 1"
+    ],
+    "cronRunsPerMonth": 4,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [
+     120
+    ],
+    "maxTimeoutMinutes": 120,
+    "concurrencyGroup": "market-history",
+    "cancelInProgress": "false",
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "market-reprice-shadow.yml",
+    "name": "Market repricing full-archive shadow — Vault",
+    "triggers": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     90
+    ],
+    "maxTimeoutMinutes": 90,
+    "concurrencyGroup": "market-full-shadow",
+    "cancelInProgress": "true",
+    "actionUses": 3,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "package-tournament.yml",
+    "name": "Package valuation tournament — Vault",
+    "triggers": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     35
+    ],
+    "maxTimeoutMinutes": 35,
+    "concurrencyGroup": "vault-package-tournament",
+    "cancelInProgress": "false",
+    "actionUses": 3,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "prospective-prices.yml",
+    "name": "Prospective price research — Vault",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "15 12 * * *",
+     "15 14 * * 1"
+    ],
+    "cronRunsPerMonth": 34,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [
+     8,
+     30
+    ],
+    "maxTimeoutMinutes": 30,
+    "concurrencyGroup": "vault-prospective-prices",
+    "cancelInProgress": "false",
+    "actionUses": 5,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "provider-benchmark.yml",
+    "name": "Provider valuation benchmark",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "30 10 * * *"
+    ],
+    "cronRunsPerMonth": 30,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [],
+    "maxTimeoutMinutes": null,
+    "concurrencyGroup": "vault-provider-benchmark",
+    "cancelInProgress": "false",
+    "actionUses": 3,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "refresh-projections.yml",
+    "name": "Refresh projections",
+    "triggers": [
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "20 */3 * * *"
+    ],
+    "cronRunsPerMonth": 240,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [
+     10
+    ],
+    "maxTimeoutMinutes": 10,
+    "concurrencyGroup": "refresh-projections",
+    "cancelInProgress": "false",
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "reprice-market.yml",
+    "name": "Price Sleeper market history — Vault",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "20 */6 * * *"
+    ],
+    "cronRunsPerMonth": 120,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [
+     90
+    ],
+    "maxTimeoutMinutes": 90,
+    "concurrencyGroup": "vault-market-reprice",
+    "cancelInProgress": "false",
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "research-validation.yml",
+    "name": "Retrospective price research — Vault",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "35 7 * * 1"
+    ],
+    "cronRunsPerMonth": 4,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     45
+    ],
+    "maxTimeoutMinutes": 45,
+    "concurrencyGroup": "vault-price-research",
+    "cancelInProgress": "false",
+    "actionUses": 3,
+    "unpinnedActions": [],
+    "secrets": []
+   },
+   {
+    "file": "update-data.yml",
+    "name": "Update data",
+    "triggers": [
+     "push",
+     "schedule",
+     "workflow_dispatch"
+    ],
+    "crons": [
+     "0 7 * * *"
+    ],
+    "cronRunsPerMonth": 30,
+    "topPermissions": "contents: read",
+    "writeScopes": [
+     "contents"
+    ],
+    "timeouts": [],
+    "maxTimeoutMinutes": null,
+    "concurrencyGroup": "vault-daily-data",
+    "cancelInProgress": "false",
+    "actionUses": 2,
+    "unpinnedActions": [],
+    "secrets": [
+     "ROSTER_AUDIT_API"
+    ]
+   },
+   {
+    "file": "valuation-tournament.yml",
+    "name": "Valuation model tournament — Vault",
+    "triggers": [
+     "push",
+     "workflow_dispatch"
+    ],
+    "crons": [],
+    "cronRunsPerMonth": 0,
+    "topPermissions": "contents: read",
+    "writeScopes": [],
+    "timeouts": [
+     35
+    ],
+    "maxTimeoutMinutes": 35,
+    "concurrencyGroup": "vault-valuation-tournament",
+    "cancelInProgress": "false",
+    "actionUses": 3,
+    "unpinnedActions": [],
+    "secrets": []
+   }
+  ],
+  "scheduleRunsPerMonthSum": 1242,
+  "monthlyWorstCaseMinutesIfAllTimeoutsHit": 113730,
+  "workflowsWithWriteScopeAndPushOrPrTrigger": [
+   "confidence-shadow.yml",
+   "control-source-receipts.yml",
+   "crawl-sleeper.yml",
+   "historical-archive-lookup.yml",
+   "market-history.yml",
+   "prospective-prices.yml",
+   "reprice-market.yml",
+   "update-data.yml"
+  ],
+  "missingTimeoutMinutes": [
+   "provider-benchmark.yml",
+   "update-data.yml"
+  ],
+  "unpinnedActionUses": [],
+  "secrets": [
+   "LEAGUE_REPAIR_PLAN_KEY",
+   "ROSTER_AUDIT_API"
+  ]
+ },
+ "nodeBench": {
+  "loadVault": {
+   "runs": 5,
+   "timesMs": [
+    9.31,
+    2.57,
+    2.49,
+    2.53,
+    2.62
+   ],
+   "medianMs": 2.57,
+   "heapDeltaBytes": 1501944,
+   "methodsPresent": true
+  },
+  "jsonFeeds": {
+   "files": {
+    "data/ktc-values.json": {
+     "parseMs": 0.7,
+     "rawBytes": 99595,
+     "gzipBytes": 23198
+    },
+    "data/grade-values.json": {
+     "parseMs": 0.4,
+     "rawBytes": 41003,
+     "gzipBytes": 9386
+    },
+    "data/ktc-trades-oneQB.json": {
+     "parseMs": 0.9,
+     "rawBytes": 128443,
+     "gzipBytes": 30518
+    },
+    "data/ktc-trades-sf.json": {
+     "parseMs": 5.7,
+     "rawBytes": 765656,
+     "gzipBytes": 174862
+    },
+    "data/market-history/recent-oneQB.json": {
+     "parseMs": 38.2,
+     "rawBytes": 2603493,
+     "gzipBytes": 340439
+    },
+    "data/market-history/recent-sf.json": {
+     "parseMs": 52.8,
+     "rawBytes": 2613513,
+     "gzipBytes": 350905
+    },
+    "data/sleeper-players.json": {
+     "parseMs": 8,
+     "rawBytes": 1506631,
+     "gzipBytes": 239193
+    },
+    "data/projections.json": {
+     "parseMs": 3.4,
+     "rawBytes": 492389,
+     "gzipBytes": 99883
+    },
+    "data/market-history/peer-baseline.json": {
+     "parseMs": 0.2,
+     "rawBytes": 40339,
+     "gzipBytes": 15011
+    },
+    "data/market-history/public-manifest.json": {
+     "parseMs": 0,
+     "rawBytes": 666,
+     "gzipBytes": 360
+    },
+    "data/market-history/player-history.json": {
+     "parseMs": 3.1,
+     "rawBytes": 351869,
+     "gzipBytes": 96210
+    }
+   },
+   "totalParseMs": 113.4,
+   "totalRawBytes": 8643597,
+   "totalGzipBytes": 1379965,
+   "retainedHeapDeltaBytes": 1406736
+  },
+  "gradeValueLookup": {
+   "iterations": 200000,
+   "ms": 5.26,
+   "perSecond": 38045344,
+   "checksum": 1928146.8
+  },
+  "fairnessBucket": {
+   "iterations": 200000,
+   "ms": 5.37,
+   "perSecond": 37224116,
+   "checksum": 36000
+  },
+  "units": "synthetic Node VM lab on this audit VM; not production field data"
+ }
+}
