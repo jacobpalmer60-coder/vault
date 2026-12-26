@@ -1,12 +1,12 @@
 {
   "schemaVersion": "vault50-analytical-registry-v1",
-  "generatedAt": "2026-12-26T04:10:45.476Z",
+  "generatedAt": "2026-12-26T05:07:55.859Z",
   "status": "pass",
   "summary": {
-    "totalEntries": 32,
-    "existing": 32,
+    "totalEntries": 86,
+    "existing": 86,
     "missing": [],
-    "liveChecksPassed": 6,
+    "liveChecksPassed": 11,
     "liveChecksFailed": [],
     "referenceScriptsMissing": []
   },
@@ -24,7 +24,9 @@
     "units",
     "denominator",
     "coverage",
+    "observationPeriod",
     "unknownSemantics",
+    "missingDataHandling",
     "assumptions",
     "outputs",
     "consumers",
@@ -78,6 +80,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Evaluation time (market gap and roster fit inputs)",
+      "missingDataHandling": "Non-finite pctDiff falls through threshold checks; callers are responsible for supplying known values. Missing grade-side fit is passed as 0 by strategy market pricing.",
       "line": 3682,
       "exists": true,
       "existenceCheck": {
@@ -129,6 +133,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Active grade market table lookup",
+      "missingDataHandling": "Missing key or table returns 0, meaning no grade-market adjustment. This is a no-adjustment default, not a claim the asset is fairly priced.",
       "line": 1692,
       "exists": true,
       "existenceCheck": {
@@ -181,6 +187,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Asset valuation at evaluation time",
+      "missingDataHandling": "Base value is expected known by callers; missing grade key contributes 0 adjustment.",
       "line": 1693,
       "exists": true,
       "existenceCheck": {
@@ -233,6 +241,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Not applicable (label mapping)",
+      "missingDataHandling": "Unknown strings pass through unchanged; caller controls input.",
       "line": 1684,
       "exists": true,
       "existenceCheck": {
@@ -296,6 +306,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Trade evaluation window supplied by caller",
+      "missingDataHandling": "ptsPerWeek falsy defaults to 0 (documented existing behavior); provisional path returns separate provisional fields when present.",
       "line": 3883,
       "exists": true,
       "existenceCheck": {
@@ -350,6 +362,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Trade verdict evaluation time",
+      "missingDataHandling": "Age missing or 0 counts as 25 in this verdict adjustment; this is a documented approximation, not a claim of known age.",
       "line": 3910,
       "exists": true,
       "existenceCheck": {
@@ -404,6 +418,8 @@
       },
       "epistemicType": "predictive",
       "status": "active",
+      "observationPeriod": "Current league standings and remaining season",
+      "missingDataHandling": "Missing projection inputs are not silently replaced with a fabricated outcome; memo keys compare known inputs.",
       "line": 2932,
       "exists": true,
       "existenceCheck": {
@@ -463,6 +479,8 @@
       },
       "epistemicType": "predictive",
       "status": "active",
+      "observationPeriod": "Remaining scheduled weeks from current standings",
+      "missingDataHandling": "Missing actual points use projection-only rating; invalid schedule throws instead of silently guessing.",
       "line": 8540,
       "exists": true,
       "existenceCheck": {
@@ -523,6 +541,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Current team/league evaluation snapshot",
+      "missingDataHandling": "Missing values stay null and known=false; explicit known zero is preserved as valueKnown=true.",
       "line": 270,
       "exists": true,
       "existenceCheck": {
@@ -593,6 +613,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Current projections and league settings",
+      "missingDataHandling": "Unknown evidence reduces completeness and withholds affected components; unknown is never treated as zero.",
       "line": 397,
       "exists": true,
       "existenceCheck": {
@@ -655,6 +677,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Current league snapshot and projections",
+      "missingDataHandling": "Missing evidence is reported in metrics/evidence flags; assessment is not zero-filled.",
       "line": 602,
       "exists": true,
       "existenceCheck": {
@@ -710,6 +734,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Proposed trade evaluation time",
+      "missingDataHandling": "Unknown assets/owners are errors, never silently dropped; evidence requirements can block candidate evaluation separately.",
       "line": 679,
       "exists": true,
       "existenceCheck": {
@@ -765,6 +791,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active (provisional strategy policy)",
+      "observationPeriod": "Not applicable (bounded transform)",
+      "missingDataHandling": "Non-numeric stays as-is; missing component prevents complete utility as before, never treated as zero.",
       "line": 35,
       "exists": true,
       "existenceCheck": {
@@ -834,6 +862,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Current projections, values and league state at search time",
+      "missingDataHandling": "Unknown values block measurement and never become zero; incomplete partner evidence is excluded in balanced and disclosed as known subtotal (not measured zero) in strategic; dominance ignores unmeasured candidates.",
       "line": 1500,
       "exists": true,
       "existenceCheck": {
@@ -908,6 +938,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Current projections, values and league state at search time",
+      "missingDataHandling": "Incomplete partner evidence cannot be mutual; known-subtotal packages allowed only in strategic with disclosure; unknown never measured zero.",
       "line": 1509,
       "exists": true,
       "existenceCheck": {
@@ -975,6 +1007,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Supplied scenario evaluation state",
+      "missingDataHandling": "Unknown evidence stays unknown; lineup coverage legality null/unknown reported explicitly, never assumed legal.",
       "line": 1953,
       "exists": true,
       "existenceCheck": {
@@ -1041,6 +1075,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Hypothetical commissioner transition plan",
+      "missingDataHandling": "Missing rules or assignments are listed, never invented; future pick ownership rules are not inferred; unassigned assets stay listed.",
       "line": 2051,
       "exists": true,
       "existenceCheck": {
@@ -1105,6 +1141,8 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
+      "observationPeriod": "Recorded league history up to supplied state/as-of",
+      "missingDataHandling": "Unclassified or missing quote/value evidence stays explicit; no quote is invented or zero-substituted.",
       "line": 216,
       "exists": true,
       "existenceCheck": {
@@ -1157,6 +1195,8 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
+      "observationPeriod": "Recorded transactions vs then/now market marks",
+      "missingDataHandling": "Unverified/absent market marks stay missing/explicit evidence classes; no interpolation or zero substitution.",
       "line": 2431,
       "exists": true,
       "existenceCheck": {
@@ -1212,6 +1252,8 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
+      "observationPeriod": "Recorded ownership history up to model/as-of",
+      "missingDataHandling": "Unpriced or unverified components are excluded from verified totals and reported as missing, never silently zero.",
       "line": 2799,
       "exists": true,
       "existenceCheck": {
@@ -1270,13 +1312,15 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
-      "line": 3168,
+      "observationPeriod": "Recorded lifecycle history up to model/as-of",
+      "missingDataHandling": "Unrecorded paths are not invented; evidence classes distinguish acquisition, disposition, current value and ownership production.",
+      "line": 3243,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function buildBranchGraph\\s*\\(input\\s*,\\s*opts/",
         "found": true,
-        "line": 3168
+        "line": 3243
       },
       "referenceScriptsChecked": [
         {
@@ -1328,6 +1372,8 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
+      "observationPeriod": "Snapshot verification date",
+      "missingDataHandling": "Missing price or non-verified snapshot returns null total with status unknown/partial and missing list; never zero-substitutes.",
       "line": 539,
       "exists": true,
       "existenceCheck": {
@@ -1385,13 +1431,15 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
-      "line": 1077,
+      "observationPeriod": "Observed manager history up to supplied state/as-of",
+      "missingDataHandling": "Finite filters exclude missing metrics rather than converting to 0; attribution-uncertain trades excluded from scorecard.",
+      "line": 1351,
       "exists": true,
       "existenceCheck": {
         "file": "dynasty-intelligence.js",
         "pattern": "/function managerScorecard\\s*\\(state\\s*,\\s*rosterId\\s*,\\s*opts/",
         "found": true,
-        "line": 1077
+        "line": 1351
       },
       "referenceScriptsChecked": [
         {
@@ -1446,6 +1494,8 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
+      "observationPeriod": "Trade date to then/current observed horizon",
+      "missingDataHandling": "Unverified market evidence is not treated as verified; missing metrics return null rather than fabricated zero.",
       "line": 695,
       "exists": true,
       "existenceCheck": {
@@ -1505,13 +1555,15 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
-      "line": 134,
+      "observationPeriod": "Proposed trade evaluation time (current prices/projections)",
+      "missingDataHandling": "Optional market/legacy inputs disable related claims rather than inventing values.",
+      "line": 153,
       "exists": true,
       "existenceCheck": {
         "file": "team-impact.js",
         "pattern": "/function assessment\\s*\\(analysis\\s*,\\s*giveA\\s*,\\s*giveB/",
         "found": true,
-        "line": 134
+        "line": 153
       },
       "referenceScriptsChecked": [
         {
@@ -1561,6 +1613,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Proposed trade evaluation time with illustrative future seasons",
+      "missingDataHandling": "Missing analysis inputs produce unavailable rows rather than fabricated values.",
       "line": 91,
       "exists": true,
       "existenceCheck": {
@@ -1614,6 +1668,8 @@
       },
       "epistemicType": "descriptive",
       "status": "active",
+      "observationPeriod": "Current league snapshot as-of supplied date",
+      "missingDataHandling": "Missing or non-finite values are null, not zero; fewer than 4 peers returns null percentile.",
       "line": 19,
       "exists": true,
       "existenceCheck": {
@@ -1673,6 +1729,8 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
+      "observationPeriod": "Observed league history up to as-of date",
+      "missingDataHandling": "Missing activity is not converted to inactivity or intent; week errors surfaced separately.",
       "line": 86,
       "exists": true,
       "existenceCheck": {
@@ -1724,13 +1782,15 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
-      "line": 674,
+      "observationPeriod": "Observed graded trades/outcomes in supplied grades",
+      "missingDataHandling": "Unobserved outcomes are not estimated or zero-filled; reports keep observed scope explicit.",
+      "line": 912,
       "exists": true,
       "existenceCheck": {
         "file": "trade-outcomes.js",
         "pattern": "/function careerReports\\s*\\(grades\\)/",
         "found": true,
-        "line": 674
+        "line": 912
       },
       "referenceScriptsChecked": [
         {
@@ -1783,13 +1843,15 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
-      "line": 352,
+      "observationPeriod": "Observed supplied grades/activity up to coverage",
+      "missingDataHandling": "Missing outcomes not imputed as zero or average.",
+      "line": 556,
       "exists": true,
       "existenceCheck": {
         "file": "trade-outcomes.js",
         "pattern": "/function managerHistory\\s*\\(grades\\s*,\\s*activity/",
         "found": true,
-        "line": 352
+        "line": 556
       },
       "referenceScriptsChecked": [
         {
@@ -1842,13 +1904,15 @@
       },
       "epistemicType": "retrospective",
       "status": "active",
-      "line": 48,
+      "observationPeriod": "Observed history up to supplied as-of date",
+      "missingDataHandling": "No fabricated odds or missing-outcome zero fills; strategicSide requires valid odds input.",
+      "line": 80,
       "exists": true,
       "existenceCheck": {
         "file": "manager-audit.js",
         "pattern": "/function managerAudit\\s*\\(state\\s*,\\s*rosterId\\s*,\\s*outcomes/",
         "found": true,
-        "line": 48
+        "line": 80
       },
       "referenceScriptsChecked": [
         {
@@ -1901,15 +1965,3127 @@
       },
       "epistemicType": "descriptive",
       "status": "research-only",
-      "line": 7,
+      "observationPeriod": "Evaluation time of supplied package prices",
+      "missingDataHandling": "Invalid/missing price arrays return null, never a fabricated comparison.",
+      "line": 29,
       "exists": true,
       "existenceCheck": {
         "file": "package-pricing.js",
         "pattern": "/function compare\\s*\\(a\\s*,\\s*b\\s*,\\s*p\\s*=\\s*2\\)/",
         "found": true,
-        "line": 7
+        "line": 29
       },
       "referenceScriptsChecked": []
+    },
+    {
+      "id": "player.weeklyMedian",
+      "file": "strategy-core.js",
+      "symbol": "medianSorted",
+      "match": {},
+      "name": "Weekly median scoring",
+      "category": "formula",
+      "definition": "Median of observed weekly scoring values; even counts average the two middle values.",
+      "formula": "sort ascending; n odd -> s[(n-1)/2]; n even -> (s[n/2-1]+s[n/2])/2; empty -> null.",
+      "inputs": [
+        "array of finite weekly points"
+      ],
+      "units": "fantasy points per game",
+      "denominator": "Observed scoring games (null for zero rows)",
+      "coverage": "Any supplied finite weekly point set; DNP rows excluded",
+      "observationPeriod": "Supplied weekly scoring history for the relevant season/window",
+      "unknownSemantics": "Empty input returns null; never zero-filled.",
+      "assumptions": [
+        "Weekly points use actual league scoring."
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "consumers": [
+        "playerEvidence weekly distribution",
+        "player card",
+        "rankings",
+        "compare"
+      ],
+      "limitations": [
+        "Descriptive center; no opponent or game-script adjustment."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent median/quantile implementation on fixture and real-data recomputation."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Empty input returns null; never zero-filled.",
+      "line": 790,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/function medianSorted\\s*\\(sorted\\)/",
+        "found": true,
+        "line": 790
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.quantileSorted",
+      "file": "strategy-core.js",
+      "symbol": "quantileSorted",
+      "match": {},
+      "name": "Linear empirical quantile",
+      "category": "formula",
+      "definition": "Linear-interpolation empirical quantile used for floor (q=.25), ceiling (q=.90), IQR and median parity.",
+      "formula": "clamp q to [0,1]; i=(n-1)q; lo=floor(i), hi=ceil(i); s[lo]+(s[hi]-s[lo])*(i-lo); empty -> null.",
+      "inputs": [
+        "ascending sorted numeric array",
+        "q in [0,1]"
+      ],
+      "units": "same units as input (points)",
+      "denominator": "n-1 interpolation index over n observations",
+      "coverage": "Any non-empty sorted numeric array",
+      "observationPeriod": "Supplied weekly scoring history",
+      "unknownSemantics": "Empty array returns null.",
+      "assumptions": [
+        "Caller passes ascending values; playerEvidence sorts before calling."
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "consumers": [
+        "playerEvidence",
+        "stat-catalog floor/ceiling/median parity"
+      ],
+      "limitations": [
+        "Convention-dependent interpolation; no tail extrapolation."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent quantile formula and stat-catalog parity fixture."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Empty array returns null.",
+      "line": 796,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/function quantileSorted\\s*\\(sorted,\\s*q\\)/",
+        "found": true,
+        "line": 796
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.sampleSd",
+      "file": "strategy-core.js",
+      "symbol": "sampleSd",
+      "match": {},
+      "name": "Sample standard deviation (n-1)",
+      "category": "formula",
+      "definition": "Sample standard deviation for weekly scoring dispersion and observed return volatility; requires at least two observations.",
+      "formula": "m=mean(vals); sqrt(Σ(v-m)^2/(n-1)); n<2 -> null.",
+      "inputs": [
+        "array of finite numbers"
+      ],
+      "units": "same units as input (points or decimal returns)",
+      "denominator": "n-1",
+      "coverage": "n>=2; otherwise null",
+      "observationPeriod": "Supplied weekly scoring or consecutive observed market returns",
+      "unknownSemantics": "Fewer than two observations return null; negative roundoff clamped at zero.",
+      "assumptions": [
+        "Observations treated as a sample, not a population."
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "consumers": [
+        "playerEvidence weekly.sd",
+        "trendFromSeries volatility",
+        "stat-catalog swing parity"
+      ],
+      "limitations": [
+        "Sensitive to outliers; irregular return intervals are not annualized."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent n-1 SD formula and stat-catalog swing parity."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Fewer than two observations return null; negative roundoff clamped at zero.",
+      "line": 802,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/function sampleSd\\s*\\(vals\\)/",
+        "found": true,
+        "line": 802
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.weeklyDistribution",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Weekly scoring distribution summary",
+      "category": "distribution",
+      "definition": "Weekly distribution summary: mean, median, min/max, floor Q25, ceiling Q90, sample SD, CV, MAD, IQR and above-median rate.",
+      "formula": "ppg=Σx/n; median/quantiles by linear interpolation; sd=sampleSd; cv=sd/ppg if ppg>0; MAD=median(|x-median|); IQR=Q75-Q25; aboveMedianRate=count(x>median)/n.",
+      "inputs": [
+        "weeklyPoints as numbers or {points|pts|ppg, played:false} rows"
+      ],
+      "units": "points, ratios and counts",
+      "denominator": "n played scoring games (DNP rows excluded)",
+      "coverage": "Supplied scoring rows; explicit played:false recorded as DNP",
+      "observationPeriod": "Loaded season weekly games supplied by caller",
+      "unknownSemantics": "No weekly rows -> status unavailable; valueless rows ignored not zeroed.",
+      "assumptions": [
+        "Weekly rows are final league-scored points."
+      ],
+      "outputs": [
+        "weekly.ppg/median/floorQ25/ceilingQ90/sd/mad/iqr",
+        "weekly.games/dnpRows"
+      ],
+      "consumers": [
+        "player card",
+        "player_rankings.html",
+        "compare.html",
+        "strategy-evidence-ui"
+      ],
+      "limitations": [
+        "Small samples noisy; raw scoring, not opponent-adjusted."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent recomputation on fixture and static weekly data."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "No weekly rows -> status unavailable; valueless rows ignored not zeroed.",
+      "line": 951,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/mad:\\s*round\\(medianSorted/",
+        "found": true,
+        "line": 951
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.starterQuality",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Starter-quality week count and rate",
+      "category": "distribution",
+      "definition": "Counts weekly performances at or above a starter-quality threshold with threshold basis; rate divides by observed games.",
+      "formula": "threshold=supplied starterThreshold, else replacementLevel, else null; count=games x>=threshold; rate=count/n when known; basis labels supplied/replacement/threshold-not-supplied.",
+      "inputs": [
+        "observed weekly points",
+        "starterThreshold or replacementLevel"
+      ],
+      "units": "weeks and proportion",
+      "denominator": "n played scoring games",
+      "coverage": "Known only when threshold/replacement supplied or derivable",
+      "observationPeriod": "Supplied weekly scoring history",
+      "unknownSemantics": "No threshold -> count/rate null and threshold-not-supplied status.",
+      "assumptions": [
+        "Threshold is absolute season scoring, not opponent-adjusted."
+      ],
+      "outputs": [
+        "weekly.starterThreshold/Basis",
+        "starterQualityWeeks/Rate"
+      ],
+      "consumers": [
+        "strategy-evidence-ui",
+        "player card",
+        "compare.html",
+        "team-analyzer.html"
+      ],
+      "limitations": [
+        "Single-level count; not playoff or matchup specific."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent threshold count with supplied and derived thresholds."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "No threshold -> count/rate null and threshold-not-supplied status.",
+      "line": 955,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/starterQualityStatus:/",
+        "found": true,
+        "line": 955
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.observedAvailability",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Observed availability and availability-adjusted PPG",
+      "category": "formula",
+      "definition": "Availability share is games played divided by team games (or explicit weekly rows when DNP-inclusive rows are supplied); adjusted PPG spreads total points across those opportunities.",
+      "formula": "teamGames positive integer >= n else null; denom=teamGames, else explicitRows when dnpRows>0 and explicitRows>=n; share=n/denom; missed=denom-n; adjustedPpg=Σx/denom.",
+      "inputs": [
+        "played weekly rows",
+        "teamGames or explicit DNP rows"
+      ],
+      "units": "proportion and points per team game",
+      "denominator": "player team games (or explicit row count fallback)",
+      "coverage": "Requires teamGames or explicit DNP rows; bye/injury separation unavailable in fallback",
+      "observationPeriod": "Supplied weekly history and team schedule window",
+      "unknownSemantics": "Denominator unknown -> share/missed/adjusted null; played:false is missed opportunity not zero game.",
+      "assumptions": [
+        "Missing team weeks represent non-scoring opportunities under disclosed denominator."
+      ],
+      "outputs": [
+        "weekly.observedAvailabilityShare",
+        "missedGames",
+        "availabilityAdjustedPpg",
+        "availability.observedAvailabilityPct"
+      ],
+      "consumers": [
+        "player card",
+        "compare.html",
+        "team usefulness",
+        "strategy evidence UI"
+      ],
+      "limitations": [
+        "Byes/injuries not separated in row-count fallback; historical not projected."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent 12/17 availability fixture and explicit DNP rows."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Denominator unknown -> share/missed/adjusted null; played:false is missed opportunity not zero game.",
+      "line": 957,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/observedAvailabilityShare:/",
+        "found": true,
+        "line": 957
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.replacementAdjusted",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Replacement-adjusted production (healthy and availability-adjusted)",
+      "category": "formula",
+      "definition": "Separates healthy replacement edge, availability-adjusted value and observed weekly edges above replacement.",
+      "formula": "healthyEdge=projectedPpg-replacementLevel; share=clamp(gamesLeft/weeksLeft or availability,0,1); availabilityAdjustedValue=healthyEdge*share; observed: aboveReplacementWeeks=count(x>=replacementLevel), totalEdge=Σ(x-replacementLevel), edgePerTeamGame=totalEdge/teamGames.",
+      "inputs": [
+        "projected or healthy PPG",
+        "replacementLevel",
+        "availability or gamesLeft/weeksLeft",
+        "observed weekly points"
+      ],
+      "units": "points per game and total points",
+      "denominator": "Replacement level per game; team games for edgePerTeamGame",
+      "coverage": "Projected metric requires PPG and replacement; observed requires weekly points and replacement",
+      "observationPeriod": "Current projection/remaining schedule; observed weekly history",
+      "unknownSemantics": "Missing replacement or availability leaves value null with status partial/unavailable.",
+      "assumptions": [
+        "Replacement level is approved positional baseline; availability scales edge linearly."
+      ],
+      "outputs": [
+        "production.replacementAdjusted.value",
+        "availabilityAdjustedValue",
+        "healthyValue",
+        "observedWeekly.totalEdge/edgePerTeamGame"
+      ],
+      "consumers": [
+        "playerEvidence",
+        "player card",
+        "compare",
+        "team analyzer"
+      ],
+      "limitations": [
+        "Linear availability scaling is an assumption; replacement varies by league rules."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent healthy, availability-adjusted and observed replacement-edge calculations."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing replacement or availability leaves value null with status partial/unavailable.",
+      "line": 1101,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/availabilityAdjustedValue:/",
+        "found": true,
+        "line": 1101
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.priceRelativeProduction",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Production relative to market price",
+      "category": "rate",
+      "definition": "Descriptive production per 1,000 of current market value with optional replacement-edge variant; not a return or efficiency forecast.",
+      "formula": "pointsPer1000Value=ppg/marketValue*1000; valuePerPpg=marketValue/ppg; replacementEdgePer1000Value=(ppg-replacementLevel)/marketValue*1000; rate basis prefers projected PPG, else latest completed actual PPG, else observed weekly PPG.",
+      "inputs": [
+        "market value >0",
+        "projected/actual/weekly PPG",
+        "optional replacementLevel"
+      ],
+      "units": "points per 1,000 value; value per point",
+      "denominator": "Current market value (per 1,000)",
+      "coverage": "Positive market value and production rate; basis disclosed",
+      "observationPeriod": "Current market price paired with projection or latest completed-season/observed PPG",
+      "unknownSemantics": "Missing value or production -> unavailable; no zero fill.",
+      "assumptions": [
+        "Market value is approved current model price, not salary."
+      ],
+      "outputs": [
+        "productionRelativeToPrice.pointsPer1000Value",
+        "valuePerPpg",
+        "replacementEdgePer1000Value",
+        "basis"
+      ],
+      "consumers": [
+        "player_rankings.html Pts/$1k",
+        "market.html",
+        "player card",
+        "compare"
+      ],
+      "limitations": [
+        "Mixes current price with historical/projected production by availability; descriptive only."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent PPG/value*1000 and edge reference; missingness fixtures."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing value or production -> unavailable; no zero fill.",
+      "line": 990,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/pointsPer1000Value:/",
+        "found": true,
+        "line": 990
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.positionalScarcity",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Positional scarcity and replacement level",
+      "category": "formula",
+      "definition": "Derives positional replacement from supplied replacement level or pool supply and starter demand; reports top/median positional production and replacement ratios.",
+      "formula": "if demand d and pool has >d same-pos PPG: sort desc, replacement=desc[d]; positionTop=desc[0]; positionMedian=median(pool); replacementPctOfTop=replacement/top; replacementEdgePctOfTop=(top-replacement)/top; VORP=rate-replacement.",
+      "inputs": [
+        "playerPool with pos and ppg/seasonPpg",
+        "starterDemand",
+        "optional replacementLevel",
+        "production rate"
+      ],
+      "units": "PPG, ratio and counts",
+      "denominator": "Position top PPG for ratios; pool size/demand disclosed",
+      "coverage": "Derived when pool count exceeds demand; else supplied replacement or partial descriptive",
+      "observationPeriod": "Current supplied player pool and starter demand",
+      "unknownSemantics": "Insufficient pool or missing replacement/rate -> partial/unavailable nulls.",
+      "assumptions": [
+        "Pool represents relevant league universe; starter demand is league starting requirement."
+      ],
+      "outputs": [
+        "positionalScarcity.replacementLevel",
+        "replacementPctOfTop",
+        "replacementEdgePctOfTop",
+        "vorp",
+        "positionTopPpg/positionMedianPpg"
+      ],
+      "consumers": [
+        "playerEvidence",
+        "player card",
+        "market.html",
+        "compare"
+      ],
+      "limitations": [
+        "Static pool; flex/superflex allocation and taxi squads not modeled here."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent pool derivation of the (d+1)th highest PPG and ratios."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Insufficient pool or missing replacement/rate -> partial/unavailable nulls.",
+      "line": 1008,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/replacementPctOfTop:/",
+        "found": true,
+        "line": 1008
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.trajectory",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Historical production trajectory",
+      "category": "model",
+      "definition": "OLS slope of completed-season PPG against season year, excluding current season; reports first/latest/peak/rank changes without forecasting.",
+      "formula": "completed seasons finite PPG sorted by year x and PPG y; slope=Σ(x-mx)(y-my)/Σ(x-mx)^2; delta=latest-first; pctChange=delta/first*100; peak=max(y); >=2 completed seasons.",
+      "inputs": [
+        "seasonHistory keyed by season with ppg, optional games/posRank",
+        "currentSeason to exclude"
+      ],
+      "units": "PPG per season, PPG and % change",
+      "denominator": "Σ(x-mx)^2 for slope; first PPG for percent change",
+      "coverage": "At least two completed seasons with finite PPG; current season excluded",
+      "observationPeriod": "Completed seasons prior to currentSeason",
+      "unknownSemantics": "Fewer than two seasons -> insufficient-seasons; no current-season leakage.",
+      "assumptions": [
+        "Season PPG values are final and comparable as supplied."
+      ],
+      "outputs": [
+        "productionTrajectory.slopePpgPerSeason",
+        "deltaPpg",
+        "pctChange",
+        "peakPpg/peakSeason",
+        "posRankChange"
+      ],
+      "consumers": [
+        "playerEvidence",
+        "player card",
+        "compare",
+        "team analyzer"
+      ],
+      "limitations": [
+        "Unweighted OLS sensitive to endpoints/small n; no age adjustment or forecast."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent OLS slope on completed-season PPG and exclusion of current season."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Fewer than two seasons -> insufficient-seasons; no current-season leakage.",
+      "line": 1025,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/slopePpgPerSeason:/",
+        "found": true,
+        "line": 1025
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.marketWindows",
+      "file": "strategy-core.js",
+      "symbol": "trendFromSeries",
+      "match": {},
+      "name": "Dated market value change windows",
+      "category": "formula",
+      "definition": "Returns latest dated mark, trailing 30/90-day change and %, total change/pct, and observed volatility/drawdown.",
+      "formula": "sort valid dated rows; for days in [30,90]: inWindow = rows with t>=latest.t-days*86400000; need >=2; change=latest.value-first.value; pct=change/first.value*100; totalChange=latest-first.",
+      "inputs": [
+        "dated series [{date,value,estimated?}]"
+      ],
+      "units": "value units and % change",
+      "denominator": "Window start value; window >=2 marks",
+      "coverage": "Finite dates and values; windows independently insufficient if <2 marks",
+      "observationPeriod": "Trailing 30 and 90 days ending at latest dated mark",
+      "unknownSemantics": "No rows -> unavailable; insufficient window -> status with count; no interpolation.",
+      "assumptions": [
+        "Dated marks are approved historical market values for active format."
+      ],
+      "outputs": [
+        "latestValue",
+        "windows[30/90]",
+        "totalChange/totalPct",
+        "volatility"
+      ],
+      "consumers": [
+        "player-card chart/evidence",
+        "market.html",
+        "strategy-evidence-ui"
+      ],
+      "limitations": [
+        "Descriptive trailing change, not forecast; stale/irregular marks reduce comparability."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent dated-series windows and observed-return fixture."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "No rows -> unavailable; insufficient window -> status with count; no interpolation.",
+      "line": 820,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/function trendFromSeries\\s*\\(series\\)/",
+        "found": true,
+        "line": 820
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.observedVolatility",
+      "file": "strategy-core.js",
+      "symbol": "trendFromSeries",
+      "match": {},
+      "name": "Observed market return volatility and drawdown",
+      "category": "distribution",
+      "definition": "Dispersion of consecutive non-estimated market-value returns plus max drawdown and range; irregular intervals are not annualized.",
+      "formula": "observed=non-estimated rows; r_i=v_i/v_{i-1}-1 for positive consecutive values; sample SD*100; meanAbsReturnPct=mean(|r|)*100; maxUp/Down=max/min r*100; maxDrawdown=max_t((peak_t-v_t)/peak_t)*100; requires >=2 returns (>=3 observed points).",
+      "inputs": [
+        "dated series with estimated flag"
+      ],
+      "units": "percent return, drawdown/range",
+      "denominator": "Consecutive observed pairs; running peak for drawdown",
+      "coverage": "Estimated marks excluded; insufficient data returns status and partial drawdown/range where >=2 observed points",
+      "observationPeriod": "Observed dated marks; interval irregularity retained",
+      "unknownSemantics": "Fewer than 3 observed points -> insufficient-observations; never substitutes estimated marks or zero.",
+      "assumptions": [
+        "Non-estimated marks are actual; irregular gaps not annualized."
+      ],
+      "outputs": [
+        "volatility.status",
+        "returnSdPct",
+        "meanAbsReturnPct",
+        "maxDrawdownPct",
+        "observedPoints/estimatedExcluded"
+      ],
+      "consumers": [
+        "player-card",
+        "player_rankings.html",
+        "compare.html",
+        "market.html"
+      ],
+      "limitations": [
+        "Depends on mark frequency; not a risk model or annualized volatility."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent return SD/drawdown and estimated-mark exclusion check."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Fewer than 3 observed points -> insufficient-observations; never substitutes estimated marks or zero.",
+      "line": 846,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/returnSdPct:/",
+        "found": true,
+        "line": 846
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.rosterMarginal",
+      "file": "strategy-core.js",
+      "symbol": "lineupMarginal",
+      "match": {},
+      "name": "Roster-specific marginal lineup usefulness",
+      "category": "formula",
+      "definition": "Exact points added by a player to a particular legal optimal lineup: base optimal total minus optimal total without that player, floored at zero.",
+      "formula": "base=optimal over roster; without=optimal excluding target; marginalLineupPpg=max(0,base-without); weekly mode averages independent optimal lineups over weeks when availability rows exist, else static projections.",
+      "inputs": [
+        "roster with ids/positions/projections",
+        "target player/id",
+        "legal slots",
+        "optional weeks"
+      ],
+      "units": "projected points per week",
+      "denominator": "Mean across modeled periods",
+      "coverage": "Target on roster, non-empty legal slots and optimizer; missing projections NaN (slots unfilled)",
+      "observationPeriod": "Current projections or supplied weekly weeks",
+      "unknownSemantics": "Missing roster/slots/target -> unavailable with reason; unprojected players not zero.",
+      "assumptions": [
+        "Shared Vault lineup optimizer defines legality; other players fixed."
+      ],
+      "outputs": [
+        "status",
+        "marginalLineupPpg",
+        "baseLineupPpg",
+        "withoutPlayerLineupPpg",
+        "basis"
+      ],
+      "consumers": [
+        "playerEvidence rosterUsefulness",
+        "compare",
+        "team-analyzer",
+        "team-impact"
+      ],
+      "limitations": [
+        "Roster/projection-specific; not intrinsic quality and not additive across shared slots."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Independent optimal-lineup removal fixture (base 67, without 66, marginal 1; stranded edge 7)."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing roster/slots/target -> unavailable with reason; unprojected players not zero.",
+      "line": 862,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/function lineupMarginal\\s*\\(roster,\\s*target/",
+        "found": true,
+        "line": 862
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.qualityVsUsefulness",
+      "file": "strategy-core.js",
+      "symbol": "playerEvidence",
+      "match": {},
+      "name": "Player quality versus roster-specific usefulness",
+      "category": "formula",
+      "definition": "Separates intrinsic replacement-edge quality from roster-specific marginal lineup contribution and flags quality stranded behind a stronger roster.",
+      "formula": "qualityEdge=replacement or healthyEdge; marginal=lineupMarginal().marginalLineupPpg; roleSignal=adds-starting-lineup-value if marginal>0.05; quality-without-marginal-starting-value if marginal<=0.05 and qualityEdge>0.05; else no-measured-marginal-value; strandedQualityEdge=qualityEdge when stranded.",
+      "inputs": [
+        "production rate and replacement level",
+        "roster, legal slots, optional weeks"
+      ],
+      "units": "PPG",
+      "denominator": "Not applicable (role classification); margins in PPG",
+      "coverage": "Known only with roster/slots/optimizer context; quality edge may be known without roster",
+      "observationPeriod": "Current roster and current projections/weeks",
+      "unknownSemantics": "No roster context -> rosterUsefulness unavailable; no implied zero usefulness.",
+      "assumptions": [
+        "0.05 PPG is a display threshold, not a probability."
+      ],
+      "outputs": [
+        "rosterUsefulness.roleSignal",
+        "marginalLineupPpg",
+        "qualityReplacementEdge",
+        "strandedQualityEdge"
+      ],
+      "consumers": [
+        "player card roster contexts",
+        "team-analyzer stranded quality list",
+        "compare"
+      ],
+      "limitations": [
+        "Stranded quality player can still have trade value; usefulness is specific to tested roster/slots."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Fixture with 7-point quality edge and 1-point marginal; stranded classification verified."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "No roster context -> rosterUsefulness unavailable; no implied zero usefulness.",
+      "line": 1032,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/rosterUsefulness = \\{/",
+        "found": true,
+        "line": 1032
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.statCatalogConsistency",
+      "file": "stat-catalog.js",
+      "symbol": "median",
+      "match": {},
+      "name": "Compare catalog consistency stats (median, floor, ceiling, swing)",
+      "category": "distribution",
+      "definition": "Compare catalog weekly consistency stats matching shared player evidence conventions.",
+      "formula": "median=quantile(wk.pts,.5); floor=.25; ceiling=.90 using linear (n-1)q interpolation; swing=sqrt(Σ(x-mean)^2/(n-1)) for n>=2.",
+      "inputs": [
+        "A.wk weekly {pts,finish} array",
+        "A.gp games"
+      ],
+      "units": "fantasy points",
+      "denominator": "Per-game display; sample SD n-1; quantile index n-1",
+      "coverage": "Weekly rows for selected games; swing null for fewer than 2 games",
+      "observationPeriod": "Selected games/season in Compare weekly data",
+      "unknownSemantics": "Empty weekly array gives null quantile; n<2 null swing.",
+      "assumptions": [
+        "Weekly points are league-scored from static weekly data."
+      ],
+      "outputs": [
+        "median",
+        "floor",
+        "ceiling",
+        "swing"
+      ],
+      "consumers": [
+        "compare.html stats panel"
+      ],
+      "limitations": [
+        "Same small-sample/interpolation conventions; no availability/opponent adjustment."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-player-analytics.js",
+        "method": "Cross-engine parity: stat-catalog swing/quantiles match shared playerEvidence engine."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Empty weekly array gives null quantile; n<2 null swing.",
+      "line": 84,
+      "exists": true,
+      "existenceCheck": {
+        "file": "stat-catalog.js",
+        "pattern": "/id:\\s*'median',\\s*label:\\s*'Median week'/",
+        "found": true,
+        "line": 84
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-player-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.analyze",
+      "file": "roster-plan.js",
+      "symbol": "analyze",
+      "match": {},
+      "name": "Roster construction analytics (vault-roster-analytics-v1)",
+      "category": "aggregate",
+      "definition": "Comprehensive read-only roster analytics: legal lineup distribution, marginal contributions, value roles, position depth, flex opportunity cost, availability, concentration, age exposure, draft capital and flexibility components.",
+      "formula": "Shared compute(t,slots,full=true) over weekly/static periods; per-period legal optimal lineup with player removal, slot removal, dedicated-only lineup, position-group removal and single-starter absence stress; aggregates by periods and priced value.",
+      "inputs": [
+        "team t with plist, picks, reserveIds, taxiIds",
+        "legal slots",
+        "optional Vault._lineupWeeks weekly projections"
+      ],
+      "units": "points/week, market value, %, counts",
+      "denominator": "Modeled periods n, priced player market value, legal slot count",
+      "coverage": "Unique player ids, legal slots, usable projections and season match; else unavailable with reason",
+      "observationPeriod": "Current roster/projections and loaded weekly projection weeks",
+      "unknownSemantics": "Unprojected players leave slots unfilled (not zero); unpriced assets excluded from value denominators; missing picks withhold value totals.",
+      "assumptions": [
+        "Other players/projections fixed; reserve/taxi follow shared pool and are flagged."
+      ],
+      "outputs": [
+        "lineup",
+        "players",
+        "value",
+        "depth",
+        "construction",
+        "flex",
+        "availability",
+        "concentration",
+        "ageExposure",
+        "capital",
+        "flexibility"
+      ],
+      "consumers": [
+        "team-analyzer.html",
+        "coach.js",
+        "team-impact.js",
+        "today.html line cover"
+      ],
+      "limitations": [
+        "Absence stress is not injury probability; market value not trade value; no future-season projection beyond existing outlook."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Exhaustive independent lineup backtracking and hand-checkable weekly fixture (678 assertions)."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unprojected players leave slots unfilled (not zero); unpriced assets excluded from value denominators; missing picks withhold value totals.",
+      "line": 364,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/function analyze\\s*\\(t\\s*,\\s*slots\\)/",
+        "found": true,
+        "line": 364
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.lineupDistribution",
+      "file": "roster-plan.js",
+      "symbol": "compute",
+      "match": {},
+      "name": "Legal lineup distribution and fill",
+      "category": "distribution",
+      "definition": "Distribution of optimal legal lineup totals across modeled periods plus fill rate and unfilled slots.",
+      "formula": "per-period optimal total; mean=Σ/n; median=median(totals); floor=min; ceiling=max; sd=sqrt(Σ(t-mean)^2/(n-1)); fillRatePct=100*filledSlots/(slots*n).",
+      "inputs": [
+        "roster projections or weekly rows",
+        "legal slots"
+      ],
+      "units": "points/week and %",
+      "denominator": "n modeled periods; slot count*n for fill rate",
+      "coverage": "Known when analyze status ok; missing projections leave slots unfilled",
+      "observationPeriod": "Weekly projection weeks if availability loaded, else one static period",
+      "unknownSemantics": "Unprojected players NaN and excluded; fewer than two periods -> SD null.",
+      "assumptions": [
+        "Vault bestSlotAssignment maximizes legal points and reports unfilled slots."
+      ],
+      "outputs": [
+        "lineup.mean/median/floor/ceiling/sdPointsPpg",
+        "fillRatePct"
+      ],
+      "consumers": [
+        "Team Analyzer roster analytics",
+        "Coach",
+        "Today lineup cover",
+        "team-impact positional need"
+      ],
+      "limitations": [
+        "Weekly variance can reflect byes/injuries; static mode has no week distribution."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Independent exhaustive lineup totals matched to engine."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unprojected players NaN and excluded; fewer than two periods -> SD null.",
+      "line": 268,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/medianPointsPpg:round\\(median\\(periodTotals\\)/",
+        "found": true,
+        "line": 268
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.valueAccounting",
+      "file": "roster-plan.js",
+      "symbol": "compute",
+      "match": {},
+      "name": "Lineup usefulness of market value",
+      "category": "formula",
+      "definition": "Partitions priced player market value by modeled lineup role into starter value, useful cover value and no-lineup-path value with identity check.",
+      "formula": "roles starter (starts>0), cover (not starter, single-starter absence cover weeks>0), else no-lineup-path/no-projection/not-lineup-eligible; starter+usefulBench+nonContributing must equal priced market value; nonContributingSharePct=100*nonContributing/market.",
+      "inputs": [
+        "player values >0",
+        "analyze roles"
+      ],
+      "units": "market value units and %",
+      "denominator": "Total priced player market value",
+      "coverage": "Priced players only; unpriced count disclosed; reserve/taxi subset reported",
+      "observationPeriod": "Current prices and current modeled lineup roles",
+      "unknownSemantics": "Unpriced players excluded from buckets never zero; zero market -> share null; accountingOk flag.",
+      "assumptions": [
+        "Role classification uses current projections and single-starter absence stress."
+      ],
+      "outputs": [
+        "value.starterValue/usefulBenchValue/nonContributingValue/nonContributingSharePct/accountingOk"
+      ],
+      "consumers": [
+        "Team Analyzer roster analytics",
+        "Coach"
+      ],
+      "limitations": [
+        "Non-contributing market value can still have trade value; not lineup strength or trade pricing."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Fixture priced value 26,800 = 23,500 starter + 2,500 cover + 800 non-contributing."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unpriced players excluded from buckets never zero; zero market -> share null; accountingOk flag.",
+      "line": 209,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/accountingOk:Math\\.abs\\(accounting-out\\.market\\)/",
+        "found": true,
+        "line": 209
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.marginalStarter",
+      "file": "roster-plan.js",
+      "symbol": "compute",
+      "match": {},
+      "name": "Per-player marginal lineup contribution",
+      "category": "formula",
+      "definition": "Each player's mean loss in optimal legal lineup points when removed, plus starts, points per start and distinct cover weeks.",
+      "formula": "per period loss_p=baseOptimal-optimal(without p); marginalPpg=Σloss/n; absenceLossMeanPpg=Σloss/starts; absenceLossWorstPpg=max loss; coverWeeks=distinct periods where player enters after another starter removed.",
+      "inputs": [
+        "player projections/availability",
+        "legal slots"
+      ],
+      "units": "points/week and counts",
+      "denominator": "n periods for marginalPpg; starts for absenceLossMeanPpg",
+      "coverage": "All roster players including ineligible/unprojected (role labels, marginal 0)",
+      "observationPeriod": "Modeled periods (weekly or static)",
+      "unknownSemantics": "Unprojected players cannot be removed as starters; roles disclosed; no zero projection substitution.",
+      "assumptions": [
+        "Other players fixed; shared legal optimizer."
+      ],
+      "outputs": [
+        "players[].marginalPpg",
+        "absenceLossMeanPpg",
+        "absenceLossWorstPpg",
+        "starts",
+        "coverWeeks",
+        "role"
+      ],
+      "consumers": [
+        "Team Analyzer",
+        "Coach",
+        "team-impact marginalTradeNeed"
+      ],
+      "limitations": [
+        "Marginal contributions not additive when players compete for same slot or cover each other."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Independent removal-loss calculations against exhaustive lineup reference."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unprojected players cannot be removed as starters; roles disclosed; no zero projection substitution.",
+      "line": 188,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/marginalPpg:round\\(st\\.removalLossSum\\/n,\\s*4\\)/",
+        "found": true,
+        "line": 188
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.replacementDepth",
+      "file": "roster-plan.js",
+      "symbol": "compute",
+      "match": {},
+      "name": "Replacement depth and absent-starter stress",
+      "category": "formula",
+      "definition": "Mean single-starter absence loss and per-position group absence loss (removing all base starters at a position) using best legal refill.",
+      "formula": "single-starter loss per period=base optimal-optimal without starter, averaged per starter; position absence loss=base-optimal with all players at position removed, averaged over periods where that position has starter; bestReservePpg=max projected PPG among non-starting projected players at position.",
+      "inputs": [
+        "roster projections/availability",
+        "legal slots"
+      ],
+      "units": "points/week, counts",
+      "denominator": "Periods with filled lineup / periods with starter at position",
+      "coverage": "Position entries for roster/lineup positions; tests only where projections/modeled rows exist",
+      "observationPeriod": "Modeled periods (weekly if availability loaded)",
+      "unknownSemantics": "No periods with starter -> absenceLoss null; no projections -> bestReservePpg null; absences are stress not probability.",
+      "assumptions": [
+        "Other positions fixed; refill may use flex legally."
+      ],
+      "outputs": [
+        "depth.meanStarterLossPpg",
+        "worstStarterLossPpg",
+        "position[pos].absenceLossPpg",
+        "bestReservePpg",
+        "usefulBenchCount"
+      ],
+      "consumers": [
+        "Team Analyzer",
+        "Coach",
+        "Today line cover ranking"
+      ],
+      "limitations": [
+        "Not injury probability or additive across absences; one position group tested at a time."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Independent exhaustive lineup removal and position-group absence checks."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "No periods with starter -> absenceLoss null; no projections -> bestReservePpg null; absences are stress not probability.",
+      "line": 279,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/positionDepth\\[c\\.pos\\]/",
+        "found": true,
+        "line": 279
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.flexOpportunity",
+      "file": "roster-plan.js",
+      "symbol": "flexPremiumPpg",
+      "match": {},
+      "name": "Flex-slot premium and opportunity cost",
+      "category": "formula",
+      "definition": "Assignment-invariant value of flex eligibility: premium of optimal lineup with flex over dedicated slots only, and mean points lost removing one flex slot.",
+      "formula": "dedicatedOnlyOptimal=optimal using non-flex slots only; flexPremiumPpg=max(0,mean(optimal)-mean(dedicatedOnlyOptimal)); slot marginal=mean(base-optimal without slot); flexOpportunityCostPpg=mean flex slot marginal; per-slot marginals reported.",
+      "inputs": [
+        "player projections/availability",
+        "legal slots with flex definitions"
+      ],
+      "units": "points/week",
+      "denominator": "Modeled periods n; flex slot count for opportunity cost",
+      "coverage": "Flex slots detected by shared slotAllows length>1; null opportunity if no flex slots",
+      "observationPeriod": "Modeled periods (weekly or static)",
+      "unknownSemantics": "No flex slots -> opportunity cost null; tie-break assignment to flex slots deliberately not reported.",
+      "assumptions": [
+        "Flex meaning follows Vault.slotAllows; overlapping flex slots not additive."
+      ],
+      "outputs": [
+        "flex.premiumPpg",
+        "opportunityCostPpg",
+        "slotMarginalPpg",
+        "allSlotMarginalPpg"
+      ],
+      "consumers": [
+        "Team Analyzer roster analytics",
+        "Coach",
+        "team-impact comparison"
+      ],
+      "limitations": [
+        "Removing flex changes legality; values are local opportunity costs, not market prices."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Exhaustive independent flex premium/opportunity fixture (11.75) and invariance checks."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "No flex slots -> opportunity cost null; tie-break assignment to flex slots deliberately not reported.",
+      "line": 237,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/const flexPremiumPpg=round/",
+        "found": true,
+        "line": 237
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.availabilityResilience",
+      "file": "roster-plan.js",
+      "symbol": "availability",
+      "match": {},
+      "name": "Lineup availability and resilience",
+      "category": "aggregate",
+      "definition": "Measures lineup fill, full-lineup periods, reduced-availability starters, exposed market value and projected missed starter periods.",
+      "formula": "fillRatePct=100*filledSlots/(slots*n); fullLineupPeriods=periods with zero unfilled; reducedAvailabilityStarters=players starting >=1 period with availabilityShare<1; exposedStarterValue=Σ priced values of those starters; projectedMissedStarterPeriods=Σ missedProjectedPeriods for started players.",
+      "inputs": [
+        "weekly availability/projection rows",
+        "player values",
+        "legal slots"
+      ],
+      "units": "%, counts, market value",
+      "denominator": "slots*periods for fill; priced values for exposed value",
+      "coverage": "Modeled weekly when weekly rows exist else not-modeled; reduced includes byes per Sleeper weeks",
+      "observationPeriod": "Loaded weekly projection weeks; current prices",
+      "unknownSemantics": "No weekly data -> not modeled; unpriced exposed excluded from value sum; missing rows unknown not healthy.",
+      "assumptions": [
+        "Sleeper weekly projections provide availabilityShare."
+      ],
+      "outputs": [
+        "availability.fillRatePct",
+        "fullLineupPeriods",
+        "reducedAvailabilityStarters",
+        "exposedStarterValue",
+        "projectedMissedStarterPeriods"
+      ],
+      "consumers": [
+        "Team Analyzer",
+        "Coach",
+        "Today"
+      ],
+      "limitations": [
+        "Byes/injuries not separated; projected availability not guarantee; reserve/taxi remain in pool."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Weekly fixture comparing fill, reduced-availability starters and exposed value."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "No weekly data -> not modeled; unpriced exposed excluded from value sum; missing rows unknown not healthy.",
+      "line": 256,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/fillRatePct:slotList\\.length\\*n>0/",
+        "found": true,
+        "line": 256
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.concentration",
+      "file": "roster-plan.js",
+      "symbol": "compute",
+      "match": {},
+      "name": "Roster value concentration",
+      "category": "aggregate",
+      "definition": "Concentration of priced player market value: top 1/3/5 shares, HHI and value-weighted age.",
+      "formula": "sort values desc; topKSharePct=100*Σ(topK)/market; HHI=Σ(value_i/market)^2; weightedAge=Σ(value*age)/Σ(value) over known-age priced players.",
+      "inputs": [
+        "priced player values",
+        "optional ages"
+      ],
+      "units": "percent shares and HHI (0..1)",
+      "denominator": "Total priced player market value; known-age priced value for weighted age",
+      "coverage": "Priced subset only; known age subset disclosed",
+      "observationPeriod": "Current market values and ages",
+      "unknownSemantics": "Zero priced value -> shares/HHI null; missing age excluded with count disclosed.",
+      "assumptions": [
+        "Market value approximates roster asset concentration; picks separate."
+      ],
+      "outputs": [
+        "concentration.top1/3/5SharePct",
+        "hhi",
+        "weightedAge"
+      ],
+      "consumers": [
+        "Team Analyzer roster analytics"
+      ],
+      "limitations": [
+        "Player value concentration is not competitive concentration or future risk; picks excluded."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Independent shares and HHI fixture checks."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Zero priced value -> shares/HHI null; missing age excluded with count disclosed.",
+      "line": 290,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/top1SharePct:share\\(1\\)/",
+        "found": true,
+        "line": 290
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.ageExposure",
+      "file": "roster-plan.js",
+      "symbol": "compute",
+      "match": {},
+      "name": "Age-threshold exposure",
+      "category": "aggregate",
+      "definition": "Flags projected starters at or above shared position decay thresholds and reports count and market value.",
+      "formula": "atRisk=players starting >=1 period with known age and age>=VAULT_CONFIG.POSITION_DECAY[pos][0]; agingStarterCount=count; agingStarterValue=Σ priced values; unknownAgePlayers=age==null count.",
+      "inputs": [
+        "player ages",
+        "position decay thresholds",
+        "lineup starts",
+        "values"
+      ],
+      "units": "counts, market value, years",
+      "denominator": "Priced starter values for agingStarterValue",
+      "coverage": "Known age with position threshold; unknown ages disclosed",
+      "observationPeriod": "Current ages and modeled starter usage",
+      "unknownSemantics": "Missing age excluded and counted unknown; no assumed age.",
+      "assumptions": [
+        "Shared thresholds identify exposure, not projected decline."
+      ],
+      "outputs": [
+        "ageExposure.agingStarterCount",
+        "agingStarterValue",
+        "thresholds",
+        "players",
+        "unknownAgePlayers"
+      ],
+      "consumers": [
+        "Team Analyzer",
+        "RosterPlan outlook",
+        "opening/declining trend"
+      ],
+      "limitations": [
+        "Threshold flags ignore position production curves and are not forecasts."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Fixture checks of threshold flags, counts and unknown ages."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing age excluded and counted unknown; no assumed age.",
+      "line": 307,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/agingStarterCount:/",
+        "found": true,
+        "line": 307
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.capital",
+      "file": "roster-plan.js",
+      "symbol": "compute",
+      "match": {},
+      "name": "Roster draft capital composition",
+      "category": "aggregate",
+      "definition": "Reports modeled pick inventory and priced pick value relative to player plus pick value; all-or-null valuation when any pick unpriced.",
+      "formula": "pickValue=0 if no picks; Σ values if every pick positive finite else null; firstRoundValue similarly; pickSharePct=100*pickValue/(playerMarket+pickValue); firstRoundSharePct=100*firstRoundValue/pickValue.",
+      "inputs": [
+        "team.picks with value/round",
+        "priced player market value"
+      ],
+      "units": "value units, %, counts",
+      "denominator": "Total priced player+pick value; pickValue for first-round share",
+      "coverage": "picksKnown flag; unpriced picks disclosed; total withheld if any pick lacks price",
+      "observationPeriod": "Current pick inventory and prices",
+      "unknownSemantics": "Missing picks -> picksKnown false, values null; unpriced pick -> pickValue/total/share null, priced subtotal disclosed.",
+      "assumptions": [
+        "Pick values are current modeled prices, not rookie outcomes."
+      ],
+      "outputs": [
+        "capital.picksKnown",
+        "pickCount",
+        "pickValue",
+        "pricedPickSubtotal",
+        "firstRoundCount",
+        "firstRoundSharePct",
+        "pickSharePct"
+      ],
+      "consumers": [
+        "Team Analyzer",
+        "Coach",
+        "RosterPlan compare/render"
+      ],
+      "limitations": [
+        "Current pick inventory only; no slot change/rookie projection."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Fixture pick value 4,200 = 13.5% of total value and all-or-null unpriced checks."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing picks -> picksKnown false, values null; unpriced pick -> pickValue/total/share null, priced subtotal disclosed.",
+      "line": 331,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/firstRoundSharePct:/",
+        "found": true,
+        "line": 331
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "roster.flexibility",
+      "file": "roster-plan.js",
+      "symbol": "flexibility",
+      "match": {},
+      "name": "Competitive flexibility components",
+      "category": "aggregate",
+      "definition": "Reports separate flexibility components (draft capital, useful cover, stranded value, flex opportunity cost, aging starters, fill rate) without a composite score.",
+      "formula": "component bundle: draftCapitalValue, pickCount, firstRoundPicks, usefulBenchPlayers, nonContributingMarketValue/share, flexOpportunityCostPpg, agingStarters, availabilityFillRatePct.",
+      "inputs": [
+        "outputs of capital, value, flex, ageExposure, availability"
+      ],
+      "units": "mixed disclosed units",
+      "denominator": "Not applicable (component bundle)",
+      "coverage": "Same as underlying components; unavailable fields stay null",
+      "observationPeriod": "Current roster state and modeled weeks",
+      "unknownSemantics": "Never collapses components into weighted index; unavailable components null.",
+      "assumptions": [
+        "Separate components avoid unsupported composite weighting."
+      ],
+      "outputs": [
+        "flexibility.*"
+      ],
+      "consumers": [
+        "Team Analyzer",
+        "Coach",
+        "trade context"
+      ],
+      "limitations": [
+        "No single rank; components must be interpreted separately."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Component presence and identity checks."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Never collapses components into weighted index; unavailable components null.",
+      "line": 337,
+      "exists": true,
+      "existenceCheck": {
+        "file": "roster-plan.js",
+        "pattern": "/status:'components-only'/",
+        "found": true,
+        "line": 337
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "teamimpact.jointMarginalNeed",
+      "file": "team-impact.js",
+      "symbol": "marginalTradeNeed",
+      "match": {},
+      "name": "Joint and individual trade package marginal need",
+      "category": "formula",
+      "definition": "Measures projected lineup PPG lost if each traded player is removed separately and if the entire incoming/outgoing package is removed together, exposing overlap excess.",
+      "formula": "individual loss_i=max(0,optimize(roster)-optimize(without i)); joint loss=max(0,optimize(roster)-optimize(without all package players)); jointExcess=max(0,jointLoss-Σ individual losses); returned for incoming and outgoing.",
+      "inputs": [
+        "before/after team snapshots",
+        "given trade assets",
+        "optimize(roster) callback"
+      ],
+      "units": "projected lineup PPG",
+      "denominator": "Single projection basis per optimizer",
+      "coverage": "Complete before/after plist and opt, <=8 traded players, valid optimizer",
+      "observationPeriod": "Current projections",
+      "unknownSemantics": "Invalid optimizer or missing fields -> null; no partial addition of stress cases.",
+      "assumptions": [
+        "Individual cases not additive; joint package counterfactual measures shared-slot overlap."
+      ],
+      "outputs": [
+        "incoming[]",
+        "outgoing[]",
+        "jointIncomingLoss",
+        "jointOutgoingLoss",
+        "incomingJointExcess",
+        "outgoingJointExcess"
+      ],
+      "consumers": [
+        "team-impact assessmentHtml",
+        "Coach trade analysis",
+        "Calculator"
+      ],
+      "limitations": [
+        "Stress cases not expected injury outcomes; other roster moves/future development ignored."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-roster-analytics.js",
+        "method": "Fixture individual sum 1 vs joint loss 8 (excess 7); independent optimizer."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Invalid optimizer or missing fields -> null; no partial addition of stress cases.",
+      "line": 144,
+      "exists": true,
+      "existenceCheck": {
+        "file": "team-impact.js",
+        "pattern": "/jointIncomingLoss,jointOutgoingLoss/",
+        "found": true,
+        "line": 144
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-roster-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "pricing.packageMix",
+      "file": "package-pricing.js",
+      "symbol": "mix",
+      "match": {},
+      "name": "Package mix, concentration and draft share",
+      "category": "distribution",
+      "definition": "Package composition: counts, player/pick values, pick share, top-asset share, HHI and largest asset; value fields withheld when any price missing.",
+      "formula": "counts by type; valueKnown iff non-empty and every value positive finite; total=Σvalue; pickSharePct=100*pickValue/total; topSharePct=100*max(value/total); hhi=Σ(value/total)^2; largest=max.",
+      "inputs": [
+        "assets with type and value"
+      ],
+      "units": "counts, value, %, HHI",
+      "denominator": "Total package valued at current listed prices",
+      "coverage": "Counts always; value metrics only with complete positive pricing",
+      "observationPeriod": "Trade-date or current prices depending on caller",
+      "unknownSemantics": "Missing/zero/non-finite value -> valueKnown false and value fields null; counts retained.",
+      "assumptions": [
+        "Not a price/grade input; additive listed values used for concentration only."
+      ],
+      "outputs": [
+        "valueKnown",
+        "count",
+        "playerCount",
+        "pickCount",
+        "total",
+        "pickSharePct",
+        "topSharePct",
+        "hhi",
+        "largest"
+      ],
+      "consumers": [
+        "package-pricing compare/html",
+        "trade-policy priceAudit",
+        "trade-outcomes tradeAudit/riskHorizon"
+      ],
+      "limitations": [
+        "Traded package only; does not measure whole-roster concentration."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Independent HHI 0.5138889 for 40/15/5 package and cross-engine parity with trade-policy/trade-outcomes."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing/zero/non-finite value -> valueKnown false and value fields null; counts retained.",
+      "line": 16,
+      "exists": true,
+      "existenceCheck": {
+        "file": "package-pricing.js",
+        "pattern": "/function mix\\s*\\(assets\\)/",
+        "found": true,
+        "line": 16
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "pricing.signedGap",
+      "file": "package-pricing.js",
+      "symbol": "signedGap",
+      "match": {},
+      "name": "Symmetric percentage gap",
+      "category": "formula",
+      "definition": "Signed percentage gap on mean of two totals; positive favors A. Shared convention for official package price and timing.",
+      "formula": "200*(a-b)/(a+b) for finite non-negative a,b with a+b>0; else null.",
+      "inputs": [
+        "non-negative finite a and b"
+      ],
+      "units": "% gap",
+      "denominator": "a+b",
+      "coverage": "Both totals finite non-negative and sum positive",
+      "observationPeriod": "Evaluation horizon of supplied totals",
+      "unknownSemantics": "Invalid inputs return null.",
+      "assumptions": [
+        "Symmetric gap convention used consistently for additive and package bases."
+      ],
+      "outputs": [
+        "number|null"
+      ],
+      "consumers": [
+        "package-pricing.compare",
+        "trade-policy priceAudit",
+        "trade-outcomes priceHorizons/todayPackage"
+      ],
+      "limitations": [
+        "Bounded ±200%; not absolute value difference."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Independent 200*(a-b)/(a+b) reference across additive and package bases."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Invalid inputs return null.",
+      "line": 9,
+      "exists": true,
+      "existenceCheck": {
+        "file": "package-pricing.js",
+        "pattern": "/function signedGap\\s*\\(a\\s*,\\s*b\\)/",
+        "found": true,
+        "line": 9
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "outcomes.packageMix",
+      "file": "trade-outcomes.js",
+      "symbol": "packageMix",
+      "match": {},
+      "name": "Trade outcome package mix (parity implementation)",
+      "category": "distribution",
+      "definition": "Shared package mix/concentration calculation for completed-trade horizons; same contract as package-pricing.mix and trade-policy.mix.",
+      "formula": "counts; valueKnown iff non-empty and all values positive finite; total/pickValue/pickSharePct/topSharePct/hhi=Σ(value/total)^2; largest; missing prices withhold values.",
+      "inputs": [
+        "asset list with type/value"
+      ],
+      "units": "counts, value, %, HHI",
+      "denominator": "Package total value",
+      "coverage": "Counts always; values only with complete positive pricing",
+      "observationPeriod": "Trade-date or today asset arrays supplied to tradeAudit",
+      "unknownSemantics": "Unpriced asset -> value fields null, counts retained.",
+      "assumptions": [
+        "Parity with package-pricing.mix verified on identical packages."
+      ],
+      "outputs": [
+        "same fields as package-pricing.mix"
+      ],
+      "consumers": [
+        "trade-outcomes riskHorizon/tradeRisk/tradeAudit",
+        "managerHistory interactions"
+      ],
+      "limitations": [
+        "Package only; not whole-roster risk."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Parity diff with package-pricing.mix and trade-policy.mix on identical packages."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unpriced asset -> value fields null, counts retained.",
+      "line": 27,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-outcomes.js",
+        "pattern": "/function packageMix\\s*\\(list\\)/",
+        "found": true,
+        "line": 27
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "outcomes.priceHorizons",
+      "file": "trade-outcomes.js",
+      "symbol": "priceHorizons",
+      "match": {},
+      "name": "Three-horizon trade price separation",
+      "category": "formula",
+      "definition": "Separates decision-time additive sums and official package curve from today marks and their change; flags basis direction disagreement.",
+      "formula": "decision-time additive only when valuedAt=trade and no missing values; package from stored signedPctDiff/dValueAdjA oriented to side; today additive from toAToday/toBToday sums, package from todaySignedPctDiff/dValueAdjAToday; agreement via basisAgreement; change=today-decision.",
+      "inputs": [
+        "graded trade with toA/toB, toAToday/toBToday, signed package fields, valuedAt, anyMissingValue"
+      ],
+      "units": "value units and %",
+      "denominator": "Additive pct 200*(rec-sent)/(rec+sent); stored package pct official basis",
+      "coverage": "Each horizon independently available; today available even if decision-time missing",
+      "observationPeriod": "Decision time vs current marks; no post-trade data in decision-time",
+      "unknownSemantics": "Missing/incomplete trade-date -> decision-time unavailable null; today still computed; change null if either missing.",
+      "assumptions": [
+        "Official package fields stored from Vault package curve; additive sums separate basis."
+      ],
+      "outputs": [
+        "atTrade.additive/package/agreement",
+        "today.additive/package/agreement",
+        "change.*"
+      ],
+      "consumers": [
+        "tradeAudit",
+        "comparisonHtml",
+        "trade-analytics UI"
+      ],
+      "limitations": [
+        "Official package values not recomputed here; yesterday/today mark differences unrealized."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Synthetic 2-for-1 where additive +9.52% and package -16.75% disagree; mutation of today leaves decision-time unchanged."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing/incomplete trade-date -> decision-time unavailable null; today still computed; change null if either missing.",
+      "line": 63,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-outcomes.js",
+        "pattern": "/function priceHorizons\\s*\\(g,\\s*side/",
+        "found": true,
+        "line": 63
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "outcomes.todayPackage",
+      "file": "trade-outcomes.js",
+      "symbol": "todayPackage",
+      "match": {},
+      "name": "Today package marks independent of trade-date valuation",
+      "category": "formula",
+      "definition": "Computes current received/sent additive sums and edge from today arrays plus stored today official package fields without requiring trade-date prices.",
+      "formula": "received=Σvalue(toAToday), sent=Σvalue(toBToday) requiring all positive finite; edge=received-sent; pct=200*(received-sent)/(received+sent); packagePct/edge from stored today fields oriented to side.",
+      "inputs": [
+        "trade with toAToday/toBToday and stored today package fields"
+      ],
+      "units": "value units, %",
+      "denominator": "received+sent for additive pct",
+      "coverage": "Additive needs complete today arrays; package availability independent",
+      "observationPeriod": "Current/today market marks",
+      "unknownSemantics": "Incomplete today array -> additive unavailable null; package fields retained if present.",
+      "assumptions": [
+        "Today marks are current model prices; no trade-date value inferred."
+      ],
+      "outputs": [
+        "available",
+        "received",
+        "sent",
+        "edge",
+        "pct",
+        "packageAvailable",
+        "packagePct",
+        "packageEdge"
+      ],
+      "consumers": [
+        "priceHorizons",
+        "sideResult",
+        "tradeAudit"
+      ],
+      "limitations": [
+        "Unrealized marks; today package fields depend on stored official today valuation."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Missing trade-date fixture: decision-time null, today received 5100/sent 5200/edge -100."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Incomplete today array -> additive unavailable null; package fields retained if present.",
+      "line": 43,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-outcomes.js",
+        "pattern": "/function todayPackage\\s*\\(g,\\s*side/",
+        "found": true,
+        "line": 43
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "outcomes.riskHorizon",
+      "file": "trade-outcomes.js",
+      "symbol": "riskHorizon",
+      "match": {},
+      "name": "Trade draft-capital and concentration risk snapshot",
+      "category": "aggregate",
+      "definition": "At one horizon summarizes pick counts/value exchange and package concentration HHI/top-share for received and sent packages.",
+      "formula": "packageMix both packages; draftCapital: picksReceived/Sent, netPicks difference, pickValueReceived/Sent and netPickValue only if both fully priced; concentration HHI/top share only when both priced.",
+      "inputs": [
+        "received asset list",
+        "sent asset list"
+      ],
+      "units": "counts, value, HHI",
+      "denominator": "Package total values for concentration",
+      "coverage": "Counts always; values only when both packages complete positive prices",
+      "observationPeriod": "Horizon supplied by caller (trade date or today)",
+      "unknownSemantics": "Unpriced package -> value fields null; counts preserved.",
+      "assumptions": [
+        "Concentration is package-specific, not roster-wide."
+      ],
+      "outputs": [
+        "available",
+        "received",
+        "sent",
+        "draftCapital.*",
+        "concentration.*"
+      ],
+      "consumers": [
+        "tradeRisk",
+        "tradeAudit decision-time/today risk"
+      ],
+      "limitations": [
+        "Does not model future pick slot risk or roster interaction."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Package mix/concentration parity and missing-price handling fixtures."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unpriced package -> value fields null; counts preserved.",
+      "line": 84,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-outcomes.js",
+        "pattern": "/function riskHorizon\\s*\\(receivedList,\\s*sentList\\)/",
+        "found": true,
+        "line": 84
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "outcomes.tradeAudit",
+      "file": "trade-outcomes.js",
+      "symbol": "tradeAudit",
+      "match": {},
+      "name": "Three-horizon completed-trade audit",
+      "category": "aggregate",
+      "definition": "For each side of a completed trade separates decision-time evidence, post-trade observed/counterfactual results and today unrealized marks with separation flags.",
+      "formula": "combines sideResult, priceHorizons and tradeRisk: decisionTime (bases, official fairness/bucket, reconstructed strategy, roster construction, lineup/depth, draft capital, concentration, opportunity cost), observed (lineup delta, direct reversal, joint allocation, unresolved/converted picks), today (bases, changes, swing, capital, concentration); separation flags record no lookahead.",
+      "inputs": [
+        "stored graded trade g"
+      ],
+      "units": "mixed disclosed units",
+      "denominator": "Each metric uses its own horizon denominator; no blending",
+      "coverage": "Fields independently available/missing per horizon; historical strategy is reconstructed",
+      "observationPeriod": "Decision time at trade, observed post-trade period, today current marks",
+      "unknownSemantics": "Missing horizon fields stay null with availability flags; today computed even if decision-time missing; never overwrites decision-time with later data.",
+      "assumptions": [
+        "Stored official grades/package fields authoritative; reconstructed strategy not archived forecast."
+      ],
+      "outputs": [
+        "sides.A/B.decisionTime",
+        "observed",
+        "today",
+        "change",
+        "separation"
+      ],
+      "consumers": [
+        "trade_grades.html",
+        "trade outcomes UI",
+        "manager history"
+      ],
+      "limitations": [
+        "Reconstructed pre-trade strategy approximate; observed outcomes retrospective not causal."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Independent three-horizon fixture, no-lookahead mutation check and missing-price separation (8/8)."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing horizon fields stay null with availability flags; today computed even if decision-time missing; never overwrites decision-time with later data.",
+      "line": 104,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-outcomes.js",
+        "pattern": "/function tradeAudit\\s*\\(g\\)/",
+        "found": true,
+        "line": 104
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "outcomes.overlapInteraction",
+      "file": "trade-outcomes.js",
+      "symbol": "overlapInteraction",
+      "match": {},
+      "name": "Joint trade overlap and reconciliation diagnostic",
+      "category": "aggregate",
+      "definition": "Compares summed standalone trade reversals with summed joint portfolio shares on overlapping weeks and verifies per-trade joint shares reconcile to the manager weekly delta.",
+      "formula": "pair allocated trade-week rows with direct-net rows by year/week/phase; standaloneSum=Σ direct net, jointSum=Σ totalWins, overlapAdjustment=joint-standalone; reconcile each covered week: Σ trade shares equals head+median manager delta (or with-without delta) within 1e-8.",
+      "inputs": [
+        "grades with allocatedOutcome",
+        "managerHistory direct weeks",
+        "regular and playoff portfolios with weekly tradeIds/deltas"
+      ],
+      "units": "win equivalents (head/median), points",
+      "denominator": "Paired trade-weeks; per-week reconciliation over fully covered weeks",
+      "coverage": "Only weeks with paired direct and allocated rows; unmatched/partial weeks counted and excluded",
+      "observationPeriod": "Observed manager weeks in supplied regular/playoff portfolios",
+      "unknownSemantics": "Missing direct/allocated row -> unmatched count; unpaired weeks disclosed; no imputation.",
+      "assumptions": [
+        "Joint allocations count each game once; standalone sums separate counterfactual."
+      ],
+      "outputs": [
+        "pairedTradeWeeks",
+        "standaloneSum",
+        "jointSum",
+        "overlapAdjustment",
+        "reconciliation"
+      ],
+      "consumers": [
+        "managerHistory interactions diagnostic",
+        "manager audit/UI"
+      ],
+      "limitations": [
+        "Difference is overlap diagnostic, not causal proof; must not be added to either measure."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-competitive-impact.js",
+        "method": "Independent 4-team two-trade overlap fixture and permutation/reconciliation reference."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing direct/allocated row -> unmatched count; unpaired weeks disclosed; no imputation.",
+      "line": 496,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-outcomes.js",
+        "pattern": "/function overlapInteraction\\s*\\(rows,\\s*regular/",
+        "found": true,
+        "line": 496
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-competitive-impact.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "outcomes.sideResult",
+      "file": "trade-outcomes.js",
+      "symbol": "sideResult",
+      "match": {},
+      "name": "Completed-trade side outcome with today fallback",
+      "category": "aggregate",
+      "definition": "Per-side realized/counterfactual outcomes; today's package marks and changes remain available even when decision-time valuation is missing; decision-time swing stays null when unavailable.",
+      "formula": "today additive/package values from toAToday/toBToday (and stored today fields) independent of valuedAt; trade-date values only when valuedAt=trade and no missing; receivedChangePct only from complete trade-date to today values; swing=trade-date relative change when complete; direct/joint outcomes separate.",
+      "inputs": [
+        "graded trade g",
+        "side A/B"
+      ],
+      "units": "value units, %, wins, points",
+      "denominator": "Trade-date base for changes; per-side horizon denominators",
+      "coverage": "Today available from today arrays; decision-time/changes limited by completeness flags",
+      "observationPeriod": "Decision time, observed post-trade weeks, today",
+      "unknownSemantics": "Missing base -> change/return null; missing trade-date -> swing null; no lookahead fill.",
+      "assumptions": [
+        "No future data used for decision-time fields."
+      ],
+      "outputs": [
+        "today",
+        "receivedChange",
+        "receivedChangePct",
+        "swing",
+        "direct",
+        "share",
+        "unresolvedPicks"
+      ],
+      "consumers": [
+        "tradeAudit",
+        "comparisonHtml",
+        "managerHistory",
+        "trade_grades.html"
+      ],
+      "limitations": [
+        "Direct reversal and joint share are counterfactual, not causal returns."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Missing trade-date fixture verifying today fallback and null decision-time swing."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing base -> change/return null; missing trade-date -> swing null; no lookahead fill.",
+      "line": 422,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-outcomes.js",
+        "pattern": "/function sideResult\\s*\\(g\\s*,\\s*s\\)/",
+        "found": true,
+        "line": 422
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "policy.priceAudit",
+      "file": "trade-policy.js",
+      "symbol": "priceAudit",
+      "match": {},
+      "name": "Proposed-trade multi-basis price audit",
+      "category": "aggregate",
+      "definition": "Compares listed, additive and official package price bases for a proposed trade with KTC fallback, concentration mix, marginal second piece and basis agreement flags.",
+      "formula": "listed sum ktcPrice??value; additive market vs raw package sums via shared helpers; package signedPct from package values; divergencePct=|packagePct-additivePct|; materialDisagreement when divergence>=15; directionAgrees sign equality; concentration A/B via shared mix; marginal second-piece equivalent via Vault.tradeValueRatio.",
+      "inputs": [
+        "Vault helper",
+        "asset arrays sendA/sendB with values and grade keys"
+      ],
+      "units": "value units, %, HHI, flags",
+      "denominator": "Symmetric 200*(A-B)/(A+B) for signed gaps",
+      "coverage": "Non-empty asset groups; fields depend on price/grade helpers and market table",
+      "observationPeriod": "Current listed prices and grade adjustments at proposal time",
+      "unknownSemantics": "Unavailable KTC/packaged fields null; divergence/material flags null if either basis missing; missing price not zero-filled.",
+      "assumptions": [
+        "Official grading weights and pricing unchanged; audit descriptive, not new price."
+      ],
+      "outputs": [
+        "listed",
+        "market",
+        "additive",
+        "package",
+        "ktc",
+        "marginal",
+        "concentration",
+        "divergencePct",
+        "directionAgrees",
+        "materialDisagreement"
+      ],
+      "consumers": [
+        "trade-price-audit-ui",
+        "Calculator proposed trade audit",
+        "trade.html"
+      ],
+      "limitations": [
+        "Additive and package curves answer different questions; package curve fitted on selected trades; KTC fallback differs."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-trade-analytics.js",
+        "method": "Parity of proposed priceAudit with completed tradeAudit bases and mix parity checks."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unavailable KTC/packaged fields null; divergence/material flags null if either basis missing; missing price not zero-filled.",
+      "line": 147,
+      "exists": true,
+      "existenceCheck": {
+        "file": "trade-policy.js",
+        "pattern": "/function priceAudit\\s*\\(Vault,\\s*sendA/",
+        "found": true,
+        "line": 147
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-trade-analytics.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "competitive.allocateTradeMarginals",
+      "file": "vault-core.js",
+      "symbol": "allocateTradeMarginals",
+      "match": {},
+      "name": "Joint trade portfolio marginal allocation (Shapley / balanced-order)",
+      "category": "model",
+      "definition": "Allocates joint portfolio wins/points among trades: exact Shapley values for small n, deterministic balanced forward/reverse rotation approximation for larger n, with telescoping reconciliation.",
+      "formula": "evaluate(mask) returns {head,median,points}; actual=evaluate(0), without=evaluate(all removed); exact n<=min(14,exactLimit): alloc_i=Σ_{S not containing i} |S|!(n-|S|-1)!/n!*(v(S∪i)-v(S)); else 2n forward/reverse rotation paths weight 1/(2n); delta=actual-without.",
+      "inputs": [
+        "n trades (1..30)",
+        "evaluate(mask) callback returning outcomes or null"
+      ],
+      "units": "win equivalents (head/median) and points",
+      "denominator": "Shapley coalition weights; 2n rotation paths in approximation",
+      "coverage": "Exact only up to exactLimit (default 8, capped 14); larger portfolios labeled approximation; null if callback missing values",
+      "observationPeriod": "Portfolio evaluation week(s) supplied by callback",
+      "unknownSemantics": "Callback null/missing outcome -> null allocation; never substitutes zero.",
+      "assumptions": [
+        "Outcomes evaluated under defined counterfactual subsets; allocations sum to portfolio delta."
+      ],
+      "outputs": [
+        "method",
+        "actual",
+        "without",
+        "alloc[]",
+        "delta"
+      ],
+      "consumers": [
+        "Vault.managerTradePortfolio",
+        "manager history/audit joint trade attribution",
+        "trade-outcomes overlap diagnostics"
+      ],
+      "limitations": [
+        "Balanced-order approximation not exact Shapley for n>limit on non-symmetric higher-order interactions; labeled method; not causal."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-competitive-impact.js",
+        "method": "Exact Shapley n=1..5 vs full permutation reference; n=9 approximation error measured; Taylor/Nico receipt match."
+      },
+      "epistemicType": "model",
+      "status": "active",
+      "missingDataHandling": "Callback null/missing outcome -> null allocation; never substitutes zero.",
+      "line": 6624,
+      "exists": true,
+      "existenceCheck": {
+        "file": "vault-core.js",
+        "pattern": "/allocateTradeMarginals\\(n,evaluate,\\{exactLimit=8\\}/",
+        "found": true,
+        "line": 6624
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-competitive-impact.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "competitive.managerTradePortfolio",
+      "file": "vault-core.js",
+      "symbol": "managerTradePortfolio",
+      "match": {},
+      "name": "Manager multi-trade portfolio counterfactual",
+      "category": "aggregate",
+      "definition": "Evaluates manager season/week outcomes with and without sets of attributed trades and allocates joint results across trades.",
+      "formula": "builds weekly portfolios for regular/playoff seasons using slotMap/playersDb; evaluates outcome with/without trade subsets; calls allocateTradeMarginals(n,evaluate,{exactLimit}); constrained to on-site scenario budget with optional offline exactLimit up to 14.",
+      "inputs": [
+        "grade rows",
+        "season roster maps",
+        "slotMap",
+        "playersDb",
+        "phase options"
+      ],
+      "units": "wins (head/median), points",
+      "denominator": "Evaluated manager weeks in covered seasons; trade allocation shares",
+      "coverage": "Only covered/verified weeks and attributed trades; partial coverage disclosed by caller/managerHistory",
+      "observationPeriod": "Historical covered regular seasons/playoffs",
+      "unknownSemantics": "Missing week/grade evidence excluded or null per shared weekly helpers; no imputed games.",
+      "assumptions": [
+        "Observed lineup inefficiency held fixed; attribution excludes owner-uncertain trades."
+      ],
+      "outputs": [
+        "portfolio with/without outcomes",
+        "per-trade allocations",
+        "method/disclosure"
+      ],
+      "consumers": [
+        "managerHistory",
+        "manager-audit replay",
+        "trade-outcomes comparison"
+      ],
+      "limitations": [
+        "Counterfactual not causal; approximation for larger trade sets; no forecast."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-competitive-impact.js",
+        "method": "Taylor/Nico and offsetting Skat Pack portfolio receipt: allocated sum -5.392773892773893, remaining 14 sum +5.392773892773892."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing week/grade evidence excluded or null per shared weekly helpers; no imputed games.",
+      "line": 6748,
+      "exists": true,
+      "existenceCheck": {
+        "file": "vault-core.js",
+        "pattern": "/managerTradePortfolio\\(grades,seasons,slotMap/",
+        "found": true,
+        "line": 6748
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-competitive-impact.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "lifecycle.modelPackageLinks",
+      "file": "asset-lifecycle.js",
+      "symbol": "withModelPackageRefs",
+      "match": {},
+      "name": "Lifecycle package linkage by canonical spell/asset key",
+      "category": "ledger",
+      "definition": "Links ownership spells to trade package ids by spellId first, then assetKey for legacy models, with name matching only when no ids exist.",
+      "formula": "for direction in/out: packages where item.spellId==sp.spellId (preferred); if no spell ids, assetKey match; if neither ids, exact display name fallback; returns acquiredPackages/disposedPackages ids.",
+      "inputs": [
+        "spell/sp with spellId/assetKey",
+        "asset",
+        "packages with received/sent items"
+      ],
+      "units": "package ids",
+      "denominator": "Not applicable (linkage)",
+      "coverage": "Only packages present in model events; legacy fallback disclosed by absence of ids",
+      "observationPeriod": "Lifecycle model event history",
+      "unknownSemantics": "Missing ids use legacy fallback only when both sides lack ids; no name conflation when spell ids exist.",
+      "assumptions": [
+        "Model spellIds unique; package items carry the same spellId."
+      ],
+      "outputs": [
+        "acquiredPackages",
+        "disposedPackages"
+      ],
+      "consumers": [
+        "modelBranchGraph",
+        "lifecycle catalog/family view"
+      ],
+      "limitations": [
+        "Legacy display-name fallback can conflate duplicate names only in id-less legacy inputs."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-lifecycle-universal.js",
+        "method": "Duplicate-name protection fixture and package ref linkage checks."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing ids use legacy fallback only when both sides lack ids; no name conflation when spell ids exist.",
+      "line": 3086,
+      "exists": true,
+      "existenceCheck": {
+        "file": "asset-lifecycle.js",
+        "pattern": "/function withModelPackageRefs\\s*\\(sp,\\s*asset/",
+        "found": true,
+        "line": 3086
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-lifecycle-universal.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "lifecycle.modelBranchGraph",
+      "file": "asset-lifecycle.js",
+      "symbol": "modelBranchGraph",
+      "match": {},
+      "name": "Universal lifecycle branching and converging family graph",
+      "category": "ledger",
+      "definition": "Builds asset family closure across trade and draft-conversion edges in both directions, retaining every spell of reached assets and deduplicating converging branches.",
+      "formula": "focusAssetKey: BFS over model.graph edges connecting asset keys; include all spells of reached assets; packages touch shown spells; handle filter includes any asset held/owned by handle; unresolved rights collected without manager-level suppression.",
+      "inputs": [
+        "lifecycle model",
+        "opts.handle/focusAssetKey/assetLimit/packageLimit/all"
+      ],
+      "units": "asset nodes, packages, spells, counts",
+      "denominator": "Not applicable (graph traversal)",
+      "coverage": "Assets/spells present in model; focus missing -> empty family; limits default 5 embedded/8 normal unless all/focus",
+      "observationPeriod": "Recorded model history; current ownership and dated spells",
+      "unknownSemantics": "Unresolved rights reported per asset/branch; no invented pairings beyond shared trade/conversion edges.",
+      "assumptions": [
+        "Graph edges represent verified shared transaction/conversion links."
+      ],
+      "outputs": [
+        "assets[]",
+        "packages[]",
+        "births[]",
+        "lineage",
+        "family",
+        "summary",
+        "unresolvedRights",
+        "evidence"
+      ],
+      "consumers": [
+        "managers.html lifecycle explorer",
+        "renderBranchingHtml",
+        "asset detail"
+      ],
+      "limitations": [
+        "Recorded history only; shared package edges do not claim direct asset-for-asset pairing."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-lifecycle-universal.js",
+        "method": "Synthetic 4-manager fixture: exact family closures and converging branches."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Unresolved rights reported per asset/branch; no invented pairings beyond shared trade/conversion edges.",
+      "line": 3101,
+      "exists": true,
+      "existenceCheck": {
+        "file": "asset-lifecycle.js",
+        "pattern": "/function modelBranchGraph\\s*\\(model,\\s*opts/",
+        "found": true,
+        "line": 3101
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-lifecycle-universal.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "lifecycle.catalog",
+      "file": "asset-lifecycle.js",
+      "symbol": "lifecycleCatalog",
+      "match": {},
+      "name": "Universal lifecycle catalog",
+      "category": "aggregate",
+      "definition": "League-wide catalog of every live lifecycle asset across all managers with ownership spells, categories, dated marks, holding change, production, descendants, verification and return scope.",
+      "formula": "resolve model; iterate assets/spells; derive acquisition/disposition/ownership/production summary, categories (drafted/traded/future-pick/converted-pick/waiver/reacquired/multi-trade-chain), verification and return scope from verified components; counts by manager/type/category/components; unknown marks null.",
+      "inputs": [
+        "modelInput state or lifecycle model",
+        "opts"
+      ],
+      "units": "asset rows, counts, value units",
+      "denominator": "All assets/spells in resolved model (or unavailable status)",
+      "coverage": "Assets with spell records; unavailable model explicit; unresolved pick rights counted",
+      "observationPeriod": "Recorded history with observed-period vs complete-lifetime scopes retained",
+      "unknownSemantics": "Missing model -> unavailable; unverified/unpriced fields null with verification labels; no zero or benchmark substitution.",
+      "assumptions": [
+        "Model built from approved league history; ledger verification rules."
+      ],
+      "outputs": [
+        "status",
+        "managers",
+        "assets",
+        "counts",
+        "categories"
+      ],
+      "consumers": [
+        "managers.html assetLifecycleExplorer",
+        "filterLifecycleCatalog",
+        "lifecycleAssetDetailHtml"
+      ],
+      "limitations": [
+        "Large leagues produce large catalogs; interpretation governed by verified/approximate and scope labels."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-lifecycle-universal.js",
+        "method": "Independent raw-event replay across 4 managers/13 assets/25 spells matched counts and categories (279 checks)."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing model -> unavailable; unverified/unpriced fields null with verification labels; no zero or benchmark substitution.",
+      "line": 3476,
+      "exists": true,
+      "existenceCheck": {
+        "file": "asset-lifecycle.js",
+        "pattern": "/function lifecycleCatalog\\s*\\(modelInput/",
+        "found": true,
+        "line": 3476
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-lifecycle-universal.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "lifecycle.filterCatalog",
+      "file": "asset-lifecycle.js",
+      "symbol": "filterLifecycleCatalog",
+      "match": {},
+      "name": "Lifecycle catalog filter",
+      "category": "aggregate",
+      "definition": "Filters universal catalog by manager, asset type, category and free-text search over names, keys, owners, categories, types and labels.",
+      "formula": "handle requires manager in asset.managers; type exact; category in asset.categories; query lowercased substring across configured fields; non-ok catalog -> empty array.",
+      "inputs": [
+        "catalog",
+        "filters {handle,type,category,query}"
+      ],
+      "units": "asset rows",
+      "denominator": "Catalog assets in scope",
+      "coverage": "Only catalog assets; unknown handle/category yields no match",
+      "observationPeriod": "Catalog snapshot",
+      "unknownSemantics": "Unavailable catalog -> []; missing fields skipped; lowercase comparisons.",
+      "assumptions": [
+        "Filters conjunctive."
+      ],
+      "outputs": [
+        "asset[]"
+      ],
+      "consumers": [
+        "managers.html explorer",
+        "renderLifecycleExplorerHtml"
+      ],
+      "limitations": [
+        "Simple substring matching, not fuzzy/semantic."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-lifecycle-universal.js",
+        "method": "Filter matrix across manager/type/category/query and unavailable catalog."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Unavailable catalog -> []; missing fields skipped; lowercase comparisons.",
+      "line": 3639,
+      "exists": true,
+      "existenceCheck": {
+        "file": "asset-lifecycle.js",
+        "pattern": "/function filterLifecycleCatalog\\s*\\(catalog,\\s*filters/",
+        "found": true,
+        "line": 3639
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-lifecycle-universal.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "lifecycle.productionSummary",
+      "file": "asset-lifecycle.js",
+      "symbol": "lifecycleProductionSummary",
+      "match": {},
+      "name": "Lifecycle spell production aggregation",
+      "category": "aggregate",
+      "definition": "Aggregates player-spell production (starts, bench games, starter/bench points, replacement-adjusted total) and reports completeness and partial/unavailable counts.",
+      "formula": "for player spells with production status known/partial: sum finite starts/bench/points/benchPoints; sum replacementAdjusted.total when known/partial; complete only if any observed, no partial/unavailable spells, and all starter/bench fields finite; status known/partial/unavailable/not-applicable.",
+      "inputs": [
+        "raw lifecycle spell rows with production summaries"
+      ],
+      "units": "counts and fantasy points",
+      "denominator": "Supplied player spells; completed only where required fields finite",
+      "coverage": "Player spells only; pick-right spells not applicable; partial/unavailable flagged",
+      "observationPeriod": "Spell observed-period production; no complete-lifetime extension without evidence",
+      "unknownSemantics": "Missing production flags completeness false; partial/unavailable never coerced to zero/complete.",
+      "assumptions": [
+        "Spell production rows carry observed starter/bench points from lifecycle model."
+      ],
+      "outputs": [
+        "status",
+        "spells",
+        "starts",
+        "bench",
+        "starterPoints",
+        "benchPoints",
+        "replacementAdjusted",
+        "complete",
+        "missingSpells",
+        "partialSpells"
+      ],
+      "consumers": [
+        "lifecycleAssetDetailHtml",
+        "managers.html asset detail",
+        "lifecycle returns"
+      ],
+      "limitations": [
+        "Only as complete as observed weekly lineup evidence; replacement baseline depends on loaded context."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-lifecycle-universal.js",
+        "method": "Independent P6 production: 2 starts, 15 starter points, 2 bench games, 20 bench points; completeness fixture."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing production flags completeness false; partial/unavailable never coerced to zero/complete.",
+      "line": 3422,
+      "exists": true,
+      "existenceCheck": {
+        "file": "asset-lifecycle.js",
+        "pattern": "/function lifecycleProductionSummary\\s*\\(rawSpells\\)/",
+        "found": true,
+        "line": 3422
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-lifecycle-universal.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "manager.tenureEvidence",
+      "file": "dynasty-intelligence.js",
+      "symbol": "managerTenureEvidence",
+      "match": {},
+      "name": "Manager ownership-tenure evidence and attribution buckets",
+      "category": "aggregate",
+      "definition": "Identifies latest uninterrupted consecutive primary-ownership tenure and classifies trades, waivers and draft rows into current-tenure-season, actor-verified, prior-tenure and vacant/unknown buckets.",
+      "formula": "ownership rows latest-first; current primary tenure walks consecutive years with same primary until gap/change; identityConflict if ownerId differs latest primary; trades bucket by transaction season: currentTenureSeason in tenure, verifiedActor only if tx.attribution primary evidence managerId==primary; waivers require creator==primary and not is_commish; others prior/unknown.",
+      "inputs": [
+        "team ownershipHistory/ownerId",
+        "opts tradeRows/activity/draftReport/rosterId"
+      ],
+      "units": "counts, seasons, buckets",
+      "denominator": "Franchise rows total; tenure-season separate from actor-verified",
+      "coverage": "Only supplied ownership/activity/trade/draft rows; missing actor evidence leaves actor-unconfirmed",
+      "observationPeriod": "Ownership history seasons vs transaction/draft years",
+      "unknownSemantics": "Missing season -> unknown; conflict/no continuous tenure -> currentTenure null; no personal credit without supported actor evidence.",
+      "assumptions": [
+        "ownershipHistory authoritative; tx.attribution/creator are supported actor evidence."
+      ],
+      "outputs": [
+        "ownership",
+        "currentTenure",
+        "identityConflict",
+        "attribution.trades/waivers/draft",
+        "tradeBuckets/waiverBuckets/draftBuckets"
+      ],
+      "consumers": [
+        "managerScorecard",
+        "auditTenureSummary",
+        "managers.html scorecard"
+      ],
+      "limitations": [
+        "Franchise transactions not automatically personal credit; accepting manager may be unprovable; latest block only."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-manager-effectiveness.js",
+        "method": "Fixture tenures, identity conflict, actor-verified vs tenure-season, commish waiver exclusion (204 assertions)."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing season -> unknown; conflict/no continuous tenure -> currentTenure null; no personal credit without supported actor evidence.",
+      "line": 1042,
+      "exists": true,
+      "existenceCheck": {
+        "file": "dynasty-intelligence.js",
+        "pattern": "/function managerTenureEvidence\\s*\\(team,\\s*opts/",
+        "found": true,
+        "line": 1042
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "manager.inheritedDecomposition",
+      "file": "dynasty-intelligence.js",
+      "symbol": "inheritedRosterDecomposition",
+      "match": {},
+      "name": "Inherited versus acquired roster value decomposition",
+      "category": "formula",
+      "definition": "Decomposes start-to-current roster value change into retained inherited holding change, inherited departure attrition and newly acquired value with identity residual.",
+      "formula": "retainedIds=start∩current; departed=start-current; acquired=current-start; holdingChange=Σcurrent(retained)-Σstart(retained); attrition=-Σstart(departed); acquiredValue=Σcurrent(acquired); change=current-start; identityResidual=current-(start+holdingChange+attrition+acquiredValue); missing/duplicate/unpriced -> incomplete/invalid totals withheld.",
+      "inputs": [
+        "startAssets/currentAssets arrays {id,value}"
+      ],
+      "units": "market value units; % shares of current value",
+      "denominator": "Current value for shares; complete start/current valuations required",
+      "coverage": "Membership always; totals only if all start/current assets unique and non-negative finite",
+      "observationPeriod": "Two dated roster snapshots (tenure start/baseline and latest verified)",
+      "unknownSemantics": "Missing/unpriced -> status incomplete totals null; duplicate/absent id -> invalid; identity residual reported.",
+      "assumptions": [
+        "Membership/dated values verified; holding change includes market movement and roster moves, not causal credit."
+      ],
+      "outputs": [
+        "status",
+        "startValue",
+        "currentValue",
+        "inheritedHoldingChange",
+        "inheritedAttrition",
+        "acquiredValue",
+        "inheritedSharePct",
+        "acquiredSharePct",
+        "identityResidual"
+      ],
+      "consumers": [
+        "tenureRosterBaseline",
+        "managerScorecard tenure report",
+        "managers.html"
+      ],
+      "limitations": [
+        "Picks excluded from weekly membership; additions not proof of skill; late baseline counts pre-existing as inherited."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-manager-effectiveness.js",
+        "method": "Identity and missing-price fixtures; independent arithmetic checks."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing/unpriced -> status incomplete totals null; duplicate/absent id -> invalid; identity residual reported.",
+      "line": 1124,
+      "exists": true,
+      "existenceCheck": {
+        "file": "dynasty-intelligence.js",
+        "pattern": "/function inheritedRosterDecomposition\\s*\\(input = \\{\\}\\)/",
+        "found": true,
+        "line": 1124
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "manager.tenureBaseline",
+      "file": "dynasty-intelligence.js",
+      "symbol": "tenureRosterBaseline",
+      "match": {},
+      "name": "Verified start-of-tenure roster baseline",
+      "category": "archive",
+      "definition": "Builds first and latest verified priced weekly roster snapshots within current primary tenure and applies inheritedRosterDecomposition.",
+      "formula": "collect verified non-disputed weekly roster snapshots with dated week ends within tenure.seasons; sort by year/week; require >=2 distinct dates; price start/current rosters via historyPricer.playerValue(playerId,date); decompose; baselineAligned=first.year==tenure.startSeason.",
+      "inputs": [
+        "state with history snapshots/historyPricer",
+        "rosterId",
+        "tenure from managerTenureEvidence"
+      ],
+      "units": "market value units and snapshot dates",
+      "denominator": "Verified priced roster membership at baseline/latest week",
+      "coverage": "Requires continuous tenure, dated history intelligence, priceFn and >=2 distinct verified snapshots",
+      "observationPeriod": "Verified weekly roster snapshots from tenure start era to latest; baseline alignment disclosed",
+      "unknownSemantics": "Missing history/pricer/<2 snapshots -> unavailable/insufficient; late baseline flagged; unpriced player -> decomposition incomplete.",
+      "assumptions": [
+        "Weekly verified matchup rosters and dated prices are accurate history."
+      ],
+      "outputs": [
+        "decomposition fields",
+        "baselineSeason/week/date",
+        "latestSeason/week/date",
+        "baselineAligned",
+        "alignmentNote",
+        "limitations"
+      ],
+      "consumers": [
+        "managerScorecard tenure report",
+        "managers.html"
+      ],
+      "limitations": [
+        "Weekly membership excludes picks; late history cannot separate pre-baseline additions; historical prices may carry evidence limits."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-manager-effectiveness.js",
+        "method": "Baseline alignment and insufficient-observation fixtures."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing history/pricer/<2 snapshots -> unavailable/insufficient; late baseline flagged; unpriced player -> decomposition incomplete.",
+      "line": 1174,
+      "exists": true,
+      "existenceCheck": {
+        "file": "dynasty-intelligence.js",
+        "pattern": "/function tenureRosterBaseline\\s*\\(state,\\s*rosterId/",
+        "found": true,
+        "line": 1174
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "manager.lineupSeasonAggregate",
+      "file": "dynasty-intelligence.js",
+      "symbol": "lineupSeasonAggregate",
+      "match": {},
+      "name": "Pooled multi-season lineup efficiency",
+      "category": "aggregate",
+      "definition": "Pools started and legal optimal points across covered seasons (summing before dividing) and reports total weeks, bench-usable points, efficiency and partial season count.",
+      "formula": "valid rows: lineup.status known/partial with finite started, optimal, weeks>0; started=Σ, optimal=Σ, weeks=Σ; benchUsable=Σ if all finite else null; efficiencyPct=100*started/optimal if optimal>0; partialSeasons=count(partial or complete==false).",
+      "inputs": [
+        "season rows with lineup {status,started,optimal,weeks,benchUsable}"
+      ],
+      "units": "fantasy points, weeks, %",
+      "denominator": "Summed legal optimal points across covered weeks (not average of season percentages)",
+      "coverage": "Covered seasons/weeks with finite lineup fields; partial disclosed",
+      "observationPeriod": "Covered seasons in supplied manager history",
+      "unknownSemantics": "No valid rows -> unavailable; partial seasons never marked complete.",
+      "assumptions": [
+        "Started/optimal points additive across weeks even if league rules differ (noted)."
+      ],
+      "outputs": [
+        "status",
+        "seasons",
+        "weeks",
+        "started",
+        "optimal",
+        "benchUsable",
+        "efficiencyPct",
+        "partialSeasons"
+      ],
+      "consumers": [
+        "managerScorecard lineup section",
+        "managers.html"
+      ],
+      "limitations": [
+        "Comparable only within same scoring/rules or with disclosed differences; excludes waiver/draft decisions."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-manager-effectiveness.js",
+        "method": "Pooled vs average-of-percentages fixture and partial-season checks."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "No valid rows -> unavailable; partial seasons never marked complete.",
+      "line": 1217,
+      "exists": true,
+      "existenceCheck": {
+        "file": "dynasty-intelligence.js",
+        "pattern": "/function lineupSeasonAggregate\\s*\\(rows\\)/",
+        "found": true,
+        "line": 1217
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "manager.luckSeasonAggregate",
+      "file": "dynasty-intelligence.js",
+      "symbol": "luckSeasonAggregate",
+      "match": {},
+      "name": "Multi-season schedule luck aggregate",
+      "category": "aggregate",
+      "definition": "Summarizes actual-minus-expected wins across observed seasons preserving season-level denominators and partial status.",
+      "formula": "valid rows with finite luck, actualWins, expectedWins; meanLuck=Σluck/n; min/max; meanActualWins/meanExpectedWins; status partial if any complete==false; season years sorted.",
+      "inputs": [
+        "rows with luck, actualWins, expectedWins, season, optional complete"
+      ],
+      "units": "wins per season",
+      "denominator": "Valid seasons (mean, not total)",
+      "coverage": "Seasons with computed expected wins; partial marked; no imputation",
+      "observationPeriod": "Covered regular seasons in manager history",
+      "unknownSemantics": "No valid rows -> unavailable; missing/partial excluded or flagged.",
+      "assumptions": [
+        "Expected wins from existing league-week schedule calculation."
+      ],
+      "outputs": [
+        "status",
+        "seasons",
+        "meanLuck",
+        "minLuck",
+        "maxLuck",
+        "meanActualWins",
+        "meanExpectedWins",
+        "seasonYears"
+      ],
+      "consumers": [
+        "managerScorecard luck section",
+        "managers.html"
+      ],
+      "limitations": [
+        "Descriptive; seasons can differ in games/league size; not a skill measure."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-manager-effectiveness.js",
+        "method": "Independent mean/min/max luck and partial-season reference."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "No valid rows -> unavailable; missing/partial excluded or flagged.",
+      "line": 1232,
+      "exists": true,
+      "existenceCheck": {
+        "file": "dynasty-intelligence.js",
+        "pattern": "/function luckSeasonAggregate\\s*\\(rows\\)/",
+        "found": true,
+        "line": 1232
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "manager.draftOutcomeSummary",
+      "file": "dynasty-intelligence.js",
+      "symbol": "draftOutcomeSummary",
+      "match": {},
+      "name": "Draft outcome summary by evidence denominator",
+      "category": "aggregate",
+      "definition": "Summarizes startup/rookie/unspecified selections: coverage, starts, starter rate, starter points, points per scored start and round breakdowns with separate denominators.",
+      "formula": "starterRatePct=100*Σstarts/ΣcoveredWeeks only when every covered row has starts; pointsPerStart=Σpoints/Σstarts over rows with finite points and starts>0; point row totals separate from start denominators; rounds group with same denominators.",
+      "inputs": [
+        "draft rows {draftKind,round,covered,starts,points}"
+      ],
+      "units": "counts, weeks, points, %",
+      "denominator": "Covered player-weeks for starter rate; scored starts for points per start",
+      "coverage": "Missing coverage/starts/points counted in missingRow fields",
+      "observationPeriod": "Selections with observed career/covered weeks in supplied draft report",
+      "unknownSemantics": "Missing fields excluded from denominators and counted; zero denominators null; no zero fill.",
+      "assumptions": [
+        "Draft provenance rows and observed weeks accurate; unspecified kind separate."
+      ],
+      "outputs": [
+        "rows counts",
+        "coveredWeeks",
+        "starts",
+        "starterRatePct",
+        "starterPointsTotal",
+        "pointsPerStart",
+        "rounds",
+        "rowsMissing*"
+      ],
+      "consumers": [
+        "managerScorecard drafting section",
+        "league intelligence draftSelectionAnalysis"
+      ],
+      "limitations": [
+        "Observed seasons only; no future projection; zero-start verified points included in point totals."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-manager-effectiveness.js",
+        "method": "Defect regression for zero-start point rows and denominator separation."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing fields excluded from denominators and counted; zero denominators null; no zero fill.",
+      "line": 1244,
+      "exists": true,
+      "existenceCheck": {
+        "file": "dynasty-intelligence.js",
+        "pattern": "/function draftOutcomeSummary\\s*\\(rows\\)/",
+        "found": true,
+        "line": 1244
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "league.draftCapitalFlows",
+      "file": "league-intelligence.js",
+      "symbol": "draftCapitalFlows",
+      "match": {},
+      "name": "League draft capital ownership flows",
+      "category": "aggregate",
+      "definition": "Maps current future pick rights across teams: held/original/acquired/sent counts and values, moved-right flows, HHI concentration and by-season totals, excluding conflicts/malformed records.",
+      "formula": "key=season|round|original; duplicate keys conflicting in holder/value marked unresolved and excluded; held=clean rights held, originalRights=clean rights originated, acquired=held-original, sent=original-held; value sums only if all required picks priced; HHI over team counts/values; movedRights=original!=holder.",
+      "inputs": [
+        "teams with rosterId and picks {season,round,original,value}"
+      ],
+      "units": "pick counts, value units, HHI, %",
+      "denominator": "Known pick inventory; priced subset for value HHI/moved value",
+      "coverage": "Current tradable pick inventory only; missing inventory/conflicts/unpriced disclosed",
+      "observationPeriod": "Current future pick ownership snapshot",
+      "unknownSemantics": "Missing inventory -> null team counts/values; unpriced picks -> value totals/HHI/moved value withheld; no zero substitution.",
+      "assumptions": [
+        "Pick key uniquely identifies right; values current modeled prices."
+      ],
+      "outputs": [
+        "teams[]",
+        "flows[]",
+        "league.{rights,unresolved,movedRights,HHI,topHolder,movedValue,bySeason}"
+      ],
+      "consumers": [
+        "Draft Center draft intelligence panel",
+        "league intelligence UI"
+      ],
+      "limitations": [
+        "Not cumulative historical capital movement; excludes prior seasons/converted picks; value totals depend on complete pricing."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-draft-league.js",
+        "method": "154-assertion fixture for conflicts, unpriced picks, net counts, HHI and season totals."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing inventory -> null team counts/values; unpriced picks -> value totals/HHI/moved value withheld; no zero substitution.",
+      "line": 234,
+      "exists": true,
+      "existenceCheck": {
+        "file": "league-intelligence.js",
+        "pattern": "/function draftCapitalFlows\\s*\\(teams\\)/",
+        "found": true,
+        "line": 234
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-draft-league.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "league.rosterPositionSupply",
+      "file": "league-intelligence.js",
+      "symbol": "rosterPositionSupply",
+      "match": {},
+      "name": "League-relative positional supply",
+      "category": "aggregate",
+      "definition": "Counts base-position player supply versus league base starting demand, bodies per slot, per-team distribution and priced value shares; flex/superflex and unknown positions disclosed separately.",
+      "formula": "demand counts base slots QB/RB/WR/TE/K/DEF; flex/inactive not assigned; totals counts/pricedValue by position; bodiesPerBaseStarterSlot=rosteredCount/demand; team counts min/max/median; pricedValueSharePct=100*posPricedValue/Σbase priced values; unknown positions counted separately.",
+      "inputs": [
+        "teams with plist {pos,value}",
+        "league roster_positions"
+      ],
+      "units": "counts, bodies per slot, value and %",
+      "denominator": "Base starter demand for bodies per slot; total priced base-position value for value share",
+      "coverage": "Supplied rosters with known positions in base list; unpriced/unknown positions disclosed",
+      "observationPeriod": "Current roster snapshot and league roster settings",
+      "unknownSemantics": "Missing plist -> null team counts; unpriced players excluded from values and counted; unknown positions counted separately.",
+      "assumptions": [
+        "Flex/superflex not allocated to position; counts describe bodies not quality."
+      ],
+      "outputs": [
+        "demand",
+        "flexSlots",
+        "positions[].{rosteredCount,demand,bodiesPerBaseStarterSlot,min/max/medianPerTeam,pricedValueSharePct}",
+        "teams[]"
+      ],
+      "consumers": [
+        "Draft Center draft intelligence panel",
+        "league intelligence"
+      ],
+      "limitations": [
+        "Bodies per slot is not replacement production or quality; current snapshot only."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-draft-league.js",
+        "method": "Fixture supply/demand, flex disclosure and unknown/unpriced handling."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing plist -> null team counts; unpriced players excluded from values and counted; unknown positions counted separately.",
+      "line": 326,
+      "exists": true,
+      "existenceCheck": {
+        "file": "league-intelligence.js",
+        "pattern": "/function rosterPositionSupply\\s*\\(teams,\\s*rosterPositions\\)/",
+        "found": true,
+        "line": 326
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-draft-league.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "league.draftSelectionAnalysis",
+      "file": "league-intelligence.js",
+      "symbol": "draftSelectionAnalysis",
+      "match": {},
+      "name": "Draft selection production, market and provenance analysis",
+      "category": "aggregate",
+      "definition": "Analyzes startup/rookie selections: observed production rates and points per start, paired selection-day to current value changes, own vs acquired-right utilization/retention, descendant unions and within-cohort market-vs-production medians.",
+      "formula": "production: starterRate=Σstarts/ΣcoveredWeeks, pointsPerStart=ΣstarterPoints/ΣscoredStarts; market: paired selection/current values -> change and returnPct, positive/negative/unchanged counts; provenance own vs acquired with retention counts; descendants deduplicated with shared-key/value conflict handling; cohort medians when >=4 paired rows; unsupported questions listed.",
+      "inputs": [
+        "selection rows {draftKind,round,coveredWeeks,starts,starterPoints,selectionValue,currentValue,originalRosterId,selectingRosterId,currentOnRoster,descendants...}"
+      ],
+      "units": "counts, points, value units, %, medians",
+      "denominator": "Covered weeks, scored starts, priced selections per metric",
+      "coverage": "Only supplied observed fields; missing values flagged and excluded; descendants only if supplied",
+      "observationPeriod": "Selection day to current observed period (no annualization or hindsight projection)",
+      "unknownSemantics": "Missing coverage/starts/points/values excluded and counted; unsupported questions disclosed; no zero fill.",
+      "assumptions": [
+        "Selection-day and current values dated observed prices; scoring league-consistent."
+      ],
+      "outputs": [
+        "byDraftKind",
+        "production",
+        "market",
+        "provenance",
+        "descendants",
+        "marketVsProduction",
+        "unsupported",
+        "limitations"
+      ],
+      "consumers": [
+        "Draft Center draft intelligence panel (when draftReport loaded)",
+        "league intelligence"
+      ],
+      "limitations": [
+        "Normal Draft Center snapshot may lack historical selection provenance; historical pick trade-away ledger not inferred; descriptive no causality."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-draft-league.js",
+        "method": "Selection fixtures for production denominators, paired market values, own vs acquired and descendant conflicts."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Missing coverage/starts/points/values excluded and counted; unsupported questions disclosed; no zero fill.",
+      "line": 388,
+      "exists": true,
+      "existenceCheck": {
+        "file": "league-intelligence.js",
+        "pattern": "/function draftSelectionAnalysis\\s*\\(rows,\\s*opts/",
+        "found": true,
+        "line": 388
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-draft-league.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "audit.tenureSummary",
+      "file": "manager-audit.js",
+      "symbol": "auditTenureSummary",
+      "match": {},
+      "name": "Manager audit tenure summary text",
+      "category": "aggregate",
+      "definition": "Offline text export summarizing current continuous primary tenure, actor-verified vs tenure-season trades, prior tenure and vacant/unknown counts with conflict disclosure.",
+      "formula": "from ownershipHistory latest continuous primary block; count trades by season in tenure; actor-verified requires supported tx attribution managerId==primary; prior/vacant/unknown otherwise; conflict when ownerId differs; returns plain text lines.",
+      "inputs": [
+        "team ownershipHistory/ownerId",
+        "trade activity rows"
+      ],
+      "units": "seasons, counts, text",
+      "denominator": "Franchise trade rows; tenure-season and actor-verified counts separate",
+      "coverage": "Only supplied ownership/trade rows; missing actor evidence not personal",
+      "observationPeriod": "Ownership history seasons vs trade seasons",
+      "unknownSemantics": "Conflict/no continuous tenure -> unavailable line with prior/vacant counts; no fabricated attribution.",
+      "assumptions": [
+        "Same evidence basis as managerTenureEvidence."
+      ],
+      "outputs": [
+        "text summary lines"
+      ],
+      "consumers": [
+        "managerAudit offline export",
+        "manager-audit replay checks"
+      ],
+      "limitations": [
+        "Text export only; does not verify trade acceptance actor; prior managers separate."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-manager-effectiveness.js",
+        "method": "Tenure text export assertions on conflict/verified fixture."
+      },
+      "epistemicType": "retrospective",
+      "status": "active",
+      "missingDataHandling": "Conflict/no continuous tenure -> unavailable line with prior/vacant counts; no fabricated attribution.",
+      "line": 49,
+      "exists": true,
+      "existenceCheck": {
+        "file": "manager-audit.js",
+        "pattern": "/function auditTenureSummary\\s*\\(/",
+        "found": true,
+        "line": 49
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-manager-effectiveness.js",
+          "exists": true
+        }
+      ]
     }
   ],
   "liveReferenceChecks": [
@@ -1977,9 +5153,116 @@
         "ok": true,
         "schema": "vault-league-transition-v2"
       }
+    },
+    {
+      "name": "player weekly distribution independent median/quantile/SD reference",
+      "ok": true,
+      "detail": {
+        "median": 14,
+        "floorQ25": 10,
+        "ceilingQ90": 24,
+        "sd": 7.92,
+        "starterQualityWeeks": 4
+      }
+    },
+    {
+      "name": "package mix HHI parity across three engines",
+      "ok": true,
+      "detail": {
+        "hhi": 0.5138888888888888,
+        "pickSharePct": 8.333333333333334,
+        "parity": true
+      }
+    },
+    {
+      "name": "inherited roster decomposition identity reference",
+      "ok": true,
+      "detail": {
+        "startValue": 30,
+        "currentValue": 42,
+        "holding": 2,
+        "attrition": -20,
+        "acquired": 30,
+        "residual": 0
+      }
+    },
+    {
+      "name": "draft capital flows reference and conflict exclusion",
+      "ok": true,
+      "detail": {
+        "rights": 3,
+        "moved": 1,
+        "conflictUnresolved": 1
+      }
+    },
+    {
+      "name": "allocateTradeMarginals exact Shapley additive reference",
+      "ok": true,
+      "detail": {
+        "method": "exact",
+        "alloc": [
+          1,
+          2
+        ],
+        "delta": 3
+      }
     }
   ],
   "confirmedDefects": [
+    {
+      "id": "registry-legacy-schema-gap",
+      "status": "fixed-in-vault50-milestone-9",
+      "severity": "low",
+      "area": "analytical registry schema",
+      "description": "The original 32-entry registry documented formula/coverage/unknownSemantics but omitted observationPeriod and an explicit missingDataHandling field, and did not cover the Milestone 2-8 engines.",
+      "fix": "All 86 entries now carry observationPeriod and missingDataHandling; 54 entries cover player, roster, trade/competitive, universal lifecycle, manager, draft/league analytical functions with source existence and independent reference script checks.",
+      "evidence": [
+        "scripts/build-vault50-registry.js",
+        "docs/audit/vault50/analytical-registry.json",
+        "scripts/check-vault50-parity.js",
+        "docs/audit/vault50/parity.json"
+      ]
+    },
+    {
+      "id": "stat-catalog-population-sd",
+      "status": "fixed-in-vault50-milestone-2",
+      "severity": "medium",
+      "area": "stat-catalog.js compare consistency vs strategy-core playerEvidence",
+      "description": "Compare weekly swing used a population standard deviation denominator (n) while shared player evidence used sample SD (n-1) on the identical weekly game set, so the same concept disagreed across engines.",
+      "fix": "Compare swing now uses sample SD (n-1) matching playerEvidence; cross-engine parity is asserted in check-vault50-parity.js alongside median/floor/ceiling agreement.",
+      "evidence": [
+        "scripts/check-vault50-player-analytics.js",
+        "docs/audit/vault50/player-analytics.json",
+        "scripts/check-vault50-parity.js"
+      ]
+    },
+    {
+      "id": "trade-horizon-suppression-and-basis",
+      "status": "fixed-in-vault50-milestone-4",
+      "severity": "medium",
+      "area": "trade-outcomes.js completed trade sides",
+      "description": "Completed-trade outcome reporting suppressed today package marks/edge and received changes when trade-date valuation was incomplete, and reported a single additive price basis without separating the official package curve or flagging direction disagreement.",
+      "fix": "sideResult/todayPackage/priceHorizons/tradeAudit now compute today additive/package marks independently of trade-date completeness, expose decision-time vs observed vs today separately, and report additive vs official package agreement/divergence with shared package mix concentration.",
+      "evidence": [
+        "scripts/check-vault50-trade-analytics.js",
+        "docs/audit/vault50/trade-analytics.json",
+        "scripts/check-vault50-parity.js"
+      ]
+    },
+    {
+      "id": "draft-zero-start-point-rows",
+      "status": "fixed-in-vault50-milestone-7-8",
+      "severity": "low",
+      "area": "dynasty-intelligence draftOutcomeSummary / league-intelligence draftSelectionAnalysis",
+      "description": "A verified draft row with zero starts but finite points was excluded from point-row coverage, mixing point totals with a start denominator that did not include it.",
+      "fix": "Point rows and start rows are counted separately: starter rate uses covered weeks with complete starts, while points per start uses scored starts only and missing-row counts are disclosed. Cross-engine parity with league draftSelectionAnalysis is asserted.",
+      "evidence": [
+        "scripts/check-vault50-manager-effectiveness.js",
+        "docs/audit/vault50/manager-effectiveness.json",
+        "scripts/check-vault50-draft-league.js",
+        "scripts/check-vault50-parity.js"
+      ]
+    },
     {
       "id": "transition-ok-incomplete",
       "status": "fixed-in-vault50",
