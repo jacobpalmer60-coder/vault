@@ -1,0 +1,408 @@
+{
+  "schema": 1,
+  "kind": "vault-audit-data-source-registry",
+  "generatedAt": "2026-12-26T18:40:00Z",
+  "auditedRevisions": {
+    "productionMain": "986dec069c35aea61ae56ec7e0af5a2ae707fe1b",
+    "candidatePr90": "01e3824c7cb5633fae63fec98a3087e74e755a87",
+    "step1Baseline": "27bd9afde0f056b4d6715f3560763f44b4d65b55",
+    "auditBranchBeforeStep3": "f17794466db90c5c030f09c371b5564958cc7cb2"
+  },
+  "accessLimits": [
+    "Raw Sleeper trade release assets (sleeper-trades) are not in git and unavailable locally.",
+    "Sealed league-pull .bin archives and private key are unavailable locally.",
+    "Vault Values repository (jacobpalmer60-coder/vaultvalues) is not accessible (credentials required).",
+    "No private database, research computer, Cloudflare production logs or live API calls were used."
+  ],
+  "sources": [
+    {
+      "id": "SLEEPER_PUBLIC_TRADES",
+      "provider": "Sleeper public API v1",
+      "access": "HTTPS GET, 795 calls/min ceiling (395 cooldown), one request at a time",
+      "collectors": ["scripts/crawl-sleeper-trades.js", "scripts/pull-league-deltas.js"],
+      "schedules": [".github/workflows/crawl-sleeper.yml (hourly backup + self-chaining)"],
+      "artifacts": [
+        "Release sleeper-trades/{season}.json.gz (not in git)",
+        "Release sleeper-trades-backup (daily backup)",
+        "data/market-history/crawl-stats.json",
+        "data/market-history/league-pull-coverage.json",
+        "data/market-history/historical-recovery-coverage.json",
+        "data/league-pull-known.txt.gz (46,990 hashed ids)"
+      ],
+      "consumers": [
+        "scripts/summarize-sleeper-trades.js",
+        "scripts/market-history/*.js",
+        "scripts/build-trade-lab-current.js",
+        "scripts/full-completed-trade-study (workflow)",
+        "VaultValues (external, via sealed pulls/DB)"
+      ],
+      "freshness": "crawl-stats updated 2026-12-26; last run 838 calls / 748 s / 353 new trades",
+      "observedCounts": {
+        "trades": 8357663,
+        "leagueSeasons": 435425,
+        "seasons": [2021, 2022, 2023, 2024, 2025, 2026, 2027],
+        "storedRuns": 72,
+        "queueLeagues": 2,
+        "queueManagers": 782302,
+        "revisits": 34396,
+        "deferredFormats": 6908
+      },
+      "quality": {
+        "status": "partial",
+        "notes": [
+          "Discovery sample seeded by KTC-linked leagues then manager expansion; queue shows incomplete coverage.",
+          "Selections have no league/manager weighting; clustering within leagues unadjusted in research.",
+          "Duplicate protection is by Sleeper transaction_id; raw archive unavailable for independent re-verification.",
+          "Transaction week 1 includes offseason moves; week 0 is empty per unmerged crawler-readiness branch evidence."
+        ]
+      },
+      "limitations": [
+        "Raw archive and backup release assets were not downloaded; sourceSha256 values in archive-lookup cannot be verified."
+      ],
+      "evidence": ["probes/results/step3-integrity-main.json#crawlStats", "data/market-history/crawl-stats.json", "INGESTION_RELIABILITY_AUDIT.md"]
+    },
+    {
+      "id": "SLEEPER_LEAGUE_PULLS",
+      "provider": "Sleeper public API v1 (whole-league context)",
+      "access": "Same rate budget as trades; AES-256-GCM sealed shards; RSA-OAEP wrapped key; weekly release tag league-pull-YYYY-wWW",
+      "collectors": ["scripts/pull-league-deltas.js", "scripts/historical-registry-sync.cjs", "scripts/sleeper-historical-checkpoint.js", "scripts/sleeper-endpoint-cache.js"],
+      "schedules": [".github/workflows/crawl-sleeper.yml"],
+      "artifacts": [
+        "Encrypted *.bin release shards (opaque)",
+        "data/market-history/league-pull-coverage.json",
+        "data/market-history/historical-recovery-coverage.json"
+      ],
+      "consumers": ["Private research computer / VaultValues importer", "Lifecycle receipts (Gold, Gold8, Montana) derived earlier"],
+      "freshness": "coverage files updated 2026-12-25/26",
+      "quality": {
+        "status": "unverifiable-private",
+        "notes": [
+          "Contents cannot be decrypted locally; archived fields (drafts, exact timestamps, pick ownership, matchups, brackets) cannot be independently verified.",
+          "Main pull-league-deltas.js retains x.leg || w bug for reported leg 0; unmerged branch fixes to ?? and adds draft refresh/exact timestamps."
+        ]
+      },
+      "limitations": ["Repair plan lists 670 target rows (309 for 2024, 361 for 2025) per unmerged branch docs; no live run performed."],
+      "evidence": ["INGESTION_RELIABILITY_AUDIT.md", "probes/results/lifecycle-main.json"]
+    },
+    {
+      "id": "SLEEPER_PLAYERS",
+      "provider": "Sleeper public API /players/nfl",
+      "access": "Once daily via build-slim-data.js --players-only",
+      "collectors": ["scripts/build-slim-data.js"],
+      "schedules": [".github/workflows/update-data.yml (07:00 UTC daily + crawl chain)"],
+      "artifacts": ["data/sleeper-players.json"],
+      "consumers": ["Name/ID resolution", "pages", "projections validation", "grade build"],
+      "freshness": "2026-12-26",
+      "observedCounts": {"players": 12229, "missingPos": 240, "missingTeam": 9411, "duplicateNames": 335},
+      "quality": {
+        "status": "partial",
+        "notes": [
+          "335 duplicate names require disambiguation for name-keyed joins.",
+          "KTC crosswalk: 31/464 unmatched, 12 ambiguous duplicates; KTC trade feeds reference 16 missing Sleeper IDs."
+        ]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#playerMasterAndInjuries"]
+    },
+    {
+      "id": "SLEEPER_PROJECTIONS",
+      "provider": "Sleeper projections",
+      "access": "HTTPS; refresh-projections.yml (3-hour backup + crawl chain trigger) and daily update-data",
+      "collectors": ["scripts/fetch-projections.js"],
+      "schedules": [".github/workflows/refresh-projections.yml", ".github/workflows/update-data.yml"],
+      "artifacts": ["data/projections.json"],
+      "consumers": ["Lineups, projected records, Today/League pages"],
+      "freshness": "2026-12-26T17:41:21Z",
+      "observedCounts": {"rows": 3119, "season": 2026, "fromWeek": 16, "nonFinite": 0, "missingInSleeper": 0},
+      "quality": {
+        "status": "partial",
+        "notes": ["Single season/week snapshot only; no variance or forecast history; timestamp-only updates skipped."]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#projections"]
+    },
+    {
+      "id": "SLEEPER_INJURIES_ESPN",
+      "provider": "Sleeper player injury status + ESPN injury details",
+      "access": "Daily snapshot-injuries; daily/game-day fetch-injury-details",
+      "collectors": ["scripts/snapshot-injuries.js", "scripts/fetch-injury-details.js"],
+      "schedules": [".github/workflows/update-data.yml", ".github/workflows/refresh-projections.yml"],
+      "artifacts": ["data/history/injuries-2026.jsonl", "data/injury-details.json"],
+      "consumers": ["Player cards, Today, lineups"],
+      "freshness": "2026-12-26T17:41Z",
+      "observedCounts": {"injuryPlayers": 158, "unknownType": 11, "jsonlLines": 65},
+      "quality": {
+        "status": "partial",
+        "notes": ["Only 2026 injury history is indexed; injury-details.json overwritten without history; ESPN failures swallowed (keep yesterday)."]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#playerMasterAndInjuries"]
+    },
+    {
+      "id": "SLEEPER_WEEKLY_PLAYER_STATS",
+      "provider": "Sleeper weekly stats and season totals",
+      "access": "Daily current-season build; past seasons static; season totals Tuesdays",
+      "collectors": ["scripts/build-weekly-stats.js", "scripts/fetch-player-history.js"],
+      "schedules": [".github/workflows/update-data.yml"],
+      "artifacts": ["data/weekly/{season}.json (2018-2026)", "data/player-history.json"],
+      "consumers": ["Compare", "player cards", "availability/production displays"],
+      "freshness": "weekly past files updated 2026-09-25; player-history generated 2026-12-22",
+      "observedCounts": {"seasons": "2018-2026", "teamsPerSeason": 32, "weeks": "17 (2018-2020), 18 (2021+), 16 current 2026", "playerHistorySeasons": 22, "playerHistoryPlayers": 458},
+      "quality": {
+        "status": "partial",
+        "notes": ["Rows exist only for recorded player-weeks; bye/inactive/absent cannot be separated. Player-history lacks 2026 update since 12-22 (Tuesday job expected 12-29 next)."]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#weekly", "#topLevelOtherData"]
+    },
+    {
+      "id": "KTC_VALUES",
+      "provider": "KeepTradeCut rankings/values (blend)",
+      "access": "HTTPS daily 07:00 UTC; full history stored on data-history release",
+      "collectors": ["scripts/fetch-ktc.js", "scripts/snapshot-value-history.js", "scripts/build-slim-data.js --history-only"],
+      "schedules": [".github/workflows/update-data.yml"],
+      "artifacts": [
+        "data/ktc-values.json",
+        "Release data-history/player-value-history.json.gz (+ weekday copies)",
+        "data/history/{sf,sf_tep,sf_tepp,oneQB,oneQB_tep,oneQB_tepp,...}.json",
+        "data/pick-value-history.json"
+      ],
+      "consumers": ["All valuation surfaces", "scripts/build-grade-values.js", "market-data.js", "VaultValues (release ktc-trades.json.gz and value history)"],
+      "freshness": "data/ktc-values.json updated 2026-12-26T13:58:08Z",
+      "observedCounts": {"players": 464, "picks": 36, "valueSource": "blend", "sourceVersion": "2612261350-54f1ce6798973be1", "historyDates": 2458, "historyFirst": "2020-04-01", "historyLast": "2026-12-26", "historyPlayers": 546, "pickHistorySnapshots": 1202, "pickHistoryFirst": "2023-09-08"},
+      "quality": {
+        "status": "valid-format",
+        "notes": [
+          "0 invalid values, duplicates or negatives.",
+          "Blend formula/weights external and undisclosed in repo.",
+          "KTC name crosswalk gaps (31/464 unmatched, 12 ambiguous).",
+          "Release asset is the only complete history copy; weekday copies provide 7-day fallback."
+        ]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#ktcValues", "#historyFiles"]
+    },
+    {
+      "id": "KTC_TRADES",
+      "provider": "KeepTradeCut trade database",
+      "access": "HTTPS daily; rolling ~25,000-trade window",
+      "collectors": ["scripts/fetch-ktc-trades.js", "scripts/slim-ktc-trades.js", "scripts/snapshot-market.js"],
+      "schedules": [".github/workflows/update-data.yml"],
+      "artifacts": [
+        "Release data-history/ktc-trades.json.gz",
+        "data/ktc-trades-sf.json",
+        "data/ktc-trades-oneQB.json",
+        "data/market/{daily,monthly,recent,glance,seasonal,...}.json"
+      ],
+      "consumers": ["market-data.js (pooled with Sleeper recent trades)", "scripts/build-grade-values.js", "Market research pages", "VaultValues (release ktc-trades.json.gz)"],
+      "freshness": "2026-12-26T13:58:12Z",
+      "observedCounts": {
+        "declaredTotal": 25000,
+        "oneQBStored": 3667,
+        "sfStored": 21332,
+        "dateFirst": "2026-12-13",
+        "dateLast": "2026-12-26",
+        "oneQbDuplicateRows": 45,
+        "sfDuplicateRows": 320,
+        "oneQbNonNumericPieceIds": 232,
+        "sfNonNumericPieceIds": 703
+      },
+      "quality": {
+        "status": "partial",
+        "notes": [
+          "No transaction or league id: duplicates cannot be keyed; rolling window shifts sample daily.",
+          "Stored files are QB-format subsets of the 25k window; declared total differs from stored rows.",
+          "Recent files capped at 30,000 per format and stale (2026-11-11..12-11) with duplicates 313/776."
+        ]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#ktcTrades", "#recentTrades", "MARKET_PREMIUM_AUDIT.md", "DATA_INTEGRITY_AUDIT.md"]
+    },
+    {
+      "id": "SLEEPER_MARKET_HISTORY_AGGREGATES",
+      "provider": "Derived from Sleeper trade release + KTC history",
+      "access": "Batch scripts in GitHub Actions; no live API calls in reprice-market",
+      "collectors": [
+        "scripts/summarize-sleeper-trades.js",
+        "scripts/build-trade-lab-current.js",
+        "scripts/market-history/build-seasonal.js",
+        "scripts/market-history/build-player-history-if-changed.cjs",
+        "scripts/market-history/build-comparable-evidence.js",
+        "scripts/market-history/build-archive-lookup.js",
+        "scripts/build-control-research-summary.js",
+        "scripts/build-control-model-priorities.js"
+      ],
+      "schedules": [
+        ".github/workflows/reprice-market.yml (20 */6 * * *, 90 min)",
+        ".github/workflows/market-history.yml (Mondays 10:00 UTC, 120 min)",
+        ".github/workflows/historical-archive-lookup.yml",
+        ".github/workflows/full-completed-trade-study.yml"
+      ],
+      "artifacts": [
+        "data/market-history/player-history.json + player-history-build.json",
+        "data/market-history/seasonal.json",
+        "data/market-history/trade-lab-current.json",
+        "data/market-history/comparables/{2024,2025,2026,2027}.json",
+        "data/market-history/archive-lookup/*",
+        "data/market-history/team-outcomes.json",
+        "data/market-history/relative-timing-summary.json",
+        "data/market-history/dynasty-intelligence-full-study.json",
+        "data/market-history/asset-lifecycle-research.json",
+        "data/market-history/asset-lifecycle-gold.json",
+        "data/market-history/findings.json"
+      ],
+      "consumers": ["Research pages", "Control Center", "Lifecycle explorer", "Coach/Market pages"],
+      "freshness": "trade-lab-current 2026-12-26T13:33Z; trade-lab.json 2026-10-27 (stale); comparables built 2026-12-25T02:00Z; full study generated 2026-12-24T00:22Z",
+      "observedCounts": {
+        "tradeLabCurrentCrawled": 8254437,
+        "tradeLabCurrentPriced": 5842543,
+        "tradeLabCurrentPricingRate": 0.7078,
+        "tradeLabStaleCrawled": 2153861,
+        "comparablesRows": 36038,
+        "fullStudyEntries": 6205551,
+        "fullStudyValid": 6079976,
+        "fullStudyQualified": 616652,
+        "teamOutcomeRows": 511,
+        "teamOutcomeSuppressed": 273
+      },
+      "quality": {
+        "status": "partial",
+        "notes": [
+          "Raw release archive absent locally: aggregates cannot be rebuilt end-to-end.",
+          "Full-study 8 input fingerprints all differ from current files; raw artifact not checked in.",
+          "Asset-lifecycle-research receipt 34/54 hashes stale; data/market-history now has 56 files.",
+          "Asset-lifecycle docs stale (490+39 vs stored 491+38; old totals).",
+          "Descriptive dynasty-intelligence-audit receipt stale (1201 vs 1202 snapshots) breaks check-dynasty-intelligence.js on main.",
+          "Health flag healthResearchCrawled compares trade-lab 2.15M to trade-lab-current 8.25M and reads false."
+        ]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json", "probes/results/lifecycle-main.json", "HISTORICAL_RESEARCH_AUDIT.md"]
+    },
+    {
+      "id": "DYNASTY_DADDY",
+      "provider": "Dynasty Daddy",
+      "access": "HTTPS daily with continue-on-error",
+      "collectors": ["scripts/fetch-dynasty-daddy.js"],
+      "schedules": [".github/workflows/update-data.yml"],
+      "artifacts": ["data/dynasty-daddy-values.json"],
+      "consumers": ["Benchmark displays (consumer check in Step 5)"],
+      "freshness": "2026-12-26T13:58:10Z",
+      "observedCounts": {"players": 608, "schema": "players object keyed by Sleeper-like id; picks object"},
+      "quality": {
+        "status": "partial",
+        "notes": ["Schema differs from KTC/grade files; no documented identity crosswalk or SLA; fetch failure keeps old file and is non-blocking."]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#otherProviders"]
+    },
+    {
+      "id": "ROSTER_AUDIT",
+      "provider": "Roster Audit benchmark (optional authenticated calculator)",
+      "access": "HTTPS daily; auth check uses secret ROSTER_AUDIT_API",
+      "collectors": ["scripts/fetch-roster-audit.mjs"],
+      "schedules": [".github/workflows/update-data.yml"],
+      "artifacts": ["data/roster-audit-values.json"],
+      "consumers": ["Team Analyzer / roster audit benchmark"],
+      "freshness": "fetched 2026-12-26T13:58:11Z",
+      "observedCounts": {"formats": 4, "playersPerFormat": 908, "picks": 6},
+      "quality": {
+        "status": "partial",
+        "notes": ["Auth check outcome only in GitHub step summary; no stored receipt; unavailable without secret."]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#otherProviders", "update-data.yml"]
+    },
+    {
+      "id": "GRADE_VALUES_AND_MARKET_ADJUSTMENT",
+      "provider": "Derived: KTC values + pooled KTC/Sleeper recent trades (market-data.js engine)",
+      "access": "Daily build after KTC values and trades",
+      "collectors": ["scripts/build-grade-values.js", "scripts/build-peer-baseline.js", "scripts/archive-recorded-market.js"],
+      "schedules": [".github/workflows/update-data.yml"],
+      "artifacts": ["data/grade-values.json", "data/grade-values-history/*", "data/market-history/peer-baseline.json", "data/market-history/recorded-*"],
+      "consumers": ["Vault.gradeValue", "Trade Calculator", "Coach", "Market/player pages", "grading UI"],
+      "freshness": "grade-values updated 2026-12-26T13:58:39Z; recorded snapshots end 2026-12-25T14:32Z",
+      "observedCounts": {
+        "entries": {"sf": 319, "sf_tep": 329, "sf_tepp": 335, "oneQB": 303, "oneQB_tep": 297, "oneQB_tepp": 271},
+        "historyDates": 78,
+        "historyFirst": "2023-10-01",
+        "historyLast": "2026-12-16",
+        "premiumMax": {"oneQB": 562.5, "oneQB_tep": 562.5, "oneQB_tepp": 562.5, "sf": 349.3},
+        "deVito": {"ktc": 450, "oneQbPremiumPct": 562.5, "gradeValue": 2981.25, "sfPremiumPct": 40.8, "sfTeppPremiumPct": 47.5}
+      },
+      "quality": {
+        "status": "defect-confirmed",
+        "notes": [
+          "Uncapped ratio premium with one-sided denominator: DeVito 562.5% vs same-trade average-denominator 147.54%.",
+          "Lower-median parity shift: adding one KTC comp (10->11) moved median 495.62->562.50 without itself being selected.",
+          "Broad fallback copies oneQB 562.5 into TEP sheets that have only 2 same-TEP comps (9/11 cross-format).",
+          "Downstream DeVito vs 2027 3rd becomes Fair (3.65%) vs KTC-only Unfair (144.27%)."
+        ]
+      },
+      "evidence": ["probes/results/premium-impact-main.json", "MARKET_PREMIUM_AUDIT.md", "probes/results/step3-integrity-main.json#gradePublication"]
+    },
+    {
+      "id": "CONTROL_RECEIPTS_MANIFESTS",
+      "provider": "Derived provenance and health summaries",
+      "access": "On push/workflow_run + daily archive step",
+      "collectors": [
+        "scripts/build-control-source-manifest.js",
+        "scripts/build-public-manifest.js",
+        "scripts/build-health-summary.cjs",
+        "scripts/archive-recorded-market.js"
+      ],
+      "schedules": [".github/workflows/control-source-receipts.yml", ".github/workflows/market-history.yml", ".github/workflows/update-data.yml"],
+      "artifacts": [
+        "data/market-history/control-source-manifest.json",
+        "data/market-history/public-manifest.json",
+        "data/market-history/health-summary.json",
+        "data/grade-values-history/recorded-*"
+      ],
+      "consumers": ["Control Center", "status page", "audit"],
+      "freshness": "2026-12-26; recorded-* 2026-12-25T14:32Z",
+      "observedCounts": {"controlEntries": 14, "controlMismatchesMain": 0, "controlMismatchesPr90": 7, "publicEntries": 9, "publicMismatchesMain": 0},
+      "quality": {
+        "status": "partial",
+        "notes": [
+          "Main clean; PR90 lags 7 source files; base27 lags 2.",
+          "Recorded snapshots lag current grade build by one cycle (archived before refresh).",
+          "healthResearchCrawled false due to mixed trade-lab scopes."
+        ]
+      },
+      "evidence": ["probes/results/step3-integrity-main.json#manifests", "#healthAndCoverage"]
+    },
+    {
+      "id": "VAULT_VALUES_EXTERNAL",
+      "provider": "jacobpalmer60-coder/vaultvalues (separate repository)",
+      "access": "NOT ACCESSIBLE — requires credentials",
+      "collectors": ["external repository"],
+      "schedules": ["external workflows (not inspected)"],
+      "artifacts": ["Not present in this repository"],
+      "consumers": ["Companion research/model outputs"],
+      "freshness": "unknown",
+      "observedCounts": {},
+      "quality": {
+        "status": "unverifiable",
+        "notes": [
+          "Pinned in Step 2 at dcaba1c4 (baseline) and fad80a33 (later replay).",
+          "Consumes Vault release ktc-trades.json.gz per update-data comment; nothing else verifiable here.",
+          "All claims require deferred tests VV-01..VV-11 in VAULT_VALUES_DATA_AUDIT.md."
+        ]
+      },
+      "evidence": ["VAULT_VALUES_DATA_AUDIT.md"]
+    }
+  ],
+  "crossCuttingFindings": [
+    {"id": "DI-03", "severity": "P2", "summary": "Identifier gaps: 240 players missing position, 9,411 missing team, 335 duplicate names; KTC crosswalk 31/464 unmatched, 12 ambiguous; 16 KTC recent IDs absent from Sleeper master."},
+    {"id": "DI-07", "severity": "P2", "summary": "KTC trade files contain duplicate rows (45 oneQB / 320 sf) and no transaction/league identifiers."},
+    {"id": "DI-08", "severity": "P2", "summary": "Recent Sleeper trade files are capped at 30,000 per format, cover 2026-11-11..12-11 (31 days, not 45), with 313/776 duplicate rows."},
+    {"id": "DI-11", "severity": "P2", "summary": "Recorded grade snapshots lag one build; PR90 control manifest has 7/14 mismatches while main has 0/14."},
+    {"id": "DI-12", "severity": "P3", "summary": "healthResearchCrawled false by comparing different artifacts (2.15M trade-lab vs 8.25M trade-lab-current)."},
+    {"id": "DI-13", "severity": "P2", "summary": "asset-lifecycle-research receipt has 34/54 stale hashes and 54-file count vs 56 current files."},
+    {"id": "DI-14", "severity": "P2", "summary": "Full study built 2026-12-24; all 8 input fingerprints differ from current files and raw archive artifact is not checked in."},
+    {"id": "DI-17", "severity": "P1", "summary": "Comparables timing numbers reproduced from public sample (36,038 rows): agreement 80.3% 90d / 72.2% 365d; MAE 15.73 / 28.63 pp; bounded non-random sample."},
+    {"id": "DI-18", "severity": "P2", "summary": "Comparables contain 9 duplicate rows; 2026 365d and 2027 cells empty; 2026 sample is 0.612% of population."},
+    {"id": "DI-21", "severity": "P2", "summary": "Stored Gold lifecycle receipt verified (529=491+38; residual 0) but docs/asset-lifecycle.md stale (490+39, 26 missing marks, old totals)."},
+    {"id": "DI-27", "severity": "P2", "summary": "check-dynasty-intelligence.js fails on main: audit receipt says 1201 pick-value-history snapshots, actual file has 1202."},
+    {"id": "PREMIUM-01", "severity": "P1", "summary": "DeVito 562.5% premium mechanism traced to 11-comp lower median; DeVito grade value 2,981.25 makes him Fair vs 2027 3rd vs Unfair at KTC."},
+    {"id": "INGEST-01", "severity": "P2", "summary": "checkpoint-inputs.cjs aborts on empty Actions cache; no cold-start bootstrap path; single-flight throughput 67 calls/min leaves 782k manager queue."}
+  ],
+  "deferredInputs": [
+    {"input": "sleeper-trades release assets (raw JSON.gz) or Hashes", "unblocks": ["full study reproduction", "comparables rebuild", "archive-lookup sourceSha256 verification", "trade-lab-current rebuild", "recent-file window audit"]},
+    {"input": "Sealed league-pull shards + RSA private key + Vault Values frozen database", "unblocks": ["Gold/Gold8/Montana lifecycle re-derivation", "pick custody verification", "manager tenure/league renewal evidence", "VV-01..VV-11"]},
+    {"input": "Vault Values checkout at dcaba1c4 / fad80a33 + datasets + fixtures", "unblocks": ["VAULT_VALUES_DATA_AUDIT.md deferred tests"]},
+    {"input": "Daily ktc-trades.json.gz and player-value-history.json.gz release history (>=30 days)", "unblocks": ["rolling-window duplication and revision audit", "snapshot reconstruction"]},
+    {"input": "Cloudflare production deployment/logs and D1/Worker bindings", "unblocks": ["production cache/performance/security verification"]}
+  ]
+}

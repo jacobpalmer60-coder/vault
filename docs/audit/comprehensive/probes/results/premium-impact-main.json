@@ -1,0 +1,124 @@
+{
+ "source": "/workspace/chats/cf69be50e7311e7b4efc74c0/.audit-tmp/main/data/grade-values.json",
+ "updated": "2026-12-26T13:58:39.275Z",
+ "oneQbDeVito": {
+  "ktcQb": 450,
+  "pick2": 3859,
+  "pick3": 2780,
+  "pick4": 2166,
+  "premium": 562.5,
+  "gradeMultiplier": 6.625,
+  "gradeValueDeVito": 2981.25
+ },
+ "display": {
+  "premiumPct": 562.5,
+  "overKtcMultiple": 6.625,
+  "averageDenominatorPct": 147.54
+ },
+ "comparisonsWithGradeTable": [
+  {
+   "name": "DeVito vs 2027 3rd (mid)",
+   "valueA": 2981.25,
+   "valueB": 2874.52,
+   "signedGapPct": 3.65,
+   "absGapPct": 3.65,
+   "bucket": "Fair",
+   "basis": "vault-recalibrated-vba",
+   "raw": [
+    2981.25,
+    2874.52
+   ],
+   "bonus": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DeVito vs 2027 2nd (mid)",
+   "valueA": 2981.25,
+   "valueB": 3581.15,
+   "signedGapPct": -18.28,
+   "absGapPct": 18.28,
+   "bucket": "Lopsided",
+   "basis": "vault-recalibrated-vba",
+   "raw": [
+    2981.25,
+    3581.1519999999996
+   ],
+   "bonus": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DeVito vs 2027 4th (mid)",
+   "valueA": 2981.25,
+   "valueB": 2490.9,
+   "signedGapPct": 17.92,
+   "absGapPct": 17.92,
+   "bucket": "Lopsided",
+   "basis": "vault-recalibrated-vba",
+   "raw": [
+    2981.25,
+    2490.8999999999996
+   ],
+   "bonus": [
+    0,
+    0
+   ]
+  }
+ ],
+ "comparisonsKtcOnly": [
+  {
+   "name": "DeVito vs 2027 3rd (mid)",
+   "valueA": 450,
+   "valueB": 2780,
+   "signedGapPct": -144.27,
+   "absGapPct": 144.27,
+   "bucket": "Unfair",
+   "basis": "vault-recalibrated-vba",
+   "raw": [
+    450,
+    2780
+   ],
+   "bonus": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DeVito vs 2027 2nd (mid)",
+   "valueA": 450,
+   "valueB": 3859,
+   "signedGapPct": -158.23,
+   "absGapPct": 158.23,
+   "bucket": "Unfair",
+   "basis": "vault-recalibrated-vba",
+   "raw": [
+    450,
+    3859
+   ],
+   "bonus": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DeVito vs 2027 4th (mid)",
+   "valueA": 450,
+   "valueB": 2166,
+   "signedGapPct": -131.19,
+   "absGapPct": 131.19,
+   "bucket": "Unfair",
+   "basis": "vault-recalibrated-vba",
+   "raw": [
+    450,
+    2166
+   ],
+   "bonus": [
+    0,
+    0
+   ]
+  }
+ ]
+}

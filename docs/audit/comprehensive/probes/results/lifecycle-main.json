@@ -1,0 +1,6190 @@
+{
+ "gold": {
+  "builtAt": "2026-12-25T01:49:18.334Z",
+  "asOfIso": "2026-12-25T01:49:12.901Z",
+  "passed": true,
+  "checkCount": 20,
+  "failedChecks": [],
+  "ledger": {
+   "name": "gold2026",
+   "coverage": {
+    "components": 529,
+    "verifiedComponents": 491,
+    "approximateComponents": 38,
+    "verifiedCompleteLifetimeComponents": 351,
+    "verifiedObservedPeriodOnlyComponents": 140,
+    "roots": 568,
+    "rootsWithObservedOpening": 387,
+    "rootsWithFirstObservedOpeningOnly": 181,
+    "openingInventoryPickRoots": 159,
+    "issueCounts": {
+     "custody-mismatch": 11,
+     "custody-unverified": 11,
+     "current-custody-unverified": 11,
+     "missing-opening-value": 22,
+     "missing-disposition-value": 20,
+     "missing-release-value": 20,
+     "missing-current-value": 5,
+     "inferred-transfer": 1,
+     "unresolved-origin": 1,
+     "provenance-incomplete": 1
+    }
+   },
+   "componentSummariesCount": 529,
+   "verifiedCount": 491,
+   "approximateCount": 38,
+   "coverageCounts": {
+    "components": 529,
+    "verified": 491,
+    "approximate": 38
+   },
+   "countMatchesCoverage": true,
+   "calculatedTotalsVerified": {
+    "originalCapitalIntroduced": 1430758,
+    "additionalCapitalIntroduced": 125135,
+    "holdingPeriodAppreciation": -24118,
+    "tradeExecutionGainsLosses": 396,
+    "draftConversionImpact": -8741,
+    "releaseWriteOffs": -116385,
+    "currentDescendantValue": 1407045,
+    "observedPeriodNominalReturn": -148848,
+    "lifetimeNominalReturn": -118071,
+    "residual": 0
+   },
+   "calculatedTotalsApprox": {
+    "originalCapitalIntroduced": 46142,
+    "additionalCapitalIntroduced": 16247,
+    "holdingPeriodAppreciation": 5560,
+    "tradeExecutionGainsLosses": -396,
+    "draftConversionImpact": -6210,
+    "releaseWriteOffs": -1593,
+    "currentDescendantValue": 58199,
+    "observedPeriodNominalReturn": -2639,
+    "lifetimeNominalReturn": -3006,
+    "residual": 0
+   },
+   "calculatedTotalsAll": {
+    "originalCapitalIntroduced": 1476900,
+    "additionalCapitalIntroduced": 141382,
+    "holdingPeriodAppreciation": -18558,
+    "tradeExecutionGainsLosses": 0,
+    "draftConversionImpact": -14951,
+    "releaseWriteOffs": -117978,
+    "currentDescendantValue": 1465244,
+    "observedPeriodNominalReturn": -151487,
+    "lifetimeNominalReturn": -121077,
+    "residual": 0
+   },
+   "reportedMatchesCalculated": {
+    "verified": {
+     "originalCapitalIntroduced": {
+      "reported": 1430758,
+      "calc": 1430758,
+      "match": true
+     },
+     "additionalCapitalIntroduced": {
+      "reported": 125135,
+      "calc": 125135,
+      "match": true
+     },
+     "holdingPeriodAppreciation": {
+      "reported": -24118,
+      "calc": -24118,
+      "match": true
+     },
+     "tradeExecutionGainsLosses": {
+      "reported": 396,
+      "calc": 396,
+      "match": true
+     },
+     "draftConversionImpact": {
+      "reported": -8741,
+      "calc": -8741,
+      "match": true
+     },
+     "releaseWriteOffs": {
+      "reported": -116385,
+      "calc": -116385,
+      "match": true
+     },
+     "currentDescendantValue": {
+      "reported": 1407045,
+      "calc": 1407045,
+      "match": true
+     },
+     "observedPeriodNominalReturn": {
+      "reported": -148848,
+      "calc": -148848,
+      "match": true
+     },
+     "lifetimeNominalReturn": {
+      "reported": null,
+      "calc": -118071,
+      "match": false
+     },
+     "residual": {
+      "reported": 0,
+      "calc": 0,
+      "match": true
+     }
+    },
+    "approximate": {
+     "originalCapitalIntroduced": {
+      "reported": null,
+      "calc": 46142,
+      "match": false
+     },
+     "additionalCapitalIntroduced": {
+      "reported": 16247,
+      "calc": 16247,
+      "match": true
+     },
+     "holdingPeriodAppreciation": {
+      "reported": null,
+      "calc": 5560,
+      "match": false
+     },
+     "tradeExecutionGainsLosses": {
+      "reported": -396,
+      "calc": -396,
+      "match": true
+     },
+     "draftConversionImpact": {
+      "reported": -6210,
+      "calc": -6210,
+      "match": true
+     },
+     "releaseWriteOffs": {
+      "reported": null,
+      "calc": -1593,
+      "match": false
+     },
+     "currentDescendantValue": {
+      "reported": null,
+      "calc": 58199,
+      "match": false
+     },
+     "observedPeriodNominalReturn": {
+      "reported": null,
+      "calc": -2639,
+      "match": false
+     },
+     "lifetimeNominalReturn": {
+      "reported": null,
+      "calc": -3006,
+      "match": false
+     },
+     "residual": {
+      "reported": null,
+      "calc": 0,
+      "match": true
+     }
+    },
+    "all": {
+     "originalCapitalIntroduced": {
+      "reported": null,
+      "calc": 1476900,
+      "match": false
+     },
+     "additionalCapitalIntroduced": {
+      "reported": 141382,
+      "calc": 141382,
+      "match": true
+     },
+     "holdingPeriodAppreciation": {
+      "reported": null,
+      "calc": -18558,
+      "match": false
+     },
+     "tradeExecutionGainsLosses": {
+      "reported": 0,
+      "calc": 0,
+      "match": true
+     },
+     "draftConversionImpact": {
+      "reported": -14951,
+      "calc": -14951,
+      "match": true
+     },
+     "releaseWriteOffs": {
+      "reported": null,
+      "calc": -117978,
+      "match": false
+     },
+     "currentDescendantValue": {
+      "reported": null,
+      "calc": 1465244,
+      "match": false
+     },
+     "observedPeriodNominalReturn": {
+      "reported": null,
+      "calc": -151487,
+      "match": false
+     },
+     "lifetimeNominalReturn": {
+      "reported": null,
+      "calc": -121077,
+      "match": false
+     },
+     "residual": {
+      "reported": null,
+      "calc": 0,
+      "match": true
+     }
+    }
+   },
+   "identityFailures": 5,
+   "identityFailureSample": [
+    {
+     "componentId": "inv:9:spell:player:6149:9:170",
+     "calcResidual": 1675,
+     "reported": null
+    },
+    {
+     "componentId": "inv:9:spell:player:2078:9:473",
+     "calcResidual": 432,
+     "reported": null
+    },
+    {
+     "componentId": "inv:7:spell:player:2197:7:527",
+     "calcResidual": 507,
+     "reported": null
+    },
+    {
+     "componentId": "inv:1:spell:player:3161:1:571",
+     "calcResidual": 1369,
+     "reported": null
+    },
+    {
+     "componentId": "inv:3:spell:pick:2027-3-7:3:610",
+     "calcResidual": -2432,
+     "reported": null
+    }
+   ],
+   "observedReturnMismatches": 0,
+   "observedReturnMismatchSample": [],
+   "returnScopeCounts": {
+    "complete-lifetime": 357,
+    "observed-period": 172
+   },
+   "residualNonZero": 0,
+   "lifetimeReturnFiniteForApprox": 2,
+   "independentChecks": [
+    {
+     "name": "ledger components unique and match coverage counts",
+     "pass": true,
+     "detail": {
+      "components": 529,
+      "verified": 491,
+      "approximate": 38,
+      "coverage": {
+       "components": 529,
+       "verifiedComponents": 491,
+       "approximateComponents": 38,
+       "verifiedCompleteLifetimeComponents": 351,
+       "verifiedObservedPeriodOnlyComponents": 140,
+       "roots": 568,
+       "rootsWithObservedOpening": 387,
+       "rootsWithFirstObservedOpeningOnly": 181,
+       "openingInventoryPickRoots": 159,
+       "issueCounts": {
+        "custody-mismatch": 11,
+        "custody-unverified": 11,
+        "current-custody-unverified": 11,
+        "missing-opening-value": 22,
+        "missing-disposition-value": 20,
+        "missing-release-value": 20,
+        "missing-current-value": 5,
+        "inferred-transfer": 1,
+        "unresolved-origin": 1,
+        "provenance-incomplete": 1
+       }
+      }
+     }
+    },
+    {
+     "name": "every ownership spell belongs to exactly one investment component",
+     "pass": true,
+     "detail": {
+      "spells": 711,
+      "mapped": 711,
+      "componentSpellSum": 711
+     }
+    },
+    {
+     "name": "each opening root is counted once",
+     "pass": true,
+     "detail": {
+      "rootCount": 568,
+      "uniqueRoots": 568
+     }
+    },
+    {
+     "name": "every component reconciles capital, flows, events and terminal value; verified components have no unresolved issue",
+     "pass": true,
+     "detail": {
+      "checked": 529,
+      "failures": []
+     }
+    },
+    {
+     "name": "verified segment reconciles exactly and excludes every approximate component",
+     "pass": true,
+     "detail": {
+      "verified": {
+       "components": 491,
+       "roots": 524,
+       "spells": 641,
+       "originalCapitalIntroduced": {
+        "value": 1430758,
+        "reportedValue": 1430758,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "additionalCapitalIntroduced": {
+        "value": 125135,
+        "reportedValue": 125135,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "totalCapitalIntroduced": {
+        "value": 1555893,
+        "reportedValue": 1555893,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "holdingPeriodAppreciation": {
+        "value": -24118,
+        "reportedValue": -24118,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "tradeExecutionGainsLosses": {
+        "value": 396,
+        "reportedValue": 396,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "draftConversionImpact": {
+        "value": -8741,
+        "reportedValue": -8741,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "releaseWriteOffs": {
+        "value": -116385,
+        "reportedValue": -116385,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "waiverAcquisitions": {
+        "value": 110804,
+        "reportedValue": 110804,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "waiverReleases": {
+        "value": -116385,
+        "reportedValue": -116385,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "openingInventoryCapital": {
+        "value": 456564,
+        "reportedValue": 456564,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "currentDescendantValue": {
+        "value": 1407045,
+        "reportedValue": 1407045,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "computedEndingValue": {
+        "value": 1407045,
+        "reportedValue": 1407045,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "residual": {
+        "value": 0,
+        "reportedValue": 0,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "observedPeriodNominalReturn": {
+        "value": -148848,
+        "reportedValue": -148848,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "observedPeriodFlowReturn": {
+        "value": -148848,
+        "reportedValue": -148848,
+        "complete": true,
+        "known": 491,
+        "missing": 0
+       },
+       "observedPeriodReturnPct": -9.5667,
+       "lifetimeNominalReturn": {
+        "value": null,
+        "reportedValue": -118071,
+        "complete": false,
+        "known": 351,
+        "missing": 140
+       },
+       "lifetimeFlowReturn": {
+        "value": null,
+        "reportedValue": -118071,
+        "complete": false,
+        "known": 351,
+        "missing": 140
+       },
+       "lifetimeNominalReturnPct": null,
+       "lifetimeCompleteComponentCount": 351,
+       "observedPeriodOnlyComponentCount": 140,
+       "production": {
+        "starts": 1618,
+        "bench": 3256,
+        "starterPointsReported": 22276.679999999993,
+        "benchPointsReported": 11222.86,
+        "spells": 476
+       },
+       "reconciliationComplete": true,
+       "reconciled": true
+      },
+      "approximate": {
+       "components": 38,
+       "roots": 44,
+       "spells": 70,
+       "originalCapitalIntroduced": {
+        "value": null,
+        "reportedValue": 46142,
+        "complete": false,
+        "known": 16,
+        "missing": 22
+       },
+       "additionalCapitalIntroduced": {
+        "value": 16247,
+        "reportedValue": 16247,
+        "complete": true,
+        "known": 38,
+        "missing": 0
+       },
+       "totalCapitalIntroduced": {
+        "value": null,
+        "reportedValue": 62389,
+        "complete": false,
+        "known": 16,
+        "missing": 22
+       },
+       "holdingPeriodAppreciation": {
+        "value": null,
+        "reportedValue": 5560,
+        "complete": false,
+        "known": 12,
+        "missing": 26
+       },
+       "tradeExecutionGainsLosses": {
+        "value": -396,
+        "reportedValue": -396,
+        "complete": true,
+        "known": 38,
+        "missing": 0
+       },
+       "draftConversionImpact": {
+        "value": -6210,
+        "reportedValue": -6210,
+        "complete": true,
+        "known": 38,
+        "missing": 0
+       },
+       "releaseWriteOffs": {
+        "value": null,
+        "reportedValue": -1593,
+        "complete": false,
+        "known": 18,
+        "missing": 20
+       },
+       "waiverAcquisitions": {
+        "value": null,
+        "reportedValue": 2308,
+        "complete": false,
+        "known": 30,
+        "missing": 8
+       },
+       "waiverReleases": {
+        "value": null,
+        "reportedValue": -1593,
+        "complete": false,
+        "known": 18,
+        "missing": 20
+       },
+       "openingInventoryCapital": {
+        "value": 46346,
+        "reportedValue": 46346,
+        "complete": true,
+        "known": 38,
+        "missing": 0
+       },
+       "currentDescendantValue": {
+        "value": null,
+        "reportedValue": 58199,
+        "complete": false,
+        "known": 33,
+        "missing": 5
+       },
+       "computedEndingValue": {
+        "value": null,
+        "reportedValue": 55767,
+        "complete": false,
+        "known": 12,
+        "missing": 26
+       },
+       "residual": {
+        "value": null,
+        "reportedValue": 0,
+        "complete": false,
+        "known": 12,
+        "missing": 26
+       },
+       "observedPeriodNominalReturn": {
+        "value": null,
+        "reportedValue": -2639,
+        "complete": false,
+        "known": 12,
+        "missing": 26
+       },
+       "observedPeriodFlowReturn": {
+        "value": null,
+        "reportedValue": -2639,
+        "complete": false,
+        "known": 12,
+        "missing": 26
+       },
+       "observedPeriodReturnPct": null,
+       "lifetimeNominalReturn": {
+        "value": null,
+        "reportedValue": -3006,
+        "complete": false,
+        "known": 2,
+        "missing": 36
+       },
+       "lifetimeFlowReturn": {
+        "value": null,
+        "reportedValue": -3006,
+        "complete": false,
+        "known": 2,
+        "missing": 36
+       },
+       "lifetimeNominalReturnPct": null,
+       "lifetimeCompleteComponentCount": 6,
+       "observedPeriodOnlyComponentCount": 32,
+       "production": {
+        "starts": 7,
+        "bench": 173,
+        "starterPointsReported": 21.700000000000003,
+        "benchPointsReported": 279.9,
+        "spells": 49
+       },
+       "reconciliationComplete": false,
+       "reconciled": false
+      }
+     }
+    },
+    {
+     "name": "verified return scopes are classified and lifetime percentage is withheld for unmatched populations",
+     "pass": true,
+     "detail": {
+      "mixedScope": true,
+      "observedPeriodOnly": 140,
+      "lifetimeComplete": 351,
+      "observedPct": -9.5667,
+      "lifetimePct": null,
+      "coverage": {
+       "components": 529,
+       "verifiedComponents": 491,
+       "approximateComponents": 38,
+       "verifiedCompleteLifetimeComponents": 351,
+       "verifiedObservedPeriodOnlyComponents": 140,
+       "roots": 568,
+       "rootsWithObservedOpening": 387,
+       "rootsWithFirstObservedOpeningOnly": 181,
+       "openingInventoryPickRoots": 159,
+       "issueCounts": {
+        "custody-mismatch": 11,
+        "custody-unverified": 11,
+        "current-custody-unverified": 11,
+        "missing-opening-value": 22,
+        "missing-disposition-value": 20,
+        "missing-release-value": 20,
+        "missing-current-value": 5,
+        "inferred-transfer": 1,
+        "unresolved-origin": 1,
+        "provenance-incomplete": 1
+       }
+      }
+     }
+    },
+    {
+     "name": "releases use zero proceeds and a negative market write-off",
+     "pass": true,
+     "detail": {
+      "releases": 80,
+      "proceedsSum": 0,
+      "writeOffSum": -117978
+     }
+    },
+    {
+     "name": "reacquisitions stay in separate investment components and never merge prior roots",
+     "pass": true,
+     "detail": {
+      "crossComponentReacquisitions": [
+       {
+        "spellId": "spell:player:96:3:485",
+        "previousSpellId": "spell:player:96:5:107",
+        "assetKey": "player:96",
+        "owner": "3",
+        "previousOwner": "5",
+        "currentComponent": "inv:3:spell:player:421:3:7",
+        "previousComponent": "inv:5:spell:player:12474:5:41"
+       },
+       {
+        "spellId": "spell:player:12474:3:487",
+        "previousSpellId": "spell:player:12474:5:41",
+        "assetKey": "player:12474",
+        "owner": "3",
+        "previousOwner": "5",
+        "currentComponent": "inv:3:spell:player:421:3:7",
+        "previousComponent": "inv:5:spell:player:12474:5:41"
+       },
+       {
+        "spellId": "spell:player:8408:1:470",
+        "previousSpellId": "spell:player:8408:5:455",
+        "assetKey": "player:8408",
+        "owner": "1",
+        "previousOwner": "5",
+        "currentComponent": "inv:1:spell:player:5947:1:8",
+        "previousComponent": "inv:5:spell:player:12481:5:264"
+       },
+       {
+        "spellId": "spell:player:9508:4:316",
+        "previousSpellId": "spell:player:9508:1:96",
+        "assetKey": "player:9508",
+        "owner": "4",
+        "previousOwner": "1",
+        "currentComponent": "inv:4:spell:player:5849:4:10",
+        "previousComponent": "inv:1:spell:player:9508:1:96"
+       },
+       {
+        "spellId": "spell:pick:2026-3-1:4:318",
+        "previousSpellId": "spell:pick:2026-3-1:1:317",
+        "assetKey": "pick:2026-3-1",
+        "owner": "4",
+        "previousOwner": "1",
+        "currentComponent": "inv:4:spell:player:5849:4:10",
+        "previousComponent": "inv:1:spell:player:9508:1:96"
+       },
+       {
+        "spellId": "spell:player:1166:9:490",
+        "previousSpellId": "spell:player:1166:7:144",
+        "assetKey": "player:1166",
+        "owner": "9",
+        "previousOwner": "7",
+        "currentComponent": "inv:9:spell:player:12504:9:15",
+        "previousComponent": "inv:7:spell:player:1166:7:144"
+       },
+       {
+        "spellId": "spell:player:8172:9:491",
+        "previousSpellId": "spell:player:8172:7:437",
+        "assetKey": "player:8172",
+        "owner": "9",
+        "previousOwner": "7",
+        "currentComponent": "inv:9:spell:player:12504:9:15",
+        "previousComponent": "inv:7:spell:player:1166:7:144"
+       },
+       {
+        "spellId": "spell:pick:2027-2-7:9:495",
+        "previousSpellId": "spell:pick:2027-2-7:7:494",
+        "assetKey": "pick:2027-2-7",
+        "owner": "9",
+        "previousOwner": "7",
+        "currentComponent": "inv:9:spell:player:12504:9:15",
+        "previousComponent": "inv:7:spell:player:1166:7:144"
+       },
+       {
+        "spellId": "spell:player:13345:9:550",
+        "previousSpellId": "spell:player:13345:1:356",
+        "assetKey": "player:13345",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:12504:9:15",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:player:7543:5:336",
+        "previousSpellId": "spell:player:7543:1:285",
+        "assetKey": "player:7543",
+        "owner": "5",
+        "previousOwner": "1",
+        "currentComponent": "inv:5:spell:player:5870:5:19",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:8137:5:337",
+        "previousSpellId": "spell:player:8137:1:241",
+        "assetKey": "player:8137",
+        "owner": "5",
+        "previousOwner": "1",
+        "currentComponent": "inv:5:spell:player:5870:5:19",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:4981:5:430",
+        "previousSpellId": "spell:player:4981:9:81",
+        "assetKey": "player:4981",
+        "owner": "5",
+        "previousOwner": "9",
+        "currentComponent": "inv:5:spell:player:5870:5:19",
+        "previousComponent": "inv:9:spell:player:4981:9:81"
+       },
+       {
+        "spellId": "spell:player:11584:5:435",
+        "previousSpellId": "spell:player:11584:9:224",
+        "assetKey": "player:11584",
+        "owner": "5",
+        "previousOwner": "9",
+        "currentComponent": "inv:5:spell:player:5870:5:19",
+        "previousComponent": "inv:9:spell:player:4981:9:81"
+       },
+       {
+        "spellId": "spell:player:11628:5:436",
+        "previousSpellId": "spell:player:11628:9:247",
+        "assetKey": "player:11628",
+        "owner": "5",
+        "previousOwner": "9",
+        "currentComponent": "inv:5:spell:player:5870:5:19",
+        "previousComponent": "inv:9:spell:player:4981:9:81"
+       },
+       {
+        "spellId": "spell:pick:2027-1-5:10:578",
+        "previousSpellId": "spell:pick:2027-1-5:5:577",
+        "assetKey": "pick:2027-1-5",
+        "owner": "10",
+        "previousOwner": "5",
+        "currentComponent": "inv:10:spell:player:6794:10:24",
+        "previousComponent": "inv:5:spell:pick:2027-1-5:5:577"
+       },
+       {
+        "spellId": "spell:pick:2028-1-5:10:580",
+        "previousSpellId": "spell:pick:2028-1-5:5:579",
+        "assetKey": "pick:2028-1-5",
+        "owner": "10",
+        "previousOwner": "5",
+        "currentComponent": "inv:10:spell:player:6794:10:24",
+        "previousComponent": "inv:5:spell:pick:2027-1-5:5:577"
+       },
+       {
+        "spellId": "spell:pick:2026-3-7:1:331",
+        "previousSpellId": "spell:pick:2026-3-7:8:303",
+        "assetKey": "pick:2026-3-7",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:9753:1:30",
+        "previousComponent": "inv:8:spell:pick:2026-1-8:8:306"
+       },
+       {
+        "spellId": "spell:pick:2026-2-8:1:333",
+        "previousSpellId": "spell:pick:2026-2-8:8:332",
+        "assetKey": "pick:2026-2-8",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:9753:1:30",
+        "previousComponent": "inv:8:spell:pick:2026-1-8:8:306"
+       },
+       {
+        "spellId": "spell:pick:2026-3-8:1:335",
+        "previousSpellId": "spell:pick:2026-3-8:8:334",
+        "assetKey": "pick:2026-3-8",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:9753:1:30",
+        "previousComponent": "inv:8:spell:pick:2026-1-8:8:306"
+       },
+       {
+        "spellId": "spell:player:421:5:486",
+        "previousSpellId": "spell:player:421:3:7",
+        "assetKey": "player:421",
+        "owner": "5",
+        "previousOwner": "3",
+        "currentComponent": "inv:5:spell:player:12474:5:41",
+        "previousComponent": "inv:3:spell:player:421:3:7"
+       },
+       {
+        "spellId": "spell:player:4034:1:310",
+        "previousSpellId": "spell:player:4034:2:146",
+        "assetKey": "player:4034",
+        "owner": "1",
+        "previousOwner": "2",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:2:spell:player:4034:2:146"
+       },
+       {
+        "spellId": "spell:player:8408:1:314",
+        "previousSpellId": "spell:player:8408:8:69",
+        "assetKey": "player:8408",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:8:spell:player:8408:8:69"
+       },
+       {
+        "spellId": "spell:player:11620:1:338",
+        "previousSpellId": "spell:player:11620:5:252",
+        "assetKey": "player:11620",
+        "owner": "1",
+        "previousOwner": "5",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:5:spell:player:5870:5:19"
+       },
+       {
+        "spellId": "spell:player:12529:1:339",
+        "previousSpellId": "spell:player:12529:5:242",
+        "assetKey": "player:12529",
+        "owner": "1",
+        "previousOwner": "5",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:5:spell:player:5870:5:19"
+       },
+       {
+        "spellId": "spell:player:12481:1:456",
+        "previousSpellId": "spell:player:12481:5:264",
+        "assetKey": "player:12481",
+        "owner": "1",
+        "previousOwner": "5",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:5:spell:player:12481:5:264"
+       },
+       {
+        "spellId": "spell:pick:2027-2-5:1:458",
+        "previousSpellId": "spell:pick:2027-2-5:5:457",
+        "assetKey": "pick:2027-2-5",
+        "owner": "1",
+        "previousOwner": "5",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:5:spell:player:12481:5:264"
+       },
+       {
+        "spellId": "spell:player:6813:1:474",
+        "previousSpellId": "spell:player:6813:9:113",
+        "assetKey": "player:6813",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:9:spell:player:6813:9:113"
+       },
+       {
+        "spellId": "spell:player:7569:1:475",
+        "previousSpellId": "spell:player:7569:9:226",
+        "assetKey": "player:7569",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:9754:1:42",
+        "previousComponent": "inv:9:spell:player:6813:9:113"
+       },
+       {
+        "spellId": "spell:player:7523:3:323",
+        "previousSpellId": "spell:player:7523:1:231",
+        "assetKey": "player:7523",
+        "owner": "3",
+        "previousOwner": "1",
+        "currentComponent": "inv:3:spell:player:6770:3:46",
+        "previousComponent": "inv:1:spell:player:11435:1:153"
+       },
+       {
+        "spellId": "spell:player:12506:3:324",
+        "previousSpellId": "spell:player:12506:1:275",
+        "assetKey": "player:12506",
+        "owner": "3",
+        "previousOwner": "1",
+        "currentComponent": "inv:3:spell:player:6770:3:46",
+        "previousComponent": "inv:1:spell:player:11435:1:153"
+       },
+       {
+        "spellId": "spell:pick:2026-2-7:1:327",
+        "previousSpellId": "spell:pick:2026-2-7:7:326",
+        "assetKey": "pick:2026-2-7",
+        "owner": "1",
+        "previousOwner": "7",
+        "currentComponent": "inv:1:spell:player:11586:1:52",
+        "previousComponent": "inv:7:spell:pick:2026-2-7:7:326"
+       },
+       {
+        "spellId": "spell:player:9479:9:590",
+        "previousSpellId": "spell:player:9479:1:518",
+        "assetKey": "player:9479",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:6803:9:58",
+        "previousComponent": "inv:1:spell:player:9479:1:518"
+       },
+       {
+        "spellId": "spell:player:7002:8:313",
+        "previousSpellId": "spell:player:7002:1:108",
+        "assetKey": "player:7002",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:player:8408:8:69",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:5870:9:431",
+        "previousSpellId": "spell:player:5870:5:19",
+        "assetKey": "player:5870",
+        "owner": "9",
+        "previousOwner": "5",
+        "currentComponent": "inv:9:spell:player:4981:9:81",
+        "previousComponent": "inv:5:spell:player:5870:5:19"
+       },
+       {
+        "spellId": "spell:player:7543:9:432",
+        "previousSpellId": "spell:player:7543:5:336",
+        "assetKey": "player:7543",
+        "owner": "9",
+        "previousOwner": "5",
+        "currentComponent": "inv:9:spell:player:4981:9:81",
+        "previousComponent": "inv:5:spell:player:5870:5:19"
+       },
+       {
+        "spellId": "spell:player:9480:9:433",
+        "previousSpellId": "spell:player:9480:5:31",
+        "assetKey": "player:9480",
+        "owner": "9",
+        "previousOwner": "5",
+        "currentComponent": "inv:9:spell:player:4981:9:81",
+        "previousComponent": "inv:5:spell:player:5870:5:19"
+       },
+       {
+        "spellId": "spell:player:9504:9:434",
+        "previousSpellId": "spell:player:9504:5:53",
+        "assetKey": "player:9504",
+        "owner": "9",
+        "previousOwner": "5",
+        "currentComponent": "inv:9:spell:player:4981:9:81",
+        "previousComponent": "inv:5:spell:player:5870:5:19"
+       },
+       {
+        "spellId": "spell:pick:2027-1-7:9:505",
+        "previousSpellId": "spell:pick:2027-1-7:7:504",
+        "assetKey": "pick:2027-1-7",
+        "owner": "9",
+        "previousOwner": "7",
+        "currentComponent": "inv:9:spell:player:4981:9:81",
+        "previousComponent": "inv:7:spell:pick:2027-1-7:7:504"
+       },
+       {
+        "spellId": "spell:pick:2026-2-6:1:345",
+        "previousSpellId": "spell:pick:2026-2-6:6:344",
+        "assetKey": "pick:2026-2-6",
+        "owner": "1",
+        "previousOwner": "6",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:6:spell:pick:2026-2-6:6:344"
+       },
+       {
+        "spellId": "spell:pick:2026-3-6:1:347",
+        "previousSpellId": "spell:pick:2026-3-6:6:346",
+        "assetKey": "pick:2026-3-6",
+        "owner": "1",
+        "previousOwner": "6",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:6:spell:pick:2026-2-6:6:344"
+       },
+       {
+        "spellId": "spell:player:10229:1:451",
+        "previousSpellId": "spell:player:10229:4:243",
+        "assetKey": "player:10229",
+        "owner": "1",
+        "previousOwner": "4",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:4:spell:player:10229:4:243"
+       },
+       {
+        "spellId": "spell:player:1166:1:549",
+        "previousSpellId": "spell:player:1166:9:490",
+        "assetKey": "player:1166",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:9:spell:player:12504:9:15"
+       },
+       {
+        "spellId": "spell:player:4017:1:552",
+        "previousSpellId": "spell:player:4017:5:428",
+        "assetKey": "player:4017",
+        "owner": "1",
+        "previousOwner": "5",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:5:spell:player:4017:5:428"
+       },
+       {
+        "spellId": "spell:player:9753:1:595",
+        "previousSpellId": "spell:player:9753:8:329",
+        "assetKey": "player:9753",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:8:spell:pick:2026-1-8:8:306"
+       },
+       {
+        "spellId": "spell:pick:2027-3-8:1:598",
+        "previousSpellId": "spell:pick:2027-3-8:8:597",
+        "assetKey": "pick:2027-3-8",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:8:spell:pick:2026-1-8:8:306"
+       },
+       {
+        "spellId": "spell:pick:2028-2-8:1:600",
+        "previousSpellId": "spell:pick:2028-2-8:8:599",
+        "assetKey": "pick:2028-2-8",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:7567:1:86",
+        "previousComponent": "inv:8:spell:pick:2026-1-8:8:306"
+       },
+       {
+        "spellId": "spell:player:4881:8:584",
+        "previousSpellId": "spell:player:4881:10:290",
+        "assetKey": "player:4881",
+        "owner": "8",
+        "previousOwner": "10",
+        "currentComponent": "inv:8:spell:player:1373:8:91",
+        "previousComponent": "inv:10:spell:player:4881:10:290"
+       },
+       {
+        "spellId": "spell:player:5849:1:315",
+        "previousSpellId": "spell:player:5849:4:10",
+        "assetKey": "player:5849",
+        "owner": "1",
+        "previousOwner": "4",
+        "currentComponent": "inv:1:spell:player:9508:1:96",
+        "previousComponent": "inv:4:spell:player:5849:4:10"
+       },
+       {
+        "spellId": "spell:player:12511:7:309",
+        "previousSpellId": "spell:player:12511:9:147",
+        "assetKey": "player:12511",
+        "owner": "7",
+        "previousOwner": "9",
+        "currentComponent": "inv:7:spell:player:8698:7:99",
+        "previousComponent": "inv:9:spell:player:12511:9:147"
+       },
+       {
+        "spellId": "spell:pick:2026-1-8:7:307",
+        "previousSpellId": "spell:pick:2026-1-8:8:306",
+        "assetKey": "pick:2026-1-8",
+        "owner": "7",
+        "previousOwner": "8",
+        "currentComponent": "inv:7:spell:player:9494:7:105",
+        "previousComponent": "inv:8:spell:pick:2026-1-8:8:306"
+       },
+       {
+        "spellId": "spell:player:12529:9:476",
+        "previousSpellId": "spell:player:12529:1:339",
+        "assetKey": "player:12529",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:6813:9:113",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:pick:2027-1-1:9:478",
+        "previousSpellId": "spell:pick:2027-1-1:1:477",
+        "assetKey": "pick:2027-1-1",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:6813:9:113",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:pick:2028-1-1:9:480",
+        "previousSpellId": "spell:pick:2028-1-1:1:479",
+        "assetKey": "pick:2028-1-1",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:6813:9:113",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:pick:2027-2-5:9:481",
+        "previousSpellId": "spell:pick:2027-2-5:1:458",
+        "assetKey": "pick:2027-2-5",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:6813:9:113",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:13413:1:466",
+        "previousSpellId": "spell:player:13413:9:445",
+        "assetKey": "player:13413",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:12497:1:131",
+        "previousComponent": "inv:9:spell:player:13413:9:445"
+       },
+       {
+        "spellId": "spell:player:13421:8:592",
+        "previousSpellId": "spell:player:13421:1:390",
+        "assetKey": "player:13421",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:player:12495:8:137",
+        "previousComponent": "inv:1:spell:pick:2026-4-1:1:389"
+       },
+       {
+        "spellId": "spell:player:12504:7:492",
+        "previousSpellId": "spell:player:12504:9:15",
+        "assetKey": "player:12504",
+        "owner": "7",
+        "previousOwner": "9",
+        "currentComponent": "inv:7:spell:player:1166:7:144",
+        "previousComponent": "inv:9:spell:player:12504:9:15"
+       },
+       {
+        "spellId": "spell:player:12536:7:493",
+        "previousSpellId": "spell:player:12536:9:125",
+        "assetKey": "player:12536",
+        "owner": "7",
+        "previousOwner": "9",
+        "currentComponent": "inv:7:spell:player:1166:7:144",
+        "previousComponent": "inv:9:spell:player:12504:9:15"
+       },
+       {
+        "spellId": "spell:player:6806:2:311",
+        "previousSpellId": "spell:player:6806:1:64",
+        "assetKey": "player:6806",
+        "owner": "2",
+        "previousOwner": "1",
+        "currentComponent": "inv:2:spell:player:4034:2:146",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:9754:2:312",
+        "previousSpellId": "spell:player:9754:1:42",
+        "assetKey": "player:9754",
+        "owner": "2",
+        "previousOwner": "1",
+        "currentComponent": "inv:2:spell:player:4034:2:146",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:8698:9:308",
+        "previousSpellId": "spell:player:8698:7:99",
+        "assetKey": "player:8698",
+        "owner": "9",
+        "previousOwner": "7",
+        "currentComponent": "inv:9:spell:player:12511:9:147",
+        "previousComponent": "inv:7:spell:player:8698:7:99"
+       },
+       {
+        "spellId": "spell:player:6770:1:321",
+        "previousSpellId": "spell:player:6770:3:46",
+        "assetKey": "player:6770",
+        "owner": "1",
+        "previousOwner": "3",
+        "currentComponent": "inv:1:spell:player:11435:1:153",
+        "previousComponent": "inv:3:spell:player:6770:3:46"
+       },
+       {
+        "spellId": "spell:player:6783:1:322",
+        "previousSpellId": "spell:player:6783:3:298",
+        "assetKey": "player:6783",
+        "owner": "1",
+        "previousOwner": "3",
+        "currentComponent": "inv:1:spell:player:11435:1:153",
+        "previousComponent": "inv:3:spell:player:6770:3:46"
+       },
+       {
+        "spellId": "spell:player:2216:1:439",
+        "previousSpellId": "spell:player:2216:9:291",
+        "assetKey": "player:2216",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:11435:1:153",
+        "previousComponent": "inv:9:spell:player:12530:9:269"
+       },
+       {
+        "spellId": "spell:player:4033:1:440",
+        "previousSpellId": "spell:player:4033:9:270",
+        "assetKey": "player:4033",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:11435:1:153",
+        "previousComponent": "inv:9:spell:player:12530:9:269"
+       },
+       {
+        "spellId": "spell:player:12530:1:443",
+        "previousSpellId": "spell:player:12530:9:269",
+        "assetKey": "player:12530",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:11435:1:153",
+        "previousComponent": "inv:9:spell:player:12530:9:269"
+       },
+       {
+        "spellId": "spell:player:8147:8:320",
+        "previousSpellId": "spell:player:8147:4:195",
+        "assetKey": "player:8147",
+        "owner": "8",
+        "previousOwner": "4",
+        "currentComponent": "inv:8:spell:player:1479:8:158",
+        "previousComponent": "inv:4:spell:player:8147:4:195"
+       },
+       {
+        "spellId": "spell:player:1479:4:319",
+        "previousSpellId": "spell:player:1479:8:158",
+        "assetKey": "player:1479",
+        "owner": "4",
+        "previousOwner": "8",
+        "currentComponent": "inv:4:spell:player:8147:4:195",
+        "previousComponent": "inv:8:spell:player:1479:8:158"
+       },
+       {
+        "spellId": "spell:player:3163:4:450",
+        "previousSpellId": "spell:player:3163:1:297",
+        "assetKey": "player:3163",
+        "owner": "4",
+        "previousOwner": "1",
+        "currentComponent": "inv:4:spell:player:10229:4:243",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:player:13405:4:452",
+        "previousSpellId": "spell:player:13405:1:374",
+        "assetKey": "player:13405",
+        "owner": "4",
+        "previousOwner": "1",
+        "currentComponent": "inv:4:spell:player:10229:4:243",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:pick:2027-1-8:1:531",
+        "previousSpellId": "spell:pick:2027-1-8:8:530",
+        "assetKey": "pick:2027-1-8",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:8148:1:263",
+        "previousComponent": "inv:8:spell:pick:2027-1-8:8:530"
+       },
+       {
+        "spellId": "spell:player:4034:5:454",
+        "previousSpellId": "spell:player:4034:1:310",
+        "assetKey": "player:4034",
+        "owner": "5",
+        "previousOwner": "1",
+        "currentComponent": "inv:5:spell:player:12481:5:264",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:8408:5:455",
+        "previousSpellId": "spell:player:8408:1:314",
+        "assetKey": "player:8408",
+        "owner": "5",
+        "previousOwner": "1",
+        "currentComponent": "inv:5:spell:player:12481:5:264",
+        "previousComponent": "inv:1:spell:player:9754:1:42"
+       },
+       {
+        "spellId": "spell:player:5947:5:469",
+        "previousSpellId": "spell:player:5947:1:8",
+        "assetKey": "player:5947",
+        "owner": "5",
+        "previousOwner": "1",
+        "currentComponent": "inv:5:spell:player:12481:5:264",
+        "previousComponent": "inv:1:spell:player:5947:1:8"
+       },
+       {
+        "spellId": "spell:player:6783:9:441",
+        "previousSpellId": "spell:player:6783:1:322",
+        "assetKey": "player:6783",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:12530:9:269",
+        "previousComponent": "inv:1:spell:player:11435:1:153"
+       },
+       {
+        "spellId": "spell:player:11435:9:442",
+        "previousSpellId": "spell:player:11435:1:153",
+        "assetKey": "player:11435",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:12530:9:269",
+        "previousComponent": "inv:1:spell:player:11435:1:153"
+       },
+       {
+        "spellId": "spell:player:13349:9:444",
+        "previousSpellId": "spell:player:13349:1:353",
+        "assetKey": "player:13349",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:12530:9:269",
+        "previousComponent": "inv:1:spell:player:11435:1:153"
+       },
+       {
+        "spellId": "spell:player:1373:10:583",
+        "previousSpellId": "spell:player:1373:8:91",
+        "assetKey": "player:1373",
+        "owner": "10",
+        "previousOwner": "8",
+        "currentComponent": "inv:10:spell:player:4881:10:290",
+        "previousComponent": "inv:8:spell:player:1373:8:91"
+       },
+       {
+        "spellId": "spell:pick:2028-1-8:10:586",
+        "previousSpellId": "spell:pick:2028-1-8:8:585",
+        "assetKey": "pick:2028-1-8",
+        "owner": "10",
+        "previousOwner": "8",
+        "currentComponent": "inv:10:spell:player:4881:10:290",
+        "previousComponent": "inv:8:spell:player:1373:8:91"
+       },
+       {
+        "spellId": "spell:player:13264:9:574",
+        "previousSpellId": "spell:player:13264:1:496",
+        "assetKey": "player:13264",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:3321:9:292",
+        "previousComponent": "inv:1:spell:player:13264:1:496"
+       },
+       {
+        "spellId": "spell:player:9494:8:301",
+        "previousSpellId": "spell:player:9494:7:105",
+        "assetKey": "player:9494",
+        "owner": "8",
+        "previousOwner": "7",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:7:spell:player:9494:7:105"
+       },
+       {
+        "spellId": "spell:pick:2026-3-7:8:303",
+        "previousSpellId": "spell:pick:2026-3-7:7:302",
+        "assetKey": "pick:2026-3-7",
+        "owner": "8",
+        "previousOwner": "7",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:7:spell:player:9494:7:105"
+       },
+       {
+        "spellId": "spell:pick:2026-4-7:8:305",
+        "previousSpellId": "spell:pick:2026-4-7:7:304",
+        "assetKey": "pick:2026-4-7",
+        "owner": "8",
+        "previousOwner": "7",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:7:spell:player:9494:7:105"
+       },
+       {
+        "spellId": "spell:player:7828:8:328",
+        "previousSpellId": "spell:player:7828:1:175",
+        "assetKey": "player:7828",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:1:spell:player:9753:1:30"
+       },
+       {
+        "spellId": "spell:player:9753:8:329",
+        "previousSpellId": "spell:player:9753:1:30",
+        "assetKey": "player:9753",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:1:spell:player:9753:1:30"
+       },
+       {
+        "spellId": "spell:player:11625:8:330",
+        "previousSpellId": "spell:player:11625:1:141",
+        "assetKey": "player:11625",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:1:spell:player:9753:1:30"
+       },
+       {
+        "spellId": "spell:player:7567:8:594",
+        "previousSpellId": "spell:player:7567:1:86",
+        "assetKey": "player:7567",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:player:10229:8:596",
+        "previousSpellId": "spell:player:10229:1:451",
+        "assetKey": "player:10229",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:pick:2026-1-8:8:306",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:player:11586:7:325",
+        "previousSpellId": "spell:player:11586:1:52",
+        "assetKey": "player:11586",
+        "owner": "7",
+        "previousOwner": "1",
+        "currentComponent": "inv:7:spell:pick:2026-2-7:7:326",
+        "previousComponent": "inv:1:spell:player:11586:1:52"
+       },
+       {
+        "spellId": "spell:pick:2027-2-1:6:341",
+        "previousSpellId": "spell:pick:2027-2-1:1:340",
+        "assetKey": "pick:2027-2-1",
+        "owner": "6",
+        "previousOwner": "1",
+        "currentComponent": "inv:6:spell:pick:2026-2-6:6:344",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:pick:2027-3-1:6:343",
+        "previousSpellId": "spell:pick:2027-3-1:1:342",
+        "assetKey": "pick:2027-3-1",
+        "owner": "6",
+        "previousOwner": "1",
+        "currentComponent": "inv:6:spell:pick:2026-2-6:6:344",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:player:12495:1:591",
+        "previousSpellId": "spell:player:12495:8:137",
+        "assetKey": "player:12495",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:pick:2026-4-1:1:389",
+        "previousComponent": "inv:8:spell:player:12495:8:137"
+       },
+       {
+        "spellId": "spell:player:13303:10:419",
+        "previousSpellId": "spell:player:13303:10:405",
+        "assetKey": "player:13303",
+        "owner": "10",
+        "previousOwner": "10",
+        "currentComponent": "inv:10:spell:player:13303:10:419",
+        "previousComponent": "inv:10:spell:pick:2026-4-10:10:404"
+       },
+       {
+        "spellId": "spell:player:9503:10:420",
+        "previousSpellId": "spell:player:9503:10:204",
+        "assetKey": "player:9503",
+        "owner": "10",
+        "previousOwner": "10",
+        "currentComponent": "inv:10:spell:player:9503:10:420",
+        "previousComponent": "inv:10:spell:player:9503:10:204"
+       },
+       {
+        "spellId": "spell:player:11630:10:421",
+        "previousSpellId": "spell:player:11630:10:178",
+        "assetKey": "player:11630",
+        "owner": "10",
+        "previousOwner": "10",
+        "currentComponent": "inv:10:spell:player:11630:10:421",
+        "previousComponent": "inv:10:spell:player:11630:10:178"
+       },
+       {
+        "spellId": "spell:player:12457:10:422",
+        "previousSpellId": "spell:player:12457:10:89",
+        "assetKey": "player:12457",
+        "owner": "10",
+        "previousOwner": "10",
+        "currentComponent": "inv:10:spell:player:12457:10:422",
+        "previousComponent": "inv:10:spell:player:12457:10:89"
+       },
+       {
+        "spellId": "spell:player:1166:5:551",
+        "previousSpellId": "spell:player:1166:1:549",
+        "assetKey": "player:1166",
+        "owner": "5",
+        "previousOwner": "1",
+        "currentComponent": "inv:5:spell:player:4017:5:428",
+        "previousComponent": "inv:1:spell:player:7567:1:86"
+       },
+       {
+        "spellId": "spell:player:12497:9:465",
+        "previousSpellId": "spell:player:12497:1:131",
+        "assetKey": "player:12497",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:13413:9:445",
+        "previousComponent": "inv:1:spell:player:12497:1:131"
+       },
+       {
+        "spellId": "spell:pick:2027-2-8:1:509",
+        "previousSpellId": "spell:pick:2027-2-8:8:508",
+        "assetKey": "pick:2027-2-8",
+        "owner": "1",
+        "previousOwner": "8",
+        "currentComponent": "inv:1:spell:player:11581:1:447",
+        "previousComponent": "inv:8:spell:pick:2027-2-8:8:508"
+       },
+       {
+        "spellId": "spell:player:5906:6:462",
+        "previousSpellId": "spell:player:5906:1:219",
+        "assetKey": "player:5906",
+        "owner": "6",
+        "previousOwner": "1",
+        "currentComponent": "inv:6:spell:player:5906:6:462",
+        "previousComponent": "inv:1:spell:player:5906:1:219"
+       },
+       {
+        "spellId": "spell:player:4177:6:463",
+        "previousSpellId": "spell:player:4177:1:185",
+        "assetKey": "player:4177",
+        "owner": "6",
+        "previousOwner": "1",
+        "currentComponent": "inv:6:spell:player:4177:6:463",
+        "previousComponent": "inv:1:spell:player:4177:1:185"
+       },
+       {
+        "spellId": "spell:player:2505:6:471",
+        "previousSpellId": "spell:player:2505:9:192",
+        "assetKey": "player:2505",
+        "owner": "6",
+        "previousOwner": "9",
+        "currentComponent": "inv:6:spell:player:2505:6:471",
+        "previousComponent": "inv:9:spell:player:2505:9:192"
+       },
+       {
+        "spellId": "spell:pick:2027-4-1:6:603",
+        "previousSpellId": "spell:pick:2027-4-1:1:602",
+        "assetKey": "pick:2027-4-1",
+        "owner": "6",
+        "previousOwner": "1",
+        "currentComponent": "inv:6:spell:player:2505:6:471",
+        "previousComponent": "inv:1:spell:pick:2027-4-1:1:602"
+       },
+       {
+        "spellId": "spell:player:2078:9:473",
+        "previousSpellId": "spell:player:2078:7:448",
+        "assetKey": "player:2078",
+        "owner": "9",
+        "previousOwner": "7",
+        "currentComponent": "inv:9:spell:player:2078:9:473",
+        "previousComponent": "inv:7:spell:player:2078:7:448"
+       },
+       {
+        "spellId": "spell:player:3321:1:573",
+        "previousSpellId": "spell:player:3321:9:292",
+        "assetKey": "player:3321",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:13264:1:496",
+        "previousComponent": "inv:9:spell:player:3321:9:292"
+       },
+       {
+        "spellId": "spell:player:9510:3:498",
+        "previousSpellId": "spell:player:9510:5:208",
+        "assetKey": "player:9510",
+        "owner": "3",
+        "previousOwner": "5",
+        "currentComponent": "inv:3:spell:player:9510:3:498",
+        "previousComponent": "inv:5:spell:player:9510:5:208"
+       },
+       {
+        "spellId": "spell:player:7543:7:503",
+        "previousSpellId": "spell:player:7543:9:432",
+        "assetKey": "player:7543",
+        "owner": "7",
+        "previousOwner": "9",
+        "currentComponent": "inv:7:spell:pick:2027-1-7:7:504",
+        "previousComponent": "inv:9:spell:player:4981:9:81"
+       },
+       {
+        "spellId": "spell:player:11581:8:507",
+        "previousSpellId": "spell:player:11581:1:447",
+        "assetKey": "player:11581",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:pick:2027-2-8:8:508",
+        "previousComponent": "inv:1:spell:player:11581:1:447"
+       },
+       {
+        "spellId": "spell:player:13477:9:511",
+        "previousSpellId": "spell:player:13477:1:449",
+        "assetKey": "player:13477",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:13477:9:511",
+        "previousComponent": "inv:1:spell:player:13477:1:449"
+       },
+       {
+        "spellId": "spell:player:13380:9:512",
+        "previousSpellId": "spell:player:13380:1:425",
+        "assetKey": "player:13380",
+        "owner": "9",
+        "previousOwner": "1",
+        "currentComponent": "inv:9:spell:player:13380:9:512",
+        "previousComponent": "inv:1:spell:player:13380:1:425"
+       },
+       {
+        "spellId": "spell:player:12048:5:515",
+        "previousSpellId": "spell:player:12048:3:468",
+        "assetKey": "player:12048",
+        "owner": "5",
+        "previousOwner": "3",
+        "currentComponent": "inv:5:spell:player:12048:5:515",
+        "previousComponent": "inv:3:spell:player:12048:3:468"
+       },
+       {
+        "spellId": "spell:player:9479:1:518",
+        "previousSpellId": "spell:player:9479:7:128",
+        "assetKey": "player:9479",
+        "owner": "1",
+        "previousOwner": "7",
+        "currentComponent": "inv:1:spell:player:9479:1:518",
+        "previousComponent": "inv:7:spell:player:9479:7:128"
+       },
+       {
+        "spellId": "spell:player:6803:1:589",
+        "previousSpellId": "spell:player:6803:9:58",
+        "assetKey": "player:6803",
+        "owner": "1",
+        "previousOwner": "9",
+        "currentComponent": "inv:1:spell:player:9479:1:518",
+        "previousComponent": "inv:9:spell:player:6803:9:58"
+       },
+       {
+        "spellId": "spell:player:3286:10:519",
+        "previousSpellId": "spell:player:3286:8:225",
+        "assetKey": "player:3286",
+        "owner": "10",
+        "previousOwner": "8",
+        "currentComponent": "inv:10:spell:player:3286:10:519",
+        "previousComponent": "inv:8:spell:player:3286:8:225"
+       },
+       {
+        "spellId": "spell:player:6130:6:520",
+        "previousSpellId": "spell:player:6130:6:189",
+        "assetKey": "player:6130",
+        "owner": "6",
+        "previousOwner": "6",
+        "currentComponent": "inv:6:spell:player:6130:6:520",
+        "previousComponent": "inv:6:spell:player:6130:6:189"
+       },
+       {
+        "spellId": "spell:player:10218:3:521",
+        "previousSpellId": "spell:player:10218:7:483",
+        "assetKey": "player:10218",
+        "owner": "3",
+        "previousOwner": "7",
+        "currentComponent": "inv:3:spell:player:10218:3:521",
+        "previousComponent": "inv:7:spell:player:10218:7:483"
+       },
+       {
+        "spellId": "spell:player:2307:3:522",
+        "previousSpellId": "spell:player:2307:6:215",
+        "assetKey": "player:2307",
+        "owner": "3",
+        "previousOwner": "6",
+        "currentComponent": "inv:3:spell:player:2307:3:522",
+        "previousComponent": "inv:6:spell:player:2307:6:215"
+       },
+       {
+        "spellId": "spell:player:8148:8:529",
+        "previousSpellId": "spell:player:8148:1:263",
+        "assetKey": "player:8148",
+        "owner": "8",
+        "previousOwner": "1",
+        "currentComponent": "inv:8:spell:pick:2027-1-8:8:530",
+        "previousComponent": "inv:1:spell:player:8148:1:263"
+       },
+       {
+        "spellId": "spell:player:12472:10:534",
+        "previousSpellId": "spell:player:12472:4:209",
+        "assetKey": "player:12472",
+        "owner": "10",
+        "previousOwner": "4",
+        "currentComponent": "inv:10:spell:player:12472:10:534",
+        "previousComponent": "inv:4:spell:player:12472:4:209"
+       },
+       {
+        "spellId": "spell:player:4663:5:542",
+        "previousSpellId": "spell:player:4663:6:145",
+        "assetKey": "player:4663",
+        "owner": "5",
+        "previousOwner": "6",
+        "currentComponent": "inv:5:spell:player:4663:5:542",
+        "previousComponent": "inv:6:spell:player:4663:6:145"
+       },
+       {
+        "spellId": "spell:player:4018:4:546",
+        "previousSpellId": "spell:player:4018:9:36",
+        "assetKey": "player:4018",
+        "owner": "4",
+        "previousOwner": "9",
+        "currentComponent": "inv:4:spell:player:4018:4:546",
+        "previousComponent": "inv:9:spell:player:4018:9:36"
+       },
+       {
+        "spellId": "spell:player:11439:6:557",
+        "previousSpellId": "spell:player:11439:9:213",
+        "assetKey": "player:11439",
+        "owner": "6",
+        "previousOwner": "9",
+        "currentComponent": "inv:6:spell:player:11439:6:557",
+        "previousComponent": "inv:9:spell:player:11439:9:213"
+       },
+       {
+        "spellId": "spell:player:6865:5:559",
+        "previousSpellId": "spell:player:6865:10:160",
+        "assetKey": "player:6865",
+        "owner": "5",
+        "previousOwner": "10",
+        "currentComponent": "inv:5:spell:player:6865:5:559",
+        "previousComponent": "inv:10:spell:player:6865:10:160"
+       },
+       {
+        "spellId": "spell:player:5927:1:564",
+        "previousSpellId": "spell:player:5927:10:282",
+        "assetKey": "player:5927",
+        "owner": "1",
+        "previousOwner": "10",
+        "currentComponent": "inv:1:spell:player:5927:1:564",
+        "previousComponent": "inv:10:spell:player:5927:10:282"
+       },
+       {
+        "spellId": "spell:player:8135:2:565",
+        "previousSpellId": "spell:player:8135:1:459",
+        "assetKey": "player:8135",
+        "owner": "2",
+        "previousOwner": "1",
+        "currentComponent": "inv:2:spell:player:8135:2:565",
+        "previousComponent": "inv:1:spell:player:8135:1:459"
+       },
+       {
+        "spellId": "spell:player:6130:3:566",
+        "previousSpellId": "spell:player:6130:6:520",
+        "assetKey": "player:6130",
+        "owner": "3",
+        "previousOwner": "6",
+        "currentComponent": "inv:3:spell:player:6130:3:566",
+        "previousComponent": "inv:6:spell:player:6130:6:520"
+       },
+       {
+        "spellId": "spell:player:12485:5:567",
+        "previousSpellId": "spell:player:12485:7:172",
+        "assetKey": "player:12485",
+        "owner": "5",
+        "previousOwner": "7",
+        "currentComponent": "inv:5:spell:player:12485:5:567",
+        "previousComponent": "inv:7:spell:player:12485:7:172"
+       },
+       {
+        "spellId": "spell:player:12482:4:568",
+        "previousSpellId": "spell:player:12482:7:216",
+        "assetKey": "player:12482",
+        "owner": "4",
+        "previousOwner": "7",
+        "currentComponent": "inv:4:spell:player:12482:4:568",
+        "previousComponent": "inv:7:spell:player:12482:7:216"
+       },
+       {
+        "spellId": "spell:player:11729:4:569",
+        "previousSpellId": "spell:player:11729:1:536",
+        "assetKey": "player:11729",
+        "owner": "4",
+        "previousOwner": "1",
+        "currentComponent": "inv:4:spell:player:11729:4:569",
+        "previousComponent": "inv:1:spell:player:11729:1:536"
+       },
+       {
+        "spellId": "spell:player:3161:1:571",
+        "previousSpellId": "spell:player:3161:1:514",
+        "assetKey": "player:3161",
+        "owner": "1",
+        "previousOwner": "1",
+        "currentComponent": "inv:1:spell:player:3161:1:571",
+        "previousComponent": "inv:1:spell:player:3161:1:514"
+       },
+       {
+        "spellId": "spell:player:6794:5:576",
+        "previousSpellId": "spell:player:6794:10:24",
+        "assetKey": "player:6794",
+        "owner": "5",
+        "previousOwner": "10",
+        "currentComponent": "inv:5:spell:pick:2027-1-5:5:577",
+        "previousComponent": "inv:10:spell:player:6794:10:24"
+       },
+       {
+        "spellId": "spell:player:5906:5:581",
+        "previousSpellId": "spell:player:5906:6:462",
+        "assetKey": "player:5906",
+        "owner": "5",
+        "previousOwner": "6",
+        "currentComponent": "inv:5:spell:player:5906:5:581",
+        "previousComponent": "inv:6:spell:player:5906:6:462"
+       },
+       {
+        "spellId": "spell:player:8127:5:582",
+        "previousSpellId": "spell:player:8127:3:506",
+        "assetKey": "player:8127",
+        "owner": "5",
+        "previousOwner": "3",
+        "currentComponent": "inv:5:spell:player:8127:5:582",
+        "previousComponent": "inv:3:spell:player:8127:3:506"
+       },
+       {
+        "spellId": "spell:player:2505:1:601",
+        "previousSpellId": "spell:player:2505:6:471",
+        "assetKey": "player:2505",
+        "owner": "1",
+        "previousOwner": "6",
+        "currentComponent": "inv:1:spell:pick:2027-4-1:1:602",
+        "previousComponent": "inv:6:spell:player:2505:6:471"
+       },
+       {
+        "spellId": "spell:player:11579:5:604",
+        "previousSpellId": "spell:player:11579:3:184",
+        "assetKey": "player:11579",
+        "owner": "5",
+        "previousOwner": "3",
+        "currentComponent": "inv:5:spell:player:11579:5:604",
+        "previousComponent": "inv:3:spell:player:11579:3:184"
+       },
+       {
+        "spellId": "spell:player:9506:5:605",
+        "previousSpellId": "spell:player:9506:6:123",
+        "assetKey": "player:9506",
+        "owner": "5",
+        "previousOwner": "6",
+        "currentComponent": "inv:5:spell:player:9506:5:605",
+        "previousComponent": "inv:6:spell:player:9506:6:123"
+       }
+      ],
+      "sameComponentReacquisitions": 0
+     }
+    },
+    {
+     "name": "manager verified and approximate ledger renderers match components and market scope is ownership-period only",
+     "pass": true,
+     "detail": {
+      "managers": 10,
+      "failures": []
+     }
+    }
+   ],
+   "componentSummariesSampleKeys": [
+    "componentId",
+    "ownerName",
+    "verified",
+    "returnScope",
+    "openingComplete",
+    "observedFrom",
+    "rootCount",
+    "spellCount",
+    "assetKeys",
+    "originalCapitalIntroduced",
+    "additionalCapitalIntroduced",
+    "holdingPeriodAppreciation",
+    "tradeExecutionGainsLosses",
+    "draftConversionImpact",
+    "releaseWriteOffs",
+    "currentDescendantValue",
+    "observedPeriodNominalReturn",
+    "observedPeriodReturnPct",
+    "lifetimeNominalReturn",
+    "lifetimeNominalReturnPct",
+    "residual",
+    "issueCounts"
+   ],
+   "issueCounts": {
+    "custody-mismatch": 11,
+    "custody-unverified": 11,
+    "current-custody-unverified": 11,
+    "missing-opening-value": 22,
+    "missing-disposition-value": 20,
+    "missing-release-value": 20,
+    "missing-current-value": 5,
+    "inferred-transfer": 1,
+    "unresolved-origin": 1,
+    "provenance-incomplete": 1
+   }
+  },
+  "skatPack": {
+   "summaryKeys": [
+    "handle",
+    "teamName",
+    "currentManagerId",
+    "tenureStartSeason",
+    "seasonsObserved",
+    "production",
+    "market",
+    "inherited",
+    "currentManagerInvestments",
+    "draftCapital",
+    "buying",
+    "selling",
+    "valueSacrifice",
+    "competitive",
+    "currentHoldings",
+    "inheritedAssets",
+    "unresolvedFutureInvestments",
+    "heldFromEarlierTransactionsCount",
+    "tradeCount",
+    "tradeClassifications",
+    "seasons"
+   ],
+   "summary": {
+    "handle": "1",
+    "teamName": null,
+    "currentManagerId": "860279876333199360",
+    "tenureStartSeason": 2026,
+    "seasonsObserved": 1,
+    "production": {
+     "all": {
+      "playerSpells": 83,
+      "knownSpells": 49,
+      "partialSpells": 0,
+      "unavailableSpells": 34,
+      "pickSpells": 27,
+      "starts": 158,
+      "bench": 343,
+      "starterPointsReported": 2518.4799999999996,
+      "benchPointsReported": 1192.2200000000003,
+      "starterPointsComplete": false,
+      "benchPointsComplete": false,
+      "pointWeeks": 158,
+      "benchPointWeeks": 343,
+      "covered": 501,
+      "missingWeeks": 0,
+      "replacementAdjusted": {
+       "status": "known",
+       "starter": 737.4661999999997,
+       "bench": -2546.9455000000003,
+       "total": -1809.4793000000002,
+       "knownSpells": 49,
+       "partialSpells": 0,
+       "unavailableSpells": 0
+      }
+     },
+     "byCategory": {
+      "currentManager": {
+       "playerSpells": 83,
+       "knownSpells": 49,
+       "partialSpells": 0,
+       "unavailableSpells": 34,
+       "pickSpells": 23,
+       "starts": 158,
+       "bench": 343,
+       "starterPointsReported": 2518.4799999999996,
+       "benchPointsReported": 1192.2200000000003,
+       "starterPointsComplete": false,
+       "benchPointsComplete": false,
+       "pointWeeks": 158,
+       "benchPointWeeks": 343,
+       "covered": 501,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "known",
+        "starter": 737.4661999999997,
+        "bench": -2546.9455000000003,
+        "total": -1809.4793000000002,
+        "knownSpells": 49,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      },
+      "inherited": {
+       "playerSpells": 0,
+       "knownSpells": 0,
+       "partialSpells": 0,
+       "unavailableSpells": 0,
+       "pickSpells": 4,
+       "starts": 0,
+       "bench": 0,
+       "starterPointsReported": 0,
+       "benchPointsReported": 0,
+       "starterPointsComplete": true,
+       "benchPointsComplete": true,
+       "pointWeeks": 0,
+       "benchPointWeeks": 0,
+       "covered": 0,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "unavailable",
+        "starter": null,
+        "bench": null,
+        "total": null,
+        "knownSpells": 0,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      },
+      "originUncertain": {
+       "playerSpells": 0,
+       "knownSpells": 0,
+       "partialSpells": 0,
+       "unavailableSpells": 0,
+       "pickSpells": 0,
+       "starts": 0,
+       "bench": 0,
+       "starterPointsReported": 0,
+       "benchPointsReported": 0,
+       "starterPointsComplete": true,
+       "benchPointsComplete": true,
+       "pointWeeks": 0,
+       "benchPointWeeks": 0,
+       "covered": 0,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "unavailable",
+        "starter": null,
+        "bench": null,
+        "total": null,
+        "knownSpells": 0,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      }
+     },
+     "byAcquisitionType": {
+      "startup-draft": {
+       "playerSpells": 30,
+       "knownSpells": 10,
+       "partialSpells": 0,
+       "unavailableSpells": 20,
+       "pickSpells": 0,
+       "starts": 69,
+       "bench": 65,
+       "starterPointsReported": 1205.6599999999999,
+       "benchPointsReported": 386.26000000000005,
+       "starterPointsComplete": false,
+       "benchPointsComplete": false,
+       "pointWeeks": 69,
+       "benchPointWeeks": 65,
+       "covered": 134,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "known",
+        "starter": 460.7448999999999,
+        "bench": -311.47740000000005,
+        "total": 149.26749999999996,
+        "knownSpells": 10,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      },
+      "trade": {
+       "playerSpells": 23,
+       "knownSpells": 18,
+       "partialSpells": 0,
+       "unavailableSpells": 5,
+       "pickSpells": 11,
+       "starts": 83,
+       "bench": 116,
+       "starterPointsReported": 1264.42,
+       "benchPointsReported": 416.71999999999997,
+       "starterPointsComplete": false,
+       "benchPointsComplete": false,
+       "pointWeeks": 83,
+       "benchPointWeeks": 116,
+       "covered": 199,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "known",
+        "starter": 288.3993,
+        "bench": -875.4923,
+        "total": -587.093,
+        "knownSpells": 18,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      },
+      "rookie-draft": {
+       "playerSpells": 9,
+       "knownSpells": 5,
+       "partialSpells": 0,
+       "unavailableSpells": 4,
+       "pickSpells": 0,
+       "starts": 5,
+       "bench": 56,
+       "starterPointsReported": 45.9,
+       "benchPointsReported": 94.3,
+       "starterPointsComplete": false,
+       "benchPointsComplete": false,
+       "pointWeeks": 5,
+       "benchPointWeeks": 56,
+       "covered": 61,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "known",
+        "starter": -4.165000000000001,
+        "bench": -567.8444999999999,
+        "total": -572.0095,
+        "knownSpells": 5,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      },
+      "waiver": {
+       "playerSpells": 14,
+       "knownSpells": 12,
+       "partialSpells": 0,
+       "unavailableSpells": 2,
+       "pickSpells": 0,
+       "starts": 0,
+       "bench": 75,
+       "starterPointsReported": 0,
+       "benchPointsReported": 215.34000000000003,
+       "starterPointsComplete": false,
+       "benchPointsComplete": false,
+       "pointWeeks": 0,
+       "benchPointWeeks": 75,
+       "covered": 75,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "known",
+        "starter": 0,
+        "bench": -560.9083,
+        "total": -560.9083,
+        "knownSpells": 12,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      },
+      "free_agent": {
+       "playerSpells": 7,
+       "knownSpells": 4,
+       "partialSpells": 0,
+       "unavailableSpells": 3,
+       "pickSpells": 0,
+       "starts": 1,
+       "bench": 31,
+       "starterPointsReported": 2.5,
+       "benchPointsReported": 79.6,
+       "starterPointsComplete": false,
+       "benchPointsComplete": false,
+       "pointWeeks": 1,
+       "benchPointWeeks": 31,
+       "covered": 32,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "known",
+        "starter": -7.513,
+        "bench": -231.223,
+        "total": -238.73600000000002,
+        "knownSpells": 4,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      },
+      "original-own-pick": {
+       "playerSpells": 0,
+       "knownSpells": 0,
+       "partialSpells": 0,
+       "unavailableSpells": 0,
+       "pickSpells": 16,
+       "starts": 0,
+       "bench": 0,
+       "starterPointsReported": 0,
+       "benchPointsReported": 0,
+       "starterPointsComplete": true,
+       "benchPointsComplete": true,
+       "pointWeeks": 0,
+       "benchPointWeeks": 0,
+       "covered": 0,
+       "missingWeeks": 0,
+       "replacementAdjusted": {
+        "status": "unavailable",
+        "starter": null,
+        "bench": null,
+        "total": null,
+        "knownSpells": 0,
+        "partialSpells": 0,
+        "unavailableSpells": 0
+       }
+      }
+     },
+     "currentManagerTenure": {
+      "managerId": "860279876333199360",
+      "category": "all",
+      "fromSeason": 2026,
+      "playerSpells": 83,
+      "spellsWithUsage": 49,
+      "unavailableSpells": 34,
+      "starts": 158,
+      "bench": 343,
+      "starterPointsReported": 2518.4799999999996,
+      "benchPointsReported": 1192.2200000000003,
+      "starterPointsComplete": false,
+      "benchPointsComplete": false,
+      "pointWeeks": 158,
+      "benchPointWeeks": 343,
+      "coveredWeeks": 501,
+      "replacementAdjusted": {
+       "status": "partial",
+       "starter": 737.4661999999997,
+       "bench": -2546.9455000000003,
+       "total": -1809.4793000000002,
+       "eligibleStarts": 158,
+       "eligibleBench": 343,
+       "missing": 0
+      }
+     },
+     "currentManagerAcquisitionsOnly": {
+      "managerId": "860279876333199360",
+      "category": "current-manager",
+      "fromSeason": 2026,
+      "playerSpells": 83,
+      "spellsWithUsage": 49,
+      "unavailableSpells": 34,
+      "starts": 158,
+      "bench": 343,
+      "starterPointsReported": 2518.4799999999996,
+      "benchPointsReported": 1192.2200000000003,
+      "starterPointsComplete": false,
+      "benchPointsComplete": false,
+      "pointWeeks": 158,
+      "benchPointWeeks": 343,
+      "coveredWeeks": 501,
+      "replacementAdjusted": {
+       "status": "partial",
+       "starter": 737.4661999999997,
+       "bench": -2546.9455000000003,
+       "total": -1809.4793000000002,
+       "eligibleStarts": 158,
+       "eligibleBench": 343,
+       "missing": 0
+      }
+     },
+     "verified": {
+      "playerSpells": 73,
+      "starts": 158,
+      "bench": 310,
+      "starterPointsReported": 2518.48,
+      "benchPointsReported": 1173.52,
+      "starterPointsComplete": false,
+      "benchPointsComplete": false,
+      "coveredWeeks": 468,
+      "missingWeeks": 0,
+      "replacementAdjusted": {
+       "status": "partial",
+       "starter": 737.4662,
+       "bench": -2132.2610000000004,
+       "total": -1394.7948,
+       "knownSpells": 33,
+       "partialSpells": 0,
+       "unavailableSpells": 15
+      }
+     },
+     "approximate": {
+      "playerSpells": 10,
+      "starts": 0,
+      "bench": 33,
+      "starterPointsReported": 0,
+      "benchPointsReported": 18.7,
+      "starterPointsComplete": false,
+      "benchPointsComplete": false,
+      "coveredWeeks": 33,
+      "missingWeeks": 0,
+      "replacementAdjusted": {
+       "status": "partial",
+       "starter": 0,
+       "bench": -414.6845,
+       "total": -414.6845,
+       "knownSpells": 2,
+       "partialSpells": 0,
+       "unavailableSpells": 2
+      }
+     },
+     "note": "Starter and bench production are counted only in fully observed weeks while the franchise owned the asset (never before acquisition or after departure). Replacement-adjusted totals use the existing Vault positional replacement levels; missing weeks make totals partial/null."
+    },
+    "market": {
+     "all": {
+      "spells": 110,
+      "pricedSpells": 92,
+      "unpricedSpells": 18,
+      "acquisitionValue": 278861,
+      "totalChange": 6201,
+      "realizedChange": 8469,
+      "unrealizedChange": -2268,
+      "realizedSpells": 53,
+      "unrealizedSpells": 39,
+      "currentValue": 153912,
+      "currentPricedSpells": 46,
+      "currentUnpricedSpells": 0,
+      "preservationPct": 2.22
+     },
+     "currentManager": {
+      "spells": 106,
+      "pricedSpells": 92,
+      "unpricedSpells": 14,
+      "acquisitionValue": 278861,
+      "totalChange": 6201,
+      "realizedChange": 8469,
+      "unrealizedChange": -2268,
+      "realizedSpells": 53,
+      "unrealizedSpells": 39,
+      "currentValue": 153912,
+      "currentPricedSpells": 46,
+      "currentUnpricedSpells": 0,
+      "preservationPct": 2.22
+     },
+     "inherited": {
+      "spells": 4,
+      "pricedSpells": 0,
+      "unpricedSpells": 4,
+      "acquisitionValue": null,
+      "totalChange": null,
+      "realizedChange": null,
+      "unrealizedChange": null,
+      "realizedSpells": 0,
+      "unrealizedSpells": 0,
+      "currentValue": null,
+      "currentPricedSpells": 0,
+      "currentUnpricedSpells": 0,
+      "preservationPct": null
+     },
+     "verified": {
+      "spells": 96,
+      "pricedSpells": 80,
+      "unpricedSpells": 16,
+      "acquisitionValue": 249923,
+      "totalChange": 3167,
+      "realizedChange": 8978,
+      "unrealizedChange": -5811,
+      "realizedSpells": 45,
+      "unrealizedSpells": 35,
+      "currentValue": 144858,
+      "currentPricedSpells": 42,
+      "currentUnpricedSpells": 0,
+      "preservationPct": 1.27
+     },
+     "approximate": {
+      "spells": 14,
+      "pricedSpells": 12,
+      "unpricedSpells": 2,
+      "acquisitionValue": 28938,
+      "totalChange": 3034,
+      "realizedChange": -509,
+      "unrealizedChange": 3543,
+      "realizedSpells": 8,
+      "unrealizedSpells": 4,
+      "currentValue": 9054,
+      "currentPricedSpells": 4,
+      "currentUnpricedSpells": 0,
+      "preservationPct": 10.48
+     },
+     "scope": "ownership-period market change (not complete lifetime investment return)",
+     "bestInvestments": [
+      {
+       "spellId": "spell:player:13421:1:390",
+       "assetKey": "player:13421",
+       "name": "Eli Raridon",
+       "type": "player",
+       "position": "TE",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "rookie-draft",
+       "acquiredAt": 1777871840193,
+       "acquisitionDate": "2026-05-04T05:17:20.193Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "closed",
+       "departedAt": 1796434334922,
+       "dispositionType": "trade",
+       "dispositionToHandle": "8",
+       "realized": true,
+       "acquisitionCost": {
+        "type": "rookie-draft-slot",
+        "known": true,
+        "draftId": "1325385903538974720",
+        "draftKind": "rookie",
+        "season": 2026,
+        "round": 4,
+        "slot": 1,
+        "overall": 31,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": "pick:2026-4-1",
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": true,
+        "acquisitionValue": 904,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-05-03",
+        "endValue": 3186,
+        "endStatus": "dated",
+        "endDate": "2026-12-04",
+        "change": 2282,
+        "changePct": 252.43362831858408,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 0,
+        "bench": 12,
+        "starterPoints": 0,
+        "benchPoints": 72,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 0,
+         "bench": -46.72200000000002,
+         "total": -46.72200000000002,
+         "eligibleStarts": 0,
+         "eligibleBench": 12,
+         "missing": 0,
+         "partial": false,
+         "position": "TE",
+         "replacementLevel": 9.893500000000001,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 12,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": true,
+         "appreciationHorizonDays": 90,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": null,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 35.95,
+          "30": 70.8,
+          "90": 166.04,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": {
+         "soldBeforeDepreciation": false,
+         "soldBeforeDeclineHorizons": {
+          "7": false,
+          "30": false,
+          "90": false,
+          "365": false,
+          "730": false
+         },
+         "soldAtLoss": false,
+         "saleBelowPrior30": true,
+         "saleRangePosition": 83.30578512396694,
+         "soldLowButAvoidedLoss": false,
+         "soldHighBeforeDecline": false,
+         "soldHighBeforeDecliningProduction": false,
+         "avoidedDepreciationByHorizon": {
+          "7": 0,
+          "30": null,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "missedAppreciationByHorizon": {
+          "7": 105,
+          "30": null,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "horizonEvaluations": {
+          "7": {
+           "value": 3291,
+           "change": 105,
+           "changePct": 3.3,
+           "quoteDate": "2026-12-11"
+          },
+          "30": null,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "postSaleScoring": {
+          "status": "known",
+          "ownedWeeks": 12,
+          "postWeeks": 2,
+          "ownedAvg": 6,
+          "postAvg": 9,
+          "declinePct": 50,
+          "basis": "observed weekly scoring in loaded matchups after the sale; not a projection"
+         },
+         "horizonSource": "existing trade timing mark (Vault.tradeTimingIndex)",
+         "horizonStatus": "known"
+        }
+       },
+       "viaDraft": {
+        "draftId": "1325385903538974720",
+        "draftKind": "rookie",
+        "season": 2026,
+        "round": 4,
+        "slot": 1,
+        "overall": 31,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "8"
+      },
+      {
+       "spellId": "spell:player:8167:1:20",
+       "assetKey": "player:8167",
+       "name": "Christian Watson",
+       "type": "player",
+       "position": "WR",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "startup-draft",
+       "acquiredAt": 1770358269770,
+       "acquisitionDate": "2026-02-06T06:11:09.770Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "startup-draft-slot",
+        "known": true,
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 12,
+        "slot": 6,
+        "overall": 116,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": null,
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 3677,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-02-05",
+        "endValue": 5729,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": 2052,
+        "changePct": 55.80636388360076,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 13,
+        "bench": 2,
+        "starterPoints": 238.3,
+        "benchPoints": 16.5,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 107.67599999999999,
+         "bench": -3.596,
+         "total": 104.07999999999998,
+         "eligibleStarts": 13,
+         "eligibleBench": 2,
+         "missing": 0,
+         "partial": false,
+         "position": "WR",
+         "replacementLevel": 10.048,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": -1,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": -0.14,
+          "30": -0.14,
+          "90": -1.01,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 12,
+        "slot": 6,
+        "overall": 116,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:12491:1:561",
+       "assetKey": "player:12491",
+       "name": "Corey Kiner",
+       "type": "player",
+       "position": "RB",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "free_agent",
+       "acquiredAt": 1792687834291,
+       "acquisitionDate": "2026-10-22T16:50:34.291Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "closed",
+       "departedAt": 1796198828334,
+       "dispositionType": "waiver-drop",
+       "dispositionToHandle": null,
+       "realized": true,
+       "acquisitionCost": {
+        "type": "free-agent",
+        "known": true,
+        "faab": 0,
+        "draftCapital": 0,
+        "transactionId": "1419039263902674944",
+        "basis": "No FAAB or draft capital recorded for a free-agent add"
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": true,
+        "acquisitionValue": 360,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-10-21",
+        "endValue": 1913,
+        "endStatus": "dated",
+        "endDate": "2026-12-01",
+        "change": 1553,
+        "changePct": 431.3888888888889,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 1,
+        "bench": 4,
+        "starterPoints": 2.5,
+        "benchPoints": 18.1,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": -7.513,
+         "bench": -21.952,
+         "total": -29.465000000000003,
+         "eligibleStarts": 1,
+         "eligibleBench": 4,
+         "missing": 0,
+         "partial": false,
+         "position": "RB",
+         "replacementLevel": 10.013,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 5,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": true,
+         "appreciationHorizonDays": 30,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 40.08,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 69.44,
+          "30": 453.33,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": {
+         "soldBeforeDepreciation": false,
+         "soldBeforeDeclineHorizons": {
+          "7": false,
+          "30": false,
+          "90": false,
+          "365": false,
+          "730": false
+         },
+         "soldAtLoss": false,
+         "saleBelowPrior30": false,
+         "saleRangePosition": null,
+         "soldLowButAvoidedLoss": false,
+         "soldHighBeforeDecline": false,
+         "soldHighBeforeDecliningProduction": false,
+         "avoidedDepreciationByHorizon": {
+          "7": 41,
+          "30": null,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "missedAppreciationByHorizon": {
+          "7": 0,
+          "30": null,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "horizonEvaluations": {
+          "7": {
+           "value": 1872,
+           "change": -41,
+           "changePct": -2.14,
+           "quoteDate": "2026-12-08"
+          },
+          "30": null,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "postSaleScoring": {
+          "status": "insufficient",
+          "ownedWeeks": 5,
+          "postWeeks": 0,
+          "ownedAvg": 4.12,
+          "postAvg": null,
+          "declinePct": null
+         },
+         "horizonSource": "lifecycle dated Vault price series",
+         "horizonStatus": "known"
+        }
+       },
+       "viaDraft": null,
+       "currentStatus": "not-rostered",
+       "currentOwner": null
+      },
+      {
+       "spellId": "spell:player:13272:1:376",
+       "assetKey": "player:13272",
+       "name": "Carson Beck",
+       "type": "player",
+       "position": "QB",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "rookie-draft",
+       "acquiredAt": 1777871840193,
+       "acquisitionDate": "2026-05-04T05:17:20.193Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "rookie-draft-slot",
+        "known": true,
+        "draftId": "1325385903538974720",
+        "draftKind": "rookie",
+        "season": 2026,
+        "round": 3,
+        "slot": 5,
+        "overall": 25,
+        "originalHandle": "7",
+        "selectingHandle": "1",
+        "pickKey": "pick:2026-3-7",
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 1047,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-05-03",
+        "endValue": 2548,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": 1501,
+        "changePct": 143.36198662846226,
+        "missing": []
+       },
+       "production": {
+        "status": "no-observed-weeks",
+        "starts": 0,
+        "bench": 0,
+        "starterPoints": null,
+        "benchPoints": 0,
+        "replacementAdjusted": null,
+        "covered": 0,
+        "partial": true
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": true,
+         "appreciationHorizonDays": 90,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 312.2,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 19.58,
+          "30": 65.9,
+          "90": 125.69,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1325385903538974720",
+        "draftKind": "rookie",
+        "season": 2026,
+        "round": 3,
+        "slot": 5,
+        "overall": 25,
+        "originalHandle": "7",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "custody-mismatch",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:13264:1:496",
+       "assetKey": "player:13264",
+       "name": "Dohnte Meyers",
+       "type": "player",
+       "position": "WR",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "free_agent",
+       "acquiredAt": 1788023633279,
+       "acquisitionDate": "2026-08-29T17:13:53.279Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "closed",
+       "departedAt": 1794519207168,
+       "dispositionType": "trade",
+       "dispositionToHandle": "9",
+       "realized": true,
+       "acquisitionCost": {
+        "type": "free-agent",
+        "known": true,
+        "faab": 0,
+        "draftCapital": 0,
+        "transactionId": "1399476186945429504",
+        "basis": "No FAAB or draft capital recorded for a free-agent add"
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": true,
+        "acquisitionValue": 84,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-08-28",
+        "endValue": 1477,
+        "endStatus": "dated",
+        "endDate": "2026-11-11",
+        "change": 1393,
+        "changePct": 1658.3333333333333,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 0,
+        "bench": 9,
+        "starterPoints": 0,
+        "benchPoints": 42.8,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 0,
+         "bench": -47.632,
+         "total": -47.632,
+         "eligibleStarts": 0,
+         "eligibleBench": 9,
+         "missing": 0,
+         "partial": false,
+         "position": "WR",
+         "replacementLevel": 10.048,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 9,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": true,
+         "appreciationHorizonDays": 90,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 2.44,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 335.71,
+          "30": 360.71,
+          "90": 1823.81,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": {
+         "soldBeforeDepreciation": false,
+         "soldBeforeDeclineHorizons": {
+          "7": false,
+          "30": false,
+          "90": false,
+          "365": false,
+          "730": false
+         },
+         "soldAtLoss": false,
+         "saleBelowPrior30": true,
+         "saleRangePosition": 97.48427672955975,
+         "soldLowButAvoidedLoss": false,
+         "soldHighBeforeDecline": true,
+         "soldHighBeforeDecliningProduction": true,
+         "avoidedDepreciationByHorizon": {
+          "7": 0,
+          "30": 0,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "missedAppreciationByHorizon": {
+          "7": 59,
+          "30": 187,
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "horizonEvaluations": {
+          "7": {
+           "value": 1536,
+           "change": 59,
+           "changePct": 3.99,
+           "quoteDate": "2026-11-18"
+          },
+          "30": {
+           "value": 1664,
+           "change": 187,
+           "changePct": 12.66,
+           "quoteDate": "2026-12-11"
+          },
+          "90": null,
+          "365": null,
+          "730": null
+         },
+         "postSaleScoring": {
+          "status": "known",
+          "ownedWeeks": 9,
+          "postWeeks": 5,
+          "ownedAvg": 4.76,
+          "postAvg": 1.92,
+          "declinePct": -59.63,
+          "basis": "observed weekly scoring in loaded matchups after the sale; not a projection"
+         },
+         "horizonSource": "existing trade timing mark (Vault.tradeTimingIndex)",
+         "horizonStatus": "known"
+        }
+       },
+       "viaDraft": null,
+       "currentStatus": "active-owned",
+       "currentOwner": "9"
+      }
+     ],
+     "worstInvestments": [
+      {
+       "spellId": "spell:player:6797:1:168",
+       "assetKey": "player:6797",
+       "name": "Justin Herbert",
+       "type": "player",
+       "position": "QB",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "startup-draft",
+       "acquiredAt": 1770358269770,
+       "acquisitionDate": "2026-02-06T06:11:09.770Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "startup-draft-slot",
+        "known": true,
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 3,
+        "slot": 6,
+        "overall": 25,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": null,
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 6802,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-02-05",
+        "endValue": 4982,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -1820,
+        "changePct": -26.756836224639812,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 8,
+        "bench": 7,
+        "starterPoints": 133.06,
+        "benchPoints": 60.260000000000005,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": -1.8975999999999829,
+         "bench": -57.827899999999985,
+         "total": -59.72549999999997,
+         "eligibleStarts": 8,
+         "eligibleBench": 7,
+         "missing": 0,
+         "partial": false,
+         "position": "QB",
+         "replacementLevel": 16.869699999999998,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": -3.39,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": -0.06,
+          "30": 0.29,
+          "90": 0.31,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 3,
+        "slot": 6,
+        "overall": 25,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:13287:1:349",
+       "assetKey": "player:13287",
+       "name": "Jeremiyah Love",
+       "type": "player",
+       "position": "RB",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "rookie-draft",
+       "acquiredAt": 1777871840193,
+       "acquisitionDate": "2026-05-04T05:17:20.193Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "rookie-draft-slot",
+        "known": true,
+        "draftId": "1325385903538974720",
+        "draftKind": "rookie",
+        "season": 2026,
+        "round": 1,
+        "slot": 1,
+        "overall": 1,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": "pick:2026-1-1",
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 7636,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-05-03",
+        "endValue": 6216,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -1420,
+        "changePct": -18.59612362493452,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 5,
+        "bench": 10,
+        "starterPoints": 45.9,
+        "benchPoints": 7.5,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": -4.165000000000001,
+         "bench": -92.63000000000001,
+         "total": -96.79500000000002,
+         "eligibleStarts": 5,
+         "eligibleBench": 10,
+         "missing": 0,
+         "partial": false,
+         "position": "RB",
+         "replacementLevel": 10.013,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 2.79,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 0.24,
+          "30": -0.04,
+          "90": -1.86,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1325385903538974720",
+        "draftKind": "rookie",
+        "season": 2026,
+        "round": 1,
+        "slot": 1,
+        "overall": 1,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:5849:1:315",
+       "assetKey": "player:5849",
+       "name": "Kyler Murray",
+       "type": "player",
+       "position": "QB",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "trade",
+       "acquiredAt": 1772783319495,
+       "acquisitionDate": "2026-03-06T07:48:39.495Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "trade-package",
+        "known": false,
+        "transactionId": "1335552702263865344",
+        "eventId": "tx:1335552702263865344",
+        "basis": "Joint trade package: cost is not allocated to individual incoming assets"
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 3688,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-03-05",
+        "endValue": 2485,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -1203,
+        "changePct": -32.61930585683297,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 4,
+        "bench": 11,
+        "starterPoints": 64.53999999999999,
+        "benchPoints": 12.04,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": -2.9387999999999916,
+         "bench": -173.52669999999998,
+         "total": -176.46549999999996,
+         "eligibleStarts": 4,
+         "eligibleBench": 11,
+         "missing": 0,
+         "partial": false,
+         "position": "QB",
+         "replacementLevel": 16.869699999999998,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": true,
+         "appreciationHorizonDays": 90,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 5.612829324169533,
+         "rangePosition": 100,
+         "horizonChangePct": {
+          "7": -0.19,
+          "30": 19.6,
+          "90": 17.41,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "existing trade timing mark (Vault.tradeTimingIndex)"
+        },
+        "disposition": null
+       },
+       "viaDraft": null,
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:7564:1:257",
+       "assetKey": "player:7564",
+       "name": "Ja'Marr Chase",
+       "type": "player",
+       "position": "WR",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "startup-draft",
+       "acquiredAt": 1770358269770,
+       "acquisitionDate": "2026-02-06T06:11:09.770Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "startup-draft-slot",
+        "known": true,
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 1,
+        "slot": 6,
+        "overall": 6,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": null,
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 9726,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-02-05",
+        "endValue": 8699,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -1027,
+        "changePct": -10.559325519226814,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 14,
+        "bench": 1,
+        "starterPoints": 275.7,
+        "benchPoints": 0,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 135.028,
+         "bench": -10.048,
+         "total": 124.97999999999999,
+         "eligibleStarts": 14,
+         "eligibleBench": 1,
+         "missing": 0,
+         "partial": false,
+         "position": "WR",
+         "replacementLevel": 10.048,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 0.94,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 0.61,
+          "30": 1.85,
+          "90": 0.65,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 1,
+        "slot": 6,
+        "overall": 6,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:12481:1:456",
+       "assetKey": "player:12481",
+       "name": "Cam Skattebo",
+       "type": "player",
+       "position": "RB",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "trade",
+       "acquiredAt": 1783118274289,
+       "acquisitionDate": "2026-07-03T22:37:54.289Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "trade-package",
+        "known": false,
+        "transactionId": "1378901354868649984",
+        "eventId": "tx:1378901354868649984",
+        "basis": "Joint trade package: cost is not allocated to individual incoming assets"
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 4896,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-07-02",
+        "endValue": 3891,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -1005,
+        "changePct": -20.526960784313726,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 9,
+        "bench": 6,
+        "starterPoints": 103.6,
+        "benchPoints": 32.5,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 13.482999999999997,
+         "bench": -27.578000000000003,
+         "total": -14.095000000000006,
+         "eligibleStarts": 9,
+         "eligibleBench": 6,
+         "missing": 0,
+         "partial": false,
+         "position": "RB",
+         "replacementLevel": 10.013,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 2.5984911986588477,
+         "rangePosition": 100,
+         "horizonChangePct": {
+          "7": -0.37,
+          "30": -0.88,
+          "90": -2.57,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "existing trade timing mark (Vault.tradeTimingIndex)"
+        },
+        "disposition": null
+       },
+       "viaDraft": null,
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      }
+     ],
+     "bestProductionInvestments": [
+      {
+       "spellId": "spell:player:8130:1:57",
+       "assetKey": "player:8130",
+       "name": "Trey McBride",
+       "type": "player",
+       "position": "TE",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "startup-draft",
+       "acquiredAt": 1770358269770,
+       "acquisitionDate": "2026-02-06T06:11:09.770Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "startup-draft-slot",
+        "known": true,
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 2,
+        "slot": 6,
+        "overall": 15,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": null,
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 8540,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-02-05",
+        "endValue": 7776,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -764,
+        "changePct": -8.946135831381733,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 13,
+        "bench": 2,
+        "starterPoints": 266.4,
+        "benchPoints": 16.1,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 137.78449999999995,
+         "bench": -3.687000000000001,
+         "total": 134.09749999999994,
+         "eligibleStarts": 13,
+         "eligibleBench": 2,
+         "missing": 0,
+         "partial": false,
+         "position": "TE",
+         "replacementLevel": 9.893500000000001,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": -0.28,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": -0.7,
+          "30": -1.45,
+          "90": -2.2,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 2,
+        "slot": 6,
+        "overall": 15,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:7564:1:257",
+       "assetKey": "player:7564",
+       "name": "Ja'Marr Chase",
+       "type": "player",
+       "position": "WR",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "startup-draft",
+       "acquiredAt": 1770358269770,
+       "acquisitionDate": "2026-02-06T06:11:09.770Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "startup-draft-slot",
+        "known": true,
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 1,
+        "slot": 6,
+        "overall": 6,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": null,
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 9726,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-02-05",
+        "endValue": 8699,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -1027,
+        "changePct": -10.559325519226814,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 14,
+        "bench": 1,
+        "starterPoints": 275.7,
+        "benchPoints": 0,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 135.028,
+         "bench": -10.048,
+         "total": 124.97999999999999,
+         "eligibleStarts": 14,
+         "eligibleBench": 1,
+         "missing": 0,
+         "partial": false,
+         "position": "WR",
+         "replacementLevel": 10.048,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 0.94,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 0.61,
+          "30": 1.85,
+          "90": 0.65,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 1,
+        "slot": 6,
+        "overall": 6,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:8167:1:20",
+       "assetKey": "player:8167",
+       "name": "Christian Watson",
+       "type": "player",
+       "position": "WR",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "startup-draft",
+       "acquiredAt": 1770358269770,
+       "acquisitionDate": "2026-02-06T06:11:09.770Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "startup-draft-slot",
+        "known": true,
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 12,
+        "slot": 6,
+        "overall": 116,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": null,
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 3677,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-02-05",
+        "endValue": 5729,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": 2052,
+        "changePct": 55.80636388360076,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 13,
+        "bench": 2,
+        "starterPoints": 238.3,
+        "benchPoints": 16.5,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 107.67599999999999,
+         "bench": -3.596,
+         "total": 104.07999999999998,
+         "eligibleStarts": 13,
+         "eligibleBench": 2,
+         "missing": 0,
+         "partial": false,
+         "position": "WR",
+         "replacementLevel": 10.048,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": -1,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": -0.14,
+          "30": -0.14,
+          "90": -1.01,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 12,
+        "slot": 6,
+        "overall": 116,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:6813:1:474",
+       "assetKey": "player:6813",
+       "name": "Jonathan Taylor",
+       "type": "player",
+       "position": "RB",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "trade",
+       "acquiredAt": 1786938878675,
+       "acquisitionDate": "2026-08-17T03:54:38.675Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "trade-package",
+        "known": false,
+        "transactionId": "1394925696073072640",
+        "eventId": "tx:1394925696073072640",
+        "basis": "Joint trade package: cost is not allocated to individual incoming assets"
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 6396,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-08-16",
+        "endValue": 5484,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": -912,
+        "changePct": -14.25891181988743,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 14,
+        "bench": 1,
+        "starterPoints": 238.6,
+        "benchPoints": 0,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 98.41799999999999,
+         "bench": -10.013,
+         "total": 88.40499999999999,
+         "eligibleStarts": 14,
+         "eligibleBench": 1,
+         "missing": 0,
+         "partial": false,
+         "position": "RB",
+         "replacementLevel": 10.013,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 3.6292935839274065,
+         "rangePosition": 93.81107491856677,
+         "horizonChangePct": {
+          "7": 0.58,
+          "30": 2.75,
+          "90": -5.64,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "existing trade timing mark (Vault.tradeTimingIndex)"
+        },
+        "disposition": null
+       },
+       "viaDraft": null,
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      },
+      {
+       "spellId": "spell:player:8144:1:253",
+       "assetKey": "player:8144",
+       "name": "Chris Olave",
+       "type": "player",
+       "position": "WR",
+       "category": "current-manager",
+       "owner": "1",
+       "ownerName": "Skat Pack",
+       "acquisitionType": "startup-draft",
+       "acquiredAt": 1770358269770,
+       "acquisitionDate": "2026-02-06T06:11:09.770Z",
+       "acquisitionSeason": 2026,
+       "acquisitionManagerId": "860279876333199360",
+       "status": "open",
+       "departedAt": null,
+       "dispositionType": null,
+       "dispositionToHandle": null,
+       "realized": false,
+       "acquisitionCost": {
+        "type": "startup-draft-slot",
+        "known": true,
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 6,
+        "slot": 6,
+        "overall": 56,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "pickKey": null,
+        "basis": "Draft slot used to select the player. Draft capital is recorded as provenance, not converted into a market cost."
+       },
+       "provenanceIncomplete": false,
+       "market": {
+        "status": "known",
+        "realized": false,
+        "acquisitionValue": 5704,
+        "acquisitionStatus": "dated",
+        "acquisitionDate": "2026-02-05",
+        "endValue": 5724,
+        "endStatus": "dated",
+        "endDate": "2026-12-24",
+        "change": 20,
+        "changePct": 0.3506311360448808,
+        "missing": []
+       },
+       "production": {
+        "status": "known",
+        "starts": 14,
+        "bench": 1,
+        "starterPoints": 235.39999999999998,
+        "benchPoints": 0,
+        "replacementAdjusted": {
+         "status": "known",
+         "starter": 94.72800000000001,
+         "bench": -10.048,
+         "total": 84.68,
+         "eligibleStarts": 14,
+         "eligibleBench": 1,
+         "missing": 0,
+         "partial": false,
+         "position": "WR",
+         "replacementLevel": 10.048,
+         "basis": "observed points minus positional replacement level; only fully observed usage weeks included"
+        },
+        "covered": 15,
+        "partial": false
+       },
+       "classifications": {
+        "acquisition": {
+         "boughtBeforeAppreciation": false,
+         "appreciationHorizonDays": null,
+         "boughtAtDiscount": false,
+         "discountBasis": null,
+         "productiveAssetAtDiscount": false,
+         "prior30ChangePct": 2.66,
+         "rangePosition": null,
+         "horizonChangePct": {
+          "7": 0.88,
+          "30": 0.98,
+          "90": -2.17,
+          "365": null,
+          "730": null
+         },
+         "status": "known",
+         "source": "lifecycle dated Vault price series"
+        },
+        "disposition": null
+       },
+       "viaDraft": {
+        "draftId": "1316349160005328896",
+        "draftKind": "startup",
+        "season": 2026,
+        "round": 6,
+        "slot": 6,
+        "overall": 56,
+        "originalHandle": "1",
+        "selectingHandle": "1",
+        "atBasis": "draft last_picked timestamp (pick timestamp missing)"
+       },
+       "currentStatus": "active-owned",
+       "currentOwner": "1"
+      }
+     ],
+     "currentHoldingsValue": 149069,
+     "currentInvestmentVerifiedValue": 144858,
+     "currentHoldingsPricedCount": 44,
+     "currentHoldingsUnpricedCount": 2,
+     "realizedVsUnrealized": {
+      "realized": 8469,
+      "unrealized": -2268,
+      "basis": "Ownership-period market change only: each ownership period contributes its acquisition-to-disposition or acquisition-to-current change once. Closed releases are market marks, not sale proceeds. Complete lifetime return is in investmentLedger."
+     }
+    },
+    "inherited": {
+     "spellsCount": 4,
+     "openCount": 0,
+     "openValue": 0
+    },
+    "currentManagerInvestments": {
+     "managerId": "860279876333199360",
+     "spellsCount": 106,
+     "market": {
+      "spells": 106,
+      "pricedSpells": 92,
+      "unpricedSpells": 14,
+      "acquisitionValue": 278861,
+      "totalChange": 6201,
+      "realizedChange": 8469,
+      "unrealizedChange": -2268,
+      "realizedSpells": 53,
+      "unrealizedSpells": 39,
+      "currentValue": 153912,
+      "currentPricedSpells": 46,
+      "currentUnpricedSpells": 0,
+      "preservationPct": 2.22
+     },
+     "productionByAcquisitions": {
+      "managerId": "860279876333199360",
+      "category": "current-manager",
+      "fromSeason": 2026,
+      "playerSpells": 83,
+      "spellsWithUsage": 49,
+      "unavailableSpells": 34,
+      "starts": 158,
+      "bench": 343,
+      "starterPointsReported": 2518.4799999999996,
+      "benchPointsReported": 1192.2200000000003,
+      "starterPointsComplete": false,
+      "benchPointsComplete": false,
+      "pointWeeks": 158,
+      "benchPointWeeks": 343,
+      "coveredWeeks": 501,
+      "replacementAdjusted": {
+       "status": "partial",
+       "starter": 737.4661999999997,
+       "bench": -2546.9455000000003,
+       "total": -1809.4793000000002,
+       "eligibleStarts": 158,
+       "eligibleBench": 343,
+       "missing": 0
+      }
+     }
+    },
+    "draftCapital": {
+     "selections": 39,
+     "startupSelections": 30,
+     "rookieSelections": 9,
+     "rookieSelectionsUsingAcquiredPick": 6,
+     "acquiredPickSelections": [
+      {
+       "season": 2026,
+       "round": 2,
+       "playerName": "Jonah Coleman",
+       "pickKey": "pick:2026-2-6",
+       "acquisitionType": "trade"
+      },
+      {
+       "season": 2026,
+       "round": 2,
+       "playerName": "Drew Allar",
+       "pickKey": "pick:2026-2-8",
+       "acquisitionType": "trade"
+      },
+      {
+       "season": 2026,
+       "round": 2,
+       "playerName": "Nicholas Singleton",
+       "pickKey": "pick:2026-2-7",
+       "acquisitionType": "trade"
+      },
+      {
+       "season": 2026,
+       "round": 3,
+       "playerName": "Kaytron Allen",
+       "pickKey": "pick:2026-3-6",
+       "acquisitionType": "trade"
+      },
+      {
+       "season": 2026,
+       "round": 3,
+       "playerName": "Adam Randall",
+       "pickKey": "pick:2026-3-8",
+       "acquisitionType": "trade"
+      },
+      {
+       "season": 2026,
+       "round": 3,
+       "playerName": "Carson Beck",
+       "pickKey": "pick:2026-3-7",
+       "acquisitionType": "trade"
+      }
+     ],
+     "pickRightsAcquiredInTrades": 11,
+     "pickRightsTradedAway": 7,
+     "firstRoundPicksIn": 1,
+     "firstRoundPicksOut": 2,
+     "currentDescendantsFromSelections": {
+      "count": 30,
+      "totalCurrentValueAllOwners": 118607,
+      "totalCurrentValueHeldByFranchise": 118607
+     }
+    },
+    "buying": {
+     "trades": 23,
+     "tradesWithExistingGrade": 23,
+     "multiTeamTrades": 0,
+     "existingAtTradeEdgeSum": -9224,
+     "existingAtTradeEdgeCount": 23,
+     "existingAtTradeEdgeMean": -401.04,
+     "lifecycleQuoteEdgeSum": 0,
+     "lifecycleQuoteEdgeCount": 0,
+     "lifecycleQuoteEdgeMean": null,
+     "boughtBeforeAppreciationCount": 3,
+     "boughtAtDiscountCount": 10,
+     "productiveAssetAtDiscountCount": 4,
+     "acquisitionHorizonStats": {
+      "7": {
+       "count": 28,
+       "sumChangePct": 60.06,
+       "meanChangePct": 2.15
+      },
+      "30": {
+       "count": 22,
+       "sumChangePct": 118.30000000000004,
+       "meanChangePct": 5.38
+      },
+      "90": {
+       "count": 18,
+       "sumChangePct": 39.459999999999994,
+       "meanChangePct": 2.19
+      },
+      "365": {
+       "count": 0,
+       "sumChangePct": 0,
+       "meanChangePct": null
+      },
+      "730": {
+       "count": 0,
+       "sumChangePct": 0,
+       "meanChangePct": null
+      }
+     },
+     "acquisitionCountByType": {
+      "trade": 34
+     }
+    },
+    "selling": {
+     "saleEvents": 23,
+     "soldSpells": 31,
+     "salesAtLoss": 15,
+     "salesAtGain": 16,
+     "soldBeforeDepreciationCount": 13,
+     "soldLowButAvoidedLossCount": 9,
+     "soldHighBeforeDeclineCount": 6,
+     "soldHighBeforeDecliningProductionCount": 2,
+     "avoidedDepreciationByHorizon": {
+      "7": {
+       "count": 31,
+       "sum": 821,
+       "mean": 26.48
+      },
+      "30": {
+       "count": 27,
+       "sum": 2896,
+       "mean": 107.26
+      },
+      "90": {
+       "count": 23,
+       "sum": 6094,
+       "mean": 264.96
+      },
+      "365": {
+       "count": 0,
+       "sum": 0,
+       "mean": null
+      },
+      "730": {
+       "count": 0,
+       "sum": 0,
+       "mean": null
+      }
+     },
+     "missedAppreciationByHorizon": {
+      "7": {
+       "count": 31,
+       "sum": 513,
+       "mean": 16.55
+      },
+      "30": {
+       "count": 27,
+       "sum": 2110,
+       "mean": 78.15
+      },
+      "90": {
+       "count": 23,
+       "sum": 1074,
+       "mean": 46.7
+      },
+      "365": {
+       "count": 0,
+       "sum": 0,
+       "mean": null
+      },
+      "730": {
+       "count": 0,
+       "sum": 0,
+       "mean": null
+      }
+     },
+     "existingMarketReturnSwingSum": -4722,
+     "existingMarketReturnCount": 23,
+     "existingMarketReturnMeanSwing": -205.3
+    },
+    "valueSacrifice": {
+     "tradesWithMarketValueSacrifice": 12,
+     "valueSacrificedForCompetitiveGain": 2,
+     "valueSacrificedWithoutCompetitiveBenefit": 5,
+     "valueSacrificedOutcomeUnknown": 5,
+     "list": [
+      {
+       "transactionId": "1331823394726903808",
+       "season": 2026,
+       "at": 1771894077004,
+       "classification": "value-sacrificed-outcome-unknown",
+       "atTimeEdge": -1077,
+       "allocatedRegularWins": null,
+       "relativeSacrificePct": 20.78,
+       "atTimeGradeBucket": "Fair",
+       "eventualAllocatedUnknown": true
+      },
+      {
+       "transactionId": "1333884259152171008",
+       "season": 2026,
+       "at": 1772387316895,
+       "classification": "value-sacrificed-outcome-unknown",
+       "atTimeEdge": -338,
+       "allocatedRegularWins": null,
+       "relativeSacrificePct": 13.63,
+       "atTimeGradeBucket": "Fair",
+       "eventualAllocatedUnknown": true
+      },
+      {
+       "transactionId": "1335552702263865344",
+       "season": 2026,
+       "at": 1772783319495,
+       "classification": "value-sacrificed-without-competitive-benefit",
+       "atTimeEdge": -1430,
+       "allocatedRegularWins": 0,
+       "relativeSacrificePct": 38.77,
+       "atTimeGradeBucket": "Fair",
+       "eventualAllocatedUnknown": false
+      },
+      {
+       "transactionId": "1341274561504616448",
+       "season": 2026,
+       "at": 1774147331329,
+       "classification": "value-sacrificed-outcome-unknown",
+       "atTimeEdge": -1702,
+       "allocatedRegularWins": null,
+       "relativeSacrificePct": 16.9,
+       "atTimeGradeBucket": "Lopsided",
+       "eventualAllocatedUnknown": true
+      },
+      {
+       "transactionId": "1349238361511985152",
+       "season": 2026,
+       "at": 1776046179587,
+       "classification": "value-sacrificed-without-competitive-benefit",
+       "atTimeEdge": -447,
+       "allocatedRegularWins": -0.3409090909090909,
+       "relativeSacrificePct": 5.56,
+       "atTimeGradeBucket": "Fair",
+       "eventualAllocatedUnknown": false
+      },
+      {
+       "transactionId": "1356783234234478592",
+       "season": 2026,
+       "at": 1777844978455,
+       "classification": "value-sacrificed-outcome-unknown",
+       "atTimeEdge": -587,
+       "allocatedRegularWins": null,
+       "relativeSacrificePct": 10.56,
+       "atTimeGradeBucket": "Fair",
+       "eventualAllocatedUnknown": true
+      },
+      {
+       "transactionId": "1376499959444049920",
+       "season": 2026,
+       "at": 1782705302084,
+       "classification": "value-sacrificed-without-competitive-benefit",
+       "atTimeEdge": -2386,
+       "allocatedRegularWins": -0.2121212121212121,
+       "relativeSacrificePct": 49.3,
+       "atTimeGradeBucket": "Lopsided",
+       "eventualAllocatedUnknown": false
+      },
+      {
+       "transactionId": "1389862669355347968",
+       "season": 2026,
+       "at": 1785731712026,
+       "classification": "value-sacrificed-for-competitive-gain",
+       "atTimeEdge": -871,
+       "allocatedRegularWins": 0.13636363636363635,
+       "relativeSacrificePct": 57.61,
+       "atTimeGradeBucket": "Unfair",
+       "eventualAllocatedUnknown": false
+      },
+      {
+       "transactionId": "1393058867763507200",
+       "season": 2026,
+       "at": 1786496234857,
+       "classification": "value-sacrificed-without-competitive-benefit",
+       "atTimeEdge": -82,
+       "allocatedRegularWins": -0.6363636363636364,
+       "relativeSacrificePct": 3,
+       "atTimeGradeBucket": "Fair",
+       "eventualAllocatedUnknown": false
+      },
+      {
+       "transactionId": "1394925696073072640",
+       "season": 2026,
+       "at": 1786938878675,
+       "classification": "value-sacrificed-for-competitive-gain",
+       "atTimeEdge": -6014,
+       "allocatedRegularWins": 5.392773892773893,
+       "relativeSacrificePct": 49.92,
+       "atTimeGradeBucket": "Lopsided",
+       "eventualAllocatedUnknown": false
+      },
+      {
+       "transactionId": "1414021663351140352",
+       "season": 2026,
+       "at": 1791559295297,
+       "classification": "value-sacrificed-outcome-unknown",
+       "atTimeEdge": -533,
+       "allocatedRegularWins": null,
+       "relativeSacrificePct": 19.55,
+       "atTimeGradeBucket": "Lopsided",
+       "eventualAllocatedUnknown": true
+      },
+      {
+       "transactionId": "1433271862678278144",
+       "season": 2026,
+       "at": 1796276193345,
+       "classification": "value-sacrificed-without-competitive-benefit",
+       "atTimeEdge": -420,
+       "allocatedRegularWins": 0,
+       "relativeSacrificePct": 19.83,
+       "atTimeGradeBucket": "Lopsided",
+       "eventualAllocatedUnknown": false
+      }
+     ]
+    },
+    "competitive": {
+     "titles": [],
+     "regularPortfolio": {
+      "weeks": 14,
+      "head": -1,
+      "median": 1,
+      "totalWins": 0,
+      "points": -66.27999999999996,
+      "withHead": 10,
+      "withMedian": 11,
+      "withoutHead": 11,
+      "withoutMedian": 10,
+      "byTradeCount": 15,
+      "exactWeeks": 0,
+      "approxWeeks": 14,
+      "skipped": 0,
+      "championshipWeeks": 0,
+      "championshipImpact": 0
+     },
+     "playoffPortfolio": null
+    },
+    "currentHoldings": [
+     {
+      "spellId": "spell:player:8167:1:20",
+      "assetKey": "player:8167",
+      "name": "Christian Watson",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 5729,
+      "displayValue": 5729,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:8130:1:57",
+      "assetKey": "player:8130",
+      "name": "Trey McBride",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 7776,
+      "displayValue": 7776,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:5022:1:74",
+      "assetKey": "player:5022",
+      "name": "Dallas Goedert",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2738,
+      "displayValue": 2738,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:11583:1:119",
+      "assetKey": "player:11583",
+      "name": "Jonathon Brooks",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2613,
+      "displayValue": 2613,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:6797:1:168",
+      "assetKey": "player:6797",
+      "name": "Justin Herbert",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 4982,
+      "displayValue": 4982,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:5995:1:197",
+      "assetKey": "player:5995",
+      "name": "Justice Hill",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2068,
+      "displayValue": 2068,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:8144:1:253",
+      "assetKey": "player:8144",
+      "name": "Chris Olave",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 5724,
+      "displayValue": 5724,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:7564:1:257",
+      "assetKey": "player:7564",
+      "name": "Ja'Marr Chase",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 8699,
+      "displayValue": 8699,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:5849:1:315",
+      "assetKey": "player:5849",
+      "name": "Kyler Murray",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2485,
+      "displayValue": 2485,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:6770:1:321",
+      "assetKey": "player:6770",
+      "name": "Joe Burrow",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 7686,
+      "displayValue": 7686,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:11620:1:338",
+      "assetKey": "player:11620",
+      "name": "Rome Odunze",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 5080,
+      "displayValue": 5080,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:13287:1:349",
+      "assetKey": "player:13287",
+      "name": "Jeremiyah Love",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 6216,
+      "displayValue": 6216,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:13289:1:357",
+      "assetKey": "player:13289",
+      "name": "Drew Allar",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2368,
+      "displayValue": 2368,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:13288:1:358",
+      "assetKey": "player:13288",
+      "name": "Nicholas Singleton",
+      "type": "player",
+      "category": "current-manager",
+      "verified": false,
+      "value": 2295,
+      "displayValue": 2295,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:13302:1:375",
+      "assetKey": "player:13302",
+      "name": "Adam Randall",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1843,
+      "displayValue": 1843,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:13272:1:376",
+      "assetKey": "player:13272",
+      "name": "Carson Beck",
+      "type": "player",
+      "category": "current-manager",
+      "verified": false,
+      "value": 2548,
+      "displayValue": 2548,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:13347:1:424",
+      "assetKey": "player:13347",
+      "name": "Demond Claiborne",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1856,
+      "displayValue": 1856,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:2216:1:439",
+      "assetKey": "player:2216",
+      "name": "Mike Evans",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 3163,
+      "displayValue": 3163,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:4033:1:440",
+      "assetKey": "player:4033",
+      "name": "David Njoku",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2084,
+      "displayValue": 2084,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:12530:1:443",
+      "assetKey": "player:12530",
+      "name": "Travis Hunter",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2585,
+      "displayValue": 2585,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:12481:1:456",
+      "assetKey": "player:12481",
+      "name": "Cam Skattebo",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 3891,
+      "displayValue": 3891,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:13413:1:466",
+      "assetKey": "player:13413",
+      "name": "Cyrus Allen",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2316,
+      "displayValue": 2316,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:8408:1:470",
+      "assetKey": "player:8408",
+      "name": "Jordan Mason",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2572,
+      "displayValue": 2572,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:6813:1:474",
+      "assetKey": "player:6813",
+      "name": "Jonathan Taylor",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 5484,
+      "displayValue": 5484,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:7569:1:475",
+      "assetKey": "player:7569",
+      "name": "Nico Collins",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 5426,
+      "displayValue": 5426,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:8800:1:497",
+      "assetKey": "player:8800",
+      "name": "Malik Davis",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1368,
+      "displayValue": 1368,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:pick:2027-2-8:1:509",
+      "assetKey": "pick:2027-2-8",
+      "name": "Round 2 pick (2027, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 3750,
+      "displayValue": 3750,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2027-1-8:1:531",
+      "assetKey": "pick:2027-1-8",
+      "name": "Round 1 pick (2027, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 5031,
+      "displayValue": 5031,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:player:4017:1:552",
+      "assetKey": "player:4017",
+      "name": "Deshaun Watson",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2088,
+      "displayValue": 2088,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:5927:1:564",
+      "assetKey": "player:5927",
+      "name": "Terry McLaurin",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2488,
+      "displayValue": 2488,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:11593:1:572",
+      "assetKey": "player:11593",
+      "name": "Brevyn Spann-Ford",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1409,
+      "displayValue": 1409,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:3321:1:573",
+      "assetKey": "player:3321",
+      "name": "Tyreek Hill",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1342,
+      "displayValue": 1342,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:11292:1:588",
+      "assetKey": "player:11292",
+      "name": "Tommy DeVito",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1638,
+      "displayValue": 1638,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:6803:1:589",
+      "assetKey": "player:6803",
+      "name": "Brandon Aiyuk",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2091,
+      "displayValue": 2091,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:12495:1:591",
+      "assetKey": "player:12495",
+      "name": "Ollie Gordon II",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 3259,
+      "displayValue": 3259,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:player:9753:1:595",
+      "assetKey": "player:9753",
+      "name": "Zach Charbonnet",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 4259,
+      "displayValue": 4259,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:pick:2027-3-8:1:598",
+      "assetKey": "pick:2027-3-8",
+      "name": "Round 3 pick (2027, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2432,
+      "displayValue": 2432,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2028-2-8:1:600",
+      "assetKey": "pick:2028-2-8",
+      "name": "Round 2 pick (2028, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 3167,
+      "displayValue": 3167,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:player:2505:1:601",
+      "assetKey": "player:2505",
+      "name": "Darren Waller",
+      "type": "player",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2162,
+      "displayValue": 2162,
+      "unresolvedFuture": false
+     },
+     {
+      "spellId": "spell:pick:2028-2-1:1:620",
+      "assetKey": "pick:2028-2-1",
+      "name": "Round 2 pick (2028, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2946,
+      "displayValue": 2946,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2028-3-1:1:621",
+      "assetKey": "pick:2028-3-1",
+      "name": "Round 3 pick (2028, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2179,
+      "displayValue": 2179,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2028-4-1:1:622",
+      "assetKey": "pick:2028-4-1",
+      "name": "Round 4 pick (2028, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1751,
+      "displayValue": 1751,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2029-1-1:1:623",
+      "assetKey": "pick:2029-1-1",
+      "name": "Round 1 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 3747,
+      "displayValue": 3747,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2029-2-1:1:624",
+      "assetKey": "pick:2029-2-1",
+      "name": "Round 2 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2769,
+      "displayValue": 2769,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2029-3-1:1:625",
+      "assetKey": "pick:2029-3-1",
+      "name": "Round 3 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 2054,
+      "displayValue": 2054,
+      "unresolvedFuture": true
+     },
+     {
+      "spellId": "spell:pick:2029-4-1:1:626",
+      "assetKey": "pick:2029-4-1",
+      "name": "Round 4 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "verified": true,
+      "value": 1755,
+      "displayValue": 1755,
+      "unresolvedFuture": true
+     }
+    ],
+    "inheritedAssets": [],
+    "unresolvedFutureInvestments": [
+     {
+      "assetKey": "pick:2027-2-8",
+      "name": "Round 2 pick (2027, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 3750,
+      "displayValue": 3750,
+      "season": 2027,
+      "round": 2,
+      "originalHandle": "8"
+     },
+     {
+      "assetKey": "pick:2027-1-8",
+      "name": "Round 1 pick (2027, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 5031,
+      "displayValue": 5031,
+      "season": 2027,
+      "round": 1,
+      "originalHandle": "8"
+     },
+     {
+      "assetKey": "pick:2027-3-8",
+      "name": "Round 3 pick (2027, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 2432,
+      "displayValue": 2432,
+      "season": 2027,
+      "round": 3,
+      "originalHandle": "8"
+     },
+     {
+      "assetKey": "pick:2028-2-8",
+      "name": "Round 2 pick (2028, Salt Factory)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 3167,
+      "displayValue": 3167,
+      "season": 2028,
+      "round": 2,
+      "originalHandle": "8"
+     },
+     {
+      "assetKey": "pick:2028-2-1",
+      "name": "Round 2 pick (2028, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 2946,
+      "displayValue": 2946,
+      "season": 2028,
+      "round": 2,
+      "originalHandle": "1"
+     },
+     {
+      "assetKey": "pick:2028-3-1",
+      "name": "Round 3 pick (2028, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 2179,
+      "displayValue": 2179,
+      "season": 2028,
+      "round": 3,
+      "originalHandle": "1"
+     },
+     {
+      "assetKey": "pick:2028-4-1",
+      "name": "Round 4 pick (2028, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 1751,
+      "displayValue": 1751,
+      "season": 2028,
+      "round": 4,
+      "originalHandle": "1"
+     },
+     {
+      "assetKey": "pick:2029-1-1",
+      "name": "Round 1 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 3747,
+      "displayValue": 3747,
+      "season": 2029,
+      "round": 1,
+      "originalHandle": "1"
+     },
+     {
+      "assetKey": "pick:2029-2-1",
+      "name": "Round 2 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 2769,
+      "displayValue": 2769,
+      "season": 2029,
+      "round": 2,
+      "originalHandle": "1"
+     },
+     {
+      "assetKey": "pick:2029-3-1",
+      "name": "Round 3 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 2054,
+      "displayValue": 2054,
+      "season": 2029,
+      "round": 3,
+      "originalHandle": "1"
+     },
+     {
+      "assetKey": "pick:2029-4-1",
+      "name": "Round 4 pick (2029, Skat Pack)",
+      "type": "pick",
+      "category": "current-manager",
+      "value": 1755,
+      "displayValue": 1755,
+      "season": 2029,
+      "round": 4,
+      "originalHandle": "1"
+     }
+    ],
+    "heldFromEarlierTransactionsCount": 39,
+    "tradeCount": 23,
+    "tradeClassifications": {
+     "value-sacrificed-outcome-unknown": 5,
+     "value-sacrificed-without-competitive-benefit": 5,
+     "no-market-value-sacrifice": 11,
+     "value-sacrificed-for-competitive-gain": 2
+    },
+    "seasons": [
+     {
+      "season": 2026,
+      "leagueId": "1313454100225990656",
+      "managerId": "860279876333199360",
+      "record": {
+       "w": 21,
+       "l": 7,
+       "t": 0
+      },
+      "expectedWins": 21.333333333333336,
+      "luck": -0.3333333333333357,
+      "lineupEfficiencyPct": 85.76353767469692,
+      "title": null,
+      "bracket": "First-round bye"
+     }
+    ]
+   },
+   "tradesCount": 23,
+   "tradesSentReceivedCheck": [
+    {
+     "id": "1331823394726903808",
+     "date": "2026-02-24",
+     "sent": 2,
+     "received": 1,
+     "atTime": [
+      "gradeBucket",
+      "fairnessPct",
+      "marketVerified"
+     ],
+     "eventual": [
+      "classification",
+      "allocatedRegularWins",
+      "marketValueSacrificedAtTrade",
+      "relativeSacrificePct"
+     ]
+    },
+    {
+     "id": "1333884259152171008",
+     "date": "2026-03-01",
+     "sent": 1,
+     "received": 1,
+     "atTime": [
+      "gradeBucket",
+      "fairnessPct",
+      "marketVerified"
+     ],
+     "eventual": [
+      "classification",
+      "allocatedRegularWins",
+      "marketValueSacrificedAtTrade",
+      "relativeSacrificePct"
+     ]
+    },
+    {
+     "id": "1335552702263865344",
+     "date": "2026-03-06",
+     "sent": 2,
+     "received": 1,
+     "atTime": [
+      "gradeBucket",
+      "fairnessPct",
+      "marketVerified"
+     ],
+     "eventual": [
+      "classification",
+      "allocatedRegularWins",
+      "marketValueSacrificedAtTrade",
+      "relativeSacrificePct"
+     ]
+    },
+    {
+     "id": "1341274561504616448",
+     "date": "2026-03-22",
+     "sent": 2,
+     "received": 2,
+     "atTime": [
+      "gradeBucket",
+      "fairnessPct",
+      "marketVerified"
+     ],
+     "eventual": [
+      "classification",
+      "allocatedRegularWins",
+      "marketValueSacrificedAtTrade",
+      "relativeSacrificePct"
+     ]
+    },
+    {
+     "id": "1348855456918929408",
+     "date": "2026-04-12",
+     "sent": 1,
+     "received": 1,
+     "atTime": [
+      "gradeBucket",
+      "fairnessPct",
+      "marketVerified"
+     ],
+     "eventual": [
+      "classification",
+      "allocatedRegularWins",
+      "marketValueSacrificedAtTrade",
+      "relativeSacrificePct"
+     ]
+    }
+   ],
+   "investmentLedgerScalars": {
+    "marketScope": "ownership-period market change (not complete lifetime investment return)",
+    "currentHoldingsValue": 149069,
+    "currentInvestmentVerifiedValue": 144858
+   },
+   "benchmarkAssetsCount": 5,
+   "priorities": {
+    "fullLifecycleFranchises": 10,
+    "allLeagueTrades": 32,
+    "skatPackTrades": 23
+   }
+  },
+  "otherLeagues": [
+   {
+    "key": "gold8_2025_2024",
+    "name": "The League of Gold 2025-2024 chain",
+    "supported": true,
+    "error": null,
+    "expectedSeasons": [
+     "1181006214422151168",
+     "1094711595344695296"
+    ],
+    "seasonsLoaded": [
+     {
+      "season": 2025,
+      "leagueId": "1181006214422151168",
+      "transactions": 177,
+      "selections": 32,
+      "drafts": 1,
+      "finalRosters": 8,
+      "owners": 8
+     },
+     {
+      "season": 2024,
+      "leagueId": "1094711595344695296",
+      "transactions": 89,
+      "selections": 256,
+      "drafts": 1,
+      "finalRosters": 8,
+      "owners": 8
+     }
+    ],
+    "coverage": {
+     "seasons": 2,
+     "transactions": 266,
+     "trades": 23,
+     "drafts": 2,
+     "selections": 288,
+     "startupSelections": 256,
+     "rookieSelections": 32,
+     "spells": 655,
+     "playersTracked": 388,
+     "picksTracked": 131,
+     "convertedPicks": 32,
+     "franchises": 12
+    },
+    "integrityCounts": {
+     "transaction-inside-draft-window": 1,
+     "draft-pick-timestamp-approximate": 288,
+     "drop-owner-mismatch": 78,
+     "draft-pick-right-transfer-unobserved": 2,
+     "open-spell-owner-not-in-current-league": 52,
+     "current-roster-mismatch": 52,
+     "unobserved-prior-pick-transfer": 1,
+     "open-picks-missing-from-snapshot": 1
+    },
+    "pipeline": {
+     "requests": {
+      "remote": 89,
+      "local": 11,
+      "total": 100
+     },
+     "bytesMB": 10.44,
+     "runtimeMs": 2551,
+     "rssMB": 535.8,
+     "weekErrors": 0,
+     "gradedTrades": 23,
+     "metricsFranchises": 12
+    },
+    "checks": {
+     "pipelineCompleted": true,
+     "allExpectedSeasonsLoaded": true,
+     "modelBuilt": true,
+     "rawCompleteTradesMatchLifecycleTrades": true,
+     "noErrorIssues": true,
+     "zeroDuplicateTransactions": true,
+     "ledgerSegmentedVerifiedVsApproximate": true
+    },
+    "caveats": [
+     "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (207 approximate components, 331 verified).",
+     "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
+     "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production.",
+     "1 open historical pick rights are absent from the period pick ledger."
+    ],
+    "ledger": {
+     "name": "gold8_2025_2024",
+     "coverage": {
+      "components": 538,
+      "verifiedComponents": 331,
+      "approximateComponents": 207,
+      "verifiedCompleteLifetimeComponents": 239,
+      "verifiedObservedPeriodOnlyComponents": 92,
+      "roots": 556,
+      "rootsWithObservedOpening": 379,
+      "rootsWithFirstObservedOpeningOnly": 177,
+      "openingInventoryPickRoots": 128,
+      "issueCounts": {
+       "inferred-transfer": 78,
+       "unmatched-trade-side": 61,
+       "custody-mismatch": 52,
+       "custody-unverified": 52,
+       "current-custody-unverified": 55,
+       "missing-opening-value": 97,
+       "missing-disposition-value": 86,
+       "missing-draft-conversion-value": 32,
+       "missing-release-value": 34,
+       "missing-current-value": 7,
+       "draft-custody-mismatch": 2,
+       "unresolved-origin": 3,
+       "provenance-incomplete": 3
+      }
+     },
+     "componentSummariesCount": 0,
+     "verifiedCount": 0,
+     "approximateCount": 0,
+     "coverageCounts": {
+      "components": 538,
+      "verified": 331,
+      "approximate": 207
+     },
+     "countMatchesCoverage": false,
+     "calculatedTotalsVerified": {
+      "originalCapitalIntroduced": 0,
+      "additionalCapitalIntroduced": 0,
+      "holdingPeriodAppreciation": 0,
+      "tradeExecutionGainsLosses": 0,
+      "draftConversionImpact": 0,
+      "releaseWriteOffs": 0,
+      "currentDescendantValue": 0,
+      "observedPeriodNominalReturn": 0,
+      "lifetimeNominalReturn": 0,
+      "residual": 0
+     },
+     "calculatedTotalsApprox": {
+      "originalCapitalIntroduced": 0,
+      "additionalCapitalIntroduced": 0,
+      "holdingPeriodAppreciation": 0,
+      "tradeExecutionGainsLosses": 0,
+      "draftConversionImpact": 0,
+      "releaseWriteOffs": 0,
+      "currentDescendantValue": 0,
+      "observedPeriodNominalReturn": 0,
+      "lifetimeNominalReturn": 0,
+      "residual": 0
+     },
+     "calculatedTotalsAll": {
+      "originalCapitalIntroduced": 0,
+      "additionalCapitalIntroduced": 0,
+      "holdingPeriodAppreciation": 0,
+      "tradeExecutionGainsLosses": 0,
+      "draftConversionImpact": 0,
+      "releaseWriteOffs": 0,
+      "currentDescendantValue": 0,
+      "observedPeriodNominalReturn": 0,
+      "lifetimeNominalReturn": 0,
+      "residual": 0
+     },
+     "reportedMatchesCalculated": {
+      "verified": null,
+      "approximate": null,
+      "all": null
+     },
+     "identityFailures": 0,
+     "identityFailureSample": [],
+     "observedReturnMismatches": 0,
+     "observedReturnMismatchSample": [],
+     "returnScopeCounts": {},
+     "residualNonZero": 0,
+     "lifetimeReturnFiniteForApprox": 0,
+     "independentChecks": null,
+     "componentSummariesSampleKeys": null,
+     "issueCounts": {
+      "inferred-transfer": 78,
+      "unmatched-trade-side": 61,
+      "custody-mismatch": 52,
+      "custody-unverified": 52,
+      "current-custody-unverified": 55,
+      "missing-opening-value": 97,
+      "missing-disposition-value": 86,
+      "missing-draft-conversion-value": 32,
+      "missing-release-value": 34,
+      "missing-current-value": 7,
+      "draft-custody-mismatch": 2,
+      "unresolved-origin": 3,
+      "provenance-incomplete": 3
+     }
+    }
+   },
+   {
+    "key": "montana_2025_2023",
+    "name": "Montana Dynasty 2025-2023 chain",
+    "supported": true,
+    "error": null,
+    "expectedSeasons": [
+     "1214088500836564993",
+     "1048334879261343744",
+     "915741380545290240"
+    ],
+    "seasonsLoaded": [
+     {
+      "season": 2025,
+      "leagueId": "1214088500836564993",
+      "transactions": 239,
+      "selections": 30,
+      "drafts": 1,
+      "finalRosters": 10,
+      "owners": 10
+     },
+     {
+      "season": 2024,
+      "leagueId": "1048334879261343744",
+      "transactions": 245,
+      "selections": 30,
+      "drafts": 1,
+      "finalRosters": 10,
+      "owners": 10
+     },
+     {
+      "season": 2023,
+      "leagueId": "915741380545290240",
+      "transactions": 226,
+      "selections": 230,
+      "drafts": 1,
+      "finalRosters": 10,
+      "owners": 10
+     }
+    ],
+    "coverage": {
+     "seasons": 3,
+     "transactions": 710,
+     "trades": 23,
+     "drafts": 3,
+     "selections": 290,
+     "startupSelections": 230,
+     "rookieSelections": 60,
+     "spells": 1032,
+     "playersTracked": 458,
+     "picksTracked": 191,
+     "convertedPicks": 60,
+     "franchises": 14
+    },
+    "integrityCounts": {
+     "transaction-inside-draft-window": 4,
+     "draft-pick-timestamp-approximate": 290,
+     "drop-owner-mismatch": 61,
+     "draft-pick-right-transfer-unobserved": 1,
+     "pick-transfer-sender-mismatch": 1,
+     "open-spell-owner-not-in-current-league": 29,
+     "current-roster-mismatch": 29,
+     "current-pick-not-open": 30
+    },
+    "pipeline": {
+     "requests": {
+      "remote": 133,
+      "local": 12,
+      "total": 145
+     },
+     "bytesMB": 11.95,
+     "runtimeMs": 1517,
+     "rssMB": 687.9,
+     "weekErrors": 0,
+     "gradedTrades": 23,
+     "metricsFranchises": 14
+    },
+    "checks": {
+     "pipelineCompleted": true,
+     "allExpectedSeasonsLoaded": true,
+     "modelBuilt": true,
+     "rawCompleteTradesMatchLifecycleTrades": true,
+     "noErrorIssues": true,
+     "zeroDuplicateTransactions": true,
+     "ledgerSegmentedVerifiedVsApproximate": true
+    },
+    "caveats": [
+     "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (446 approximate components, 456 verified).",
+     "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
+     "30 current pick ledger entries are already converted/closed in the loaded historical events.",
+     "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production."
+    ],
+    "ledger": {
+     "name": "montana_2025_2023",
+     "coverage": {
+      "components": 902,
+      "verifiedComponents": 456,
+      "approximateComponents": 446,
+      "verifiedCompleteLifetimeComponents": 339,
+      "verifiedObservedPeriodOnlyComponents": 117,
+      "roots": 912,
+      "rootsWithObservedOpening": 422,
+      "rootsWithFirstObservedOpeningOnly": 490,
+      "openingInventoryPickRoots": 190,
+      "issueCounts": {
+       "custody-mismatch": 29,
+       "custody-unverified": 29,
+       "current-custody-unverified": 30,
+       "inferred-transfer": 62,
+       "missing-opening-value": 389,
+       "missing-disposition-value": 350,
+       "unmatched-trade-side": 43,
+       "missing-release-value": 270,
+       "missing-current-value": 29,
+       "missing-draft-conversion-value": 60,
+       "provenance-incomplete": 2,
+       "draft-custody-mismatch": 2,
+       "unresolved-origin": 1,
+       "snapshot-only-current-value": 10
+      }
+     },
+     "componentSummariesCount": 0,
+     "verifiedCount": 0,
+     "approximateCount": 0,
+     "coverageCounts": {
+      "components": 902,
+      "verified": 456,
+      "approximate": 446
+     },
+     "countMatchesCoverage": false,
+     "calculatedTotalsVerified": {
+      "originalCapitalIntroduced": 0,
+      "additionalCapitalIntroduced": 0,
+      "holdingPeriodAppreciation": 0,
+      "tradeExecutionGainsLosses": 0,
+      "draftConversionImpact": 0,
+      "releaseWriteOffs": 0,
+      "currentDescendantValue": 0,
+      "observedPeriodNominalReturn": 0,
+      "lifetimeNominalReturn": 0,
+      "residual": 0
+     },
+     "calculatedTotalsApprox": {
+      "originalCapitalIntroduced": 0,
+      "additionalCapitalIntroduced": 0,
+      "holdingPeriodAppreciation": 0,
+      "tradeExecutionGainsLosses": 0,
+      "draftConversionImpact": 0,
+      "releaseWriteOffs": 0,
+      "currentDescendantValue": 0,
+      "observedPeriodNominalReturn": 0,
+      "lifetimeNominalReturn": 0,
+      "residual": 0
+     },
+     "calculatedTotalsAll": {
+      "originalCapitalIntroduced": 0,
+      "additionalCapitalIntroduced": 0,
+      "holdingPeriodAppreciation": 0,
+      "tradeExecutionGainsLosses": 0,
+      "draftConversionImpact": 0,
+      "releaseWriteOffs": 0,
+      "currentDescendantValue": 0,
+      "observedPeriodNominalReturn": 0,
+      "lifetimeNominalReturn": 0,
+      "residual": 0
+     },
+     "reportedMatchesCalculated": {
+      "verified": null,
+      "approximate": null,
+      "all": null
+     },
+     "identityFailures": 0,
+     "identityFailureSample": [],
+     "observedReturnMismatches": 0,
+     "observedReturnMismatchSample": [],
+     "returnScopeCounts": {},
+     "residualNonZero": 0,
+     "lifetimeReturnFiniteForApprox": 0,
+     "independentChecks": null,
+     "componentSummariesSampleKeys": null,
+     "issueCounts": {
+      "custody-mismatch": 29,
+      "custody-unverified": 29,
+      "current-custody-unverified": 30,
+      "inferred-transfer": 62,
+      "missing-opening-value": 389,
+      "missing-disposition-value": 350,
+      "unmatched-trade-side": 43,
+      "missing-release-value": 270,
+      "missing-current-value": 29,
+      "missing-draft-conversion-value": 60,
+      "provenance-incomplete": 2,
+      "draft-custody-mismatch": 2,
+      "unresolved-origin": 1,
+      "snapshot-only-current-value": 10
+     }
+    }
+   }
+  ],
+  "pickLedger": {
+   "observed": {
+    "tradedPicks": 24,
+    "hops": 26,
+    "chains": 24,
+    "ledgerRows": null,
+    "allLinked": true
+   },
+   "integrity": {
+    "leagueTradedPickLedgerMatchesObservedChains": true,
+    "rookieDraftTradedPickLedgerMatchesObservedChains": true,
+    "rookieDraftSelectionsMatchPickLedgersAndRawPicks": true,
+    "untradedRookiePicksUseOriginalOwnPickRoots": true,
+    "noFalseRookiePickTransferWarnings": true,
+    "unobservedPriorPickTransferDisclosedAsApproximate": true
+   },
+   "keys": [
+    "source",
+    "observed",
+    "leagueLedger",
+    "rookieDraftLedger",
+    "draftSelections",
+    "reconciliation",
+    "checks",
+    "note"
+   ]
+  },
+  "custody": {
+   "season": 2026,
+   "weeks": 15,
+   "cases": 12,
+   "keys": [
+    "source",
+    "season",
+    "weeksObserved",
+    "weeksWithRosters",
+    "missingWeeks",
+    "through",
+    "playoffThrough",
+    "dateBasis",
+    "cases",
+    "summary",
+    "checks",
+    "note"
+   ]
+  },
+  "integrity": {
+   "status": "warnings-or-notes",
+   "counts": {
+    "transaction-inside-draft-window": 2,
+    "draft-pick-timestamp-approximate": 340,
+    "drop-owner-mismatch": 1,
+    "open-spell-not-on-current-roster": 11,
+    "current-roster-mismatch": 11,
+    "unobserved-prior-pick-transfer": 1
+   },
+   "issueTotal": 26,
+   "reconciliations": {
+    "type": "object",
+    "count": 5
+   },
+   "conflicts": []
+  },
+  "unpriced": {
+   "approximateComponents": 38,
+   "postDraft": 12,
+   "unobservedPriorPick": 1,
+   "missingDatedMark": 25,
+   "missingMarkIssueCounts": {
+    "missing-opening-value": 21,
+    "missing-disposition-value": 20,
+    "missing-release-value": 20,
+    "missing-current-value": 5
+   }
+  },
+  "coverage": {
+   "seasons": [
+    {
+     "season": 2026,
+     "leagueId": "1313454100225990656"
+    }
+   ],
+   "seasonCount": 1,
+   "transactions": 198,
+   "translatedTransactions": 198,
+   "transactionTypes": {
+    "waiver": 40,
+    "free_agent": 124,
+    "trade": 32,
+    "commissioner": 2
+   },
+   "trades": 32,
+   "multiTeamTrades": 0,
+   "waivers": 40,
+   "freeAgents": 124,
+   "commissioners": 2,
+   "drafts": 2,
+   "startupDrafts": 1,
+   "rookieDrafts": 1,
+   "selections": 340,
+   "startupSelections": 300,
+   "rookieSelections": 40,
+   "excludedEmptyDrafts": 3,
+   "events": 538,
+   "appliedEvents": 538,
+   "skippedEvents": 0,
+   "draftEventsApplied": 340,
+   "transactionEventsApplied": 198,
+   "playersTracked": 415,
+   "picksTracked": 160,
+   "spells": 711,
+   "openPlayerSpells": 348,
+   "openPickSpells": 120,
+   "convertedPicks": 40,
+   "market": {
+    "acquisitionDated": 530,
+    "acquisitionUnavailable": 181,
+    "acquisitionStale": 0,
+    "acquisitionFuture": 0,
+    "dispositionDated": 223,
+    "dispositionUnavailable": 20,
+    "currentDated": 463,
+    "currentUnavailable": 5,
+    "currentStale": 0,
+    "currentSnapshotOnly": 0,
+    "marketChangeKnown": 526,
+    "marketChangeUnavailable": 185
+   },
+   "production": {
+    "playerSpells": 525,
+    "known": 407,
+    "partial": 0,
+    "unavailable": 0,
+    "noObservedWeeks": 118,
+    "notApplicable": 0
+   },
+   "currentPicksSnapshot": 120,
+   "openPicksMissingFromSnapshot": 0,
+   "exactDuplicateTransactions": 0,
+   "conflictingDuplicateTransactions": 0,
+   "currentRosterPlaceholders": 0,
+   "investmentLedger": {
+    "components": 529,
+    "verifiedComponents": 491,
+    "approximateComponents": 38,
+    "verifiedCompleteLifetimeComponents": 351,
+    "verifiedObservedPeriodOnlyComponents": 140,
+    "roots": 568,
+    "rootsWithObservedOpening": 387,
+    "rootsWithFirstObservedOpeningOnly": 181,
+    "openingInventoryPickRoots": 159,
+    "issueCounts": {
+     "custody-mismatch": 11,
+     "custody-unverified": 11,
+     "current-custody-unverified": 11,
+     "missing-opening-value": 22,
+     "missing-disposition-value": 20,
+     "missing-release-value": 20,
+     "missing-current-value": 5,
+     "inferred-transfer": 1,
+     "unresolved-origin": 1,
+     "provenance-incomplete": 1
+    }
+   }
+  },
+  "materialChecks": {
+   "everyLeagueTradeBothSidesAudited": true,
+   "everyMaterialAllocatedResultHasWeeklyExplanation": true,
+   "everyChangedOutcomeHasObservedScores": true,
+   "jtNicoIsMaterialPositiveAndExplained": true
+  },
+  "limitations": [
+   "Gold 2026 is a selected single-season case, not a representative league or population; other-league reconstruction covers only two completed league chains in two formats.",
+   "Rookie pick ownership follows the reported draft pick owner unless a consistent observed pick-right transfer chain disagrees; later player roster custody never rewrites a rookie pick owner. Startup selections have no pick-right ledger and reconcile to earliest observed departure, else current roster custody. Reported fields are preserved; pick provenance (original slot) is never invented for final descendants.",
+   "Draft pick timestamps are approximate (league last_picked fallback), so draft conversion timing is not exact within a day.",
+   "Raw player custody can conflict with observed transactions. Gold 2026 has 12 post-draft rookie player-custody cases: 11 players sit on a non-drafting roster at every observed week and at the cutoff, and one player was dropped by a team other than the drafter without an observed acquisition. No observed transfer explains these moves, so those components stay approximate. Historical league chains (Gold8 2024/2025 and Montana 2023/2024/2025) are completed-season chains with roster-handle relabelling across renewals, producing drop-owner and current-roster mismatch warnings; their reconstructions are disclosed as approximate across seasons.",
+   "Sleeper league traded-picks (25 rows) and rookie-draft traded-picks (9 rows) ledgers match every observed pick-transfer chain (24 picks, 26 hops). One league ledger row (2027 round 3, original Team 7, owned by Team 3) has no observed acquisition transaction; it is disclosed as an unobserved prior pick transfer and remains approximate.",
+   "Deep or unranked players without a usable dated KTC quote at the event date or cutoff stay unpriced and approximate; undated current KTC values are never substituted. Weekly roster membership and drops are dated evidence of custody, not evidence of an acquisition transaction or consideration.",
+   "Historical league current picks/values are cut off at 2026-02-15 using the latest dated quotes at or before that cutoff; missing or stale quotes are withheld, never zeroed.",
+   "Production is counted only in fully observed weeks inside ownership; mixed acquisition/departure weeks are excluded. No production from before acquisition or after departure is credited to a manager.",
+   "Replacement-adjusted production uses the existing Vault positional replacement levels for the league format; it is an ownership-period surplus, not a starting-lineup optimization or causal wins estimate.",
+   "Trade eventual classifications reuse the existing joint portfolio allocation; they are event-level outcomes, not proof that a particular asset or decision caused a championship.",
+   "Investment ledger trade execution and draft conversion figures value packages at dated market marks; they are not cash proceeds. Trade execution gain/loss requires one common observation date across every outgoing and incoming mark; differing or undated marks withhold execution gain/loss and make the component approximate. Released players use zero proceeds and a negative market write-off.",
+   "Original-own pick rights with no dated acquisition quote use the first later dated market value as an observed-period baseline. Those components are verified for observed-period accounting only: complete-lifetime return and lifetime percentage are withheld, and the observed-period identity (capital + flows = current descendants) must reconcile. Aggregate percentages are computed only from matched components with positive capital; mixed populations withhold the lifetime percentage.",
+   "Allocated win equivalents for the Jonathan Taylor/Nico Collins trade and other shared-week trades are joint counterfactual estimates, not causal facts. Observed results, direct reversal scenarios and joint allocations are reported separately.",
+   "Gold8 and Montana renewal custody disagreements are explicitly segmented into approximate ledger components; verified totals exclude those components.",
+   "No predictive model, grading-weight change, production-pricing change, or Vault Values change is introduced."
+  ],
+  "jtNico": [
+   "transactionId",
+   "date",
+   "teams",
+   "skatSide",
+   "observed",
+   "directReversalEstimate",
+   "jointAllocationEstimate",
+   "weekly",
+   "guardrail",
+   "independentRawRecount"
+  ],
+  "allocatedOutcomeAudit": {
+   "keys": [
+    "summary",
+    "checks",
+    "trades",
+    "materialSides"
+   ],
+   "length": null
+  }
+ },
+ "docCompare": {
+  "stored": {
+   "components": 529,
+   "verified": 491,
+   "approx": 38,
+   "missingDatedMark": 25,
+   "gold8": {
+    "components": 538,
+    "verifiedComponents": 331,
+    "approximateComponents": 207,
+    "verifiedCompleteLifetimeComponents": 239,
+    "verifiedObservedPeriodOnlyComponents": 92,
+    "roots": 556,
+    "rootsWithObservedOpening": 379,
+    "rootsWithFirstObservedOpeningOnly": 177,
+    "openingInventoryPickRoots": 128,
+    "issueCounts": {
+     "inferred-transfer": 78,
+     "unmatched-trade-side": 61,
+     "custody-mismatch": 52,
+     "custody-unverified": 52,
+     "current-custody-unverified": 55,
+     "missing-opening-value": 97,
+     "missing-disposition-value": 86,
+     "missing-draft-conversion-value": 32,
+     "missing-release-value": 34,
+     "missing-current-value": 7,
+     "draft-custody-mismatch": 2,
+     "unresolved-origin": 3,
+     "provenance-incomplete": 3
+    }
+   },
+   "montana": {
+    "components": 902,
+    "verifiedComponents": 456,
+    "approximateComponents": 446,
+    "verifiedCompleteLifetimeComponents": 339,
+    "verifiedObservedPeriodOnlyComponents": 117,
+    "roots": 912,
+    "rootsWithObservedOpening": 422,
+    "rootsWithFirstObservedOpeningOnly": 490,
+    "openingInventoryPickRoots": 190,
+    "issueCounts": {
+     "custody-mismatch": 29,
+     "custody-unverified": 29,
+     "current-custody-unverified": 30,
+     "inferred-transfer": 62,
+     "missing-opening-value": 389,
+     "missing-disposition-value": 350,
+     "unmatched-trade-side": 43,
+     "missing-release-value": 270,
+     "missing-current-value": 29,
+     "missing-draft-conversion-value": 60,
+     "provenance-incomplete": 2,
+     "draft-custody-mismatch": 2,
+     "unresolved-origin": 1,
+     "snapshot-only-current-value": 10
+    }
+   }
+  },
+  "mentions": {
+   "components": [
+    [
+     529,
+     490,
+     39
+    ]
+   ],
+   "missing mark": [
+    [
+     26
+    ]
+   ],
+   "gold8 verified": [
+    [
+     331,
+     207
+    ]
+   ],
+   "montana verified": [
+    [
+     456,
+     446
+    ]
+   ],
+   "pick ledger": [
+    [
+     25,
+     9
+    ]
+   ]
+  }
+ },
+ "claimSearch": {
+  "data/market-history/asset-lifecycle-research.json": [
+   "32.99",
+   "39.97",
+   "47.02",
+   "-3.73",
+   "-8.61",
+   "50.78",
+   "54.56",
+   "9.54",
+   "6.45"
+  ],
+  "data/market-history/relative-timing-summary.json": [],
+  "data/market-history/dynasty-intelligence-full-study.json": [],
+  "data/market-history/findings.json": [],
+  "data/market-history/dynasty-intelligence-research.json": [
+   "-3.73"
+  ]
+ },
+ "timingPreservation": {
+  "coverage": {
+   "packages": 6079976,
+   "qualified": 616652,
+   "qualifiedPct": 10.14,
+   "missingBase": 3725447,
+   "missingPrior": 173117,
+   "weakSignal": 1564760,
+   "byMix": {
+    "player-only": {
+     "packages": 859815,
+     "missingBase": 127853,
+     "missingPrior": 6488,
+     "weakSignal": 470725,
+     "qualified": 254749
+    },
+    "mixed": {
+     "packages": 5220161,
+     "missingBase": 3597594,
+     "missingPrior": 166629,
+     "weakSignal": 1094035,
+     "qualified": 361903
+    }
+   }
+  },
+  "leagueHoldoutByYear": [
+   {
+    "year": 2024,
+    "trades": 24049,
+    "distinctLeaguesAtLeast": 100,
+    "meanPriorReturnSpread": 40.99,
+    "horizons": [
+     {
+      "days": 7,
+      "mature": 24049,
+      "observed": 24049,
+      "wins": 9945,
+      "losses": 13956,
+      "ties": 148,
+      "dipWinPct": 41.35,
+      "meanGapSwing": -2.19,
+      "meanAbsoluteGapSwing": 7.58
+     },
+     {
+      "days": 30,
+      "mature": 24049,
+      "observed": 24049,
+      "wins": 11326,
+      "losses": 12620,
+      "ties": 103,
+      "dipWinPct": 47.1,
+      "meanGapSwing": -1.52,
+      "meanAbsoluteGapSwing": 14.27
+     },
+     {
+      "days": 90,
+      "mature": 24049,
+      "observed": 24049,
+      "wins": 12020,
+      "losses": 11982,
+      "ties": 47,
+      "dipWinPct": 49.98,
+      "meanGapSwing": 0.42,
+      "meanAbsoluteGapSwing": 19.6
+     }
+    ]
+   },
+   {
+    "year": 2025,
+    "trades": 50512,
+    "distinctLeaguesAtLeast": 100,
+    "meanPriorReturnSpread": 30.21,
+    "horizons": [
+     {
+      "days": 7,
+      "mature": 50512,
+      "observed": 50412,
+      "wins": 15920,
+      "losses": 34004,
+      "ties": 488,
+      "dipWinPct": 31.58,
+      "meanGapSwing": -2.73,
+      "meanAbsoluteGapSwing": 5.53
+     },
+     {
+      "days": 30,
+      "mature": 50512,
+      "observed": 50480,
+      "wins": 19329,
+      "losses": 30960,
+      "ties": 191,
+      "dipWinPct": 38.29,
+      "meanGapSwing": -3.42,
+      "meanAbsoluteGapSwing": 12.09
+     },
+     {
+      "days": 90,
+      "mature": 50512,
+      "observed": 50384,
+      "wins": 23789,
+      "losses": 26464,
+      "ties": 131,
+      "dipWinPct": 47.22,
+      "meanGapSwing": -0.69,
+      "meanAbsoluteGapSwing": 17.59
+     }
+    ]
+   },
+   {
+    "year": 2026,
+    "trades": 48414,
+    "distinctLeaguesAtLeast": 100,
+    "meanPriorReturnSpread": 76.26,
+    "horizons": [
+     {
+      "days": 7,
+      "mature": 48142,
+      "observed": 47535,
+      "wins": 14383,
+      "losses": 32734,
+      "ties": 418,
+      "dipWinPct": 30.26,
+      "meanGapSwing": -2.76,
+      "meanAbsoluteGapSwing": 4.9
+     },
+     {
+      "days": 30,
+      "mature": 42839,
+      "observed": 41650,
+      "wins": 15784,
+      "losses": 25712,
+      "ties": 154,
+      "dipWinPct": 37.9,
+      "meanGapSwing": -3.23,
+      "meanAbsoluteGapSwing": 9.62
+     },
+     {
+      "days": 90,
+      "mature": 8766,
+      "observed": 8333,
+      "wins": 3106,
+      "losses": 5197,
+      "ties": 30,
+      "dipWinPct": 37.27,
+      "meanGapSwing": -5.86,
+      "meanAbsoluteGapSwing": 15.91
+     }
+    ]
+   }
+  ],
+  "pooledByHorizon": [
+   {
+    "days": 7,
+    "yearRows": 3,
+    "mature": 122703,
+    "observed": 121996,
+    "wins": 40248,
+    "losses": 80694,
+    "ties": 1054,
+    "dipWinPct": 32.99,
+    "baselineNoEdgePct": 50,
+    "belowBaseline": true,
+    "weightedMeanGapSwing": -2.64,
+    "weightedMeanAbsoluteGapSwing": 5.69
+   },
+   {
+    "days": 30,
+    "yearRows": 3,
+    "mature": 117400,
+    "observed": 116179,
+    "wins": 46439,
+    "losses": 69292,
+    "ties": 448,
+    "dipWinPct": 39.97,
+    "baselineNoEdgePct": 50,
+    "belowBaseline": true,
+    "weightedMeanGapSwing": -2.96,
+    "weightedMeanAbsoluteGapSwing": 11.66
+   },
+   {
+    "days": 90,
+    "yearRows": 3,
+    "mature": 83327,
+    "observed": 82766,
+    "wins": 38915,
+    "losses": 43643,
+    "ties": 208,
+    "dipWinPct": 47.02,
+    "baselineNoEdgePct": 50,
+    "belowBaseline": true,
+    "weightedMeanGapSwing": -0.89,
+    "weightedMeanAbsoluteGapSwing": 18
+   }
+  ],
+  "olderPlayerOnlyReceipt": {
+   "archiveEntries": 6052030,
+   "strictlyPriced": 2290720,
+   "counts": {
+    "playerOnly": 835831,
+    "missingBase": 121597,
+    "missingPrior": 3733,
+    "weakSignal": 460809,
+    "qualified": 249692
+   },
+   "overallHoldoutByYear": [
+    {
+     "year": 2024,
+     "split": "league-holdout",
+     "trades": 16235,
+     "distinctLeaguesAtLeast": 100,
+     "horizons": [
+      {
+       "days": 7,
+       "mature": 16235,
+       "observed": 16235,
+       "wins": 6767,
+       "dipWinPct": 41.68
+      },
+      {
+       "days": 30,
+       "mature": 16235,
+       "observed": 16235,
+       "wins": 7645,
+       "dipWinPct": 47.09
+      },
+      {
+       "days": 90,
+       "mature": 16235,
+       "observed": 16235,
+       "wins": 8137,
+       "dipWinPct": 50.12
+      }
+     ]
+    },
+    {
+     "year": 2025,
+     "split": "league-holdout",
+     "trades": 18536,
+     "distinctLeaguesAtLeast": 100,
+     "horizons": [
+      {
+       "days": 7,
+       "mature": 18536,
+       "observed": 18536,
+       "wins": 5996,
+       "dipWinPct": 32.35
+      },
+      {
+       "days": 30,
+       "mature": 18536,
+       "observed": 18536,
+       "wins": 7171,
+       "dipWinPct": 38.69
+      },
+      {
+       "days": 90,
+       "mature": 18536,
+       "observed": 18536,
+       "wins": 8802,
+       "dipWinPct": 47.49
+      }
+     ]
+    },
+    {
+     "year": 2026,
+     "split": "league-holdout",
+     "trades": 15074,
+     "distinctLeaguesAtLeast": 100,
+     "horizons": [
+      {
+       "days": 7,
+       "mature": 14991,
+       "observed": 14988,
+       "wins": 4518,
+       "dipWinPct": 30.14
+      },
+      {
+       "days": 30,
+       "mature": 12965,
+       "observed": 12929,
+       "wins": 4862,
+       "dipWinPct": 37.61
+      },
+      {
+       "days": 90,
+       "mature": 3498,
+       "observed": 3465,
+       "wins": 1264,
+       "dipWinPct": 36.48
+      }
+     ]
+    }
+   ],
+   "note": "Older player-only receipt; overlaps conceptually with the fuller archive study and is not added to it."
+  },
+  "selectedGoldTimingSummary": {
+   "tradeClassifications": {
+    "value-sacrificed-outcome-unknown": 5,
+    "value-sacrificed-without-competitive-benefit": 5,
+    "no-market-value-sacrifice": 11,
+    "value-sacrificed-for-competitive-gain": 2
+   },
+   "knownOutcomeValueSacrificeTrades": 7,
+   "note": "Gold 2026 selected case: 23 Skat Pack trades; classifications reuse existing joint portfolio allocation and at-trade marks. Not evidence of a timing edge."
+  }
+ }
+}
