@@ -45,10 +45,26 @@ let browser = null, server = null;
       'League of Gold live acceptance asserts the current default-balanced policy outcome: when a live partner has incomplete evidence the UI must disclose no suitable recommendation and reasons. The deterministic checked-in fixture exercises the recommendation-dependent journey (calculator load, scenario, Coach resume, reload, cancel, partner scan).'
     ]
   };
+  // External hosts can fail or block localhost CORS; those blocked requests are not app exceptions.
+  // WebKit surfaces a blocked cross-origin fetch as a pageerror message too, so record it separately
+  // instead of silently discarding it. Any uncaught JS error still fails the no-page-errors check.
+  const networkNoise = /CORS|Access-Control-Allow-Origin|ERR_FAILED|workers\.dev|Failed to load resource|net::ERR|status of 4\d\d|status of 5\d\d|Status code: [45]\d\d/i;
   const pageErrors = (page, bucket, key) => {
     bucket[key] = bucket[key] || { errors: [] };
-    page.on('pageerror', e => bucket[key].errors.push((e.message || String(e)).slice(0, 200)));
-    page.on('console', m => { if (m.type() === 'error' && !/CORS|ERR_FAILED|workers\.dev|Failed to load resource|net::ERR|status of 4\d\d|status of 5\d\d/.test(m.text())) bucket[key].errors.push(m.text().slice(0, 200)); });
+    bucket[key].errors ||= [];
+    bucket[key].ignoredNetworkErrors ||= [];
+    const ignoreNetwork = msg => { if (bucket[key].ignoredNetworkErrors.length < 8) bucket[key].ignoredNetworkErrors.push(msg); };
+    page.on('pageerror', e => {
+      const msg = (e.message || String(e)).slice(0, 200);
+      if (networkNoise.test(msg)) { ignoreNetwork(msg); return; }
+      bucket[key].errors.push(msg);
+    });
+    page.on('console', m => {
+      if (m.type() !== 'error') return;
+      const msg = m.text().slice(0, 200);
+      if (networkNoise.test(msg)) { ignoreNetwork(msg); return; }
+      bucket[key].errors.push(msg);
+    });
     return bucket[key].errors;
   };
   const baseInfo = () => ({
