@@ -83,14 +83,14 @@
     },
     "hosted": {
       "preChange": "532719e1: check-site 52934058082, live-league 52934058201, browser PR 52934058074, WebKit dispatch 52934054329 (128/128)",
-      "postChange": "8aa6e73a: check-site 53030908015 success, live-league 53030907997 success; initial WebKit dispatch 53030916791 127/128 (single evidence.market failure: WebKit combined CORS resource message). 9b48f52c fixed the exact WebKit combined form; post-fix WebKit dispatch 53032788339 on 9b48f52c succeeded. Final reconciliation commit 40750053 (merged main 08c88a25 in 40750053) awaits hosted check-site, Chromium/product audit, live-league and WebKit dispatch."
+      "postChange": "8aa6e73a: check-site 53030908015 success, live-league 53030907997 success; initial WebKit dispatch 53030916791 127/128 (single evidence.market failure: WebKit combined CORS resource message). 9b48f52c fixed the exact WebKit combined form; post-fix WebKit dispatch 53032788339 on 9b48f52c succeeded. Hosted on 50d0cdab: Check site 53034816065, live-league 53034816057, PR Chromium/product audit 53034816055 and WebKit dispatch 53034825102 all succeeded. Final data-only merge of main 72289746 in e7c58391 awaits hosted reruns."
     }
   },
   "remainingNotes": [
     "Live data can change; fixture guarantees recommendation-dependent coverage while live checks assert policy-correct behavior.",
     "Fixture explicitly selects partner 6 after main projections refresh reduced automatic partner options from 6 to 5; thorough run recorded 12 alternatives (5 visible, 7 collapsed); evaluations are time-bounded and vary.",
     "Strict network-error filter replaces the 532719e1 broad keyword filter; real application exceptions still fail acceptance in offline and Chromium tests.",
-    "Initial post-fix WebKit dispatch 53030916791 on 8aa6e73a was 127/128 on WebKit's combined CORS resource message; the exact anchored form is now accepted only with a recorded external failure (offline 12/12, Chromium 14/14), and post-fix hosted WebKit dispatch 53032788339 on 9b48f52c succeeded; final reconciliation commit 40750053 awaits fresh hosted WebKit/CI. Pre-change 532719e1 runs do not validate this change; WebKit is unavailable locally (host EGL/libraries).",
+    "Initial post-fix WebKit dispatch 53030916791 on 8aa6e73a was 127/128 on WebKit's combined CORS resource message; the exact anchored form is now accepted only with a recorded external failure (offline 12/12, Chromium 14/14), and post-fix hosted WebKit dispatch 53032788339 on 9b48f52c succeeded; hosted WebKit dispatch 53034825102 on 50d0cdab succeeded; final data-only merge of main 72289746 in e7c58391 awaits fresh hosted WebKit/CI. Pre-change 532719e1 runs do not validate this change; WebKit is unavailable locally (host EGL/libraries).",
     "Public Pages asset check is push-to-main gated and did not run on PR/dispatch; product-audit absolute heapMB is not a growth-budget measurement and the checked-in full audit receipt is unchanged."
   ]
 }

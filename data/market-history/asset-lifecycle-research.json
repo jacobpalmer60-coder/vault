@@ -1,7 +1,7 @@
 {
   "schema": "vault-asset-lifecycle-research-v1",
   "kind": "asset-lifecycle-historical-research",
-  "builtAt": "2026-12-31T20:26:41.579Z",
+  "builtAt": "2026-12-31T20:50:43.487Z",
   "scope": "Synthesis of all eligible existing checked-in market-history records for the six asset-lifecycle research questions. No network requests, no bulk collection, no paid services, no Vault Values or pricing changes.",
   "recordInventory": {
     "totals": {
@@ -208,7 +208,7 @@
       {
         "path": "data/market-history/control-price-shadow.json",
         "bytes": 2255,
-        "sha256_16": "0000ee3282f35664",
+        "sha256_16": "214af948dfe72b0e",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -239,7 +239,7 @@
       {
         "path": "data/market-history/control-source-manifest.json",
         "bytes": 1278,
-        "sha256_16": "512a722c88010b84",
+        "sha256_16": "b83c6c5719162b04",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -310,7 +310,7 @@
       {
         "path": "data/market-history/dynasty-intelligence-audit.json",
         "bytes": 20549,
-        "sha256_16": "b88a820930fc2e32",
+        "sha256_16": "0107d40713c6c9bc",
         "category": "prior-research-synthesis",
         "eligibleForPopulation": true,
         "reason": "complete prior synthesis/audit consumed as supporting evidence and coverage limits",
@@ -320,7 +320,7 @@
           "topLevelKeys": 9,
           "schema": 1,
           "kind": "dynasty-intelligence-evidence-audit",
-          "builtAt": "2026-12-31T20:26:41.477Z"
+          "builtAt": "2026-12-31T20:50:43.370Z"
         }
       },
       {

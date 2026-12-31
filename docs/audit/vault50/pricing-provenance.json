@@ -1,6 +1,6 @@
 {
   "schema": "vault50-pricing-provenance-check-v1",
-  "generatedAt": "2026-12-31T20:26:45.940Z",
+  "generatedAt": "2026-12-31T20:50:46.754Z",
   "scope": "Offline verification of additive pricing provenance and disclosure; no official formula, weight, grade or Vault Value changed.",
   "summary": {
     "passed": 15,

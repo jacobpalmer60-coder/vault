@@ -1,8 +1,8 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T20:38:54.715Z",
-  "branchHead": "40750053f2af030c5127379d20c0256e5b9d57d0",
+  "generatedAt": "2026-12-31T20:52:32.600Z",
+  "branchHead": "e7c583917afa22724ebd901b2db43ebc173c548a",
   "strictMode": false,
   "summary": {
     "checks": 30,
@@ -960,7 +960,7 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T20:26:41.579Z",
+      "builtAt": "2026-12-31T20:50:43.487Z",
       "files": 55,
       "eligibleFiles": 9,
       "bytes": 26724827,
