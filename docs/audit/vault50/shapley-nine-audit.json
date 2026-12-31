@@ -1,13 +1,13 @@
 {
   "schema": "vault50-shapley-nine-audit-v1",
-  "generatedAt": "2026-12-26T05:34:17.129Z",
+  "generatedAt": "2026-12-31T04:22:29.484Z",
   "n": 9,
   "results": {
     "lineupGame": {
       "independentOrders": 362880,
       "exact": {
         "scenarioCalls": 512,
-        "medianMs": 5.386610000000019,
+        "medianMs": 3.9896809999999903,
         "alloc": [
           {
             "head": 0,
@@ -58,7 +58,7 @@
       },
       "approx": {
         "scenarioCalls": 74,
-        "medianMs": 0.32264800000001514,
+        "medianMs": 0.41400999999999044,
         "alloc": [
           {
             "head": 0,
@@ -122,7 +122,7 @@
       "independentOrders": 362880,
       "exact": {
         "scenarioCalls": 512,
-        "medianMs": 2.4042420000000675,
+        "medianMs": 3.182262000000037,
         "alloc": [
           {
             "head": 0,
@@ -173,7 +173,7 @@
       },
       "approx": {
         "scenarioCalls": 74,
-        "medianMs": 0.1278300000000172,
+        "medianMs": 0.18790000000001328,
         "alloc": [
           {
             "head": 0,
@@ -234,10 +234,10 @@
       }
     }
   },
-  "decision": "Keep the labeled approximation above 8 trades for now. Exact 9-trade work needs more subset scenarios; no representative live replay performance or error calibration was obtained. Do not present allocated shares as individual causal wins.",
+  "decision": "Production allocateTradeMarginals and managerTradePortfolio now default to exact Shapley through 12 active trades after the independent symmetry audit (explicit exactLimit 8 still reproduces the labeled balanced-order approximation compared here). Exact 9-trade work uses 512 subset scenarios; no representative live replay performance or error calibration was obtained. Do not present allocated shares as individual causal wins.",
   "bounds": "Every exact and approximate share is a convex average of marginal differences. If every possible marginal is in [lo,hi], the error is <= hi-lo. For a single binary/tied win result the unconditional absolute error bound is 2 win units per trade per game; for points no universal bound follows from sampled masks alone. Fixture bounds use all 512 scenarios and are not bounds for unobserved leagues.",
   "limitations": [
     "Nine-trade lineup fixture uses 3 WR slots, deterministic scoring and no availability gaps. Arbitrary table is deliberately not a real lineup model.",
-    "Runtime is local synthetic CPU/wall timing only. Real historical Gold and browser workloads were not rerun. No production allocator or receipt changed."
+    "Runtime is local synthetic CPU/wall timing only. Historical Gold receipts generated before the default change remain unchanged as historical receipts; browser workloads were not rerun here. No official formula, grading weight or Vault Value changed."
   ]
 }
