@@ -1,8 +1,8 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T20:23:14.720Z",
-  "branchHead": "8aa6e73a2f41ac9761c615a882b7b47a755f803b",
+  "generatedAt": "2026-12-31T20:38:54.715Z",
+  "branchHead": "40750053f2af030c5127379d20c0256e5b9d57d0",
   "strictMode": false,
   "summary": {
     "checks": 30,
@@ -21,7 +21,7 @@
       "ok": true,
       "detail": {
         "files": 111,
-        "bytes": 86456040,
+        "bytes": 86455906,
         "errors": []
       }
     },
@@ -105,8 +105,8 @@
           true
         ],
         "updated": [
-          "2026-12-31T07:14:27.599Z",
-          "2026-12-31T07:14:35.686Z"
+          "2026-12-31T20:19:24.743Z",
+          "2026-12-31T20:19:32.423Z"
         ]
       }
     },
@@ -132,7 +132,7 @@
           "crawled": 2610774,
           "ratePct": 71.5,
           "leagues": 136337,
-          "updated": "2026-12-31T07:01:58.000Z",
+          "updated": "2026-12-31T20:08:14.285Z",
           "years": [
             "2020",
             "2021",
@@ -148,7 +148,7 @@
           "crawled": 2179514,
           "ratePct": 71.2,
           "leagues": 98058,
-          "updated": "2026-12-31T07:06:02.235Z",
+          "updated": "2026-12-31T20:11:51.318Z",
           "years": [
             "2020",
             "2021",
@@ -164,7 +164,7 @@
           "crawled": 1243891,
           "ratePct": 71.5,
           "leagues": 61107,
-          "updated": "2026-12-31T07:08:35.337Z",
+          "updated": "2026-12-31T20:14:09.987Z",
           "years": [
             "2020",
             "2021",
@@ -180,7 +180,7 @@
           "crawled": 1950031,
           "ratePct": 69.1,
           "leagues": 105751,
-          "updated": "2026-12-31T06:57:20.120Z",
+          "updated": "2026-12-31T20:03:59.982Z",
           "years": [
             "2020",
             "2021",
@@ -196,7 +196,7 @@
           "crawled": 207265,
           "ratePct": 70.6,
           "leagues": 9873,
-          "updated": "2026-12-31T07:09:03.446Z",
+          "updated": "2026-12-31T20:14:36.383Z",
           "years": [
             "2021",
             "2022",
@@ -211,7 +211,7 @@
           "crawled": 64581,
           "ratePct": 65.3,
           "leagues": 3480,
-          "updated": "2026-12-31T07:06:10.977Z",
+          "updated": "2026-12-31T20:11:59.406Z",
           "years": [
             "2021",
             "2022",
@@ -233,7 +233,7 @@
           "crawled": 8256056,
           "priced": 5843877,
           "unmapped": 103226,
-          "sourceUpdated": "2026-12-31T06:57:20.120Z"
+          "sourceUpdated": "2026-12-31T20:03:59.982Z"
         },
         "differenceCrawlMinusResearchCrawled": 103226,
         "newestRunNewTrades": 1619,
@@ -471,8 +471,8 @@
           30000
         ],
         "updated": [
-          "2026-12-31T07:14:27.599Z",
-          "2026-12-31T07:14:35.686Z"
+          "2026-12-31T20:19:24.743Z",
+          "2026-12-31T20:19:32.423Z"
         ],
         "start": "2026-11-16",
         "end": "2026-12-13",
@@ -498,7 +498,7 @@
   "evidence": {
     "inventory": {
       "jsonFiles": 111,
-      "bytes": 86456040,
+      "bytes": 86455906,
       "nonFiniteOrParseErrors": 0,
       "errors": []
     },
@@ -588,7 +588,7 @@
           "crawled": 2610774,
           "ratePct": 71.5,
           "leagues": 136337,
-          "updated": "2026-12-31T07:01:58.000Z",
+          "updated": "2026-12-31T20:08:14.285Z",
           "years": [
             "2020",
             "2021",
@@ -604,7 +604,7 @@
           "crawled": 2179514,
           "ratePct": 71.2,
           "leagues": 98058,
-          "updated": "2026-12-31T07:06:02.235Z",
+          "updated": "2026-12-31T20:11:51.318Z",
           "years": [
             "2020",
             "2021",
@@ -620,7 +620,7 @@
           "crawled": 1243891,
           "ratePct": 71.5,
           "leagues": 61107,
-          "updated": "2026-12-31T07:08:35.337Z",
+          "updated": "2026-12-31T20:14:09.987Z",
           "years": [
             "2020",
             "2021",
@@ -636,7 +636,7 @@
           "crawled": 1950031,
           "ratePct": 69.1,
           "leagues": 105751,
-          "updated": "2026-12-31T06:57:20.120Z",
+          "updated": "2026-12-31T20:03:59.982Z",
           "years": [
             "2020",
             "2021",
@@ -652,7 +652,7 @@
           "crawled": 207265,
           "ratePct": 70.6,
           "leagues": 9873,
-          "updated": "2026-12-31T07:09:03.446Z",
+          "updated": "2026-12-31T20:14:36.383Z",
           "years": [
             "2021",
             "2022",
@@ -667,7 +667,7 @@
           "crawled": 64581,
           "ratePct": 65.3,
           "leagues": 3480,
-          "updated": "2026-12-31T07:06:10.977Z",
+          "updated": "2026-12-31T20:11:59.406Z",
           "years": [
             "2021",
             "2022",
@@ -694,7 +694,7 @@
         "crawled": 8256056,
         "priced": 5843877,
         "unmapped": 103226,
-        "sourceUpdated": "2026-12-31T06:57:20.120Z"
+        "sourceUpdated": "2026-12-31T20:03:59.982Z"
       },
       "differenceCrawlMinusResearchCrawled": 103226,
       "newestRunNewTrades": 1619,
@@ -960,10 +960,10 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T20:02:20.525Z",
+      "builtAt": "2026-12-31T20:26:41.579Z",
       "files": 55,
       "eligibleFiles": 9,
-      "bytes": 26724961,
+      "bytes": 26724827,
       "schema": "vault-asset-lifecycle-research-v1",
       "hashMismatches": 0,
       "missingFiles": 0

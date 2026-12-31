@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-recommendations-check-v1",
-  "generatedAt": "2026-12-31T19:39:03.697Z",
+  "generatedAt": "2026-12-31T20:26:52.402Z",
   "engine": {
     "strategyVersion": null,
     "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
@@ -36,18 +36,18 @@
           "action": "do-nothing",
           "noSuitable": true,
           "excluded": {
-            "no-measured-partner-benefit": 20,
-            "market-price-outside-validated-fair-band": 20,
-            "two-sided-not-mutual": 20
+            "no-measured-partner-benefit": 15,
+            "market-price-outside-validated-fair-band": 15,
+            "two-sided-not-mutual": 15
           }
         },
         "strategic": {
           "action": "trade",
-          "candidateKey": "pick:2027-1-1|pick:2027-2-1=>player:p-wr1",
+          "candidateKey": "pick:2028-1-1=>player:p-wr2",
           "excluded": {
-            "market-imbalance-beyond-validated-lopsided-boundary": 20
+            "market-imbalance-beyond-validated-lopsided-boundary": 15
           },
-          "rescued": 23
+          "rescued": 16
         },
         "maxBenefit": {
           "action": "trade",
@@ -165,7 +165,7 @@
       "name": "synchronous and incremental optimizer produce the same balanced mode candidate and recommendations are deterministic",
       "ok": true,
       "detail": {
-        "steps": 28,
+        "steps": 47,
         "candidate": "c81",
         "mode": "balanced",
         "policy": "vault50-bounded-v1",

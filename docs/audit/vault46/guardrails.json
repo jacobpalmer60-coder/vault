@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault46-guardrails-v1",
-  "generated": "2026-12-31T19:42:43.953Z",
+  "generated": "2026-12-31T20:26:54.452Z",
   "engineVersion": "vault-strategy-5.0.0",
   "assertions": {
     "passed": 173,
@@ -224,7 +224,7 @@
             "script": "scripts/check-historical-strategy.cjs",
             "exitCode": 0,
             "passLines": 11,
-            "durationMs": 202,
+            "durationMs": 229,
             "outputTail": "PASS price-normalized production, forecast residuals and verified single-week championship game impact | PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates",
             "error": null
           },
@@ -232,7 +232,7 @@
             "script": "scripts/check-league-history.js",
             "exitCode": 0,
             "passLines": 4,
-            "durationMs": 60,
+            "durationMs": 95,
             "outputTail": "PASS rejects ambiguous equally strong continuations | All multi-owner league history tests passed.",
             "error": null
           },
@@ -240,7 +240,7 @@
             "script": "scripts/check-historical-price-panel.cjs",
             "exitCode": 0,
             "passLines": 1,
-            "durationMs": 90,
+            "durationMs": 120,
             "outputTail": "PASS compact bilateral layout, simple explanations and prior bar regressions",
             "error": null
           }
@@ -306,7 +306,7 @@
       "script": "scripts/check-historical-strategy.cjs",
       "exitCode": 0,
       "passLines": 11,
-      "durationMs": 202,
+      "durationMs": 229,
       "outputTail": "PASS price-normalized production, forecast residuals and verified single-week championship game impact | PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates",
       "error": null
     },
@@ -314,7 +314,7 @@
       "script": "scripts/check-league-history.js",
       "exitCode": 0,
       "passLines": 4,
-      "durationMs": 60,
+      "durationMs": 95,
       "outputTail": "PASS rejects ambiguous equally strong continuations | All multi-owner league history tests passed.",
       "error": null
     },
@@ -322,7 +322,7 @@
       "script": "scripts/check-historical-price-panel.cjs",
       "exitCode": 0,
       "passLines": 1,
-      "durationMs": 90,
+      "durationMs": 120,
       "outputTail": "PASS compact bilateral layout, simple explanations and prior bar regressions",
       "error": null
     }
