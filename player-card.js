@@ -558,7 +558,7 @@
   // first card opened, then fills in every player's history and redraws that card.
   let statsLoad = null, cardOpen = null;
   function loadCardStats() {
-    return (statsLoad ||= fetch('data/history/player-stats.json').then(res => (res.ok ? res.json() : null)).catch(() => null).then(stats => {
+    return (statsLoad ||= Vault.publicDataResponse('data/history/player-stats.json').then(res => (res.ok ? res.json() : null)).catch(() => null).then(stats => {
       if (!stats) { statsLoad = null; return; }
       allRows.forEach(r => {
         const byIdx = stats.players?.[r.norm];
@@ -738,7 +738,7 @@
   }
   // A page that isn't Rankings: read its league the way Rankings does.
   function ensure() {
-    return loading ||= fetch(`https://api.sleeper.app/v1/league/${Vault.getLeagueId()}`).then(r => r.json()).catch(() => null).then(league => {
+    return loading ||= Vault.sleeperJson(`https://api.sleeper.app/v1/league/${Vault.getLeagueId()}`, 5).catch(() => null).then(league => {
       const ok = league && !league.error;
       return load({ league: ok ? league : null, isSF: ok ? Vault.isSuperflex(league) : true, scoring: ok ? league.scoring_settings || {} : {}, positions: ok ? league.roster_positions || [] : [], teams: ok ? league.total_rosters || 10 : 10 });
     }).catch(e => { loading = null; throw e; });

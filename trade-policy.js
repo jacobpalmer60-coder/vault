@@ -138,7 +138,15 @@ const VaultTradePolicy = (() => {
       packageA:priced.valueA, packageB:priced.valueB,
       additiveGap:200*(market(giveA)-market(giveB))/average(market(giveA),market(giveB))/2,
       packageGap:200*(priced.valueA-priced.valueB)/(priced.valueA+priced.valueB || 1),
-      unadjustedPackageA:raw.valueA, unadjustedPackageB:raw.valueB
+      unadjustedPackageA:raw.valueA, unadjustedPackageB:raw.valueB,
+      priced:priced.priced === true && raw.priced === true,
+      pricedA:priced.pricedA === true && raw.pricedA === true,
+      pricedB:priced.pricedB === true && raw.pricedB === true,
+      additivePriced:raw.priced === true,
+      additivePricedA:raw.pricedA === true,
+      additivePricedB:raw.pricedB === true,
+      missingA:Math.max(priced.missingA || 0, raw.missingA || 0),
+      missingB:Math.max(priced.missingB || 0, raw.missingB || 0)
     };
   }
   // The market baseline and the package model answer different questions.
@@ -146,21 +154,34 @@ const VaultTradePolicy = (() => {
   // the fair curve was fitted to completed (selected) trades.
   function priceAudit(Vault, sendA, sendB) {
     const book = ledger(Vault, sendA, sendB);
-    const signed = (a,b) => a+b > 0 ? 200*(a-b)/(a+b) : null;
-    const listedA = sendA.reduce((s,a)=>s+n(a.ktcPrice ?? a.value),0);
-    const listedB = sendB.reduce((s,a)=>s+n(a.ktcPrice ?? a.value),0);
-    const ktc = typeof Vault.ktcVerdict === 'function' && sendA.length && sendB.length
+    const signed = (a,b) => Number.isFinite(a) && Number.isFinite(b) && a+b > 0 ? 200*(a-b)/(a+b) : null;
+    const listedValue = assets => {
+      if (!Array.isArray(assets) || !assets.length) return null;
+      let total = 0;
+      for (const asset of assets) {
+        const raw = asset ? (asset.ktcPrice ?? asset.value) : null;
+        const value = typeof raw === 'number' ? raw : (typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN);
+        if (!Number.isFinite(value) || value <= 0) return null;
+        total += value;
+      }
+      return total;
+    };
+    const listedA = listedValue(sendA), listedB = listedValue(sendB);
+    const allListed = listedA !== null && listedB !== null;
+    const ktc = allListed && typeof Vault.ktcVerdict === 'function'
       ? Vault.ktcVerdict(sendA,sendB) : null;
-    const ktcA = ktc ? listedA + ktc.adjustA : null;
-    const ktcB = ktc ? listedB + ktc.adjustB : null;
-    const listed = {valueA:listedA,valueB:listedB,signedPct:signed(listedA,listedB)};
-    const market = {valueA:book.marketA,valueB:book.marketB,signedPct:signed(book.marketA,book.marketB)};
-    const packaged = {valueA:book.packageA,valueB:book.packageB,
-      signedPct:signed(book.packageA,book.packageB),
-      bonusA:book.packageA-sendA.reduce((s,x)=>s+n(Vault.gradeValue(x)),0),bonusB:book.packageB-sendB.reduce((s,x)=>s+n(Vault.gradeValue(x)),0)};
+    const ktcA = ktc && Number.isFinite(ktc.adjustA) ? listedA + ktc.adjustA : null;
+    const ktcB = ktc && Number.isFinite(ktc.adjustB) ? listedB + ktc.adjustB : null;
+    const ktcPriced = ktcA !== null && ktcB !== null && Number.isFinite(ktcA) && Number.isFinite(ktcB);
+    const allPriced = book.priced === true && book.additivePriced === true && allListed;
+    const listed = {valueA:listedA,valueB:listedB,signedPct:signed(listedA,listedB),priced:allListed};
+    const market = {valueA:allPriced ? book.marketA : null,valueB:allPriced ? book.marketB : null,signedPct:allPriced ? signed(book.marketA,book.marketB) : null,priced:allPriced};
+    const packaged = {valueA:allPriced ? book.packageA : null,valueB:allPriced ? book.packageB : null,
+      signedPct:allPriced ? signed(book.packageA,book.packageB) : null,priced:allPriced,
+      bonusA:allPriced ? book.packageA-sendA.reduce((s,x)=>s+n(Vault.gradeValue(x)),0) : null,bonusB:allPriced ? book.packageB-sendB.reduce((s,x)=>s+n(Vault.gradeValue(x)),0) : null};
     const ktcAdjusted = ktc ? {valueA:ktcA,valueB:ktcB,
-      signedPct:signed(ktcA,ktcB),bonusA:ktc.adjustA,bonusB:ktc.adjustB} : null;
-    const additive = {valueA:book.additiveA,valueB:book.additiveB,signedPct:signed(book.additiveA,book.additiveB)};
+      signedPct:signed(ktcA,ktcB),bonusA:ktc?.adjustA ?? null,bonusB:ktc?.adjustB ?? null,priced:ktcPriced} : null;
+    const additive = {valueA:allPriced ? book.additiveA : null,valueB:allPriced ? book.additiveB : null,signedPct:allPriced ? signed(book.additiveA,book.additiveB) : null,priced:allPriced};
     const delta = additive.signedPct === null || packaged.signedPct === null
       ? null : packaged.signedPct - additive.signedPct;
     // Illustrate how the curve treats the SECOND piece in a 2-for-1. Its
@@ -189,13 +210,15 @@ const VaultTradePolicy = (() => {
     const concentration = { A: mix(sendA), B: mix(sendB),
       note: 'Descriptive package concentration and draft-capital mix at listed prices; not a grading input or realized return.' };
     return {listed,market,additive,package:packaged,ktc:ktcAdjusted,marginal,concentration,
+      priced:allPriced,pricedA:book.pricedA===true&&book.additivePricedA===true,pricedB:book.pricedB===true&&book.additivePricedB===true,
+      missingA:book.missingA||0,missingB:book.missingB||0,missing:(book.missingA||0)+(book.missingB||0),
       marketFeedAvailable:!!Vault._gradeMarket,
       primaryBasis:'vault-recalibrated-vba',historicalCurveOnly:false,
       divergencePct:delta===null?null:Math.abs(delta),
       directionAgrees:delta===null?null:Math.sign(additive.signedPct)===Math.sign(packaged.signedPct),
       basisNote:'Additive and official package curve are separate price bases; neither is realized profit.',
       // Threshold is descriptive UI guidance, not fitted statistical evidence.
-      materialDisagreement:delta!==null && Math.abs(delta)>=15};
+      materialDisagreement:allPriced ? (delta!==null && Math.abs(delta)>=15) : null};
   }
   return {receiverDecision,evidence,evenCandidates,evenShortlist,evenImprovement,ledger,priceAudit,mix};
 })();

@@ -1261,8 +1261,16 @@
       const points = pointRows.reduce((n, d) => n + d.points, 0);
       const rounds = [...new Set(list.map(d => Contracts.positiveInteger(d.round)).filter(v => v != null))].sort((a, b) => a - b).map(round => {
         const rr = list.filter(d => Contracts.positiveInteger(d.round) === round);
-        const c = rr.filter(d => finite(d.covered) && finite(d.starts));
-        return { round, rows: rr.length, coveredWeeks: c.reduce((n, d) => n + d.covered, 0), starts: c.reduce((n, d) => n + d.starts, 0), starterRatePct: c.length && c.reduce((n, d) => n + d.covered, 0) > 0 ? 100 * c.reduce((n, d) => n + d.starts, 0) / c.reduce((n, d) => n + d.covered, 0) : null };
+        const roundCovered = rr.filter(d => finite(d.covered) && d.covered >= 0);
+        const roundStarts = rr.filter(d => finite(d.starts) && d.starts >= 0);
+        const roundComplete = roundCovered.filter(d => finite(d.starts) && d.starts >= 0);
+        const roundCoveredWeeks = roundCovered.reduce((n, d) => n + d.covered, 0);
+        const roundStarterTotal = roundComplete.reduce((n, d) => n + d.starts, 0);
+        // Match the top-level rule: missing starts on a covered row withhold the
+        // rate, and negative coverage/starts rows are excluded from every count.
+        const roundRate = roundCovered.length && roundComplete.length === roundCovered.length && roundCoveredWeeks > 0
+          ? 100 * roundStarterTotal / roundCoveredWeeks : null;
+        return { round, rows: rr.length, coveredWeeks: roundCoveredWeeks, starts: roundStarts.reduce((n, d) => n + d.starts, 0), rowsMissingCoverage: rr.length - roundCovered.length, rowsMissingStarts: rr.length - roundStarts.length, starterRatePct: roundRate };
       });
       return {
         rows: list.length, coveredRows: coveredRows.length, startRows: startRows.length, pointRows: pointRows.length,

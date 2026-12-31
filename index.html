@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="vault.css?v=527fcfc7">
+  <link rel="stylesheet" href="vault.css?v=a3211cee">
   <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .vault-welcome{width:100%;max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
@@ -47,8 +47,9 @@
 </head>
 <body class="min-h-screen text-zinc-100 antialiased">
   <div class="vault-bg"></div>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
 
-  <main class="min-h-screen flex items-center justify-center px-4 sm:px-8 py-10">
+  <main id="mainContent" class="min-h-screen flex items-center justify-center px-4 sm:px-8 py-10">
     <div class="vault-welcome">
       <section class="welcome-story" aria-label="About Vault">
         <div class="welcome-brand"><img src="brand/vault-dial-128.png" alt="" width="38" height="38"> THE VAULT</div>

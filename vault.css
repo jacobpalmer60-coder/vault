@@ -274,12 +274,12 @@ a.underline::after, a[href="#legend"]::after, #status a::after, footer a::after,
   #main .text-\[11px\] { font-size: 12px; }
   #main .text-\[12px\] { font-size: 13px; }
   #main .text-\[13px\] { font-size: 14px; }
-  #main [role="tab"], #main details > summary { min-height: 42px; }
+  #main [role="tab"], #main details > summary { min-height: 44px; }
   #chartTooltip, #chartTip { max-width: min(92vw, 360px); white-space: normal; }
 }
 @media (pointer: coarse) {
   #builder :is(button, select, summary), #coach :is(button, select, summary) { min-height: 40px; }
-  #main [role="tab"], #main details > summary { min-height: 42px; }
+  #main [role="tab"], #main details > summary { min-height: 44px; }
 }
 
 /* ============================================================
@@ -869,3 +869,27 @@ body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-su
 @media(min-width:640px){.draft-panel-mobile>summary{cursor:default}}
 @media(pointer:coarse){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:32px;padding-block:4px;margin-block:-4px}}
 @media(max-width:639px){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:32px;padding-block:4px;margin-block:-4px}}
+
+/* Vault 5.0 mobile touch targets: standalone controls reach 44px at phone widths,
+   where the audit's desktop-pointer Chromium still exposed 38–43px controls.
+   Match every main-container pattern (#main, #mainContent, <main>, role=main). */
+@media(max-width:639px){
+  :is(#main,#mainContent,main,[role="main"]) summary,
+  :is(#main,#mainContent,main,[role="main"]) details > summary{min-height:44px !important;padding-top:4px;padding-bottom:4px}
+  :is(#main,#mainContent,main,[role="main"]) button:not(.term-i),
+  :is(#main,#mainContent,main,[role="main"]) select,
+  :is(#main,#mainContent,main,[role="main"]) input[type="text"],
+  :is(#main,#mainContent,main,[role="main"]) input[type="search"],
+  :is(#main,#mainContent,main,[role="main"]) input[type="number"]{min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) :is(.vault-btn,.btn-gold,.btn-gold-solid,.vault-input){min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) [role="tab"],
+  :is(#main,#mainContent,main,[role="main"]) a.vault-view-tabs-item{display:inline-flex;align-items:center;min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) a[data-workspace-view],
+  :is(#main,#mainContent,main,[role="main"]) a[data-vault-page]{min-height:44px}
+  :is(#main,#mainContent,main,[role="main"]) a.inline-block{display:inline-flex;align-items:center;min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) .vault-view-tabs :is(a,button){display:inline-flex;align-items:center;min-height:44px !important}
+  #vault-nav .vn-workspace-scope a[data-workspace-view],
+  #vault-nav .vn-bar a, #vault-nav .vn-bar button,
+  #vault-nav .vn-sidebar a, #vault-nav .vn-preferences :is(button,select),
+  #vault-nav #vnSearch{min-height:44px !important;min-width:44px}
+}

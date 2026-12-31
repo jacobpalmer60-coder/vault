@@ -17,6 +17,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
 
+  let branchRenderSeq = 0;
   const SCHEMA = 'vault-asset-lifecycle-model-v1';
   const INPUT_SCHEMA = 'vault-asset-lifecycle-input-v1';
   const DAY = 86400000;
@@ -3269,7 +3270,7 @@
       }
       return refs;
     };
-    const token = String(opts.prefix || 'lc-branch').replace(/[^a-zA-Z0-9_-]/g, '');
+    const token = String(opts.prefix || ('lc-branch-' + (++branchRenderSeq))).replace(/[^a-zA-Z0-9_-]/g, '');
     const holderName = (a) => {
       if (a.currentHolder == null) return 'holder unavailable';
       const h = String(a.currentHolder);

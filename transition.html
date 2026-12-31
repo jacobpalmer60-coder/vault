@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=527fcfc7">
+<link rel="stylesheet" href="vault.css?v=a3211cee">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .ct-wrap{max-width:1120px;margin:0 auto;padding:22px 16px 80px}
@@ -184,7 +184,7 @@
 <script src="vault-core.js?v=bd532b2b"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="strategy-core.js?v=f16127d8"></script>
-<script src="strategy-optimizer.js?v=8fb6dad2"></script>
+<script src="strategy-optimizer.js?v=41cf2020"></script>
 <script src="strategy-engine.js?v=1043ba53"></script>
 <script src="vault-nav.js?v=5500eb32"></script>
 <script src="commissioner-transition.js?v=2693fa86"></script>
@@ -582,10 +582,14 @@
       baseline = compactBaseline(built);
       state = T.emptyState();
       renderAll();
+      $('ctLoadStatus').removeAttribute('role');
+      $('ctLoadStatus').className = 'ct-lede';
       $('ctLoadStatus').textContent = 'Loaded ' + baseline.teams.length + ' franchises read-only. Planning only; nothing is sent to Sleeper.';
       setMsg('ctBaselineMsg', 'Baseline loaded. Changes below are hypothetical until validated and never written to Sleeper.');
     } catch (e) {
       baseline = null;
+      $('ctLoadStatus').setAttribute('role', 'alert');
+      $('ctLoadStatus').className = 'ct-lede text-rose-300';
       $('ctLoadStatus').textContent = 'Active league snapshot unavailable: ' + (e && e.message ? e.message : String(e)) + '. You can still import a hypothetical snapshot JSON below.';
       renderBaseline();
     } finally {

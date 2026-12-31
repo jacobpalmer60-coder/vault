@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=527fcfc7">
+<link rel="stylesheet" href="vault.css?v=a3211cee">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 #summary[data-view="market"][data-columns="basic"] #managerSummaryTable > :is(thead,tbody) > tr:not([id^="manager-detail-"]) > :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8)){display:none}
@@ -133,12 +133,13 @@
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="league-intelligence.js?v=c9d4a22b"></script>
 <script src="vault-nav.js?v=5500eb32"></script>
-<script src="market-data.js?v=a4966805"></script>
-<script src="player-card.js?v=30d0ce21"></script>
+<script src="vault-data-cache.js?v=b82f276c"></script>
+<script src="market-data.js?v=e9202c4a"></script>
+<script src="player-card.js?v=fb11f1ca"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=d0e191ec"></script>
 <script src="trade-outcomes.js?v=d40d6805"></script>
-<script src="dynasty-intelligence.js?v=91c4b5bf"></script>
+<script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script src="strategy-core.js?v=f16127d8"></script>
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
 <script>
@@ -748,10 +749,11 @@ async function loadAssetLifecycle(){
 }
 async function init() {
   const status = document.getElementById('status');
+  let loadStopped = false;
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, allGraded, tradeActivity, pendingTrades, weekErrors, seasonErrors = [], managerPortfolio, managerPlayoffPortfolio, history, seasonMetricsByFranchise, historyPricer, replacementLevels, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes:true, includeManagerPortfolio:true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    const { league, isSF, teams, allGraded, tradeActivity, pendingTrades, weekErrors, seasonErrors = [], managerPortfolio, managerPlayoffPortfolio, history, seasonMetricsByFranchise, historyPricer, replacementLevels, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes:true, includeManagerPortfolio:true, onProgress: ({done, total, failures}) => { if(!loadStopped) status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     lifecycleInput = { lifecycle, allGraded, managerPortfolio, managerPlayoffPortfolio, seasonMetricsByFranchise };
     observedManagerEvidence=new Map(VaultLeagueIntelligence.managerEvidence(teams,allGraded,tradeActivity,Date.now(),weekErrors||[]).map(e=>[String(e.rosterId),e]));
     const stats = Vault.buildManagerStats(allGraded, teams, tradeActivity, 'franchise');
@@ -777,7 +779,9 @@ async function init() {
     renderPaysUp(stats, evidence.reliableGrades, league);
     loadAssetLifecycle();
   } catch (e) {
+    loadStopped = true;
     console.error(e);
+    status.setAttribute('role', 'alert');
     status.textContent = Vault.loadError(e);
     status.className = 'text-[13px] text-rose-400 mt-1';
   }

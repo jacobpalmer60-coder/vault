@@ -945,12 +945,26 @@
             shapeBuckets.set(shape, [...seeds, ...rest]);
           }
           const out = [];
+          const shapeWeights = Object.fromEntries(shapes.map(shape => {
+            const [g, r] = shape.split('v').map(Number);
+            /* Smaller asymmetric shapes carry the majority of frontier endpoints
+               in measured fixtures; still sample larger 2v2 combos each cycle. */
+            return [shape, (g === 1 && r === 2) || (g === 2 && r === 1) ? 2 : 1];
+          }));
+          const shapeCursors = new Map(shapes.map(shape => [shape, 0]));
           let added = true;
-          for (let idx = 0; added; idx++) {
+          while (added) {
             added = false;
             for (const shape of shapes) {
               const arr = shapeBuckets.get(shape);
-              if (idx < arr.length) { out.push({ tag: arr[idx].give.length === 2 && arr[idx].get.length === 1 ? 'consolidate-depth' : 'portfolio-pair', give: arr[idx].give, get: arr[idx].get, extraTags: [shape === '2v1' ? 'consolidate-depth' : 'portfolio-pair'] }); added = true; }
+              let cursor = shapeCursors.get(shape);
+              const weight = shapeWeights[shape] || 1;
+              for (let q = 0; q < weight && cursor < arr.length; q++) {
+                const row = arr[cursor++];
+                out.push({ tag: row.give.length === 2 && row.get.length === 1 ? 'consolidate-depth' : 'portfolio-pair', give: row.give, get: row.get, extraTags: [shape === '2v1' ? 'consolidate-depth' : 'portfolio-pair'] });
+                added = true;
+              }
+              shapeCursors.set(shape, cursor);
             }
           }
           return expand(out);
@@ -1491,7 +1505,19 @@
               poolSpace, eligiblePoolSpace, evaluated: state.evaluations,
               evaluatedPctOfPool: poolSpace > 0 && !planComplete ? round(Math.min(100, state.evaluations / poolSpace * 100), 3) : (searchComplete ? 100 : null),
               phaseCounts: { ...state.phaseCounts },
-              note: 'poolSpace is the number of non-empty asset combinations up to maxPackageSize from the owned inventories before constraints; evaluated counts completed package evaluations, including invalid/evidence-blocked attempts. Bounded coverage is not a quality guarantee.'
+              feasibleFrontierEvaluatedCount: feasiblePareto.frontierCount,
+              diagnosticFrontierEvaluatedCount: diagnosticPareto.frontierCount,
+              eligibleRecommendableCount: eligible.length,
+              returnedAlternativesCount: alternatives.length,
+              returnedAlternativeCap: 15,
+              feasibleFrontierShapeCounts: feasiblePareto.frontierKeys.reduce((m, k) => {
+                if (!k || k === 'do-nothing') return m;
+                const [g, r] = String(k).split('=>');
+                const shape = (g ? g.split('|').length : 0) + 'v' + (r ? r.split('|').length : 0);
+                m[shape] = (m[shape] || 0) + 1;
+                return m;
+              }, {}),
+              note: 'poolSpace is the number of non-empty asset combinations up to maxPackageSize from the owned inventories before constraints; evaluated counts completed package evaluations, including invalid/evidence-blocked attempts. feasibleFrontierEvaluatedCount counts all non-dominated feasible packages inside the evaluated slice; returnedAlternativesCount is the display list capped at 15. Bounded coverage is not a quality guarantee.'
             },
             diversity,
             method: 'one shared deterministic search core: single-asset matrix, need/value/low-cost seeds, proxy-ranked stratified two-sided bundle portfolio and adaptive beam expansion from the best measured packages and best measured components; synchronous and incremental searches use the same ordering and scoring',
