@@ -1,6 +1,6 @@
 # Vault 5.0 cross-engine mathematical parity
 
-Generated: 2026-12-31T04:15:45.784Z · status: **pass** · checks: 11/11 passed
+Generated: 2026-12-31T06:31:22.625Z · status: **pass** · checks: 11/11 passed
 
 ## Checks
 

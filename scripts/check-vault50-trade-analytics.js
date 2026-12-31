@@ -124,6 +124,20 @@ check('package concentration, draft capital and unknown propagation match indepe
  assert.equal(todayRisk.today.draftCapital.picksReceived,0);
 });
 
+check('priceAudit withholds price reads when any asset value is missing or zero',()=>{
+ const known=Policy.priceAudit(V,[P('a','Known A',1000)],[P('b','Known B',900)]);
+ assert.equal(known.priced,true);assert.ok(Number.isFinite(known.market.signedPct));
+ const missing=Policy.priceAudit(V,[P('a','Known A',1000),{type:'player',id:'x',name:'Unknown',value:null}],[P('b','Known B',900)]);
+ assert.equal(missing.priced,false);assert.equal(missing.missingA,1);assert.equal(missing.missingB,0);
+ assert.equal(missing.listed.signedPct,null);assert.equal(missing.market.signedPct,null);
+ assert.equal(missing.additive.signedPct,null);assert.equal(missing.package.signedPct,null);
+ assert.equal(missing.materialDisagreement,null);assert.equal(missing.ktc,null);
+ const zero=Policy.priceAudit(V,[P('a','Known A',1000)],[{type:'player',id:'z',name:'Zero',value:0}]);
+ assert.equal(zero.priced,false);assert.equal(zero.missingB,1);assert.equal(zero.market.signedPct,null);
+ const reversed=Policy.priceAudit(V,[P('b','Known B',900)],[P('a','Known A',1000)]);
+ close(reversed.market.signedPct,-known.market.signedPct,1e-9,'known reversal symmetry');
+});
+
 check('decision-time strategy and observed outcomes stay distinct',()=>{
  const withStrategy={...trade,historicalStrategy:{A:{mode:'contend',healthyDelta:2.5,depthCredit:.5,label:'Good',tier:'good',estimatedHistorical:true,
   provisional:{lineupNow:2.5,rosterNow:3,current:2.75,future:[3,3.1],pickShare:.2,hasPicks:true,productionChange:{cover:1.2,reserve:.4,partial:false}}},

@@ -1,13 +1,13 @@
 {
   "schema": "vault-asset-lifecycle-research-v1",
   "kind": "asset-lifecycle-historical-research",
-  "builtAt": "2026-12-31T04:23:42.993Z",
+  "builtAt": "2026-12-31T06:20:39.169Z",
   "scope": "Synthesis of all eligible existing checked-in market-history records for the six asset-lifecycle research questions. No network requests, no bulk collection, no paid services, no Vault Values or pricing changes.",
   "recordInventory": {
     "totals": {
       "files": 55,
       "eligibleFiles": 9,
-      "bytes": 26966016,
+      "bytes": 26966569,
       "byCategory": {
         "supporting-model-or-market-context": 18,
         "aggregate-market-or-player-price-index": 19,
@@ -815,8 +815,8 @@
       },
       {
         "path": "data/market-history/vault45-strategy-validation.json",
-        "bytes": 10440,
-        "sha256_16": "0165f2c941bfc578",
+        "bytes": 10993,
+        "sha256_16": "ca4ff7121ae779c4",
         "category": "other-market-history-record",
         "eligibleForPopulation": false,
         "reason": "not a direct lifecycle population source for the six questions",

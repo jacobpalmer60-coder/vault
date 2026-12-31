@@ -1,12 +1,13 @@
 {
   "schema": "vault50-trade-analytics-v1",
-  "generatedAt": "2026-12-31T04:15:45.241Z",
+  "generatedAt": "2026-12-31T06:31:21.916Z",
   "scope": "Milestone 4 trade analytics: decision-time vs observed vs today, additive vs official package price basis, package concentration and draft capital, overlap reporting.",
   "checks": [
     "three horizons separate decision-time, post-trade and today without lookahead",
     "missing trade-date prices leave decision-time unknown while today remains available",
     "proposed and completed trade price bases agree with Vault and package pricing",
     "package concentration, draft capital and unknown propagation match independent reference",
+    "priceAudit withholds price reads when any asset value is missing or zero",
     "decision-time strategy and observed outcomes stay distinct",
     "production consumers render the three horizons and package mix cleanly",
     "overlap interaction reporting separates standalone and joint counterfactuals",

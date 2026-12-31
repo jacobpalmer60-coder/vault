@@ -1,14 +1,14 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T04:26:53.942Z",
-  "branchHead": "a88e511e2f2ffeee4c5e6cf339ccb985a26cc530",
+  "generatedAt": "2026-12-31T06:31:33.652Z",
+  "branchHead": "424290b8434deafaf951dc23ee44b7b211cb84be",
   "strictMode": false,
   "summary": {
-    "checks": 29,
-    "passed": 29,
+    "checks": 30,
+    "passed": 30,
     "failed": 0,
-    "findings": 5,
+    "findings": 6,
     "trades": 8359282,
     "leagueSeasons": 435519,
     "latestRunAt": "2026-12-30T22:48:30.921Z",
@@ -21,7 +21,7 @@
       "ok": true,
       "detail": {
         "files": 111,
-        "bytes": 86467624,
+        "bytes": 86468177,
         "errors": []
       }
     },
@@ -322,6 +322,14 @@
       }
     },
     {
+      "name": "historical-research receipt source digests match current checked-in files",
+      "ok": true,
+      "detail": {
+        "sources": 34,
+        "mismatches": []
+      }
+    },
+    {
       "name": "public research manifest hashes match current checked-in files",
       "ok": true,
       "detail": {
@@ -440,6 +448,17 @@
       "interpretation": "Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows."
     },
     {
+      "id": "control-manifest-worktree-drift",
+      "severity": "publication-integrity",
+      "status": "reported",
+      "finding": "2 control-source manifest paths differ from the working tree (includes uncommitted Stage 6 edits).",
+      "evidence": [
+        "status.html",
+        "trade.html"
+      ],
+      "interpretation": "Expected while changes are uncommitted. Rebuild the manifest after committing the final tree; keep the dated receipt rather than editing blob ids by hand."
+    },
+    {
       "id": "health-research-flag",
       "severity": "reporting",
       "status": "fixed-in-checked-files",
@@ -488,7 +507,7 @@
   "evidence": {
     "inventory": {
       "jsonFiles": 111,
-      "bytes": 86467624,
+      "bytes": 86468177,
       "nonFiniteOrParseErrors": 0,
       "errors": []
     },
@@ -948,13 +967,18 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T04:23:42.993Z",
+      "builtAt": "2026-12-31T06:20:39.169Z",
       "files": 55,
       "eligibleFiles": 9,
-      "bytes": 26966016,
+      "bytes": 26966569,
       "schema": "vault-asset-lifecycle-research-v1",
       "hashMismatches": 0,
       "missingFiles": 0
+    },
+    "historicalResearchSourceDigests": {
+      "sources": 34,
+      "mismatches": [],
+      "note": "Regenerate docs/audit/vault50/historical-research.json with scripts/research-vault50-historical.cjs after checked-in source refreshes; this gate prevents silently stale provenance."
     },
     "manifests": {
       "publicManifest": {
@@ -964,7 +988,20 @@
       "controlManifest": {
         "files": 14,
         "headDrift": [],
-        "worktreeDrift": [],
+        "worktreeDrift": [
+          {
+            "file": "status.html",
+            "recorded": "53cd227b993402597e40675ce85b8878d2966517",
+            "current": "95a30a75755bae80cda0b40c1422f6436140110d",
+            "head": "53cd227b993402597e40675ce85b8878d2966517"
+          },
+          {
+            "file": "trade.html",
+            "recorded": "a7bd4d6508b2ac41f2a63cdab0e743f7fdd720dd",
+            "current": "af8209518011add3f0520a5b50292ae03da9e4a5",
+            "head": "a7bd4d6508b2ac41f2a63cdab0e743f7fdd720dd"
+          }
+        ],
         "modelCheck": {
           "id": 51864510761,
           "sha": "e7fe1ed20667367e7fe6e0e89813bdafde0d4680",

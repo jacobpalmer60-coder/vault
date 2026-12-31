@@ -275,6 +275,17 @@ const pickHistory = readJson('data/pick-value-history.json');
 const pickAudit = (dynastyAudit.sources || []).find(s => s.id === 'pick-value-history');
 ok('dynasty-intelligence-audit pick snapshot receipt matches current pick-value-history', pickAudit && pickAudit.snapshots === pickHistory.snapshots.length && pickAudit.duplicateDates === 0, { receipt: pickAudit?.snapshots, current: pickHistory.snapshots.length });
 
+/* 6b. Historical research receipt source-digest gate */
+const historicalReceipt = readJson('docs/audit/vault50/historical-research.json');
+const historicalSourceRows = (Array.isArray(historicalReceipt.sources) ? historicalReceipt.sources : []).map(s => {
+  const fileExists = !!(s && typeof s.path === 'string' && fs.existsSync(rel(s.path)));
+  const current = fileExists ? sha256_16(s.path) : null;
+  return { path: s?.path || null, recorded: s?.sha256_16 ?? null, current, exists: fileExists, match: current != null && current === s?.sha256_16 };
+});
+const historicalMismatches = historicalSourceRows.filter(r => !r.match);
+ok('historical-research receipt source digests match current checked-in files', historicalSourceRows.length > 0 && historicalMismatches.length === 0, { sources: historicalSourceRows.length, mismatches: historicalMismatches });
+evidence.historicalResearchSourceDigests = { sources: historicalSourceRows.length, mismatches: historicalMismatches, note: 'Regenerate docs/audit/vault50/historical-research.json with scripts/research-vault50-historical.cjs after checked-in source refreshes; this gate prevents silently stale provenance.' };
+
 /* 7. Manifests: public manifest hash check; control manifest drift reported */
 function manifestReport() {
   const publicManifest = readJson('data/market-history/public-manifest.json');

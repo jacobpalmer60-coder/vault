@@ -1,6 +1,6 @@
 {
   "schema": "vault50-lifecycle-universal-v1",
-  "generated": "2026-12-31T04:15:45.555Z",
+  "generated": "2026-12-31T06:31:22.301Z",
   "milestone": "Milestone 6 / Phase 7 universal asset lifecycle",
   "fixture": {
     "name": "Universal Lifecycle Fixture",
@@ -349,9 +349,9 @@
     "managerADirectoryCount": 9
   },
   "rendering": {
-    "explorerAllBytes": 108448,
-    "explorerManagerABytes": 103601,
-    "explorerFocusP1Bytes": 75109,
+    "explorerAllBytes": 108472,
+    "explorerManagerABytes": 103619,
+    "explorerFocusP1Bytes": 75117,
     "detailP6Bytes": 10558,
     "directoryRowsAll": 13,
     "explorerUsesStoredReceipt": false,

@@ -1,6 +1,6 @@
 # Vault 5.0 independent mathematical reference checks
 
-Generated: 2026-12-31T04:21:57.152Z · Node v24.22.1
+Generated: 2026-12-31T06:31:31.240Z · Node v24.22.1
 
 Method: independent reference implementations, exhaustive legal-lineup enumeration and hand-derived arithmetic. Expected values do not call the production functions under test.
 
@@ -487,6 +487,8 @@ None.
       "rows": 2,
       "coveredWeeks": 16,
       "starts": 6,
+      "rowsMissingCoverage": 0,
+      "rowsMissingStarts": 0,
       "starterRatePct": 37.5
     },
     {
@@ -494,6 +496,8 @@ None.
       "rows": 2,
       "coveredWeeks": 4,
       "starts": 0,
+      "rowsMissingCoverage": 1,
+      "rowsMissingStarts": 1,
       "starterRatePct": 0
     },
     {
@@ -501,6 +505,8 @@ None.
       "rows": 1,
       "coveredWeeks": 5,
       "starts": 1,
+      "rowsMissingCoverage": 0,
+      "rowsMissingStarts": 0,
       "starterRatePct": 20
     }
   ]
@@ -529,7 +535,9 @@ None.
         "round": 1,
         "rows": 2,
         "coveredWeeks": 10,
-        "starts": 1,
+        "starts": 4,
+        "rowsMissingCoverage": 1,
+        "rowsMissingStarts": 0,
         "starterRatePct": 10
       }
     ]
@@ -559,9 +567,11 @@ None.
       {
         "round": 1,
         "rows": 2,
-        "coveredWeeks": 10,
+        "coveredWeeks": 20,
         "starts": 4,
-        "starterRatePct": 40
+        "rowsMissingCoverage": 0,
+        "rowsMissingStarts": 1,
+        "starterRatePct": null
       }
     ]
   },
@@ -673,7 +683,7 @@ None.
 ```json
 {
   "lines": 19,
-  "firstLine": "Vault | undefined | roster 1 | generated 2026-12-31T04:21:57.003Z",
+  "firstLine": "Vault | undefined | roster 1 | generated 2026-12-31T06:31:31.133Z",
   "hasCausationCaveat": true,
   "hasCompositeGrade": false
 }

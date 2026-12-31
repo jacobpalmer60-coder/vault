@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-objective-normalization-audit-v1",
-  "generatedAt": "2026-12-31T04:15:41.133Z",
+  "generatedAt": "2026-12-31T06:31:16.441Z",
   "defaultPolicy": "vault50-bounded-v1",
   "objective": "contend",
   "weights": {

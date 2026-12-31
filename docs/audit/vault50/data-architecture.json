@@ -20,8 +20,9 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -36,18 +37,19 @@
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21",
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca",
         "stat-catalog.js?v=2c2a8fe8"
       ],
       "fetchSites": [
         {
-          "line": 203,
+          "line": 204,
           "expressions": 1,
           "source": "fetch('data/weekly/index.json').then(r => r.ok ? r.json() : { seasons: [] }).catch(() => ({ seasons: [] }))"
         },
         {
-          "line": 627,
+          "line": 628,
           "expressions": 1,
           "source": "if (!seasonCache.has(season)) seasonCache.set(season, fetch(`data/weekly/${season}.json`).then(r => r.ok ? r.json() : null).then(raw => {"
         }
@@ -62,7 +64,7 @@
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
         "vault-nav.js?v=5500eb32",
-        "dynasty-intelligence.js?v=91c4b5bf",
+        "dynasty-intelligence.js?v=ea2735e6",
         "league-intelligence.js?v=c9d4a22b",
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732",
@@ -80,11 +82,12 @@
         "vault-core.js?v=bd532b2b",
         "package-pricing.js?v=19ae330e",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a"
       ],
       "fetchSites": [
         {
-          "line": 167,
+          "line": 168,
           "expressions": 1,
           "source": "[ktc, gradeData] = await Promise.all([fetch(VAULT_CONFIG.KTC_URL).then(r => r.json()), Vault.fetchGradeValues()]);"
         }
@@ -112,7 +115,7 @@
       ],
       "fetchSites": [
         {
-          "line": 144,
+          "line": 145,
           "expressions": 1,
           "source": "const getJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);"
         }
@@ -126,8 +129,9 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -141,18 +145,19 @@
         "vault-contracts.js?v=41e0aafe",
         "league-intelligence.js?v=c9d4a22b",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21",
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca",
         "trade-evidence.js?v=01076079",
         "manager-audit.js?v=d0e191ec",
         "trade-outcomes.js?v=d40d6805",
-        "dynasty-intelligence.js?v=91c4b5bf",
+        "dynasty-intelligence.js?v=ea2735e6",
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732"
       ],
       "fetchSites": [
         {
-          "line": 633,
+          "line": 634,
           "expressions": 1,
           "source": "branchingBenchmarkPromise = fetch('data/market-history/asset-lifecycle-gold.json', { cache:'force-cache' })"
         }
@@ -170,22 +175,23 @@
         "strategy-evidence-ui.js?v=fefa7732",
         "vault-nav.js?v=5500eb32",
         "vault-public-data.js?v=270df456",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [
         {
-          "line": 211,
+          "line": 212,
           "expressions": 1,
           "source": "fetch('data/market-history/insights.json').then(r => (r.ok ? r.json() : null)).then(d => { INSIGHTS = d; if (lookupNorm) lookUp(lookupNorm); }).catch(() => {});"
         },
         {
-          "line": 231,
+          "line": 232,
           "expressions": 1,
           "source": "fetch('data/market-history/seasonal.json').then(r => (r.ok ? r.json() : null)).then(d => { SEASONAL = d; if (lookupNorm) lookUp(lookupNorm); if (byNorm.size) renderPicks().catch(() => {}); }).catch(() => {});"
         },
         {
-          "line": 874,
+          "line": 875,
           "expressions": 1,
           "source": "league = await fetch(`https://api.sleeper.app/v1/league/${leagueId}`).then(r => r.json());"
         }
@@ -221,12 +227,13 @@
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [
         {
-          "line": 544,
+          "line": 545,
           "expressions": 1,
           "source": "const league = await fetch(`https://api.sleeper.app/v1/league/${id}`).then(r => r.json());"
         }
@@ -240,12 +247,13 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [
         {
-          "line": 132,
+          "line": 133,
           "expressions": 1,
           "source": "const get = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);"
         }
@@ -316,14 +324,15 @@
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
         "roster-plan.js?v=ee845cd3",
-        "dynasty-intelligence.js?v=91c4b5bf",
+        "dynasty-intelligence.js?v=ea2735e6",
         "strategy-core.js?v=f16127d8",
         "league-intelligence.js?v=c9d4a22b",
         "vault-nav.js?v=5500eb32",
         "season-report.js?v=3015cf67",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21",
-        "timeline.js?v=19e51ade",
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca",
+        "timeline.js?v=82983ee1",
         "strategy-evidence-ui.js?v=fefa7732"
       ],
       "fetchSites": [],
@@ -342,8 +351,9 @@
         "activity-model.js?v=3b3133c2",
         "league-intelligence.js?v=c9d4a22b",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -357,7 +367,7 @@
         "vault-contracts.js?v=41e0aafe",
         "trade-context.js?v=bdefc527",
         "strategy-core.js?v=f16127d8",
-        "strategy-optimizer.js?v=8fb6dad2",
+        "strategy-optimizer.js?v=41cf2020",
         "strategy-engine.js?v=1043ba53",
         "vault-public-data.js?v=270df456",
         "vault-comparable-evidence.js?v=b4aabffc",
@@ -369,16 +379,17 @@
         "roster-plan.js?v=ee845cd3",
         "league-intelligence.js?v=c9d4a22b",
         "vault-nav.js?v=5500eb32",
-        "trade-policy.js?v=c0aae5f5",
+        "trade-policy.js?v=2069275d",
         "trade-price-audit-ui.js?v=3ed634e4",
         "team-impact.js?v=0b178c6b",
         "trade-stress.js?v=65136d98",
         "share-image.js?v=a944f964",
         "negotiation.js?v=cd9d7579",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21",
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca",
         "market.js?v=2c84b709",
-        "dynasty-intelligence.js?v=91c4b5bf",
+        "dynasty-intelligence.js?v=ea2735e6",
         "coach.js?v=7a54ac43",
         "strategy-evidence-ui.js?v=fefa7732",
         "strategy-ui.js?v=ab583f62"
@@ -411,12 +422,13 @@
         "package-pricing.js?v=19ae330e",
         "vault-nav.js?v=5500eb32",
         "vault-public-data.js?v=270df456",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [
         {
-          "line": 532,
+          "line": 533,
           "expressions": 1,
           "source": "try { const res = await fetch(`data/market-history/${field}.json`); if (!res.ok) return; doc = await res.json(); } catch { return; }"
         }
@@ -432,17 +444,18 @@
         "vault-contracts.js?v=41e0aafe",
         "package-pricing.js?v=19ae330e",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21",
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca",
         "season-report.js?v=3015cf67",
         "trade-evidence.js?v=01076079",
         "manager-audit.js?v=d0e191ec",
         "trade-outcomes.js?v=d40d6805",
-        "dynasty-intelligence.js?v=91c4b5bf"
+        "dynasty-intelligence.js?v=ea2735e6"
       ],
       "fetchSites": [
         {
-          "line": 874,
+          "line": 876,
           "expressions": 1,
           "source": "recordedMarket=await fetch('data/grade-values-history/recorded-'+format+'.json').then(r=>r.ok?r.json():[]).then(x=>Array.isArray(x)?x:[]).catch(()=>[]);"
         }
@@ -458,37 +471,38 @@
         "vault-nav.js?v=5500eb32",
         "vault-public-data.js?v=270df456",
         "vault-comparable-evidence.js?v=b4aabffc",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21"
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca"
       ],
       "fetchSites": [
         {
-          "line": 471,
+          "line": 472,
           "expressions": 1,
           "source": "const league = leagueId ? await fetch(`https://api.sleeper.app/v1/league/${leagueId}`).then(r => r.json()).catch(() => null) : null;"
         },
         {
-          "line": 477,
+          "line": 478,
           "expressions": 1,
           "source": "fetch(`data/market-history/rookies-${PR.isSF ? 'sf' : 'oneQB'}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)"
         },
         {
-          "line": 622,
+          "line": 623,
           "expressions": 1,
           "source": "fetch('data/market-history/trade-lab.json').then(r => { if (!r.ok) throw new Error('Trade data unavailable'); return r.json(); }),"
         },
         {
-          "line": 623,
+          "line": 624,
           "expressions": 1,
           "source": "fetch('data/market-history/insights.json').then(r => (r.ok ? r.json() : null)).catch(() => null),"
         },
         {
-          "line": 624,
+          "line": 625,
           "expressions": 1,
           "source": "fetch('data/market-history/findings.json').then(r => (r.ok ? r.json() : null)).catch(() => null),"
         },
         {
-          "line": 660,
+          "line": 661,
           "expressions": 1,
           "source": "const res=await fetch('data/market-history/trade-lab-current.json',{cache:'no-store'});"
         }
@@ -503,7 +517,7 @@
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
         "strategy-core.js?v=f16127d8",
-        "strategy-optimizer.js?v=8fb6dad2",
+        "strategy-optimizer.js?v=41cf2020",
         "strategy-engine.js?v=1043ba53",
         "vault-nav.js?v=5500eb32",
         "commissioner-transition.js?v=2693fa86"
@@ -518,8 +532,9 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "vault-nav.js?v=5500eb32",
-        "market-data.js?v=a4966805",
-        "player-card.js?v=30d0ce21",
+        "vault-data-cache.js?v=b82f276c",
+        "market-data.js?v=e9202c4a",
+        "player-card.js?v=fb11f1ca",
         "share-image.js?v=a944f964",
         "season-report.js?v=3015cf67"
       ],
@@ -567,15 +582,15 @@
     },
     {
       "file": "market-data.js",
-      "sha256": "33d6f3b25c6ef4c18e55084dd0601518062f87e827a4e18ee220d05243723cab",
+      "sha256": "951ed1410e68d983e52207386b3604d5015eafa2c3018a8c688556dfac4530de",
       "fetchSites": [
         {
-          "line": 40,
-          "expressions": 2,
-          "source": "const pending = Market.loading = Promise.all([Vault.fetchKtcTrades(qbs), Vault.fetchKtcValues(), fetch(recentFile).then(r => (r.ok ? r.json() : null)).catch(() => null), grade, fetch('data/market-history/peer-baseline.json').then(r => (r.ok"
+          "line": 56,
+          "expressions": 1,
+          "source": "const res = await globalThis.fetch(url, { cache: 'no-cache', signal: timeout(opts.timeoutMs || 20000) });"
         },
         {
-          "line": 686,
+          "line": 796,
           "expressions": 1,
           "source": "const load = f => fetch(`data/market-history/${f}-${qb}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);"
         }
@@ -583,19 +598,8 @@
     },
     {
       "file": "player-card.js",
-      "sha256": "0401f73177dbbebceeb93c69983c0c6aba906d62e676be8276ec62c4d1048ac9",
-      "fetchSites": [
-        {
-          "line": 561,
-          "expressions": 1,
-          "source": "return (statsLoad ||= fetch('data/history/player-stats.json').then(res => (res.ok ? res.json() : null)).catch(() => null).then(stats => {"
-        },
-        {
-          "line": 741,
-          "expressions": 1,
-          "source": "return loading ||= fetch(`https://api.sleeper.app/v1/league/${Vault.getLeagueId()}`).then(r => r.json()).catch(() => null).then(league => {"
-        }
-      ]
+      "sha256": "eb3eee069c81cde190eb2acb618b4196aebb9604dce6b2e3295f8d6ca06feb0a",
+      "fetchSites": []
     },
     {
       "file": "vault-public-data.js",

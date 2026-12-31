@@ -178,6 +178,24 @@ const artifact = {
   limitations: ['Synthetic fixtures validate engine behavior and unusual formats; they are not representative league evidence.', 'Skat Pack contemporaneous roster-need fit remains partial/unavailable because the stored receipt has no dated full pre-trade rosters; no future information was used.', 'Unresolved future picks and missing values remain unknown and are never converted to zero.', 'No private database, bulk collection, pricing or grading-weight change.']
 };
 const out = path.join(ROOT, 'data/market-history/vault45-strategy-validation.json');
-fs.writeFileSync(out, JSON.stringify(artifact, null, 2) + '\n');
-console.log(failures.length ? 'FAILED: ' + failures.join('\n') : 'PASS: ' + Object.keys(results).length + ' groups; wrote ' + path.relative(ROOT, out));
+// Keep the checked-in receipt stable when only timestamps/runtimes change, so the
+// downstream asset-lifecycle hash manifest stays valid across workflow reruns.
+const canonical = v => {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const k of Object.keys(v).sort()) if (k !== 'runtimeMs') o[k] = canonical(v[k]);
+    return o;
+  }
+  return v;
+};
+let output = artifact, changed = true;
+if (fs.existsSync(out)) {
+  try {
+    const prior = JSON.parse(fs.readFileSync(out, 'utf8'));
+    if (JSON.stringify(canonical({ ...prior, generated: null })) === JSON.stringify(canonical({ ...artifact, generated: null }))) { output = prior; changed = false; }
+  } catch {}
+}
+fs.writeFileSync(out, JSON.stringify(output, null, 2) + '\n');
+console.log(failures.length ? 'FAILED: ' + failures.join('\n') : 'PASS: ' + Object.keys(results).length + ' groups; ' + (changed ? 'wrote ' : 'kept existing receipt (no material change) ') + path.relative(ROOT, out));
 if (failures.length) process.exitCode = 1;

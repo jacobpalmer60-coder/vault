@@ -1,6 +1,6 @@
 # Vault 5.0 Stage 6D data-integrity audit
 
-Generated: 2026-12-31T04:26:53.942Z · HEAD `a88e511e2f2ffeee4c5e6cf339ccb985a26cc530` · mode: report drift · checks: 29/29 passed.
+Generated: 2026-12-31T06:31:33.652Z · HEAD `424290b8434deafaf951dc23ee44b7b211cb84be` · mode: report drift · checks: 30/30 passed.
 
 ## Scope and constraints
 
@@ -33,6 +33,7 @@ Read-only audit of checked-in data/scripts/receipts plus deterministic receipt r
 - PASS — asset-lifecycle-research hash manifest matches every current inventoried file
 - PASS — asset-lifecycle-research records zero network/collection/pricing/workflow side effects
 - PASS — dynasty-intelligence-audit pick snapshot receipt matches current pick-value-history
+- PASS — historical-research receipt source digests match current checked-in files
 - PASS — public research manifest hashes match current checked-in files
 - PASS — control-source manifest blob check completed and drift is disclosed
 - PASS — archive-lookup indexed + omitted equals source trades in every year
@@ -58,13 +59,14 @@ Read-only audit of checked-in data/scripts/receipts plus deterministic receipt r
 
 - Gold lifecycle receipt: 529 components = 491 verified + 38 approximate; verified accounting closes to 1407045 with residual 0; lifetime value withheld (351 complete-lifetime, 140 observed-period-only); approximate reported descendants 58199 excluded from verified totals.
 - `asset-lifecycle-research.json` regenerated from checked-in files: 55 inventoried files, 9 eligible, zero hash mismatches, zero network/paid side effects.
-- Control-source manifest: 0 paths differ from HEAD blobs; 0 differ from working tree. Public manifest: 0 mismatches.
+- Control-source manifest: 0 paths differ from HEAD blobs; 2 differ from working tree. Public manifest: 0 mismatches.
 - Health summary rebuilt: 3302 bytes; feed 24998 observed rows vs declared 25000 (missing 2); recent window disclosed; research source explicitly labelled as dated pricing summary; crawl census exposed separately.
 
 ## Findings
 
 - **run-history-gap** (investigation, reported): Retained crawl run history has a 106.4h gap between 2026-12-26T12:22:40.435Z and 2026-12-30T22:48:30.921Z (72 retained runs). The checked-in stats show one catch-up run after the gap (calls, seconds, newTrades as recorded above). The repository does not contain workflow-run logs or cache history, so the cause (failed/blocked runs, cache eviction, runner availability, or a workflow outage) cannot be established from checked-in evidence. No unobserved cause is claimed. The run-history ring holds only 72 entries, so older continuity is not recoverable from this file.
 - **player-identity-duplicates** (limitation, disclosed): 228 normalized-name groups cover 586 of 12229 Sleeper players; 15 KTC-ranked names match more than one Sleeper player (0 unmatched after aliases). Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows.
+- **control-manifest-worktree-drift** (publication-integrity, reported): 2 control-source manifest paths differ from the working tree (includes uncommitted Stage 6 edits). Expected while changes are uncommitted. Rebuild the manifest after committing the final tree; keep the dated receipt rather than editing blob ids by hand.
 - **health-research-flag** (reporting, fixed-in-checked-files): No current source file defines healthResearchCrawled (searched scripts, worker, root JS/HTML). The old misleading comparator is absent in this tree. The remaining reporting ambiguity was in build-health-summary.cjs: research/priced/crawled came from dated trade-lab-current.json while the page labels it current collection. It now tags that source explicitly and exposes the separate crawl census, crawl run gap, feed rows vs declared cap, and the real recent-file window/caps.
 - **recent-file-window** (reporting, disclosed-not-resampled): Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-15 to 2026-12-13 (29 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows. The cap is a known selection mechanism (recentSpread hashes trades within days). Do not treat the file as a complete 45-day sample or infer duplicate identity from identical compact rows.
 - **private-archive-boundary** (limitation, blocked): Raw Sleeper release archives and sealed league-pull shards are not checked in; full-study raw-input re-derivation, lifecycle approximate-component promotion and independent live crawler checks cannot be completed offline. Only checked-in receipts/aggregates were audited. No bulk recovery, API ceiling increase or new crawler run was performed.

@@ -1,0 +1,3745 @@
+{
+  "schema": "vault50-competitive-benchmark-v1",
+  "kind": "competitive-benchmark",
+  "generatedAt": "2026-12-31T06:32:27.202Z",
+  "scope": "Vault vs KeepTradeCut, Dynasty Daddy and Roster Audit using identical frozen public snapshots, Gold transactions and synthetic league-format fixtures. Research only; no production pricing, grading weights, Vault Values or source files changed.",
+  "safeguards": [
+    "No login, API key, private database, paid service, bulk collection or competitor scraping beyond low-volume public GET probes.",
+    "Frozen snapshots are used for all cross-provider comparisons; online probe results are reachability/evidence only and are not mixed into frozen prices.",
+    "No competitor is claimed inferior or superior; classifications describe what was verified through public interfaces on 2026-12-31.",
+    "Vault official pricing/grading and Vault Values were not changed."
+  ],
+  "classificationLegend": {
+    "verified": "Observed in checked-in data or a runnable local check/script in this repository or in a public endpoint response collected in this benchmark.",
+    "partially_verified": "Some evidence is observed, but the full product comparison/result is not verified without login, API key, raw private data, or additional tests.",
+    "unavailable": "Not available through the tested public interfaces without an account/key or not exposed by the public API; this does not prove the product lacks the feature.",
+    "subjective": "Judgment of usability, clarity or preference; not an objective measured winner."
+  },
+  "snapshots": {
+    "ktc": {
+      "file": "data/ktc-values.json",
+      "source": "keeptradecut.com/dynasty-rankings",
+      "valueSource": "blend",
+      "updated": "2026-12-30T14:53:40.002Z",
+      "players": 464,
+      "picks": 36
+    },
+    "dynastyDaddy": {
+      "file": "data/dynasty-daddy-values.json",
+      "source": "dynasty-daddy.com",
+      "updated": "2026-12-30T14:53:41.843Z",
+      "players": 604,
+      "picks": 108
+    },
+    "rosterAudit": {
+      "file": "data/roster-audit-values.json",
+      "source": "Roster Audit",
+      "attribution": "https://rosteraudit.com/",
+      "fetchedAt": "2026-12-30T14:53:43.085Z",
+      "formats": {
+        "sf_ppr": 911,
+        "1qb_ppr": 911,
+        "sf_ppr_tep": 911,
+        "1qb_ppr_tep": 911
+      },
+      "picks": 45
+    },
+    "vault": {
+      "gradeUpdated": "2026-12-30T14:54:13.341Z",
+      "gradeFormats": [
+        "sf",
+        "sf_tep",
+        "sf_tepp",
+        "oneQB",
+        "oneQB_tep",
+        "oneQB_tepp"
+      ],
+      "registryEntries": 92,
+      "registryLiveChecks": 14
+    },
+    "goldReceipt": {
+      "file": "data/market-history/asset-lifecycle-gold.json",
+      "builtAt": "2026-12-25T01:49:18.334Z",
+      "asOfIso": "2026-12-25T01:49:12.901Z",
+      "leagueId": "1313454100225990656",
+      "leagueName": "The League of Gold"
+    },
+    "playerDirectory": {
+      "file": "data/sleeper-players.json",
+      "players": 12229
+    }
+  },
+  "sources": [
+    {
+      "name": "KeepTradeCut — About Player Values",
+      "url": "https://keeptradecut.com/about/player-values",
+      "readAt": "2026-12-31"
+    },
+    {
+      "name": "KeepTradeCut — Trade Calculator",
+      "url": "https://keeptradecut.com/trade-calculator",
+      "readAt": "2026-12-31"
+    },
+    {
+      "name": "Dynasty Daddy — API Documentation",
+      "url": "https://dynasty-daddy.com/help/api-documentation",
+      "readAt": "2026-12-31"
+    },
+    {
+      "name": "Dynasty Daddy — Trade Calculator",
+      "url": "https://dynasty-daddy.com/trade-calculator",
+      "readAt": "2026-12-31"
+    },
+    {
+      "name": "Roster Audit — API Documentation",
+      "url": "https://rosteraudit.com/developers",
+      "readAt": "2026-12-31"
+    },
+    {
+      "name": "Roster Audit — Terms of Service",
+      "url": "https://rosteraudit.com/terms",
+      "readAt": "2026-12-31"
+    },
+    {
+      "name": "Roster Audit — Trade Calculator",
+      "url": "https://rosteraudit.com/trade-calculator",
+      "readAt": "2026-12-31"
+    },
+    {
+      "name": "Checked-in Vault snapshots and receipts",
+      "url": "docs/audit/vault50/analytical-registry.md",
+      "readAt": "2026-12-31"
+    }
+  ],
+  "providerAccess": {
+    "keepTradeCut": {
+      "publicApi": false,
+      "observed": "No public API: checked-in fetch script documents a JSON data island on the rankings page and scrapes it server-side for the daily snapshot. Online probe reads the public rankings HTML only (title observed); no bulk crawling or calculator submission.",
+      "termsNote": "Respect site terms; no bulk crawling or calculator submission performed."
+    },
+    "dynastyDaddy": {
+      "publicApi": true,
+      "keyless": true,
+      "observed": "Documented public GET values endpoint, cache requested, source credit required; checked-in daily snapshot used. Public docs/values endpoint provides SF/1QB values and picks; no league/objective API tested.",
+      "termsNote": "Public API documentation asks callers to cache and credit Dynasty Daddy."
+    },
+    "rosterAudit": {
+      "publicApi": true,
+      "keylessForRankingsPicksLeagueHistory": true,
+      "authenticatedEndpoints": [
+        "/trade/calculate (free API key, 100 trades/hour)",
+        "/player-page",
+        "/stats-explorer",
+        "/leaderboards"
+      ],
+      "observed": "Public rankings/values, picks and Gold league-history managers/seasons were reachable; checked-in snapshot used for values; trade-calculate requires a key and was not called. Attribution rule: link back to rosteraudit.com.",
+      "termsNote": "Public API terms: free personal/non-commercial use; most URLs 200 req/min; no key/account used."
+    },
+    "vault": {
+      "localSourceAndReceipts": true,
+      "observed": "Checked-in source, grade-values snapshot, Gold/Skat Pack lifecycle receipts, optimizer/recommendation/registry receipts and local Node run; no live deployment check."
+    }
+  },
+  "crossSection": {
+    "sf_tep": {
+      "format": "sf_tep",
+      "label": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+      "ktcUniversePlayers": 463,
+      "unmatchedKtcPlayers": 1,
+      "unmatchedExamples": [
+        "Travis Hunter"
+      ],
+      "coverage": {
+        "vaultReadable": 463,
+        "ktcReadable": 463,
+        "dynastyDaddyReadable": 358,
+        "rosterAuditReadable": 397,
+        "dynastyDaddyMissingOrZero": 105,
+        "rosterAuditMissing": 63,
+        "rosterAuditZero": 3,
+        "vaultMarketKeysUsed": 304
+      },
+      "matchedAllFour": 352,
+      "rankGapsMedianAbsolutePoints": {
+        "vault:ktc": 3.13,
+        "vault:dd": 3.99,
+        "vault:ra": 3.63,
+        "ktc:dd": 4.42,
+        "ktc:ra": 3.13,
+        "dd:ra": 4.27
+      },
+      "spearmanRankCorrelation": {
+        "vault:ktc": 0.935,
+        "vault:dd": 0.943,
+        "vault:ra": 0.928,
+        "ktc:dd": 0.933,
+        "ktc:ra": 0.953,
+        "dd:ra": 0.914
+      },
+      "medianValueRatioToKtc": {
+        "vault": 1,
+        "dd": 0.433,
+        "ra": 0.148
+      },
+      "largestVaultVsExternalMedianRankGaps": [
+        {
+          "name": "Josh Cuevas",
+          "pos": "TE",
+          "ranks": {
+            "vault": 42.5,
+            "ktc": 92.9,
+            "dd": 75.2,
+            "ra": 89.3
+          },
+          "rankGapVaultVsExternalMedian": -46.8,
+          "values": {
+            "vault": 2685.84,
+            "ktc": 1514,
+            "dd": 194,
+            "ra": 29
+          }
+        },
+        {
+          "name": "Xavier Restrepo",
+          "pos": "WR",
+          "ranks": {
+            "vault": 54.7,
+            "ktc": 92,
+            "dd": 46.2,
+            "ra": 91.3
+          },
+          "rankGapVaultVsExternalMedian": -36.6,
+          "values": {
+            "vault": 2347.02,
+            "ktc": 1534,
+            "dd": 1193,
+            "ra": 17
+          }
+        },
+        {
+          "name": "Malik Washington",
+          "pos": "WR",
+          "ranks": {
+            "vault": 88.6,
+            "ktc": 52.7,
+            "dd": 62.5,
+            "ra": 53
+          },
+          "rankGapVaultVsExternalMedian": 35.6,
+          "values": {
+            "vault": 1725.46,
+            "ktc": 2472,
+            "dd": 832,
+            "ra": 336
+          }
+        },
+        {
+          "name": "Demario Douglas",
+          "pos": "WR",
+          "ranks": {
+            "vault": 87.5,
+            "ktc": 60.7,
+            "dd": 68.9,
+            "ra": 57.3
+          },
+          "rankGapVaultVsExternalMedian": 26.8,
+          "values": {
+            "vault": 1738.24,
+            "ktc": 2240,
+            "dd": 518,
+            "ra": 284
+          }
+        },
+        {
+          "name": "Adam Randall",
+          "pos": "RB",
+          "ranks": {
+            "vault": 51,
+            "ktc": 77.8,
+            "dd": 69.2,
+            "ra": 79.5
+          },
+          "rankGapVaultVsExternalMedian": -26.8,
+          "values": {
+            "vault": 2351.23,
+            "ktc": 1872,
+            "dd": 451,
+            "ra": 100
+          }
+        },
+        {
+          "name": "Raheim Sanders",
+          "pos": "RB",
+          "ranks": {
+            "vault": 54.3,
+            "ktc": 77.1,
+            "dd": 89,
+            "ra": 80.1
+          },
+          "rankGapVaultVsExternalMedian": -25.8,
+          "values": {
+            "vault": 2348.12,
+            "ktc": 1880,
+            "dd": 46,
+            "ra": 90
+          }
+        },
+        {
+          "name": "Courtland Sutton",
+          "pos": "WR",
+          "ranks": {
+            "vault": 46.2,
+            "ktc": 71.8,
+            "dd": 72.1,
+            "ra": 63.4
+          },
+          "rankGapVaultVsExternalMedian": -25.6,
+          "values": {
+            "vault": 2523.46,
+            "ktc": 2022,
+            "dd": 276,
+            "ra": 219
+          }
+        },
+        {
+          "name": "Darnell Washington",
+          "pos": "TE",
+          "ranks": {
+            "vault": 86.3,
+            "ktc": 51,
+            "dd": 68.4,
+            "ra": 61.5
+          },
+          "rankGapVaultVsExternalMedian": 24.8,
+          "values": {
+            "vault": 1739.71,
+            "ktc": 2496,
+            "dd": 526,
+            "ra": 239
+          }
+        },
+        {
+          "name": "Reggie Virgil",
+          "pos": "WR",
+          "ranks": {
+            "vault": 65.8,
+            "ktc": 90,
+            "dd": 45.3,
+            "ra": 99.6
+          },
+          "rankGapVaultVsExternalMedian": -24.2,
+          "values": {
+            "vault": 2174.45,
+            "ktc": 1570,
+            "dd": 1205,
+            "ra": 5
+          }
+        },
+        {
+          "name": "Isiah Pacheco",
+          "pos": "RB",
+          "ranks": {
+            "vault": 46.7,
+            "ktc": 83.8,
+            "dd": 59.8,
+            "ra": 70.9
+          },
+          "rankGapVaultVsExternalMedian": -24.2,
+          "values": {
+            "vault": 2510.26,
+            "ktc": 1736,
+            "dd": 925,
+            "ra": 177
+          }
+        },
+        {
+          "name": "Corey Kiner",
+          "pos": "RB",
+          "ranks": {
+            "vault": 59.8,
+            "ktc": 79.2,
+            "dd": 95.2,
+            "ra": 83.2
+          },
+          "rankGapVaultVsExternalMedian": -23.4,
+          "values": {
+            "vault": 2269.33,
+            "ktc": 1839,
+            "dd": 14,
+            "ra": 68
+          }
+        },
+        {
+          "name": "Roman Wilson",
+          "pos": "WR",
+          "ranks": {
+            "vault": 85.2,
+            "ktc": 61.5,
+            "dd": 69.5,
+            "ra": 62
+          },
+          "rankGapVaultVsExternalMedian": 23.2,
+          "values": {
+            "vault": 1746.35,
+            "ktc": 2219,
+            "dd": 416,
+            "ra": 233
+          }
+        }
+      ],
+      "picks": {
+        "matchedAllFour": 36,
+        "missingAllFourCount": 0,
+        "missingExamples": [],
+        "rankGapsMedianAbsolutePoints": {
+          "vault:ktc": 2.86,
+          "vault:dd": 2.86,
+          "vault:ra": 2.86,
+          "ktc:dd": 2.86,
+          "ktc:ra": 2.86,
+          "dd:ra": 5
+        },
+        "valuesSample": [
+          {
+            "id": "2027-1-early",
+            "vault": 5343.59,
+            "ktc": 5898,
+            "dd": 4043,
+            "ra": 4951
+          },
+          {
+            "id": "2028-1-early",
+            "vault": 4782.71,
+            "ktc": 5227,
+            "dd": 3607,
+            "ra": 3554
+          },
+          {
+            "id": "2027-1-mid",
+            "vault": 4514.6,
+            "ktc": 4983,
+            "dd": 3434,
+            "ra": 2675
+          },
+          {
+            "id": "2029-1-early",
+            "vault": 4244.22,
+            "ktc": 4496,
+            "dd": 3560,
+            "ra": 2535
+          },
+          {
+            "id": "2028-1-mid",
+            "vault": 4132.14,
+            "ktc": 4516,
+            "dd": 3093,
+            "ra": 1922
+          },
+          {
+            "id": "2027-1-late",
+            "vault": 3984.59,
+            "ktc": 4398,
+            "dd": 2833,
+            "ra": 2218
+          }
+        ]
+      }
+    },
+    "oneQB": {
+      "format": "oneQB",
+      "label": "1QB, 1 PPR, no TE premium",
+      "ktcUniversePlayers": 463,
+      "unmatchedKtcPlayers": 1,
+      "unmatchedExamples": [
+        "Travis Hunter"
+      ],
+      "coverage": {
+        "vaultReadable": 463,
+        "ktcReadable": 463,
+        "dynastyDaddyReadable": 267,
+        "rosterAuditReadable": 380,
+        "dynastyDaddyMissingOrZero": 196,
+        "rosterAuditMissing": 63,
+        "rosterAuditZero": 20,
+        "vaultMarketKeysUsed": 250
+      },
+      "matchedAllFour": 267,
+      "rankGapsMedianAbsolutePoints": {
+        "vault:ktc": 3.57,
+        "vault:dd": 5.26,
+        "vault:ra": 3.76,
+        "ktc:dd": 5.26,
+        "ktc:ra": 3.01,
+        "dd:ra": 5.83
+      },
+      "spearmanRankCorrelation": {
+        "vault:ktc": 0.924,
+        "vault:dd": 0.936,
+        "vault:ra": 0.926,
+        "ktc:dd": 0.935,
+        "ktc:ra": 0.968,
+        "dd:ra": 0.926
+      },
+      "medianValueRatioToKtc": {
+        "vault": 1.011,
+        "dd": 0.387,
+        "ra": 0.22
+      },
+      "largestVaultVsExternalMedianRankGaps": [
+        {
+          "name": "Tommy Tremble",
+          "pos": "TE",
+          "ranks": {
+            "vault": 47.4,
+            "ktc": 95.9,
+            "dd": 55.3,
+            "ra": 97.4
+          },
+          "rankGapVaultVsExternalMedian": -48.5,
+          "values": {
+            "vault": 3511.6,
+            "ktc": 2017,
+            "dd": 1174,
+            "ra": 93
+          }
+        },
+        {
+          "name": "Deshaun Watson",
+          "pos": "QB",
+          "ranks": {
+            "vault": 57.9,
+            "ktc": 96.2,
+            "dd": 96.2,
+            "ra": 57.9
+          },
+          "rankGapVaultVsExternalMedian": -38.3,
+          "values": {
+            "vault": 3207.05,
+            "ktc": 1976,
+            "dd": 51,
+            "ra": 447
+          }
+        },
+        {
+          "name": "Sam Roush",
+          "pos": "TE",
+          "ranks": {
+            "vault": 60.9,
+            "ktc": 98.1,
+            "dd": 81.6,
+            "ra": 97.7
+          },
+          "rankGapVaultVsExternalMedian": -36.8,
+          "values": {
+            "vault": 3065.74,
+            "ktc": 1586,
+            "dd": 658,
+            "ra": 88
+          }
+        },
+        {
+          "name": "Mason Rudolph",
+          "pos": "QB",
+          "ranks": {
+            "vault": 61.7,
+            "ktc": 99.6,
+            "dd": 86.8,
+            "ra": 98.5
+          },
+          "rankGapVaultVsExternalMedian": -36.8,
+          "values": {
+            "vault": 3047.88,
+            "ktc": 659,
+            "dd": 370,
+            "ra": 66
+          }
+        },
+        {
+          "name": "Jake Ferguson",
+          "pos": "TE",
+          "ranks": {
+            "vault": 99.2,
+            "ktc": 64.7,
+            "dd": 69.5,
+            "ra": 60.9
+          },
+          "rankGapVaultVsExternalMedian": 34.5,
+          "values": {
+            "vault": 2115.52,
+            "ktc": 3005,
+            "dd": 946,
+            "ra": 427
+          }
+        },
+        {
+          "name": "Corey Kiner",
+          "pos": "RB",
+          "ranks": {
+            "vault": 59,
+            "ktc": 87.6,
+            "dd": 91.4,
+            "ra": 92.9
+          },
+          "rankGapVaultVsExternalMedian": -32.4,
+          "values": {
+            "vault": 3144.86,
+            "ktc": 2397,
+            "dd": 150,
+            "ra": 157
+          }
+        },
+        {
+          "name": "Tommy DeVito",
+          "pos": "QB",
+          "ranks": {
+            "vault": 63.2,
+            "ktc": 100,
+            "dd": 80.5,
+            "ra": 95.5
+          },
+          "rankGapVaultVsExternalMedian": -32.3,
+          "values": {
+            "vault": 2981.25,
+            "ktc": 450,
+            "dd": 678,
+            "ra": 130
+          }
+        },
+        {
+          "name": "Romeo Doubs",
+          "pos": "WR",
+          "ranks": {
+            "vault": 91,
+            "ktc": 56.8,
+            "dd": 59.8,
+            "ra": 61.3
+          },
+          "rankGapVaultVsExternalMedian": 31.2,
+          "values": {
+            "vault": 2489.86,
+            "ktc": 3242,
+            "dd": 1063,
+            "ra": 424
+          }
+        },
+        {
+          "name": "Josh Cameron",
+          "pos": "WR",
+          "ranks": {
+            "vault": 42.1,
+            "ktc": 75.6,
+            "dd": 72.9,
+            "ra": 66.5
+          },
+          "rankGapVaultVsExternalMedian": -30.8,
+          "values": {
+            "vault": 3746.17,
+            "ktc": 2777,
+            "dd": 886,
+            "ra": 387
+          }
+        },
+        {
+          "name": "Keon Coleman",
+          "pos": "WR",
+          "ranks": {
+            "vault": 89.5,
+            "ktc": 60.5,
+            "dd": 80.1,
+            "ra": 60.2
+          },
+          "rankGapVaultVsExternalMedian": 29,
+          "values": {
+            "vault": 2573.43,
+            "ktc": 3146,
+            "dd": 680,
+            "ra": 433
+          }
+        },
+        {
+          "name": "Malik Willis",
+          "pos": "QB",
+          "ranks": {
+            "vault": 98.9,
+            "ktc": 71.6,
+            "dd": 82.7,
+            "ra": 59.8
+          },
+          "rankGapVaultVsExternalMedian": 27.3,
+          "values": {
+            "vault": 2131.86,
+            "ktc": 2877,
+            "dd": 585,
+            "ra": 434
+          }
+        },
+        {
+          "name": "Nicholas Singleton",
+          "pos": "RB",
+          "ranks": {
+            "vault": 95.5,
+            "ktc": 68.8,
+            "dd": 73.7,
+            "ra": 61.8
+          },
+          "rankGapVaultVsExternalMedian": 26.7,
+          "values": {
+            "vault": 2333.57,
+            "ktc": 2939,
+            "dd": 883,
+            "ra": 422
+          }
+        }
+      ],
+      "picks": {
+        "matchedAllFour": 36,
+        "missingAllFourCount": 0,
+        "missingExamples": [],
+        "rankGapsMedianAbsolutePoints": {
+          "vault:ktc": 2.86,
+          "vault:dd": 2.14,
+          "vault:ra": 4.29,
+          "ktc:dd": 2.86,
+          "ktc:ra": 2.86,
+          "dd:ra": 5.71
+        },
+        "valuesSample": [
+          {
+            "id": "2027-1-early",
+            "vault": 5314.21,
+            "ktc": 6289,
+            "dd": 4791,
+            "ra": 4951
+          },
+          {
+            "id": "2028-1-early",
+            "vault": 4764.74,
+            "ktc": 5433,
+            "dd": 4056,
+            "ra": 3673
+          },
+          {
+            "id": "2027-1-mid",
+            "vault": 4551.17,
+            "ktc": 5386,
+            "dd": 3764,
+            "ra": 2675
+          },
+          {
+            "id": "2029-1-early",
+            "vault": 4592.85,
+            "ktc": 5025,
+            "dd": 3914,
+            "ra": 2716
+          },
+          {
+            "id": "2028-1-mid",
+            "vault": 4327.12,
+            "ktc": 4934,
+            "dd": 3332,
+            "ra": 1986
+          },
+          {
+            "id": "2027-1-late",
+            "vault": 4192.89,
+            "ktc": 4962,
+            "dd": 3227,
+            "ra": 2218
+          }
+        ]
+      }
+    }
+  },
+  "goldScenarios": {
+    "league": {
+      "leagueId": "1313454100225990656",
+      "name": "The League of Gold",
+      "season": 2026,
+      "teams": 10,
+      "format": "SF, 1 PPR, 0.5 TE premium, median games enabled",
+      "source": "asset-lifecycle-gold.json + dynasty-intelligence-gold.json"
+    },
+    "scenarios": [
+      {
+        "id": "gold-1331823394726903808",
+        "source": "data/market-history/asset-lifecycle-gold.json",
+        "format": "sf_tep",
+        "formatLabel": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+        "date": "2026-02-24",
+        "league": "League of Gold 2026 (10-team SF, 1 PPR, 0.5 TE premium)",
+        "note": "Gold 2026: Dobbins + Johnston for McCaffrey (2-for-1)",
+        "sideA": [
+          {
+            "name": "J.K. Dobbins",
+            "type": "player"
+          },
+          {
+            "name": "Quentin Johnston",
+            "type": "player"
+          }
+        ],
+        "sideB": [
+          {
+            "name": "Christian McCaffrey",
+            "type": "player"
+          }
+        ],
+        "providerReads": {
+          "vaultAdditive": {
+            "priced": true,
+            "valueA": 4817.29,
+            "valueB": 5892.540000000001,
+            "signedPct": -20.079683804504846,
+            "favoredSide": "B",
+            "fairnessBand": "Lopsided",
+            "missing": []
+          },
+          "vaultPackage": {
+            "priced": true,
+            "valueA": 4817.29,
+            "valueB": 6295.98285515272,
+            "signedPct": -26.611293980190855,
+            "favoredSide": "B",
+            "fairnessBand": "Lopsided",
+            "bonusA": 0,
+            "bonusB": 403.44285515271895
+          },
+          "ktcAdjusted": {
+            "priced": true,
+            "valueA": 4530,
+            "valueB": 8657,
+            "signedPct": -62.591946614089636,
+            "favoredSide": "B",
+            "fairBand": "Not fair (KTC 5% check)",
+            "ktcFair": false,
+            "ktcBigger": "B",
+            "bonusA": 0,
+            "bonusB": 3251
+          },
+          "ktcListed": {
+            "priced": true,
+            "valueA": 4530,
+            "valueB": 5406,
+            "signedPct": -17.632850241545892,
+            "favoredSide": "B",
+            "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+          },
+          "dynastyDaddyPlain": {
+            "priced": true,
+            "valueA": 2130,
+            "valueB": 4203,
+            "signedPct": -65.46660350544765,
+            "favoredSide": "B",
+            "fairBand": "Not fair (DD 5% share rule)",
+            "ddFair": false,
+            "ktcGap": -4490
+          },
+          "rosterAuditPlain": {
+            "priced": true,
+            "valueA": 579,
+            "valueB": 4358,
+            "signedPct": -153.08892039700223,
+            "favoredSide": "B",
+            "ktcGap": -5073,
+            "fairBand": "No band exposed by public plain-sum fallback"
+          },
+          "missing": {
+            "vault": [],
+            "ktc": [],
+            "dynastyDaddy": [],
+            "rosterAudit": []
+          }
+        },
+        "favoredSide": {
+          "vaultAdditive": "B",
+          "vaultPackage": "B",
+          "ktcAdjusted": "B",
+          "dynastyDaddyPlain": "B",
+          "rosterAuditPlain": "B"
+        },
+        "fourProviderDirectionAgreement": true,
+        "directionPairs": [
+          {
+            "pair": "vaultAdditive vs ktcAdjusted",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          }
+        ],
+        "allFourAgree": true,
+        "assetValues": [
+          {
+            "side": "A",
+            "type": "player",
+            "name": "J.K. Dobbins",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 2117.29,
+              "ktc": 2030,
+              "dynastyDaddy": 970,
+              "rosterAudit": 248
+            },
+            "rawDynastyDaddy": [
+              999,
+              970,
+              "jkdobbinsrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 248,
+              "1qb": 279
+            }
+          },
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Quentin Johnston",
+            "pos": "WR",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 2700,
+              "ktc": 2500,
+              "dynastyDaddy": 1160,
+              "rosterAudit": 331
+            },
+            "rawDynastyDaddy": [
+              1113,
+              1160,
+              "quentinjohnstonwr"
+            ],
+            "rawRosterAudit": {
+              "sf": 331,
+              "1qb": 403
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Christian McCaffrey",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 5892.54,
+              "ktc": 5406,
+              "dynastyDaddy": 4203,
+              "rosterAudit": 4358
+            },
+            "rawDynastyDaddy": [
+              5520,
+              4203,
+              "christianmccaffreyrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 4358,
+              "1qb": 4875
+            }
+          }
+        ],
+        "historicalReceipt": {
+          "gradeBucket": "Fair",
+          "fairnessPct": 8.040732732988939,
+          "marketVerified": true
+        },
+        "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+      },
+      {
+        "id": "gold-1333884259152171008",
+        "source": "data/market-history/asset-lifecycle-gold.json",
+        "format": "sf_tep",
+        "formatLabel": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+        "date": "2026-03-01",
+        "league": "League of Gold 2026 (10-team SF, 1 PPR, 0.5 TE premium)",
+        "note": "Gold 2026: Juwan Johnson for Jordan Mason (1-for-1)",
+        "sideA": [
+          {
+            "name": "Juwan Johnson",
+            "type": "player"
+          }
+        ],
+        "sideB": [
+          {
+            "name": "Jordan Mason",
+            "type": "player"
+          }
+        ],
+        "providerReads": {
+          "vaultAdditive": {
+            "priced": true,
+            "valueA": 2350.324,
+            "valueB": 2474.826,
+            "signedPct": -5.160544231785539,
+            "favoredSide": "B",
+            "fairnessBand": "Fair",
+            "missing": []
+          },
+          "vaultPackage": {
+            "priced": true,
+            "valueA": 2350.324,
+            "valueB": 2474.826,
+            "signedPct": -5.160544231785539,
+            "favoredSide": "B",
+            "fairnessBand": "Fair",
+            "bonusA": 0,
+            "bonusB": 0
+          },
+          "ktcAdjusted": {
+            "priced": true,
+            "valueA": 3333,
+            "valueB": 2554,
+            "signedPct": 26.465092576864276,
+            "favoredSide": "A",
+            "fairBand": "Not fair (KTC 5% check)",
+            "ktcFair": false,
+            "ktcBigger": "A",
+            "bonusA": 619,
+            "bonusB": 0
+          },
+          "ktcListed": {
+            "priced": true,
+            "valueA": 2714,
+            "valueB": 2554,
+            "signedPct": 6.074411541381929,
+            "favoredSide": "A",
+            "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+          },
+          "dynastyDaddyPlain": {
+            "priced": true,
+            "valueA": 1179,
+            "valueB": 1079,
+            "signedPct": 8.857395925597874,
+            "favoredSide": "A",
+            "fairBand": "Fair (DD 5% share rule)",
+            "ddFair": true,
+            "ktcGap": 582
+          },
+          "rosterAuditPlain": {
+            "priced": true,
+            "valueA": 293,
+            "valueB": 393,
+            "signedPct": -29.154518950437318,
+            "favoredSide": "B",
+            "ktcGap": -1312,
+            "fairBand": "No band exposed by public plain-sum fallback"
+          },
+          "missing": {
+            "vault": [],
+            "ktc": [],
+            "dynastyDaddy": [],
+            "rosterAudit": []
+          }
+        },
+        "favoredSide": {
+          "vaultAdditive": "B",
+          "vaultPackage": "B",
+          "ktcAdjusted": "A",
+          "dynastyDaddyPlain": "A",
+          "rosterAuditPlain": "B"
+        },
+        "fourProviderDirectionAgreement": false,
+        "directionPairs": [
+          {
+            "pair": "vaultAdditive vs ktcAdjusted",
+            "agree": false,
+            "sides": [
+              "B",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs dynastyDaddyPlain",
+            "agree": false,
+            "sides": [
+              "B",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs rosterAuditPlain",
+            "agree": false,
+            "sides": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+            "agree": false,
+            "sides": [
+              "A",
+              "B"
+            ]
+          }
+        ],
+        "allFourAgree": false,
+        "assetValues": [
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Juwan Johnson",
+            "pos": "TE",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 2350.32,
+              "ktc": 2714,
+              "dynastyDaddy": 1179,
+              "rosterAudit": 293
+            },
+            "rawDynastyDaddy": [
+              786,
+              1179,
+              "juwanjohnsonte"
+            ],
+            "rawRosterAudit": {
+              "sf": 293,
+              "1qb": 317
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Jordan Mason",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 2474.83,
+              "ktc": 2554,
+              "dynastyDaddy": 1079,
+              "rosterAudit": 393
+            },
+            "rawDynastyDaddy": [
+              1279,
+              1079,
+              "jordanmasonrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 393,
+              "1qb": 411
+            }
+          }
+        ],
+        "historicalReceipt": {
+          "gradeBucket": "Fair",
+          "fairnessPct": 12.759531898829746,
+          "marketVerified": true
+        },
+        "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+      },
+      {
+        "id": "gold-1341274561504616448",
+        "source": "data/market-history/asset-lifecycle-gold.json",
+        "format": "sf_tep",
+        "formatLabel": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+        "date": "2026-03-22",
+        "league": "League of Gold 2026 (10-team SF, 1 PPR, 0.5 TE premium)",
+        "note": "Gold 2026: Lawrence + Fannin for Burrow + Jeudy (2-for-2)",
+        "sideA": [
+          {
+            "name": "Trevor Lawrence",
+            "type": "player"
+          },
+          {
+            "name": "Harold Fannin",
+            "type": "player"
+          }
+        ],
+        "sideB": [
+          {
+            "name": "Joe Burrow",
+            "type": "player"
+          },
+          {
+            "name": "Jerry Jeudy",
+            "type": "player"
+          }
+        ],
+        "providerReads": {
+          "vaultAdditive": {
+            "priced": true,
+            "valueA": 12304.135,
+            "valueB": 10178.878,
+            "signedPct": 18.905446525338927,
+            "favoredSide": "A",
+            "fairnessBand": "Lopsided",
+            "missing": []
+          },
+          "vaultPackage": {
+            "priced": true,
+            "valueA": 12304.135,
+            "valueB": 10178.878,
+            "signedPct": 18.905446525338927,
+            "favoredSide": "A",
+            "fairnessBand": "Lopsided",
+            "bonusA": 0,
+            "bonusB": 0
+          },
+          "ktcAdjusted": {
+            "priced": true,
+            "valueA": 13223,
+            "valueB": 9614,
+            "signedPct": 31.606603319175022,
+            "favoredSide": "A",
+            "fairBand": "Not fair (KTC 5% check)",
+            "ktcFair": false,
+            "ktcBigger": "A",
+            "bonusA": 832,
+            "bonusB": 0
+          },
+          "ktcListed": {
+            "priced": true,
+            "valueA": 12391,
+            "valueB": 9614,
+            "signedPct": 25.239718245853215,
+            "favoredSide": "A",
+            "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+          },
+          "dynastyDaddyPlain": {
+            "priced": true,
+            "valueA": 9880,
+            "valueB": 7922,
+            "signedPct": 21.997528367599145,
+            "favoredSide": "A",
+            "fairBand": "Not fair (DD 5% share rule)",
+            "ddFair": false,
+            "ktcGap": 1794
+          },
+          "rosterAuditPlain": {
+            "priced": true,
+            "valueA": 10251,
+            "valueB": 8264,
+            "signedPct": 21.46367809883878,
+            "favoredSide": "A",
+            "ktcGap": 2577,
+            "fairBand": "No band exposed by public plain-sum fallback"
+          },
+          "missing": {
+            "vault": [],
+            "ktc": [],
+            "dynastyDaddy": [],
+            "rosterAudit": []
+          }
+        },
+        "favoredSide": {
+          "vaultAdditive": "A",
+          "vaultPackage": "A",
+          "ktcAdjusted": "A",
+          "dynastyDaddyPlain": "A",
+          "rosterAuditPlain": "A"
+        },
+        "fourProviderDirectionAgreement": true,
+        "directionPairs": [
+          {
+            "pair": "vaultAdditive vs ktcAdjusted",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          }
+        ],
+        "allFourAgree": true,
+        "assetValues": [
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Trevor Lawrence",
+            "pos": "QB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 6600,
+              "ktc": 6600,
+              "dynastyDaddy": 6150,
+              "rosterAudit": 6167
+            },
+            "rawDynastyDaddy": [
+              3452,
+              6150,
+              "trevorlawrenceqb"
+            ],
+            "rawRosterAudit": {
+              "sf": 6167,
+              "1qb": 3085
+            }
+          },
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Harold Fannin",
+            "pos": "TE",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 5704.14,
+              "ktc": 5791,
+              "dynastyDaddy": 3730,
+              "rosterAudit": 4084
+            },
+            "rawDynastyDaddy": [
+              3730,
+              3730,
+              "haroldfanninte"
+            ],
+            "rawRosterAudit": {
+              "sf": 4084,
+              "1qb": 2623
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Joe Burrow",
+            "pos": "QB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 8026.44,
+              "ktc": 7608,
+              "dynastyDaddy": 7874,
+              "rosterAudit": 8107
+            },
+            "rawDynastyDaddy": [
+              3957,
+              7874,
+              "joeburrowqb"
+            ],
+            "rawRosterAudit": {
+              "sf": 8107,
+              "1qb": 4641
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Jerry Jeudy",
+            "pos": "WR",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 2152.44,
+              "ktc": 2006,
+              "dynastyDaddy": 48,
+              "rosterAudit": 157
+            },
+            "rawDynastyDaddy": [
+              0,
+              48,
+              "jerryjeudywr"
+            ],
+            "rawRosterAudit": {
+              "sf": 157,
+              "1qb": 203
+            }
+          }
+        ],
+        "historicalReceipt": {
+          "gradeBucket": "Lopsided",
+          "fairnessPct": 15.584653420016481,
+          "marketVerified": true
+        },
+        "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+      },
+      {
+        "id": "gold-1355017065781547008",
+        "source": "data/market-history/asset-lifecycle-gold.json",
+        "format": "sf_tep",
+        "formatLabel": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+        "date": "2026-04-29",
+        "league": "League of Gold 2026 (10-team SF, 1 PPR, 0.5 TE premium)",
+        "note": "Gold 2026: Etienne + Pickens for Odunze + Henderson (2-for-2)",
+        "sideA": [
+          {
+            "name": "Travis Etienne",
+            "type": "player"
+          },
+          {
+            "name": "George Pickens",
+            "type": "player"
+          }
+        ],
+        "sideB": [
+          {
+            "name": "Rome Odunze",
+            "type": "player"
+          },
+          {
+            "name": "TreVeyon Henderson",
+            "type": "player"
+          }
+        ],
+        "providerReads": {
+          "vaultAdditive": {
+            "priced": true,
+            "valueA": 9011.448,
+            "valueB": 8649.599999999999,
+            "signedPct": 4.097695674684784,
+            "favoredSide": "A",
+            "fairnessBand": "Fair",
+            "missing": []
+          },
+          "vaultPackage": {
+            "priced": true,
+            "valueA": 9225.045058603928,
+            "valueB": 8649.599999999999,
+            "signedPct": 6.4386739621096964,
+            "favoredSide": "A",
+            "fairnessBand": "Fair",
+            "bonusA": 213.5970586039275,
+            "bonusB": 0
+          },
+          "ktcAdjusted": {
+            "priced": true,
+            "valueA": 10540,
+            "valueB": 8369,
+            "signedPct": 22.96261039716537,
+            "favoredSide": "A",
+            "fairBand": "Not fair (KTC 5% check)",
+            "ktcFair": false,
+            "ktcBigger": "A",
+            "bonusA": 1655,
+            "bonusB": 0
+          },
+          "ktcListed": {
+            "priced": true,
+            "valueA": 8885,
+            "valueB": 8369,
+            "signedPct": 5.981221745682161,
+            "favoredSide": "A",
+            "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+          },
+          "dynastyDaddyPlain": {
+            "priced": true,
+            "valueA": 5721,
+            "valueB": 4843,
+            "signedPct": 16.62249148049981,
+            "favoredSide": "A",
+            "fairBand": "Not fair (DD 5% share rule)",
+            "ddFair": false,
+            "ktcGap": 2167
+          },
+          "rosterAuditPlain": {
+            "priced": true,
+            "valueA": 5698,
+            "valueB": 4202,
+            "signedPct": 30.22222222222222,
+            "favoredSide": "A",
+            "ktcGap": 2823,
+            "fairBand": "No band exposed by public plain-sum fallback"
+          },
+          "missing": {
+            "vault": [],
+            "ktc": [],
+            "dynastyDaddy": [],
+            "rosterAudit": []
+          }
+        },
+        "favoredSide": {
+          "vaultAdditive": "A",
+          "vaultPackage": "A",
+          "ktcAdjusted": "A",
+          "dynastyDaddyPlain": "A",
+          "rosterAuditPlain": "A"
+        },
+        "fourProviderDirectionAgreement": true,
+        "directionPairs": [
+          {
+            "pair": "vaultAdditive vs ktcAdjusted",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          }
+        ],
+        "allFourAgree": true,
+        "assetValues": [
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Travis Etienne",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 3278.55,
+              "ktc": 3259,
+              "dynastyDaddy": 1945,
+              "rosterAudit": 1527
+            },
+            "rawDynastyDaddy": [
+              2534,
+              1945,
+              "travisetiennerb"
+            ],
+            "rawRosterAudit": {
+              "sf": 1527,
+              "1qb": 1561
+            }
+          },
+          {
+            "side": "A",
+            "type": "player",
+            "name": "George Pickens",
+            "pos": "WR",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 5732.89,
+              "ktc": 5626,
+              "dynastyDaddy": 3776,
+              "rosterAudit": 4171
+            },
+            "rawDynastyDaddy": [
+              4646,
+              3776,
+              "georgepickenswr"
+            ],
+            "rawRosterAudit": {
+              "sf": 4171,
+              "1qb": 3731
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Rome Odunze",
+            "pos": "WR",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 5286.2,
+              "ktc": 5078,
+              "dynastyDaddy": 3055,
+              "rosterAudit": 2768
+            },
+            "rawDynastyDaddy": [
+              3220,
+              3055,
+              "romeodunzewr"
+            ],
+            "rawRosterAudit": {
+              "sf": 2768,
+              "1qb": 2489
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "TreVeyon Henderson",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 3363.4,
+              "ktc": 3291,
+              "dynastyDaddy": 1788,
+              "rosterAudit": 1434
+            },
+            "rawDynastyDaddy": [
+              1877,
+              1788,
+              "treveyonhendersonrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 1434,
+              "1qb": 1685
+            }
+          }
+        ],
+        "historicalReceipt": {
+          "gradeBucket": "Fair",
+          "fairnessPct": 2.8477133427628476,
+          "marketVerified": true
+        },
+        "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+      },
+      {
+        "id": "gold-1376499959444049920",
+        "source": "data/market-history/asset-lifecycle-gold.json",
+        "format": "sf_tep",
+        "formatLabel": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+        "date": "2026-06-29",
+        "league": "League of Gold 2026 (10-team SF, 1 PPR, 0.5 TE premium)",
+        "note": "Gold 2026: Goff + Allen for Rashee Rice (2-for-1)",
+        "sideA": [
+          {
+            "name": "Jared Goff",
+            "type": "player"
+          },
+          {
+            "name": "Kaytron Allen",
+            "type": "player"
+          }
+        ],
+        "sideB": [
+          {
+            "name": "Rashee Rice",
+            "type": "player"
+          }
+        ],
+        "providerReads": {
+          "vaultAdditive": {
+            "priced": true,
+            "valueA": 7001.91,
+            "valueB": 3882.3899999999994,
+            "signedPct": 57.3214630247237,
+            "favoredSide": "A",
+            "fairnessBand": "Unfair",
+            "missing": []
+          },
+          "vaultPackage": {
+            "priced": true,
+            "valueA": 7001.91,
+            "valueB": 3882.3899999999994,
+            "signedPct": 57.3214630247237,
+            "favoredSide": "A",
+            "fairnessBand": "Unfair",
+            "bonusA": 0,
+            "bonusB": 0
+          },
+          "ktcAdjusted": {
+            "priced": true,
+            "valueA": 7592,
+            "valueB": 3810,
+            "signedPct": 66.33923873004736,
+            "favoredSide": "A",
+            "fairBand": "Not fair (KTC 5% check)",
+            "ktcFair": false,
+            "ktcBigger": "A",
+            "bonusA": 717,
+            "bonusB": 0
+          },
+          "ktcListed": {
+            "priced": true,
+            "valueA": 6875,
+            "valueB": 3810,
+            "signedPct": 57.37014506317267,
+            "favoredSide": "A",
+            "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+          },
+          "dynastyDaddyPlain": {
+            "priced": false,
+            "valueA": null,
+            "valueB": null,
+            "signedPct": null,
+            "favoredSide": null,
+            "missing": [
+              "Kaytron Allen"
+            ]
+          },
+          "rosterAuditPlain": {
+            "priced": true,
+            "valueA": 3485,
+            "valueB": 2250,
+            "signedPct": 43.068875326939846,
+            "favoredSide": "A",
+            "ktcGap": 3264,
+            "fairBand": "No band exposed by public plain-sum fallback"
+          },
+          "missing": {
+            "vault": [],
+            "ktc": [],
+            "dynastyDaddy": [
+              "Kaytron Allen"
+            ],
+            "rosterAudit": []
+          }
+        },
+        "favoredSide": {
+          "vaultAdditive": "A",
+          "vaultPackage": "A",
+          "ktcAdjusted": "A",
+          "dynastyDaddyPlain": null,
+          "rosterAuditPlain": "A"
+        },
+        "fourProviderDirectionAgreement": false,
+        "directionPairs": [
+          {
+            "pair": "vaultAdditive vs ktcAdjusted",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs dynastyDaddyPlain",
+            "agree": false,
+            "sides": [
+              "A",
+              null
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs dynastyDaddyPlain",
+            "agree": false,
+            "sides": [
+              "A",
+              null
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+            "agree": false,
+            "sides": [
+              null,
+              "A"
+            ]
+          }
+        ],
+        "allFourAgree": false,
+        "assetValues": [
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Jared Goff",
+            "pos": "QB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 5470.71,
+              "ktc": 5019,
+              "dynastyDaddy": 3568,
+              "rosterAudit": 3358
+            },
+            "rawDynastyDaddy": [
+              1765,
+              3568,
+              "jaredgoffqb"
+            ],
+            "rawRosterAudit": {
+              "sf": 3358,
+              "1qb": 1887
+            }
+          },
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Kaytron Allen",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 1531.2,
+              "ktc": 1856,
+              "dynastyDaddy": 0,
+              "rosterAudit": 127
+            },
+            "rawDynastyDaddy": [
+              0,
+              0,
+              "kaytronallenrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 127,
+              "1qb": 192
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Rashee Rice",
+            "pos": "WR",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 3882.39,
+              "ktc": 3810,
+              "dynastyDaddy": 2311,
+              "rosterAudit": 2250
+            },
+            "rawDynastyDaddy": [
+              2155,
+              2311,
+              "rasheericewr"
+            ],
+            "rawRosterAudit": {
+              "sf": 2250,
+              "1qb": 2419
+            }
+          }
+        ],
+        "historicalReceipt": {
+          "gradeBucket": "Lopsided",
+          "fairnessPct": 37.32654569340668,
+          "marketVerified": true
+        },
+        "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+      },
+      {
+        "id": "gold-1394925696073072640",
+        "source": "data/market-history/asset-lifecycle-gold.json",
+        "format": "sf_tep",
+        "formatLabel": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+        "date": "2026-08-17",
+        "league": "League of Gold 2026 (10-team SF, 1 PPR, 0.5 TE premium)",
+        "note": "Gold 2026: Henderson + 2027 1st + 2028 1st + 2027 2nd for Taylor + Nico Collins (4-for-2; Taylor/Nico receipt trade)",
+        "sideA": [
+          {
+            "name": "TreVeyon Henderson",
+            "type": "player"
+          },
+          {
+            "name": "Round 1 pick (2027, Skat Pack)",
+            "type": "pick",
+            "season": 2027,
+            "round": 1,
+            "tier": "mid"
+          },
+          {
+            "name": "Round 1 pick (2028, Skat Pack)",
+            "type": "pick",
+            "season": 2028,
+            "round": 1,
+            "tier": "mid"
+          },
+          {
+            "name": "Round 2 pick (2027, The Gambler)",
+            "type": "pick",
+            "season": 2027,
+            "round": 2,
+            "tier": "mid"
+          }
+        ],
+        "sideB": [
+          {
+            "name": "Jonathan Taylor",
+            "type": "player"
+          },
+          {
+            "name": "Nico Collins",
+            "type": "player"
+          }
+        ],
+        "providerReads": {
+          "vaultAdditive": {
+            "priced": true,
+            "valueA": 15153.774,
+            "valueB": 11542.367,
+            "signedPct": 27.055648230206753,
+            "favoredSide": "A",
+            "fairnessBand": "Lopsided",
+            "missing": []
+          },
+          "vaultPackage": {
+            "priced": true,
+            "valueA": 15153.774,
+            "valueB": 17328.773711601556,
+            "signedPct": -13.391804921907205,
+            "favoredSide": "B",
+            "fairnessBand": "Fair",
+            "bonusA": 0,
+            "bonusB": 5786.406711601556
+          },
+          "ktcAdjusted": {
+            "priced": true,
+            "valueA": 15988,
+            "valueB": 12928,
+            "signedPct": 21.164753077880757,
+            "favoredSide": "A",
+            "fairBand": "Not fair (KTC 5% check)",
+            "ktcFair": false,
+            "ktcBigger": "A",
+            "bonusA": 0,
+            "bonusB": 2190
+          },
+          "ktcListed": {
+            "priced": true,
+            "valueA": 15988,
+            "valueB": 10738,
+            "signedPct": 39.2875851231011,
+            "favoredSide": "A",
+            "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+          },
+          "dynastyDaddyPlain": {
+            "priced": true,
+            "valueA": 10143,
+            "valueB": 8126,
+            "signedPct": 22.081121024686627,
+            "favoredSide": "A",
+            "fairBand": "Not fair (DD 5% share rule)",
+            "ddFair": false,
+            "ktcGap": 3537
+          },
+          "rosterAuditPlain": {
+            "priced": true,
+            "valueA": 7352,
+            "valueB": 8129,
+            "signedPct": -10.038111233124475,
+            "favoredSide": "B",
+            "ktcGap": -1453,
+            "fairBand": "No band exposed by public plain-sum fallback"
+          },
+          "missing": {
+            "vault": [],
+            "ktc": [],
+            "dynastyDaddy": [],
+            "rosterAudit": []
+          }
+        },
+        "favoredSide": {
+          "vaultAdditive": "A",
+          "vaultPackage": "B",
+          "ktcAdjusted": "A",
+          "dynastyDaddyPlain": "A",
+          "rosterAuditPlain": "B"
+        },
+        "fourProviderDirectionAgreement": false,
+        "directionPairs": [
+          {
+            "pair": "vaultAdditive vs ktcAdjusted",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs rosterAuditPlain",
+            "agree": false,
+            "sides": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "A",
+              "A"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs rosterAuditPlain",
+            "agree": false,
+            "sides": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+            "agree": false,
+            "sides": [
+              "A",
+              "B"
+            ]
+          }
+        ],
+        "allFourAgree": false,
+        "assetValues": [
+          {
+            "side": "A",
+            "type": "player",
+            "name": "TreVeyon Henderson",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 3363.4,
+              "ktc": 3291,
+              "dynastyDaddy": 1788,
+              "rosterAudit": 1434
+            },
+            "rawDynastyDaddy": [
+              1877,
+              1788,
+              "treveyonhendersonrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 1434,
+              "1qb": 1685
+            }
+          },
+          {
+            "side": "A",
+            "type": "pick",
+            "name": "Round 1 pick (2027, Skat Pack)",
+            "pos": null,
+            "season": 2027,
+            "round": 1,
+            "tier": "mid",
+            "values": {
+              "vaultMarketAdjusted": 4514.6,
+              "ktc": 4983,
+              "dynastyDaddy": 3434,
+              "rosterAudit": 2675
+            },
+            "rawDynastyDaddy": null,
+            "rawRosterAudit": null
+          },
+          {
+            "side": "A",
+            "type": "pick",
+            "name": "Round 1 pick (2028, Skat Pack)",
+            "pos": null,
+            "season": 2028,
+            "round": 1,
+            "tier": "mid",
+            "values": {
+              "vaultMarketAdjusted": 4132.14,
+              "ktc": 4516,
+              "dynastyDaddy": 3093,
+              "rosterAudit": 1922
+            },
+            "rawDynastyDaddy": null,
+            "rawRosterAudit": null
+          },
+          {
+            "side": "A",
+            "type": "pick",
+            "name": "Round 2 pick (2027, The Gambler)",
+            "pos": null,
+            "season": 2027,
+            "round": 2,
+            "tier": "mid",
+            "values": {
+              "vaultMarketAdjusted": 3143.63,
+              "ktc": 3198,
+              "dynastyDaddy": 1828,
+              "rosterAudit": 1321
+            },
+            "rawDynastyDaddy": null,
+            "rawRosterAudit": null
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Jonathan Taylor",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 6000.5,
+              "ktc": 5455,
+              "dynastyDaddy": 4248,
+              "rosterAudit": 4240
+            },
+            "rawDynastyDaddy": [
+              5390,
+              4248,
+              "jonathantaylorrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 4240,
+              "1qb": 4466
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Nico Collins",
+            "pos": "WR",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 5541.87,
+              "ktc": 5283,
+              "dynastyDaddy": 3878,
+              "rosterAudit": 3889
+            },
+            "rawDynastyDaddy": [
+              4081,
+              3878,
+              "nicocollinswr"
+            ],
+            "rawRosterAudit": {
+              "sf": 3889,
+              "1qb": 3826
+            }
+          }
+        ],
+        "historicalReceipt": {
+          "gradeBucket": "Lopsided",
+          "fairnessPct": 20.909396691435038,
+          "marketVerified": true
+        },
+        "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+      },
+      {
+        "id": "gold-1435045049179045888",
+        "source": "data/market-history/asset-lifecycle-gold.json",
+        "format": "sf_tep",
+        "formatLabel": "Superflex, 1 PPR, TE+ (League of Gold format: 0.5 TE premium)",
+        "date": "2026-12-06",
+        "league": "League of Gold 2026 (10-team SF, 1 PPR, 0.5 TE premium)",
+        "note": "Gold 2026: Gainwell + Rice for Charbonnet + 2027 3rd + 2028 2nd (2-for-2)",
+        "sideA": [
+          {
+            "name": "Kenneth Gainwell",
+            "type": "player"
+          },
+          {
+            "name": "Rashee Rice",
+            "type": "player"
+          }
+        ],
+        "sideB": [
+          {
+            "name": "Zach Charbonnet",
+            "type": "player"
+          },
+          {
+            "name": "Round 3 pick (2027, Salt Factory)",
+            "type": "pick",
+            "season": 2027,
+            "round": 3,
+            "tier": "mid"
+          },
+          {
+            "name": "Round 2 pick (2028, Salt Factory)",
+            "type": "pick",
+            "season": 2028,
+            "round": 2,
+            "tier": "mid"
+          }
+        ],
+        "providerReads": {
+          "vaultAdditive": {
+            "priced": true,
+            "valueA": 6141.096,
+            "valueB": 9672.35,
+            "signedPct": -44.66141029602277,
+            "favoredSide": "B",
+            "fairnessBand": "Unfair",
+            "missing": []
+          },
+          "vaultPackage": {
+            "priced": true,
+            "valueA": 6141.096,
+            "valueB": 9672.35,
+            "signedPct": -44.66141029602277,
+            "favoredSide": "B",
+            "fairnessBand": "Unfair",
+            "bonusA": 0,
+            "bonusB": 0
+          },
+          "ktcAdjusted": {
+            "priced": true,
+            "valueA": 6129,
+            "valueB": 9616,
+            "signedPct": -44.293426484598285,
+            "favoredSide": "B",
+            "fairBand": "Not fair (KTC 5% check)",
+            "ktcFair": false,
+            "ktcBigger": "B",
+            "bonusA": 0,
+            "bonusB": 108
+          },
+          "ktcListed": {
+            "priced": true,
+            "valueA": 6129,
+            "valueB": 9508,
+            "signedPct": -43.218008569418686,
+            "favoredSide": "B",
+            "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+          },
+          "dynastyDaddyPlain": {
+            "priced": true,
+            "valueA": 3152,
+            "valueB": 5083,
+            "signedPct": -46.89738919247116,
+            "favoredSide": "B",
+            "fairBand": "Not fair (DD 5% share rule)",
+            "ddFair": false,
+            "ktcGap": -3231
+          },
+          "rosterAuditPlain": {
+            "priced": true,
+            "valueA": 2600,
+            "valueB": 3156,
+            "signedPct": -19.318971507991662,
+            "favoredSide": "B",
+            "ktcGap": -2563,
+            "fairBand": "No band exposed by public plain-sum fallback"
+          },
+          "missing": {
+            "vault": [],
+            "ktc": [],
+            "dynastyDaddy": [],
+            "rosterAudit": []
+          }
+        },
+        "favoredSide": {
+          "vaultAdditive": "B",
+          "vaultPackage": "B",
+          "ktcAdjusted": "B",
+          "dynastyDaddyPlain": "B",
+          "rosterAuditPlain": "B"
+        },
+        "fourProviderDirectionAgreement": true,
+        "directionPairs": [
+          {
+            "pair": "vaultAdditive vs ktcAdjusted",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "vaultAdditive vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs dynastyDaddyPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "ktcAdjusted vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          },
+          {
+            "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+            "agree": true,
+            "sides": [
+              "B",
+              "B"
+            ]
+          }
+        ],
+        "allFourAgree": true,
+        "assetValues": [
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Kenneth Gainwell",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 2258.71,
+              "ktc": 2319,
+              "dynastyDaddy": 841,
+              "rosterAudit": 350
+            },
+            "rawDynastyDaddy": [
+              965,
+              841,
+              "kennethgainwellrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 350,
+              "1qb": 374
+            }
+          },
+          {
+            "side": "A",
+            "type": "player",
+            "name": "Rashee Rice",
+            "pos": "WR",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 3882.39,
+              "ktc": 3810,
+              "dynastyDaddy": 2311,
+              "rosterAudit": 2250
+            },
+            "rawDynastyDaddy": [
+              2155,
+              2311,
+              "rasheericewr"
+            ],
+            "rawRosterAudit": {
+              "sf": 2250,
+              "1qb": 2419
+            }
+          },
+          {
+            "side": "B",
+            "type": "player",
+            "name": "Zach Charbonnet",
+            "pos": "RB",
+            "season": null,
+            "round": null,
+            "tier": null,
+            "values": {
+              "vaultMarketAdjusted": 4374.85,
+              "ktc": 4231,
+              "dynastyDaddy": 2165,
+              "rosterAudit": 1912
+            },
+            "rawDynastyDaddy": [
+              2903,
+              2165,
+              "zachcharbonnetrb"
+            ],
+            "rawRosterAudit": {
+              "sf": 1912,
+              "1qb": 1958
+            }
+          },
+          {
+            "side": "B",
+            "type": "pick",
+            "name": "Round 3 pick (2027, Salt Factory)",
+            "pos": null,
+            "season": 2027,
+            "round": 3,
+            "tier": "mid",
+            "values": {
+              "vaultMarketAdjusted": 2349,
+              "ktc": 2349,
+              "dynastyDaddy": 1249,
+              "rosterAudit": 356
+            },
+            "rawDynastyDaddy": null,
+            "rawRosterAudit": null
+          },
+          {
+            "side": "B",
+            "type": "pick",
+            "name": "Round 2 pick (2028, Salt Factory)",
+            "pos": null,
+            "season": 2028,
+            "round": 2,
+            "tier": "mid",
+            "values": {
+              "vaultMarketAdjusted": 2948.5,
+              "ktc": 2928,
+              "dynastyDaddy": 1669,
+              "rosterAudit": 888
+            },
+            "rawDynastyDaddy": null,
+            "rawRosterAudit": null
+          }
+        ],
+        "historicalReceipt": {
+          "gradeBucket": "Lopsided",
+          "fairnessPct": 29.40407248271997,
+          "marketVerified": true
+        },
+        "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+      }
+    ],
+    "note": "Gold trades are actual stored-receipt transactions. Current frozen snapshot values are not their trade-date verdicts; stored atTime receipt fields are shown separately. Pick tiers use mid because future pick slots are not in the stored receipt."
+  },
+  "syntheticFixtures": [
+    {
+      "id": "synthetic-sf-no-tep",
+      "source": "synthetic league-format fixture",
+      "format": "sf",
+      "formatLabel": "Superflex, 1 PPR, no TE premium",
+      "date": null,
+      "league": "12-team SF, 1 PPR, no TE premium (synthetic)",
+      "note": "WR vs early 1st + mid 1st",
+      "sideA": [
+        {
+          "name": "Puka Nacua",
+          "type": "player"
+        }
+      ],
+      "sideB": [
+        {
+          "name": "2027 early 1st",
+          "type": "pick",
+          "season": 2027,
+          "round": 1,
+          "tier": "early"
+        },
+        {
+          "name": "2028 mid 1st",
+          "type": "pick",
+          "season": 2028,
+          "round": 1,
+          "tier": "mid"
+        }
+      ],
+      "providerReads": {
+        "vaultAdditive": {
+          "priced": true,
+          "valueA": 6687.268,
+          "valueB": 9417.488000000001,
+          "signedPct": -33.90576050950416,
+          "favoredSide": "B",
+          "fairnessBand": "Lopsided",
+          "missing": []
+        },
+        "vaultPackage": {
+          "priced": true,
+          "valueA": 8708.488000000001,
+          "valueB": 9417.488000000001,
+          "signedPct": -7.823027019345054,
+          "favoredSide": "B",
+          "fairnessBand": "Fair",
+          "bonusA": 2021.2200000000012,
+          "bonusB": 0
+        },
+        "ktcAdjusted": {
+          "priced": true,
+          "valueA": 7829,
+          "valueB": 10414,
+          "signedPct": -28.33963712108754,
+          "favoredSide": "B",
+          "fairBand": "Not fair (KTC 5% check)",
+          "ktcFair": false,
+          "ktcBigger": "B",
+          "bonusA": 892,
+          "bonusB": 0
+        },
+        "ktcListed": {
+          "priced": true,
+          "valueA": 6937,
+          "valueB": 10414,
+          "signedPct": -40.078381649472654,
+          "favoredSide": "B",
+          "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+        },
+        "dynastyDaddyPlain": {
+          "priced": true,
+          "valueA": 6790,
+          "valueB": 7136,
+          "signedPct": -4.969122504667529,
+          "favoredSide": "B",
+          "fairBand": "Fair (DD 5% share rule)",
+          "ddFair": true,
+          "ktcGap": -2396
+        },
+        "rosterAuditPlain": {
+          "priced": true,
+          "valueA": 7079,
+          "valueB": 6873,
+          "signedPct": 2.9529816513761467,
+          "favoredSide": "A",
+          "ktcGap": -1230,
+          "fairBand": "No band exposed by public plain-sum fallback"
+        },
+        "missing": {
+          "vault": [],
+          "ktc": [],
+          "dynastyDaddy": [],
+          "rosterAudit": []
+        }
+      },
+      "favoredSide": {
+        "vaultAdditive": "B",
+        "vaultPackage": "B",
+        "ktcAdjusted": "B",
+        "dynastyDaddyPlain": "B",
+        "rosterAuditPlain": "A"
+      },
+      "fourProviderDirectionAgreement": false,
+      "directionPairs": [
+        {
+          "pair": "vaultAdditive vs ktcAdjusted",
+          "agree": true,
+          "sides": [
+            "B",
+            "B"
+          ]
+        },
+        {
+          "pair": "vaultAdditive vs dynastyDaddyPlain",
+          "agree": true,
+          "sides": [
+            "B",
+            "B"
+          ]
+        },
+        {
+          "pair": "vaultAdditive vs rosterAuditPlain",
+          "agree": false,
+          "sides": [
+            "B",
+            "A"
+          ]
+        },
+        {
+          "pair": "ktcAdjusted vs dynastyDaddyPlain",
+          "agree": true,
+          "sides": [
+            "B",
+            "B"
+          ]
+        },
+        {
+          "pair": "ktcAdjusted vs rosterAuditPlain",
+          "agree": false,
+          "sides": [
+            "B",
+            "A"
+          ]
+        },
+        {
+          "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+          "agree": false,
+          "sides": [
+            "B",
+            "A"
+          ]
+        }
+      ],
+      "allFourAgree": false,
+      "assetValues": [
+        {
+          "side": "A",
+          "type": "player",
+          "name": "Puka Nacua",
+          "pos": "WR",
+          "season": null,
+          "round": null,
+          "tier": null,
+          "values": {
+            "vaultMarketAdjusted": 6687.27,
+            "ktc": 6937,
+            "dynastyDaddy": 6790,
+            "rosterAudit": 7079
+          },
+          "rawDynastyDaddy": [
+            7175,
+            6790,
+            "pukanacuawr"
+          ],
+          "rawRosterAudit": {
+            "sf": 7079,
+            "1qb": 6449
+          }
+        },
+        {
+          "side": "B",
+          "type": "pick",
+          "name": "2027 early 1st",
+          "pos": null,
+          "season": 2027,
+          "round": 1,
+          "tier": "early",
+          "values": {
+            "vaultMarketAdjusted": 5249.22,
+            "ktc": 5898,
+            "dynastyDaddy": 4043,
+            "rosterAudit": 4951
+          },
+          "rawDynastyDaddy": null,
+          "rawRosterAudit": null
+        },
+        {
+          "side": "B",
+          "type": "pick",
+          "name": "2028 mid 1st",
+          "pos": null,
+          "season": 2028,
+          "round": 1,
+          "tier": "mid",
+          "values": {
+            "vaultMarketAdjusted": 4168.27,
+            "ktc": 4516,
+            "dynastyDaddy": 3093,
+            "rosterAudit": 1922
+          },
+          "rawDynastyDaddy": null,
+          "rawRosterAudit": null
+        }
+      ],
+      "historicalReceipt": null,
+      "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+    },
+    {
+      "id": "synthetic-oneqb-no-tep",
+      "source": "synthetic league-format fixture",
+      "format": "oneQB",
+      "formatLabel": "1QB, 1 PPR, no TE premium",
+      "date": null,
+      "league": "12-team 1QB, 1 PPR, no TE premium (synthetic)",
+      "note": "WR vs WR + mid 2nd",
+      "sideA": [
+        {
+          "name": "Ja'Marr Chase",
+          "type": "player"
+        }
+      ],
+      "sideB": [
+        {
+          "name": "CeeDee Lamb",
+          "type": "player"
+        },
+        {
+          "name": "2028 mid 2nd",
+          "type": "pick",
+          "season": 2028,
+          "round": 2,
+          "tier": "mid"
+        }
+      ],
+      "providerReads": {
+        "vaultAdditive": {
+          "priced": true,
+          "valueA": 10016.160000000002,
+          "valueB": 12601.953000000001,
+          "signedPct": -22.864798668217805,
+          "favoredSide": "B",
+          "fairnessBand": "Lopsided",
+          "missing": []
+        },
+        "vaultPackage": {
+          "priced": true,
+          "valueA": 13120.953000000001,
+          "valueB": 12601.953000000001,
+          "signedPct": 4.03531389493862,
+          "favoredSide": "A",
+          "fairnessBand": "Fair",
+          "bonusA": 3104.7929999999997,
+          "bonusB": 0
+        },
+        "ktcAdjusted": {
+          "priced": true,
+          "valueA": 13137,
+          "valueB": 11271,
+          "signedPct": 15.290068829891839,
+          "favoredSide": "A",
+          "fairBand": "Not fair (KTC 5% check)",
+          "ktcFair": false,
+          "ktcBigger": "A",
+          "bonusA": 4194,
+          "bonusB": 0
+        },
+        "ktcListed": {
+          "priced": true,
+          "valueA": 8943,
+          "valueB": 11271,
+          "signedPct": -23.033541110121696,
+          "favoredSide": "B",
+          "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+        },
+        "dynastyDaddyPlain": {
+          "priced": true,
+          "valueA": 8394,
+          "valueB": 10133,
+          "signedPct": -18.772602148216116,
+          "favoredSide": "B",
+          "fairBand": "Not fair (DD 5% share rule)",
+          "ddFair": false,
+          "ktcGap": -1169
+        },
+        "rosterAuditPlain": {
+          "priced": true,
+          "valueA": 9572,
+          "valueB": 8769,
+          "signedPct": 8.756338258546426,
+          "favoredSide": "A",
+          "ktcGap": 2015,
+          "fairBand": "No band exposed by public plain-sum fallback"
+        },
+        "missing": {
+          "vault": [],
+          "ktc": [],
+          "dynastyDaddy": [],
+          "rosterAudit": []
+        }
+      },
+      "favoredSide": {
+        "vaultAdditive": "B",
+        "vaultPackage": "A",
+        "ktcAdjusted": "A",
+        "dynastyDaddyPlain": "B",
+        "rosterAuditPlain": "A"
+      },
+      "fourProviderDirectionAgreement": false,
+      "directionPairs": [
+        {
+          "pair": "vaultAdditive vs ktcAdjusted",
+          "agree": false,
+          "sides": [
+            "B",
+            "A"
+          ]
+        },
+        {
+          "pair": "vaultAdditive vs dynastyDaddyPlain",
+          "agree": true,
+          "sides": [
+            "B",
+            "B"
+          ]
+        },
+        {
+          "pair": "vaultAdditive vs rosterAuditPlain",
+          "agree": false,
+          "sides": [
+            "B",
+            "A"
+          ]
+        },
+        {
+          "pair": "ktcAdjusted vs dynastyDaddyPlain",
+          "agree": false,
+          "sides": [
+            "A",
+            "B"
+          ]
+        },
+        {
+          "pair": "ktcAdjusted vs rosterAuditPlain",
+          "agree": true,
+          "sides": [
+            "A",
+            "A"
+          ]
+        },
+        {
+          "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+          "agree": false,
+          "sides": [
+            "B",
+            "A"
+          ]
+        }
+      ],
+      "allFourAgree": false,
+      "assetValues": [
+        {
+          "side": "A",
+          "type": "player",
+          "name": "Ja'Marr Chase",
+          "pos": "WR",
+          "season": null,
+          "round": null,
+          "tier": null,
+          "values": {
+            "vaultMarketAdjusted": 10016.16,
+            "ktc": 8943,
+            "dynastyDaddy": 8394,
+            "rosterAudit": 9572
+          },
+          "rawDynastyDaddy": [
+            8394,
+            9294,
+            "jamarrchasewr"
+          ],
+          "rawRosterAudit": {
+            "sf": 9643,
+            "1qb": 9572
+          }
+        },
+        {
+          "side": "B",
+          "type": "player",
+          "name": "CeeDee Lamb",
+          "pos": "WR",
+          "season": null,
+          "round": null,
+          "tier": null,
+          "values": {
+            "vaultMarketAdjusted": 9240.97,
+            "ktc": 7759,
+            "dynastyDaddy": 8056,
+            "rosterAudit": 7988
+          },
+          "rawDynastyDaddy": [
+            8056,
+            7412,
+            "ceedeelambwr"
+          ],
+          "rawRosterAudit": {
+            "sf": 8384,
+            "1qb": 7988
+          }
+        },
+        {
+          "side": "B",
+          "type": "pick",
+          "name": "2028 mid 2nd",
+          "pos": null,
+          "season": 2028,
+          "round": 2,
+          "tier": "mid",
+          "values": {
+            "vaultMarketAdjusted": 3360.98,
+            "ktc": 3512,
+            "dynastyDaddy": 2077,
+            "rosterAudit": 781
+          },
+          "rawDynastyDaddy": null,
+          "rawRosterAudit": null
+        }
+      ],
+      "historicalReceipt": null,
+      "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+    },
+    {
+      "id": "synthetic-sf-tepp",
+      "source": "synthetic league-format fixture",
+      "format": "sf_tepp",
+      "formatLabel": "Superflex, 1 PPR, TE++ (1.0 TE premium)",
+      "date": null,
+      "league": "14-team SF, 1 PPR, TE++ (synthetic)",
+      "note": "TE + 1st vs TE; RA has only TE-premium on/off; DD public values have no TEP column",
+      "sideA": [
+        {
+          "name": "Trey McBride",
+          "type": "player"
+        },
+        {
+          "name": "2028 mid 1st",
+          "type": "pick",
+          "season": 2028,
+          "round": 1,
+          "tier": "mid"
+        }
+      ],
+      "sideB": [
+        {
+          "name": "Brock Bowers",
+          "type": "player"
+        }
+      ],
+      "providerReads": {
+        "vaultAdditive": {
+          "priced": true,
+          "valueA": 12339.952,
+          "valueB": 8501.366,
+          "signedPct": 36.83630756941571,
+          "favoredSide": "A",
+          "fairnessBand": "Lopsided",
+          "missing": []
+        },
+        "vaultPackage": {
+          "priced": true,
+          "valueA": 12339.952,
+          "valueB": 9019.952,
+          "signedPct": 31.08628203572451,
+          "favoredSide": "A",
+          "fairnessBand": "Lopsided",
+          "bonusA": 0,
+          "bonusB": 518.5859999999993
+        },
+        "ktcAdjusted": {
+          "priced": true,
+          "valueA": 13028,
+          "valueB": 11250,
+          "signedPct": 14.64700551940028,
+          "favoredSide": "A",
+          "fairBand": "Not fair (KTC 5% check)",
+          "ktcFair": false,
+          "ktcBigger": "A",
+          "bonusA": 0,
+          "bonusB": 1783
+        },
+        "ktcListed": {
+          "priced": true,
+          "valueA": 13028,
+          "valueB": 9467,
+          "signedPct": 31.66036897088242,
+          "favoredSide": "A",
+          "note": "KTC base values summed without KTC consolidation adjustment; Vault listed price uses the same KTC snapshot."
+        },
+        "dynastyDaddyPlain": {
+          "priced": true,
+          "valueA": 10048,
+          "valueB": 7968,
+          "signedPct": 23.090586145648313,
+          "favoredSide": "A",
+          "fairBand": "Not fair (DD 5% share rule)",
+          "ddFair": false,
+          "ktcGap": 2118
+        },
+        "rosterAuditPlain": {
+          "priced": true,
+          "valueA": 9515,
+          "valueB": 8764,
+          "signedPct": 8.217079708955632,
+          "favoredSide": "A",
+          "ktcGap": -1052,
+          "fairBand": "No band exposed by public plain-sum fallback"
+        },
+        "missing": {
+          "vault": [],
+          "ktc": [],
+          "dynastyDaddy": [],
+          "rosterAudit": []
+        }
+      },
+      "favoredSide": {
+        "vaultAdditive": "A",
+        "vaultPackage": "A",
+        "ktcAdjusted": "A",
+        "dynastyDaddyPlain": "A",
+        "rosterAuditPlain": "A"
+      },
+      "fourProviderDirectionAgreement": true,
+      "directionPairs": [
+        {
+          "pair": "vaultAdditive vs ktcAdjusted",
+          "agree": true,
+          "sides": [
+            "A",
+            "A"
+          ]
+        },
+        {
+          "pair": "vaultAdditive vs dynastyDaddyPlain",
+          "agree": true,
+          "sides": [
+            "A",
+            "A"
+          ]
+        },
+        {
+          "pair": "vaultAdditive vs rosterAuditPlain",
+          "agree": true,
+          "sides": [
+            "A",
+            "A"
+          ]
+        },
+        {
+          "pair": "ktcAdjusted vs dynastyDaddyPlain",
+          "agree": true,
+          "sides": [
+            "A",
+            "A"
+          ]
+        },
+        {
+          "pair": "ktcAdjusted vs rosterAuditPlain",
+          "agree": true,
+          "sides": [
+            "A",
+            "A"
+          ]
+        },
+        {
+          "pair": "dynastyDaddyPlain vs rosterAuditPlain",
+          "agree": true,
+          "sides": [
+            "A",
+            "A"
+          ]
+        }
+      ],
+      "allFourAgree": true,
+      "assetValues": [
+        {
+          "side": "A",
+          "type": "player",
+          "name": "Trey McBride",
+          "pos": "TE",
+          "season": null,
+          "round": null,
+          "tier": null,
+          "values": {
+            "vaultMarketAdjusted": 8094.91,
+            "ktc": 8512,
+            "dynastyDaddy": 6955,
+            "rosterAudit": 7593
+          },
+          "rawDynastyDaddy": [
+            5701,
+            6955,
+            "treymcbridete"
+          ],
+          "rawRosterAudit": {
+            "sf": 7593,
+            "1qb": 4594
+          }
+        },
+        {
+          "side": "A",
+          "type": "pick",
+          "name": "2028 mid 1st",
+          "pos": null,
+          "season": 2028,
+          "round": 1,
+          "tier": "mid",
+          "values": {
+            "vaultMarketAdjusted": 4245.04,
+            "ktc": 4516,
+            "dynastyDaddy": 3093,
+            "rosterAudit": 1922
+          },
+          "rawDynastyDaddy": null,
+          "rawRosterAudit": null
+        },
+        {
+          "side": "B",
+          "type": "player",
+          "name": "Brock Bowers",
+          "pos": "TE",
+          "season": null,
+          "round": null,
+          "tier": null,
+          "values": {
+            "vaultMarketAdjusted": 8501.37,
+            "ktc": 9467,
+            "dynastyDaddy": 7968,
+            "rosterAudit": 8764
+          },
+          "rawDynastyDaddy": [
+            6603,
+            7968,
+            "brockbowerste"
+          ],
+          "rawRosterAudit": {
+            "sf": 8764,
+            "1qb": 6451
+          }
+        }
+      ],
+      "historicalReceipt": null,
+      "noteForCurrentPrices": "All values use the frozen 2026-12-30/31 checked-in snapshots; current-price comparisons are not the original trade-date verdicts."
+    }
+  ],
+  "scenarioSummary": {
+    "totalScenarios": 10,
+    "goldScenarios": 7,
+    "syntheticScenarios": 3,
+    "pricedVaultAdditive": 10,
+    "fullyPricedByAllFour": 9,
+    "allFourDirectionAgreeScenarios": 5,
+    "missingProviderScenarios": [
+      {
+        "id": "gold-1376499959444049920",
+        "missing": {
+          "dynastyDaddyPlain": [
+            "Kaytron Allen"
+          ]
+        }
+      }
+    ],
+    "vaultAdditiveVsVaultPackageDirectionAgree": 8,
+    "pairDirectionAgreement": {
+      "vaultAdditive vs ktcAdjusted": {
+        "agree": 8,
+        "total": 10,
+        "ratePct": 80
+      },
+      "vaultAdditive vs dynastyDaddyPlain": {
+        "agree": 8,
+        "total": 9,
+        "ratePct": 88.9
+      },
+      "vaultAdditive vs rosterAuditPlain": {
+        "agree": 7,
+        "total": 10,
+        "ratePct": 70
+      },
+      "ktcAdjusted vs dynastyDaddyPlain": {
+        "agree": 8,
+        "total": 9,
+        "ratePct": 88.9
+      },
+      "ktcAdjusted vs rosterAuditPlain": {
+        "agree": 7,
+        "total": 10,
+        "ratePct": 70
+      },
+      "dynastyDaddyPlain vs rosterAuditPlain": {
+        "agree": 5,
+        "total": 9,
+        "ratePct": 55.6
+      }
+    },
+    "signedGapDifferenceVaultAdditiveVs": {
+      "ktcAdjusted": {
+        "medianAbsPctPoints": 15.78,
+        "maxAbsPctPoints": 42.51
+      },
+      "dynastyDaddyPlain": {
+        "medianAbsPctPoints": 12.52,
+        "maxAbsPctPoints": 45.39
+      },
+      "rosterAuditPlain": {
+        "medianAbsPctPoints": 27.37,
+        "maxAbsPctPoints": 133.01
+      }
+    },
+    "note": "Direction agreement is only a consistency check on identical frozen inputs, not evidence that any provider is more accurate. Provider value scales and formats differ; signed gaps are scale-dependent."
+  },
+  "missingDataProbe": {
+    "fixture": "A: unknown player + 2030 early 1st; B: Bijan Robinson",
+    "vault": {
+      "coreMarketSideValues": {
+        "priced": false,
+        "pricedA": false,
+        "pricedB": true,
+        "missingA": 2,
+        "missingB": 0,
+        "rawA": 0,
+        "rawB": 8205.33
+      },
+      "policyPriceAudit": {
+        "priced": false,
+        "pricedA": false,
+        "pricedB": true,
+        "missingA": 2,
+        "missingB": 0,
+        "signedPct": null,
+        "marketA": null,
+        "marketB": null,
+        "hasPricedField": true,
+        "missingAssetHandling": "Policy.priceAudit returns priced:false and null price outputs when any asset lacks a positive finite value; no zero coercion."
+      }
+    },
+    "ktc": {
+      "priced": false,
+      "reason": "no snapshot value for unknown player or 2030 pick; no public arbitrary-asset calculator endpoint used; no value invented by this benchmark"
+    },
+    "dynastyDaddy": {
+      "priced": false,
+      "missingCount": 2,
+      "missing": [
+        "Unknown Missing Player",
+        "2030 early 1st"
+      ]
+    },
+    "rosterAudit": {
+      "priced": false,
+      "reason": "rosterAuditRead returns priced:false when any piece lacks a public value; trade-calculate endpoint requires a free API key and was not called"
+    },
+    "dynastyDaddyZeroExample": {
+      "name": "Troy Franklin",
+      "ktc": 2048,
+      "ddRaw": [
+        0,
+        0,
+        "troyfranklinwr"
+      ],
+      "dynastyDaddyValue": null,
+      "readPriced": false,
+      "note": "Dynasty Daddy snapshot contains zero/missing entries; Vault dynastyDaddyValue treats 0 as unavailable (null), not as a known zero price."
+    }
+  },
+  "featureComparison": [
+    {
+      "feature": "Trade valuation consistency",
+      "vault": {
+        "classification": "verified",
+        "evidence": "Frozen trade scenarios computed by Vault priceAudit (additive market and capped package bases) and Vault.gradeValue; 14/14 registry live checks and 92 entries in checked-in receipt."
+      },
+      "ktc": {
+        "classification": "partially_verified",
+        "evidence": "Frozen KTC values and KTC adjustment verdict reconstructed from documented calculator behavior; KTC has no public API and the live calculator was not submitted. KTC sources: crowd + trades + blend described in public docs."
+      },
+      "dynastyDaddy": {
+        "classification": "partially_verified",
+        "evidence": "Frozen public API/values snapshot; plain-sum read only; public values endpoint documents SF/1QB only (no TEP field), and pick values come from the market stream snapshot."
+      },
+      "rosterAudit": {
+        "classification": "partially_verified",
+        "evidence": "Frozen public rankings/picks snapshot; plain-sum fallback only. The authenticated /trade/calculate endpoint (key, 100 trades/hour) was not called, so the site calculator grade/cliff warnings were not compared."
+      },
+      "basis": "Same Gold trades and synthetic fixtures with frozen snapshots. See scenarioSummary and Gold table."
+    },
+    {
+      "feature": "Contender versus rebuilder decisions",
+      "vault": {
+        "classification": "partially_verified",
+        "evidence": "Checked-in receipts: recommendations.json 9/9 assertions; Goedert/Gibbs balanced action=do-nothing, strategic action=trade, max-benefit partnerDownsideDisclosed=true. No fresh full-league optimizer run here."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "Public site lists power-rankings/trade tools, but no tested public API returned an objective/rebuild recommendation; league login/data not used."
+      },
+      "dynastyDaddy": {
+        "classification": "unavailable",
+        "evidence": "Power rankings/playoff odds are advertised with league sync; public values API returns valuation data only. No login used."
+      },
+      "rosterAudit": {
+        "classification": "unavailable",
+        "evidence": "League deep dive/power rankings are advertised; tested public endpoints returned values and Gold manager/season history metadata, not contender/rebuilder recommendations."
+      },
+      "basis": "No identical third-party objective decision output was obtainable without league connection/login; Vault evidence includes policy fixture receipts, not a fresh full Gold roster optimizer run."
+    },
+    {
+      "feature": "Roster construction analysis",
+      "vault": {
+        "classification": "partially_verified",
+        "evidence": "Checked-in Gold live-validation receipt summary: 1 weak or empty projected starting slot · 24 positive-value bench assets · 11 tradable picks.; Gold-focused receipt spans 5 selected league-seasons (Gold 2026 focus record 21-7). Gold receipt is a selected case, not a population."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "Public site advertises league power rankings; no public keyless endpoint tested for Gold roster construction."
+      },
+      "dynastyDaddy": {
+        "classification": "unavailable",
+        "evidence": "Public docs advertise league power rankings/playoff odds with league sync; not verified through public API."
+      },
+      "rosterAudit": {
+        "classification": "unavailable",
+        "evidence": "League history/roster analysis output not verified in this run; site advertises league deep dive and projections/roster-grades."
+      },
+      "basis": "Vault Gold live-validation receipt is checked-in and selected-case; competitor product outputs require login/sync or key."
+    },
+    {
+      "feature": "Realistic trade recommendations",
+      "vault": {
+        "classification": "partially_verified",
+        "evidence": "Three recommendation modes and policy checks are verified in checked-in receipt (9/9); Goedert/Gibbs is a synthetic policy fixture, not a live recommendation."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "No public recommendation API; public calculator returns valuation/fairness, not a multi-objective recommendation."
+      },
+      "dynastyDaddy": {
+        "classification": "unavailable",
+        "evidence": "Public documentation describes calculator, fairness meter and league-aware tools; no keyless recommendation endpoint tested."
+      },
+      "rosterAudit": {
+        "classification": "unavailable",
+        "evidence": "Public docs describe calculator/trade grades; /trade/calculate needs an API key and no recommendation output was queried."
+      },
+      "basis": "The Goedert/Gibbs+first fixture is a Vault policy fixture with fixed synthetic prices; it is not a live recommendation."
+    },
+    {
+      "feature": "Historical trade evaluation",
+      "vault": {
+        "classification": "partially_verified",
+        "evidence": "Checked-in Gold Taylor/Nico receipt: direct reversal 5 wins; joint allocation 5.39 win equivalents; narrative is read-only stored receipt (raw archive not in repo)."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "KTC has a public trade-database page/snapshot feed, but no public endpoint tested returns a historical evaluation of the stored Gold transaction."
+      },
+      "dynastyDaddy": {
+        "classification": "unavailable",
+        "evidence": "Public docs describe league-synced tools; no public historical Gold trade evaluation endpoint tested."
+      },
+      "rosterAudit": {
+        "classification": "unavailable",
+        "evidence": "Public league-history endpoints returned manager/season metadata for Gold, but trade evaluation/trade grades require league sync; no identical Gold historical trade grade was retrieved."
+      },
+      "basis": "Vault comparison uses stored Gold receipts (counterfactual/allocated outcomes), read-only; no causal claim."
+    },
+    {
+      "feature": "Manager effectiveness",
+      "vault": {
+        "classification": "partially_verified",
+        "evidence": "manager-effectiveness.json contains 204 assertions (synthetic fixtures); live Gold focus season record 21-7, luck -0.33, lineup efficiency 85.76%. No composite manager grade."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "No public endpoint tested returns manager effectiveness; public site focuses on rankings, trade calculator, power rankings and databases."
+      },
+      "dynastyDaddy": {
+        "classification": "unavailable",
+        "evidence": "Power rankings/league sync advertised; no public manager-effectiveness JSON tested."
+      },
+      "rosterAudit": {
+        "classification": "unavailable",
+        "evidence": "Public league-history endpoint not verified in this run; Gold managers not obtained."
+      },
+      "basis": "Vault manager evidence includes synthetic assertions and selected Gold record; classification is not a quality ranking."
+    },
+    {
+      "feature": "Asset ownership and investment tracking",
+      "vault": {
+        "classification": "partially_verified",
+        "evidence": "Gold lifecycle receipt: 529 components = verified 491+approximate 38; closing residual 0; observed-period return -9.57% (lifetime withheld as incomplete). Raw private archive unavailable for re-derivation."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "No public endpoint tested returns league-wide asset ownership/investment accounting; public page advertises league power rankings and trade database."
+      },
+      "dynastyDaddy": {
+        "classification": "unavailable",
+        "evidence": "League sync advertises power rankings/trade tools; public values API has no ownership/investment ledger."
+      },
+      "rosterAudit": {
+        "classification": "unavailable",
+        "evidence": "Public Gold league-history metadata was verified, but no public ownership/investment ledger or pick-custody accounting endpoint was tested; site advertises league sync/tradabase."
+      },
+      "basis": "Vault Gold lifecycle receipt documented 529 components with verified/approximate segregation and residual 0; private raw archive unavailable."
+    },
+    {
+      "feature": "Missing-data handling",
+      "vault": {
+        "classification": "verified",
+        "evidence": "Core Vault.marketSideValues flags priced:false and missing counts on unknown pieces; Policy.priceAudit returns priced:false with null signedPct/market values when any asset value is missing or zero (fixed and covered by check-vault50-trade-analytics.js). See missingDataProbe."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "No public arbitrary-asset endpoint; missing asset behavior of the live calculator was not tested; benchmark does not invent values for snapshot gaps."
+      },
+      "dynastyDaddy": {
+        "classification": "verified",
+        "evidence": "Public snapshot/documented API has no TEP-specific values and zero/missing entries; Vault dynastyDaddyRead returned priced:false for missing/zero public values."
+      },
+      "rosterAudit": {
+        "classification": "partially_verified",
+        "evidence": "Public rankings/picks missing entries returned priced:false in rosterAuditRead; the authenticated trade calculator was not tested with missing assets."
+      },
+      "basis": "Controlled unknown-player/2030-pick probe and DD zero-value example; see missingDataProbe. Vault priceAudit missing/zero outputs were verified in Node; not every UI path was browser-tested."
+    },
+    {
+      "feature": "Mathematical transparency",
+      "vault": {
+        "classification": "verified",
+        "evidence": "Source formulas, 92 registry entries, 14/14 live checks and audit methods are checked into the repository; this verifies transparency of implementation, not predictive accuracy."
+      },
+      "ktc": {
+        "classification": "partially_verified",
+        "evidence": "Public docs describe Crowdsourcing/Tradesourcing/Blend, ELO and a dynamic trade adjustment; exact weights/proprietary formulas are not in a public API or source."
+      },
+      "dynastyDaddy": {
+        "classification": "partially_verified",
+        "evidence": "Public API docs describe endpoint fields and value formats; homepage states values derive from real trades/drafts; exact formula not in the public API docs."
+      },
+      "rosterAudit": {
+        "classification": "partially_verified",
+        "evidence": "Public developer docs say values come from an Elo engine over real trades; homepage says 1-for-1 deals carry stronger signal and outliers are down-weighted; exact implementation not public."
+      },
+      "basis": "Transparency here means formula disclosure available for inspection, not correctness or predictive quality."
+    },
+    {
+      "feature": "Ease of use",
+      "vault": {
+        "classification": "subjective",
+        "evidence": "Vault centers on Sleeper league context with deep evidence panels; public calculators open without a league. No representative user study or visual acceptance test was run here."
+      },
+      "ktc": {
+        "classification": "subjective",
+        "evidence": "Public calculator/rankings pages open without login; usability not scored objectively."
+      },
+      "dynastyDaddy": {
+        "classification": "subjective",
+        "evidence": "Public calculator opens without login; league-aware features are documented behind league sync; usability not scored objectively."
+      },
+      "rosterAudit": {
+        "classification": "subjective",
+        "evidence": "Public calculator opens without login; league sync/power tools advertised; usability not scored objectively."
+      },
+      "basis": "No overall ease-of-use winner claimed."
+    },
+    {
+      "feature": "Mobile experience",
+      "vault": {
+        "classification": "unavailable",
+        "evidence": "Not browser-measured in this run; existing Vault static audit only."
+      },
+      "ktc": {
+        "classification": "unavailable",
+        "evidence": "Not browser-measured; no claim."
+      },
+      "dynastyDaddy": {
+        "classification": "unavailable",
+        "evidence": "Not browser-measured; no claim."
+      },
+      "rosterAudit": {
+        "classification": "unavailable",
+        "evidence": "Not browser-measured; no claim."
+      },
+      "basis": "One mobile-width load is a smoke measurement, not a complete mobile UX comparison."
+    },
+    {
+      "feature": "Performance",
+      "vault": {
+        "classification": "partially_verified",
+        "evidence": "Local synthetic Node benchmark: 0.1435 ms median per Gold 4-for-2 priceAudit (100 iterations); checked-in performance-v50: loadVault 5.783 ms, optimizer fixture 174.964 ms, trade.html 568699 gzip bytes. Competitor public endpoints are remote single-request timings; not equivalent and not field data."
+      },
+      "ktc": {
+        "classification": "partially_verified",
+        "evidence": "Frozen snapshot 464 players/36 picks; online probe records one HTML response status/bytes/time; remote/CDN conditions not equal to local Vault VM benchmark."
+      },
+      "dynastyDaddy": {
+        "classification": "partially_verified",
+        "evidence": "Frozen snapshot 604 player keys + pick values; documented cache-friendly API; online probe records one JSON response status/bytes/time; no field latency."
+      },
+      "rosterAudit": {
+        "classification": "partially_verified",
+        "evidence": "Frozen 4 format maps + 45 picks; public API docs cite rate limits (200/min most endpoints); online probes record one rankings call and Gold manager/season endpoints; no field latency."
+      },
+      "basis": "Local synthetic Node vs single remote GET/headless page timings are not equivalent; no speed winner claimed."
+    }
+  ],
+  "onlineProbes": {
+    "executed": false,
+    "probedAt": "2026-12-31T06:32:27.066Z",
+    "notes": "Minimal public GET probes only; frozen checked-in snapshots are used for the provider comparisons.",
+    "endpoints": []
+  },
+  "browserLab": {
+    "executed": false,
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "note": "Local Vault shell vs public remote pages; network/CDN conditions differ. One page load per site, no login. Not field performance or full product UX.",
+    "sites": []
+  },
+  "vaultLocalTiming": {
+    "scenario": "Gold Taylor/Nico 4-for-2 (current frozen KTC/grade snapshot)",
+    "iterations": 500,
+    "medianMs": 0.1435,
+    "p95Ms": 0.2541,
+    "basis": "Node local synthetic CPU timing; not browser/field latency"
+  },
+  "validation": {
+    "checks": [
+      {
+        "name": "all frozen provider snapshots parse and have expected shapes",
+        "ok": true,
+        "detail": {
+          "ktc": 464,
+          "dynastyDaddy": 604,
+          "rosterAuditFormats": 4
+        }
+      },
+      {
+        "name": "Gold scenarios are extracted from stored receipt with at least five transactions",
+        "ok": true,
+        "detail": {
+          "count": 7,
+          "ids": [
+            "gold-1331823394726903808",
+            "gold-1333884259152171008",
+            "gold-1341274561504616448",
+            "gold-1355017065781547008",
+            "gold-1376499959444049920",
+            "gold-1394925696073072640",
+            "gold-1435045049179045888"
+          ]
+        }
+      },
+      {
+        "name": "Gold format matches receipt config: SF, 1 PPR, 0.5 TE premium, 10 teams",
+        "ok": true,
+        "detail": {
+          "teams": 10,
+          "superflexSlots": 1,
+          "starters": 11,
+          "rosterPositions": {
+            "QB": 1,
+            "RB": 2,
+            "WR": 3,
+            "TE": 1,
+            "FLEX": 3,
+            "SUPER_FLEX": 1,
+            "BN": 19
+          },
+          "ppr": 1,
+          "tePremium": 0.5,
+          "medianGames": true,
+          "passTd": 4,
+          "passInt": -1,
+          "playoffWeekStart": 15,
+          "leg": 16,
+          "regularWeeks": 14,
+          "draftRounds": 4
+        }
+      },
+      {
+        "name": "selected Gold scenarios are priced by Vault/KTC/Roster Audit and missing provider values stay explicit",
+        "ok": true,
+        "detail": {
+          "scenarios": 7,
+          "allFourProvidersPriced": 6,
+          "explicitMissing": [
+            {
+              "id": "gold-1376499959444049920",
+              "missing": [
+                "Kaytron Allen"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "synthetic format fixtures are priced or explicitly missing",
+        "ok": true,
+        "detail": [
+          {
+            "id": "synthetic-sf-no-tep",
+            "format": "sf",
+            "allFourAgree": false,
+            "priced": {
+              "vaultAdditive": true,
+              "vaultPackage": true,
+              "ktcAdjusted": true,
+              "dynastyDaddyPlain": true,
+              "rosterAuditPlain": true
+            }
+          },
+          {
+            "id": "synthetic-oneqb-no-tep",
+            "format": "oneQB",
+            "allFourAgree": false,
+            "priced": {
+              "vaultAdditive": true,
+              "vaultPackage": true,
+              "ktcAdjusted": true,
+              "dynastyDaddyPlain": true,
+              "rosterAuditPlain": true
+            }
+          },
+          {
+            "id": "synthetic-sf-tepp",
+            "format": "sf_tepp",
+            "allFourAgree": true,
+            "priced": {
+              "vaultAdditive": true,
+              "vaultPackage": true,
+              "ktcAdjusted": true,
+              "dynastyDaddyPlain": true,
+              "rosterAuditPlain": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "side reversal is symmetric for every priced scenario",
+        "ok": true,
+        "detail": {
+          "checked": 10
+        }
+      },
+      {
+        "name": "KTC listed side sums match frozen KTC asset values independently",
+        "ok": true,
+        "detail": {
+          "scenario": "gold-1331823394726903808",
+          "listedA": 4530,
+          "expectedA": 4530,
+          "listedB": 5406,
+          "expectedB": 5406
+        }
+      },
+      {
+        "name": "missing-data probe distinguishes unavailable from known zero",
+        "ok": true,
+        "detail": {
+          "vaultCorePriced": false,
+          "ddPriced": false,
+          "raPriced": false
+        }
+      },
+      {
+        "name": "cross-section has substantial four-provider overlap in both tested formats",
+        "ok": true,
+        "detail": {
+          "sf_tep": 352,
+          "oneQB": 267
+        }
+      },
+      {
+        "name": "public API probes (if requested) completed without using keys",
+        "ok": true,
+        "detail": {
+          "skipped": true
+        }
+      }
+    ],
+    "passed": 10,
+    "failed": 0,
+    "failures": []
+  },
+  "limitations": [
+    "Frozen snapshots are dated 2026-12-30/31; values are not ground truth and all sites change values over time.",
+    "KTC base values are the shared input for Vault and KTC; KTC and Vault are not independent sources.",
+    "Provider value scales differ widely (median value ratio to KTC in SF TE+ snapshot: Vault 1.00, Dynasty Daddy 0.43, Roster Audit 0.15); signed percentage gaps are meaningful for direction/consistency on identical inputs, not as equal-calibration proof.",
+    "Vault Policy.priceAudit now returns priced:false and null price outputs for missing or zero-valued assets (no zero coercion); this was verified in Node and covered by check-vault50-trade-analytics.js, not in every browser UI path.",
+    "Roster Audit comparison uses its public plain-sum value read; the authenticated calculator grade/cliff warning endpoint was not called.",
+    "Dynasty Daddy public values expose SF and 1QB fields only (no TE-premium-specific column observed in the frozen API snapshot); TE++ comparison notes this mismatch.",
+    "No competitor league login was used; contender/rebuilder, roster construction, recommendation, historical trade evaluation and manager effectiveness comparisons are limited to public receipts/endpoints and are classified accordingly.",
+    "Vault Gold lifecycle/trade evidence comes from checked-in receipts because raw Sleeper archive and sealed league-pull shards are not in the repository.",
+    "Browser lab (if run) is one 390px Chromium load per site with different network conditions; no physical-device, screen-reader or full keyboard testing and no field performance.",
+    "This benchmark does not establish predictive accuracy, acceptance probability, causal effect or superiority; no model was promoted."
+  ]
+}

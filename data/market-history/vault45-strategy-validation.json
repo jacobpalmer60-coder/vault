@@ -1,8 +1,8 @@
 {
   "schema": "vault45-strategy-validation-v1",
-  "generated": "2026-12-25T03:39:15.170Z",
+  "generated": "2026-12-31T06:13:46.425Z",
   "baseline": "6a5b891b",
-  "engineVersion": "vault-strategy-4.5.0",
+  "engineVersion": "vault-strategy-5.0.0",
   "scope": "Gold/Skat Pack from stored receipt (zero new API requests); Gold8/Montana/unusual formats are synthetic format fixtures, not population evidence or real manager data.",
   "passed": true,
   "failureCount": 0,
@@ -137,9 +137,9 @@
         "ok": true,
         "detail": {
           "evaluations": 60,
-          "runtimeMs": 194.08,
+          "runtimeMs": 361.78,
           "truncated": true,
-          "alternatives": 15,
+          "alternatives": 4,
           "recommendation": "trade",
           "partnerCount": 7,
           "mutualPackages": 0
@@ -178,9 +178,9 @@
         "ok": true,
         "detail": {
           "evaluations": 60,
-          "runtimeMs": 164.51,
+          "runtimeMs": 263.01,
           "truncated": true,
-          "alternatives": 15,
+          "alternatives": 11,
           "recommendation": "trade",
           "partnerCount": 9,
           "mutualPackages": 0
@@ -219,12 +219,12 @@
         "ok": true,
         "detail": {
           "evaluations": 60,
-          "runtimeMs": 147.52,
+          "runtimeMs": 190.43,
           "truncated": true,
-          "alternatives": 15,
-          "recommendation": "do-nothing",
+          "alternatives": 9,
+          "recommendation": "trade",
           "partnerCount": 13,
-          "mutualPackages": 2
+          "mutualPackages": 1
         }
       }
     },
@@ -255,7 +255,7 @@
         "detail": {
           "unknownPlayer": {
             "valueKnown": false,
-            "value": 0,
+            "value": null,
             "ageKnown": false,
             "ppgKnown": false
           },
@@ -276,11 +276,27 @@
           "assetCounts": {
             "beforePlayers": 160,
             "appliedRookieSelections": 0,
+            "rookiesAdded": 0,
+            "convertedRookiePicks": 0,
+            "expansionPlayers": 0,
+            "expansionPicks": 0,
+            "expectedPlayers": 160,
+            "expectedPicks": 20,
             "afterActivePlayers": 134,
+            "activePlayers": 134,
+            "afterActivePicks": 17,
+            "activePicks": 17,
             "dissolvedPlayers": 32,
             "inactiveSnapshotPlayers": 32,
             "unresolvedDissolvedPlayers": 26,
-            "conserved": true
+            "unresolvedPlayers": 26,
+            "unresolvedPicks": 3,
+            "voidedPicks": 0,
+            "beforePicks": 20,
+            "inactiveSnapshotAssets": 35,
+            "conserved": true,
+            "playersConserved": true,
+            "picksConserved": true
           },
           "inactiveFranchises": [
             9,
@@ -327,7 +343,7 @@
           "frontier": 11,
           "dominated": 38,
           "recommendation": "trade",
-          "runtimeMs": 47.01
+          "runtimeMs": 108.55
         }
       }
     }

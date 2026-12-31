@@ -1,0 +1,427 @@
+{
+  "schema": "vault50-dynasty-support-audit-v1",
+  "kind": "independent-hand-fixture-validation",
+  "generatedAt": "2026-12-31T06:32:07.592Z",
+  "branchHead": "424290b8434deafaf951dc23ee44b7b211cb84be",
+  "scope": "Independent hand-checkable validation of 11 dynasty decision-support domains plus no-composite-manager-grade governance and checked-in research blocked-question disclosure. Read-only on existing source/data/receipts; no network, private archive, official formula/weight or Vault Values changes.",
+  "summary": {
+    "domains": 11,
+    "passed": 11,
+    "failed": 0,
+    "confirmedDefects": 0,
+    "governanceStatus": "passed",
+    "blockedResearchQuestions": [
+      "Q1",
+      "Q2",
+      "Q3"
+    ]
+  },
+  "results": [
+    {
+      "domain": "player-production-acquisition-efficiency",
+      "api": "strategy-core playerEvidence (production, replacement-adjusted, productionRelativeToPrice, performanceVsAcquisition)",
+      "fixture": "Independent six-week WR fixture: [8,12,20,10,16,0], 12 team games, threshold 12, replacement 9, price 3000, acquisition consideration 2500.",
+      "status": "passed",
+      "result": {
+        "games": 6,
+        "ppg": 11,
+        "median": 11,
+        "sd": 6.9,
+        "availabilityAdjustedPpg": 5.5,
+        "replacementEdge": 4,
+        "pointsPer1000": 4.667,
+        "acquisitionPctChange": 20,
+        "acquisitionBasis": "Current market value minus acquisition consideration; market-mark difference, not cash ROI or a realized outcome."
+      },
+      "limitations": [
+        "Small fixture; weekly points are supplied directly.",
+        "Acquisition measure is a market-mark difference, not cash ROI or a realized outcome; projected production is not historical evidence."
+      ]
+    },
+    {
+      "domain": "roster-construction-flexibility",
+      "api": "roster-plan analyze (legal lineup, value accounting, depth, flex, capital, flexibility components)",
+      "fixture": "Independent six-player roster and two picks: QB20, RB15, WR16/12/8, TE9; slots QB,RB,WR,WR,TE,FLEX; projected values 5000/4000/4200/3000/1500/2000; picks 3000+1000.",
+      "status": "passed",
+      "result": {
+        "lineupPpg": 80,
+        "dedicatedOnlyPpg": 72,
+        "flexPremiumPpg": 8,
+        "starterValue": 19700,
+        "pickValue": 4000,
+        "accountingOk": true,
+        "flexibilityStatus": "components-only"
+      },
+      "limitations": [
+        "Static projections; no weekly availability model in this fixture.",
+        "Flexibility components are separate; no composite score or prediction.",
+        "Roster value is modeled usefulness, not a trade quote."
+      ]
+    },
+    {
+      "domain": "positional-scarcity",
+      "api": "strategy-core playerEvidence positionalScarcity + league-intelligence rosterPositionSupply",
+      "fixture": "Independent WR pool [18,12,6] with starter demand 2; two-team position supply fixture (WR demand 2 with 3 rostered worth 2100; RB demand 1 with 3 rostered worth 1800; FLEX and SUPER_FLEX excluded from base demand).",
+      "status": "passed",
+      "result": {
+        "replacementLevel": 6,
+        "vorp": 6,
+        "replacementPctOfTop": 0.333,
+        "wrBodiesPerStarterSlot": 1.5,
+        "wrValueSharePct": 53.85,
+        "rbBodiesPerStarterSlot": 3,
+        "flexSlotCount": 2
+      },
+      "limitations": [
+        "Howell pool-derived replacement level is descriptive, not a scarcity probability.",
+        "Roster supply counts bodies and priced value, not player quality; flex/superflex are counted separately and not assigned to a position."
+      ]
+    },
+    {
+      "domain": "trade-opportunity-costs",
+      "api": "team-impact pair (lineup, player value, pick value, depth and pick movement)",
+      "fixture": "Independent two-team trade: A gives WR1000 + 2027 1st900 for TE1200; A lineup 20 -> 17, total 2400 -> 1700; B lineup 12 -> 14, total 1200 -> 1900.",
+      "status": "passed",
+      "result": {
+        "A": {
+          "playerValue": 200,
+          "pickValue": -900,
+          "overall": -700,
+          "lineupPpg": -3,
+          "playerCount": 0,
+          "pickCount": -1
+        },
+        "B": {
+          "playerValue": -200,
+          "pickValue": 900,
+          "overall": 700,
+          "lineupPpg": 2,
+          "playerCount": 0,
+          "pickCount": 1
+        },
+        "picksRemovedA": [
+          "2027-1-A"
+        ],
+        "picksAddedB": [
+          "2027-1-A"
+        ]
+      },
+      "limitations": [
+        "Opportunity cost here is the modeled before/after team change at listed values and projections, not a forecast or a win probability.",
+        "Picks use current prices, not future rookie outcomes; depth is a player count here."
+      ]
+    },
+    {
+      "domain": "manager-decisions-vs-realized-outcomes",
+      "api": "dynasty-intelligence managerTenureEvidence, tradeInvestment, managerScorecard",
+      "fixture": "Independent tenure fixture (2025 prior manager uA, 2026 current uB; verified/unconfirmed trades and waivers; current and prior draft rows) plus a trade with +1000 listed edge at trade and -1.5 observed PPG delta.",
+      "status": "passed",
+      "result": {
+        "currentTenureSeason": 2026,
+        "tradeAttribution": {
+          "franchise": 3,
+          "currentTenureSeason": 2,
+          "currentVerifiedActor": 1,
+          "priorTenure": 1,
+          "vacantOrUnknown": 0,
+          "actorUnconfirmedWithinCurrent": 1
+        },
+        "waiverAttribution": {
+          "franchise": 4,
+          "currentTenureSeason": 3,
+          "currentVerifiedActor": 1,
+          "priorTenure": 1,
+          "vacantOrUnknown": 0,
+          "actorUnconfirmedWithinCurrent": 2
+        },
+        "decisionEdgeAtTrade": 1000,
+        "observedDeltaPpg": -1.5,
+        "scorecardSections": 15,
+        "compositeKeys": 0
+      },
+      "limitations": [
+        "Attribution counts are descriptive; unconfirmed actors are not personal credit.",
+        "Realized PPG delta includes other roster decisions and is not isolated trade causation; one trade fixture is not a population estimate.",
+        "No composite manager grade exists by design."
+      ]
+    },
+    {
+      "domain": "draft-capital-selection-provenance",
+      "api": "league-intelligence draftCapitalFlows, draftSelectionAnalysis, lifecycleDraftSelections",
+      "fixture": "Two-team future-pick inventory (A holds own 2027 1st 3000, acquired B 2028 1st 2200, own 2027 2nd 800; B holds own 2027 1st 2000); five mixed-provenance selections with hand-checkable outcomes; minimal lifecycle spell fixture.",
+      "status": "passed",
+      "result": {
+        "flows": [
+          {
+            "key": "2028|1|B",
+            "season": 2028,
+            "round": 1,
+            "from": "B",
+            "to": "A",
+            "value": 2200
+          }
+        ],
+        "league": {
+          "rights": 4,
+          "movedRights": 1,
+          "movedValue": 2200,
+          "topHolder": {
+            "rosterId": "A",
+            "value": 6000,
+            "sharePct": 75
+          }
+        },
+        "provenance": {
+          "known": 4,
+          "unknown": 1,
+          "own": 3,
+          "acquired": 1
+        },
+        "acquiredReturnPct": -25,
+        "lifecycleProvenance": "acquired"
+      },
+      "limitations": [
+        "Current pick inventory is not cumulative historical movement; unpriced rights withhold totals.",
+        "Selection analysis is limited to supplied rows; missing selection-day or current values stay unavailable.",
+        "Lifecycle provenance requires verified pick-conversion and player-spell evidence; unverified rows stay unknown."
+      ]
+    },
+    {
+      "domain": "cumulative-pick-transfer-accounting",
+      "api": "league-intelligence historicalPickTransfers",
+      "fixture": "Independent lifecycle model: pick:2027-1-A traded A->B then B->A in 2026; a second inferred pick transfer is rejected.",
+      "status": "passed",
+      "result": {
+        "status": "partial",
+        "grossTransfers": 2,
+        "uniqueRights": 1,
+        "rejected": [
+          {
+            "eventId": "tx:3",
+            "key": "pick:2028-1-A",
+            "reason": "unverified-transfer"
+          }
+        ],
+        "teams": [
+          {
+            "rosterId": "A",
+            "in": 1,
+            "out": 1,
+            "firstsIn": 1,
+            "firstsOut": 1,
+            "net": 0
+          },
+          {
+            "rosterId": "B",
+            "in": 1,
+            "out": 1,
+            "firstsIn": 1,
+            "firstsOut": 1,
+            "net": 0
+          }
+        ],
+        "note": "Observed, matched transfers only; repeated sales count separately. Missing or inferred custody is not reconstructed from current ownership. No market value is inferred."
+      },
+      "limitations": [
+        "Observed matched transfers only; missing/inferred custody and duplicate keys are not reconstructed.",
+        "Repeated sales of the same right count separately; no market value is inferred by this ledger."
+      ]
+    },
+    {
+      "domain": "competitive-windows",
+      "api": "roster-plan snapshot + outlook + strategy",
+      "fixture": "Independent two-team WR-only fixture: A age22 20 PPG with one 2027 first; B age25 15 PPG; 2026-2029 outlook, one playoff spot; plus unprojected roster withholds future ranks.",
+      "status": "passed",
+      "result": {
+        "seasons": [
+          2026,
+          2027,
+          2028,
+          2029
+        ],
+        "ranks": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "trend": "stable",
+        "pickSeason": 2027,
+        "unprojectedRanks": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "unprojectedTrend": "uncertain"
+      },
+      "limitations": [
+        "Outlook reoptimizes current players with calculator age factors only; no future rookies, injuries, trades or probability forecast.",
+        "Rank uses the supplied league size/slots; missing projections or ages withhold results.",
+        "Strategy mode requires complete peer projections and ownership evidence."
+      ]
+    },
+    {
+      "domain": "asset-lifecycle-investment-returns",
+      "api": "asset-lifecycle buildLifecycle + investmentLedgerFor (verified/approximate separation, return scopes, conservation identity)",
+      "fixture": "Independent two-team lifecycle fixture with one startup-draft trade and an original-own 2028 pick; dated player, trade-date and current quotes; two complete-lifetime player components (A -10%, B +38.89%) and one observed-period-only pick component whose lifetime return is withheld.",
+      "status": "passed",
+      "result": {
+        "components": 3,
+        "verified": 3,
+        "approximate": 0,
+        "p1LifetimeReturn": -100,
+        "p2LifetimeReturn": 350,
+        "pickScope": "observed-period",
+        "pickLifetimeWithheld": true,
+        "pickResidual": 0,
+        "AVerifiedCurrentValue": 1233,
+        "AVerifiedLifetimeWithheld": true
+      },
+      "limitations": [
+        "Synthetic lifecycle fixture; approximate components are never added to verified totals.",
+        "Observed-period return starts at the first dated mark; complete-lifetime return and percentage are withheld when opening evidence is missing.",
+        "Market marks are not cash proceeds or guaranteed lifetime performance."
+      ]
+    },
+    {
+      "domain": "multi-trade-competitive-contribution",
+      "api": "vault-core allocateTradeMarginals exact Shapley (efficiency, symmetry, dummy, interaction)",
+      "fixture": "Independent four-trade removal-mask game: T0/T1 either one wins head-to-head (OR), T2 adds 2 points, T0 adds 4, T1 adds 6, T0+T1 synergy 3, T3 dummy. Hand/reference Shapley: T0 head .5 points 5.5; T1 head .5 points 7.5; T2 points 2; T3 zero.",
+      "status": "passed",
+      "result": {
+        "method": "exact",
+        "actual": {
+          "head": 1,
+          "median": 0,
+          "points": 115
+        },
+        "without": {
+          "head": 0,
+          "median": 0,
+          "points": 100
+        },
+        "alloc": [
+          {
+            "head": 0.5,
+            "median": 0,
+            "points": 5.500000000000001
+          },
+          {
+            "head": 0.5,
+            "median": 0,
+            "points": 7.5
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 2
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          }
+        ],
+        "dummyShare": {
+          "head": 0,
+          "points": 0
+        },
+        "n13Method": "balanced-order approximation"
+      },
+      "limitations": [
+        "Direct reversal, joint portfolio and allocated marginal shares are separate measures and must not be summed together.",
+        "Synthetic game tests the allocator, not observed manager outcomes; n=13 uses a labeled approximation above the default exact limit 12."
+      ]
+    },
+    {
+      "domain": "hypothetical-transitions",
+      "api": "commissioner-transition emptyState/buildTransition + strategy-engine transitionPlan",
+      "fixture": "Independent two-team baseline; dissolve Beta, assign Beta QB to Alpha, void Alpha 2028 first; verify readiness/conservation; then remove assignment and verify not ready.",
+      "status": "passed",
+      "result": {
+        "readyStatus": "ready-for-hypothetical-execution",
+        "afterTeamCount": 1,
+        "assignmentStatus": "assignments-incomplete",
+        "unresolvedAssets": 1,
+        "missingRuleStatus": "rules-incomplete",
+        "voidedPickCount": 1
+      },
+      "limitations": [
+        "Hypothetical planning only; no Sleeper writes and no league settings changed.",
+        "Dispersal assignments are explicit permissions; missing ownership/rules are never inferred.",
+        "Does not simulate auction bidding strategy, preference or tie-break behavior."
+      ]
+    }
+  ],
+  "governance": {
+    "status": "passed",
+    "cardKeys": [
+      "highlights",
+      "tenure",
+      "schema",
+      "rosterId",
+      "teamName",
+      "seasons",
+      "identity",
+      "sections",
+      "limitations"
+    ],
+    "sectionKeys": [
+      "trading",
+      "timing",
+      "preservation",
+      "production",
+      "draft",
+      "waivers",
+      "renewal",
+      "roster",
+      "lineup",
+      "depth",
+      "competition",
+      "playoffs",
+      "luck",
+      "franchise",
+      "evidence"
+    ],
+    "compositeKeys": [],
+    "htmlDisclosure": true,
+    "auditTextDisclosure": true
+  },
+  "blockedResearch": {
+    "checkedReceipt": "docs/audit/vault50/historical-research.json",
+    "generatedForReceipt": "2026-12-31T06:20:40.611Z",
+    "questions": [
+      {
+        "id": "Q1",
+        "question": "Championship roster construction",
+        "status": "not answerable from checked-in aggregates",
+        "reason": "No historical roster/lineup snapshots for champions; only 4 verified finalist records + 46 Gold team-seasons + one focus team case."
+      },
+      {
+        "id": "Q2",
+        "question": "Playoff participation and roster composition",
+        "status": "not answerable from checked-in aggregates",
+        "reason": "Receipt has only finalists and regular standings, not full playoff fields/rosters."
+      },
+      {
+        "id": "Q3",
+        "question": "Successful rebuilding timelines",
+        "status": "not answerable from checked-in aggregates",
+        "reason": "Only two 2024→2025 Gold turnover chains; no multi-season manager/roster/capital trajectories; older findings.json paths lack raw inputs."
+      }
+    ],
+    "lifetimeInvestment": {
+      "id": "Q9",
+      "question": "Long-term asset investment performance",
+      "status": "retrospective accounting decomposition; verified subsets only",
+      "reason": "3 lifecycle receipts (Gold/Gold8/Montana); approximate components excluded; lifetime incomplete; private raw/sealed archives absent."
+    },
+    "statement": "Championship roster construction, playoff roster composition and successful rebuilding timelines remain blocked by missing historical roster/lineup snapshots. Lifetime returns remain verified-subset/partial because complete dated openings and private archives are unavailable. No data were invented to fill these gaps."
+  },
+  "limitations": [
+    "All fixtures are small, synthetic and hand-checkable; they validate implemented arithmetic, contracts and disclosures, not population predictive accuracy, causal effects or live-league behavior.",
+    "Checked-in aggregates are used only to disclose which historical questions remain unanswerable; no missing roster snapshots, private archives or lifetime returns were fabricated.",
+    "UI integration is checked only where a renderer/text disclosure was explicitly exercised; no browser, mobile, screen-reader or visual validation is claimed here."
+  ]
+}
