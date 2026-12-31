@@ -1,0 +1,182 @@
+{
+  "schema": "vault50-mathematical-parity-v1",
+  "generatedAt": "2026-12-26T05:07:55.961Z",
+  "status": "pass",
+  "checksPassed": 11,
+  "checksFailed": 0,
+  "checks": [
+    {
+      "name": "weekly median/quantile/sample-SD parity across player evidence and Compare catalog",
+      "ok": true,
+      "detail": {
+        "engine": {
+          "median": 10,
+          "floorQ25": 6.75,
+          "ceilingQ90": 19.8,
+          "sd": 6.74
+        },
+        "independent": {
+          "median": 10,
+          "floorQ25": 6.75,
+          "ceilingQ90": 19.8,
+          "sd": 6.74
+        },
+        "statCatalog": {
+          "median": 10,
+          "swing": 6.74
+        },
+        "availabilityShare": 0.706
+      }
+    },
+    {
+      "name": "lineup marginal and roster value/HHI parity across roster-plan, strategy-core and package-pricing",
+      "ok": true,
+      "detail": {
+        "lineupMean": 81,
+        "marginalsCompared": 7,
+        "valueAccounting": {
+          "starter": 18200,
+          "usefulCover": 900,
+          "nonContributing": 0,
+          "identityOk": true
+        },
+        "hhi": {
+          "rosterPlan": 0.189,
+          "packagePricingRounded": 0.189,
+          "independentRounded": 0.189
+        }
+      }
+    },
+    {
+      "name": "package mix, HHI and signed gap parity across package-pricing, trade-outcomes and trade-policy",
+      "ok": true,
+      "detail": {
+        "total": 6000,
+        "hhi": 0.5138888888888888,
+        "pickSharePct": 8.333333333333334,
+        "topSharePct": 66.66666666666666,
+        "signedGap": 9.523809523809524,
+        "missingValueFieldsWithheld": true
+      }
+    },
+    {
+      "name": "proposed and completed trade price bases agree; research Lp curve stays a separate basis",
+      "ok": true,
+      "detail": {
+        "proposedAdditivePct": 9.523809523809524,
+        "proposedPackagePct": -16.745410303998803,
+        "mirrorSymmetric": true,
+        "directionAgrees": false,
+        "materialDisagreement": true,
+        "concentrationParity": true,
+        "researchLpSignedPct": -15.703148841847245,
+        "distinctBasisDisclosed": true
+      }
+    },
+    {
+      "name": "three-horizon temporal separation parity and no-lookahead",
+      "ok": true,
+      "detail": {
+        "decisionTimeFieldsStable": true,
+        "observedFieldsStable": true,
+        "todayReceivedBefore": 5100,
+        "todayReceivedAfterMutation": 9999,
+        "missingDecisionTimeKeepsToday": true,
+        "observedTradeDateSwapped": false
+      }
+    },
+    {
+      "name": "draft starter-rate and points-per-start parity across manager and league engines",
+      "ok": true,
+      "detail": {
+        "coveredWeeks": 25,
+        "starts": 7,
+        "starterRatePct": 28,
+        "pointsPerStart": 9.666666666666666,
+        "parity": true
+      }
+    },
+    {
+      "name": "pooled lineup efficiency and luck aggregates match independent sums and avoid mean-of-percentages",
+      "ok": true,
+      "detail": {
+        "pooledEfficiencyPct": 86.66666666666667,
+        "illustrativeMeanOfSeasonPct": 85,
+        "pooledDenominator": 300,
+        "meanLuck": -0.5,
+        "luckStatus": "partial"
+      }
+    },
+    {
+      "name": "draft capital flow counts, values and conflicts match independent ownership replay",
+      "ok": true,
+      "detail": {
+        "rights": 3,
+        "movedRights": 1,
+        "conflictUnresolved": 1,
+        "independentReplayMatched": true
+      }
+    },
+    {
+      "name": "lifecycle catalog/filter and unavailable semantics stay consistent",
+      "ok": true,
+      "detail": {
+        "unavailableStatus": "unavailable",
+        "filterOfUnavailable": 0,
+        "fullReplayCoveredBy": "scripts/check-vault50-lifecycle-universal.js",
+        "receiptPresent": true
+      }
+    },
+    {
+      "name": "trade portfolio allocation matches independent small-population permutation reference",
+      "ok": true,
+      "detail": {
+        "exactPermutations": 6,
+        "exactAllocPoints": [
+          6.5,
+          8,
+          5.5
+        ],
+        "efficiencyDelta": 20,
+        "n9Method": "balanced-order approximation",
+        "n9Telescopes": true
+      }
+    },
+    {
+      "name": "inherited roster decomposition identity matches independent double-entry reference",
+      "ok": true,
+      "detail": {
+        "startValue": 350,
+        "currentValue": 570,
+        "holdingChange": -30,
+        "attrition": -50,
+        "acquired": 300,
+        "identityResidual": 0,
+        "inheritedSharePct": 47.36842105263158,
+        "acquiredSharePct": 52.63157894736842
+      }
+    }
+  ],
+  "registry": {
+    "file": "docs/audit/vault50/analytical-registry.json",
+    "entries": 86,
+    "referenceScriptsChecked": true
+  },
+  "disclosures": [
+    "Research Lp package curve (package-pricing.compare) and official Vault package curve (Vault marketSideValues / stored grade fields) are distinct models; they must not be asserted equal or blended.",
+    "Direct trade reversals, summed standalone reversals and joint portfolio shares are separate counterfactuals. overlapInteraction reports their difference as an overlap diagnostic; it must not be added to either measure or interpreted causally.",
+    "Individual marginal absence losses (team-impact) are stress cases and not additive; joint package losses are exported separately to avoid double counting overlapping lineup slots.",
+    "Pooled multi-season lineup efficiency sums started/optimal points before dividing; averaging season percentages gives a different, unweighted figure and is not used.",
+    "Draft starter rate uses covered player-weeks while points per start uses scored starts; the two denominators are intentionally separate and reported with missing-row counts.",
+    "RosterPlan concentration HHI rounds to 4 decimals while package-pricing mix HHI is unrounded; values agree within rounding tolerance.",
+    "Decision-time trade evidence is immutable under today mark mutation; today fields remain available when decision-time prices are missing. No post-trade data enters decision-time fields.",
+    "Exact Shapley allocation applies only up to exactLimit (default 8, capped 14); larger portfolios use a labeled balanced-order approximation that reconciles totals but is not exact for arbitrary higher-order interactions.",
+    "Synthetic parity fixtures only; no live league, network, private data, pricing formula, grading weight or Vault Value was changed. UI/browser behavior was not verified."
+  ],
+  "limitations": [
+    "Parity checks use small deterministic fixtures; they prove agreement on identical evidence for the tested concepts, not universal equivalence for every possible input.",
+    "Lifecycle full-family replay is independently checked by scripts/check-vault50-lifecycle-universal.js (279 checks); this script covers catalog unavailable/filter consistency.",
+    "No browser, live Sleeper league or production deployment was validated in this environment.",
+    "Engine files were audited read-only for this milestone; no pricing, grading weight or official formula was modified."
+  ]
+}

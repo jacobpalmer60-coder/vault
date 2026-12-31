@@ -1,0 +1,640 @@
+{
+  "schema": "vault50-research-guardrails-v1",
+  "generatedAt": "2026-12-26T05:08:02.079Z",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "full-study census arithmetic and filter order reconcile independently",
+      "ok": true,
+      "detail": {
+        "archiveEntries": 6205551,
+        "validEntries": 6079976,
+        "pricedEntries": 2365814,
+        "pricedPctOfValid": 38.91,
+        "relativeQualified": 616652,
+        "qualificationPct": 10.14
+      }
+    },
+    {
+      "name": "study limitations disclose dependence, mixed coverage, immaturity and non-causal scope",
+      "ok": true,
+      "detail": {
+        "limitationCount": 5
+      }
+    },
+    {
+      "name": "older player-only relative-timing receipt is labelled distinct from schema-4 mixed study",
+      "ok": true,
+      "detail": {
+        "olderReceiptQualifiedPlayerOnly": 249692,
+        "olderReceiptScope": "player-only",
+        "currentMixedStudyQualified": 616652
+      }
+    },
+    {
+      "name": "research methodology documents temporal guardrails and withheld conclusions",
+      "ok": true,
+      "detail": {
+        "methodologyDocsChecked": 3
+      }
+    },
+    {
+      "name": "asset-lifecycle research inventory and chronological validation status are disclosed",
+      "ok": true,
+      "detail": {
+        "inventoryFiles": 54,
+        "eligibleFiles": 9,
+        "chronological": {
+          "aggregateYearly": {
+            "fullStudyLeagueHoldout": [
+              {
+                "year": 2024,
+                "trades": 24049,
+                "distinctLeaguesAtLeast": 100,
+                "meanPriorReturnSpread": 40.99,
+                "horizons": [
+                  {
+                    "days": 7,
+                    "mature": 24049,
+                    "observed": 24049,
+                    "wins": 9945,
+                    "losses": 13956,
+                    "ties": 148,
+                    "dipWinPct": 41.35,
+                    "meanGapSwing": -2.19,
+                    "meanAbsoluteGapSwing": 7.58
+                  },
+                  {
+                    "days": 30,
+                    "mature": 24049,
+                    "observed": 24049,
+                    "wins": 11326,
+                    "losses": 12620,
+                    "ties": 103,
+                    "dipWinPct": 47.1,
+                    "meanGapSwing": -1.52,
+                    "meanAbsoluteGapSwing": 14.27
+                  },
+                  {
+                    "days": 90,
+                    "mature": 24049,
+                    "observed": 24049,
+                    "wins": 12020,
+                    "losses": 11982,
+                    "ties": 47,
+                    "dipWinPct": 49.98,
+                    "meanGapSwing": 0.42,
+                    "meanAbsoluteGapSwing": 19.6
+                  }
+                ]
+              },
+              {
+                "year": 2025,
+                "trades": 50512,
+                "distinctLeaguesAtLeast": 100,
+                "meanPriorReturnSpread": 30.21,
+                "horizons": [
+                  {
+                    "days": 7,
+                    "mature": 50512,
+                    "observed": 50412,
+                    "wins": 15920,
+                    "losses": 34004,
+                    "ties": 488,
+                    "dipWinPct": 31.58,
+                    "meanGapSwing": -2.73,
+                    "meanAbsoluteGapSwing": 5.53
+                  },
+                  {
+                    "days": 30,
+                    "mature": 50512,
+                    "observed": 50480,
+                    "wins": 19329,
+                    "losses": 30960,
+                    "ties": 191,
+                    "dipWinPct": 38.29,
+                    "meanGapSwing": -3.42,
+                    "meanAbsoluteGapSwing": 12.09
+                  },
+                  {
+                    "days": 90,
+                    "mature": 50512,
+                    "observed": 50384,
+                    "wins": 23789,
+                    "losses": 26464,
+                    "ties": 131,
+                    "dipWinPct": 47.22,
+                    "meanGapSwing": -0.69,
+                    "meanAbsoluteGapSwing": 17.59
+                  }
+                ]
+              },
+              {
+                "year": 2026,
+                "trades": 48414,
+                "distinctLeaguesAtLeast": 100,
+                "meanPriorReturnSpread": 76.26,
+                "horizons": [
+                  {
+                    "days": 7,
+                    "mature": 48142,
+                    "observed": 47535,
+                    "wins": 14383,
+                    "losses": 32734,
+                    "ties": 418,
+                    "dipWinPct": 30.26,
+                    "meanGapSwing": -2.76,
+                    "meanAbsoluteGapSwing": 4.9
+                  },
+                  {
+                    "days": 30,
+                    "mature": 42839,
+                    "observed": 41650,
+                    "wins": 15784,
+                    "losses": 25712,
+                    "ties": 154,
+                    "dipWinPct": 37.9,
+                    "meanGapSwing": -3.23,
+                    "meanAbsoluteGapSwing": 9.62
+                  },
+                  {
+                    "days": 90,
+                    "mature": 8766,
+                    "observed": 8333,
+                    "wins": 3106,
+                    "losses": 5197,
+                    "ties": 30,
+                    "dipWinPct": 37.27,
+                    "meanGapSwing": -5.86,
+                    "meanAbsoluteGapSwing": 15.91
+                  }
+                ]
+              }
+            ],
+            "olderRelativeTimingOverallHoldout": [
+              {
+                "year": 2024,
+                "split": "league-holdout",
+                "trades": 16235,
+                "distinctLeaguesAtLeast": 100,
+                "horizons": [
+                  {
+                    "days": 7,
+                    "mature": 16235,
+                    "observed": 16235,
+                    "wins": 6767,
+                    "dipWinPct": 41.68
+                  },
+                  {
+                    "days": 30,
+                    "mature": 16235,
+                    "observed": 16235,
+                    "wins": 7645,
+                    "dipWinPct": 47.09
+                  },
+                  {
+                    "days": 90,
+                    "mature": 16235,
+                    "observed": 16235,
+                    "wins": 8137,
+                    "dipWinPct": 50.12
+                  }
+                ]
+              },
+              {
+                "year": 2025,
+                "split": "league-holdout",
+                "trades": 18536,
+                "distinctLeaguesAtLeast": 100,
+                "horizons": [
+                  {
+                    "days": 7,
+                    "mature": 18536,
+                    "observed": 18536,
+                    "wins": 5996,
+                    "dipWinPct": 32.35
+                  },
+                  {
+                    "days": 30,
+                    "mature": 18536,
+                    "observed": 18536,
+                    "wins": 7171,
+                    "dipWinPct": 38.69
+                  },
+                  {
+                    "days": 90,
+                    "mature": 18536,
+                    "observed": 18536,
+                    "wins": 8802,
+                    "dipWinPct": 47.49
+                  }
+                ]
+              },
+              {
+                "year": 2026,
+                "split": "league-holdout",
+                "trades": 15074,
+                "distinctLeaguesAtLeast": 100,
+                "horizons": [
+                  {
+                    "days": 7,
+                    "mature": 14991,
+                    "observed": 14988,
+                    "wins": 4518,
+                    "dipWinPct": 30.14
+                  },
+                  {
+                    "days": 30,
+                    "mature": 12965,
+                    "observed": 12929,
+                    "wins": 4862,
+                    "dipWinPct": 37.61
+                  },
+                  {
+                    "days": 90,
+                    "mature": 3498,
+                    "observed": 3465,
+                    "wins": 1264,
+                    "dipWinPct": 36.48
+                  }
+                ]
+              }
+            ],
+            "note": "Years are kept separate; pooled horizon values above are weighted descriptive summaries across year rows and overlapping cohorts. No cross-year significance or causal estimate is computed."
+          },
+          "leagueChains": [
+            {
+              "key": "gold2026",
+              "name": "The League of Gold 2026",
+              "leagueId": "1313454100225990656",
+              "supported": true,
+              "seasonsLoaded": [
+                {
+                  "season": 2026,
+                  "leagueId": "1313454100225990656"
+                }
+              ],
+              "coverage": {
+                "seasons": [
+                  {
+                    "season": 2026,
+                    "leagueId": "1313454100225990656"
+                  }
+                ],
+                "seasonCount": 1,
+                "transactions": 198,
+                "translatedTransactions": 198,
+                "transactionTypes": {
+                  "waiver": 40,
+                  "free_agent": 124,
+                  "trade": 32,
+                  "commissioner": 2
+                },
+                "trades": 32,
+                "multiTeamTrades": 0,
+                "waivers": 40,
+                "freeAgents": 124,
+                "commissioners": 2,
+                "drafts": 2,
+                "startupDrafts": 1,
+                "rookieDrafts": 1,
+                "selections": 340,
+                "startupSelections": 300,
+                "rookieSelections": 40,
+                "excludedEmptyDrafts": 3,
+                "events": 538,
+                "appliedEvents": 538,
+                "skippedEvents": 0,
+                "draftEventsApplied": 340,
+                "transactionEventsApplied": 198,
+                "playersTracked": 415,
+                "picksTracked": 160,
+                "spells": 711,
+                "openPlayerSpells": 348,
+                "openPickSpells": 120,
+                "convertedPicks": 40,
+                "market": {
+                  "acquisitionDated": 530,
+                  "acquisitionUnavailable": 181,
+                  "acquisitionStale": 0,
+                  "acquisitionFuture": 0,
+                  "dispositionDated": 223,
+                  "dispositionUnavailable": 20,
+                  "currentDated": 462,
+                  "currentUnavailable": 6,
+                  "currentStale": 0,
+                  "currentSnapshotOnly": 0,
+                  "marketChangeKnown": 525,
+                  "marketChangeUnavailable": 186
+                },
+                "production": {
+                  "playerSpells": 525,
+                  "known": 407,
+                  "partial": 0,
+                  "unavailable": 0,
+                  "noObservedWeeks": 118,
+                  "notApplicable": 0
+                },
+                "currentPicksSnapshot": 120,
+                "openPicksMissingFromSnapshot": 0,
+                "exactDuplicateTransactions": 0,
+                "conflictingDuplicateTransactions": 0,
+                "currentRosterPlaceholders": 0,
+                "investmentLedger": {
+                  "components": 529,
+                  "verifiedComponents": 490,
+                  "approximateComponents": 39,
+                  "roots": 568,
+                  "openingInventoryPickRoots": 159,
+                  "issueCounts": {
+                    "custody-mismatch": 11,
+                    "custody-unverified": 11,
+                    "current-custody-unverified": 11,
+                    "missing-opening-value": 22,
+                    "missing-disposition-value": 20,
+                    "missing-release-value": 20,
+                    "missing-current-value": 6,
+                    "inferred-transfer": 1,
+                    "unresolved-origin": 1,
+                    "provenance-incomplete": 1
+                  }
+                },
+                "franchises": 10
+              },
+              "integrity": {
+                "status": "warnings-or-notes",
+                "counts": {
+                  "transaction-inside-draft-window": 2,
+                  "draft-pick-timestamp-approximate": 340,
+                  "drop-owner-mismatch": 1,
+                  "open-spell-not-on-current-roster": 11,
+                  "current-roster-mismatch": 11,
+                  "unobserved-prior-pick-transfer": 1
+                },
+                "draftOwnerReconciliations": 60
+              },
+              "counts": {
+                "skatPackTrades": 23,
+                "leagueTrades": 32,
+                "franchises": 10,
+                "draftSelections": 340,
+                "startupSelections": 300,
+                "rookieSelections": 40,
+                "rawCompleteLeagueTrades": 32,
+                "normalizedTransactions": 198
+              },
+              "benchmarkVerified": true,
+              "skatPack": {
+                "trades": 23,
+                "tradeClassifications": {
+                  "value-sacrificed-outcome-unknown": 5,
+                  "value-sacrificed-without-competitive-benefit": 5,
+                  "no-market-value-sacrifice": 11,
+                  "value-sacrificed-for-competitive-gain": 2
+                },
+                "market": {
+                  "acquisitionValue": 278861,
+                  "totalChange": 6311,
+                  "realizedChange": 8469,
+                  "unrealizedChange": -2158,
+                  "preservationPct": 2.26,
+                  "currentHoldingsValue": 149164
+                },
+                "production": {
+                  "starts": 158,
+                  "bench": 343,
+                  "starterPointsReported": 2518.4799999999996,
+                  "benchPointsReported": 1192.2200000000003,
+                  "replacementAdjustedTotal": -1767.2922
+                },
+                "titles": [],
+                "record": {
+                  "w": 21,
+                  "l": 7,
+                  "t": 0
+                },
+                "expectedWins": 21.333333333333336,
+                "luck": -0.3333333333333357,
+                "bracket": "First-round bye",
+                "unresolvedFutureInvestments": 11,
+                "currentHoldings": 46
+              }
+            },
+            {
+              "key": "gold8_2025_2024",
+              "name": "The League of Gold 2025-2024 chain",
+              "requestedLeagueId": "1181006214422151168",
+              "format": "8-team, superflex, median games, TE premium 0.5, 9 starters (QB RB RB WR WR TE FLEX FLEX SUPER_FLEX)",
+              "cutoffDate": "2026-02-15",
+              "supported": true,
+              "seasonsLoaded": [
+                {
+                  "season": 2025,
+                  "leagueId": "1181006214422151168",
+                  "transactions": 177,
+                  "selections": 32,
+                  "drafts": 1,
+                  "finalRosters": 8
+                },
+                {
+                  "season": 2024,
+                  "leagueId": "1094711595344695296",
+                  "transactions": 89,
+                  "selections": 256,
+                  "drafts": 1,
+                  "finalRosters": 8
+                }
+              ],
+              "coverage": {
+                "seasons": 2,
+                "transactions": 266,
+                "trades": 23,
+                "multiTeamTrades": 0,
+                "drafts": 2,
+                "selections": 288,
+                "startupSelections": 256,
+                "rookieSelections": 32,
+                "spells": 655,
+                "playersTracked": 388,
+                "picksTracked": 131,
+                "convertedPicks": 32,
+                "franchises": 12,
+                "currentRosterPlaceholders": 0,
+                "market": {
+                  "acquisitionDated": 462,
+                  "acquisitionUnavailable": 193,
+                  "acquisitionStale": 0,
+                  "acquisitionFuture": 0,
+                  "dispositionDated": 212,
+                  "dispositionUnavailable": 86,
+                  "currentDated": 350,
+                  "currentUnavailable": 7,
+                  "currentStale": 0,
+                  "currentSnapshotOnly": 0,
+                  "marketChangeKnown": 462,
+                  "marketChangeUnavailable": 193
+                },
+                "production": {
+                  "playerSpells": 495,
+                  "known": 312,
+                  "partial": 131,
+                  "unavailable": 0,
+                  "noObservedWeeks": 52,
+                  "notApplicable": 0
+                }
+              },
+              "integrity": {
+                "status": "warnings-or-notes",
+                "counts": {
+                  "transaction-inside-draft-window": 1,
+                  "draft-pick-timestamp-approximate": 288,
+                  "drop-owner-mismatch": 78,
+                  "draft-pick-right-transfer-unobserved": 2,
+                  "open-spell-owner-not-in-current-league": 52,
+                  "current-roster-mismatch": 52,
+                  "unobserved-prior-pick-transfer": 1,
+                  "open-picks-missing-from-snapshot": 1
+                },
+                "errorIssueCount": 0
+              },
+              "checks": {
+                "pipelineCompleted": true,
+                "allExpectedSeasonsLoaded": true,
+                "modelBuilt": true,
+                "rawCompleteTradesMatchLifecycleTrades": true,
+                "noErrorIssues": true,
+                "zeroDuplicateTransactions": true,
+                "ledgerSegmentedVerifiedVsApproximate": true
+              },
+              "caveats": [
+                "78 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (207 approximate components, 331 verified).",
+                "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
+                "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production.",
+                "1 open historical pick rights are absent from the period pick ledger."
+              ]
+            },
+            {
+              "key": "montana_2025_2023",
+              "name": "Montana Dynasty 2025-2023 chain",
+              "requestedLeagueId": "1214088500836564993",
+              "format": "10-team, 1QB, no median games, K/DEF, 10 starters (QB RB RB WR WR TE FLEX FLEX K DEF)",
+              "cutoffDate": "2026-02-15",
+              "supported": true,
+              "seasonsLoaded": [
+                {
+                  "season": 2025,
+                  "leagueId": "1214088500836564993",
+                  "transactions": 239,
+                  "selections": 30,
+                  "drafts": 1,
+                  "finalRosters": 10
+                },
+                {
+                  "season": 2024,
+                  "leagueId": "1048334879261343744",
+                  "transactions": 245,
+                  "selections": 30,
+                  "drafts": 1,
+                  "finalRosters": 10
+                },
+                {
+                  "season": 2023,
+                  "leagueId": "915741380545290240",
+                  "transactions": 226,
+                  "selections": 230,
+                  "drafts": 1,
+                  "finalRosters": 10
+                }
+              ],
+              "coverage": {
+                "seasons": 3,
+                "transactions": 710,
+                "trades": 23,
+                "multiTeamTrades": 0,
+                "drafts": 3,
+                "selections": 290,
+                "startupSelections": 230,
+                "rookieSelections": 60,
+                "spells": 1032,
+                "playersTracked": 458,
+                "picksTracked": 191,
+                "convertedPicks": 60,
+                "franchises": 14,
+                "currentRosterPlaceholders": 0,
+                "market": {
+                  "acquisitionDated": 523,
+                  "acquisitionUnavailable": 509,
+                  "acquisitionStale": 0,
+                  "acquisitionFuture": 0,
+                  "dispositionDated": 318,
+                  "dispositionUnavailable": 350,
+                  "currentDated": 325,
+                  "currentUnavailable": 39,
+                  "currentStale": 0,
+                  "currentSnapshotOnly": 10,
+                  "marketChangeKnown": 523,
+                  "marketChangeUnavailable": 509
+                },
+                "production": {
+                  "playerSpells": 817,
+                  "known": 646,
+                  "partial": 96,
+                  "unavailable": 0,
+                  "noObservedWeeks": 75,
+                  "notApplicable": 0
+                }
+              },
+              "integrity": {
+                "status": "warnings-or-notes",
+                "counts": {
+                  "transaction-inside-draft-window": 4,
+                  "draft-pick-timestamp-approximate": 290,
+                  "drop-owner-mismatch": 61,
+                  "draft-pick-right-transfer-unobserved": 1,
+                  "pick-transfer-sender-mismatch": 1,
+                  "open-spell-owner-not-in-current-league": 29,
+                  "current-roster-mismatch": 29,
+                  "current-pick-not-open": 30
+                },
+                "errorIssueCount": 0
+              },
+              "checks": {
+                "pipelineCompleted": true,
+                "allExpectedSeasonsLoaded": true,
+                "modelBuilt": true,
+                "rawCompleteTradesMatchLifecycleTrades": true,
+                "noErrorIssues": true,
+                "zeroDuplicateTransactions": true,
+                "ledgerSegmentedVerifiedVsApproximate": true
+              },
+              "caveats": [
+                "61 drop-owner mismatches: historical season roster labels are relabelled across renewals, so custody continuity across seasons is approximate and is segmented out of verified ledger totals (446 approximate components, 456 verified).",
+                "Season-end rosters are used as the cutoff snapshot; open spells from earlier seasons can point at handles not present in the final season roster labeling.",
+                "30 current pick ledger entries are already converted/closed in the loaded historical events.",
+                "Draft pick timestamps are approximate (league last_picked/pick timestamp fallback); draft dates are not used for within-week production."
+              ]
+            }
+          ],
+          "assessment": "Chronological separation holds at the year level for aggregate league-holdout timing cohorts and at the chain level for the three selected longitudinal leagues. Gold 2026 is the only chain with clean owner custody (no drop-owner or current-roster mismatch warnings); historical chains carry disclosed cross-season roster relabeling warnings, so they validate engine feasibility and format handling, not clean multi-season custody continuity. No cross-league predictive model is fitted."
+        }
+      }
+    },
+    {
+      "name": "Gold dynasty receipt declares bounded read-only provenance and no future production",
+      "ok": true,
+      "detail": {
+        "goldSource": "Sleeper public API v1 (bounded single-season reads for five selected league-seasons). No private DB, no paid service, no raw archive crawl.",
+        "schema": 1
+      }
+    }
+  ],
+  "protocol": "docs/audit/vault50/research-protocol.json",
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "population": "checked-in public receipts and methodology documents; no new collection or private archive access",
+    "claimsWithheld": 5,
+    "archiveBlockedPlans": 8,
+    "publishedDescriptivePlans": 3
+  }
+}

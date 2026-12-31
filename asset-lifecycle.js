@@ -3084,84 +3084,159 @@
     return base;
   }
   function withModelPackageRefs(sp, asset, packages) {
-    const match = direction => packages.filter(p => (direction === 'in' ? p.received : p.sent).some(item => String(item.name) === String(asset.name) || String(item.name) === String(asset.label))).map(p => p.id);
+    const spellId = sp.spellId || null;
+    const assetKey = asset.assetKey || sp.assetKey || null;
+    // Models have unique spell ids. Match package sides by spell id first so
+    // two different assets with the same display name never share a package
+    // reference. Name matching remains only as a legacy fallback for an input
+    // that has no spell ids at all.
+    const match = direction => packages.filter(p => (direction === 'in' ? p.received : p.sent).some(item => {
+      if (spellId && item.spellId) return String(item.spellId) === String(spellId);
+      if (!spellId && !item.spellId && assetKey && item.assetKey) return String(item.assetKey) === String(assetKey);
+      if (!spellId && !item.spellId && !item.assetKey) return String(item.name) === String(asset.name) || String(item.name) === String(asset.label);
+      return false;
+    })).map(p => p.id);
     return { ...sp, acquiredPackages: match('in'), disposedPackages: match('out') };
   }
   function modelBranchGraph(model, opts = {}) {
     const index = ensureInternalSpellIndex(model);
     const assetsMap = model.assets || {};
-    const handle = opts.handle != null ? String(opts.handle) : null;
+    const handle = opts.handle != null && opts.handle !== '' ? String(opts.handle) : null;
+    const focusAssetKey = opts.focusAssetKey != null && opts.focusAssetKey !== '' ? String(opts.focusAssetKey) : null;
     const events = Array.isArray(model.events) ? model.events : [];
-    const allAssets = Object.values(assetsMap).filter(a => {
-      if (!handle) return true;
-      if (String(a.currentOwner ?? '') === handle) return true;
-      return (a.spellIds || []).some(id => String(index.get(id)?.owner) === handle);
-    }).map(a => {
-      const spells = (a.spellIds || []).map(id => index.get(id)).filter(Boolean).map(sp => branchSpellFromModel(model, sp));
-      return { assetKey: String(a.assetKey || ''), label: (a.name || a.assetKey || 'Asset'), name: a.name || a.assetKey || 'Asset', type: a.type || 'asset', currentHolder: a.currentOwner ?? null, spells };
+    const baseAssets = Object.values(assetsMap).map(a => {
+      const rawSpells = (a.spellIds || []).map(id => index.get(id)).filter(Boolean);
+      const spells = rawSpells.map(sp => branchSpellFromModel(model, sp));
+      return { raw: a, assetKey: String(a.assetKey || ''), label: (a.name || a.assetKey || 'Asset'), name: a.name || a.assetKey || 'Asset', type: a.type || 'asset', currentHolder: a.currentOwner ?? null, spells };
     }).filter(a => a.assetKey && a.spells.length);
-    let list = allAssets;
-    if (handle) {
-      list = allAssets.filter(a => String(a.currentHolder ?? '') === handle || a.spells.some(s => s.owner === handle));
+    let list = baseAssets;
+    let lineage = null;
+    if (focusAssetKey) {
+      const target = baseAssets.find(a => a.assetKey === focusAssetKey) || null;
+      const byKey = new Map(baseAssets.map(a => [a.assetKey, a]));
+      const family = new Set();
+      if (target) {
+        // Connected family: follow shared trade and draft-conversion edges in
+        // either direction, keep every spell of every reached asset (so a
+        // reacquisition or prior spell stays visible), and allow the walk to
+        // continue through those spells. Converging branches meet at the same
+        // asset/spell and are deduplicated by key.
+        const adj = new Map();
+        const connect = (x, y) => { if (!x || !y || x === y) return; if (!adj.has(x)) adj.set(x, new Set()); if (!adj.has(y)) adj.set(y, new Set()); adj.get(x).add(y); adj.get(y).add(x); };
+        for (const e of (model.graph?.edges || [])) {
+          const a = index.get(e.from), b = index.get(e.to);
+          if (a && b) connect(a.assetKey, b.assetKey);
+        }
+        const queue = [target.assetKey]; family.add(target.assetKey);
+        while (queue.length) {
+          const key = queue.shift();
+          for (const n of (adj.get(key) || [])) if (!family.has(n) && byKey.has(n)) { family.add(n); queue.push(n); }
+        }
+        list = [...family].map(k => byKey.get(k)).filter(Boolean);
+        const owns = a => handle ? a.spells.some(s => s.owner === handle && s.status === 'open') : false;
+        list.sort((x, y) => (owns(y) ? 1 : 0) - (owns(x) ? 1 : 0) || x.name.localeCompare(y.name) || x.assetKey.localeCompare(y.assetKey));
+      } else list = [];
+      lineage = { focusAssetKey, familyAssetKeys: list.map(a => a.assetKey), familyAssetCount: list.length };
+    } else if (handle) {
+      list = baseAssets.filter(a => String(a.currentHolder ?? '') === handle || a.spells.some(s => s.owner === handle));
       const owns = a => a.spells.some(s => s.owner === handle && s.status === 'open');
       list = list.slice().sort((x, y) => (owns(y) ? 1 : 0) - (owns(x) ? 1 : 0));
     }
     const totalCandidateAssets = list.length;
-    const limit = Number.isInteger(opts.assetLimit) ? opts.assetLimit : (opts.embedded ? 5 : 8);
+    const unlimited = opts.all === true || opts.assetLimit === 'all' || opts.assetLimit === Infinity || focusAssetKey != null;
+    const limit = unlimited ? list.length : (Number.isInteger(opts.assetLimit) ? opts.assetLimit : (opts.embedded ? 5 : 8));
     const shown = list.slice(0, limit);
     const indexPath = id => index.get(id);
+    const shownSpellIds = new Set(shown.flatMap(a => a.spells.map(s => s.spellId).filter(Boolean)));
+    const shownAssetKeys = new Set(shown.map(a => a.assetKey));
     const packages = [];
     for (const ev of events) {
       if (!ev || ev.kind !== 'transaction' || ev.eventType !== 'trade') continue;
       const sides = ev.sides || {};
       const sideKeys = Object.keys(sides);
       if (!sideKeys.length) continue;
-      if (handle && !sides[handle]) {
-        const connected = sideKeys.some(h => (sides[h]?.sentSpells || []).concat(sides[h]?.receivedSpells || []).some(id => shown.some(a => a.spells.some(s => s.spellId === id))));
-        if (!connected) continue;
-      }
+      const sideSpellIds = sa => (sa?.sentSpells || []).concat(sa?.receivedSpells || []);
+      const touchesShown = sideKeys.some(h => sideSpellIds(sides[h]).some(id => shownSpellIds.has(id)));
+      const involvesHandle = handle ? sideKeys.includes(handle) : false;
+      if (focusAssetKey) { if (!touchesShown) continue; }
+      else if (handle && !involvesHandle && !touchesShown) continue;
       const focus = handle && sides[handle] ? handle : sideKeys[0];
       const side = sides[focus] || {};
-      const names = ids => (ids || []).map(id => { const sp = indexPath(id); return sp ? { name: sp.assetName || sp.assetKey, kind: sp.assetType === 'pick' ? 'pick' : 'asset', label: null } : { name: String(id), kind: 'asset', label: null }; });
-      const sent = names(side.sentSpells || side.sent || []);
-      const received = names(side.receivedSpells || side.received || []);
+      const items = ids => (ids || []).map(id => {
+        const sp = indexPath(id);
+        return sp ? { name: sp.assetName || sp.assetKey, kind: sp.assetType === 'pick' ? 'pick' : 'asset', label: null, spellId: id, assetKey: sp.assetKey || null }
+          : { name: String(id), kind: 'asset', label: null, spellId: id, assetKey: null };
+      });
+      const sent = items(side.sentSpells || side.sent || []);
+      const received = items(side.receivedSpells || side.received || []);
       if (!sent.length && !received.length) continue;
-      const p = { id: String(ev.transactionId || ev.id || ev.eventId || 'event-' + packages.length), transactionId: ev.transactionId != null ? String(ev.transactionId) : null, date: finite(ev.at) ? isoDate(ev.at) : null, partners: sideKeys.filter(h => h !== focus), sent, received, pickKeys: [], sentPickKeys: [], sharedPackage: true, perspective: (model.franchiseNames?.[focus] || (model.franchises?.[focus]?.teamName) || 'Team ' + focus) };
+      const pickKeys = [...new Set(received.filter(x => x.kind === 'pick' && x.assetKey).map(x => x.assetKey))];
+      const sentPickKeys = [...new Set(sent.filter(x => x.kind === 'pick' && x.assetKey).map(x => x.assetKey))];
+      const p = { id: String(ev.transactionId || ev.id || ev.eventId || 'event-' + packages.length), transactionId: ev.transactionId != null ? String(ev.transactionId) : null, date: finite(ev.at) ? isoDate(ev.at) : null,
+        partners: sideKeys.filter(h => h !== focus), sent, received, pickKeys, sentPickKeys,
+        sentSpellIds: sent.map(x => x.spellId), receivedSpellIds: received.map(x => x.spellId), handles: sideKeys.slice(), focusHandle: focus,
+        sharedPackage: true, perspective: (model.franchiseNames?.[focus] || (model.franchises?.[focus]?.teamName) || 'Team ' + focus) };
       p.kind = branchPackageKind(p);
       packages.push(p);
     }
-    const packagesForRender = (handle ? packages.filter(p => p.sent.concat(p.received).some(item => shown.some(a => String(item.name) === String(a.name) || String(item.name) === String(a.label)))) : packages).slice(0, 8);
-    const unresolved = [];
-    const fr = handle ? model.franchises?.[handle] : null;
-    for (const u of (fr?.unresolvedFutureInvestments || [])) {
-      const key = String(u.assetKey || u.spellId || u.name || 'unresolved-' + unresolved.length);
-      unresolved.push({ key, label: u.name || u.assetKey || 'Unresolved future pick', status: 'unresolved-pick', converted: false, ownerHandle: handle, ownerName: u.ownerName || null, valueQuote: finite(u.currentValue) ? { value: u.currentValue, status: 'known' } : (u.currentMarketValue || null), provenanceNote: u.verified === false ? 'custody unverified' : null, fromPackage: null, evidence: [u.verified === false ? 'custody-unverified' : (finite(u.currentValue) ? 'known' : 'unavailable'), 'unresolved-pick'] });
+    let packagesForRender = packages;
+    if (focusAssetKey) {
+      packagesForRender = packages.filter(p => (p.sentSpellIds || []).concat(p.receivedSpellIds || []).some(id => shownSpellIds.has(id)));
+    } else if (handle && !(opts.packageLimit === 'all' || opts.packageLimit === Infinity || opts.all === true)) {
+      packagesForRender = packages.filter(p => (p.sentSpellIds || []).concat(p.receivedSpellIds || []).some(id => shownSpellIds.has(id)));
     }
-    if (!unresolved.length) {
-      for (const a of shown) if (a.type === 'pick') {
-        const last = a.spells[a.spells.length - 1];
-        if (last && last.status === 'open') unresolved.push({ key: a.assetKey, label: a.name, status: 'unresolved-pick', converted: false, ownerHandle: last.owner, ownerName: last.ownerName, valueQuote: last.currentQuote, provenanceNote: null, fromPackage: null, evidence: ['unresolved-pick'].concat(last.currentQuote ? [branchQuoteStatus(last.currentQuote)] : ['unavailable']) });
+    const packageLimit = focusAssetKey != null ? Infinity : (opts.packageLimit === 'all' || opts.packageLimit === Infinity || opts.all === true ? Infinity : (Number.isInteger(opts.packageLimit) ? opts.packageLimit : 8));
+    if (packageLimit !== Infinity) packagesForRender = packagesForRender.slice(0, packageLimit);
+    const unresolved = [];
+    const pushUnresolved = u => {
+      if (!u) return;
+      const k = String(u.key) + '|' + String(u.ownerHandle ?? '');
+      if (unresolved.some(x => (String(x.key) + '|' + String(x.ownerHandle ?? '')) === k)) return;
+      unresolved.push(u);
+    };
+    for (const [fh, fr] of Object.entries(model.franchises || {})) {
+      if (handle && fh !== handle) continue;
+      for (const u of (fr?.unresolvedFutureInvestments || [])) {
+        const key = String(u.assetKey || u.spellId || u.name || 'unresolved-' + unresolved.length);
+        if (focusAssetKey && !shownAssetKeys.has(key) && !(u.spellId && shownSpellIds.has(u.spellId))) continue;
+        pushUnresolved({ key, label: u.name || u.assetKey || 'Unresolved future pick', status: 'unresolved-pick', converted: false, ownerHandle: fh, ownerName: u.ownerName || fr?.teamName || null, valueQuote: finite(u.currentValue) ? { value: u.currentValue, status: 'known' } : (u.currentMarketValue || null), provenanceNote: u.verified === false ? 'custody unverified' : null, fromPackage: null, evidence: [u.verified === false ? 'custody-unverified' : (finite(u.currentValue) ? 'known' : 'unavailable'), 'unresolved-pick'], fromFranchiseLedger: true });
       }
+    }
+    // Add every open pick right in the displayed branches, not only when the
+    // manager ledger is empty. Previously one manager-level unresolved right
+    // suppressed all open pick rights in the viewed branches.
+    for (const a of shown) if (a.type === 'pick') {
+      const last = a.spells[a.spells.length - 1];
+      if (last && last.status === 'open') pushUnresolved({ key: a.assetKey, label: a.name, status: 'unresolved-pick', converted: false, ownerHandle: last.owner, ownerName: last.ownerName, valueQuote: last.currentQuote, provenanceNote: null, fromPackage: null, evidence: ['unresolved-pick'].concat(last.currentQuote ? [branchQuoteStatus(last.currentQuote)] : ['unavailable']) });
     }
     const evidenceCounts = {};
     const bump = t => { if (t) evidenceCounts[t] = (evidenceCounts[t] || 0) + 1; };
     for (const a of shown) for (const s of a.spells) for (const t of branchSpellEvidence(s)) bump(t);
     for (const u of unresolved) for (const t of u.evidence) bump(t);
-    const ledgerOwner = handle ? model.__investmentLedger?.byOwner?.get(handle) : null;
-    const evs = Array.isArray(ledgerOwner) ? ledgerOwner : [];
+    const ledger = model.__investmentLedger || {};
+    let evs = [];
+    if (focusAssetKey) evs = (ledger.components || []).filter(c => (c.assetKeys || []).some(k => shownAssetKeys.has(k)));
+    else if (handle) evs = ledger.byOwner?.get(handle) || [];
+    else evs = ledger.components || [];
     const verifiedComponents = evs.filter(c => c && c.verified === true).length;
+    const returnScopes = { completeLifetime: 0, observedPeriod: 0, mixed: 0 };
+    for (const c of evs) { if (c.returnScope === 'complete-lifetime') returnScopes.completeLifetime++; else if (c.returnScope === 'observed-period') returnScopes.observedPeriod++; else returnScopes.mixed++; }
+    const fr = handle ? model.franchises?.[handle] : null;
+    const focalAsset = focusAssetKey ? baseAssets.find(a => a.assetKey === focusAssetKey) : null;
     const limitations = [
       'Live lifecycle model: values reuse existing Vault dated pricing and ownership spells; missing or unpriced marks are displayed as unavailable, never zero.',
-      'Joint trade packages are shared consideration and are not divided into asset-to-asset prices. Production covers observed weeks while each owner held the asset.'
+      'Joint trade packages are shared consideration and are not divided into asset-to-asset prices. Production covers observed weeks while each owner held the asset.',
+      'Reacquisition spells stay in the same asset lane but belong to separate investment components via asset continuity only. Converged descendants are counted once per union.'
     ];
     return {
-      source: 'model', title: opts.title || 'Asset lifecycle branching · origin → packages → current',
-      subtitle: handle ? `${model.franchiseNames?.[handle] || fr?.teamName || 'Manager ' + handle}${totalCandidateAssets > shown.length ? ' · showing ' + shown.length + ' of ' + totalCandidateAssets + ' assets with lifecycle spells' : ''}` : `${shown.length} asset${shown.length === 1 ? '' : 's'}`,
-      focalName: handle ? (model.franchiseNames?.[handle] || fr?.teamName || 'Team ' + handle) : null, focalHandle: handle,
+      source: 'model', title: opts.title || (focusAssetKey ? `Asset lifecycle family · ${focalAsset?.name || focusAssetKey}` : 'Asset lifecycle branching · origin → packages → current'),
+      subtitle: focusAssetKey ? `${focalAsset?.name || focusAssetKey} · ${totalCandidateAssets} connected asset${totalCandidateAssets === 1 ? '' : 's'} · all spells and shared packages` : (handle ? `${model.franchiseNames?.[handle] || fr?.teamName || 'Manager ' + handle}${totalCandidateAssets > shown.length ? ' · showing ' + shown.length + ' of ' + totalCandidateAssets + ' assets with lifecycle spells' : ''}` : `${shown.length} asset${shown.length === 1 ? '' : 's'}`),
+      focalName: focusAssetKey ? (focalAsset?.name || focusAssetKey) : (handle ? (model.franchiseNames?.[handle] || fr?.teamName || 'Team ' + handle) : null),
+      focalHandle: focusAssetKey ? (focalAsset?.currentHolder ?? null) : handle, focusAssetKey, lineage,
       assets: shown.map(a => ({ ...a, spells: a.spells.map(s => withModelPackageRefs(s, a, packagesForRender)) })),
-      packages: packagesForRender, unresolved, evidenceCounts,
-      components: { total: evs.length, verified: verifiedComponents, approximate: Math.max(0, evs.length - verifiedComponents) },
-      counts: { assets: shown.length, spells: shown.reduce((n, a) => n + a.spells.length, 0), packages: packagesForRender.length, unresolved: unresolved.length, sharedPackageSpells: 0, candidateAssets: totalCandidateAssets },
+      packages: packagesForRender, packagesTotal: packages.length, unresolved, evidenceCounts,
+      components: { total: evs.length, verified: verifiedComponents, approximate: Math.max(0, evs.length - verifiedComponents), returnScopes },
+      counts: { assets: shown.length, spells: shown.reduce((n, a) => n + a.spells.length, 0), packages: packagesForRender.length, packagesTotal: packages.length, unresolved: unresolved.length, sharedPackageSpells: 0, candidateAssets: totalCandidateAssets },
       limitations, integrityIssues: null, open: opts.open === true || opts.embedded !== true
     };
   }
@@ -3283,6 +3358,447 @@
     return renderBranchingHtml(modelInput, { ...opts, handle: handle != null ? String(handle) : opts.handle, embedded: opts.embedded !== false });
   }
 
+  /* ============================================================
+     UNIVERSAL LIFECYCLE CATALOG AND EXPLORER
+     Every loaded manager and every available asset (players, draft picks,
+     picks converted to players, waiver/free-agent adds, reacquisitions and
+     multi-trade chains) in one inspectable live-model catalog. All values
+     reuse dated lifecycle marks; missing or unpriced marks stay unavailable.
+     ============================================================ */
+  const LIFECYCLE_CATEGORY_LABELS = Object.freeze({
+    'drafted-player': 'Drafted player',
+    'traded-player': 'Traded player',
+    'future-pick': 'Future / unconverted pick',
+    'converted-pick': 'Converted pick',
+    'waiver-acquisition': 'Waiver / free-agent add',
+    'reacquisition': 'Reacquired asset',
+    'trade-chain': 'Multi-trade chain',
+    'unresolved-right': 'Unresolved right',
+    'verified': 'Verified component',
+    'approximate': 'Approximate component'
+  });
+  const LIFECYCLE_CATEGORY_ORDER = ['drafted-player', 'traded-player', 'future-pick', 'converted-pick', 'waiver-acquisition', 'reacquisition', 'trade-chain', 'unresolved-right', 'verified', 'approximate'];
+
+  function lifecycleQuoteSummary(q) {
+    if (!q) return { status: 'unavailable', value: null, date: null };
+    return { status: branchQuoteStatus(q), value: finite(q.value) ? q.value : null, date: q.date || null };
+  }
+
+  function lifecycleComponentSummary(c) {
+    if (!c) return null;
+    return {
+      componentId: c.componentId || null,
+      owner: c.owner != null ? String(c.owner) : null,
+      ownerName: c.ownerName || (c.owner != null ? 'Team ' + c.owner : null),
+      verified: c.verified === true,
+      verificationStatus: c.verificationStatus || (c.verified === true ? 'verified' : 'approximate'),
+      returnScope: c.returnScope || null,
+      openingComplete: c.openingComplete === true,
+      observedFrom: c.observedFrom || null,
+      originalCapitalIntroduced: finite(c.originalCapitalIntroduced) ? c.originalCapitalIntroduced : null,
+      additionalCapitalIntroduced: finite(c.additionalCapitalIntroduced) ? c.additionalCapitalIntroduced : null,
+      totalCapitalIntroduced: finite(c.totalCapitalIntroduced) ? c.totalCapitalIntroduced : null,
+      waiverAcquisitions: finite(c.waiverAcquisitions) ? c.waiverAcquisitions : null,
+      holdingPeriodAppreciation: finite(c.holdingPeriodAppreciation) ? c.holdingPeriodAppreciation : null,
+      tradeExecutionGainsLosses: finite(c.tradeExecutionGainsLosses) ? c.tradeExecutionGainsLosses : null,
+      draftConversionImpact: finite(c.draftConversionImpact) ? c.draftConversionImpact : null,
+      releaseWriteOffs: finite(c.releaseWriteOffs) ? c.releaseWriteOffs : null,
+      currentDescendantValue: finite(c.currentDescendantValue) ? c.currentDescendantValue : null,
+      currentVerifiedDescendantValue: finite(c.currentVerifiedDescendantValue) ? c.currentVerifiedDescendantValue : null,
+      observedPeriodNominalReturn: finite(c.observedPeriodNominalReturn) ? c.observedPeriodNominalReturn : null,
+      observedPeriodReturnPct: finite(c.observedPeriodReturnPct) ? c.observedPeriodReturnPct : null,
+      lifetimeNominalReturn: finite(c.lifetimeNominalReturn) ? c.lifetimeNominalReturn : null,
+      lifetimeNominalReturnPct: finite(c.lifetimeNominalReturnPct) ? c.lifetimeNominalReturnPct : null,
+      residual: finite(c.reconciliation?.residual) ? c.reconciliation.residual : null,
+      reconciled: !!(c.reconciliation?.reconciled && c.reconciliation?.complete),
+      rootCount: finite(c.rootCount) ? c.rootCount : (Array.isArray(c.roots) ? c.roots.length : null),
+      spellCount: finite(c.spellCount) ? c.spellCount : (Array.isArray(c.spellIds) ? c.spellIds.length : null),
+      terminalCount: Array.isArray(c.terminals) ? c.terminals.length : null,
+      issueCount: Array.isArray(c.issues) ? c.issues.length : null,
+      issues: Array.isArray(c.issues) ? c.issues.slice(0, 8) : []
+    };
+  }
+
+  function lifecycleProductionSummary(rawSpells) {
+    const players = rawSpells.filter(sp => sp.assetType === 'player');
+    if (!players.length) return { status: 'not-applicable', spells: 0, starts: null, bench: null, starterPoints: null, benchPoints: null, replacementAdjusted: null, replacementAdjustedStatus: 'not-applicable', complete: false, starterPointsComplete: false, benchPointsComplete: false, missingSpells: 0, partialSpells: 0 };
+    let starts = 0, bench = 0, starterPoints = 0, benchPoints = 0, ra = 0;
+    let anyStarts = false, anyBench = false, anyStarter = false, anyBenchPts = false, anyRa = false;
+    let known = 0, partial = 0, unavailable = 0;
+    let starterComplete = true, benchComplete = true, raComplete = true;
+    for (const sp of players) {
+      const p = sp.production;
+      if (!p || !['known', 'partial'].includes(p.status)) { unavailable++; starterComplete = false; benchComplete = false; raComplete = false; continue; }
+      if (p.status === 'partial') partial++; else known++;
+      if (finite(p.starts)) { starts += p.starts; anyStarts = true; } else starterComplete = false;
+      if (finite(p.bench)) { bench += p.bench; anyBench = true; } else benchComplete = false;
+      if (finite(p.points)) { starterPoints += p.points; anyStarter = true; } else starterComplete = false;
+      if (finite(p.benchPoints)) { benchPoints += p.benchPoints; anyBenchPts = true; } else benchComplete = false;
+      const r = p.replacementAdjusted;
+      if (r && finite(r.total) && (r.status === 'known' || r.status === 'partial')) {
+        ra += r.total; anyRa = true;
+        if (r.status !== 'known') raComplete = false;
+      } else if (!(r && r.status === 'not-applicable')) raComplete = false;
+    }
+    const anyObserved = known + partial > 0;
+    const complete = anyObserved && partial === 0 && unavailable === 0 && starterComplete && benchComplete;
+    return {
+      status: !anyObserved ? 'unavailable' : complete ? 'known' : 'partial',
+      spells: players.length, starts: anyStarts ? starts : null, bench: anyBench ? bench : null,
+      starterPoints: anyStarter ? starterPoints : null, benchPoints: anyBenchPts ? benchPoints : null,
+      replacementAdjusted: anyRa && raComplete ? ra : (anyRa ? ra : null),
+      replacementAdjustedStatus: anyRa ? (raComplete ? 'known' : 'partial') : 'unavailable',
+      complete, starterPointsComplete: starterComplete && anyObserved, benchPointsComplete: benchComplete && anyObserved,
+      missingSpells: unavailable, partialSpells: partial
+    };
+  }
+
+  function lifecycleProductionText(prod) {
+    if (!prod || prod.status === 'not-applicable') return 'not applicable (pick right)';
+    if (prod.status === 'unavailable') return 'production unavailable';
+    const parts = [];
+    if (finite(prod.starts)) parts.push(String(prod.starts) + ' starts');
+    if (finite(prod.bench)) parts.push(String(prod.bench) + ' bench');
+    if (finite(prod.starterPoints)) parts.push(fmt(prod.starterPoints, 1) + ' starter pts');
+    if (!prod.complete) parts.push('incomplete');
+    return parts.join(' · ') || 'production unavailable';
+  }
+
+  function lifecycleReturnScopeLabel(s) {
+    if (s === 'complete-lifetime') return 'complete lifetime';
+    if (s === 'observed-period') return 'observed period';
+    if (s === 'mixed-observed-period') return 'mixed (observed period)';
+    return 'scope unavailable';
+  }
+
+  function lifecycleCategoryLabel(c) { return LIFECYCLE_CATEGORY_LABELS[c] || String(c || '').replace(/-/g, ' '); }
+
+  function lifecycleCatalog(modelInput, opts = {}) {
+    const model = resolveModel(modelInput, opts);
+    if (!model || model.schema !== SCHEMA) {
+      return { status: 'unavailable', reason: 'No live asset-lifecycle model is available.', managers: [], assets: [], counts: { managers: 0, assets: 0, players: 0, picks: 0, spells: 0, unresolvedRights: 0, verifiedComponents: 0, approximateComponents: 0 }, categories: LIFECYCLE_CATEGORY_ORDER.map(key => ({ key, label: LIFECYCLE_CATEGORY_LABELS[key] })) };
+    }
+    const index = ensureInternalSpellIndex(model);
+    const ledger = model.__investmentLedger || {};
+    const bySpell = ledger.bySpell || new Map();
+    const components = Array.isArray(ledger.components) ? ledger.components : [];
+    const names = model.franchiseNames || {};
+    const ownerName = h => h == null ? null : (names[String(h)] || model.franchises?.[String(h)]?.teamName || 'Team ' + h);
+    const managerHandles = new Set([...Object.keys(names), ...Object.keys(model.franchises || {})]);
+    const assets = [];
+    for (const [key, asset] of Object.entries(model.assets || {})) {
+      if (!asset || !asset.assetKey) continue;
+      const rawSpells = (asset.spellIds || []).map(id => index.get(id)).filter(Boolean);
+      if (!rawSpells.length) continue;
+      const assetKey = String(asset.assetKey);
+      for (const sp of rawSpells) if (sp.owner != null) managerHandles.add(String(sp.owner));
+      if (asset.currentOwner != null) managerHandles.add(String(asset.currentOwner));
+      const lastSpell = rawSpells[rawSpells.length - 1];
+      const openSpell = rawSpells.slice().reverse().find(sp => sp.status === 'open') || null;
+      const currentSpell = (asset.currentSpellId && index.get(asset.currentSpellId)) || openSpell || lastSpell;
+      const comp = (currentSpell && bySpell.get(currentSpell.spellId)) || bySpell.get(lastSpell.spellId) || null;
+      const converted = asset.type === 'pick' && (asset.convertedToPlayerId != null || asset.convertedAt != null || rawSpells.some(sp => sp.dispositionType === 'draft-conversion'));
+      const draftedPlayer = asset.type === 'player' && rawSpells.some(sp => !!sp.viaDraft || /draft/i.test(String(sp.acquisitionType || '')));
+      const tradedPlayer = asset.type === 'player' && rawSpells.some(sp => sp.acquisitionType === 'trade' || sp.dispositionType === 'trade');
+      const futurePick = asset.type === 'pick' && !converted;
+      const convertedPick = converted;
+      const waiverAcquisition = rawSpells.some(sp => /waiver|free.?agent|faab/i.test(String(sp.acquisitionType || '')) || /waiver|free.?agent/i.test(String(sp.acquisitionCost?.type || '')));
+      // Count distinct trade events, not spell sides: one trade creates two
+      // trade-typed spell records (the seller's disposition and the buyer's
+      // acquisition), so counting trade-typed spells would misclassify every
+      // single-trade player as a multi-trade chain.
+      const tradeEventKeys = new Set();
+      for (const sp of rawSpells) {
+        if (sp.acquisitionType === 'trade') { const k = sp.acquisitionTxId || sp.acquisitionEventId; if (k != null) tradeEventKeys.add(String(k)); }
+        if (sp.dispositionType === 'trade') { const k = sp.dispositionTxId || sp.dispositionEventId; if (k != null) tradeEventKeys.add(String(k)); }
+      }
+      const tradeChain = tradeEventKeys.size >= 2;
+      const unresolvedRight = asset.type === 'pick' && !converted && (asset.unresolvedFuture === true || /unresolved/i.test(String(asset.currentStatus || '')) || rawSpells.some(sp => sp.status === 'open'));
+      const firstSpell = rawSpells[0];
+      const seenOwners = new Set();
+      const ownershipSpells = rawSpells.map((sp, i) => {
+        const own = sp.owner != null ? String(sp.owner) : null;
+        const isReacquisitionSpell = own != null && seenOwners.has(own);
+        if (own != null) seenOwners.add(own);
+        const cSp = bySpell.get(sp.spellId) || null;
+        const p = sp.production || null;
+        const pLive = p ? lifecycleProductionSummary([sp]) : null;
+        return {
+          spellId: sp.spellId, seq: i + 1, owner: own, ownerName: sp.ownerName || ownerName(own),
+          acquiredAt: finite(sp.acquiredAt) ? sp.acquiredAt : null, acquisitionDate: finite(sp.acquiredAt) ? isoDate(sp.acquiredAt) : null,
+          acquisitionType: sp.acquisitionType || 'unknown', acquisitionSeason: sp.acquisitionSeason ?? null, viaDraft: !!sp.viaDraft,
+          status: sp.status || 'unknown', departedAt: finite(sp.departedAt) ? sp.departedAt : null, departureDate: finite(sp.departedAt) ? isoDate(sp.departedAt) : null,
+          dispositionType: sp.dispositionType || null, dispositionToHandle: sp.dispositionToHandle != null ? String(sp.dispositionToHandle) : null,
+          dispositionToName: sp.dispositionToHandle != null ? ownerName(sp.dispositionToHandle) : null,
+          acquisitionQuote: lifecycleQuoteSummary(sp.acquisitionMarketValue || sp.acquisitionQuote),
+          dispositionQuote: lifecycleQuoteSummary(sp.dispositionMarketValue || sp.dispositionQuote),
+          currentQuote: lifecycleQuoteSummary(sp.currentMarketValue || (sp.status === 'open' ? sp.displayCurrentValue : null)),
+          marketStatus: sp.market?.status || 'unavailable',
+          holdingChange: finite(sp.market?.change) ? sp.market.change : null,
+          holdingChangePct: finite(sp.market?.changePct) ? sp.market.changePct : null,
+          realized: sp.market?.realized === true,
+          production: p ? { status: p.status || 'unknown', starts: finite(p.starts) ? p.starts : null, bench: finite(p.bench) ? p.bench : null,
+            starterPoints: finite(p.points) ? p.points : null, benchPoints: finite(p.benchPoints) ? p.benchPoints : null,
+            replacementAdjusted: p.replacementAdjusted && finite(p.replacementAdjusted.total) ? p.replacementAdjusted.total : null,
+            complete: pLive?.complete === true } : null,
+          productionSummary: pLive,
+          componentId: cSp?.componentId || null,
+          componentVerified: typeof cSp?.verified === 'boolean' ? cSp.verified : null,
+          provenanceIncomplete: !!sp.provenanceIncomplete, originUnobserved: !!sp.originUnobserved,
+          custodyUnverified: !!(sp.custodyUnverifiedAtCutoff || sp.custodyMismatch), closureInferred: sp.closureInferred === true,
+          continuity: sp.continuity || null, isReacquisitionSpell
+        };
+      });
+      const reacquired = ownershipSpells.some(s => s.isReacquisitionSpell) || rawSpells.some(sp => /reacquir/i.test(String(sp.continuity || sp.acquisitionType || '')));
+      const investment = lifecycleComponentSummary(comp);
+      const verification = comp ? (comp.verified === true ? 'verified' : 'approximate') : 'unavailable';
+      const returnScope = comp?.returnScope || 'unavailable';
+      const categories = [];
+      if (draftedPlayer) categories.push('drafted-player');
+      if (tradedPlayer) categories.push('traded-player');
+      if (futurePick) categories.push('future-pick');
+      if (convertedPick) categories.push('converted-pick');
+      if (waiverAcquisition) categories.push('waiver-acquisition');
+      if (reacquired) categories.push('reacquisition');
+      if (tradeChain) categories.push('trade-chain');
+      if (unresolvedRight) categories.push('unresolved-right');
+      if (verification === 'verified') categories.push('verified');
+      else if (verification === 'approximate') categories.push('approximate');
+      const currentQuoteRaw = asset.currentValue || (openSpell ? (usableQuote(openSpell.currentMarketValue) ? openSpell.currentMarketValue : openSpell.displayCurrentValue) : null);
+      const currentQuote = lifecycleQuoteSummary(currentQuoteRaw);
+      const acquisitionQuote = lifecycleQuoteSummary(firstSpell.acquisitionMarketValue || firstSpell.acquisitionQuote);
+      const spellChanges = ownershipSpells.map(s => s.holdingChange);
+      const holdingGainsComplete = spellChanges.length > 0 && spellChanges.every(finite);
+      const holdingGains = holdingGainsComplete ? spellChanges.reduce((a, b) => a + b, 0) : null;
+      const currentHoldingChange = openSpell && finite(openSpell.market?.change) ? openSpell.market.change : null;
+      const currentHoldingChangePct = openSpell && finite(openSpell.market?.changePct) ? openSpell.market.changePct : null;
+      const production = lifecycleProductionSummary(rawSpells);
+      const descendants = asset.currentDescendants || currentDescendantSpells(model, currentSpell?.spellId || asset.assetKey);
+      const assetComponents = components.filter(c => (c.assetKeys || []).includes(assetKey)).map(lifecycleComponentSummary);
+      const convertedToPlayerName = asset.convertedToPlayerId != null ? (model.assets?.['player:' + asset.convertedToPlayerId]?.name || null) : null;
+      const managers = [...new Set([...ownershipSpells.map(s => s.owner), asset.currentOwner != null ? String(asset.currentOwner) : null].filter(v => v != null))];
+      assets.push({
+        assetKey, name: asset.name || assetKey, label: asset.name || assetKey, type: asset.type || 'asset', position: asset.position || null,
+        currentOwner: asset.currentOwner != null ? String(asset.currentOwner) : null, currentOwnerName: asset.currentOwnerName || ownerName(asset.currentOwner),
+        currentStatus: asset.currentStatus || (openSpell ? 'open' : lastSpell?.status || 'unknown'), isOpen: !!openSpell,
+        currentSpellId: currentSpell?.spellId || null, lastSpellId: lastSpell?.spellId || null, spellIds: ownershipSpells.map(s => s.spellId), managers,
+        categoryFlags: { draftedPlayer, tradedPlayer, futurePick, convertedPick, waiverAcquisition, reacquired, tradeChain, unresolvedRight },
+        categories,
+        acquisition: {
+          date: finite(firstSpell.acquiredAt) ? isoDate(firstSpell.acquiredAt) : null, acquiredAt: finite(firstSpell.acquiredAt) ? firstSpell.acquiredAt : null,
+          type: firstSpell.acquisitionType || 'unknown', owner: firstSpell.owner != null ? String(firstSpell.owner) : null, ownerName: firstSpell.ownerName || ownerName(firstSpell.owner),
+          viaDraft: firstSpell.viaDraft || null, quote: acquisitionQuote
+        },
+        currentQuote, acquisitionQuote,
+        holdingGains, holdingGainsComplete, currentHoldingChange, currentHoldingChangePct,
+        convertedToPlayerId: asset.convertedToPlayerId ?? null, convertedToPlayerName, convertedAt: finite(asset.convertedAt) ? isoDate(asset.convertedAt) : null,
+        unresolvedRight, unresolved: unresolvedRight ? { key: assetKey, ownerHandle: asset.currentOwner != null ? String(asset.currentOwner) : null, ownerName: asset.currentOwnerName || ownerName(asset.currentOwner), status: asset.currentStatus || 'unresolved-pick', converted: false, quote: currentQuote } : null,
+        descendants: { count: finite(descendants?.count) ? descendants.count : (descendants?.assetKeys || []).length, assetKeys: Array.isArray(descendants?.assetKeys) ? descendants.assetKeys : [], spellIds: Array.isArray(descendants?.spellIds) ? descendants.spellIds : [], totalCurrentValue: finite(descendants?.totalCurrentValue) ? descendants.totalCurrentValue : null, complete: descendants?.complete === true, partial: descendants?.partial === true, pricedCount: descendants?.pricedCount ?? null, unpricedCount: descendants?.unpricedCount ?? null },
+        production, verification, returnScope, componentId: comp?.componentId || null,
+        investment, assetComponents, ownershipSpells
+      });
+    }
+    const managers = [...managerHandles].map(handle => {
+      const assetsFor = assets.filter(a => (a.managers || []).includes(handle));
+      const ownedCurrent = assetsFor.filter(a => a.currentOwner === handle && (a.isOpen || a.unresolvedRight));
+      const spellsFor = assetsFor.reduce((n, a) => n + a.ownershipSpells.filter(s => s.owner === handle).length, 0);
+      const cats = {};
+      for (const a of assetsFor) for (const c of a.categories) if (!['verified', 'approximate'].includes(c)) cats[c] = (cats[c] || 0) + 1;
+      const comps = ((ledger.byOwner && ledger.byOwner.get(handle)) || []).filter(Boolean);
+      const verifiedComps = comps.filter(c => c.verified === true).length;
+      const unresolvedKeys = new Set();
+      for (const a of assetsFor) if (a.unresolvedRight) unresolvedKeys.add(a.assetKey);
+      for (const u of (model.franchises?.[handle]?.unresolvedFutureInvestments || [])) unresolvedKeys.add(String(u.assetKey || u.spellId || u.name || ''));
+      return {
+        handle: String(handle), name: ownerName(handle) || 'Team ' + handle,
+        assetCount: assetsFor.length, currentAssetCount: ownedCurrent.length, playerCount: assetsFor.filter(a => a.type === 'player').length, pickCount: assetsFor.filter(a => a.type === 'pick').length,
+        spellCount: spellsFor, categoryCounts: cats, unresolvedCount: unresolvedKeys.size,
+        verifiedComponents: verifiedComps, approximateComponents: comps.length - verifiedComps,
+        observedPeriodComponents: comps.filter(c => c.returnScope === 'observed-period').length,
+        completeLifetimeComponents: comps.filter(c => c.returnScope === 'complete-lifetime').length,
+        currentAssetKeys: ownedCurrent.map(a => a.assetKey), categoryLabels: Object.keys(cats).sort()
+      };
+    }).sort((a, b) => String(a.name).localeCompare(String(b.name)) || a.handle.localeCompare(b.handle));
+    const categoryCounts = {};
+    for (const key of LIFECYCLE_CATEGORY_ORDER) categoryCounts[key] = assets.filter(a => a.categories.includes(key)).length;
+    const counts = {
+      managers: managers.length, assets: assets.length, players: assets.filter(a => a.type === 'player').length, picks: assets.filter(a => a.type === 'pick').length,
+      spells: assets.reduce((n, a) => n + a.ownershipSpells.length, 0),
+      unresolvedRights: assets.filter(a => a.unresolvedRight).length,
+      verifiedAssets: assets.filter(a => a.verification === 'verified').length,
+      approximateAssets: assets.filter(a => a.verification === 'approximate').length,
+      verifiedComponents: components.filter(c => c && c.verified === true).length,
+      approximateComponents: components.filter(c => c && c.verified !== true).length,
+      observedPeriodComponents: components.filter(c => c && c.returnScope === 'observed-period').length,
+      completeLifetimeComponents: components.filter(c => c && c.returnScope === 'complete-lifetime').length,
+      categoryCounts, coverage: { assets: assets.length, managers: managers.length }
+    };
+    return { status: 'ok', leagueId: model.leagueId || null, leagueName: model.leagueName || null, currentSeason: model.currentSeason ?? null, asOf: finite(model.asOf) ? model.asOf : null, managers, assets, counts, categories: LIFECYCLE_CATEGORY_ORDER.map(key => ({ key, label: LIFECYCLE_CATEGORY_LABELS[key], count: categoryCounts[key] || 0 })) };
+  }
+
+  function filterLifecycleCatalog(catalog, filters = {}) {
+    if (!catalog || catalog.status !== 'ok') return [];
+    const handle = filters.handle != null && String(filters.handle) !== '' && String(filters.handle) !== '__all' ? String(filters.handle) : '';
+    const type = filters.type === 'player' || filters.type === 'pick' ? filters.type : '';
+    const category = filters.category && LIFECYCLE_CATEGORY_LABELS[filters.category] ? String(filters.category) : '';
+    const q = filters.query != null ? String(filters.query).trim().toLowerCase() : '';
+    return (catalog.assets || []).filter(a => {
+      if (handle && !(a.managers || []).includes(handle)) return false;
+      if (type && a.type !== type) return false;
+      if (category && !(a.categories || []).includes(category)) return false;
+      if (q) {
+        const hay = [a.name, a.assetKey, a.type, a.currentStatus, a.currentOwnerName, a.acquisition?.type, a.verification, a.returnScope, ...(a.managers || []), ...(a.categories || []).map(lifecycleCategoryLabel), ...(a.ownershipSpells || []).map(s => [s.ownerName, s.acquisitionType, s.dispositionType].filter(Boolean).join(' '))].filter(Boolean).join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function lifecycleAssetDetailHtml(modelInput, assetKey, opts = {}) {
+    const model = resolveModel(modelInput, opts);
+    if (!model || model.schema !== SCHEMA) return '<p class="text-[12px] text-zinc-400" data-lifecycle-asset-detail="unavailable">Asset lifecycle detail is unavailable: no live lifecycle model was supplied. Unknown values are never shown as zero.</p>';
+    const key = String(assetKey || '');
+    const catalog = opts.catalog || lifecycleCatalog(model);
+    const entry = opts.entry || (catalog.assets || []).find(a => a.assetKey === key) || null;
+    if (!entry) return `<p class="text-[12px] text-zinc-400" data-lifecycle-asset-detail="missing">Asset ${esc(key || '—')} is not present in this live lifecycle model. Unknown values are never shown as zero.</p>`;
+    const compId = entry.currentSpellId || entry.lastSpellId;
+    const rawComp = compId && model.__investmentLedger?.bySpell?.get(compId) || null;
+    const inv = rawComp ? lifecycleComponentSummary(rawComp) : entry.investment;
+    const badge = entry.verification === 'verified' ? branchBadge('verified') : entry.verification === 'approximate' ? branchBadge('approximate') : branchBadge('component-unavailable');
+    const metric = (label, value) => `<div class="min-w-0"><div class="text-[10px] text-zinc-500">${esc(label)}</div><div class="text-[12px] text-zinc-100" style="overflow-wrap:anywhere">${value}</div></div>`;
+    const numText = (v, signedValue = false) => finite(v) ? (signedValue ? signed(v) : fmt(v)) : '—';
+    const spellRows = entry.ownershipSpells.map(sp => {
+      const prod = lifecycleProductionText(sp.productionSummary || sp.production);
+      const hold = finite(sp.holdingChange) ? signed(sp.holdingChange) + (finite(sp.holdingChangePct) ? ' (' + pct(sp.holdingChangePct) + ')' : '') : '—';
+      const compBadge = sp.componentVerified === true ? branchBadge('verified') : sp.componentVerified === false ? branchBadge('approximate') : branchBadge('component-unavailable');
+      return `<li class="py-1.5 border-t border-white/5 first:border-t-0" data-ownership-spell="${esc(String(sp.spellId))}"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[11px]"><span class="text-zinc-100 font-medium">${esc(sp.acquisitionDate || 'date unavailable')}</span><span class="text-zinc-300">${esc(sp.ownerName || 'Unknown team')}</span><span class="text-[10px] text-zinc-500">${esc(branchTypeLabel(sp.acquisitionType))}${sp.isReacquisitionSpell ? ' · reacquisition' : ''}${sp.provenanceIncomplete ? ' · provenance incomplete' : ''}</span>${compBadge}</div><div class="text-[10px] text-zinc-400 mt-0.5 break-words">Acquired ${branchQuoteHtml(sp.acquisitionQuote, '— (unavailable)')}${sp.status === 'closed' ? ' → ' + esc(sp.departureDate || 'date unavailable') + ' ' + esc(branchTypeLabel(sp.dispositionType || 'closed')) + (sp.dispositionToName ? ' to ' + esc(sp.dispositionToName) : '') + ' · ' + branchQuoteHtml(sp.dispositionQuote, '— (unavailable)') : ' · current ' + branchQuoteHtml(sp.currentQuote, '— (unavailable)')} · holding change ${esc(hold)} · ${esc(prod)}</div></li>`;
+    }).join('');
+    const descNames = (entry.descendants?.assetKeys || []).map(k => model.assets?.[k]?.name || k);
+    const descValue = finite(entry.descendants?.totalCurrentValue) ? fmt(entry.descendants.totalCurrentValue) : (entry.descendants?.partial ? 'incomplete (unpriced branches)' : '— (unavailable)');
+    const invHtml = inv ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2" data-component-accounting="${esc(inv.componentId || '')}">
+      ${metric('Component verification', inv.verified ? branchBadge('verified') : branchBadge('approximate'))}
+      ${metric('Return scope', esc(lifecycleReturnScopeLabel(inv.returnScope)))}
+      ${metric('Observed from', esc(inv.observedFrom || '—'))}
+      ${metric('Original capital introduced', numText(inv.originalCapitalIntroduced))}
+      ${metric('Additional capital in connected packages', numText(inv.additionalCapitalIntroduced))}
+      ${metric('Waiver acquisitions (in capital above)', numText(inv.waiverAcquisitions))}
+      ${metric('Holding-period appreciation', numText(inv.holdingPeriodAppreciation, true))}
+      ${metric('Trade execution gain / loss', numText(inv.tradeExecutionGainsLosses, true))}
+      ${metric('Draft conversion impact', numText(inv.draftConversionImpact, true))}
+      ${metric('Release write-offs', numText(inv.releaseWriteOffs, true))}
+      ${metric('Current verified descendants', numText(inv.currentDescendantValue))}
+      ${metric('Observed-period nominal return', inv.observedPeriodNominalReturn == null ? '—' : signed(inv.observedPeriodNominalReturn) + (finite(inv.observedPeriodReturnPct) ? ' · ' + pct(inv.observedPeriodReturnPct) : ''))}
+      ${metric('Lifetime nominal return', inv.lifetimeNominalReturn == null ? '— · withheld' : signed(inv.lifetimeNominalReturn) + (finite(inv.lifetimeNominalReturnPct) ? ' · ' + pct(inv.lifetimeNominalReturnPct) : ''))}
+      ${metric('Reconciliation residual', inv.residual == null ? '—' : signed(inv.residual, 2) + (inv.reconciled ? ' · reconciled' : ' · incomplete'))}
+    </div>
+    <p class="text-[10px] text-zinc-500 mt-1.5">Component ${esc(inv.componentId || 'unknown')} · ${esc(String(inv.rootCount ?? '—'))} root(s) · ${esc(String(inv.spellCount ?? '—'))} spell(s). Complete-lifetime return and percentage are withheld for observed-period components (an original-own pick has no dated acquisition opening). Approximate components are excluded from verified totals and never added to verified values; unpriced marks stay unavailable. Reacquisitions use asset continuity only and stay in separate components.</p>` : `<p class="text-[11px] text-zinc-400 mt-2" data-component-accounting="unavailable">Investment component accounting is unavailable for this asset. Unknown capital or value is never shown as zero.</p>`;
+    const otherComps = (entry.assetComponents || []).length > 1 ? `<details class="mt-2 text-[11px]"><summary class="cursor-pointer text-zinc-300">All components for this asset · ${esc(String((entry.assetComponents || []).length))} (reacquisitions stay separate)</summary><ul class="mt-1">${entry.assetComponents.map(c => `<li class="py-0.5 border-t border-white/5 first:border-t-0">${esc(c.componentId || 'component')} · ${esc(lifecycleReturnScopeLabel(c.returnScope))} · ${c.verified ? 'verified' : 'approximate'} · current descendants ${finite(c.currentDescendantValue) ? fmt(c.currentDescendantValue) : '— (unavailable)'}</li>`).join('')}</ul></details>` : '';
+    return `<article class="mt-3 rounded-xl border border-white/10 p-3 min-w-0" data-lifecycle-asset-detail="${esc(entry.assetKey)}" data-verification="${esc(entry.verification)}" data-return-scope="${esc(entry.returnScope || 'unavailable')}">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><h4 class="text-[14px] font-semibold text-zinc-100 break-words">${esc(entry.name)} <span class="text-[11px] font-normal text-zinc-500">${esc(entry.assetKey)}</span></h4><span class="flex flex-wrap gap-1 items-center">${badge}<span class="text-[10px] text-zinc-500">${esc(lifecycleReturnScopeLabel(entry.returnScope))}</span></span></div>
+      <p class="text-[11px] text-zinc-400 mt-1">${esc(String(entry.type === 'pick' ? 'Draft pick' : 'Player'))} · current ${esc(entry.currentOwnerName || 'no current owner')} · status ${esc(String(entry.currentStatus || 'unknown'))}${entry.convertedToPlayerId != null ? ' · converted to ' + esc(entry.convertedToPlayerName || ('player ' + entry.convertedToPlayerId)) : ''}${entry.unresolvedRight ? ' · unresolved right' : ''}</p>
+      <p class="text-[11px] text-zinc-400 mt-1">Categories: ${entry.categories.length ? entry.categories.map(c => `<span class="inline-block rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300 mr-1 mb-0.5" data-category="${esc(c)}">${esc(lifecycleCategoryLabel(c))}</span>`).join('') : '<span class="text-zinc-500">none</span>'}</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+        ${metric('Acquisition date', esc(entry.acquisition.date || 'unavailable'))}
+        ${metric('Acquisition route', esc(branchTypeLabel(entry.acquisition.type)))}
+        ${metric('Acquisition quote', branchQuoteHtml(entry.acquisition.quote, '— (unavailable)'))}
+        ${metric('Current value', branchQuoteHtml(entry.currentQuote, '— (unavailable)'))}
+        ${metric('Current holding change', finite(entry.currentHoldingChange) ? esc(signed(entry.currentHoldingChange) + (finite(entry.currentHoldingChangePct) ? ' (' + pct(entry.currentHoldingChangePct) + ')' : '')) : esc(finite(entry.holdingGains) ? signed(entry.holdingGains) + ' observed total' : '—'))}
+        ${metric('Ownership production', esc(lifecycleProductionText(entry.production)))}
+        ${metric('Current descendants', esc(String(entry.descendants.count)) + ' · union value ' + esc(descValue))}
+        ${metric('Descendant assets', descNames.length ? esc(descNames.slice(0, 6).join(', ') + (descNames.length > 6 ? `, +${descNames.length - 6} more` : '')) : '—')}
+        ${metric('Spells / owners', esc(String(entry.ownershipSpells.length)) + ' · ' + esc(String(entry.managers.length)) + ' manager(s)')}
+      </div>
+      ${entry.unresolvedRight ? `<p class="text-[11px] text-amber-300 mt-2">Unresolved right: ownership or conversion is not settled. It is not counted as a current player value. ${branchQuoteHtml(entry.currentQuote, '— (unpriced / unavailable)')}</p>` : ''}
+      <h5 class="text-[12px] font-semibold text-zinc-100 mt-3">Ownership spells · ${esc(String(entry.ownershipSpells.length))}</h5>
+      <ul class="mt-1">${spellRows}</ul>
+      <h5 class="text-[12px] font-semibold text-zinc-100 mt-3">Investment component accounting</h5>
+      ${invHtml}${otherComps}
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        ${compId ? `<button type="button" class="vault-btn vault-btn-muted text-[11px]" data-inspect-spell="${esc(compId)}" onclick="AssetLifecycle.openInspector(window._assetLifecycleModel, this.getAttribute('data-inspect-spell'))">Open full spell inspector</button>` : ''}
+        <span class="text-[10px] text-zinc-500">Observed-period accounting covers loaded events and dated marks only; complete-lifetime return is withheld where an opening mark is unobserved.</span>
+      </div>
+    </article>`;
+  }
+
+  function renderLifecycleExplorerHtml(modelInput, opts = {}) {
+    const model = resolveModel(modelInput, opts);
+    if (!model || model.schema !== SCHEMA) {
+      return `<section class="mt-3 rounded-xl border border-white/10 p-3 text-[12px] text-zinc-400" data-lifecycle-explorer="unavailable" role="status"><h3 class="text-[14px] font-semibold text-zinc-100">Universal asset lifecycle</h3><p class="mt-1">The live lifecycle model is unavailable, so no universal asset directory can be shown. Unknown values are never shown as zero.</p></section>`;
+    }
+    const catalog = opts.catalog || lifecycleCatalog(model);
+    if (!catalog || catalog.status !== 'ok') {
+      return `<section class="mt-3 rounded-xl border border-white/10 p-3 text-[12px] text-zinc-400" data-lifecycle-explorer="unavailable" role="status"><h3 class="text-[14px] font-semibold text-zinc-100">Universal asset lifecycle</h3><p class="mt-1">No available lifecycle assets could be resolved from the live model. Unknown values are never shown as zero.</p></section>`;
+    }
+    const raw = opts.filters || {};
+    const validHandle = raw.handle != null && String(raw.handle) !== '__all' && catalog.managers.some(m => m.handle === String(raw.handle)) ? String(raw.handle) : '';
+    const filters = {
+      handle: validHandle,
+      type: raw.type === 'player' || raw.type === 'pick' ? raw.type : '',
+      category: raw.category && LIFECYCLE_CATEGORY_LABELS[raw.category] ? String(raw.category) : '',
+      query: raw.query != null ? String(raw.query) : '',
+      focus: raw.focus != null ? String(raw.focus) : (raw.focusAssetKey != null ? String(raw.focusAssetKey) : '')
+    };
+    const focusEntry = filters.focus ? (catalog.assets.find(a => a.assetKey === filters.focus) || null) : null;
+    if (!focusEntry) filters.focus = '';
+    const matching = filterLifecycleCatalog(catalog, { handle: filters.handle, type: filters.type, category: filters.category, query: filters.query });
+    const option = (value, label, selected) => `<option value="${esc(String(value))}"${selected ? ' selected' : ''}>${esc(String(label))}</option>`;
+    const handleOptions = option('', 'All managers (' + catalog.managers.length + ')', !filters.handle) +
+      catalog.managers.map(m => option(m.handle, m.name + ' · ' + m.currentAssetCount + ' current / ' + m.assetCount + ' total', filters.handle === m.handle)).join('');
+    const typeOptions = option('', 'All asset types', !filters.type) + option('player', 'Players (' + catalog.counts.players + ')', filters.type === 'player') + option('pick', 'Draft picks (' + catalog.counts.picks + ')', filters.type === 'pick');
+    const categoryOptions = option('', 'All lifecycle categories', !filters.category) + catalog.categories.map(c => option(c.key, c.label + ' (' + c.count + ')', filters.category === c.key)).join('');
+    const focusList = matching.slice();
+    if (focusEntry && !focusList.some(a => a.assetKey === focusEntry.assetKey)) focusList.unshift(focusEntry);
+    const focusOptions = option('', 'No focus · league-wide / manager view', !filters.focus) + focusList.map(a => option(a.assetKey, a.name + ' · ' + a.type + ' · ' + (a.currentOwnerName || a.currentStatus || 'unknown'), filters.focus === a.assetKey)).join('');
+    const managerSelected = filters.handle ? catalog.managers.find(m => m.handle === filters.handle) : null;
+    let focusHtml = '';
+    if (focusEntry) {
+      focusHtml = `<div data-lifecycle-focus="asset" data-focus-key="${esc(focusEntry.assetKey)}">${lifecycleAssetDetailHtml(model, focusEntry.assetKey, { entry: focusEntry, catalog })}${renderBranchingHtml(model, { focusAssetKey: focusEntry.assetKey, embedded: false, title: 'Branching family · ' + focusEntry.name })}</div>`;
+    } else if (filters.handle) {
+      focusHtml = `<div data-lifecycle-focus="manager" data-focus-handle="${esc(filters.handle)}">${renderManagerLifecycleHtml(model, filters.handle, { open: false, embeddedBranching: false })}${renderBranchingHtml(model, { handle: filters.handle, assetLimit: 'all', packageLimit: 'all', embedded: false, title: 'All branches · ' + (managerSelected?.name || 'manager') })}</div>`;
+    } else {
+      focusHtml = `<div data-lifecycle-focus="league"><p class="text-[12px] text-zinc-400 mt-2">League-wide sample. Choose a manager or an asset above to focus its complete connected family; the directory below lists every available asset.</p>${renderBranchingHtml(model, { assetLimit: opts.assetLimit || 12, packageLimit: opts.packageLimit || 12, embedded: false, title: 'League-wide lifecycle sample' })}</div>`;
+    }
+    const directoryAssets = opts.directoryLimit && Number.isInteger(opts.directoryLimit) ? matching.slice(0, opts.directoryLimit) : matching;
+    const row = a => {
+      const spellId = a.currentSpellId || a.lastSpellId;
+      const badge = a.verification === 'verified' ? branchBadge('verified') : a.verification === 'approximate' ? branchBadge('approximate') : branchBadge('component-unavailable');
+      const cats = a.categories.filter(c => !['verified', 'approximate'].includes(c)).map(c => `<span class="inline-block rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300 mr-1 mb-0.5" data-category="${esc(c)}">${esc(lifecycleCategoryLabel(c))}</span>`).join('');
+      const owned = a.currentOwnerName || (a.currentStatus === 'converted' ? 'Converted pick' : 'No current owner');
+      const currentVal = a.type === 'pick' && a.convertedToPlayerId != null ? `converted${a.convertedToPlayerName ? ' → ' + esc(a.convertedToPlayerName) : ''}` : branchQuoteHtml(a.currentQuote, '— (unavailable)');
+      const hold = finite(a.currentHoldingChange) ? signed(a.currentHoldingChange) + (finite(a.currentHoldingChangePct) ? ' (' + pct(a.currentHoldingChangePct) + ')' : '') : (finite(a.holdingGains) ? signed(a.holdingGains) + ' observed total' : '—');
+      const desc = `${a.descendants.count} descendant${a.descendants.count === 1 ? '' : 's'}` + (finite(a.descendants.totalCurrentValue) ? ' · ' + fmt(a.descendants.totalCurrentValue) : (a.descendants.partial ? ' · value incomplete' : ''));
+      return `<article class="rounded-lg border border-white/10 p-2.5 min-w-0" data-lifecycle-asset-row="${esc(a.assetKey)}" data-asset-key="${esc(a.assetKey)}" data-owner="${esc(a.currentOwner || '')}" data-managers="${esc(a.managers.join(' '))}" data-asset-type="${esc(a.type)}" data-categories="${esc(a.categories.join(' '))}" data-verification="${esc(a.verification)}" data-return-scope="${esc(a.returnScope || 'unavailable')}">
+        <div class="flex flex-wrap items-baseline justify-between gap-2"><div class="min-w-0"><div class="text-[12px] font-semibold text-zinc-100 break-words">${esc(a.name)} <span class="text-[10px] font-normal text-zinc-500">${esc(a.assetKey)}</span></div><div class="text-[10px] text-zinc-400">${esc(owned)} · ${esc(String(a.currentStatus || 'unknown'))}${a.acquisition.date ? ' · acquired ' + esc(a.acquisition.date) : ' · acquisition date unavailable'} · ${esc(branchTypeLabel(a.acquisition.type))}</div></div><div class="flex flex-wrap items-center gap-1">${badge}<span class="text-[10px] text-zinc-500">${esc(lifecycleReturnScopeLabel(a.returnScope))}</span></div></div>
+        <div class="text-[10px] text-zinc-400 mt-1 break-words">Current ${currentVal} · acquisition ${branchQuoteHtml(a.acquisitionQuote, '— (unavailable)')} · holding change ${esc(hold)} · ${esc(lifecycleProductionText(a.production))} · ${esc(desc)}</div>
+        <div class="mt-1">${cats || '<span class="text-[10px] text-zinc-500">No lifecycle category</span>'}</div>
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
+          ${spellId ? `<button type="button" class="vault-btn vault-btn-muted text-[10px]" data-inspect-spell="${esc(spellId)}" onclick="AssetLifecycle.openInspector(window._assetLifecycleModel, this.getAttribute('data-inspect-spell'))">Inspect spells</button>` : ''}
+          <button type="button" class="vault-btn vault-btn-muted text-[10px]" data-focus-key="${esc(a.assetKey)}" onclick="window.VaultLifecycleExplorer&&VaultLifecycleExplorer.focusAsset(this.getAttribute('data-focus-key'))">Focus family</button>
+        </div>
+      </article>`;
+    };
+    const directoryHtml = directoryAssets.length ? directoryAssets.map(row).join('') : '<p class="text-[12px] text-zinc-400" data-lifecycle-empty="1">No assets match these filters. Clear or change the filters to inspect every available asset; unknown values are never shown as zero.</p>';
+    const filtersHtml = `<div class="mt-3 rounded-xl border border-white/10 p-3 min-w-0" data-lifecycle-filters="1">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        <label class="text-[11px] text-zinc-400 flex flex-col gap-1">Manager<select class="vault-input text-[12px]" data-lifecycle-filter="handle" aria-label="Filter lifecycle assets by manager" onchange="window.VaultLifecycleExplorer&&VaultLifecycleExplorer.refresh()">${handleOptions}</select></label>
+        <label class="text-[11px] text-zinc-400 flex flex-col gap-1">Asset type<select class="vault-input text-[12px]" data-lifecycle-filter="type" aria-label="Filter lifecycle assets by type" onchange="window.VaultLifecycleExplorer&&VaultLifecycleExplorer.refresh()">${typeOptions}</select></label>
+        <label class="text-[11px] text-zinc-400 flex flex-col gap-1">Category<select class="vault-input text-[12px]" data-lifecycle-filter="category" aria-label="Filter lifecycle assets by category" onchange="window.VaultLifecycleExplorer&&VaultLifecycleExplorer.refresh()">${categoryOptions}</select></label>
+        <label class="text-[11px] text-zinc-400 flex flex-col gap-1">Focus asset<select class="vault-input text-[12px]" data-lifecycle-filter="focus" aria-label="Focus lifecycle explorer on an asset" onchange="window.VaultLifecycleExplorer&&VaultLifecycleExplorer.focusAsset(this.value)">${focusOptions}</select></label>
+        <label class="text-[11px] text-zinc-400 flex flex-col gap-1">Search<input type="search" class="vault-input text-[12px]" data-lifecycle-filter="query" aria-label="Search lifecycle assets" placeholder="Player, pick, manager, route" value="${esc(filters.query)}" oninput="window.VaultLifecycleExplorer&&VaultLifecycleExplorer.onQueryInput(this.value)" autocomplete="off"></label>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] text-zinc-400" data-lifecycle-visible-count="${matching.length}" role="status">Showing ${matching.length} of ${catalog.assets.length} assets · ${catalog.managers.length} managers</span><button type="button" class="vault-btn vault-btn-muted text-[11px]" onclick="window.VaultLifecycleExplorer&&VaultLifecycleExplorer.reset()">Reset filters</button></div>
+    </div>`;
+    return `<section class="mt-3 rounded-xl border border-white/10 p-3 min-w-0" data-lifecycle-explorer="1" data-explorer-managers="${catalog.managers.length}" data-explorer-assets="${catalog.assets.length}" data-explorer-visible="${matching.length}" data-explorer-focus="${esc(filters.focus || filters.handle || 'league')}" aria-label="Universal asset lifecycle explorer">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-[15px] font-semibold text-zinc-100">Universal asset lifecycle · every manager and asset</h3><span class="text-[10px] text-zinc-500">${esc(catalog.leagueName || 'Live league')}${catalog.leagueId ? ' · ' + esc(String(catalog.leagueId)) : ''}${catalog.asOf ? ' · as of ' + esc(isoDate(catalog.asOf)) : ''}</span></div>
+      <p class="text-[12px] text-zinc-400 mt-1">Live lifecycle model for all ${catalog.managers.length} managers: ${catalog.counts.assets} assets, ${catalog.counts.players} players, ${catalog.counts.picks} draft picks, ${catalog.counts.spells} ownership spells. Covers drafted players, traded players, future and converted picks, waiver/free-agent additions, reacquisitions and multi-trade chains with dated marks, ownership production, holding changes, additional capital, trade execution, releases and current descendants. Branching and converging families use shared packages without inventing asset-to-asset pairings.</p>
+      <p class="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500" data-explorer-summary="1"><span>${catalog.managers.length} managers</span> · <span>${catalog.counts.assets} assets</span> · <span>${catalog.counts.picks} picks</span> · <span>${catalog.counts.unresolvedRights} unresolved right(s)</span> · <span>${catalog.counts.verifiedComponents} verified / ${catalog.counts.approximateComponents} approximate components</span> · <span>${catalog.counts.completeLifetimeComponents} complete-lifetime / ${catalog.counts.observedPeriodComponents} observed-period component(s)</span></p>
+      ${filtersHtml}
+      ${focusHtml}
+      <div class="mt-4" data-lifecycle-directory="1" data-directory-total="${matching.length}"><div class="flex flex-wrap items-baseline justify-between gap-2"><h4 class="text-[13px] font-semibold text-zinc-100">Asset directory · every available asset matching filters</h4><span class="text-[10px] text-zinc-500">${directoryAssets.length} shown of ${matching.length} matching · every row opens its spells and family</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2" style="max-height:32rem;overflow:auto;overscroll-behavior:contain" role="region" aria-label="All matching lifecycle assets">${directoryHtml}</div></div>
+      <p class="text-[10px] text-zinc-500 mt-2">Dated marks come from the existing Vault price history and freshness rules; missing, stale or unpriced marks are displayed as unavailable, never zero. Verified components require dated marks and verified custody; approximate components stay excluded from verified totals. Complete-lifetime return is withheld where an original-own pick has no dated acquisition opening; observed-period accounting starts at the first dated mark. Inheritance and mid-season manager changes use the loaded ownership evidence. Select an asset row or Focus family to inspect branching, convergence, reacquisition, pick conversion and current descendants.</p>
+    </section>`;
+  }
+
   return {
     SCHEMA, INPUT_SCHEMA, HORIZONS,
     buildLifecycle, buildCached, createLifecycleCache, cacheKeyFor, lifecycleRevision, setActiveModel,
@@ -3290,6 +3806,8 @@
     investmentLedgerFor, investmentComponentForSpell,
     renderManagerLifecycleHtml, renderTradeLifecycleHtml, renderDraftLifecycleHtml, renderInspectorHtml,
     renderBranchingHtml, renderManagerBranchingHtml, buildBranchGraph,
+    lifecycleCatalog, filterLifecycleCatalog, lifecycleAssetDetailHtml, renderLifecycleExplorerHtml,
+    LIFECYCLE_CATEGORY_LABELS,
     openInspector, closeInspector,
     _internal: { classifyQuote, marketChangeOf, horizonRow, normalizeExistingTiming, HORIZONS, esc }
   };

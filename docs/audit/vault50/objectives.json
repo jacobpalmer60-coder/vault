@@ -1,0 +1,690 @@
+{
+  "schemaVersion": "vault50-objectives-check-v1",
+  "generatedAt": "2026-12-26T05:45:11.239Z",
+  "engine": {
+    "strategyVersion": null,
+    "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
+    "defaultObjectivePolicy": "vault50-bounded-v1"
+  },
+  "status": "pass",
+  "assertions": {
+    "passed": 15,
+    "failed": 0,
+    "total": 15
+  },
+  "failures": [],
+  "scope": "Phase 4 independent fixtures for all eight strategy objectives (contend, retool, rebuild, maintain, consolidate, accumulate_picks, sell_depreciating, acquire_undervalued): distinct provisional weight vectors, measured ranking and sensitivity, manager-selected objective separation from engine assessment, conflict/agreement explanation, input-response checks, incomplete-evidence blocking and no official pricing/grading changes. Synthetic fixture values only.",
+  "mode": "max-benefit exploration mode with bounded policy (vault50-bounded-v1), fixed maxEvaluations=400 and deadlineMs=120000 for deterministic checks; bounded search still claims no global optimality.",
+  "fixtureValuesChanged": false,
+  "officialPricingChanged": false,
+  "officialGradingWeightsChanged": false,
+  "vaultValuesChanged": false,
+  "sleeperWrites": false,
+  "checks": [
+    {
+      "name": "all eight objectives expose distinct provisional preference vectors and the versioned objective policy",
+      "ok": true,
+      "detail": {
+        "objectives": [
+          "contend",
+          "retool",
+          "rebuild",
+          "maintain",
+          "consolidate",
+          "accumulate_picks",
+          "sell_depreciating",
+          "acquire_undervalued"
+        ],
+        "weightVectors": 8
+      }
+    },
+    {
+      "name": "each objective ranks measured outcomes with sensitivity, non-dominance and no acceptance probability",
+      "ok": true,
+      "detail": {
+        "contend": {
+          "topKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+          "utility": 0.81947,
+          "partnerUtility": 0.0368,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "retool": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.09177,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "rebuild": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.21525,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "maintain": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 0.94344,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "consolidate": {
+          "topKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+          "utility": 0.70399,
+          "partnerUtility": 0.0368,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": false
+        },
+        "accumulate_picks": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.16928,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "sell_depreciating": {
+          "topKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+          "utility": 1.34295,
+          "partnerUtility": -1.5488,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        },
+        "acquire_undervalued": {
+          "topKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+          "utility": 0.7405,
+          "partnerUtility": 0.0368,
+          "components": [
+            "capital",
+            "depreciation",
+            "depth",
+            "future",
+            "lineup",
+            "undervalued",
+            "youth"
+          ],
+          "sensitivityStable": true
+        }
+      }
+    },
+    {
+      "name": "engine assessment stays fixed while manager-selected objective changes ranking context",
+      "ok": true,
+      "detail": {
+        "engineRecommendedObjective": "contend",
+        "managerSelections": [
+          "contend",
+          "retool",
+          "rebuild",
+          "maintain",
+          "consolidate",
+          "accumulate_picks",
+          "sell_depreciating",
+          "acquire_undervalued"
+        ]
+      }
+    },
+    {
+      "name": "objective conflicts produce different packages and legitimate agreement groups share multi-dimension packages",
+      "ok": true,
+      "detail": {
+        "groups": {
+          "player:t1-wr0=>player:t2-rb2|player:t2-wr2": [
+            "contend",
+            "consolidate",
+            "acquire_undervalued"
+          ],
+          "player:t1-rb1=>pick:2027-1-2|player:t2-rb2": [
+            "retool",
+            "rebuild",
+            "maintain",
+            "accumulate_picks",
+            "sell_depreciating"
+          ]
+        },
+        "explanation": "Agreement among retool, rebuild, maintain, accumulate_picks and sell_depreciating is legitimate: the shared package (T1 RB1 for 2027 1st + T2 RB2) improves future, capital, youth and depreciation dimensions together, whose weights dominate those objectives. Agreement among contend, consolidate and acquire_undervalued is legitimate: their shared package (T1 WR0 for T2 RB2 + T2 WR2) improves lineup and consolidation/undervalued utility. Contend versus rebuild is a real conflict and selects different packages."
+      }
+    },
+    {
+      "name": "input changes alter measured utility for all eight objectives and change the top package for most",
+      "ok": true,
+      "detail": {
+        "agedByYears": 4,
+        "topChangeCount": 6,
+        "topChanged": [
+          "retool",
+          "rebuild",
+          "maintain",
+          "accumulate_picks",
+          "sell_depreciating",
+          "acquire_undervalued"
+        ],
+        "changed": {
+          "contend": {
+            "keyChanged": false,
+            "beforeKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "afterKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "beforeUtility": 0.81947,
+            "afterUtility": 0.83512
+          },
+          "retool": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+            "beforeUtility": 1.09177,
+            "afterUtility": 0.74702
+          },
+          "rebuild": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-rb1=>pick:2027-1-2|player:t2-wr1",
+            "beforeUtility": 1.21525,
+            "afterUtility": 1.0424
+          },
+          "maintain": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-wr0=>pick:2027-1-2|player:t2-wr2",
+            "beforeUtility": 0.94344,
+            "afterUtility": 0.76993
+          },
+          "consolidate": {
+            "keyChanged": false,
+            "beforeKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "afterKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "beforeUtility": 0.70399,
+            "afterUtility": 0.71815
+          },
+          "accumulate_picks": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-rb1=>pick:2027-1-2|player:t2-wr1",
+            "beforeUtility": 1.16928,
+            "afterUtility": 0.98171
+          },
+          "sell_depreciating": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-rb1=>pick:2027-1-2|player:t2-rb2",
+            "afterKey": "player:t1-rb1=>pick:2027-1-2|player:t2-wr1",
+            "beforeUtility": 1.34295,
+            "afterUtility": 1.11827
+          },
+          "acquire_undervalued": {
+            "keyChanged": true,
+            "beforeKey": "player:t1-wr0=>player:t2-rb2|player:t2-wr2",
+            "afterKey": "player:t1-rb1=>player:t2-rb2|player:t2-wr2",
+            "beforeUtility": 0.7405,
+            "afterUtility": 0.77343
+          }
+        }
+      }
+    },
+    {
+      "name": "incomplete manager evidence blocks every objective and stays unknown instead of zero",
+      "ok": true,
+      "detail": {
+        "contend": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "retool": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "rebuild": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "maintain": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "consolidate": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "accumulate_picks": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "sell_depreciating": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        },
+        "acquire_undervalued": {
+          "action": "do-nothing",
+          "noSuitableOpportunity": false,
+          "rationale": "No package could be measured on a complete evidence basis, so no unknown improvement is ranked as a recommendation. Search was truncated (max-evaluations): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool."
+        }
+      }
+    },
+    {
+      "name": "objective support stays inside the versioned provisional policy and never claims official pricing or grading changes",
+      "ok": true,
+      "detail": {
+        "objectivePolicy": "vault50-bounded-v1",
+        "weightsChanged": false,
+        "officialPricingChanged": false,
+        "officialGradingWeightsChanged": false,
+        "vaultValuesChanged": false
+      }
+    },
+    {
+      "name": "isolated objective edge: contend",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 3.2,
+          "depthDelta": -0.2286,
+          "futureDelta": -0.056,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.5851,
+          "marketValueDelta": 480,
+          "knownMarketValueDelta": 480,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 26.153,
+          "top3ShareAfter": 0.5137,
+          "futureProductionAfter": 87.736,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0.6979,
+          "depth": -0.0499,
+          "future": 0.0759,
+          "capital": 0,
+          "youth": -0.2948,
+          "depreciation": -2.7643,
+          "undervalued": 0
+        },
+        "utility": 0.3111
+      }
+    },
+    {
+      "name": "isolated objective edge: retool",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 2.4318,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": 0.6828,
+          "marketValueDelta": 0,
+          "knownMarketValueDelta": 0,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.026,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 88.596,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0.2803,
+          "capital": 0,
+          "youth": 0.4097,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0.25854
+      }
+    },
+    {
+      "name": "isolated objective edge: rebuild",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-rb0=>pick:2027-1-2|player:t2-rb2",
+        "outcome": {
+          "lineupDelta": -4.2,
+          "depthDelta": 0.3,
+          "futureDelta": 0.8449,
+          "capitalDelta": 3000,
+          "draftQualityDelta": 1,
+          "youthDelta": 0.1236,
+          "marketValueDelta": 1370,
+          "knownMarketValueDelta": 1370,
+          "knownCapitalDelta": 3000,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.422,
+          "top3ShareAfter": 0.5117,
+          "futureProductionAfter": 84.168,
+          "draftQualityAfter": 2,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": -0.916,
+          "depth": 0.0654,
+          "future": -0.3349,
+          "capital": 1.2822,
+          "youth": 0.0485,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0.20572
+      }
+    },
+    {
+      "name": "isolated objective edge: maintain",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 0,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": 0,
+          "marketValueDelta": 0,
+          "knownMarketValueDelta": 0,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.572,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 86.906,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0,
+          "capital": 0,
+          "youth": 0,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0
+      }
+    },
+    {
+      "name": "isolated objective edge: consolidate",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-rb1|player:t1-wr0=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 7.9,
+          "depthDelta": -4.4769,
+          "futureDelta": 2.1641,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.527,
+          "marketValueDelta": -820,
+          "knownMarketValueDelta": -820,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 26.006,
+          "top3ShareAfter": 0.5308,
+          "futureProductionAfter": 91.448,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": -0.9839999999999999,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "RB",
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 1.723,
+          "depth": -0.9764,
+          "future": 0.5978,
+          "capital": 0,
+          "youth": -0.3101,
+          "depreciation": -1.4593,
+          "undervalued": 0
+        },
+        "utility": 0.28273
+      }
+    },
+    {
+      "name": "isolated objective edge: accumulate_picks",
+      "ok": true,
+      "detail": {
+        "key": "pick:2027-1-1=>pick:2027-1-2",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 5.9866,
+          "capitalDelta": 2500,
+          "draftQualityDelta": 0,
+          "youthDelta": 0,
+          "marketValueDelta": 2500,
+          "knownMarketValueDelta": 2500,
+          "knownCapitalDelta": 2500,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.572,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 87.104,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0.1796,
+          "capital": 0.8381,
+          "youth": 0,
+          "depreciation": 0,
+          "undervalued": 0
+        },
+        "utility": 0.54732
+      }
+    },
+    {
+      "name": "isolated objective edge: sell_depreciating",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-rb1=>player:t2-rb1",
+        "outcome": {
+          "lineupDelta": 0,
+          "depthDelta": 0,
+          "futureDelta": 2.1059,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": 0.6315,
+          "marketValueDelta": 0,
+          "knownMarketValueDelta": 0,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.011,
+          "top3ShareAfter": 0.5199,
+          "futureProductionAfter": 87.042,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0,
+          "depth": 0,
+          "future": 0.0632,
+          "capital": 0,
+          "youth": 0.3509,
+          "depreciation": 1.305,
+          "undervalued": 0
+        },
+        "utility": 0.59654
+      }
+    },
+    {
+      "name": "isolated objective edge: acquire_undervalued",
+      "ok": true,
+      "detail": {
+        "key": "player:t1-wr2=>player:t2-wr2",
+        "outcome": {
+          "lineupDelta": 3.2,
+          "depthDelta": -0.2286,
+          "futureDelta": -4.1736,
+          "capitalDelta": 0,
+          "draftQualityDelta": 0,
+          "youthDelta": -0.0173,
+          "marketValueDelta": -3230,
+          "knownMarketValueDelta": -3230,
+          "knownCapitalDelta": 0,
+          "replacementAdjustedDelta": null,
+          "ageWeightedAfter": 25.623,
+          "top3ShareAfter": 0.5658,
+          "futureProductionAfter": 90.043,
+          "draftQualityAfter": 1,
+          "unpricedPicksAfter": 0,
+          "unpricedPlayersAfter": 0,
+          "unfilledSlotsBefore": 0,
+          "unfilledSlotsAfter": 0,
+          "unfilledSlotsDelta": 0,
+          "depthReserveDelta": 0,
+          "evidenceComplete": true,
+          "needsAfter": [
+            "TE"
+          ],
+          "surplusesAfter": []
+        },
+        "rawComponents": {
+          "lineup": 0.6979,
+          "depth": -0.0499,
+          "future": 0.2353,
+          "capital": 0,
+          "youth": 0.008,
+          "depreciation": 0,
+          "undervalued": 1.029
+        },
+        "utility": 0.78099
+      }
+    }
+  ]
+}

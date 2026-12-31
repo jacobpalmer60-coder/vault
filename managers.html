@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=7a95eb5c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 #summary[data-view="market"][data-columns="basic"] #managerSummaryTable > :is(thead,tbody) > tr:not([id^="manager-detail-"]) > :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8)){display:none}
@@ -100,12 +100,18 @@
     <p id="tradeCoverage" class="text-[12px] text-zinc-400 mt-2" aria-live="polite"></p>
   </div>
 
-  <details id="lifecycleBranchingBenchmark" class="card rounded-vault p-4 mb-8" data-lifecycle-benchmark="1">
-    <summary class="cursor-pointer text-[16px] font-semibold py-2">Asset lifecycle branching · Skat Pack benchmark</summary>
-    <p class="text-[12px] text-zinc-400 mt-1">Origin, shared trade packages and current holders for the stored League of Gold Skat Pack investment chain (Goff, Allen, Rice, Gainwell, Charbonnet). Shows draft-day prices, trade-day prices, current values, ownership production, unresolved rights and evidence classifications from the stored public receipt. Reuses the stored receipt; no new Sleeper request or transaction.</p>
-    <button type="button" id="loadLifecycleBenchmark" onclick="loadBranchingBenchmark()" class="vault-btn vault-btn-muted mt-3">Load Skat Pack branching benchmark</button>
-    <p id="lifecycleBenchmarkStatus" class="text-[12px] text-zinc-400 mt-2" role="status" aria-live="polite"></p>
-    <div id="lifecycleBenchmarkBody" class="mt-3 min-w-0"></div>
+  <details id="assetLifecycleExplorer" class="card rounded-vault p-4 mb-8" data-lifecycle-explorer-panel="1">
+    <summary class="cursor-pointer text-[16px] font-semibold py-2">Universal asset lifecycle · all managers and assets</summary>
+    <p class="text-[12px] text-zinc-400 mt-1">Inspect live lifecycle chains for every loaded manager and asset in this league: drafted and traded players, future picks, converted picks, waiver and free-agent additions, reacquisitions and multi-trade branching/converging families. Shows dated acquisition and current marks, holding gains, ownership production, additional capital, trade execution, releases, current descendants, observed-period vs complete-lifetime accounting and verified vs approximate evidence from the live loaded model. No stored selected benchmark and no new Sleeper request.</p>
+    <p id="lifecycleExplorerStatus" class="text-[12px] text-zinc-400 mt-2" role="status" aria-live="polite">Loading live lifecycle model…</p>
+    <div id="lifecycleExplorerBody" class="mt-3 min-w-0"></div>
+    <details id="lifecycleLegacyReceipt" class="mt-4" data-lifecycle-benchmark="1">
+      <summary class="cursor-pointer text-[13px] font-medium py-1">Archived 4.6 reference · Skat Pack stored receipt</summary>
+      <p class="text-[12px] text-zinc-400 mt-1">Historical stored public receipt retained for reference only; it is not the live visualization. The universal explorer above covers every manager and asset from the loaded league model. No new Sleeper request or transaction.</p>
+      <button type="button" id="loadLifecycleBenchmark" onclick="loadBranchingBenchmark()" class="vault-btn vault-btn-muted mt-2">Load archived Skat Pack receipt</button>
+      <p id="lifecycleBenchmarkStatus" class="text-[12px] text-zinc-400 mt-2" role="status" aria-live="polite"></p>
+      <div id="lifecycleBenchmarkBody" class="mt-3 min-w-0"></div>
+    </details>
   </details>
 
   <nav class="vault-view-tabs" aria-label="Manager workspace shortcuts">
@@ -125,16 +131,16 @@
 
 <script src="vault-core.js?v=fce2f9aa"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="league-intelligence.js?v=82036bd6"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
-<script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=367f8b37"></script>
+<script src="league-intelligence.js?v=c9d4a22b"></script>
+<script src="vault-nav.js?v=5500eb32"></script>
+<script src="market-data.js?v=a4966805"></script>
+<script src="player-card.js?v=30d0ce21"></script>
 <script src="trade-evidence.js?v=01076079"></script>
-<script src="manager-audit.js?v=36d4115d"></script>
-<script src="trade-outcomes.js?v=55a5a98a"></script>
-<script src="dynasty-intelligence.js?v=a0f81d06"></script>
-<script src="strategy-core.js?v=3e7b3602"></script>
-<script src="strategy-evidence-ui.js?v=00ea4d66"></script>
+<script src="manager-audit.js?v=d0e191ec"></script>
+<script src="trade-outcomes.js?v=ed50383f"></script>
+<script src="dynasty-intelligence.js?v=449c8a39"></script>
+<script src="strategy-core.js?v=ca94e0bb"></script>
+<script src="strategy-evidence-ui.js?v=fefa7732"></script>
 <script>
 function vaultStrategyManagerHtml(state, rosterId) {
   try {
@@ -606,11 +612,13 @@ function initManagerRecord(allGraded, teams, tradeActivity, pendingTrades, manag
 document.getElementById("managerSearch").addEventListener("input",()=>{if(glanceData)renderSummaryTable(glanceData.rows,glanceData.teams);});
 
 let assetLifecycleCache = null, assetLifecyclePromise = null, lifecycleInput = null, lastManagerRosterId = null, lastManagerStats = null, lastManagerTeams = null;
+let lifecycleExplorerFilters = { handle: '', type: '', category: '', query: '', focus: '' };
+let lifecycleExplorerQueryTimer = null;
 function ensureAssetLifecycle(){
   if(window.AssetLifecycle) return Promise.resolve(window.AssetLifecycle);
   if(!assetLifecyclePromise){
     assetLifecyclePromise = new Promise((resolve,reject)=>{
-      const s=document.createElement('script'); s.src='asset-lifecycle.js?v=028f9873'; s.async=true;
+      const s=document.createElement('script'); s.src='asset-lifecycle.js?v=df20115b'; s.async=true;
       s.onload=()=>window.AssetLifecycle?resolve(window.AssetLifecycle):reject(Error('Asset lifecycle engine unavailable.'));
       s.onerror=()=>{assetLifecyclePromise=null;reject(Error('Asset lifecycle engine unavailable.'));};
       document.head.appendChild(s);
@@ -647,6 +655,82 @@ async function loadBranchingBenchmark(){
     status.textContent = 'Asset lifecycle branching benchmark unavailable: ' + ((e && e.message) || 'unknown error') + '. Unknown values remain unavailable, not zero.';
   }
 }
+function renderLifecycleExplorer(){
+  const statusEl = document.getElementById('lifecycleExplorerStatus');
+  const body = document.getElementById('lifecycleExplorerBody');
+  if(!body) return;
+  if(!window.AssetLifecycle || !window._assetLifecycleModel || typeof AssetLifecycle.renderLifecycleExplorerHtml !== 'function'){
+    body.innerHTML = '';
+    if(statusEl){
+      statusEl.className = 'text-[12px] ' + (lifecycleInput ? 'text-amber-300' : 'text-zinc-400') + ' mt-2';
+      statusEl.textContent = lifecycleInput
+        ? 'Universal asset lifecycle explorer unavailable: the live lifecycle model could not be built from the loaded league evidence. Unknown values remain unavailable, not zero.'
+        : 'Loading live lifecycle model…';
+    }
+    return;
+  }
+  try{
+    const model = window._assetLifecycleModel;
+    const catalog = AssetLifecycle.lifecycleCatalog(model);
+    body.innerHTML = AssetLifecycle.renderLifecycleExplorerHtml(model, { filters: { ...lifecycleExplorerFilters }, catalog });
+    if(statusEl){
+      const c = catalog && catalog.counts ? catalog.counts : {};
+      statusEl.className = 'text-[12px] text-zinc-400 mt-2';
+      statusEl.textContent = `Live lifecycle explorer · ${c.managers || 0} managers · ${c.assets || 0} assets · ${c.spells || 0} ownership spells · ${c.verifiedComponents || 0} verified / ${c.approximateComponents || 0} approximate components · ${c.completeLifetimeComponents || 0} complete-lifetime / ${c.observedPeriodComponents || 0} observed-period. Every asset row opens its spells and connected family; unknown marks stay unavailable, never zero.`;
+    }
+  }catch(e){
+    console.warn('Asset lifecycle explorer render unavailable', e);
+    body.innerHTML = '';
+    if(statusEl){
+      statusEl.className = 'text-[12px] text-amber-300 mt-2';
+      statusEl.textContent = 'Universal asset lifecycle explorer unavailable: ' + ((e && e.message) || 'unknown error') + '. Unknown values remain unavailable, not zero.';
+    }
+  }
+}
+function readLifecycleFilters(){
+  const body = document.getElementById('lifecycleExplorerBody');
+  const read = name => { const el = body && body.querySelector('[data-lifecycle-filter="' + name + '"]'); return el ? String(el.value || '') : undefined; };
+  return { handle: read('handle'), type: read('type'), category: read('category'), query: read('query'), focus: read('focus') };
+}
+window.VaultLifecycleExplorer = {
+  refresh(preserveFocus){
+    const read = readLifecycleFilters();
+    lifecycleExplorerFilters = {
+      handle: read.handle === undefined ? lifecycleExplorerFilters.handle : read.handle,
+      type: read.type === undefined ? lifecycleExplorerFilters.type : read.type,
+      category: read.category === undefined ? lifecycleExplorerFilters.category : read.category,
+      query: read.query === undefined ? lifecycleExplorerFilters.query : read.query,
+      focus: preserveFocus === true && read.focus !== undefined ? read.focus : ''
+    };
+    renderLifecycleExplorer();
+  },
+  focusAsset(key){
+    const read = readLifecycleFilters();
+    lifecycleExplorerFilters = {
+      handle: read.handle === undefined ? lifecycleExplorerFilters.handle : read.handle,
+      type: read.type === undefined ? lifecycleExplorerFilters.type : read.type,
+      category: read.category === undefined ? lifecycleExplorerFilters.category : read.category,
+      query: read.query === undefined ? lifecycleExplorerFilters.query : read.query,
+      focus: key == null ? '' : String(key)
+    };
+    renderLifecycleExplorer();
+  },
+  onQueryInput(value){
+    lifecycleExplorerFilters.query = value == null ? '' : String(value);
+    clearTimeout(lifecycleExplorerQueryTimer);
+    lifecycleExplorerQueryTimer = setTimeout(() => {
+      const caret = lifecycleExplorerFilters.query.length;
+      renderLifecycleExplorer();
+      const input = document.querySelector('#lifecycleExplorerBody [data-lifecycle-filter="query"]');
+      if(input && typeof input.focus === 'function'){ input.focus(); try{ input.setSelectionRange(caret, caret); }catch{} }
+    }, 200);
+  },
+  reset(){
+    clearTimeout(lifecycleExplorerQueryTimer);
+    lifecycleExplorerFilters = { handle: '', type: '', category: '', query: '', focus: '' };
+    renderLifecycleExplorer();
+  }
+};
 async function loadAssetLifecycle(){
   try{
     await ensureAssetLifecycle();
@@ -657,9 +741,10 @@ async function loadAssetLifecycle(){
     const opts = asOf != null ? { vault: Vault, asOf } : { vault: Vault };
     window._assetLifecycleModel = AssetLifecycle.buildCached(assetLifecycleCache || (assetLifecycleCache = AssetLifecycle.createLifecycleCache()), lifecycleInput, opts);
     AssetLifecycle.setActiveModel(window._assetLifecycleModel);
+    renderLifecycleExplorer();
     if(lastManagerStats&&lastManagerTeams) render(lastManagerStats,lastManagerTeams);
     if(lastManagerRosterId!=null) renderManagerRecord(lastManagerRosterId);
-  }catch(e){ console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; }
+  }catch(e){ console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; renderLifecycleExplorer(); }
 }
 async function init() {
   const status = document.getElementById('status');

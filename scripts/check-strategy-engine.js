@@ -344,11 +344,11 @@ check('league transitions: vacancy, replacement, roster-ID change, expansion and
   const missingOwner = S.transitionPlan({ teams: base, slots: SLOTS, league: LEAGUE, transition: { managerReplacements: [{ rosterId: 3 }] } });
   assert(!missingOwner.ok && missingOwner.errors.some(e => e.code === 'manager-replacement-owner-missing'), 'missing replacement ownership not inferred');
   const genericVacant = S.transitionPlan({ teams: base, slots: SLOTS, league: LEAGUE, transition: { vacant: true } });
-  assert(genericVacant.ok && genericVacant.requiresRules.some(r => r.rule === 'vacant-roster-ids'), 'generic vacancy flag asks for explicit IDs');
+  assert(!genericVacant.ok && genericVacant.structurallyValid === true && genericVacant.status === 'rules-incomplete' && genericVacant.requiresRules.some(r => r.rule === 'vacant-roster-ids'), 'generic vacancy flag asks for explicit IDs and is not ready');
   const exp = S.transitionPlan({ teams: base, slots: SLOTS, league: LEAGUE, transition: { expansion: [{ rosterId: 6, teamName: 'Expansion Six', ownerId: 'u6', plist: [P('e1', 'Expansion QB', 'QB', 25, 12, 1500)], picks: [] }] } });
   assert(exp.ok && exp.afterTeamCount === base.length + 1 && exp.teams.some(t => String(t.rosterId) === '6'), 'explicit expansion franchise added');
   const expCount = S.transitionPlan({ teams: base, slots: SLOTS, league: LEAGUE, transition: { expansion: { addTeams: 2 } } });
-  assert(expCount.ok && expCount.afterTeamCount === base.length && expCount.requiresRules.some(r => r.rule === 'expansion-franchise-definition') && expCount.unresolvedExpansion.length === 1, 'count-only expansion invents no franchises');
+  assert(!expCount.ok && expCount.structurallyValid === true && expCount.status === 'rules-incomplete' && expCount.afterTeamCount === base.length && expCount.requiresRules.some(r => r.rule === 'expansion-franchise-definition') && expCount.unresolvedExpansion.length === 1, 'count-only expansion invents no franchises and is not ready');
   return { teamCount: before.afterTeamCount, continuity: before.continuity.length };
 });
 
@@ -361,7 +361,7 @@ check('contraction and dispersal: explicit assignments, auction budgets, pick tr
   ] }, pickTreatment: { mode: 'void', pickKeys: ['pick:2027-1-3'] } };
   const res = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition });
   eq(JSON.stringify(txTeams), JSON.stringify(raw), 'contraction input unmodified');
-  assert(res.ok, JSON.stringify(res.errors));
+  assert(res.structurallyValid === true && res.status === 'assignments-incomplete' && res.readyForHypotheticalExecution === false && res.errors.length === 0, 'partial explicit dispersal is structurally valid, assignments incomplete, not ready: ' + JSON.stringify(res.errors));
   eq(res.afterTeamCount, 4, 'dissolved team removed'); assert(!res.teams.some(t => String(t.rosterId) === '3'), 'dissolved franchise absent from active teams');
   assert(res.teams.find(t => String(t.rosterId) === '1').plist.some(p => p.id === 'r-rb1'), 'assignment to team 1'); assert(res.teams.find(t => String(t.rosterId) === '2').plist.some(p => p.id === 'r-wr1'), 'assignment to team 2');
   eq(res.explicitAssignments.length, 3);
@@ -374,17 +374,17 @@ check('contraction and dispersal: explicit assignments, auction budgets, pick tr
   assert(res.warnings.some(w => /origin label/i.test(w)), 'unresolved pick-right warning');
   eq(res.inactiveFranchises.length, 1); eq(res.inactiveFranchises[0].historyPreserved, true); eq(res.validation.historyPreserved, true); eq(res.validation.assetCounts.conserved, true, 'all dissolved players accounted for');
   const moved = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition: { contraction: transition.contraction, dispersal: transition.dispersal } });
-  assert(moved.ok && moved.teams.find(t => String(t.rosterId) === '4').picks.some(p => p.key === 'pick:2027-1-3'), 'assigned dissolved pick physically moved when not voided');
+  assert(moved.structurallyValid === true && moved.status === 'rules-incomplete' && moved.requiresRules.some(r => r.rule === 'future-pick-right-treatment') && moved.readyForHypotheticalExecution === false && moved.teams.find(t => String(t.rosterId) === '4').picks.some(p => p.key === 'pick:2027-1-3'), 'assigned dissolved pick physically moved when not voided; unresolved future right rule and assets keep it incomplete');
   const dup = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition: { ...transition, dispersal: { ...transition.dispersal, assignments: [...transition.dispersal.assignments, { assetKey: 'player:r-rb1', toRosterId: 2, price: 10 }] } } });
   assert(!dup.ok && dup.errors.some(e => e.code === 'dispersal-duplicate-asset'), 'duplicate disbursement rejected');
   const over = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition: { ...transition, dispersal: { ...transition.dispersal, assignments: [{ assetKey: 'player:r-rb1', toRosterId: 1, price: 250 }] } } });
   assert(!over.ok && over.errors.some(e => e.code === 'dispersal-budget-exceeded'), 'auction budget enforced');
   const noMethod = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition: { contraction: { dissolveRosterIds: [3] } } });
-  assert(noMethod.ok && noMethod.requiresRules.some(r => r.rule === 'dispersal-method') && noMethod.unresolvedAssets.length > 0, 'no inferred dispersal allocation');
+  assert(!noMethod.ok && noMethod.status === 'rules-incomplete' && noMethod.requiresRules.some(r => r.rule === 'dispersal-method') && noMethod.unresolvedAssets.length > 0, 'no inferred dispersal allocation and not ready');
   const countOnly = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition: { contraction: { toTeams: 4 } } });
-  assert(countOnly.ok && countOnly.afterTeamCount === 5 && countOnly.requiresRules.some(r => r.rule === 'contraction-dissolved-franchises'), 'contraction count alone does not invent dissolved clubs');
+  assert(!countOnly.ok && countOnly.status === 'rules-incomplete' && countOnly.afterTeamCount === 5 && countOnly.requiresRules.some(r => r.rule === 'contraction-dissolved-franchises'), 'contraction count alone does not invent dissolved clubs and is not ready');
   const rookie = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition: { rookieDraftBeforeDispersal: [{ pickKey: 'pick:2027-1-1', player: { id: 'rook1', name: 'Rookie One', pos: 'RB', age: 21, value: 2500, ppg: 6 } }], contraction: { dissolveRosterIds: [3] }, dispersal: { assignments: [] } } });
-  assert(rookie.ok && rookie.appliedRookieSelections.length === 1 && rookie.teams.find(t => String(t.rosterId) === '1').plist.some(p => p.id === 'rook1'), 'rookie draft before dispersal applied');
+  assert(rookie.structurallyValid === true && rookie.status === 'rules-incomplete' && rookie.readyForHypotheticalExecution === false && rookie.requiresRules.some(r => r.rule === 'future-pick-right-treatment') && rookie.appliedRookieSelections.length === 1 && rookie.teams.find(t => String(t.rosterId) === '1').plist.some(p => p.id === 'rook1'), 'rookie draft before dispersal applied; unresolved future right rule and empty dispersal keep it incomplete');
   assert(!rookie.teams.find(t => String(t.rosterId) === '1').picks.some(p => p.key === 'pick:2027-1-1'), 'rookie selection consumed pick');
   const badRookie = S.transitionPlan({ teams: txTeams, slots: SLOTS, league: LEAGUE, transition: { rookieDraftBeforeDispersal: [{ pickKey: 'pick:2027-4-9', player: { id: 'r', name: 'R', pos: 'WR' } }] } });
   assert(!badRookie.ok && badRookie.errors.some(e => e.code === 'rookie-draft-pick-not-found'), 'missing rookie pick rejected');

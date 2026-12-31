@@ -1,0 +1,170 @@
+{
+  "schema": "vault50-research-protocol-v1",
+  "registeredAt": "2026-12-26T05:08:02.079Z",
+  "purpose": "Pre-registered descriptive research plan for Vault 5.0. No naive pooling, causal claims, backfilled captures or new bulk collection.",
+  "guardrails": [
+    "Freeze decision-date inputs only; outcome horizons never choose eligibility or orientation.",
+    "Use exact-date quotes where specified; missing prices stay missing and are never zero.",
+    "Split chronologically by season and keep whole leagues together; do not pool across seasons without league-clustered uncertainty.",
+    "Report coverage, missingness, maturity and repeated-asset dependence before estimates.",
+    "Separate market evidence from roster/production/draft-conversion and causal win evidence.",
+    "No new predictive or causal claims without chronological league-separated holdout validation."
+  ],
+  "verifiedEvidence": {
+    "fullStudy": {
+      "receipt": "data/market-history/dynasty-intelligence-full-study.json",
+      "sourceSha": "d9e8eb824cabbb08997e70244a7aa040d20d4ca9",
+      "archiveEntries": 6205551,
+      "validPackages": 6079976,
+      "sameDatePricedPackages": 2365814,
+      "relativeTimingQualified": 616652,
+      "coverageNote": "Per-season archived entries, not unique cross-season transactions; 2026 90-day horizons partly immature."
+    },
+    "olderPlayerOnlyReceipt": {
+      "receipt": "data/market-history/relative-timing-summary.json",
+      "qualified": 249692,
+      "scope": "player-only only; distinct from the schema-4 mixed study"
+    },
+    "gold": {
+      "receipt": "data/market-history/dynasty-intelligence-gold.json",
+      "source": "Sleeper public API v1 (bounded single-season reads for five selected league-seasons). No private DB, no paid service, no raw archive crawl."
+    }
+  },
+  "plans": [
+    {
+      "id": "draft",
+      "question": "Do draft classes or rookie selection profiles predict subsequent production?",
+      "status": "archive-blocked",
+      "currentSupport": "Historical draft/selection provenance is not in the checked-in compact archive.",
+      "requiredArchive": [
+        "draft class",
+        "exact slot",
+        "selection-day market price",
+        "subsequent production and current descendants"
+      ],
+      "allowedClaims": "descriptive only after coverage audit"
+    },
+    {
+      "id": "championship-construction",
+      "question": "Which observed roster construction features distinguish title teams?",
+      "status": "archive-blocked",
+      "currentSupport": "Compact trade archive lacks verified roster, lineup and playoff bracket snapshots.",
+      "requiredArchive": [
+        "weekly rosters/starters",
+        "league scoring settings",
+        "playoff brackets",
+        "ownership tenure"
+      ],
+      "allowedClaims": "descriptive association, no causal construction rule"
+    },
+    {
+      "id": "trade-timing",
+      "question": "Did packages with weaker prior returns outperform after trades?",
+      "status": "published-descriptive",
+      "currentSupport": "Schema-4 full study and older player-only receipt.",
+      "requiredArchive": [
+        "already studied from archive"
+      ],
+      "allowedClaims": "descriptive relative-timing outcome only, no causal or future-return guarantee"
+    },
+    {
+      "id": "preservation",
+      "question": "Did acquired assets retain market value across horizons?",
+      "status": "published-descriptive",
+      "currentSupport": "Market retention and timing receipts; exact lineage blocked where archive pick tokens are compact.",
+      "requiredArchive": [
+        "exact pick lineage for lineage-specific claims"
+      ],
+      "allowedClaims": "descriptive market evidence only"
+    },
+    {
+      "id": "sacrifice",
+      "question": "What market value did managers surrender relative to acquired packages?",
+      "status": "published-descriptive",
+      "currentSupport": "Same-date price denominators exist in full study; strategic sacrifice needs roster context.",
+      "requiredArchive": [
+        "contemporaneous rosters and projections for strategic sacrifice"
+      ],
+      "allowedClaims": "market sacrifice descriptive; no hindsight decision grading"
+    },
+    {
+      "id": "competitive-improvement",
+      "question": "How did trades change actual competitive outcomes?",
+      "status": "archive-blocked",
+      "currentSupport": "Public compact archive cannot supply verified lineups, matchups, schedule and scoring joins; modeled site counterfactuals are separate.",
+      "requiredArchive": [
+        "verified rosters",
+        "lineups",
+        "matchups",
+        "playoff brackets"
+      ],
+      "allowedClaims": "retrospective counterfactual only, never causal proof"
+    },
+    {
+      "id": "manager-persistence",
+      "question": "Does manager trade effectiveness persist across seasons?",
+      "status": "archive-blocked",
+      "currentSupport": "Requires continuous ownership tenure and league-clustered repeated manager observations.",
+      "requiredArchive": [
+        "ownership history",
+        "continuous tenure",
+        "league-clustered panels"
+      ],
+      "allowedClaims": "descriptive persistence only with uncertainty"
+    },
+    {
+      "id": "rebuild",
+      "question": "Did rebuilding trades improve later roster strength?",
+      "status": "archive-blocked",
+      "currentSupport": "Requires frozen pre-trade roster state, later lineup outcomes and pick conversions.",
+      "requiredArchive": [
+        "pre-trade rosters",
+        "later rosters",
+        "pick conversions",
+        "draft capital"
+      ],
+      "allowedClaims": "retrospective descriptive, no automatic rebuild grade"
+    },
+    {
+      "id": "aging",
+      "question": "How does production change with age across positions and formats?",
+      "status": "archive-blocked",
+      "currentSupport": "Checked-in age curve is a supporting model context, not a league-separated longitudinal validation.",
+      "requiredArchive": [
+        "longitudinal player production with exposure and format controls"
+      ],
+      "allowedClaims": "descriptive cohort curves only"
+    },
+    {
+      "id": "replacement",
+      "question": "What replacement level is appropriate by format and league size?",
+      "status": "archive-blocked",
+      "currentSupport": "Strategy fixtures define replacement via lineup demand; full-population league validation is not in checked-in archive.",
+      "requiredArchive": [
+        "rosters",
+        "settings",
+        "weekly projections or outcomes across league sizes"
+      ],
+      "allowedClaims": "definition-dependent replacement, not universal value"
+    },
+    {
+      "id": "strategy",
+      "question": "Which provisional strategy objective aligns with later outcomes?",
+      "status": "archive-blocked",
+      "currentSupport": "Vault 5.0 objective tests are synthetic fixtures; no chronological league-separated holdout exists.",
+      "requiredArchive": [
+        "frozen pre-decision inputs",
+        "later outcomes",
+        "league-clustered splits"
+      ],
+      "allowedClaims": "no new predictive strategy claims before holdout validation"
+    }
+  ],
+  "withheldConclusions": [
+    "No causal effect of any individual trade on wins or championships.",
+    "No empirically calibrated playoff/championship probability or dispersion estimate.",
+    "No manager composite skill score or persistence claim.",
+    "No future draft-class production or market-return forecast.",
+    "No relabeling of the older player-only relative-timing receipt as mixed-package evidence."
+  ]
+}

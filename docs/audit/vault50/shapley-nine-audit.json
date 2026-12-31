@@ -1,0 +1,243 @@
+{
+  "schema": "vault50-shapley-nine-audit-v1",
+  "generatedAt": "2026-12-26T05:34:17.129Z",
+  "n": 9,
+  "results": {
+    "lineupGame": {
+      "independentOrders": 362880,
+      "exact": {
+        "scenarioCalls": 512,
+        "medianMs": 5.386610000000019,
+        "alloc": [
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0.3333333333333326,
+            "median": 0.3333333333333326,
+            "points": 2.499999999999995
+          },
+          {
+            "head": 0.3333333333333326,
+            "median": 0.3333333333333326,
+            "points": 2.999999999999994
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0.3333333333333326,
+            "median": 0.3333333333333326,
+            "points": 1.499999999999997
+          }
+        ]
+      },
+      "approx": {
+        "scenarioCalls": 74,
+        "medianMs": 0.32264800000001514,
+        "alloc": [
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0.33333333333333337,
+            "median": 0.33333333333333337,
+            "points": 2.5
+          },
+          {
+            "head": 0.5555555555555557,
+            "median": 0.5555555555555557,
+            "points": 2.999999999999999
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0
+          },
+          {
+            "head": 0.1111111111111111,
+            "median": 0.1111111111111111,
+            "points": 1.5000000000000004
+          }
+        ]
+      },
+      "maxAbsError": {
+        "head": 0.22222222222222238,
+        "median": 0.22222222222222238,
+        "points": 8.881784197001252e-16
+      },
+      "fixtureMarginalRangeBound": {
+        "head": 1,
+        "median": 1,
+        "points": 1
+      }
+    },
+    "arbitrary": {
+      "independentOrders": 362880,
+      "exact": {
+        "scenarioCalls": 512,
+        "medianMs": 2.4042420000000675,
+        "alloc": [
+          {
+            "head": 0,
+            "median": 0,
+            "points": 8.356706349206346
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 17.07730158730159
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0.0726587301587284
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 4.007539682539681
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 12.96599206349207
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 9.561468253968252
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 2.5546825396825383
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 18.047063492063486
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 18.456587301587295
+          }
+        ]
+      },
+      "approx": {
+        "scenarioCalls": 74,
+        "medianMs": 0.1278300000000172,
+        "alloc": [
+          {
+            "head": 0,
+            "median": 0,
+            "points": -15.561111111111114
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 32.711111111111116
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 3.511111111111112
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 0.599999999999996
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 5.655555555555555
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 20.805555555555554
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 5.52222222222222
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 18.56111111111111
+          },
+          {
+            "head": 0,
+            "median": 0,
+            "points": 19.294444444444444
+          }
+        ]
+      },
+      "maxAbsError": {
+        "head": 0,
+        "median": 0,
+        "points": 23.917817460316503
+      },
+      "fixtureMarginalRangeBound": {
+        "head": 0,
+        "median": 0,
+        "points": 196.8
+      }
+    }
+  },
+  "decision": "Keep the labeled approximation above 8 trades for now. Exact 9-trade work needs more subset scenarios; no representative live replay performance or error calibration was obtained. Do not present allocated shares as individual causal wins.",
+  "bounds": "Every exact and approximate share is a convex average of marginal differences. If every possible marginal is in [lo,hi], the error is <= hi-lo. For a single binary/tied win result the unconditional absolute error bound is 2 win units per trade per game; for points no universal bound follows from sampled masks alone. Fixture bounds use all 512 scenarios and are not bounds for unobserved leagues.",
+  "limitations": [
+    "Nine-trade lineup fixture uses 3 WR slots, deterministic scoring and no availability gaps. Arbitrary table is deliberately not a real lineup model.",
+    "Runtime is local synthetic CPU/wall timing only. Real historical Gold and browser workloads were not rerun. No production allocator or receipt changed."
+  ]
+}

@@ -34,7 +34,11 @@
   function manifest(){
     if(!manifestPromise || Date.now()-manifestAt>=FRESH || Date.now()<manifestAt){
       manifestAt=Date.now();
-      manifestPromise=fetch('data/market-history/public-manifest.json',{cache:'no-cache',signal:timeout(1800)}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).then(d=>d.schema===1&&d.algorithm==='git-blob-sha1'&&d.files?d.files:null).catch(()=>null);
+      const task=fetch('data/market-history/public-manifest.json',{cache:'no-cache',signal:timeout(1800)}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).then(d=>d?.schema===1&&d.algorithm==='git-blob-sha1'&&d.files?d.files:null).catch(()=>null).then(files=>{
+        if(!files&&manifestPromise===task)manifestPromise=null;
+        return files;
+      });
+      manifestPromise=task;
     }
     return manifestPromise;
   }

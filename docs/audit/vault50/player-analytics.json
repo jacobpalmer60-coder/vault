@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "vault50-player-analytics-v1",
+  "generatedAt": "2026-12-26T05:07:54.933Z",
+  "milestone": "Milestone 2 — Player Analytics",
+  "engine": "strategy-core.js player evidence + player-card.js + strategy-evidence-ui.js + stat-catalog.js + compare.html + market.html + player_rankings.html",
+  "passed": 13,
+  "failed": 0,
+  "failures": [],
+  "results": {
+    "weekly distribution matches independent median, quantiles, MAD, IQR, mean and sample SD": {
+      "ok": true,
+      "detail": {
+        "games": 12,
+        "mean": 11.17,
+        "median": 10,
+        "floor": 6.75,
+        "ceiling": 19.8,
+        "sd": 6.74,
+        "mad": 4.5,
+        "iqr": 9
+      }
+    },
+    "starter-quality weeks and rate use supplied threshold or replacement level, with basis": {
+      "ok": true,
+      "detail": {
+        "supplied": 5,
+        "derived": 6
+      }
+    },
+    "availability-adjusted production separates per-game rate from missed games": {
+      "ok": true,
+      "detail": {
+        "mean": 11.17,
+        "availabilityAdjusted": 7.88,
+        "projectedExpected": 7.5,
+        "dnpAdjusted": 7.5
+      }
+    },
+    "replacement-adjusted production covers healthy, availability-adjusted and observed weekly edges": {
+      "ok": true,
+      "detail": {
+        "legacy": 5,
+        "healthy": 5,
+        "availabilityAdjusted": 2.5,
+        "observedTotalEdge": 14,
+        "observedEdgePerTeamGame": 0.82
+      }
+    },
+    "production relative to market price is calculated independently and never zero-filled": {
+      "ok": true,
+      "detail": {
+        "pointsPer1000": 3.75,
+        "valuePerPpg": 266.7,
+        "replacementEdgePer1000": 1.25
+      }
+    },
+    "positional scarcity derives replacement level from pool and starter demand": {
+      "ok": true,
+      "detail": {
+        "replacement": 12,
+        "top": 18,
+        "vorp": 3,
+        "pctOfTop": 0.667
+      }
+    },
+    "historical production trajectory uses completed seasons, OLS slope and excludes current season": {
+      "ok": true,
+      "detail": {
+        "seasons": 4,
+        "delta": 5,
+        "slope": 1.4,
+        "peak": 15,
+        "posRankChange": -10
+      }
+    },
+    "market appreciation and observed volatility exclude estimated marks and are not annualized": {
+      "ok": true,
+      "detail": {
+        "totalPct": 0,
+        "returnSdPct": 16.33,
+        "maxDrawdownPct": 25,
+        "observedPoints": 6,
+        "estimatedExcluded": 1
+      }
+    },
+    "roster marginal usefulness is exact legal-lineup loss and separate from player quality": {
+      "ok": true,
+      "detail": {
+        "wrcMarginal": 1,
+        "wrcBase": 67,
+        "strandedEdge": 7
+      }
+    },
+    "cross-engine parity: stat-catalog swing and quantiles match shared player evidence engine": {
+      "ok": true,
+      "detail": {
+        "swing": 6.74,
+        "engineSd": 6.74,
+        "median": 10,
+        "floor": 6.75,
+        "ceiling": 19.8,
+        "populationSd": 6.453
+      }
+    },
+    "real static data: real weekly player distribution independently recomputed": {
+      "ok": true,
+      "detail": {
+        "player": "Keenan Allen",
+        "pid": "1479",
+        "pos": "WR",
+        "teams": [
+          "IND",
+          "SF"
+        ],
+        "value": 2020,
+        "projectedPpg": 8.159,
+        "games": 14,
+        "teamGames": 15,
+        "mean": 9.6,
+        "median": 8,
+        "floor": 5.95,
+        "ceiling": 17.67,
+        "sd": 6.22,
+        "availabilityAdjustedPpg": 8.96,
+        "starterQualityWeeks": 5,
+        "pointsPer1000Value": 4.039,
+        "season": "2026",
+        "source": "static data/weekly/2026.json + data/projections.json + data/ktc-values.json"
+      }
+    },
+    "missing evidence stays unknown and rendered evidence is HTML-safe": {
+      "ok": true,
+      "detail": {
+        "limitations": 12,
+        "htmlLength": 2709
+      }
+    },
+    "consumer integration: evidence UI, compare line and team usefulness render new metrics safely": {
+      "ok": true,
+      "detail": {
+        "cardHtmlLength": 2840,
+        "compareLineLength": 343,
+        "teamHtmlLength": 3318,
+        "teamUsefulness": true
+      }
+    }
+  }
+}

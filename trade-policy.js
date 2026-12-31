@@ -3,6 +3,23 @@
  * Neither manager's history is presented as an empirical acceptance probability. */
 const VaultTradePolicy = (() => {
   const n = x => Number.isFinite(+x) ? +x : 0;
+  // Same descriptive package-mix definition as VaultPackagePricing.mix; kept
+  // local so this pure policy module also runs in Node without that script.
+  const mixFallback = assets => {
+    const list = Array.isArray(assets) ? assets.filter(Boolean) : [];
+    const players = list.filter(a => a.type === 'player').length, picks = list.filter(a => a.type === 'pick').length;
+    const known = list.length > 0 && list.every(a => typeof a.value === 'number' && Number.isFinite(a.value) && a.value > 0);
+    const counts = { count: list.length, playerCount: players, pickCount: picks, otherCount: list.length - players - picks };
+    if (!known) return { valueKnown: false, ...counts, total: null, playerValue: null, pickValue: null, pickSharePct: null, topSharePct: null, hhi: null, largest: null };
+    const total = list.reduce((s, a) => s + a.value, 0), pickValue = list.filter(a => a.type === 'pick').reduce((s, a) => s + a.value, 0);
+    const shares = list.map(a => a.value / total), hhi = shares.reduce((s, x) => s + x * x, 0);
+    const largest = list.reduce((best, a) => a.value > best.value ? a : best, list[0]);
+    return { valueKnown: true, ...counts, total, playerValue: total - pickValue, pickValue,
+      pickSharePct: 100 * pickValue / total, topSharePct: 100 * Math.max(...shares), hhi,
+      largest: { name: largest.name || null, type: largest.type || null, value: largest.value } };
+  };
+  const mix = assets => typeof VaultPackagePricing !== 'undefined' && VaultPackagePricing && typeof VaultPackagePricing.mix === 'function'
+    ? VaultPackagePricing.mix(assets) : mixFallback(assets);
   const unique = a => [...new Map(a.map(x => [x.key, x])).values()];
   const sortByTarget = (pool, value) => [...pool].sort((a,b) =>
     Math.abs(n(a.value) - value) - Math.abs(n(b.value) - value));
@@ -169,13 +186,17 @@ const VaultTradePolicy = (() => {
         }
       }
     }
-    return {listed,market,additive,package:packaged,ktc:ktcAdjusted,marginal,
+    const concentration = { A: mix(sendA), B: mix(sendB),
+      note: 'Descriptive package concentration and draft-capital mix at listed prices; not a grading input or realized return.' };
+    return {listed,market,additive,package:packaged,ktc:ktcAdjusted,marginal,concentration,
       marketFeedAvailable:!!Vault._gradeMarket,
       primaryBasis:'vault-recalibrated-vba',historicalCurveOnly:false,
       divergencePct:delta===null?null:Math.abs(delta),
+      directionAgrees:delta===null?null:Math.sign(additive.signedPct)===Math.sign(packaged.signedPct),
+      basisNote:'Additive and official package curve are separate price bases; neither is realized profit.',
       // Threshold is descriptive UI guidance, not fitted statistical evidence.
       materialDisagreement:delta!==null && Math.abs(delta)>=15};
   }
-  return {receiverDecision,evidence,evenCandidates,evenShortlist,evenImprovement,ledger,priceAudit};
+  return {receiverDecision,evidence,evenCandidates,evenShortlist,evenImprovement,ledger,priceAudit,mix};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = VaultTradePolicy;
