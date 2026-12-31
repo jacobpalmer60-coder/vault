@@ -1,8 +1,8 @@
 # Vault 5.0 analytical registry
 
-Generated: 2026-12-31T06:40:19.795Z · status: **pass**
+Generated: 2026-12-31T08:14:16.259Z · status: **pass**
 
-Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
+Entries: 93 · existing: 93 · missing: 0 · live reference checks: 15/15 passed
 
 ## Entries
 
@@ -76,7 +76,7 @@ Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 | `outcomes.tradeAudit` | `trade-outcomes.js:104` | retrospective | aggregate | active |
 | `outcomes.overlapInteraction` | `trade-outcomes.js:496` | retrospective | aggregate | active |
 | `outcomes.sideResult` | `trade-outcomes.js:422` | retrospective | aggregate | active |
-| `policy.priceAudit` | `trade-policy.js:155` | descriptive | aggregate | active |
+| `policy.priceAudit` | `trade-policy.js:157` | descriptive | aggregate | active |
 | `competitive.allocateTradeMarginals` | `vault-core.js:6646` | model | model | active |
 | `competitive.managerTradePortfolio` | `vault-core.js:6772` | retrospective | aggregate | active |
 | `lifecycle.modelPackageLinks` | `asset-lifecycle.js:3087` | retrospective | ledger | active |
@@ -94,12 +94,13 @@ Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 | `league.rosterPositionSupply` | `league-intelligence.js:326` | descriptive | aggregate | active |
 | `league.draftSelectionAnalysis` | `league-intelligence.js:388` | retrospective | aggregate | active |
 | `audit.tenureSummary` | `manager-audit.js:49` | retrospective | aggregate | active |
+| `pricing.provenance` | `pricing-provenance.js:11` | descriptive | formula | active |
 | `league.lifecycleDraftSelections` | `league-intelligence.js:579` | retrospective | aggregate | active |
 | `league.historicalPickTransfers` | `league-intelligence.js:514` | retrospective | aggregate | active |
 | `roster.bestSlotAssignment` | `vault-core.js:1936` | formula | model | active |
 | `player.lineupMarginal` | `strategy-core.js:862` | descriptive | formula | active |
 | `optimizer.paretoFrontier` | `strategy-optimizer.js:253` | descriptive | model | active |
-| `market.premiumMedian` | `market-data.js:348` | descriptive | model | active |
+| `market.premiumMedian` | `market-data.js:349` | descriptive | model | active |
 
 ## Live independent reference checks
 
@@ -117,6 +118,7 @@ Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 - PASS — bestSlotAssignment duplicate identity cannot fill two slots
 - PASS — default exactLimit covers nine active trades symmetrically
 - PASS — draft matched coverage reference
+- PASS — pricing provenance five-concept separation and metadata reference
 
 ## Confirmed defects
 

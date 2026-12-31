@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-player-analytics-v1",
-  "generatedAt": "2026-12-31T06:40:12.983Z",
+  "generatedAt": "2026-12-31T08:14:08.932Z",
   "milestone": "Milestone 2 — Player Analytics",
   "engine": "strategy-core.js player evidence + player-card.js + strategy-evidence-ui.js + stat-catalog.js + compare.html + market.html + player_rankings.html",
   "passed": 13,

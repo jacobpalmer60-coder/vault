@@ -1,12 +1,12 @@
 {
   "schemaVersion": "vault50-analytical-registry-v1",
-  "generatedAt": "2026-12-31T06:40:19.795Z",
+  "generatedAt": "2026-12-31T08:14:16.259Z",
   "status": "pass",
   "summary": {
-    "totalEntries": 92,
-    "existing": 92,
+    "totalEntries": 93,
+    "existing": 93,
     "missing": [],
-    "liveChecksPassed": 14,
+    "liveChecksPassed": 15,
     "liveChecksFailed": [],
     "referenceScriptsMissing": []
   },
@@ -4089,13 +4089,13 @@
       "epistemicType": "descriptive",
       "status": "active",
       "missingDataHandling": "Unavailable KTC/packaged fields null; divergence/material flags null if either basis missing; missing price not zero-filled.",
-      "line": 155,
+      "line": 157,
       "exists": true,
       "existenceCheck": {
         "file": "trade-policy.js",
         "pattern": "/function priceAudit\\s*\\(Vault,\\s*sendA/",
         "found": true,
-        "line": 155
+        "line": 157
       },
       "referenceScriptsChecked": [
         {
@@ -5088,6 +5088,68 @@
       ]
     },
     {
+      "id": "pricing.provenance",
+      "file": "pricing-provenance.js",
+      "symbol": "VaultPricingProvenance",
+      "match": {},
+      "name": "Pricing provenance and five-concept separation",
+      "category": "formula",
+      "definition": "Additive disclosure layer separating reference market value, observed acquisition cost, market premium, package consolidation adjustment and roster-specific utility, with comparable population, sample, date window, format fallback, estimator version, empirical uncertainty and runtime-vs-published differences.",
+      "formula": "No price arithmetic is changed. conceptValues derives premium adjustment = additive - listed, package adjustment = official package - additive, and component percentages from those existing audit values; readSummary exposes market-data read metadata and separates published applied premium from runtime comparable premium.",
+      "inputs": [
+        "priceAudit output",
+        "asset list per side",
+        "marketValue runtime read metadata (when loaded)",
+        "optional observed acquisition cost from completed trades"
+      ],
+      "units": "value units, %, percentage points, counts, dates",
+      "denominator": "Listed reference value for premium percent; additive value for package-adjustment percent; priced assets for compared counts",
+      "coverage": "Any priced Trade Calculator audit; missing runtime/published/observed data is explicitly described, not invented",
+      "observationPeriod": "Published grade timestamp and runtime comparable date window per asset; hypothetical trades have no observed acquisition cost",
+      "unknownSemantics": "Unpriced sides withhold numeric values with status notes; hypothetical acquisition cost is not-observed; roster utility is separate and not-a-price; below-threshold runtime reads are marked unavailable.",
+      "assumptions": [
+        "KTC listed value is the reference scale; published grade is applied where loaded; runtime read is diagnostic; package adjustment is side-level, not individual player value."
+      ],
+      "outputs": [
+        "provenance.version",
+        "provenance.concepts",
+        "provenance.sides",
+        "provenance.assets",
+        "provenance.runtimeVsPublished"
+      ],
+      "consumers": [
+        "trade-policy.js priceAudit.provenance",
+        "Trade Calculator pricing disclosure",
+        "player-card.js market disclosure",
+        "pricing methods research"
+      ],
+      "limitations": [
+        "Transparency/disclosure only; does not validate predictive accuracy or alter official pricing, grading weights or Vault Values.",
+        "Runtime metadata depends on marketLoad; observed acquisition cost is absent for hypothetical proposals."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-pricing-provenance.js",
+        "method": "Independent pool recomputation, five-concept fixture, missing-data and UI disclosure assertions."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unpriced sides withhold numeric values with status notes; hypothetical acquisition cost is not-observed; roster utility is separate and not-a-price; below-threshold runtime reads are marked unavailable.",
+      "line": 11,
+      "exists": true,
+      "existenceCheck": {
+        "file": "pricing-provenance.js",
+        "pattern": "/VERSION\\s*=\\s*'vault50-pricing-provenance-v1'/",
+        "found": true,
+        "line": 11
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-pricing-provenance.js",
+          "exists": true
+        }
+      ]
+    },
+    {
       "id": "league.lifecycleDraftSelections",
       "file": "league-intelligence.js",
       "symbol": "lifecycleDraftSelections",
@@ -5431,13 +5493,13 @@
       "epistemicType": "descriptive",
       "status": "active",
       "missingDataHandling": "Missing or below-threshold pools yield no read; no unsupported premium is fabricated.",
-      "line": 348,
+      "line": 349,
       "exists": true,
       "existenceCheck": {
         "file": "market-data.js",
         "pattern": "/function marketValue\\s*\\(league,\\s*name/",
         "found": true,
-        "line": 348
+        "line": 349
       },
       "referenceScriptsChecked": [
         {
@@ -5593,6 +5655,16 @@
         "pairedStarts": 1,
         "pairedWeeks": 2,
         "pointsPerStart": -3
+      }
+    },
+    {
+      "name": "pricing provenance five-concept separation and metadata reference",
+      "ok": true,
+      "detail": {
+        "concepts": 5,
+        "premiumAdjustment": 200,
+        "packageAdjustment": -50,
+        "acquisitionStatus": "not-observed"
       }
     }
   ],

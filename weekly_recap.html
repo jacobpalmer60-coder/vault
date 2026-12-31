@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=a3211cee">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -48,10 +48,10 @@
 </main>
 
 <script src="vault-core.js?v=bd532b2b"></script>
-<script src="vault-nav.js?v=5500eb32"></script>
+<script src="vault-nav.js?v=dd6dd4fe"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
-<script src="market-data.js?v=e9202c4a"></script>
-<script src="player-card.js?v=fb11f1ca"></script>
+<script src="market-data.js?v=13af5f68"></script>
+<script src="player-card.js?v=9a0bd2ab"></script>
 <script src="share-image.js?v=a944f964"></script>
 <script src="season-report.js?v=3015cf67"></script>
 <script>
@@ -66,7 +66,7 @@ const esc = s => Vault.escapeHtml(String(s ?? ''));
 let R = null, ctx = null, players = null;
 const oddsMemo = new Map();
 const oddsAt = w => { if (!oddsMemo.has(w)) oddsMemo.set(w, Vault.oddsAsOfWeek(R, ctx.teams, ctx.league, ctx.remainingWeeks, w)); return oddsMemo.get(w); };
-const tile = (label, name, value) => `<div class="rounded-xl bg-black/25 border border-white/5 p-3 min-w-0"><div class="text-[11px] text-zinc-400">${label}</div><div class="num text-[20px] text-zinc-100">${value}</div><div class="text-[12px] text-zinc-400 truncate">${name}</div></div>`;
+const tile = (label, name, value) => `<div class="rounded-xl bg-black/25 border border-white/5 p-3 min-w-0"><div class="text-[11px] text-zinc-400">${label}</div><div class="num text-[20px] text-zinc-100">${value}</div><div class="text-[12px] text-zinc-400 break-words leading-snug">${name}</div></div>`;
 
 let shareWeek = null;
 async function shareWeekImage(btn) {

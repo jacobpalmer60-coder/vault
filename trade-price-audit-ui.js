@@ -29,9 +29,11 @@ const VaultPriceAuditUI = (() => {
         <span class="text-zinc-400">Consolidation benefits are instead evaluated from
         both teams' starters, depth and timelines—not by erasing the price of an included player.</span>
       </div>` : '';
+    const provenanceHtml = prices.provenance && typeof VaultPricingProvenance !== 'undefined' && VaultPricingProvenance.html
+      ? VaultPricingProvenance.html(prices.provenance, esc) : '';
     return `<div id="priceReconciliation" class="max-w-[740px]">
       ${note}
-      <details class="mt-2 text-[12px] text-zinc-400">
+      <details class="mt-2 text-[12px] text-zinc-400" ontoggle="if(this.open && window.loadTradePricingProvenance) window.loadTradePricingProvenance()">
         <summary class="cursor-pointer hover:text-zinc-200">Compare how the pricing methods value this trade</summary>
         <div class="mt-2 overflow-x-auto">
           <table class="w-full text-[12px]">
@@ -49,6 +51,7 @@ const VaultPriceAuditUI = (() => {
           </table>
         </div>
         <p class="mt-2 leading-relaxed text-zinc-500">Recent trade premiums adjust individual KTC prices. Vault VBA compares packages using those prices. Raw totals and KTC's separate adjustment are diagnostic comparisons. Roster impact is measured separately.</p>
+        ${provenanceHtml}
       </details>
     </div>`;
   }

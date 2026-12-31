@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=a3211cee">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .league-team-cards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
@@ -64,6 +64,7 @@
  #leagueRankingPage>#leagueCommandSummary{order:3;margin-top:16px}
  #leagueRankingPage>#leagueRankingShortcuts{order:4}
  #leagueRankingPage>#legend{order:5}
+ #leagueRankingPage>.league-ranking-footer{order:6;margin-top:16px}
  #leagueRankingPage>.league-command-tabs,#leagueRankingPage .league-desktop-controls{display:none}
  .league-mobile-chart-heading{display:flex;justify-content:space-between;padding:7px 10px;font-size:11px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px 10px 0 0}
  #mobileCards.league-team-cards{gap:0;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
@@ -97,7 +98,7 @@
 <main id="leagueRankingPage" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 lg:py-6 fade-in" data-league-required>
   <div class="flex items-center justify-between gap-3 mb-4">
     <div>
-      <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Team Rankings<span class="term-i" data-term="page_overview" tabindex="0" role="note">?</span></h1><a href="#legend" onclick="document.getElementById('legend').open = true" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">What do these numbers mean?</a></div>
+      <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Team Rankings<span class="term-i" data-term="page_overview" tabindex="0" role="note">?</span></h1><a href="#legend" onclick="document.getElementById('legend').open = true" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap" style="display:inline-flex;align-items:center;min-height:44px">What do these numbers mean?</a></div>
       <div id="status" class="mt-1 flex items-center gap-2 text-zinc-400 text-[13px]">
         <div class="size-2 rounded-full bg-amber-400 animate-pulse"></div><span>Syncing league...</span>
       </div>
@@ -202,19 +203,19 @@
     </div>
   </details>
 
-  <div class="mt-10 pt-6 border-t border-white/5 flex flex-col md:flex-row items-center justify-center gap-3 text-[12px] text-zinc-400">
+  <div class="league-ranking-footer mt-10 pt-6 border-t border-white/5 flex flex-col md:flex-row items-center justify-center gap-3 text-[12px] text-zinc-400">
     <span class="uppercase tracking-widest text-zinc-400">Powered by:</span>
-    <a href="https://keeptradecut.com/" target="_blank" class="hover:text-white">KeepTradeCut</a>
+    <a href="https://keeptradecut.com/" target="_blank" class="hover:text-white" style="display:inline-flex;align-items:center;min-height:44px">KeepTradeCut</a>
     <span class="text-zinc-400">•</span>
-    <a href="https://sleeper.com/" target="_blank" class="inline-flex items-center hover:text-white" style="min-height:24px">Sleeper</a>
+    <a href="https://sleeper.com/" target="_blank" class="inline-flex items-center hover:text-white" style="min-height:44px">Sleeper</a>
   </div>
 </main>
 
 <script src="vault-core.js?v=bd532b2b"></script>
-<script src="vault-nav.js?v=5500eb32"></script>
+<script src="vault-nav.js?v=dd6dd4fe"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
-<script src="market-data.js?v=e9202c4a"></script>
-<script src="player-card.js?v=fb11f1ca"></script>
+<script src="market-data.js?v=13af5f68"></script>
+<script src="player-card.js?v=9a0bd2ab"></script>
 <script>
 let teams = [], sort = { key: 'overall', dir: -1 };
 // Names run A to Z and ages youngest first; everything else best first. The same one again flips it.

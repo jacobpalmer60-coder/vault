@@ -1,6 +1,6 @@
 # Vault 5.0 objective normalization audit
 
-Generated: 2026-12-31T06:40:08.544Z
+Generated: 2026-12-31T08:14:04.344Z
 Default policy: `vault50-bounded-v1` · objective: `contend` · 17 measured candidate packages
 
 ## Policies compared

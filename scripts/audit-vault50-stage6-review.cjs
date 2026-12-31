@@ -455,13 +455,9 @@ check('unknown-value handling: explicit absence is excluded from lineup/value ma
     [], []
   );
   equal(pair.A.before.lineupPpg, null); equal(pair.A.change.lineupPpg, null);
-  // This is the documented observation: stored projectedPpg is exposed even while role excludes it.
-  observations.push({
-    id: 'roster-plan-projected-ppg-observation', severity: 'low', class: 'observation',
-    file: 'roster-plan.js', line: 78,
-    summary: 'RosterPlan.analyze exposes the stored finite projectedPpg for a projected:false player, while role/lineup/value calculations correctly exclude that player.',
-    detail: `Fixture player p2 has projected:false, stored ppg 99, role=${unprojected.role}, starts=${unprojected.starts}, exposed projectedPpg=${unprojected.projectedPpg}. No direct production consumer of projectedPpg without a projected filter was found in the repository.`
-  });
+  // Resolved: stored projectedPpg is withheld for projected:false players just like their role/lineup/value math.
+  equal(unprojected.projectedPpg, null, 'projected:false player exposes no projectedPpg');
+  equal(unprojected.projected, false, 'projected flag stays false');
   return { unpricedPlayers: analysis.value.unpricedPlayers, unprojectedRole: unprojected.role, unprojectedPpgKnown: unprojected.projectedPpg !== null, zeroPpg: zero.players[0].projectedPpg, evidenceProjectedNull: evidence.production.projected.ppg, pairUnknownLineupNull: pair.A.change.lineupPpg === null };
 });
 

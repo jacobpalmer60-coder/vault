@@ -2,6 +2,8 @@
  * Pure functions so the same decision rules can be regression-tested in Node.
  * Neither manager's history is presented as an empirical acceptance probability. */
 const VaultTradePolicy = (() => {
+  const Provenance = (typeof VaultPricingProvenance !== 'undefined' && VaultPricingProvenance) ||
+    (typeof require === 'function' ? (() => { try { return require('./pricing-provenance.js'); } catch (e) { return null; } })() : null);
   const n = x => Number.isFinite(+x) ? +x : 0;
   // Same descriptive package-mix definition as VaultPackagePricing.mix; kept
   // local so this pure policy module also runs in Node without that script.
@@ -209,7 +211,7 @@ const VaultTradePolicy = (() => {
     }
     const concentration = { A: mix(sendA), B: mix(sendB),
       note: 'Descriptive package concentration and draft-capital mix at listed prices; not a grading input or realized return.' };
-    return {listed,market,additive,package:packaged,ktc:ktcAdjusted,marginal,concentration,
+    const result = {listed,market,additive,package:packaged,ktc:ktcAdjusted,marginal,concentration,
       priced:allPriced,pricedA:book.pricedA===true&&book.additivePricedA===true,pricedB:book.pricedB===true&&book.additivePricedB===true,
       missingA:book.missingA||0,missingB:book.missingB||0,missing:(book.missingA||0)+(book.missingB||0),
       marketFeedAvailable:!!Vault._gradeMarket,
@@ -219,6 +221,11 @@ const VaultTradePolicy = (() => {
       basisNote:'Additive and official package curve are separate price bases; neither is realized profit.',
       // Threshold is descriptive UI guidance, not fitted statistical evidence.
       materialDisagreement:allPriced ? (delta!==null && Math.abs(delta)>=15) : null};
+    // Additive provenance only; existing price fields and arithmetic are untouched.
+    if (Provenance && typeof Provenance.attach === 'function') {
+      try { Provenance.attach(result, { Vault, sendA, sendB, marketReady: false }); } catch (e) {}
+    }
+    return result;
   }
   return {receiverDecision,evidence,evenCandidates,evenShortlist,evenImprovement,ledger,priceAudit,mix};
 })();

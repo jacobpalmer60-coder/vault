@@ -1,0 +1,75 @@
+{
+  "schema": "vault50-browser-acceptance-review-v1",
+  "generated": "2026-12-31",
+  "head": "a29117cf",
+  "workstream": "browser-acceptance",
+  "currentProductDefectFound": false,
+  "classification": {
+    "productCorrectness": "none-confirmed-in-the-nine-failures",
+    "missingPartnerEvidence": "Live League of Gold Team 3 has 34 priced players plus Joe Flacco (QB id 19) at value 0, making playerValueComplete=false and evidenceComplete=false.",
+    "changedRecommendationPolicy": "Vault 5 default balanced mode (vault50-recommendation-modes-v1) requires complete partner evidence; introduced in 7576eec4.",
+    "staleTestAssumption": "Test expected a live balanced recommendation and downstream buttons regardless of eligibility; current UI correctly discloses no suitable recommendation. Sensitivity check also assumed stable|unstable even when no recommendation exists.",
+    "liveDataVariation": "Current live Team 3 contains one unpriced player (Joe Flacco), so default balanced mode excludes all measured packages with partner-evidence-incomplete.",
+    "timingInstability": "Separate observation: deployed 4.6 code rerun on current live data failed only Cancel search fixed 40ms window (hadCancel=false); current candidate and fixture pass cancellation."
+  },
+  "livePartnerEvidence": {
+    "league": "League of Gold",
+    "leagueId": "1313454100225990656",
+    "myRosterId": "1",
+    "partnerRosterId": "3",
+    "myTeamEvidenceComplete": true,
+    "partnerEvidenceComplete": false,
+    "partnerUnpricedPlayers": 1,
+    "partnerUnpricedExample": "Joe Flacco (QB, id 19, value 0)",
+    "currentPolicyReasons": [
+      "partner-evidence-incomplete",
+      "market-price-outside-validated-fair-band",
+      "two-sided-not-mutual"
+    ],
+    "currentVisibleLoadButtons": 0,
+    "currentAddButtons": 0,
+    "currentSensitivity": null
+  },
+  "comparison": [
+    {
+      "version": "deployed-vault-4.6",
+      "commit": "306f4dc5",
+      "scriptChecks": 89,
+      "historicalReceipt": { "generated": "2026-12-25T22:48:40.386Z", "passed": 107, "failed": 0, "total": 107 },
+      "currentLiveRerun": { "passed": 88, "failed": 1, "total": 89, "failure": "Cancel search button appears and stops the bounded search without a crash (hadCancel=false; timing)", "recommendationsRendered": true, "thoroughVisibleLoadButtons": 5, "thoroughAllLoadButtons": 15, "sensitivity": "stable" }
+    },
+    {
+      "version": "original-vault-5-recommendation-modes",
+      "commit": "7576eec4",
+      "currentLiveRerun": { "passed": 81, "failed": 8, "total": 89, "failedChecks": ["top 5 alternatives", "Load in calculator", "shared context records assets", "Add to scenario saves", "Add to scenario keeps context", "Undo/re-add", "Coach jump", "reload restores"], "recommendationsRendered": false, "sensitivity": "unstable" }
+    },
+    {
+      "version": "previous-vault-5-candidate",
+      "commit": "424290b8",
+      "currentLiveRerun": { "passed": 80, "failed": 9, "total": 89, "failedChecks": ["sensitivity null", "top 5 alternatives", "Load in calculator", "shared context records assets", "Add to scenario saves", "Add to scenario keeps context", "Undo/re-add", "Coach jump", "reload restores"], "recommendationsRendered": false, "sensitivity": null }
+    },
+    {
+      "version": "current-candidate-before-fix",
+      "commit": "a29117cf",
+      "currentLiveRerun": { "passed": 80, "failed": 9, "total": 89, "failedChecks": ["sensitivity null", "top 5 alternatives", "Load in calculator", "shared context records assets", "Add to scenario saves", "Add to scenario keeps context", "Undo/re-add", "Coach jump", "reload restores"], "recommendationsRendered": false, "sensitivity": null }
+    }
+  ],
+  "implementedCorrections": {
+    "script": "scripts/check-vault46-browser.cjs",
+    "fixtureHelper": "scripts/lib-vault-browser-fixture.cjs",
+    "livePath": "Asserts correct balanced no-suitable disclosure with named reasons, zero rankable action buttons, and null sensitivity when no recommendation exists.",
+    "fixturePath": "Deterministic 10-team Superflex league from checked-in KTC/player/projection data; Sleeper mocked via Playwright route; all external requests aborted; full Trade Lab journey runs without external data.",
+    "assertionsWeakened": false
+  },
+  "verification": {
+    "acceptance": { "passed": 110, "failed": 0, "total": 110, "groups": { "liveEvidenceAndLifecycle": 63, "liveTrade": 19, "fixtureTrade": 28 }, "exitCode": 0 },
+    "sweep": { "passed": 18, "failed": 0, "total": 18, "exitCode": 0, "screenshots": 64 },
+    "full": { "passed": 128, "failed": 0, "total": 128, "exitCode": 0 },
+    "fixtureResult": { "partner": "2", "thoroughEvaluations": 600, "visibleLoadButtons": 5, "allLoadButtons": 6, "sensitivity": "stable", "restored": true }
+  },
+  "remainingNotes": [
+    "Live data can change; fixture guarantees recommendation-dependent coverage while live checks assert policy-correct behavior.",
+    "Add scripts/lib-vault-browser-fixture.cjs to .github/workflows/browser-smoke.yml path triggers during final integration.",
+    "WebKit remains environment-dependent locally and requires hosted workflow dispatch."
+  ]
+}

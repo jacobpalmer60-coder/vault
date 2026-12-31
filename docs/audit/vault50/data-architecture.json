@@ -6,7 +6,7 @@
       "responsibility": "transaction activity",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "activity-model.js?v=3b3133c2",
         "activity.js?v=3ed6ae7e"
       ],
@@ -19,10 +19,10 @@
       "responsibility": "league overview",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -36,10 +36,10 @@
         "vault-contracts.js?v=41e0aafe",
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca",
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab",
         "stat-catalog.js?v=2c2a8fe8"
       ],
       "fetchSites": [
@@ -63,7 +63,7 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "dynasty-intelligence.js?v=ea2735e6",
         "league-intelligence.js?v=c9d4a22b",
         "strategy-core.js?v=f16127d8",
@@ -81,9 +81,9 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "package-pricing.js?v=19ae330e",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a"
+        "market-data.js?v=13af5f68"
       ],
       "fetchSites": [
         {
@@ -100,7 +100,7 @@
       "responsibility": "methodology",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32"
+        "vault-nav.js?v=dd6dd4fe"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -111,13 +111,14 @@
       "responsibility": "entry and navigation",
       "scripts": [
         "vault-core.js?v=bd532b2b",
+        "market-data.js?v=13af5f68",
         "vault-analytics.js?v=01174e43"
       ],
       "fetchSites": [
         {
-          "line": 145,
+          "line": 152,
           "expressions": 1,
-          "source": "const getJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);"
+          "source": "const pending = fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);"
         }
       ],
       "strategyOptimizer": false,
@@ -128,10 +129,10 @@
       "responsibility": "historical league evidence",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -144,10 +145,10 @@
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
         "league-intelligence.js?v=c9d4a22b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca",
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab",
         "trade-evidence.js?v=01076079",
         "manager-audit.js?v=d0e191ec",
         "trade-outcomes.js?v=d40d6805",
@@ -173,11 +174,11 @@
         "vault-contracts.js?v=41e0aafe",
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-public-data.js?v=270df456",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [
         {
@@ -212,7 +213,7 @@
       "responsibility": "release notes",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32"
+        "vault-nav.js?v=dd6dd4fe"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -226,10 +227,10 @@
         "vault-contracts.js?v=41e0aafe",
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [
         {
@@ -246,10 +247,10 @@
       "responsibility": "playoff race",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [
         {
@@ -266,7 +267,7 @@
       "responsibility": "research validation",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32"
+        "vault-nav.js?v=dd6dd4fe"
       ],
       "fetchSites": [
         {
@@ -283,7 +284,7 @@
       "responsibility": "control and data coverage",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-performance.js?v=a67368d1",
         "vault-public-data.js?v=270df456"
       ],
@@ -323,15 +324,15 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
-        "roster-plan.js?v=ee845cd3",
+        "roster-plan.js?v=b6647259",
         "dynasty-intelligence.js?v=ea2735e6",
         "strategy-core.js?v=f16127d8",
         "league-intelligence.js?v=c9d4a22b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "season-report.js?v=3015cf67",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca",
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab",
         "timeline.js?v=82983ee1",
         "strategy-evidence-ui.js?v=fefa7732"
       ],
@@ -345,15 +346,15 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
-        "roster-plan.js?v=ee845cd3",
+        "roster-plan.js?v=b6647259",
         "strategy-core.js?v=f16127d8",
         "strategy-evidence-ui.js?v=fefa7732",
         "activity-model.js?v=3b3133c2",
         "league-intelligence.js?v=c9d4a22b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [],
       "strategyOptimizer": false,
@@ -376,18 +377,19 @@
         "calculator-research.js?v=24eb67e4",
         "vault-performance.js?v=a67368d1",
         "package-pricing.js?v=19ae330e",
-        "roster-plan.js?v=ee845cd3",
+        "roster-plan.js?v=b6647259",
         "league-intelligence.js?v=c9d4a22b",
-        "vault-nav.js?v=5500eb32",
-        "trade-policy.js?v=2069275d",
-        "trade-price-audit-ui.js?v=3ed634e4",
+        "vault-nav.js?v=dd6dd4fe",
+        "trade-policy.js?v=128c3ecd",
+        "trade-price-audit-ui.js?v=03684ea6",
         "team-impact.js?v=0b178c6b",
         "trade-stress.js?v=65136d98",
         "share-image.js?v=a944f964",
         "negotiation.js?v=cd9d7579",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca",
+        "pricing-provenance.js?v=9461f5d5",
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab",
         "market.js?v=2c84b709",
         "dynasty-intelligence.js?v=ea2735e6",
         "coach.js?v=7a54ac43",
@@ -406,7 +408,7 @@
           "source": "const res = await fetch(VAULT_CONFIG.ROSTER_AUDIT_VERDICT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ side_a, side_b, is_superflex: isSF, is_te_premium: tep }) }).then(r => (r.ok ? r.json() : nul"
         },
         {
-          "line": 2630,
+          "line": 2651,
           "expressions": 1,
           "source": "Promise.all(['insights', 'findings'].map(f => fetch(`data/market-history/${f}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)))"
         }
@@ -420,11 +422,11 @@
       "scripts": [
         "vault-core.js?v=bd532b2b",
         "package-pricing.js?v=19ae330e",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-public-data.js?v=270df456",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [
         {
@@ -443,10 +445,10 @@
         "vault-core.js?v=bd532b2b",
         "vault-contracts.js?v=41e0aafe",
         "package-pricing.js?v=19ae330e",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca",
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab",
         "season-report.js?v=3015cf67",
         "trade-evidence.js?v=01076079",
         "manager-audit.js?v=d0e191ec",
@@ -468,12 +470,12 @@
       "responsibility": "market trade research",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-public-data.js?v=270df456",
         "vault-comparable-evidence.js?v=b4aabffc",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca"
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab"
       ],
       "fetchSites": [
         {
@@ -519,7 +521,7 @@
         "strategy-core.js?v=f16127d8",
         "strategy-optimizer.js?v=41cf2020",
         "strategy-engine.js?v=1043ba53",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "commissioner-transition.js?v=2693fa86"
       ],
       "fetchSites": [],
@@ -531,10 +533,10 @@
       "responsibility": "weekly results",
       "scripts": [
         "vault-core.js?v=bd532b2b",
-        "vault-nav.js?v=5500eb32",
+        "vault-nav.js?v=dd6dd4fe",
         "vault-data-cache.js?v=b82f276c",
-        "market-data.js?v=e9202c4a",
-        "player-card.js?v=fb11f1ca",
+        "market-data.js?v=13af5f68",
+        "player-card.js?v=9a0bd2ab",
         "share-image.js?v=a944f964",
         "season-report.js?v=3015cf67"
       ],
@@ -582,15 +584,15 @@
     },
     {
       "file": "market-data.js",
-      "sha256": "951ed1410e68d983e52207386b3604d5015eafa2c3018a8c688556dfac4530de",
+      "sha256": "0f1341e1e8973fe94d5d71a36030d76b19e3d7853faff005aae305ee38fb8ef5",
       "fetchSites": [
         {
-          "line": 56,
+          "line": 57,
           "expressions": 1,
           "source": "const res = await globalThis.fetch(url, { cache: 'no-cache', signal: timeout(opts.timeoutMs || 20000) });"
         },
         {
-          "line": 796,
+          "line": 824,
           "expressions": 1,
           "source": "const load = f => fetch(`data/market-history/${f}-${qb}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);"
         }
@@ -598,7 +600,7 @@
     },
     {
       "file": "player-card.js",
-      "sha256": "eb3eee069c81cde190eb2acb618b4196aebb9604dce6b2e3295f8d6ca06feb0a",
+      "sha256": "f3576acca89a92fe9fb90036c53062a5faac2e17759958a88674c1b70aae7ef5",
       "fetchSites": []
     },
     {

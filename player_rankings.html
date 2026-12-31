@@ -25,12 +25,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=a3211cee">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
   /* Phones: tighter cells, so value, market price and projected points fit without scrolling sideways (2026-10-23). */
   @media (max-width: 639px) { table th, #tbody td { padding-left: 0.5rem !important; padding-right: 0.5rem !important; } }
-#rankingTable [data-watch]{min-width:28px;min-height:28px}
+#rankingTable [data-watch]{min-width:44px;min-height:44px}
 #rankingTable [data-watch][aria-pressed=false]{color:var(--text-2,#b1bac8)}
 </style>
 <style>
@@ -58,7 +58,7 @@
  #rankingTable[data-columns="basic"] tbody tr.rank-player-row>td:nth-child(8){display:none!important}
  #rankingTable[data-columns="basic"] tbody tr.rank-player-row{padding:8px 8px 9px}
  #rankingTable tbody tr.rank-player-row>td:nth-child(2){grid-column:1/-1;padding-bottom:6px!important;border-bottom:0}
- #rankingTable tbody tr.rank-player-row [data-watch]{min-width:32px;min-height:32px}
+ #rankingTable tbody tr.rank-player-row [data-watch]{min-width:44px;min-height:44px}
  #rankingTable tbody tr.rank-player-row>td:nth-child(4){order:1}
  #rankingTable tbody tr.rank-player-row>td:nth-child(5){order:2}
  #rankingTable tbody tr.rank-player-row>td:nth-child(7){order:3}
@@ -169,10 +169,10 @@
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="strategy-core.js?v=f16127d8"></script>
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
-<script src="vault-nav.js?v=5500eb32"></script>
+<script src="vault-nav.js?v=dd6dd4fe"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
-<script src="market-data.js?v=e9202c4a"></script>
-<script src="player-card.js?v=fb11f1ca"></script>
+<script src="market-data.js?v=13af5f68"></script>
+<script src="player-card.js?v=9a0bd2ab"></script>
 <script>
 (() => {
   const $ = sel => document.querySelector(sel);

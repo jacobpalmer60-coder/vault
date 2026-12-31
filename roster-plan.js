@@ -74,10 +74,10 @@
       return out;
     }
 
-    const stats=pool.map(p=>({ref:p,id:p.id,name:p.name||'Player',pos:p.pos,value:finite(p.value)&&p.value>0?p.value:null,
-      priced:finite(p.value)&&p.value>0,projectedPpg:finite(p.ppg)?p.ppg:null,
-      eligible:eligible(p,slotList),projected:p.projected!==false&&finite(p.ppg),
-      starts:0,pointsSum:0,coverScenarios:0,coverWeekSet:new Set(),removalLossSum:0,removalLossMax:0}));
+    const stats=pool.map(p=>{const projected=p.projected!==false&&finite(p.ppg);return {ref:p,id:p.id,name:p.name||'Player',pos:p.pos,value:finite(p.value)&&p.value>0?p.value:null,
+      priced:finite(p.value)&&p.value>0,projectedPpg:projected?p.ppg:null,
+      eligible:eligible(p,slotList),projected,
+      starts:0,pointsSum:0,coverScenarios:0,coverWeekSet:new Set(),removalLossSum:0,removalLossMax:0};});
     const statsById=new Map(stats.map(st=>[String(st.id),st]));
 
     const periodTotals=[];

@@ -1,13 +1,13 @@
 {
   "schema": "vault50-shapley-nine-audit-v1",
-  "generatedAt": "2026-12-31T06:40:12.828Z",
+  "generatedAt": "2026-12-31T08:14:08.752Z",
   "n": 9,
   "results": {
     "lineupGame": {
       "independentOrders": 362880,
       "exact": {
         "scenarioCalls": 512,
-        "medianMs": 5.7057729999999935,
+        "medianMs": 5.698453000000001,
         "alloc": [
           {
             "head": 0,
@@ -58,7 +58,7 @@
       },
       "approx": {
         "scenarioCalls": 74,
-        "medianMs": 0.44003000000000725,
+        "medianMs": 0.42857000000000767,
         "alloc": [
           {
             "head": 0,
@@ -122,7 +122,7 @@
       "independentOrders": 362880,
       "exact": {
         "scenarioCalls": 512,
-        "medianMs": 3.038081000000034,
+        "medianMs": 5.295421999999974,
         "alloc": [
           {
             "head": 0,
@@ -173,7 +173,7 @@
       },
       "approx": {
         "scenarioCalls": 74,
-        "medianMs": 0.1922800000000393,
+        "medianMs": 0.2169099999999844,
         "alloc": [
           {
             "head": 0,

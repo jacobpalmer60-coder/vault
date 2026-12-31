@@ -237,7 +237,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
     document.querySelectorAll('a[data-vault-page]').forEach(a => { a.href = Vault.linkTo(a.dataset.vaultPage, leagueId); });
     document.querySelectorAll('a[data-vault-coach]').forEach(a => { a.href = Vault.linkTo('trade.html', leagueId) + '&coach=discover'; });
     mount.innerHTML = `
-      ${main ? `<a href="#${main.id}" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-amber-400 focus:text-black focus:font-semibold">Skip to content</a>` : ''}
       <header class="v2-header z-40 border-b border-white/[0.07] bg-[#0c0d10]/95">
         <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 sm:gap-3">
           <a href="${leagueId && Vault.getMyTeamId(leagueId) ? Vault.linkTo('today.html',leagueId) : 'index.html'}" class="v2-top-brand flex items-center gap-2 shrink-0 md:mr-2" aria-label="The Vault home">
@@ -535,7 +534,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#verdictDock{bottom
   function installSkipLink() {
     try {
       if (document.querySelector('.skip-link')) return;
-      const main = document.querySelector('main');
+      const main = document.querySelector('main, #main, [role="main"], #leagueRankingPage');
       if (!main) return;
       if (!main.id) main.id = 'vaultMainContent';
       if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');

@@ -1,6 +1,6 @@
 # Vault 5.0 offline pricing methodology investigation
 
-Generated: 2026-12-31T06:41:11.965Z. Frozen checked-in public inputs only. No official pricing, grading weight or Vault Values change.
+Generated: 2026-12-31T08:15:16.637Z. Frozen checked-in public inputs only. No official pricing, grading weight or Vault Values change.
 
 ## Scope and definitions
 
@@ -215,6 +215,117 @@ Chronological gap-shrinkage fit: {"90d":{"train2024":{"n":1263,"lambda":0.95,"ma
 | 2026-12-08 | oneQB | 284 | 284 | 0 | shrinkPositionK10 | 5.95 | 10.49 | 50.53 |
 | 2026-12-08 | oneQB | 284 | 284 | 0 | shrinkPositionK20 | 5.08 | 8.31 | 48.76 |
 
+## Held-out actual completed-trade acquisition prices
+
+Chronological holdout on frozen KTC public completed trades. One unique highest-KTC headliner per trade; observed acquisition premium = production marketPremium formula (other side adjusted KTC / headliner side adjusted KTC - 1). Predictors use only comps dated strictly before each cutoff, with production tier thresholds (10/10/10/5) and same trade format codes; missing pre-cutoff pool falls back to unchanged KTC (premium 0). Evaluated on actual completed-trade terms, not later KTC player values.
+
+Primary chronological split: cutoff 2026-12-24 (train 2026-12-14..2026-12-23; holdout 2026-12-24..2026-12-30). Actual acquisition premium comes from completed trade terms, not later KTC player values. Missing pre-cutoff pools fall back to unchanged KTC (0% premium) in the all-holdout rows; production-readable rows use the identical pre-cutoff pool across estimators.
+
+### sf — primary cutoff 2026-12-24
+
+Feed window 2026-12-14..2026-12-30 (17d); decoded 20765/21561 trades, 20594 unique headliners (17286 players, 3308 picks); train 14729 / holdout 6036 trades; holdout headliners 5993; production-readable 5958 (99.42%); median pool n 32; fallback-tier reads 2233.
+
+| Population | Estimator | n | Median abs premium error (pp) | Mean abs premium error (pp) | Median abs acquisition-cost error (%) | Direction hit % |
+|---|---|---:|---:|---:|---:|---:|
+| all holdout (KTC fallback when unreadable) | unchangedKtc | 5993 | 16.132 | 22.188 | 16.762 | 0 |
+| all holdout (KTC fallback when unreadable) | runtimeUpperMiddle | 5993 | 17.626 | 22.552 | 18.142 | 54.23 |
+| all holdout (KTC fallback when unreadable) | lowerMiddle | 5993 | 17.119 | 22.296 | 17.701 | 55.18 |
+| all holdout (KTC fallback when unreadable) | midpointMedian | 5993 | 17.308 | 22.391 | 17.931 | 54.96 |
+| all holdout (KTC fallback when unreadable) | trimmed10 | 5993 | 18.029 | 22.535 | 18.182 | 56.1 |
+| all holdout (KTC fallback when unreadable) | winsor10 | 5993 | 18.238 | 22.668 | 18.638 | 55.83 |
+| all holdout (KTC fallback when unreadable) | cap200 | 5993 | 17.626 | 22.552 | 18.142 | 54.23 |
+| all holdout (KTC fallback when unreadable) | shrinkZeroK10 | 5993 | 16.867 | 22.119 | 17.572 | 54.96 |
+| production-readable pre-cutoff pool | unchangedKtc | 5958 | 16.159 | 22.206 | 16.807 | 0 |
+| production-readable pre-cutoff pool | runtimeUpperMiddle | 5958 | 17.679 | 22.573 | 18.175 | 54.56 |
+| production-readable pre-cutoff pool | lowerMiddle | 5958 | 17.165 | 22.314 | 17.713 | 55.51 |
+| production-readable pre-cutoff pool | midpointMedian | 5958 | 17.419 | 22.411 | 17.954 | 55.29 |
+| production-readable pre-cutoff pool | trimmed10 | 5958 | 18.098 | 22.556 | 18.269 | 56.43 |
+| production-readable pre-cutoff pool | winsor10 | 5958 | 18.252 | 22.689 | 18.669 | 56.16 |
+| production-readable pre-cutoff pool | cap200 | 5958 | 17.679 | 22.573 | 18.175 | 54.56 |
+| production-readable pre-cutoff pool | shrinkZeroK10 | 5958 | 16.9 | 22.136 | 17.603 | 55.29 |
+
+Pre-cutoff pool empirical uncertainty: actual held-out premium inside p25..p75 47.16% (median width 31.78pp); inside p10..p90 73.11% (median width 62.39pp). Observed spread, not a confidence interval.
+
+| Predicted premium bucket (runtime upper-middle) | n | Mean predicted (pp) | Median actual (pp) | Median abs error (pp) | Median abs cost error (%) |
+|---|---:|---:|---:|---:|---:|
+| < -50% | 0 | — | — | — | — |
+| -50..-10% | 480 | -14.56 | -11.13 | 13.176 | 16.031 |
+| -10..0% | 2454 | -4.83 | -6.33 | 13.731 | 15.238 |
+| 0..10% | 2198 | 4.59 | -4.44 | 19.104 | 19.106 |
+| 10..25% | 774 | 15.7 | -1.57 | 23.028 | 22.176 |
+| 25..100% | 52 | 32.52 | -5.78 | 36.575 | 39.425 |
+| >= 100% | 0 | — | — | — | — |
+
+### oneQB — primary cutoff 2026-12-24
+
+Feed window 2026-12-14..2026-12-30 (17d); decoded 3261/3437 trades, 3210 unique headliners (2593 players, 617 picks); train 2517 / holdout 744 trades; holdout headliners 731; production-readable 699 (95.62%); median pool n 17; fallback-tier reads 490.
+
+| Population | Estimator | n | Median abs premium error (pp) | Mean abs premium error (pp) | Median abs acquisition-cost error (%) | Direction hit % |
+|---|---|---:|---:|---:|---:|---:|
+| all holdout (KTC fallback when unreadable) | unchangedKtc | 731 | 18.919 | 25.364 | 20.933 | 0 |
+| all holdout (KTC fallback when unreadable) | runtimeUpperMiddle | 731 | 21.562 | 26.558 | 22.7 | 50.7 |
+| all holdout (KTC fallback when unreadable) | lowerMiddle | 731 | 20.116 | 25.827 | 21.442 | 52.51 |
+| all holdout (KTC fallback when unreadable) | midpointMedian | 731 | 20.824 | 26.055 | 21.984 | 50.84 |
+| all holdout (KTC fallback when unreadable) | trimmed10 | 731 | 22.194 | 26.646 | 22.565 | 51.11 |
+| all holdout (KTC fallback when unreadable) | winsor10 | 731 | 22.527 | 26.729 | 22.811 | 50.84 |
+| all holdout (KTC fallback when unreadable) | cap200 | 731 | 21.562 | 26.558 | 22.7 | 50.7 |
+| all holdout (KTC fallback when unreadable) | shrinkZeroK10 | 731 | 20.24 | 25.225 | 20.336 | 50.84 |
+| production-readable pre-cutoff pool | unchangedKtc | 699 | 18.679 | 25.212 | 20.882 | 0 |
+| production-readable pre-cutoff pool | runtimeUpperMiddle | 699 | 21.562 | 26.459 | 22.465 | 53.06 |
+| production-readable pre-cutoff pool | lowerMiddle | 699 | 20.116 | 25.695 | 21.251 | 54.96 |
+| production-readable pre-cutoff pool | midpointMedian | 699 | 20.824 | 25.934 | 21.624 | 53.21 |
+| production-readable pre-cutoff pool | trimmed10 | 699 | 22.194 | 26.552 | 22.207 | 53.5 |
+| production-readable pre-cutoff pool | winsor10 | 699 | 22.6 | 26.638 | 22.529 | 53.21 |
+| production-readable pre-cutoff pool | cap200 | 699 | 21.562 | 26.459 | 22.465 | 53.06 |
+| production-readable pre-cutoff pool | shrinkZeroK10 | 699 | 20.24 | 25.065 | 20.202 | 53.21 |
+
+Pre-cutoff pool empirical uncertainty: actual held-out premium inside p25..p75 49.21% (median width 39.98pp); inside p10..p90 72.25% (median width 75.01pp). Observed spread, not a confidence interval.
+
+| Predicted premium bucket (runtime upper-middle) | n | Mean predicted (pp) | Median actual (pp) | Median abs error (pp) | Median abs cost error (%) |
+|---|---:|---:|---:|---:|---:|
+| < -50% | 0 | — | — | — | — |
+| -50..-10% | 91 | -16.71 | -8.8 | 15.688 | 16.253 |
+| -10..0% | 218 | -4.46 | -11 | 19.146 | 21.561 |
+| 0..10% | 182 | 5.4 | -7.48 | 19.304 | 21.204 |
+| 10..25% | 136 | 16.54 | -1.45 | 24.514 | 24.927 |
+| 25..100% | 72 | 32.81 | 1.09 | 36.27 | 29.267 |
+| >= 100% | 0 | — | — | — | — |
+
+### Chronological cutoff sensitivity (actual trade prices)
+
+| Format | Cutoff | Holdout headliners | Readable % | Estimator | All-holdout median abs error (pp) | Readable-pool median abs error (pp) | All-holdout median abs cost error (%) |
+|---|---|---:|---:|---|---:|---:|---:|
+| sf | 2026-12-22 | 8733 | 99.1 | unchangedKtc | 16.031 | 16.038 | 16.6 |
+| sf | 2026-12-22 | 8733 | 99.1 | runtimeUpperMiddle | 17.36 | 17.409 | 17.696 |
+| sf | 2026-12-22 | 8733 | 99.1 | lowerMiddle | 16.914 | 16.991 | 17.269 |
+| sf | 2026-12-22 | 8733 | 99.1 | midpointMedian | 17.107 | 17.151 | 17.512 |
+| sf | 2026-12-22 | 8733 | 99.1 | shrinkZeroK10 | 16.746 | 16.795 | 17.056 |
+| sf | 2026-12-24 | 5993 | 99.42 | unchangedKtc | 16.132 | 16.159 | 16.762 |
+| sf | 2026-12-24 | 5993 | 99.42 | runtimeUpperMiddle | 17.626 | 17.679 | 18.142 |
+| sf | 2026-12-24 | 5993 | 99.42 | lowerMiddle | 17.119 | 17.165 | 17.701 |
+| sf | 2026-12-24 | 5993 | 99.42 | midpointMedian | 17.308 | 17.419 | 17.931 |
+| sf | 2026-12-24 | 5993 | 99.42 | shrinkZeroK10 | 16.867 | 16.9 | 17.572 |
+| sf | 2026-12-26 | 2632 | 99.39 | unchangedKtc | 16.242 | 16.282 | 16.827 |
+| sf | 2026-12-26 | 2632 | 99.39 | runtimeUpperMiddle | 17.797 | 17.917 | 18.78 |
+| sf | 2026-12-26 | 2632 | 99.39 | lowerMiddle | 17.034 | 17.086 | 18.185 |
+| sf | 2026-12-26 | 2632 | 99.39 | midpointMedian | 17.36 | 17.475 | 18.49 |
+| sf | 2026-12-26 | 2632 | 99.39 | shrinkZeroK10 | 17.259 | 17.336 | 18.15 |
+| oneQB | 2026-12-22 | 1090 | 93.12 | unchangedKtc | 19.769 | 20.362 | 21.512 |
+| oneQB | 2026-12-22 | 1090 | 93.12 | runtimeUpperMiddle | 22.978 | 23.426 | 23.065 |
+| oneQB | 2026-12-22 | 1090 | 93.12 | lowerMiddle | 22.076 | 22.381 | 22.474 |
+| oneQB | 2026-12-22 | 1090 | 93.12 | midpointMedian | 22.29 | 22.463 | 22.474 |
+| oneQB | 2026-12-22 | 1090 | 93.12 | shrinkZeroK10 | 21.199 | 21.592 | 21.726 |
+| oneQB | 2026-12-24 | 731 | 95.62 | unchangedKtc | 18.919 | 18.679 | 20.933 |
+| oneQB | 2026-12-24 | 731 | 95.62 | runtimeUpperMiddle | 21.562 | 21.562 | 22.7 |
+| oneQB | 2026-12-24 | 731 | 95.62 | lowerMiddle | 20.116 | 20.116 | 21.442 |
+| oneQB | 2026-12-24 | 731 | 95.62 | midpointMedian | 20.824 | 20.824 | 21.984 |
+| oneQB | 2026-12-24 | 731 | 95.62 | shrinkZeroK10 | 20.24 | 20.24 | 20.336 |
+| oneQB | 2026-12-26 | 346 | 97.11 | unchangedKtc | 20.715 | 20.715 | 22.985 |
+| oneQB | 2026-12-26 | 346 | 97.11 | runtimeUpperMiddle | 23.789 | 23.866 | 24.493 |
+| oneQB | 2026-12-26 | 346 | 97.11 | lowerMiddle | 22.397 | 22.431 | 22.855 |
+| oneQB | 2026-12-26 | 346 | 97.11 | midpointMedian | 22.71 | 22.73 | 24.259 |
+| oneQB | 2026-12-26 | 346 | 97.11 | shrinkZeroK10 | 21.736 | 21.736 | 22.905 |
+
 ## Market pricing versus acquisition utility
 
 {
@@ -254,17 +365,20 @@ Chronological gap-shrinkage fit: {"90d":{"train2024":{"n":1263,"lambda":0.95,"ma
 - Robust estimators reduce tail extremes but change many ordinary assets: trimmed10 changes 1806/1,950 assets, winsor10 1811, shrinkZeroK10 1504, while cap200 changes only 9 and removes all >200% tails. None is promoted here. Shrinking toward zero or position reduces small-sample uncertainty but biases genuine premiums, and cap200 leaves the bulk of the distribution unchanged while limiting the tail.
 - Held-out completed trades show initial KTC gap is informative but not perfectly persistent (2024→2025 90d fit lambda 0.95; 365d lambda 0.95). In the short-horizon player-price holdout (2026-12-08 cutoff, 22d), unchanged KTC has median absolute error 2.19% (sf) / 1.42% (oneQB), while runtime upper-middle is 7.6% / 8.16% and shrinkZeroK10 is 4.71% / 5.78%. This is a diagnostic only: KTC marks are not team outcomes, the horizon is short, and every premium-adjusted estimator is worse than unchanged KTC at predicting later KTC in this sample.
 - Market price answers "what did managers pay relative to KTC?" Acquisition utility answers "what does this asset add to this roster and format?". A high market premium can coexist with zero legal-lineup marginal (DeVito behind Josh Allen in 1QB) and positive marginal in Superflex.
+- Held-out actual completed-trade prices (primary cutoff 2026-12-24, frozen KTC feed): on the production-readable pre-cutoff pool, runtime upper-middle median absolute premium error is 17.679pp (sf, n=5958) and 21.562pp (oneQB, n=699); unchanged KTC is 16.159pp / 18.679pp on the identical pools and 16.132pp / 18.919pp across all held-out headliners. Actual-trade terms are noisy and this feed window is only 17 days; no estimator is promoted.
 
-## Proposed disclosure contract (offline only)
+## Implemented additive disclosure contract
 
-- Publish estimator/version, pool n, tier/fallback flag, same-TEP count, KTC/Sleeper mix, date range/as-of, thresholds, outlier flag and unavailable reason.
-- Do not change official pricing, grading weights or Vault Values without explicit approval. A future revision should be evaluated on a longer chronological holdout and disclosed as a separate version.
+- Implemented in `pricing-provenance.js` and attached to `trade-policy.js` `priceAudit.provenance`, Trade Calculator pricing disclosure (`trade.html` + `trade-price-audit-ui.js`) and player-card market disclosure (`player-card.js`). Runtime read metadata is additive in `market-data.js`; official formulas, grading weights and Vault Values are unchanged.
+- Disclosed: five separated pricing concepts, estimator/version, comparable population description, sample n, format tier/fallback, source mix, date window/as-of, thresholds, empirical uncertainty spread, published-vs-runtime difference and reasons, and unavailable reason when below threshold or runtime feed is not loaded.
+- Do not change official pricing, grading weights or Vault Values without explicit approval. A future revision should be evaluated on a longer chronological actual-trade and later-value holdout and disclosed as a separate version.
 
 ## Limitations
 
 - Comparable pools combine KTC feed rows priced at current KTC values with Sleeper rows priced at each trade date; this is a source/date mix, not a single-date panel.
 - The comparables 2024/2025 files are bounded deterministic bottom-k samples, not the full archive; 2026 365-day outcomes are mostly immature; mixed rows have no published outcomes. No per-asset premium is stored there, so they test trade-date KTC gap persistence, not estimator variants.
 - Player-price holdout horizons are only 22 or 30 days and cover only players still present in the frozen history; 2026-12-08 cutoff pools use trades before that date only. It is a short-horizon diagnostic, not a production promotion or predictive claim.
+- Actual-trade-price holdout uses the frozen KTC trade feed window 2026-12-14..2026-12-30; all rows are priced on the 2026-12-30 KTC sheet, so chronological cutoffs separate trade-term dates but not historical KTC snapshots. It evaluates one unique highest-KTC headliner per trade against actual completed-trade terms, with production tier thresholds; it is descriptive, not a pricing promotion or predictive claim.
 - Estimator comparisons use a 12-team, 1PPR league context for all six format sheets; other league sizes/PPR settings can select different pools.
 - Acquisition-utility illustration uses checked-in 2026 weekly projections and a synthetic two-player roster; it is not a real team or recommendation.
 - No network, raw archive, private archive, official formula, grade weight or Vault Values value was changed.

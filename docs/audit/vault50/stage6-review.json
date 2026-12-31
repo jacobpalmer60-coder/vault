@@ -1,7 +1,7 @@
 {
   "schema": "vault50-stage6-independent-review-v1",
-  "generatedAt": "2026-12-31T06:41:23.138Z",
-  "head": "67db24222fd70600cdc62206c75ef29c88fb3cbf",
+  "generatedAt": "2026-12-31T08:15:29.592Z",
+  "head": "a29117cf14d005957ad430d09d9abd810b67429f",
   "branch": "freebuff/a0e9064de147fab3ad3f4292",
   "node": "v24.22.1",
   "scope": "Independent review of committed Stage 6A-6D changes plus realistic populated-league exact Shapley benchmark. Read-only on existing source.",
@@ -11,7 +11,7 @@
     "checksPassed": 15,
     "checksFailed": 0,
     "confirmedDefects": 0,
-    "observations": 1,
+    "observations": 0,
     "benchmarkFixtures": 2,
     "benchmarkRows": 10
   },
@@ -164,9 +164,9 @@
       "ok": true,
       "detail": {
         "workingTree": true,
-        "head": "67db24222fd70600cdc62206c75ef29c88fb3cbf",
+        "head": "a29117cf14d005957ad430d09d9abd810b67429f",
         "pages": 24,
-        "refs": 224,
+        "refs": 226,
         "workerRefs": 2,
         "mismatches": 0,
         "missing": 0,
@@ -179,7 +179,7 @@
       "detail": {
         "unpricedPlayers": 1,
         "unprojectedRole": "no-projection",
-        "unprojectedPpgKnown": true,
+        "unprojectedPpgKnown": false,
         "zeroPpg": 0,
         "evidenceProjectedNull": null,
         "pairUnknownLineupNull": true
@@ -198,17 +198,7 @@
     }
   ],
   "confirmedDefects": [],
-  "observations": [
-    {
-      "id": "roster-plan-projected-ppg-observation",
-      "severity": "low",
-      "class": "observation",
-      "file": "roster-plan.js",
-      "line": 78,
-      "summary": "RosterPlan.analyze exposes the stored finite projectedPpg for a projected:false player, while role/lineup/value calculations correctly exclude that player.",
-      "detail": "Fixture player p2 has projected:false, stored ppg 99, role=no-projection, starts=0, exposed projectedPpg=99. No direct production consumer of projectedPpg without a projected filter was found in the repository."
-    }
-  ],
+  "observations": [],
   "realisticShapleyBenchmark": {
     "fixtures": [
       {
@@ -415,10 +405,10 @@
               "scenarioCalls": 512,
               "lineupSolves": 154,
               "cacheEntries": 154,
-              "medianMs": 27.818381000000045,
-              "minMs": 18.250577999999905,
-              "maxMs": 34.5835239999999,
-              "heapDeltaMiB": 1.7910003662109375,
+              "medianMs": 21.53030899999999,
+              "minMs": 16.689887,
+              "maxMs": 23.313569000000143,
+              "heapDeltaMiB": 1.7853240966796875,
               "alloc": [
                 {
                   "head": 0,
@@ -486,10 +476,10 @@
               "method": "exact",
               "scenarioCalls": 512,
               "lineupSolves": 154,
-              "medianMs": 14.628856000000042,
-              "minMs": 13.136864999999943,
-              "maxMs": 29.43258200000014,
-              "heapDeltaMiB": 0.708343505859375,
+              "medianMs": 16.226006000000098,
+              "minMs": 15.502156999999897,
+              "maxMs": 17.31268799999998,
+              "heapDeltaMiB": 0.808685302734375,
               "alloc": [
                 {
                   "head": 0,
@@ -557,10 +547,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 74,
               "lineupSolves": 70,
-              "medianMs": 7.630582999999888,
-              "minMs": 6.524992000000111,
-              "maxMs": 8.655734000000166,
-              "heapDeltaMiB": -3.5568313598632812,
+              "medianMs": 6.961052999999993,
+              "minMs": 5.7682420000001,
+              "maxMs": 8.016782999999805,
+              "heapDeltaMiB": -3.5405960083007812,
               "alloc": [
                 {
                   "head": 0,
@@ -645,10 +635,10 @@
               "scenarioCalls": 1024,
               "lineupSolves": 158,
               "cacheEntries": 158,
-              "medianMs": 23.86765000000014,
-              "minMs": 17.778066999999965,
-              "maxMs": 32.49146300000007,
-              "heapDeltaMiB": 2.85430908203125,
+              "medianMs": 20.80623800000012,
+              "minMs": 16.962956999999733,
+              "maxMs": 24.5282500000003,
+              "heapDeltaMiB": 2.9248046875,
               "alloc": [
                 {
                   "head": 0,
@@ -721,10 +711,10 @@
               "method": "exact",
               "scenarioCalls": 1024,
               "lineupSolves": 158,
-              "medianMs": 19.98314800000003,
-              "minMs": 18.264906999999994,
-              "maxMs": 31.68912300000011,
-              "heapDeltaMiB": 2.8655624389648438,
+              "medianMs": 36.88761400000021,
+              "minMs": 17.586847000000034,
+              "maxMs": 54.630781999999726,
+              "heapDeltaMiB": 2.8083724975585938,
               "alloc": [
                 {
                   "head": 0,
@@ -797,10 +787,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 92,
               "lineupSolves": 74,
-              "medianMs": 11.620724999999993,
-              "minMs": 5.348472000000129,
-              "maxMs": 12.262444999999843,
-              "heapDeltaMiB": 3.529937744140625,
+              "medianMs": 7.536642999999913,
+              "minMs": 5.79433199999994,
+              "maxMs": 8.226862999999867,
+              "heapDeltaMiB": -4.4388580322265625,
               "alloc": [
                 {
                   "head": 0,
@@ -874,10 +864,10 @@
               "scenarioCalls": 2048,
               "lineupSolves": 164,
               "cacheEntries": 164,
-              "medianMs": 40.27951600000006,
-              "minMs": 33.115692999999965,
-              "maxMs": 43.963488000000325,
-              "heapDeltaMiB": -0.50689697265625,
+              "medianMs": 40.737326000000394,
+              "minMs": 39.11848599999985,
+              "maxMs": 51.896270999999615,
+              "heapDeltaMiB": -0.5590438842773438,
               "alloc": [
                 {
                   "head": 0,
@@ -955,10 +945,10 @@
               "method": "exact",
               "scenarioCalls": 2048,
               "lineupSolves": 164,
-              "medianMs": 30.794033000000127,
-              "minMs": 27.884660999999596,
-              "maxMs": 36.89735500000006,
-              "heapDeltaMiB": -0.8086929321289062,
+              "medianMs": 30.4870820000001,
+              "minMs": 26.334280000000035,
+              "maxMs": 38.575045000000046,
+              "heapDeltaMiB": -0.663055419921875,
               "alloc": [
                 {
                   "head": 0,
@@ -1036,10 +1026,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 112,
               "lineupSolves": 80,
-              "medianMs": 6.371901999999864,
-              "minMs": 5.769043000000238,
-              "maxMs": 7.036313000000064,
-              "heapDeltaMiB": 3.84423828125,
+              "medianMs": 5.754283000000214,
+              "minMs": 5.149771999999757,
+              "maxMs": 9.7477429999999,
+              "heapDeltaMiB": 3.8440322875976562,
               "alloc": [
                 {
                   "head": 0,
@@ -1118,10 +1108,10 @@
               "scenarioCalls": 4096,
               "lineupSolves": 300,
               "cacheEntries": 300,
-              "medianMs": 55.996173,
-              "minMs": 51.83267100000012,
-              "maxMs": 59.85699400000021,
-              "heapDeltaMiB": -1.2929153442382812,
+              "medianMs": 72.07530899999983,
+              "minMs": 64.01727600000004,
+              "maxMs": 80.04557199999999,
+              "heapDeltaMiB": -1.3862380981445312,
               "alloc": [
                 {
                   "head": 0,
@@ -1204,10 +1194,10 @@
               "method": "exact",
               "scenarioCalls": 4096,
               "lineupSolves": 300,
-              "medianMs": 71.23997799999961,
-              "minMs": 60.80167500000016,
-              "maxMs": 83.98962399999982,
-              "heapDeltaMiB": -1.3745651245117188,
+              "medianMs": 88.68180600000005,
+              "minMs": 75.3209310000002,
+              "maxMs": 89.85776600000008,
+              "heapDeltaMiB": -1.314666748046875,
               "alloc": [
                 {
                   "head": 0,
@@ -1290,10 +1280,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 134,
               "lineupSolves": 100,
-              "medianMs": 7.1507229999997435,
-              "minMs": 6.4084829999997055,
-              "maxMs": 7.815312999999605,
-              "heapDeltaMiB": 4.7985076904296875,
+              "medianMs": 11.481564999999591,
+              "minMs": 9.181103999999777,
+              "maxMs": 14.218325000000277,
+              "heapDeltaMiB": 4.799156188964844,
               "alloc": [
                 {
                   "head": 0,
@@ -1386,10 +1376,10 @@
               "scenarioCalls": 8192,
               "lineupSolves": 305,
               "cacheEntries": 305,
-              "medianMs": 135.87320499999987,
-              "minMs": 100.77910099999963,
-              "maxMs": 140.3711269999999,
-              "heapDeltaMiB": 0.5639114379882812,
+              "medianMs": 108.53072399999928,
+              "minMs": 103.28305199999977,
+              "maxMs": 129.14321199999995,
+              "heapDeltaMiB": -14.919090270996094,
               "alloc": [
                 {
                   "head": 0,
@@ -1477,10 +1467,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 105,
-              "medianMs": 6.8938130000001365,
-              "minMs": 6.741982999999891,
-              "maxMs": 8.373783999999887,
-              "heapDeltaMiB": 5.090339660644531,
+              "medianMs": 7.803082999999788,
+              "minMs": 6.840611999999965,
+              "maxMs": 10.293153999999959,
+              "heapDeltaMiB": 5.091804504394531,
               "alloc": [
                 {
                   "head": 0,
@@ -1564,10 +1554,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 105,
-              "medianMs": 7.443862999999965,
-              "minMs": 7.147973000000093,
-              "maxMs": 7.893483000000288,
-              "heapDeltaMiB": 5.091270446777344,
+              "medianMs": 9.05046400000083,
+              "minMs": 7.3552929999996195,
+              "maxMs": 11.644444000000476,
+              "heapDeltaMiB": 5.0924224853515625,
               "alloc": [
                 {
                   "head": 0,
@@ -1844,10 +1834,10 @@
               "scenarioCalls": 512,
               "lineupSolves": 532,
               "cacheEntries": 532,
-              "medianMs": 17.95162700000037,
-              "minMs": 15.284386000000268,
-              "maxMs": 25.61554100000012,
-              "heapDeltaMiB": 15.195014953613281,
+              "medianMs": 26.783081000000493,
+              "minMs": 23.50485900000058,
+              "maxMs": 45.75963799999954,
+              "heapDeltaMiB": 15.196037292480469,
               "alloc": [
                 {
                   "head": 0.26666666666666666,
@@ -1915,10 +1905,10 @@
               "method": "exact",
               "scenarioCalls": 512,
               "lineupSolves": 532,
-              "medianMs": 14.831846000000041,
-              "minMs": 14.189116000000467,
-              "maxMs": 18.628547999999682,
-              "heapDeltaMiB": -16.71746826171875,
+              "medianMs": 30.96396300000015,
+              "minMs": 25.895069999999578,
+              "maxMs": 37.28994500000044,
+              "heapDeltaMiB": -16.700912475585938,
               "alloc": [
                 {
                   "head": 0.26666666666666666,
@@ -1986,10 +1976,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 74,
               "lineupSolves": 94,
-              "medianMs": 3.869920999999522,
-              "minMs": 2.427701000000525,
-              "maxMs": 5.314941999999974,
-              "heapDeltaMiB": 2.5798187255859375,
+              "medianMs": 2.3990909999993164,
+              "minMs": 2.357691000000159,
+              "maxMs": 2.761432000000241,
+              "heapDeltaMiB": 2.5798110961914062,
               "alloc": [
                 {
                   "head": 0.38888888888888895,
@@ -2074,10 +2064,10 @@
               "scenarioCalls": 1024,
               "lineupSolves": 1045,
               "cacheEntries": 1045,
-              "medianMs": 38.19612599999982,
-              "minMs": 30.433412000000317,
-              "maxMs": 60.08498400000008,
-              "heapDeltaMiB": -1.6969070434570312,
+              "medianMs": 33.32704300000023,
+              "minMs": 32.17851400000018,
+              "maxMs": 37.25527500000044,
+              "heapDeltaMiB": -1.688873291015625,
               "alloc": [
                 {
                   "head": 0.2666666666666666,
@@ -2150,10 +2140,10 @@
               "method": "exact",
               "scenarioCalls": 1024,
               "lineupSolves": 1045,
-              "medianMs": 35.60785400000077,
-              "minMs": 30.313172000000122,
-              "maxMs": 37.4670959999994,
-              "heapDeltaMiB": -1.6556167602539062,
+              "medianMs": 34.18963399999939,
+              "minMs": 32.101142999999865,
+              "maxMs": 39.943287000000055,
+              "heapDeltaMiB": -1.6358108520507812,
               "alloc": [
                 {
                   "head": 0.2666666666666666,
@@ -2226,10 +2216,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 92,
               "lineupSolves": 113,
-              "medianMs": 2.759020999999848,
-              "minMs": 2.7508009999992282,
-              "maxMs": 2.825361000000157,
-              "heapDeltaMiB": 3.1227493286132812,
+              "medianMs": 3.9321420000005674,
+              "minMs": 2.913931000000048,
+              "maxMs": 4.984862000000248,
+              "heapDeltaMiB": 3.122467041015625,
               "alloc": [
                 {
                   "head": 0.39999999999999997,
@@ -2303,10 +2293,10 @@
               "scenarioCalls": 2048,
               "lineupSolves": 2070,
               "cacheEntries": 2070,
-              "medianMs": 89.04288600000018,
-              "minMs": 62.06584500000008,
-              "maxMs": 103.58744200000001,
-              "heapDeltaMiB": -2.85601806640625,
+              "medianMs": 84.35249400000066,
+              "minMs": 66.14551699999993,
+              "maxMs": 90.48982700000033,
+              "heapDeltaMiB": -2.8305511474609375,
               "alloc": [
                 {
                   "head": 0.20714285714285716,
@@ -2384,10 +2374,10 @@
               "method": "exact",
               "scenarioCalls": 2048,
               "lineupSolves": 2070,
-              "medianMs": 87.88053499999933,
-              "minMs": 61.6746149999999,
-              "maxMs": 121.38164899999992,
-              "heapDeltaMiB": -2.8379058837890625,
+              "medianMs": 68.509728,
+              "minMs": 67.12728700000025,
+              "maxMs": 98.30924899999991,
+              "heapDeltaMiB": -2.8653106689453125,
               "alloc": [
                 {
                   "head": 0.20714285714285716,
@@ -2465,10 +2455,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 112,
               "lineupSolves": 134,
-              "medianMs": 3.370162000000164,
-              "minMs": 3.3113409999996293,
-              "maxMs": 4.418912000000091,
-              "heapDeltaMiB": 3.7268524169921875,
+              "medianMs": 3.535660999999891,
+              "minMs": 3.3007120000002033,
+              "maxMs": 4.150071000000025,
+              "heapDeltaMiB": 3.7265625,
               "alloc": [
                 {
                   "head": 0.31818181818181823,
@@ -2547,10 +2537,10 @@
               "scenarioCalls": 4096,
               "lineupSolves": 4120,
               "cacheEntries": 4120,
-              "medianMs": 155.29268299999967,
-              "minMs": 145.41450900000018,
-              "maxMs": 178.76653199999964,
-              "heapDeltaMiB": -4.992362976074219,
+              "medianMs": 149.91095099999984,
+              "minMs": 129.87940200000048,
+              "maxMs": 176.1862119999996,
+              "heapDeltaMiB": -4.952964782714844,
               "alloc": [
                 {
                   "head": 0.20714285714285724,
@@ -2633,10 +2623,10 @@
               "method": "exact",
               "scenarioCalls": 4096,
               "lineupSolves": 4120,
-              "medianMs": 179.3992930000004,
-              "minMs": 162.4569160000001,
-              "maxMs": 189.27929700000004,
-              "heapDeltaMiB": -4.994544982910156,
+              "medianMs": 159.89271499999995,
+              "minMs": 135.81042499999967,
+              "maxMs": 220.76124999999956,
+              "heapDeltaMiB": -4.9796600341796875,
               "alloc": [
                 {
                   "head": 0.20714285714285724,
@@ -2719,10 +2709,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 134,
               "lineupSolves": 158,
-              "medianMs": 9.730523999999605,
-              "minMs": 6.885002999999415,
-              "maxMs": 14.116186000000198,
-              "heapDeltaMiB": 4.43212890625,
+              "medianMs": 5.75553200000104,
+              "minMs": 5.072582000000693,
+              "maxMs": 6.519052999999985,
+              "heapDeltaMiB": 4.4326934814453125,
               "alloc": [
                 {
                   "head": 0.3333333333333333,
@@ -2815,10 +2805,10 @@
               "scenarioCalls": 8192,
               "lineupSolves": 8218,
               "cacheEntries": 8218,
-              "medianMs": 349.7383320000008,
-              "minMs": 313.12660699999833,
-              "maxMs": 359.9233659999991,
-              "heapDeltaMiB": -9.050369262695312,
+              "medianMs": 424.05848199999855,
+              "minMs": 302.755102000001,
+              "maxMs": 493.8852600000009,
+              "heapDeltaMiB": -9.053375244140625,
               "alloc": [
                 {
                   "head": 0.20800865800865795,
@@ -2906,10 +2896,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 184,
-              "medianMs": 5.099121999999625,
-              "minMs": 5.022351999999955,
-              "maxMs": 6.8630319999992935,
-              "heapDeltaMiB": 5.186592102050781,
+              "medianMs": 8.258163000000422,
+              "minMs": 6.5468630000013945,
+              "maxMs": 9.198914000000514,
+              "heapDeltaMiB": 5.186637878417969,
               "alloc": [
                 {
                   "head": 0.34615384615384615,
@@ -2993,10 +2983,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 184,
-              "medianMs": 4.8333720000009635,
-              "minMs": 4.567112000000634,
-              "maxMs": 5.570332999999664,
-              "heapDeltaMiB": 5.18756103515625,
+              "medianMs": 5.424052000000302,
+              "minMs": 4.617602000000261,
+              "maxMs": 8.581763000000137,
+              "heapDeltaMiB": 5.187065124511719,
               "alloc": [
                 {
                   "head": 0.34615384615384615,

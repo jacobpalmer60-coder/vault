@@ -103,7 +103,8 @@ check('shared skip link and focus styling are installed', () => {
   assert(/Skip to main content/.test(nav), 'skip link text present');
   assert(/\.skip-link:focus/.test(css), 'visible focused skip-link style');
   assert(/min-height:44px/.test(css.match(/\.skip-link\{[^}]+\}/)?.[0] || ''), 'skip link target height');
-  return { installedBy: 'vault-nav.js', pagesWithNav: pages.filter(f => /vault-nav\.js/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))).length };
+  assert(!/focus:not-sr-only/.test(nav), 'no duplicate legacy skip link in shared nav markup');
+  return { installedBy: 'vault-nav.js', pagesWithNav: pages.filter(f => /vault-nav\.js/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))).length, singleSharedSkipLink: true };
 });
 check('transition workspace exposes explicit labels and status announcements', () => {
   const html = fs.readFileSync(path.join(ROOT, 'transition.html'), 'utf8');
@@ -129,14 +130,11 @@ const receipt = {
     staticRules: ['html lang', 'viewport meta', 'document title', 'heading structure', 'static button/link names', 'input labels', 'image alt', 'dialog names', 'positive tabindex', 'skip link']
   },
   notRun: [
-    'Visual inspection at 320/375/390/430/768/1024/1280/1920 widths (no Chromium/Playwright in sandbox)',
-    'Keyboard-only traversal and focus-visible inspection in a browser',
-    'axe-core or other automated contrast/ARIA runtime scan',
     'Screen reader / assistive technology validation',
-    'Measured touch-target sizes and pointer/coarse-pointer layout (CSS audit only)',
-    'Physical mobile devices and landscape orientation'
+    'Physical mobile devices and landscape orientation',
+    'Zoom/reflow beyond 200% and production RUM'
   ],
-  note: 'Static checks are necessary but not sufficient. UI and accessibility remain unverified visually until browser gates run.'
+  note: 'This receipt is the static markup audit only. Browser evidence for 24 pages x 8 widths, axe at 390/1280, keyboard focus/activation, screenshots and the bounded long-session check is in docs/audit/vault50/product-mobile-audit.json and screenshots/mobile-audit/.'
 };
 fs.writeFileSync(path.join(ROOT, 'docs/audit/vault50/accessibility-audit.json'), JSON.stringify(receipt, null, 2) + '\n');
 for (const r of results) console.log((r.ok ? 'PASS ' : 'FAIL ') + r.name);

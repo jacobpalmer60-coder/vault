@@ -1085,6 +1085,19 @@ entries.push(...[
     limitations: ['Text export only; does not verify trade acceptance actor; prior managers separate.'],
     independentReference: { script: 'scripts/check-vault50-manager-effectiveness.js', method: 'Tenure text export assertions on conflict/verified fixture.' },
     epistemicType: 'retrospective', status: 'active'
+  },
+  {
+    id: 'pricing.provenance', file: 'pricing-provenance.js', symbol: 'VaultPricingProvenance', match: /VERSION\s*=\s*'vault50-pricing-provenance-v1'/,
+    name: 'Pricing provenance and five-concept separation', category: 'formula',
+    definition: 'Additive disclosure layer separating reference market value, observed acquisition cost, market premium, package consolidation adjustment and roster-specific utility, with comparable population, sample, date window, format fallback, estimator version, empirical uncertainty and runtime-vs-published differences.',
+    formula: 'No price arithmetic is changed. conceptValues derives premium adjustment = additive - listed, package adjustment = official package - additive, and component percentages from those existing audit values; readSummary exposes market-data read metadata and separates published applied premium from runtime comparable premium.',
+    inputs: ['priceAudit output', 'asset list per side', 'marketValue runtime read metadata (when loaded)', 'optional observed acquisition cost from completed trades'], units: 'value units, %, percentage points, counts, dates', denominator: 'Listed reference value for premium percent; additive value for package-adjustment percent; priced assets for compared counts',
+    coverage: 'Any priced Trade Calculator audit; missing runtime/published/observed data is explicitly described, not invented', observationPeriod: 'Published grade timestamp and runtime comparable date window per asset; hypothetical trades have no observed acquisition cost',
+    unknownSemantics: 'Unpriced sides withhold numeric values with status notes; hypothetical acquisition cost is not-observed; roster utility is separate and not-a-price; below-threshold runtime reads are marked unavailable.', assumptions: ['KTC listed value is the reference scale; published grade is applied where loaded; runtime read is diagnostic; package adjustment is side-level, not individual player value.'],
+    outputs: ['provenance.version', 'provenance.concepts', 'provenance.sides', 'provenance.assets', 'provenance.runtimeVsPublished'], consumers: ['trade-policy.js priceAudit.provenance', 'Trade Calculator pricing disclosure', 'player-card.js market disclosure', 'pricing methods research'],
+    limitations: ['Transparency/disclosure only; does not validate predictive accuracy or alter official pricing, grading weights or Vault Values.', 'Runtime metadata depends on marketLoad; observed acquisition cost is absent for hypothetical proposals.'],
+    independentReference: { script: 'scripts/check-vault50-pricing-provenance.js', method: 'Independent pool recomputation, five-concept fixture, missing-data and UI disclosure assertions.' },
+    epistemicType: 'descriptive', status: 'active'
   }
 ]);
 const legacyObservationPeriods = {
@@ -1364,6 +1377,16 @@ live('draft matched coverage reference', () => {
   const r = LeagueIntel.draftSelectionAnalysis([{starts:10},{starts:1,coveredWeeks:2,starterPoints:-3}]).production;
   if(r.starterRatePct!==50||r.pairedStarts!==1||r.pairedWeeks!==2||r.pointsPerStart!==-3)throw new Error('unmatched starts or signed points');
   return {starterRatePct:r.starterRatePct,starts:r.starts,pairedStarts:r.pairedStarts,pairedWeeks:r.pairedWeeks,pointsPerStart:r.pointsPerStart};
+});
+
+live('pricing provenance five-concept separation and metadata reference', () => {
+  const P = require(path.join(ROOT, 'pricing-provenance.js'));
+  if (!P || typeof P.attach !== 'function' || !Array.isArray(P.CONCEPTS) || P.CONCEPTS.length !== 5) throw new Error('provenance module incomplete');
+  const audit = { listed: { valueA: 1000, valueB: 900, priced: true }, additive: { valueA: 1200, valueB: 900, priced: true }, package: { valueA: 1150, valueB: 900, priced: true }, market: { valueA: 1150, valueB: 900, priced: true } };
+  P.attach(audit, { sendA: [{ type: 'player', name: 'A', value: 1000, ktcPrice: 1000 }], sendB: [{ type: 'player', name: 'B', value: 900, ktcPrice: 900 }], marketReady: false });
+  const a = audit.provenance && audit.provenance.sides && audit.provenance.sides.A;
+  if (!a || !a.referenceMarketValue || a.observedAcquisitionCost.value !== null || a.marketPremium.valueAdjustment !== 200 || a.packageConsolidationAdjustment.valueAdjustment !== -50 || !a.rosterSpecificUtility) throw new Error('five-concept separation mismatch');
+  return { concepts: P.CONCEPTS.length, premiumAdjustment: a.marketPremium.valueAdjustment, packageAdjustment: a.packageConsolidationAdjustment.valueAdjustment, acquisitionStatus: a.observedAcquisitionCost.status };
 });
 
 const outDir = path.join(ROOT, 'docs', 'audit', 'vault50');

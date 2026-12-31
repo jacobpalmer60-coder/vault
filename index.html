@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="vault.css?v=a3211cee">
+  <link rel="stylesheet" href="vault.css?v=55dd5d3c">
   <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .vault-welcome{width:100%;max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
@@ -41,6 +41,7 @@
 .welcome-entry #resume{background:var(--surface-2);flex-wrap:wrap}
 #resumeName{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35}
 @media(max-width:420px){#resumeBtn{width:100%;justify-content:center}}
+@media(max-width:639px){.welcome-method{gap:4px 14px}.welcome-method a{display:inline-flex;align-items:center;min-height:44px;padding-block:4px}}
 @media(min-width:900px){.vault-welcome{grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr);gap:clamp(30px,6vw,76px);align-items:center}.welcome-story{padding:12px 0}.welcome-entry{padding:10px 0}}
 @media(max-width:899px){.welcome-story h1{max-width:660px}.welcome-features{display:none}.vault-welcome{max-width:600px}.welcome-tag{margin-top:18px}.welcome-method{margin-top:12px}}
 </style>
@@ -49,7 +50,7 @@
   <div class="vault-bg"></div>
   <a class="skip-link" href="#mainContent">Skip to content</a>
 
-  <main id="mainContent" class="min-h-screen flex items-center justify-center px-4 sm:px-8 py-10">
+  <main id="mainContent" tabindex="-1" class="min-h-screen flex items-center justify-center px-4 sm:px-8 py-10" style="outline:none">
     <div class="vault-welcome">
       <section class="welcome-story" aria-label="About Vault">
         <div class="welcome-brand"><img src="brand/vault-dial-128.png" alt="" width="38" height="38"> THE VAULT</div>
@@ -128,6 +129,7 @@
   </main>
 
   <script src="vault-core.js?v=bd532b2b"></script>
+  <script src="market-data.js?v=13af5f68"></script>
   <script>
     /* The way in (user, 2026-10-20): every tool needs your league and your team.
        Username: pick one of your dynasty leagues; your team there is found from your
@@ -142,7 +144,18 @@
       const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
       const stored = k => { try { return localStorage.getItem(k); } catch { return null; } };
       const fail = msg => { errorMsg.textContent = msg; errorMsg.classList.remove('hidden'); };
-      const getJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+      // Deduplicate the home page's Sleeper reads (league/users/rosters are used by
+      // both the league cards and the team picker). Failed reads are not retained.
+      const jsonRequests = new Map();
+      const getJson = url => {
+        if (!jsonRequests.has(url)) {
+          const pending = fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+          jsonRequests.set(url, pending);
+          pending.then(v => { if (v == null && jsonRequests.get(url) === pending) jsonRequests.delete(url); });
+          setTimeout(() => { if (jsonRequests.get(url) === pending) jsonRequests.delete(url); }, 30000);
+        }
+        return jsonRequests.get(url);
+      };
 
       // Where to go once a league and team are picked: the page you were opening
       // (only a page of this site), else League Overview.

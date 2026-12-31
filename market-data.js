@@ -18,6 +18,7 @@
    ============================================================ */
 const MARKET_MIN_COMPS = 5;     // fewer completed trades than this and we say nothing
 const MARKET_MIN_NARROW = 10;   // a closer league match needs at least this many, or the broader one is steadier
+const MARKET_ESTIMATOR_VERSION = 'vault50-runtime-market-read-v1';
 const Market = { data: null, loading: null };
 
 /* Shared public-JSON response cache contract. vault-data-cache.js is the canonical
@@ -201,7 +202,7 @@ function marketLoad(league) {
     (ktc.players || []).forEach(p => nowRow.set('n:' + Vault.normalizeName(p.name), p));
     (ktc.picks || []).forEach(p => { const k = `k:${p.season}-${p.round}`; if (!nowRow.has(k) || p.slot === 'mid') nowRow.set(k, p); });
     const nowValue = (key, tep) => { const r = nowRow.get(key), v = r && (r[fieldFor(tep)] ?? r[base]); return v > 0 ? v : null; };
-    Market.data = { byPlayer, isSF: qbs === 2, days, sleeperCount, nowValue, peers: peers?.[qbs === 2 ? 'sf' : 'oneQB'] };
+    Market.data = { byPlayer, isSF: qbs === 2, days, sleeperCount, nowValue, peers: peers?.[qbs === 2 ? 'sf' : 'oneQB'], ktcUpdated: db.updated || null, feedWindow: last >= first ? { from: first, to: last } : null, ktcRows: (db.trades || []).length };
     return Market.data;
   }).catch(e => { if(!current())return null; console.warn('The market unavailable', e); Market.data = { failed: true, unavailable: true, error: String(e && e.message || e) }; ktcTradesCache = new Map(); return Market.data; });
   return Market.loading;
@@ -335,9 +336,9 @@ function marketPool(league, name, { even = false, min = MARKET_MIN_COMPS } = {})
   const tiers = Vault.tradeFormatTiers(Vault.tradeFormatSig(league));
   for (const [i, tier] of tiers.entries()) {
     const pool = main.filter(c => tier.match(c.t.fmt));
-    if (pool.length >= (i === tiers.length - 1 ? min : Math.max(min, MARKET_MIN_NARROW))) return { like: tier.label, pool };
+    if (pool.length >= (i === tiers.length - 1 ? min : Math.max(min, MARKET_MIN_NARROW))) return { like: tier.label, pool, level: i, thresholdUsed: i === tiers.length - 1 ? min : Math.max(min, MARKET_MIN_NARROW) };
   }
-  return { like: null, pool: [], n: main.length };
+  return { like: null, pool: [], n: main.length, level: null, thresholdUsed: null };
 }
 // Each comp's premium: what the getter sent / what his side was worth, both consolidation-adjusted, minus 1, in %.
 function marketPremium(c) {
@@ -346,15 +347,32 @@ function marketPremium(c) {
 }
 
 function marketValue(league, name, { even = false, min = MARKET_MIN_COMPS } = {}) {
-  const { like, pool, n } = marketPool(league, name, { even, min });
-  if (!like) return { n, like: null, even };
+  const { like, pool, n, level, thresholdUsed } = marketPool(league, name, { even, min });
+  const estimator = { name: 'upper-middle median (nearest-rank q=0.5)', version: MARKET_ESTIMATOR_VERSION, thresholds: { minimum: min, narrow: MARKET_MIN_NARROW }, cap: MARKET_ADJ_CAP === Infinity ? 'none' : MARKET_ADJ_CAP };
+  if (!like) return { n, like: null, even, sampleSize: n, estimator, unavailableReason: n ? 'main-piece comparable pool below the minimum threshold' : 'no completed trades with this asset as the main piece' };
   const prem = pool.map(marketPremium).sort((x, y) => x - y);
   // vsPeers: each trade's premium minus what players at his position and value usually got, as a median.
   const peer = marketPeerBaseline(even);
   const vsPeers = peer ? marketQuantile(pool.map(c => marketPremium(c) - peer.at(c.him.value, c.him.pos)).sort((x, y) => x - y), 0.5) : null;
+  const premium = marketQuantile(prem, 0.5), low = marketQuantile(prem, 0.25), high = marketQuantile(prem, 0.75), p10 = marketQuantile(prem, 0.1), p90 = marketQuantile(prem, 0.9);
+  const dates = pool.map(c => c.t.date).filter(Boolean).sort();
+  const ktcCount = pool.filter(c => c.t && c.t.src === 'ktc').length, sleeperCount = pool.length - ktcCount;
+  const dateStart = dates[0] || null, dateEnd = dates[dates.length - 1] || null;
   return { n: pool.length, like, even, days: spanDays(pool.map(c => c.t.date)),
-    premium: marketQuantile(prem, 0.5), low: marketQuantile(prem, 0.25), high: marketQuantile(prem, 0.75),
-    p10: marketQuantile(prem, 0.1), p90: marketQuantile(prem, 0.9), vsPeers };
+    premium, low, high, p10, p90, vsPeers,
+    // Additive provenance only. The estimator's values above are unchanged.
+    sampleSize: pool.length,
+    estimator,
+    formatFallback: level > 0,
+    formatTierIndex: level,
+    formatTier: like,
+    thresholdUsed,
+    dateStart, dateEnd,
+    asOf: Market.data && Market.data.ktcUpdated ? Market.data.ktcUpdated : null,
+    feedWindow: Market.data && Market.data.feedWindow ? Market.data.feedWindow : null,
+    sourceMix: { ktc: ktcCount, sleeper: sleeperCount, mixed: ktcCount > 0 && sleeperCount > 0 },
+    populationDescription: `${pool.length} completed trades where this asset was the main piece (${like}); ${ktcCount} KTC feed / ${sleeperCount} Sleeper, ${dateStart || 'date unknown'}..${dateEnd || 'date unknown'}`,
+    uncertainty: { method: 'empirical quantile spread of comparable-trade premiums (not a confidence interval)', n: pool.length, low, high, p10, p90, iqr: high - low, min: prem[0], max: prem[prem.length - 1] } };
 }
 
 /* ---------- A player's market value (everywhere on the site) ----------
@@ -381,6 +399,7 @@ function marketValue(league, name, { even = false, min = MARKET_MIN_COMPS } = {}
    Coach. The grade uses the same read, built daily per format
    (scripts/build-grade-values.js -> Vault.gradeValue). */
 const MARKET_ADJ_CAP = Infinity; // no cap: every clamp and "25%+" below is a no-op
+const estimatorForRead = read => read && read.estimator ? read.estimator : { name: 'upper-middle median (nearest-rank q=0.5)', version: MARKET_ESTIMATOR_VERSION, thresholds: { minimum: MARKET_MIN_COMPS, narrow: MARKET_MIN_NARROW }, cap: 'none' };
 const marketAdjCache = new Map();
 // { adj, read } for a player (read = the marketValue read it came from), or { adj: 0, read: null }.
 function marketPlayer(league, name, pos) {
@@ -398,7 +417,16 @@ function marketPlayer(league, name, pos) {
   // (2026-11-05: Love showed 4% under here while the grade had him at KTC, like 37 others).
   const g = Vault._gradeMarket ? Vault._gradeMarket.get(key) ?? (read.like ? 0 : null) : null;
   const clamp = x => Math.max(-MARKET_ADJ_CAP, Math.min(MARKET_ADJ_CAP, x));
-  const atGrade = g == null ? read : { ...read, premium: g, vsPeers: read.vsPeers != null ? read.vsPeers + g - read.premium : null };
+  const publishedRule = 'Publisher data/grade-values.json: same-TEP main pool when count>=10 else all main comps; lower-middle median; current KTC >= 1.2*pool lower-median KTC suppresses the read to KTC; |premium|<0.5 suppressed; rounded to 0.1pp.';
+  const runtimeVsPublished = {
+    runtimeEstimator: estimatorForRead(read), runtimePremium: read.like ? read.premium : null,
+    publishedAvailable: !!Vault._gradeMarket, publishedPremium: g,
+    differencePp: read.like && g != null ? g - read.premium : null,
+    publishedRule,
+    explanation: 'Runtime and published files use different pool selection, median convention, risen/suppression filters and rounding; the published grade is the applied headline where loaded, while the runtime read is diagnostic.'
+  };
+  const atGrade = g == null ? read : { ...read, runtimePremium: read.premium, publishedPremium: g, publishedGradeAvailable: !!Vault._gradeMarket, publishedVsRuntimePp: read.like ? g - read.premium : null, publishedRule, runtimeVsPublished, premium: g, vsPeers: read.vsPeers != null ? read.vsPeers + g - read.premium : null };
+  if (atGrade === read) { atGrade.runtimePremium = read.premium; atGrade.publishedPremium = g; atGrade.publishedGradeAvailable = !!Vault._gradeMarket; atGrade.publishedVsRuntimePp = null; atGrade.publishedRule = publishedRule; atGrade.runtimeVsPublished = runtimeVsPublished; }
   const out = read.like ? { adj: clamp(g ?? read.premium), read: atGrade } : g != null ? { adj: clamp(g), read: null } : none;
   marketAdjCache.set(key, out);
   return out;

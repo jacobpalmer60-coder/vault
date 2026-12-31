@@ -246,9 +246,14 @@ async function measure(page) {
     const interactive = [...document.querySelectorAll('a[href],button,input:not([type="hidden"]),select,textarea,summary,[role="button"],[role="tab"],[role="link"]')].filter(vis);
     const unnamed = [], small = [], inlineSmall = [], smallByTag = {};
     for (const el of interactive) {
-      const name = label(el), r = el.getBoundingClientRect();
+      const name = label(el);
+      let r = el.getBoundingClientRect();
+      // The actual pointer target for a searchable picker is its clickable wrapper,
+      // and for a checkbox/radio it is the wrapping or associated label.
+      if (el.matches('input.vs-input')) { const wrap = el.closest('.vs-wrap'); if (wrap) { const wr = wrap.getBoundingClientRect(); if (wr.width > 0 && wr.height > 0) r = wr; } }
+      if (el.matches('input[type="checkbox"],input[type="radio"]')) { const lab = el.closest('label') || (el.labels && el.labels[0]); if (lab) { const lr = lab.getBoundingClientRect(); if (lr.width > 0 && lr.height > 0) r = lr; } }
       const display = getComputedStyle(el).display;
-      const inline = el.tagName === 'A' && display === 'inline';
+      const inline = (el.tagName === 'A' || el.matches('span.player-link')) && display === 'inline';
       const srOnly = el.classList.contains('sr-only') && r.width <= 2 && r.height <= 2;
       if (!name) unnamed.push(describe(el));
       if (inline) { if (r.height < 28) inlineSmall.push({ ...describe(el), h: Math.round(r.height), w: Math.round(r.width) }); }
@@ -370,15 +375,19 @@ async function auditOne(context, origin, pageDef, width, fixture, opts = {}) {
   const totalMs = Date.now() - t0;
   // Settle audit: allow late content to render while remaining local.
   const data = await measure(page).catch(e => ({ evaluateError: String(e.message || e) }));
+  // Capture the default state before axe or keyboard interaction can focus the
+  // skip link / open a picker or scroll the page under a fixed header.
+  let shot = null;
+  if (!NO_SHOTS && [390, 1280].includes(width)) {
+    shot = path.join(SHOT_DIR, `${pageDef.name}-${width}.png`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(60);
+    await page.screenshot({ path: shot, fullPage: width === 390 }).catch(() => { shot = null; });
+  }
   let axeData = null, kb = null;
   if ([390, 1280].includes(width)) {
     axeData = await axe(page).catch(e => [{ id: 'axe-error', impact: 'unknown', help: String(e.message || e), nodes: 0, targets: [] }]);
     kb = await keyboard(page).catch(e => ({ error: String(e.message || e) }));
-  }
-  let shot = null;
-  if (!NO_SHOTS && [390, 1280].includes(width)) {
-    shot = path.join(SHOT_DIR, `${pageDef.name}-${width}.png`);
-    await page.screenshot({ path: shot, fullPage: width === 390 }).catch(() => { shot = null; });
   }
   await page.close();
   return {
@@ -508,6 +517,133 @@ function summarize(results, missing, loading) {
   return defs;
 }
 
+async function runInteractionResilience(browser, origin, fixture) {
+  const checks = [];
+  const ok = (name, cond, detail) => checks.push({ name, ok: !!cond, detail: detail === undefined ? null : detail });
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(([lid, team]) => { try { localStorage.setItem('vault_league_id', lid); localStorage.setItem('vault_my_team_' + lid, team); localStorage.setItem('vault_user_id', 'u1'); } catch {} }, ['123', '1']);
+  await ctx.route('**/*', fixtureRoute(fixture, origin));
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push((e.message || String(e)).slice(0, 220)));
+  const go = async (path, waitMs = 1200) => { await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {}); await page.waitForTimeout(waitMs); };
+
+  // 1. Keyboard skip link on home page (Tab + Enter).
+  await go('/index.html?audit=1', 750);
+  await page.keyboard.press('Tab');
+  const skip = await page.evaluate(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { cls: el && el.className, text: el ? el.textContent.replace(/\s+/g, ' ').trim() : '', top: r ? Math.round(r.top) : null, h: r ? Math.round(r.height) : null }; });
+  ok('home first Tab focuses the visible skip link', /skip-link/.test(String(skip.cls || '')) && /skip to/i.test(skip.text) && skip.top >= 0 && skip.h >= 44, skip);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(180);
+  const skipped = await page.evaluate(() => ({ hash: location.hash, active: document.activeElement && document.activeElement.id }));
+  ok('home skip link moves focus to main content', skipped.hash === '#mainContent' && skipped.active === 'mainContent', skipped);
+
+  // 2. Shared-nav pages: one skip link, visible focus rings, summary Enter activation.
+  await go('/today.html?league_id=123&team=1&audit=1', 1400);
+  const skipCount = await page.locator('a.skip-link').count();
+  ok('shared nav pages expose exactly one skip link', skipCount === 1, { skipCount });
+  const kbToday = await keyboard(page, 12);
+  ok('today first 12 Tab stops have visible focus rings', kbToday.noVisibleRing === 0 && kbToday.sequence.length >= 2, { focused: kbToday.focused, noVisibleRing: kbToday.noVisibleRing, first: kbToday.sequence[0] });
+  const detailsSummary = page.locator('main details summary').first();
+  if (await detailsSummary.count()) {
+    const wasOpen = await detailsSummary.evaluate(el => el.parentElement.open);
+    await detailsSummary.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
+    const nowOpen = await detailsSummary.evaluate(el => el.parentElement.open);
+    ok('details summary toggles with Enter', nowOpen !== wasOpen, { wasOpen, nowOpen });
+  } else ok('details summary toggles with Enter', false, 'no details summary on today fixture');
+
+  // 3. Player card dialog opens by pointer and closes with Escape, with focus returned.
+  await go('/market.html?league_id=123&audit=1', 2000);
+  await page.locator('#allBody tr td').first().click({ timeout: 2500 }).catch(() => {});
+  await page.waitForTimeout(350);
+  const playerLink = page.locator('#lookupBody .player-link').first();
+  let dialogResult = { opened: false };
+  if (await playerLink.count()) {
+    await playerLink.click({ timeout: 2500 }).catch(() => {});
+    await page.waitForTimeout(350);
+    const dialog = page.locator('[role="dialog"][aria-label="Player card"]').first();
+    const opened = await dialog.isVisible().catch(() => false);
+    let closed = false, focusAfter = null;
+    if (opened) {
+      await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+      closed = !(await dialog.isVisible().catch(() => false));
+      focusAfter = await page.evaluate(() => document.activeElement && (document.activeElement.className || document.activeElement.tagName));
+    }
+    dialogResult = { opened, closed, focusAfter };
+  }
+  ok('market player card opens and Escape closes it', dialogResult.opened && dialogResult.closed, dialogResult);
+
+  // 4. Checkbox target + keyboard activation on watchlist control.
+  await go('/transition.html?league_id=123&audit=1', 1500);
+  const cbLabel = page.locator('main label:has(input[data-dissolve])').first();
+  let cbResult = { found: false };
+  if (await cbLabel.count()) {
+    const input = cbLabel.locator('input[data-dissolve]');
+    const box = await cbLabel.boundingBox();
+    const before = await input.isChecked();
+    await cbLabel.click({ position: { x: box ? Math.min(24, box.width / 2) : 12, y: box ? box.height / 2 : 22 } }).catch(() => {});
+    await page.waitForTimeout(120);
+    const after = await input.isChecked();
+    cbResult = { found: true, height: box ? Math.round(box.height) : 0, before, after, toggled: before !== after };
+  }
+  ok('transition checkbox label is a >=44px target that toggles on tap', cbResult.found && cbResult.height >= 44 && cbResult.toggled, cbResult);
+
+  await go('/player_rankings.html?league_id=123&audit=1', 2200);
+  const watchBtn = page.locator('#rankingTable button[data-watch]').first();
+  let watchResult = { found: false };
+  if (await watchBtn.count()) {
+    const before = await watchBtn.getAttribute('aria-pressed');
+    await watchBtn.focus(); await page.keyboard.press('Space'); await page.waitForTimeout(160);
+    const after = await watchBtn.getAttribute('aria-pressed');
+    watchResult = { found: true, before, after, toggled: before !== after };
+  }
+  ok('watchlist button activates with Space and toggles aria-pressed', watchResult.found && watchResult.toggled, watchResult);
+
+  // 5. Multi-page repeated-navigation/reload session (bounded DOM, state, errors).
+  const sessionRoutes = [
+    '/today.html?league_id=123&team=1&audit=1',
+    '/market.html?league_id=123&audit=1',
+    '/managers.html?league_id=123&audit=1',
+    '/transition.html?league_id=123&audit=1'
+  ];
+  const sessionStart = Date.now();
+  let loads = 0, interactions = 0, maxDom = 0, maxStorageBytes = 0, duplicateRuns = [], startStorageBytes = null;
+  for (let cycle = 0; cycle < 4; cycle++) {
+    for (const route of sessionRoutes) {
+      await go(route, 350); loads++;
+      const acted = await page.evaluate(() => {
+        const vis = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+        const pick = (sel) => [...document.querySelectorAll(sel)].find(vis);
+        if (location.pathname.includes('market')) {
+          const row = pick('#allBody tr td'); if (row) { row.click(); return 1; }
+        }
+        if (location.pathname.includes('today')) { const tab = pick('[role="tab"], .vault-view-tabs button, .vault-view-tabs a'); if (tab) { tab.click(); return 1; } }
+        if (location.pathname.includes('managers')) { const sum = pick('main details > summary'); if (sum) { sum.click(); return 1; } }
+        if (location.pathname.includes('transition')) { const lab = pick('main label:has(input[type="checkbox"])'); if (lab) { lab.click(); return 1; } }
+        return 0;
+      }).catch(() => 0);
+      interactions += acted;
+      await page.waitForTimeout(180);
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {}); loads++;
+      await page.waitForTimeout(220);
+      const st = await page.evaluate(() => {
+        const ids = new Map(); for (const el of document.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) || 0) + 1);
+        let bytes = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); bytes += (k || '').length + String(localStorage.getItem(k) || '').length; }
+        return { dom: document.querySelectorAll('*').length, dup: [...ids].filter(([, n]) => n > 1).map(([id, n]) => id + ':' + n), storage: localStorage.length, bytes, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576 * 100) / 100 : null };
+      }).catch(() => ({ dom: 0, dup: [], storage: 0, bytes: 0, heap: null }));
+      maxDom = Math.max(maxDom, st.dom); if (st.dup.length) duplicateRuns.push(route + ' ' + st.dup.join(','));
+      if (startStorageBytes === null) startStorageBytes = st.bytes;
+      maxStorageBytes = Math.max(maxStorageBytes, st.bytes);
+    }
+  }
+  const session = { cycles: 4, routes: sessionRoutes.length, loads, interactions, durationMs: Date.now() - sessionStart, maxDomNodes: maxDom, maxStorageKeys: await page.evaluate(() => localStorage.length).catch(() => 0), maxStorageBytes, storageGrowthBytes: Math.max(0, maxStorageBytes - (startStorageBytes || 0)), duplicateIdRuns: duplicateRuns, pageErrors: errors.slice(0, 5), heapMB: await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576 * 100) / 100 : null).catch(() => null) };
+  ok('long-session navigation has no runtime page errors', errors.length === 0, errors.slice(0, 3));
+  ok('long-session navigation has no duplicate DOM IDs', duplicateRuns.length === 0, duplicateRuns.slice(0, 3));
+  ok('long-session DOM and localStorage stay bounded', maxDom > 0 && maxDom <= 12000 && session.storageGrowthBytes <= 4096, { maxDom, storageGrowthBytes: session.storageGrowthBytes, maxStorageBytes });
+  await ctx.close();
+  return { generatedAt: new Date().toISOString(), checks, summary: { passed: checks.filter(c => c.ok).length, failed: checks.filter(c => !c.ok).length, total: checks.length }, longSession: session, note: 'Fixed 390x844 viewport, deterministic Sleeper fixture, bounded multi-page session; Chromium only.' };
+}
+
 (async () => {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   if (!NO_SHOTS) fs.mkdirSync(SHOT_DIR, { recursive: true });
@@ -533,8 +669,8 @@ function summarize(results, missing, loading) {
     schema: 'vault50-product-mobile-audit-v1', generatedAt: new Date().toISOString(), engine: 'chromium', browserVersion: browser.version(),
     origin, widths: WIDTHS, pages: SELECTED_PAGES.map(p => p.name), routeCount: SELECTED_PAGES.length,
     fixture: { style: 'Deterministic populated 10-team Superflex TE-normal dynasty fixture built from checked-in KTC/sleeper/projection data; Sleeper API mocked locally; no external requests.', teams: 10, players: 10 * 16, draft: '2026 complete, 4 rounds', tradedPickRows: fixture.traded_picks.length, matchupsWeeks: 18, transactionTrades: 3 },
-    methodology: ['All 24 HTML routes audited at 320/375/390/430/768/1024/1280/1920 unless VAULT_AUDIT_WIDTHS narrows the run.', 'Screenshots are taken at 390 (full page) and 1280 (viewport).', 'axe-core runs at 390 and 1280 with WCAG A/AA + best-practice tags.', 'Keyboard sequence records the first 10 Tab stops and computed focus ring.', 'Touch targets count standalone controls smaller than 44px; inline text links are counted separately.', 'Network is restricted to the local static server and mocked Sleeper API; no external services or live league calls.'],
-    runs: [], missing: [], loading: [], summary: {}, limitations: []
+    methodology: ['All 24 HTML routes audited at 320/375/390/430/768/1024/1280/1920 unless VAULT_AUDIT_WIDTHS narrows the run.', 'Screenshots are captured in the default state before axe or keyboard interaction, at 390 (full page) and 1280 (viewport).', 'axe-core runs at 390 and 1280 with WCAG A/AA + best-practice tags.', 'Keyboard sequence records the first 10 Tab stops and computed focus ring; the interaction suite adds skip-link, Enter/Space, Escape dialog, checkbox-label activation and long-session checks.', 'Touch targets count standalone controls smaller than 44px. Inline text anchors and inline player-name mentions are counted separately; searchable-picker wrappers and wrapping/associated checkbox labels are measured as their effective pointer target.', 'Network is restricted to the local static server and mocked Sleeper API; no external services or live league calls.'],
+    runs: [], missing: [], loading: [], interactionResilience: null, summary: {}, limitations: []
   };
   try {
     for (const width of WIDTHS) {
@@ -569,6 +705,7 @@ function summarize(results, missing, loading) {
       report.loading.push(await loadingState(loadCtx, origin, p));
       await loadCtx.close();
     }
+    report.interactionResilience = await runInteractionResilience(browser, origin, fixture);
   } finally { if (browser) await browser.close().catch(() => {}); await new Promise(r => server.close(r)); }
   report.summary = {
     loads: report.runs.length,
@@ -577,12 +714,17 @@ function summarize(results, missing, loading) {
     overflowPages: [...new Set(report.runs.filter(r => r.overflow > 1).map(r => r.page))],
     unnamedControlPages: [...new Set(report.runs.filter(r => r.unnamedCount).map(r => r.page))],
     smallTargetLoads: report.runs.filter(r => r.smallCount).length,
+    smallTargetLoadsAllWidths: report.runs.filter(r => r.smallCount).length,
+    smallTargetLoadsPhone: report.runs.filter(r => r.width <= 430 && r.smallCount).length,
     axeViolationLoads: report.runs.filter(r => Array.isArray(r.axe) && r.axe.length).length,
     axeViolations: [...new Set(report.runs.flatMap(r => (r.axe || []).map(v => v.id)))],
     pageErrorLoads: report.runs.filter(r => r.errors.length).length,
     missingProblemShown: report.missing.filter(m => m.problemShown || m.errorShown || (m.errorVisible || []).length).length,
     missingTotal: report.missing.length,
     loadingProbes: report.loading.length,
+    interactionChecksPassed: report.interactionResilience ? report.interactionResilience.summary.passed : 0,
+    interactionChecksFailed: report.interactionResilience ? report.interactionResilience.summary.failed : 0,
+    keyboardNoVisibleRingLoads: report.runs.filter(r => r.keyboard && r.keyboard.noVisibleRing > 0).length,
     timings: { domMsMedian: report.runs.map(r => r.domMs).sort((a, b) => a - b)[Math.floor(report.runs.length / 2)] || null, domMsMax: Math.max(...report.runs.map(r => r.domMs), 0), bytesMedianKB: report.runs.map(r => r.bytes).sort((a, b) => a - b)[Math.floor(report.runs.length / 2)] || null }
   };
   report.defects = summarize(report.runs, report.missing, report.loading);
@@ -591,8 +733,8 @@ function summarize(results, missing, loading) {
     'Chromium only in this run; WebKit/Safari, physical devices, screen readers, zoom/reflow beyond 200%, and real network throttling were not tested.',
     'Screenshots use local fallback fonts because external font requests are blocked.',
     'Axe-core automated checks do not prove usability or complete WCAG conformance; human review remains required.',
-    'Keyboard probe records first 10 Tab stops per page at 390/1280, not every widget or modal state.',
-    'Touch-target classification treats inline text anchors separately; some compact desktop controls remain below 44px by design and are reported as candidates, not automatic failures.',
+    'Per-load keyboard probe records first 10 Tab stops at 390/1280; the interaction suite adds targeted activation, Escape and modal checks, not every widget state.',
+    'Touch-target classification treats inline text anchors and inline player-name mentions separately; compact desktop controls above phone widths remain below 44px by design and are reported as counts, not phone-width failures.',
     'State probes cover a 404 league response at 390px and a delayed-loading snapshot on six key pages; error handling after mid-session failures, offline mode and auth-like states are not exhaustive.'
   ];
   fs.writeFileSync(path.join(OUT_DIR, 'product-mobile-audit.json'), JSON.stringify(report, null, 2) + '\n');
@@ -607,7 +749,8 @@ function summarize(results, missing, loading) {
   lines.push('');
   lines.push('- Local static server on port 5292; deterministic populated 10-team Superflex fixture built from checked-in KTC, Sleeper player and projection data; Sleeper API mocked; all external requests aborted.');
   lines.push('- All 24 tracked pages audited at 320, 375, 390, 430, 768, 1024, 1280 and 1920 px unless the run was narrowed. Missing-league 404 state at 390px and delayed-loading probes on six key pages.');
-  lines.push('- axe-core WCAG A/AA + best-practice at 390/1280; first 10 Tab stops and computed focus ring; standalone touch targets <44px; table scroll containment; horizontal overflow; unnamed controls; duplicate IDs; headings; progressive-disclosure `<details>`; primary action above fold.');
+  lines.push('- Screenshots are captured in the default state before axe or keyboard interaction, at 390 (full page) and 1280 (viewport). axe-core WCAG A/AA + best-practice runs at 390/1280; the first 10 Tab stops and computed focus rings are recorded, and the interaction suite adds keyboard activation, Escape dialog, checkbox label, watchlist Space and bounded long-session checks.');
+  lines.push('- Standalone touch targets are measured at 44px; inline text anchors and inline player-name mentions are counted separately. Searchable-picker wrappers and wrapping/associated checkbox labels are measured as their effective pointer target. Also checked: table scroll containment, horizontal overflow, unnamed controls, duplicate IDs, headings, progressive-disclosure `<details>`, primary action above fold.');
   lines.push('');
   lines.push('## Summary');
   lines.push('');
@@ -621,16 +764,35 @@ function summarize(results, missing, loading) {
   if (allDup.length) lines.push('- **Duplicate DOM IDs:** ' + allDup.slice(0, 12).map(r => r.page + '@' + r.width + ': ' + r.dupIds.map(d => d.id).join(', ')).join('; ') + '.');
   else lines.push('- **Duplicate DOM IDs:** none detected on the audited populated pages at any width; Managers lifecycle `lc-branch-*` tokens are unique across rendered instances.');
   const mgr = report.runs.find(r => r.page === 'managers' && r.width === 390);
-  lines.push('- **Managers lifecycle density:** the 390px Managers page is ' + (mgr?.docHeight || '?') + 'px tall and exposes ' + (mgr?.smallCount ?? '?') + ' standalone controls under 44px. Remaining compact links and dense lifecycle rows are candidates for further progressive disclosure.');
+  lines.push('- **Managers lifecycle density:** the 390px Managers page is ' + (mgr?.docHeight || '?') + 'px tall and exposes ' + (mgr?.smallCount ?? '?') + ' standalone controls under 44px. ' + (mgr?.smallCount ? 'Remaining compact links and dense lifecycle rows are candidates for further progressive disclosure.' : 'All counted standalone controls meet 44px at 390px; page length and progressive disclosure remain density observations.'));
   lines.push('- **Mobile lengths:** longest 390px pages: ' + longPages.join(', ') + '. Put the conclusion/action first and keep detailed evidence collapsed.');
   const smallPages = [...new Set(report.runs.filter(r => r.width <= 430 && r.smallCount > 0).map(r => r.page))];
-  lines.push('- **Touch targets:** ' + smallPages.length + ' pages still contain at least one standalone control under 44px at phone widths (commonly inline-style text links, dense checkbox/picker rows, and compact filters). Summaries, primary buttons, selects and inputs are raised to 44px at <=639px; remaining inline links are reported as candidates, not automatic failures.');
+  lines.push('- **Touch targets:** ' + (smallPages.length ? smallPages.length + ' pages still contain at least one standalone control under 44px at phone widths (commonly inline-style text links, dense checkbox/picker rows, and compact filters).' : 'No standalone control under 44px remains at phone widths (320-430) in the populated fixture (previous pass: 24 pages / 36 medium candidate rows).') + ' Summaries, primary buttons, selects, date inputs, nav More, action links and wrapping/associated checkbox labels meet the 44px target at <=639px; inline text mentions are counted separately and compact desktop controls above phone widths are not phone-width failures.');
   lines.push('- **Positive verification:** 0 horizontal-overflow loads, 0 runtime page errors, 0 unnamed controls, 0 axe violations at 390/1280, all wide tables contained in scroll regions, focus rings present in the first 10 Tab stops, and missing-league states show an explanation on ' + report.summary.missingProblemShown + '/' + report.summary.missingTotal + ' probes (remaining pages are pages without a league error requirement or still on loading text).');
   lines.push('');
   lines.push('## Prioritized defects and observations');
   lines.push('');
   if (!report.defects.length) lines.push('No automated defect rows were identified in the sampled fixture; manual subjective review still required.');
   for (const d of report.defects.slice(0, 120)) lines.push(`- **${d.priority}** · ${d.area} · ${d.page}${d.width ? ' @ ' + d.width + 'px' : ''}: ${d.evidence} Fix: ${d.fix}`);
+  lines.push('');
+  if (report.interactionResilience) {
+    lines.push('## Interaction resilience: keyboard, focus and long session');
+    lines.push('');
+    lines.push('Checks: **' + report.interactionResilience.summary.passed + '/' + report.interactionResilience.summary.total + '** passed. ' + report.interactionResilience.note);
+    lines.push('');
+    for (const c of report.interactionResilience.checks) lines.push('- ' + (c.ok ? 'PASS' : 'FAIL') + ' — ' + c.name + (c.ok ? '' : ' — ' + JSON.stringify(c.detail)));
+    lines.push('');
+    lines.push('```json');
+    lines.push(JSON.stringify(report.interactionResilience.longSession, null, 2));
+    lines.push('```');
+    lines.push('');
+  }
+  lines.push('## Manual screenshot review (48 pre-fix images)');
+  lines.push('');
+  lines.push('- All 48 existing 390/1280 screenshots were inspected. The previous captures were taken after keyboard testing, so the focused skip link, open team combobox and shifted fixed header obscured content (most visibly index, league_history, playoffs, weekly_recap, status, today, team-analyzer, trade_lab and transition). Capture order is now screenshot-first; duplicate skip links were removed.');
+  lines.push('- Real fixes from visual review: duplicate skip link removed and shared skip link now resolves div#main/role=main pages; team picker/skip-link capture pollution removed; nav More target enlarged to 44px; standalone links/buttons/dates/checkbox labels enlarged; lifecycle and table links raised to 44px; offline Retry/Home buttons, status and trade-database archive links, grade home link, and index footer links now meet 44px height.');
+  lines.push('- Additional responsive fixes from re-review of regenerated screenshots: Team Rankings footer no longer appears above standings on phones (mobile flex order); 320px historical-player input no longer collapses to 9px; Weekly Recap stat-tile names wrap instead of truncating.');
+  lines.push('- Remaining dense table player-card icons, inline player-name mentions and compact lifecycle rows are measured after the fixes; truly inline text links remain separately classified/non-failing, while any remaining standalone control under 44px stays listed in defect rows.');
   lines.push('');
   lines.push('## Page overview (390px / 1280px)');
   lines.push('');

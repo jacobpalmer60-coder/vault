@@ -1,6 +1,14 @@
 # Vault 5.0 — scoped checkpoint (not released)
 
-Status as of 2026-12-31: **remediation stages 6A–6D implemented and locally checked; Vault 5.0 release is withheld**. Browser/hosted CI, live Worker validation and independent review did not run. See [PROGRESS.md](audit/vault50/PROGRESS.md) for phase status and the 6A–6D ledger, and [VAULT50_HANDOFF.txt](audit/vault50/VAULT50_HANDOFF.txt) for the consolidated handoff.
+## 2026-12-31 · Release-candidate hardening (not released)
+
+- **Browser acceptance:** nine Chromium failures classified (no product correctness defect; live Gold partner incomplete evidence, Vault 5 balanced policy and stale test assumptions). Live no-suitable disclosure asserted; deterministic checked-in-data fixture covers the full recommendation journey. Chromium full suite **128/128**.
+- **Pricing transparency:** additive `pricing-provenance.js` separates five pricing concepts and exposes population/sample/date/fallback/estimator/uncertainty plus runtime-vs-published differences in Trade Calculator and player-card disclosures; 15/15 checks; held-out actual completed-trade acquisition-price evaluation added; official pricing formulas, grading weights and Vault Values unchanged; no estimator promoted.
+- **Product hardening:** all 48 screenshots reviewed/regenerated; 0 standalone phone-width touch targets under 44px at 320–430px; home duplicate fetches fixed; `projectedPpg` withheld for `projected:false`; product audit 192 loads with 0 overflow/errors/axe/duplicate IDs and keyboard/long-session checks 11/11; Stage 6 review 15/15, 0 observations.
+- **Competitive benchmark:** 53 scenarios across six formats and 23 Gold trades; native calculator executions separated from reconstructed snapshots; league-aware comparison and coverage metadata corrected; 15/15 checks; no superiority or agreement-as-correctness claim.
+- **Gates:** registry 93 entries/15 live checks; CI workflows updated; no merge or deploy. Hosted CI/WebKit and full handoff details are recorded in [PROGRESS.md](audit/vault50/PROGRESS.md) and [VAULT50_HANDOFF.txt](audit/vault50/VAULT50_HANDOFF.txt).
+
+Status: Vault 5.0 release is withheld pending independent review and explicit owner approval. Earlier checkpoint scope below is preserved as history.
 
 ## What changed in this checkpoint
 

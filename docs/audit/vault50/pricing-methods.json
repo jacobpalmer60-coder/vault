@@ -1,6 +1,6 @@
 {
-  "schema": "vault50-pricing-methods-v1",
-  "generatedAt": "2026-12-31T06:41:11.965Z",
+  "schema": "vault50-pricing-methods-v2",
+  "generatedAt": "2026-12-31T08:15:16.637Z",
   "scope": "Offline pricing methodology investigation using frozen checked-in public files. No network, no production pricing formula, grade weight, Vault Value or publisher change.",
   "inputs": {
     "data/ktc-trades-oneQB.json": {
@@ -58,8 +58,16 @@
       "bytes": 641096
     },
     "market-data.js": {
-      "sha256_16": "951ed1410e68d983",
-      "bytes": 52752
+      "sha256_16": "0f1341e1e8973fe9",
+      "bytes": 56202
+    },
+    "pricing-provenance.js": {
+      "sha256_16": "9c0b6b99cb340fcf",
+      "bytes": 19530
+    },
+    "trade-policy.js": {
+      "sha256_16": "4294cfdf54947b53",
+      "bytes": 14475
     },
     "scripts/build-grade-values.js": {
       "sha256_16": "230dbf021fd092b1",
@@ -22067,6 +22075,1814 @@
       }
     }
   },
+  "actualTradePriceHoldout": {
+    "method": "Chronological holdout on frozen KTC public completed trades. One unique highest-KTC headliner per trade; observed acquisition premium = production marketPremium formula (other side adjusted KTC / headliner side adjusted KTC - 1). Predictors use only comps dated strictly before each cutoff, with production tier thresholds (10/10/10/5) and same trade format codes; missing pre-cutoff pool falls back to unchanged KTC (premium 0). Evaluated on actual completed-trade terms, not later KTC player values.",
+    "cutoffs": [
+      "2026-12-22",
+      "2026-12-24",
+      "2026-12-26"
+    ],
+    "formats": {
+      "sf": {
+        "sourceFile": "data/ktc-trades-sf.json",
+        "sourceUpdated": "2026-12-30T14:53:44.051Z",
+        "sourceNote": "Completed trades from the frozen KTC public trade feed; row values are priced on the 2026-12-30 KTC sheet (current snapshot), so this evaluates actual completed-trade terms, not historical trade-date KTC marks and not later KTC player values.",
+        "window": {
+          "from": "2026-12-14",
+          "to": "2026-12-30",
+          "days": 17
+        },
+        "totalRows": 21561,
+        "decodedRows": 20765,
+        "skippedUnpricedRows": 796,
+        "headlinerObservations": 20594,
+        "headlinerTypes": {
+          "players": 17286,
+          "picks": 3308
+        },
+        "cutoffs": {
+          "2026-12-22": {
+            "trainWindow": {
+              "from": "2026-12-14",
+              "to": "2026-12-21"
+            },
+            "holdoutWindow": {
+              "from": "2026-12-22",
+              "to": "2026-12-30"
+            },
+            "trainTrades": 11971,
+            "holdoutTrades": 8794,
+            "holdoutObservations": 8733,
+            "productionReadableObservations": 8654,
+            "productionReadablePct": 99.1,
+            "poolSizeMedian": 29,
+            "fallbackTierObservations": 3782,
+            "estimatorsAllHoldout": {
+              "unchangedKtc": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 16.031,
+                "meanAbsPremiumErrorPp": 22.071,
+                "medianAbsAcquisitionCostErrorPct": 16.6,
+                "meanAbsAcquisitionCostErrorPct": 24.644,
+                "medianSignedPremiumErrorPp": 5.297,
+                "decisiveActual": 8612,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 17.36,
+                "meanAbsPremiumErrorPp": 22.643,
+                "medianAbsAcquisitionCostErrorPct": 17.696,
+                "meanAbsAcquisitionCostErrorPct": 25.303,
+                "medianSignedPremiumErrorPp": 4.687,
+                "decisiveActual": 8612,
+                "directionHitPct": 52.93
+              },
+              "lowerMiddle": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 16.914,
+                "meanAbsPremiumErrorPp": 22.474,
+                "medianAbsAcquisitionCostErrorPct": 17.269,
+                "meanAbsAcquisitionCostErrorPct": 24.812,
+                "medianSignedPremiumErrorPp": 3.41,
+                "decisiveActual": 8612,
+                "directionHitPct": 53.95
+              },
+              "midpointMedian": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 17.107,
+                "meanAbsPremiumErrorPp": 22.524,
+                "medianAbsAcquisitionCostErrorPct": 17.512,
+                "meanAbsAcquisitionCostErrorPct": 25.023,
+                "medianSignedPremiumErrorPp": 4.11,
+                "decisiveActual": 8612,
+                "directionHitPct": 53.81
+              },
+              "trimmed10": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 17.511,
+                "meanAbsPremiumErrorPp": 22.631,
+                "medianAbsAcquisitionCostErrorPct": 17.852,
+                "meanAbsAcquisitionCostErrorPct": 25.539,
+                "medianSignedPremiumErrorPp": 5.391,
+                "decisiveActual": 8612,
+                "directionHitPct": 55.11
+              },
+              "winsor10": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 17.922,
+                "meanAbsPremiumErrorPp": 22.771,
+                "medianAbsAcquisitionCostErrorPct": 18.263,
+                "meanAbsAcquisitionCostErrorPct": 25.82,
+                "medianSignedPremiumErrorPp": 5.755,
+                "decisiveActual": 8612,
+                "directionHitPct": 54.95
+              },
+              "cap200": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 17.36,
+                "meanAbsPremiumErrorPp": 22.643,
+                "medianAbsAcquisitionCostErrorPct": 17.696,
+                "meanAbsAcquisitionCostErrorPct": 25.303,
+                "medianSignedPremiumErrorPp": 4.687,
+                "decisiveActual": 8612,
+                "directionHitPct": 52.93
+              },
+              "shrinkZeroK10": {
+                "n": 8733,
+                "medianAbsPremiumErrorPp": 16.746,
+                "meanAbsPremiumErrorPp": 22.162,
+                "medianAbsAcquisitionCostErrorPct": 17.056,
+                "meanAbsAcquisitionCostErrorPct": 24.676,
+                "medianSignedPremiumErrorPp": 4.458,
+                "decisiveActual": 8612,
+                "directionHitPct": 53.81
+              }
+            },
+            "estimatorsProductionReadable": {
+              "unchangedKtc": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 16.038,
+                "meanAbsPremiumErrorPp": 22.086,
+                "medianAbsAcquisitionCostErrorPct": 16.676,
+                "meanAbsAcquisitionCostErrorPct": 24.603,
+                "medianSignedPremiumErrorPp": 5.279,
+                "decisiveActual": 8533,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 17.409,
+                "meanAbsPremiumErrorPp": 22.663,
+                "medianAbsAcquisitionCostErrorPct": 17.723,
+                "meanAbsAcquisitionCostErrorPct": 25.268,
+                "medianSignedPremiumErrorPp": 4.596,
+                "decisiveActual": 8533,
+                "directionHitPct": 53.42
+              },
+              "lowerMiddle": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 16.991,
+                "meanAbsPremiumErrorPp": 22.492,
+                "medianAbsAcquisitionCostErrorPct": 17.327,
+                "meanAbsAcquisitionCostErrorPct": 24.773,
+                "medianSignedPremiumErrorPp": 3.269,
+                "decisiveActual": 8533,
+                "directionHitPct": 54.45
+              },
+              "midpointMedian": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 17.151,
+                "meanAbsPremiumErrorPp": 22.543,
+                "medianAbsAcquisitionCostErrorPct": 17.552,
+                "meanAbsAcquisitionCostErrorPct": 24.986,
+                "medianSignedPremiumErrorPp": 3.995,
+                "decisiveActual": 8533,
+                "directionHitPct": 54.31
+              },
+              "trimmed10": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 17.545,
+                "meanAbsPremiumErrorPp": 22.651,
+                "medianAbsAcquisitionCostErrorPct": 17.9,
+                "meanAbsAcquisitionCostErrorPct": 25.506,
+                "medianSignedPremiumErrorPp": 5.314,
+                "decisiveActual": 8533,
+                "directionHitPct": 55.62
+              },
+              "winsor10": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 17.961,
+                "meanAbsPremiumErrorPp": 22.792,
+                "medianAbsAcquisitionCostErrorPct": 18.297,
+                "meanAbsAcquisitionCostErrorPct": 25.79,
+                "medianSignedPremiumErrorPp": 5.726,
+                "decisiveActual": 8533,
+                "directionHitPct": 55.46
+              },
+              "cap200": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 17.409,
+                "meanAbsPremiumErrorPp": 22.663,
+                "medianAbsAcquisitionCostErrorPct": 17.723,
+                "meanAbsAcquisitionCostErrorPct": 25.268,
+                "medianSignedPremiumErrorPp": 4.596,
+                "decisiveActual": 8533,
+                "directionHitPct": 53.42
+              },
+              "shrinkZeroK10": {
+                "n": 8654,
+                "medianAbsPremiumErrorPp": 16.795,
+                "meanAbsPremiumErrorPp": 22.178,
+                "medianAbsAcquisitionCostErrorPct": 17.1,
+                "meanAbsAcquisitionCostErrorPct": 24.636,
+                "medianSignedPremiumErrorPp": 4.412,
+                "decisiveActual": 8533,
+                "directionHitPct": 54.31
+              }
+            },
+            "byType": {
+              "players": {
+                "unchangedKtc": {
+                  "n": 7238,
+                  "medianAbsPremiumErrorPp": 16.031,
+                  "meanAbsPremiumErrorPp": 22.106,
+                  "medianAbsAcquisitionCostErrorPct": 16.505,
+                  "meanAbsAcquisitionCostErrorPct": 23.663,
+                  "medianSignedPremiumErrorPp": 3.894,
+                  "decisiveActual": 7147,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 7238,
+                  "medianAbsPremiumErrorPp": 17.329,
+                  "meanAbsPremiumErrorPp": 22.552,
+                  "medianAbsAcquisitionCostErrorPct": 17.359,
+                  "meanAbsAcquisitionCostErrorPct": 24.23,
+                  "medianSignedPremiumErrorPp": 2.698,
+                  "decisiveActual": 7147,
+                  "directionHitPct": 53.92
+                }
+              },
+              "picks": {
+                "unchangedKtc": {
+                  "n": 1495,
+                  "medianAbsPremiumErrorPp": 16.375,
+                  "meanAbsPremiumErrorPp": 21.901,
+                  "medianAbsAcquisitionCostErrorPct": 17.704,
+                  "meanAbsAcquisitionCostErrorPct": 29.393,
+                  "medianSignedPremiumErrorPp": 9.441,
+                  "decisiveActual": 1465,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 1495,
+                  "medianAbsPremiumErrorPp": 17.536,
+                  "meanAbsPremiumErrorPp": 23.087,
+                  "medianAbsAcquisitionCostErrorPct": 20.218,
+                  "meanAbsAcquisitionCostErrorPct": 30.496,
+                  "medianSignedPremiumErrorPp": 10.771,
+                  "decisiveActual": 1465,
+                  "directionHitPct": 48.05
+                }
+              }
+            },
+            "uncertaintyCoverage": {
+              "n": 8654,
+              "actualInPoolIqrPct": 46.61,
+              "actualInPoolP10P90Pct": 72.9,
+              "medianPoolIqrWidthPp": 31.61,
+              "medianPoolP10P90WidthPp": 61.82,
+              "note": "Empirical pre-cutoff comparable-pool quantile coverage of the held-out actual acquisition premium; observed spread, not a confidence interval."
+            },
+            "calibrationRuntimeUpperMiddle": [
+              {
+                "bucket": "< -50%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              },
+              {
+                "bucket": "-50..-10%",
+                "n": 746,
+                "meanPredictedPp": -14.65,
+                "medianActualPp": -9.96,
+                "medianAbsErrorPp": 13.748,
+                "medianAbsCostErrorPct": 16.146
+              },
+              {
+                "bucket": "-10..0%",
+                "n": 3513,
+                "meanPredictedPp": -4.98,
+                "medianActualPp": -6.05,
+                "medianAbsErrorPp": 13.46,
+                "medianAbsCostErrorPct": 14.765
+              },
+              {
+                "bucket": "0..10%",
+                "n": 3086,
+                "meanPredictedPp": 4.69,
+                "medianActualPp": -4.98,
+                "medianAbsErrorPp": 18.446,
+                "medianAbsCostErrorPct": 18.432
+              },
+              {
+                "bucket": "10..25%",
+                "n": 1200,
+                "meanPredictedPp": 15.35,
+                "medianActualPp": -0.87,
+                "medianAbsErrorPp": 22.856,
+                "medianAbsCostErrorPct": 21.787
+              },
+              {
+                "bucket": "25..100%",
+                "n": 108,
+                "meanPredictedPp": 32.36,
+                "medianActualPp": -3.46,
+                "medianAbsErrorPp": 35.687,
+                "medianAbsCostErrorPct": 36.847
+              },
+              {
+                "bucket": ">= 100%",
+                "n": 1,
+                "meanPredictedPp": 100.83,
+                "medianActualPp": -3.57,
+                "medianAbsErrorPp": 104.395,
+                "medianAbsCostErrorPct": 108.256
+              }
+            ]
+          },
+          "2026-12-24": {
+            "trainWindow": {
+              "from": "2026-12-14",
+              "to": "2026-12-23"
+            },
+            "holdoutWindow": {
+              "from": "2026-12-24",
+              "to": "2026-12-30"
+            },
+            "trainTrades": 14729,
+            "holdoutTrades": 6036,
+            "holdoutObservations": 5993,
+            "productionReadableObservations": 5958,
+            "productionReadablePct": 99.42,
+            "poolSizeMedian": 32,
+            "fallbackTierObservations": 2233,
+            "estimatorsAllHoldout": {
+              "unchangedKtc": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 16.132,
+                "meanAbsPremiumErrorPp": 22.188,
+                "medianAbsAcquisitionCostErrorPct": 16.762,
+                "meanAbsAcquisitionCostErrorPct": 24.803,
+                "medianSignedPremiumErrorPp": 5.448,
+                "decisiveActual": 5904,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 17.626,
+                "meanAbsPremiumErrorPp": 22.552,
+                "medianAbsAcquisitionCostErrorPct": 18.142,
+                "meanAbsAcquisitionCostErrorPct": 25.212,
+                "medianSignedPremiumErrorPp": 4.924,
+                "decisiveActual": 5904,
+                "directionHitPct": 54.23
+              },
+              "lowerMiddle": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 17.119,
+                "meanAbsPremiumErrorPp": 22.296,
+                "medianAbsAcquisitionCostErrorPct": 17.701,
+                "meanAbsAcquisitionCostErrorPct": 24.639,
+                "medianSignedPremiumErrorPp": 3.829,
+                "decisiveActual": 5904,
+                "directionHitPct": 55.18
+              },
+              "midpointMedian": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 17.308,
+                "meanAbsPremiumErrorPp": 22.391,
+                "medianAbsAcquisitionCostErrorPct": 17.931,
+                "meanAbsAcquisitionCostErrorPct": 24.892,
+                "medianSignedPremiumErrorPp": 4.355,
+                "decisiveActual": 5904,
+                "directionHitPct": 54.96
+              },
+              "trimmed10": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 18.029,
+                "meanAbsPremiumErrorPp": 22.535,
+                "medianAbsAcquisitionCostErrorPct": 18.182,
+                "meanAbsAcquisitionCostErrorPct": 25.471,
+                "medianSignedPremiumErrorPp": 5.266,
+                "decisiveActual": 5904,
+                "directionHitPct": 56.1
+              },
+              "winsor10": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 18.238,
+                "meanAbsPremiumErrorPp": 22.668,
+                "medianAbsAcquisitionCostErrorPct": 18.638,
+                "meanAbsAcquisitionCostErrorPct": 25.753,
+                "medianSignedPremiumErrorPp": 5.789,
+                "decisiveActual": 5904,
+                "directionHitPct": 55.83
+              },
+              "cap200": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 17.626,
+                "meanAbsPremiumErrorPp": 22.552,
+                "medianAbsAcquisitionCostErrorPct": 18.142,
+                "meanAbsAcquisitionCostErrorPct": 25.212,
+                "medianSignedPremiumErrorPp": 4.924,
+                "decisiveActual": 5904,
+                "directionHitPct": 54.23
+              },
+              "shrinkZeroK10": {
+                "n": 5993,
+                "medianAbsPremiumErrorPp": 16.867,
+                "meanAbsPremiumErrorPp": 22.119,
+                "medianAbsAcquisitionCostErrorPct": 17.572,
+                "meanAbsAcquisitionCostErrorPct": 24.647,
+                "medianSignedPremiumErrorPp": 4.908,
+                "decisiveActual": 5904,
+                "directionHitPct": 54.96
+              }
+            },
+            "estimatorsProductionReadable": {
+              "unchangedKtc": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 16.159,
+                "meanAbsPremiumErrorPp": 22.206,
+                "medianAbsAcquisitionCostErrorPct": 16.807,
+                "meanAbsAcquisitionCostErrorPct": 24.784,
+                "medianSignedPremiumErrorPp": 5.437,
+                "decisiveActual": 5869,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 17.679,
+                "meanAbsPremiumErrorPp": 22.573,
+                "medianAbsAcquisitionCostErrorPct": 18.175,
+                "meanAbsAcquisitionCostErrorPct": 25.196,
+                "medianSignedPremiumErrorPp": 4.84,
+                "decisiveActual": 5869,
+                "directionHitPct": 54.56
+              },
+              "lowerMiddle": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 17.165,
+                "meanAbsPremiumErrorPp": 22.314,
+                "medianAbsAcquisitionCostErrorPct": 17.713,
+                "meanAbsAcquisitionCostErrorPct": 24.62,
+                "medianSignedPremiumErrorPp": 3.657,
+                "decisiveActual": 5869,
+                "directionHitPct": 55.51
+              },
+              "midpointMedian": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 17.419,
+                "meanAbsPremiumErrorPp": 22.411,
+                "medianAbsAcquisitionCostErrorPct": 17.954,
+                "meanAbsAcquisitionCostErrorPct": 24.875,
+                "medianSignedPremiumErrorPp": 4.258,
+                "decisiveActual": 5869,
+                "directionHitPct": 55.29
+              },
+              "trimmed10": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 18.098,
+                "meanAbsPremiumErrorPp": 22.556,
+                "medianAbsAcquisitionCostErrorPct": 18.269,
+                "meanAbsAcquisitionCostErrorPct": 25.457,
+                "medianSignedPremiumErrorPp": 5.167,
+                "decisiveActual": 5869,
+                "directionHitPct": 56.43
+              },
+              "winsor10": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 18.252,
+                "meanAbsPremiumErrorPp": 22.689,
+                "medianAbsAcquisitionCostErrorPct": 18.669,
+                "meanAbsAcquisitionCostErrorPct": 25.74,
+                "medianSignedPremiumErrorPp": 5.682,
+                "decisiveActual": 5869,
+                "directionHitPct": 56.16
+              },
+              "cap200": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 17.679,
+                "meanAbsPremiumErrorPp": 22.573,
+                "medianAbsAcquisitionCostErrorPct": 18.175,
+                "meanAbsAcquisitionCostErrorPct": 25.196,
+                "medianSignedPremiumErrorPp": 4.84,
+                "decisiveActual": 5869,
+                "directionHitPct": 54.56
+              },
+              "shrinkZeroK10": {
+                "n": 5958,
+                "medianAbsPremiumErrorPp": 16.9,
+                "meanAbsPremiumErrorPp": 22.136,
+                "medianAbsAcquisitionCostErrorPct": 17.603,
+                "meanAbsAcquisitionCostErrorPct": 24.628,
+                "medianSignedPremiumErrorPp": 4.85,
+                "decisiveActual": 5869,
+                "directionHitPct": 55.29
+              }
+            },
+            "byType": {
+              "players": {
+                "unchangedKtc": {
+                  "n": 4909,
+                  "medianAbsPremiumErrorPp": 16.102,
+                  "meanAbsPremiumErrorPp": 22.276,
+                  "medianAbsAcquisitionCostErrorPct": 16.688,
+                  "meanAbsAcquisitionCostErrorPct": 23.844,
+                  "medianSignedPremiumErrorPp": 4.142,
+                  "decisiveActual": 4843,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 4909,
+                  "medianAbsPremiumErrorPp": 17.596,
+                  "meanAbsPremiumErrorPp": 22.534,
+                  "medianAbsAcquisitionCostErrorPct": 17.787,
+                  "meanAbsAcquisitionCostErrorPct": 24.193,
+                  "medianSignedPremiumErrorPp": 3.089,
+                  "decisiveActual": 4843,
+                  "directionHitPct": 55.67
+                }
+              },
+              "picks": {
+                "unchangedKtc": {
+                  "n": 1084,
+                  "medianAbsPremiumErrorPp": 16.374,
+                  "meanAbsPremiumErrorPp": 21.79,
+                  "medianAbsAcquisitionCostErrorPct": 17.784,
+                  "meanAbsAcquisitionCostErrorPct": 29.146,
+                  "medianSignedPremiumErrorPp": 9.848,
+                  "decisiveActual": 1061,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 1084,
+                  "medianAbsPremiumErrorPp": 17.924,
+                  "meanAbsPremiumErrorPp": 22.635,
+                  "medianAbsAcquisitionCostErrorPct": 20.754,
+                  "meanAbsAcquisitionCostErrorPct": 29.831,
+                  "medianSignedPremiumErrorPp": 10.533,
+                  "decisiveActual": 1061,
+                  "directionHitPct": 47.69
+                }
+              }
+            },
+            "uncertaintyCoverage": {
+              "n": 5958,
+              "actualInPoolIqrPct": 47.16,
+              "actualInPoolP10P90Pct": 73.11,
+              "medianPoolIqrWidthPp": 31.78,
+              "medianPoolP10P90WidthPp": 62.39,
+              "note": "Empirical pre-cutoff comparable-pool quantile coverage of the held-out actual acquisition premium; observed spread, not a confidence interval."
+            },
+            "calibrationRuntimeUpperMiddle": [
+              {
+                "bucket": "< -50%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              },
+              {
+                "bucket": "-50..-10%",
+                "n": 480,
+                "meanPredictedPp": -14.56,
+                "medianActualPp": -11.13,
+                "medianAbsErrorPp": 13.176,
+                "medianAbsCostErrorPct": 16.031
+              },
+              {
+                "bucket": "-10..0%",
+                "n": 2454,
+                "meanPredictedPp": -4.83,
+                "medianActualPp": -6.33,
+                "medianAbsErrorPp": 13.731,
+                "medianAbsCostErrorPct": 15.238
+              },
+              {
+                "bucket": "0..10%",
+                "n": 2198,
+                "meanPredictedPp": 4.59,
+                "medianActualPp": -4.44,
+                "medianAbsErrorPp": 19.104,
+                "medianAbsCostErrorPct": 19.106
+              },
+              {
+                "bucket": "10..25%",
+                "n": 774,
+                "meanPredictedPp": 15.7,
+                "medianActualPp": -1.57,
+                "medianAbsErrorPp": 23.028,
+                "medianAbsCostErrorPct": 22.176
+              },
+              {
+                "bucket": "25..100%",
+                "n": 52,
+                "meanPredictedPp": 32.52,
+                "medianActualPp": -5.78,
+                "medianAbsErrorPp": 36.575,
+                "medianAbsCostErrorPct": 39.425
+              },
+              {
+                "bucket": ">= 100%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              }
+            ]
+          },
+          "2026-12-26": {
+            "trainWindow": {
+              "from": "2026-12-14",
+              "to": "2026-12-25"
+            },
+            "holdoutWindow": {
+              "from": "2026-12-26",
+              "to": "2026-12-30"
+            },
+            "trainTrades": 18114,
+            "holdoutTrades": 2651,
+            "holdoutObservations": 2632,
+            "productionReadableObservations": 2616,
+            "productionReadablePct": 99.39,
+            "poolSizeMedian": 37,
+            "fallbackTierObservations": 894,
+            "estimatorsAllHoldout": {
+              "unchangedKtc": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 16.242,
+                "meanAbsPremiumErrorPp": 22.186,
+                "medianAbsAcquisitionCostErrorPct": 16.827,
+                "meanAbsAcquisitionCostErrorPct": 25.719,
+                "medianSignedPremiumErrorPp": 6.643,
+                "decisiveActual": 2598,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 17.797,
+                "meanAbsPremiumErrorPp": 22.386,
+                "medianAbsAcquisitionCostErrorPct": 18.78,
+                "meanAbsAcquisitionCostErrorPct": 25.845,
+                "medianSignedPremiumErrorPp": 6.063,
+                "decisiveActual": 2598,
+                "directionHitPct": 54.46
+              },
+              "lowerMiddle": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 17.034,
+                "meanAbsPremiumErrorPp": 22.074,
+                "medianAbsAcquisitionCostErrorPct": 18.185,
+                "meanAbsAcquisitionCostErrorPct": 25.238,
+                "medianSignedPremiumErrorPp": 5.342,
+                "decisiveActual": 2598,
+                "directionHitPct": 56.16
+              },
+              "midpointMedian": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 17.36,
+                "meanAbsPremiumErrorPp": 22.2,
+                "medianAbsAcquisitionCostErrorPct": 18.49,
+                "meanAbsAcquisitionCostErrorPct": 25.51,
+                "medianSignedPremiumErrorPp": 5.633,
+                "decisiveActual": 2598,
+                "directionHitPct": 55.74
+              },
+              "trimmed10": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 18.598,
+                "meanAbsPremiumErrorPp": 22.576,
+                "medianAbsAcquisitionCostErrorPct": 19.679,
+                "meanAbsAcquisitionCostErrorPct": 26.368,
+                "medianSignedPremiumErrorPp": 7.102,
+                "decisiveActual": 2598,
+                "directionHitPct": 56.2
+              },
+              "winsor10": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 18.815,
+                "meanAbsPremiumErrorPp": 22.751,
+                "medianAbsAcquisitionCostErrorPct": 19.857,
+                "meanAbsAcquisitionCostErrorPct": 26.708,
+                "medianSignedPremiumErrorPp": 7.956,
+                "decisiveActual": 2598,
+                "directionHitPct": 55.39
+              },
+              "cap200": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 17.797,
+                "meanAbsPremiumErrorPp": 22.386,
+                "medianAbsAcquisitionCostErrorPct": 18.78,
+                "meanAbsAcquisitionCostErrorPct": 25.845,
+                "medianSignedPremiumErrorPp": 6.063,
+                "decisiveActual": 2598,
+                "directionHitPct": 54.46
+              },
+              "shrinkZeroK10": {
+                "n": 2632,
+                "medianAbsPremiumErrorPp": 17.259,
+                "meanAbsPremiumErrorPp": 22.01,
+                "medianAbsAcquisitionCostErrorPct": 18.15,
+                "meanAbsAcquisitionCostErrorPct": 25.376,
+                "medianSignedPremiumErrorPp": 5.982,
+                "decisiveActual": 2598,
+                "directionHitPct": 55.74
+              }
+            },
+            "estimatorsProductionReadable": {
+              "unchangedKtc": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 16.282,
+                "meanAbsPremiumErrorPp": 22.222,
+                "medianAbsAcquisitionCostErrorPct": 16.892,
+                "meanAbsAcquisitionCostErrorPct": 25.72,
+                "medianSignedPremiumErrorPp": 6.624,
+                "decisiveActual": 2582,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 17.917,
+                "meanAbsPremiumErrorPp": 22.424,
+                "medianAbsAcquisitionCostErrorPct": 18.824,
+                "meanAbsAcquisitionCostErrorPct": 25.846,
+                "medianSignedPremiumErrorPp": 6.008,
+                "decisiveActual": 2582,
+                "directionHitPct": 54.8
+              },
+              "lowerMiddle": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 17.086,
+                "meanAbsPremiumErrorPp": 22.109,
+                "medianAbsAcquisitionCostErrorPct": 18.276,
+                "meanAbsAcquisitionCostErrorPct": 25.236,
+                "medianSignedPremiumErrorPp": 5.29,
+                "decisiveActual": 2582,
+                "directionHitPct": 56.51
+              },
+              "midpointMedian": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 17.475,
+                "meanAbsPremiumErrorPp": 22.236,
+                "medianAbsAcquisitionCostErrorPct": 18.512,
+                "meanAbsAcquisitionCostErrorPct": 25.509,
+                "medianSignedPremiumErrorPp": 5.605,
+                "decisiveActual": 2582,
+                "directionHitPct": 56.08
+              },
+              "trimmed10": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 18.662,
+                "meanAbsPremiumErrorPp": 22.614,
+                "medianAbsAcquisitionCostErrorPct": 19.765,
+                "meanAbsAcquisitionCostErrorPct": 26.372,
+                "medianSignedPremiumErrorPp": 7.074,
+                "decisiveActual": 2582,
+                "directionHitPct": 56.55
+              },
+              "winsor10": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 18.854,
+                "meanAbsPremiumErrorPp": 22.79,
+                "medianAbsAcquisitionCostErrorPct": 19.87,
+                "meanAbsAcquisitionCostErrorPct": 26.714,
+                "medianSignedPremiumErrorPp": 7.94,
+                "decisiveActual": 2582,
+                "directionHitPct": 55.73
+              },
+              "cap200": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 17.917,
+                "meanAbsPremiumErrorPp": 22.424,
+                "medianAbsAcquisitionCostErrorPct": 18.824,
+                "meanAbsAcquisitionCostErrorPct": 25.846,
+                "medianSignedPremiumErrorPp": 6.008,
+                "decisiveActual": 2582,
+                "directionHitPct": 54.8
+              },
+              "shrinkZeroK10": {
+                "n": 2616,
+                "medianAbsPremiumErrorPp": 17.336,
+                "meanAbsPremiumErrorPp": 22.045,
+                "medianAbsAcquisitionCostErrorPct": 18.176,
+                "meanAbsAcquisitionCostErrorPct": 25.374,
+                "medianSignedPremiumErrorPp": 5.95,
+                "decisiveActual": 2582,
+                "directionHitPct": 56.08
+              }
+            },
+            "byType": {
+              "players": {
+                "unchangedKtc": {
+                  "n": 2082,
+                  "medianAbsPremiumErrorPp": 16.227,
+                  "meanAbsPremiumErrorPp": 22.493,
+                  "medianAbsAcquisitionCostErrorPct": 16.764,
+                  "meanAbsAcquisitionCostErrorPct": 24.899,
+                  "medianSignedPremiumErrorPp": 5.304,
+                  "decisiveActual": 2062,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 2082,
+                  "medianAbsPremiumErrorPp": 17.504,
+                  "meanAbsPremiumErrorPp": 22.607,
+                  "medianAbsAcquisitionCostErrorPct": 18.262,
+                  "meanAbsAcquisitionCostErrorPct": 24.987,
+                  "medianSignedPremiumErrorPp": 4.341,
+                  "decisiveActual": 2062,
+                  "directionHitPct": 55.43
+                }
+              },
+              "picks": {
+                "unchangedKtc": {
+                  "n": 550,
+                  "medianAbsPremiumErrorPp": 16.389,
+                  "meanAbsPremiumErrorPp": 21.021,
+                  "medianAbsAcquisitionCostErrorPct": 18.211,
+                  "meanAbsAcquisitionCostErrorPct": 28.825,
+                  "medianSignedPremiumErrorPp": 13.001,
+                  "decisiveActual": 536,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 550,
+                  "medianAbsPremiumErrorPp": 18.749,
+                  "meanAbsPremiumErrorPp": 21.553,
+                  "medianAbsAcquisitionCostErrorPct": 22.287,
+                  "meanAbsAcquisitionCostErrorPct": 29.092,
+                  "medianSignedPremiumErrorPp": 13.521,
+                  "decisiveActual": 536,
+                  "directionHitPct": 50.75
+                }
+              }
+            },
+            "uncertaintyCoverage": {
+              "n": 2616,
+              "actualInPoolIqrPct": 46.37,
+              "actualInPoolP10P90Pct": 73.7,
+              "medianPoolIqrWidthPp": 30.78,
+              "medianPoolP10P90WidthPp": 63.9,
+              "note": "Empirical pre-cutoff comparable-pool quantile coverage of the held-out actual acquisition premium; observed spread, not a confidence interval."
+            },
+            "calibrationRuntimeUpperMiddle": [
+              {
+                "bucket": "< -50%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              },
+              {
+                "bucket": "-50..-10%",
+                "n": 247,
+                "meanPredictedPp": -14.64,
+                "medianActualPp": -14,
+                "medianAbsErrorPp": 14.046,
+                "medianAbsCostErrorPct": 17.444
+              },
+              {
+                "bucket": "-10..0%",
+                "n": 1054,
+                "meanPredictedPp": -4.63,
+                "medianActualPp": -6.93,
+                "medianAbsErrorPp": 14.141,
+                "medianAbsCostErrorPct": 15.79
+              },
+              {
+                "bucket": "0..10%",
+                "n": 981,
+                "meanPredictedPp": 4.84,
+                "medianActualPp": -5.85,
+                "medianAbsErrorPp": 18.948,
+                "medianAbsCostErrorPct": 19.232
+              },
+              {
+                "bucket": "10..25%",
+                "n": 310,
+                "meanPredictedPp": 14.59,
+                "medianActualPp": -3.63,
+                "medianAbsErrorPp": 22.962,
+                "medianAbsCostErrorPct": 23.405
+              },
+              {
+                "bucket": "25..100%",
+                "n": 24,
+                "meanPredictedPp": 30.07,
+                "medianActualPp": -3.17,
+                "medianAbsErrorPp": 34.667,
+                "medianAbsCostErrorPct": 33.768
+              },
+              {
+                "bucket": ">= 100%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              }
+            ]
+          }
+        }
+      },
+      "oneQB": {
+        "sourceFile": "data/ktc-trades-oneQB.json",
+        "sourceUpdated": "2026-12-30T14:53:44.051Z",
+        "sourceNote": "Completed trades from the frozen KTC public trade feed; row values are priced on the 2026-12-30 KTC sheet (current snapshot), so this evaluates actual completed-trade terms, not historical trade-date KTC marks and not later KTC player values.",
+        "window": {
+          "from": "2026-12-14",
+          "to": "2026-12-30",
+          "days": 17
+        },
+        "totalRows": 3437,
+        "decodedRows": 3261,
+        "skippedUnpricedRows": 176,
+        "headlinerObservations": 3210,
+        "headlinerTypes": {
+          "players": 2593,
+          "picks": 617
+        },
+        "cutoffs": {
+          "2026-12-22": {
+            "trainWindow": {
+              "from": "2026-12-14",
+              "to": "2026-12-21"
+            },
+            "holdoutWindow": {
+              "from": "2026-12-22",
+              "to": "2026-12-30"
+            },
+            "trainTrades": 2155,
+            "holdoutTrades": 1106,
+            "holdoutObservations": 1090,
+            "productionReadableObservations": 1015,
+            "productionReadablePct": 93.12,
+            "poolSizeMedian": 15,
+            "fallbackTierObservations": 772,
+            "estimatorsAllHoldout": {
+              "unchangedKtc": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 19.769,
+                "meanAbsPremiumErrorPp": 25.78,
+                "medianAbsAcquisitionCostErrorPct": 21.512,
+                "meanAbsAcquisitionCostErrorPct": 30.645,
+                "medianSignedPremiumErrorPp": 6.295,
+                "decisiveActual": 1074,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 22.978,
+                "meanAbsPremiumErrorPp": 27.169,
+                "medianAbsAcquisitionCostErrorPct": 23.065,
+                "meanAbsAcquisitionCostErrorPct": 32.688,
+                "medianSignedPremiumErrorPp": 8.83,
+                "decisiveActual": 1074,
+                "directionHitPct": 50
+              },
+              "lowerMiddle": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 22.076,
+                "meanAbsPremiumErrorPp": 26.646,
+                "medianAbsAcquisitionCostErrorPct": 22.474,
+                "meanAbsAcquisitionCostErrorPct": 31.506,
+                "medianSignedPremiumErrorPp": 6.362,
+                "decisiveActual": 1074,
+                "directionHitPct": 50.47
+              },
+              "midpointMedian": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 22.29,
+                "meanAbsPremiumErrorPp": 26.842,
+                "medianAbsAcquisitionCostErrorPct": 22.474,
+                "meanAbsAcquisitionCostErrorPct": 32.032,
+                "medianSignedPremiumErrorPp": 7.596,
+                "decisiveActual": 1074,
+                "directionHitPct": 50.19
+              },
+              "trimmed10": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 22.608,
+                "meanAbsPremiumErrorPp": 26.941,
+                "medianAbsAcquisitionCostErrorPct": 22.429,
+                "meanAbsAcquisitionCostErrorPct": 32.719,
+                "medianSignedPremiumErrorPp": 9.804,
+                "decisiveActual": 1074,
+                "directionHitPct": 50.19
+              },
+              "winsor10": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 23.021,
+                "meanAbsPremiumErrorPp": 27.063,
+                "medianAbsAcquisitionCostErrorPct": 22.742,
+                "meanAbsAcquisitionCostErrorPct": 32.969,
+                "medianSignedPremiumErrorPp": 10.439,
+                "decisiveActual": 1074,
+                "directionHitPct": 49.63
+              },
+              "cap200": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 22.978,
+                "meanAbsPremiumErrorPp": 27.169,
+                "medianAbsAcquisitionCostErrorPct": 23.065,
+                "meanAbsAcquisitionCostErrorPct": 32.688,
+                "medianSignedPremiumErrorPp": 8.83,
+                "decisiveActual": 1074,
+                "directionHitPct": 50
+              },
+              "shrinkZeroK10": {
+                "n": 1090,
+                "medianAbsPremiumErrorPp": 21.199,
+                "meanAbsPremiumErrorPp": 25.895,
+                "medianAbsAcquisitionCostErrorPct": 21.726,
+                "meanAbsAcquisitionCostErrorPct": 30.839,
+                "medianSignedPremiumErrorPp": 7.128,
+                "decisiveActual": 1074,
+                "directionHitPct": 50.19
+              }
+            },
+            "estimatorsProductionReadable": {
+              "unchangedKtc": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 20.362,
+                "meanAbsPremiumErrorPp": 25.957,
+                "medianAbsAcquisitionCostErrorPct": 21.686,
+                "meanAbsAcquisitionCostErrorPct": 30.524,
+                "medianSignedPremiumErrorPp": 6.045,
+                "decisiveActual": 1002,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 23.426,
+                "meanAbsPremiumErrorPp": 27.448,
+                "medianAbsAcquisitionCostErrorPct": 23.358,
+                "meanAbsAcquisitionCostErrorPct": 32.719,
+                "medianSignedPremiumErrorPp": 8.736,
+                "decisiveActual": 1002,
+                "directionHitPct": 53.59
+              },
+              "lowerMiddle": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 22.381,
+                "meanAbsPremiumErrorPp": 26.887,
+                "medianAbsAcquisitionCostErrorPct": 22.737,
+                "meanAbsAcquisitionCostErrorPct": 31.449,
+                "medianSignedPremiumErrorPp": 5.823,
+                "decisiveActual": 1002,
+                "directionHitPct": 54.09
+              },
+              "midpointMedian": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 22.463,
+                "meanAbsPremiumErrorPp": 27.098,
+                "medianAbsAcquisitionCostErrorPct": 22.787,
+                "meanAbsAcquisitionCostErrorPct": 32.014,
+                "medianSignedPremiumErrorPp": 7.345,
+                "decisiveActual": 1002,
+                "directionHitPct": 53.79
+              },
+              "trimmed10": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 23.597,
+                "meanAbsPremiumErrorPp": 27.204,
+                "medianAbsAcquisitionCostErrorPct": 22.71,
+                "meanAbsAcquisitionCostErrorPct": 32.752,
+                "medianSignedPremiumErrorPp": 9.8,
+                "decisiveActual": 1002,
+                "directionHitPct": 53.79
+              },
+              "winsor10": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 23.288,
+                "meanAbsPremiumErrorPp": 27.334,
+                "medianAbsAcquisitionCostErrorPct": 22.883,
+                "meanAbsAcquisitionCostErrorPct": 33.021,
+                "medianSignedPremiumErrorPp": 10.436,
+                "decisiveActual": 1002,
+                "directionHitPct": 53.19
+              },
+              "cap200": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 23.426,
+                "meanAbsPremiumErrorPp": 27.448,
+                "medianAbsAcquisitionCostErrorPct": 23.358,
+                "meanAbsAcquisitionCostErrorPct": 32.719,
+                "medianSignedPremiumErrorPp": 8.736,
+                "decisiveActual": 1002,
+                "directionHitPct": 53.59
+              },
+              "shrinkZeroK10": {
+                "n": 1015,
+                "medianAbsPremiumErrorPp": 21.592,
+                "meanAbsPremiumErrorPp": 26.08,
+                "medianAbsAcquisitionCostErrorPct": 21.801,
+                "meanAbsAcquisitionCostErrorPct": 30.733,
+                "medianSignedPremiumErrorPp": 7.1,
+                "decisiveActual": 1002,
+                "directionHitPct": 53.79
+              }
+            },
+            "byType": {
+              "players": {
+                "unchangedKtc": {
+                  "n": 860,
+                  "medianAbsPremiumErrorPp": 19.744,
+                  "meanAbsPremiumErrorPp": 25.822,
+                  "medianAbsAcquisitionCostErrorPct": 20.968,
+                  "meanAbsAcquisitionCostErrorPct": 27.881,
+                  "medianSignedPremiumErrorPp": 4.673,
+                  "decisiveActual": 849,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 860,
+                  "medianAbsPremiumErrorPp": 23.543,
+                  "meanAbsPremiumErrorPp": 27.556,
+                  "medianAbsAcquisitionCostErrorPct": 22.744,
+                  "meanAbsAcquisitionCostErrorPct": 30.909,
+                  "medianSignedPremiumErrorPp": 7.842,
+                  "decisiveActual": 849,
+                  "directionHitPct": 45.58
+                }
+              },
+              "picks": {
+                "unchangedKtc": {
+                  "n": 230,
+                  "medianAbsPremiumErrorPp": 20.056,
+                  "meanAbsPremiumErrorPp": 25.621,
+                  "medianAbsAcquisitionCostErrorPct": 23.476,
+                  "meanAbsAcquisitionCostErrorPct": 40.979,
+                  "medianSignedPremiumErrorPp": 13.339,
+                  "decisiveActual": 225,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 230,
+                  "medianAbsPremiumErrorPp": 21.085,
+                  "meanAbsPremiumErrorPp": 25.721,
+                  "medianAbsAcquisitionCostErrorPct": 24.432,
+                  "meanAbsAcquisitionCostErrorPct": 39.343,
+                  "medianSignedPremiumErrorPp": 11.563,
+                  "decisiveActual": 225,
+                  "directionHitPct": 66.67
+                }
+              }
+            },
+            "uncertaintyCoverage": {
+              "n": 1015,
+              "actualInPoolIqrPct": 46.5,
+              "actualInPoolP10P90Pct": 70.94,
+              "medianPoolIqrWidthPp": 38.53,
+              "medianPoolP10P90WidthPp": 74.44,
+              "note": "Empirical pre-cutoff comparable-pool quantile coverage of the held-out actual acquisition premium; observed spread, not a confidence interval."
+            },
+            "calibrationRuntimeUpperMiddle": [
+              {
+                "bucket": "< -50%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              },
+              {
+                "bucket": "-50..-10%",
+                "n": 126,
+                "meanPredictedPp": -16.86,
+                "medianActualPp": -8.52,
+                "medianAbsErrorPp": 18.79,
+                "medianAbsCostErrorPct": 20.675
+              },
+              {
+                "bucket": "-10..0%",
+                "n": 340,
+                "meanPredictedPp": -4.38,
+                "medianActualPp": -9.93,
+                "medianAbsErrorPp": 21.351,
+                "medianAbsCostErrorPct": 23.071
+              },
+              {
+                "bucket": "0..10%",
+                "n": 239,
+                "meanPredictedPp": 5.55,
+                "medianActualPp": -5.04,
+                "medianAbsErrorPp": 19.896,
+                "medianAbsCostErrorPct": 21.399
+              },
+              {
+                "bucket": "10..25%",
+                "n": 203,
+                "meanPredictedPp": 17.39,
+                "medianActualPp": -3.59,
+                "medianAbsErrorPp": 25.037,
+                "medianAbsCostErrorPct": 24.675
+              },
+              {
+                "bucket": "25..100%",
+                "n": 107,
+                "meanPredictedPp": 31.78,
+                "medianActualPp": -1.52,
+                "medianAbsErrorPp": 32.045,
+                "medianAbsCostErrorPct": 30.085
+              },
+              {
+                "bucket": ">= 100%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              }
+            ]
+          },
+          "2026-12-24": {
+            "trainWindow": {
+              "from": "2026-12-14",
+              "to": "2026-12-23"
+            },
+            "holdoutWindow": {
+              "from": "2026-12-24",
+              "to": "2026-12-30"
+            },
+            "trainTrades": 2517,
+            "holdoutTrades": 744,
+            "holdoutObservations": 731,
+            "productionReadableObservations": 699,
+            "productionReadablePct": 95.62,
+            "poolSizeMedian": 17,
+            "fallbackTierObservations": 490,
+            "estimatorsAllHoldout": {
+              "unchangedKtc": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 18.919,
+                "meanAbsPremiumErrorPp": 25.364,
+                "medianAbsAcquisitionCostErrorPct": 20.933,
+                "meanAbsAcquisitionCostErrorPct": 30.689,
+                "medianSignedPremiumErrorPp": 6.489,
+                "decisiveActual": 718,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 21.562,
+                "meanAbsPremiumErrorPp": 26.558,
+                "medianAbsAcquisitionCostErrorPct": 22.7,
+                "meanAbsAcquisitionCostErrorPct": 32.254,
+                "medianSignedPremiumErrorPp": 9.102,
+                "decisiveActual": 718,
+                "directionHitPct": 50.7
+              },
+              "lowerMiddle": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 20.116,
+                "meanAbsPremiumErrorPp": 25.827,
+                "medianAbsAcquisitionCostErrorPct": 21.442,
+                "meanAbsAcquisitionCostErrorPct": 30.816,
+                "medianSignedPremiumErrorPp": 6.455,
+                "decisiveActual": 718,
+                "directionHitPct": 52.51
+              },
+              "midpointMedian": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 20.824,
+                "meanAbsPremiumErrorPp": 26.055,
+                "medianAbsAcquisitionCostErrorPct": 21.984,
+                "meanAbsAcquisitionCostErrorPct": 31.4,
+                "medianSignedPremiumErrorPp": 7.403,
+                "decisiveActual": 718,
+                "directionHitPct": 50.84
+              },
+              "trimmed10": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 22.194,
+                "meanAbsPremiumErrorPp": 26.646,
+                "medianAbsAcquisitionCostErrorPct": 22.565,
+                "meanAbsAcquisitionCostErrorPct": 32.585,
+                "medianSignedPremiumErrorPp": 9.714,
+                "decisiveActual": 718,
+                "directionHitPct": 51.11
+              },
+              "winsor10": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 22.527,
+                "meanAbsPremiumErrorPp": 26.729,
+                "medianAbsAcquisitionCostErrorPct": 22.811,
+                "meanAbsAcquisitionCostErrorPct": 32.82,
+                "medianSignedPremiumErrorPp": 10.184,
+                "decisiveActual": 718,
+                "directionHitPct": 50.84
+              },
+              "cap200": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 21.562,
+                "meanAbsPremiumErrorPp": 26.558,
+                "medianAbsAcquisitionCostErrorPct": 22.7,
+                "meanAbsAcquisitionCostErrorPct": 32.254,
+                "medianSignedPremiumErrorPp": 9.102,
+                "decisiveActual": 718,
+                "directionHitPct": 50.7
+              },
+              "shrinkZeroK10": {
+                "n": 731,
+                "medianAbsPremiumErrorPp": 20.24,
+                "meanAbsPremiumErrorPp": 25.225,
+                "medianAbsAcquisitionCostErrorPct": 20.336,
+                "meanAbsAcquisitionCostErrorPct": 30.481,
+                "medianSignedPremiumErrorPp": 7.889,
+                "decisiveActual": 718,
+                "directionHitPct": 50.84
+              }
+            },
+            "estimatorsProductionReadable": {
+              "unchangedKtc": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 18.679,
+                "meanAbsPremiumErrorPp": 25.212,
+                "medianAbsAcquisitionCostErrorPct": 20.882,
+                "meanAbsAcquisitionCostErrorPct": 30.229,
+                "medianSignedPremiumErrorPp": 6.389,
+                "decisiveActual": 686,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 21.562,
+                "meanAbsPremiumErrorPp": 26.459,
+                "medianAbsAcquisitionCostErrorPct": 22.465,
+                "meanAbsAcquisitionCostErrorPct": 31.866,
+                "medianSignedPremiumErrorPp": 8.881,
+                "decisiveActual": 686,
+                "directionHitPct": 53.06
+              },
+              "lowerMiddle": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 20.116,
+                "meanAbsPremiumErrorPp": 25.695,
+                "medianAbsAcquisitionCostErrorPct": 21.251,
+                "meanAbsAcquisitionCostErrorPct": 30.362,
+                "medianSignedPremiumErrorPp": 6.195,
+                "decisiveActual": 686,
+                "directionHitPct": 54.96
+              },
+              "midpointMedian": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 20.824,
+                "meanAbsPremiumErrorPp": 25.934,
+                "medianAbsAcquisitionCostErrorPct": 21.624,
+                "meanAbsAcquisitionCostErrorPct": 30.973,
+                "medianSignedPremiumErrorPp": 7.191,
+                "decisiveActual": 686,
+                "directionHitPct": 53.21
+              },
+              "trimmed10": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 22.194,
+                "meanAbsPremiumErrorPp": 26.552,
+                "medianAbsAcquisitionCostErrorPct": 22.207,
+                "meanAbsAcquisitionCostErrorPct": 32.212,
+                "medianSignedPremiumErrorPp": 9.377,
+                "decisiveActual": 686,
+                "directionHitPct": 53.5
+              },
+              "winsor10": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 22.6,
+                "meanAbsPremiumErrorPp": 26.638,
+                "medianAbsAcquisitionCostErrorPct": 22.529,
+                "meanAbsAcquisitionCostErrorPct": 32.458,
+                "medianSignedPremiumErrorPp": 9.97,
+                "decisiveActual": 686,
+                "directionHitPct": 53.21
+              },
+              "cap200": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 21.562,
+                "meanAbsPremiumErrorPp": 26.459,
+                "medianAbsAcquisitionCostErrorPct": 22.465,
+                "meanAbsAcquisitionCostErrorPct": 31.866,
+                "medianSignedPremiumErrorPp": 8.881,
+                "decisiveActual": 686,
+                "directionHitPct": 53.06
+              },
+              "shrinkZeroK10": {
+                "n": 699,
+                "medianAbsPremiumErrorPp": 20.24,
+                "meanAbsPremiumErrorPp": 25.065,
+                "medianAbsAcquisitionCostErrorPct": 20.202,
+                "meanAbsAcquisitionCostErrorPct": 30.012,
+                "medianSignedPremiumErrorPp": 7.742,
+                "decisiveActual": 686,
+                "directionHitPct": 53.21
+              }
+            },
+            "byType": {
+              "players": {
+                "unchangedKtc": {
+                  "n": 567,
+                  "medianAbsPremiumErrorPp": 18.911,
+                  "meanAbsPremiumErrorPp": 25.111,
+                  "medianAbsAcquisitionCostErrorPct": 20.933,
+                  "meanAbsAcquisitionCostErrorPct": 27.083,
+                  "medianSignedPremiumErrorPp": 4.919,
+                  "decisiveActual": 558,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 567,
+                  "medianAbsPremiumErrorPp": 21.664,
+                  "meanAbsPremiumErrorPp": 26.602,
+                  "medianAbsAcquisitionCostErrorPct": 22.465,
+                  "meanAbsAcquisitionCostErrorPct": 30.007,
+                  "medianSignedPremiumErrorPp": 8.594,
+                  "decisiveActual": 558,
+                  "directionHitPct": 46.59
+                }
+              },
+              "picks": {
+                "unchangedKtc": {
+                  "n": 164,
+                  "medianAbsPremiumErrorPp": 18.919,
+                  "meanAbsPremiumErrorPp": 26.241,
+                  "medianAbsAcquisitionCostErrorPct": 20.798,
+                  "meanAbsAcquisitionCostErrorPct": 43.155,
+                  "medianSignedPremiumErrorPp": 12.572,
+                  "decisiveActual": 160,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 164,
+                  "medianAbsPremiumErrorPp": 21.087,
+                  "meanAbsPremiumErrorPp": 26.406,
+                  "medianAbsAcquisitionCostErrorPct": 23.903,
+                  "meanAbsAcquisitionCostErrorPct": 40.02,
+                  "medianSignedPremiumErrorPp": 9.764,
+                  "decisiveActual": 160,
+                  "directionHitPct": 65
+                }
+              }
+            },
+            "uncertaintyCoverage": {
+              "n": 699,
+              "actualInPoolIqrPct": 49.21,
+              "actualInPoolP10P90Pct": 72.25,
+              "medianPoolIqrWidthPp": 39.98,
+              "medianPoolP10P90WidthPp": 75.01,
+              "note": "Empirical pre-cutoff comparable-pool quantile coverage of the held-out actual acquisition premium; observed spread, not a confidence interval."
+            },
+            "calibrationRuntimeUpperMiddle": [
+              {
+                "bucket": "< -50%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              },
+              {
+                "bucket": "-50..-10%",
+                "n": 91,
+                "meanPredictedPp": -16.71,
+                "medianActualPp": -8.8,
+                "medianAbsErrorPp": 15.688,
+                "medianAbsCostErrorPct": 16.253
+              },
+              {
+                "bucket": "-10..0%",
+                "n": 218,
+                "meanPredictedPp": -4.46,
+                "medianActualPp": -11,
+                "medianAbsErrorPp": 19.146,
+                "medianAbsCostErrorPct": 21.561
+              },
+              {
+                "bucket": "0..10%",
+                "n": 182,
+                "meanPredictedPp": 5.4,
+                "medianActualPp": -7.48,
+                "medianAbsErrorPp": 19.304,
+                "medianAbsCostErrorPct": 21.204
+              },
+              {
+                "bucket": "10..25%",
+                "n": 136,
+                "meanPredictedPp": 16.54,
+                "medianActualPp": -1.45,
+                "medianAbsErrorPp": 24.514,
+                "medianAbsCostErrorPct": 24.927
+              },
+              {
+                "bucket": "25..100%",
+                "n": 72,
+                "meanPredictedPp": 32.81,
+                "medianActualPp": 1.09,
+                "medianAbsErrorPp": 36.27,
+                "medianAbsCostErrorPct": 29.267
+              },
+              {
+                "bucket": ">= 100%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              }
+            ]
+          },
+          "2026-12-26": {
+            "trainWindow": {
+              "from": "2026-12-14",
+              "to": "2026-12-25"
+            },
+            "holdoutWindow": {
+              "from": "2026-12-26",
+              "to": "2026-12-30"
+            },
+            "trainTrades": 2907,
+            "holdoutTrades": 354,
+            "holdoutObservations": 346,
+            "productionReadableObservations": 336,
+            "productionReadablePct": 97.11,
+            "poolSizeMedian": 18,
+            "fallbackTierObservations": 221,
+            "estimatorsAllHoldout": {
+              "unchangedKtc": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 20.715,
+                "meanAbsPremiumErrorPp": 25.452,
+                "medianAbsAcquisitionCostErrorPct": 22.985,
+                "meanAbsAcquisitionCostErrorPct": 31.89,
+                "medianSignedPremiumErrorPp": 7.747,
+                "decisiveActual": 341,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 23.789,
+                "meanAbsPremiumErrorPp": 28.023,
+                "medianAbsAcquisitionCostErrorPct": 24.493,
+                "meanAbsAcquisitionCostErrorPct": 35.625,
+                "medianSignedPremiumErrorPp": 9.881,
+                "decisiveActual": 341,
+                "directionHitPct": 52.2
+              },
+              "lowerMiddle": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 22.397,
+                "meanAbsPremiumErrorPp": 26.549,
+                "medianAbsAcquisitionCostErrorPct": 22.855,
+                "meanAbsAcquisitionCostErrorPct": 33.103,
+                "medianSignedPremiumErrorPp": 7.301,
+                "decisiveActual": 341,
+                "directionHitPct": 51.32
+              },
+              "midpointMedian": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 22.71,
+                "meanAbsPremiumErrorPp": 27.233,
+                "medianAbsAcquisitionCostErrorPct": 24.259,
+                "meanAbsAcquisitionCostErrorPct": 34.311,
+                "medianSignedPremiumErrorPp": 8.463,
+                "decisiveActual": 341,
+                "directionHitPct": 50.73
+              },
+              "trimmed10": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 23.835,
+                "meanAbsPremiumErrorPp": 27.405,
+                "medianAbsAcquisitionCostErrorPct": 24.627,
+                "meanAbsAcquisitionCostErrorPct": 34.807,
+                "medianSignedPremiumErrorPp": 11.349,
+                "decisiveActual": 341,
+                "directionHitPct": 47.21
+              },
+              "winsor10": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 24.666,
+                "meanAbsPremiumErrorPp": 27.617,
+                "medianAbsAcquisitionCostErrorPct": 24.501,
+                "meanAbsAcquisitionCostErrorPct": 35.146,
+                "medianSignedPremiumErrorPp": 12.164,
+                "decisiveActual": 341,
+                "directionHitPct": 48.09
+              },
+              "cap200": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 23.789,
+                "meanAbsPremiumErrorPp": 28.023,
+                "medianAbsAcquisitionCostErrorPct": 24.493,
+                "meanAbsAcquisitionCostErrorPct": 35.625,
+                "medianSignedPremiumErrorPp": 9.881,
+                "decisiveActual": 341,
+                "directionHitPct": 52.2
+              },
+              "shrinkZeroK10": {
+                "n": 346,
+                "medianAbsPremiumErrorPp": 21.736,
+                "meanAbsPremiumErrorPp": 25.821,
+                "medianAbsAcquisitionCostErrorPct": 22.905,
+                "meanAbsAcquisitionCostErrorPct": 32.521,
+                "medianSignedPremiumErrorPp": 8.764,
+                "decisiveActual": 341,
+                "directionHitPct": 50.73
+              }
+            },
+            "estimatorsProductionReadable": {
+              "unchangedKtc": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 20.715,
+                "meanAbsPremiumErrorPp": 25.335,
+                "medianAbsAcquisitionCostErrorPct": 22.919,
+                "meanAbsAcquisitionCostErrorPct": 31.27,
+                "medianSignedPremiumErrorPp": 7.202,
+                "decisiveActual": 331,
+                "directionHitPct": 0
+              },
+              "runtimeUpperMiddle": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 23.866,
+                "meanAbsPremiumErrorPp": 27.982,
+                "medianAbsAcquisitionCostErrorPct": 24.493,
+                "meanAbsAcquisitionCostErrorPct": 35.115,
+                "medianSignedPremiumErrorPp": 8.679,
+                "decisiveActual": 331,
+                "directionHitPct": 53.78
+              },
+              "lowerMiddle": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 22.431,
+                "meanAbsPremiumErrorPp": 26.465,
+                "medianAbsAcquisitionCostErrorPct": 22.713,
+                "meanAbsAcquisitionCostErrorPct": 32.519,
+                "medianSignedPremiumErrorPp": 6.793,
+                "decisiveActual": 331,
+                "directionHitPct": 52.87
+              },
+              "midpointMedian": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 22.73,
+                "meanAbsPremiumErrorPp": 27.169,
+                "medianAbsAcquisitionCostErrorPct": 24.259,
+                "meanAbsAcquisitionCostErrorPct": 33.762,
+                "medianSignedPremiumErrorPp": 7.666,
+                "decisiveActual": 331,
+                "directionHitPct": 52.27
+              },
+              "trimmed10": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 24.004,
+                "meanAbsPremiumErrorPp": 27.346,
+                "medianAbsAcquisitionCostErrorPct": 24.627,
+                "meanAbsAcquisitionCostErrorPct": 34.272,
+                "medianSignedPremiumErrorPp": 10.689,
+                "decisiveActual": 331,
+                "directionHitPct": 48.64
+              },
+              "winsor10": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 24.849,
+                "meanAbsPremiumErrorPp": 27.565,
+                "medianAbsAcquisitionCostErrorPct": 24.501,
+                "meanAbsAcquisitionCostErrorPct": 34.622,
+                "medianSignedPremiumErrorPp": 10.951,
+                "decisiveActual": 331,
+                "directionHitPct": 49.55
+              },
+              "cap200": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 23.866,
+                "meanAbsPremiumErrorPp": 27.982,
+                "medianAbsAcquisitionCostErrorPct": 24.493,
+                "meanAbsAcquisitionCostErrorPct": 35.115,
+                "medianSignedPremiumErrorPp": 8.679,
+                "decisiveActual": 331,
+                "directionHitPct": 53.78
+              },
+              "shrinkZeroK10": {
+                "n": 336,
+                "medianAbsPremiumErrorPp": 21.736,
+                "meanAbsPremiumErrorPp": 25.715,
+                "medianAbsAcquisitionCostErrorPct": 22.89,
+                "meanAbsAcquisitionCostErrorPct": 31.919,
+                "medianSignedPremiumErrorPp": 7.976,
+                "decisiveActual": 331,
+                "directionHitPct": 52.27
+              }
+            },
+            "byType": {
+              "players": {
+                "unchangedKtc": {
+                  "n": 275,
+                  "medianAbsPremiumErrorPp": 18.679,
+                  "meanAbsPremiumErrorPp": 24.449,
+                  "medianAbsAcquisitionCostErrorPct": 21.511,
+                  "meanAbsAcquisitionCostErrorPct": 27.695,
+                  "medianSignedPremiumErrorPp": 5.96,
+                  "decisiveActual": 271,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 275,
+                  "medianAbsPremiumErrorPp": 22.404,
+                  "meanAbsPremiumErrorPp": 27.384,
+                  "medianAbsAcquisitionCostErrorPct": 22.82,
+                  "meanAbsAcquisitionCostErrorPct": 32.618,
+                  "medianSignedPremiumErrorPp": 8.022,
+                  "decisiveActual": 271,
+                  "directionHitPct": 51.29
+                }
+              },
+              "picks": {
+                "unchangedKtc": {
+                  "n": 71,
+                  "medianAbsPremiumErrorPp": 24.35,
+                  "meanAbsPremiumErrorPp": 29.336,
+                  "medianAbsAcquisitionCostErrorPct": 32.139,
+                  "meanAbsAcquisitionCostErrorPct": 48.139,
+                  "medianSignedPremiumErrorPp": 18.919,
+                  "decisiveActual": 70,
+                  "directionHitPct": 0
+                },
+                "runtimeUpperMiddle": {
+                  "n": 71,
+                  "medianAbsPremiumErrorPp": 26.048,
+                  "meanAbsPremiumErrorPp": 30.496,
+                  "medianAbsAcquisitionCostErrorPct": 30.146,
+                  "meanAbsAcquisitionCostErrorPct": 47.271,
+                  "medianSignedPremiumErrorPp": 20.824,
+                  "decisiveActual": 70,
+                  "directionHitPct": 55.71
+                }
+              }
+            },
+            "uncertaintyCoverage": {
+              "n": 336,
+              "actualInPoolIqrPct": 42.86,
+              "actualInPoolP10P90Pct": 72.32,
+              "medianPoolIqrWidthPp": 37.94,
+              "medianPoolP10P90WidthPp": 73.59,
+              "note": "Empirical pre-cutoff comparable-pool quantile coverage of the held-out actual acquisition premium; observed spread, not a confidence interval."
+            },
+            "calibrationRuntimeUpperMiddle": [
+              {
+                "bucket": "< -50%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              },
+              {
+                "bucket": "-50..-10%",
+                "n": 40,
+                "meanPredictedPp": -16.63,
+                "medianActualPp": -12.36,
+                "medianAbsErrorPp": 11.93,
+                "medianAbsCostErrorPct": 15.616
+              },
+              {
+                "bucket": "-10..0%",
+                "n": 104,
+                "meanPredictedPp": -5.09,
+                "medianActualPp": -9.3,
+                "medianAbsErrorPp": 16.956,
+                "medianAbsCostErrorPct": 20.8
+              },
+              {
+                "bucket": "0..10%",
+                "n": 83,
+                "meanPredictedPp": 4.45,
+                "medianActualPp": -5.58,
+                "medianAbsErrorPp": 23.67,
+                "medianAbsCostErrorPct": 24.287
+              },
+              {
+                "bucket": "10..25%",
+                "n": 72,
+                "meanPredictedPp": 15.94,
+                "medianActualPp": -2.46,
+                "medianAbsErrorPp": 25.802,
+                "medianAbsCostErrorPct": 24.976
+              },
+              {
+                "bucket": "25..100%",
+                "n": 37,
+                "meanPredictedPp": 40.99,
+                "medianActualPp": -4.92,
+                "medianAbsErrorPp": 48.025,
+                "medianAbsCostErrorPct": 59.79
+              },
+              {
+                "bucket": ">= 100%",
+                "n": 0,
+                "meanPredictedPp": null,
+                "medianActualPp": null,
+                "medianAbsErrorPp": null,
+                "medianAbsCostErrorPct": null
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
   "acquisitionUtilityIllustration": {
     "playerProjectedPpg": {
       "JoshAllen": 22.87,
@@ -22097,25 +23913,25 @@
     "interpretation": "Market premium is a ratio of what managers paid to KTC value. Acquisition utility is the legal-lineup or roster benefit of adding/holding an asset in a specific league format and roster. In a 1QB lineup, DeVito has zero marginal lineup production behind Allen while his raw premium is extreme; in Superflex the same player fills a second QB slot. Price and utility answer different questions and should not be substituted for each other."
   },
   "disclosureContract": {
-    "status": "proposed offline only; no production change",
+    "status": "implemented additively in pricing-provenance.js, market-data.js read metadata, trade-policy.js priceAudit.provenance, Trade Calculator pricing disclosure and player-card disclosure; official pricing formulas, grading weights and Vault Values unchanged",
     "fields": [
+      "five separated concepts: reference market value, observed acquisition cost, market premium, package consolidation adjustment, roster-specific utility",
       "estimator name and version",
-      "pool n",
-      "format tier label and fallback flag",
-      "same-TEP comp count",
+      "comparable population description, sample size, format tier label and fallback flag",
       "KTC vs Sleeper comp counts",
       "trade date range and as-of date",
       "minimum/narrow thresholds",
-      "outlier flag when |premium| exceeds a documented threshold or pool n is near minimum",
-      "current KTC value",
-      "unavailable reason when below threshold"
+      "empirical uncertainty p25..p75, p10..p90 and observed range (not a confidence interval)",
+      "published grade vs runtime premium difference and reason list",
+      "unavailable reason when below threshold or runtime feed not loaded"
     ],
-    "recommendedNextStep": "If owners later approve a pricing revision, evaluate a disclosed publisher/runtime unified selector and a capped or shrunk fallback on a longer chronological holdout before changing any official value. Keep official pricing unchanged until then."
+    "recommendedNextStep": "If owners later approve a pricing revision, evaluate a disclosed publisher/runtime unified selector and a capped or shrunk fallback on longer chronological actual-trade and later-value holdouts before changing any official value. Keep official pricing unchanged until then."
   },
   "limitations": [
     "Comparable pools combine KTC feed rows priced at current KTC values with Sleeper rows priced at each trade date; this is a source/date mix, not a single-date panel.",
     "The comparables 2024/2025 files are bounded deterministic bottom-k samples, not the full archive; 2026 365-day outcomes are mostly immature; mixed rows have no published outcomes. No per-asset premium is stored there, so they test trade-date KTC gap persistence, not estimator variants.",
     "Player-price holdout horizons are only 22 or 30 days and cover only players still present in the frozen history; 2026-12-08 cutoff pools use trades before that date only. It is a short-horizon diagnostic, not a production promotion or predictive claim.",
+    "Actual-trade-price holdout uses the frozen KTC trade feed window 2026-12-14..2026-12-30; all rows are priced on the 2026-12-30 KTC sheet, so chronological cutoffs separate trade-term dates but not historical KTC snapshots. It evaluates one unique highest-KTC headliner per trade against actual completed-trade terms, with production tier thresholds; it is descriptive, not a pricing promotion or predictive claim.",
     "Estimator comparisons use a 12-team, 1PPR league context for all six format sheets; other league sizes/PPR settings can select different pools.",
     "Acquisition-utility illustration uses checked-in 2026 weekly projections and a synthetic two-player roster; it is not a real team or recommendation.",
     "No network, raw archive, private archive, official formula, grade weight or Vault Values value was changed."

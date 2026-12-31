@@ -1,6 +1,6 @@
 {
   "schema": "vault50-decision-method-research-v1",
-  "generatedAt": "2026-12-31T06:40:12.287Z",
+  "generatedAt": "2026-12-31T08:14:08.249Z",
   "fixture": "8 synthetic teams, 81 one-for-one packages, complete enumeration",
   "counts": {
     "measured": 81,
@@ -708,7 +708,7 @@
           "type": "equal-evaluation",
           "budget": 16,
           "deadlineMs": 120000,
-          "elapsedMs": 25.372370000000046,
+          "elapsedMs": 33.57130399999983,
           "evaluations": 16,
           "key": "player:t1-wr2=>player:t2-wr2",
           "utility": 0.39923,
@@ -725,7 +725,7 @@
           "type": "equal-evaluation",
           "budget": 40,
           "deadlineMs": 120000,
-          "elapsedMs": 58.681424000000106,
+          "elapsedMs": 67.466498,
           "evaluations": 40,
           "key": "player:t1-wr2=>player:t2-wr2",
           "utility": 0.39923,
@@ -744,8 +744,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 30,
-          "elapsedMs": 34.67578400000002,
-          "evaluations": 29,
+          "elapsedMs": 38.43892599999981,
+          "evaluations": 16,
           "key": "do-nothing",
           "utility": 0,
           "front": [],
@@ -759,20 +759,19 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 100,
-          "elapsedMs": 102.95855200000005,
-          "evaluations": 81,
-          "key": "player:t1-wr2=>player:t2-wr2",
-          "utility": 0.39923,
+          "elapsedMs": 106.97360299999991,
+          "evaluations": 59,
+          "key": "player:t1-te0=>player:t2-te0",
+          "utility": 0.24711,
           "front": [
             "player:t1-rb1=>player:t2-rb1",
-            "player:t1-te0=>player:t2-te0",
-            "player:t1-wr2=>player:t2-wr2"
+            "player:t1-te0=>player:t2-te0"
           ],
-          "searchComplete": true,
-          "utilityGap": 0,
-          "regret": 0,
+          "searchComplete": false,
+          "utilityGap": 0.15211999999999998,
+          "regret": 0.15211999999999998,
           "selectedOnReferenceFrontier": true,
-          "frontierRecall": 1
+          "frontierRecall": 0.6666666666666666
         }
       ]
     },
@@ -789,7 +788,7 @@
           "type": "equal-evaluation",
           "budget": 16,
           "deadlineMs": 120000,
-          "elapsedMs": 35.61914400000023,
+          "elapsedMs": 35.11965400000008,
           "evaluations": 16,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -810,7 +809,7 @@
           "type": "equal-evaluation",
           "budget": 40,
           "deadlineMs": 120000,
-          "elapsedMs": 67.30738699999984,
+          "elapsedMs": 77.64618100000007,
           "evaluations": 40,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -847,8 +846,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 30,
-          "elapsedMs": 36.44285499999978,
-          "evaluations": 26,
+          "elapsedMs": 35.33186500000011,
+          "evaluations": 24,
           "key": "pick:2027-1-1=>player:t2-te0",
           "utility": 0.13963,
           "front": [
@@ -871,8 +870,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 100,
-          "elapsedMs": 105.85238299999992,
-          "evaluations": 76,
+          "elapsedMs": 105.68112299999984,
+          "evaluations": 70,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
           "front": [
@@ -896,15 +895,13 @@
             "player:t1-wr0=>player:t2-wr1",
             "player:t1-wr0=>player:t2-wr2",
             "player:t1-wr1=>pick:2027-1-2",
-            "player:t1-wr1=>player:t2-rb2",
-            "player:t1-wr1=>player:t2-wr2",
-            "player:t1-wr2=>player:t2-qb0"
+            "player:t1-wr1=>player:t2-rb2"
           ],
           "searchComplete": false,
           "utilityGap": 0,
           "regret": 0,
           "selectedOnReferenceFrontier": true,
-          "frontierRecall": 0.8846153846153846
+          "frontierRecall": 0.8076923076923077
         }
       ]
     },
@@ -921,7 +918,7 @@
           "type": "equal-evaluation",
           "budget": 16,
           "deadlineMs": 120000,
-          "elapsedMs": 24.889590000000226,
+          "elapsedMs": 27.452340999999706,
           "evaluations": 16,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -949,7 +946,7 @@
           "type": "equal-evaluation",
           "budget": 40,
           "deadlineMs": 120000,
-          "elapsedMs": 75.17739099999972,
+          "elapsedMs": 57.942933999999696,
           "evaluations": 40,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -983,8 +980,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 30,
-          "elapsedMs": 35.15883399999984,
-          "evaluations": 22,
+          "elapsedMs": 34.388404000000264,
+          "evaluations": 25,
           "key": "pick:2027-1-1=>player:t2-wr2",
           "utility": 0.60987,
           "front": [
@@ -998,7 +995,8 @@
             "player:t1-rb0=>pick:2027-1-2",
             "player:t1-rb0=>player:t2-qb0",
             "player:t1-rb0=>player:t2-rb0",
-            "player:t1-rb0=>player:t2-rb1"
+            "player:t1-rb0=>player:t2-rb1",
+            "player:t1-rb0=>player:t2-rb2"
           ],
           "searchComplete": false,
           "utilityGap": 0.06374999999999997,
@@ -1010,8 +1008,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 100,
-          "elapsedMs": 106.32353300000023,
-          "evaluations": 67,
+          "elapsedMs": 104.67859200000021,
+          "evaluations": 71,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
           "front": [

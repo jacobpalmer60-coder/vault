@@ -586,6 +586,173 @@ async function playerHistoryHoldout(sandbox) {
   return result;
 }
 
+/* ---------------- Held-out actual completed-trade acquisition prices ---------------- */
+/* The KTC completed-trade feed records actual trade terms (which assets each side
+   received), priced on the frozen 2026-12-30 KTC sheet. For each trade we take the
+   unique highest-KTC headliner, compute the observed acquisition premium as what
+   the acquiring side actually sent relative to the headliner's side (the production
+   marketPremium formula), then estimate that premium using ONLY trades dated before
+   a chronological cutoff. This evaluates observed completed-trade prices rather
+   than later KTC player values. No network, no promotion. */
+function actualTradeHoldout(sandbox) {
+  const V = sandbox.Vault;
+  const ktc = json('data/ktc-values.json');
+  const byId = new Map();
+  (ktc.players || []).forEach(p => { if (p.ktcId != null) byId.set(String(p.ktcId), { type: 'player', id: String(p.ktcId), name: p.name, pos: p.pos, row: p }); });
+  (ktc.picks || []).forEach(p => { if (p.ktcId != null) byId.set(String(p.ktcId), { type: 'pick', id: String(p.ktcId), name: V.pickName({ season: p.season, round: p.round, tier: p.slot }), season: +p.season, round: +p.round, row: p }); });
+  function decode(qbs) {
+    const base = qbs === 2 ? 'sf' : 'oneQB';
+    const doc = json('data/ktc-trades-' + base + '.json');
+    const priced = (id, field) => {
+      const a = byId.get(String(id)); if (!a) return null;
+      const value = a.row[field] ?? a.row[base]; if (!(value > 0)) return null;
+      const { row, ...rest } = a; return { ...rest, value };
+    };
+    const rows = []; let skippedUnpricedRows = 0;
+    for (const r of doc.trades || []) {
+      const [d, teams, ppr, tep, starters, t1, t2] = r;
+      if (!Array.isArray(t1) || !Array.isArray(t2) || !t1.length || !t2.length) { skippedUnpricedRows++; continue; }
+      const field = base + (tep >= 2 ? '_tepp' : tep === 1 ? '_tep' : '');
+      const s1 = t1.map(id => priced(id, field)), s2 = t2.map(id => priced(id, field));
+      if (s1.some(x => !x) || s2.some(x => !x)) { skippedUnpricedRows++; continue; }
+      rows.push({ date: String(doc.dates[d]).slice(0, 10), teams, ppr, tep, qbs, starters, s1, s2 });
+    }
+    return { doc, rows, skippedUnpricedRows };
+  }
+  const keyOf = a => a.type === 'pick' ? `k:${a.season}-${a.round}` : 'n:' + V.normalizeName(a.name);
+  const formats = {};
+  const cutoffs = ['2026-12-22', '2026-12-24', '2026-12-26'];
+  const estimatorNames = ['unchangedKtc', 'runtimeUpperMiddle', 'lowerMiddle', 'midpointMedian', 'trimmed10', 'winsor10', 'cap200', 'shrinkZeroK10'];
+  const estFns = {
+    runtimeUpperMiddle: s => upperMiddle(s), lowerMiddle: s => lowerMiddle(s), midpointMedian: s => midpointMedian(s),
+    trimmed10: s => trimmedMean(s, 0.1), winsor10: s => winsorMean(s, 0.1),
+    cap200: s => clampVal(upperMiddle(s), 200), shrinkZeroK10: s => shrink(midpointMedian(s), s.length, 0, 10)
+  };
+  function metrics(rows, name) {
+    const absPp = [], absCost = [], signed = [], dir = [];
+    for (const r of rows) {
+      const p = r.preds[name], y = r.o.y;
+      if (!Number.isFinite(p) || !Number.isFinite(y)) continue;
+      absPp.push(Math.abs(p - y)); signed.push(p - y);
+      const obs = 1 + y / 100;
+      if (obs > 0) absCost.push(Math.abs((1 + p / 100 - obs) / obs) * 100);
+      if (Math.abs(y) > 0.5) dir.push(p !== 0 && Math.sign(p) === Math.sign(y));
+    }
+    return { n: absPp.length, medianAbsPremiumErrorPp: round(medianOf(absPp), 3), meanAbsPremiumErrorPp: round(absPp.length ? sum(absPp) / absPp.length : null, 3),
+      medianAbsAcquisitionCostErrorPct: round(medianOf(absCost), 3), meanAbsAcquisitionCostErrorPct: round(absCost.length ? sum(absCost) / absCost.length : null, 3),
+      medianSignedPremiumErrorPp: round(medianOf(signed), 3), decisiveActual: dir.length,
+      directionHitPct: dir.length ? round(100 * dir.filter(Boolean).length / dir.length, 2) : null };
+  }
+  for (const qbs of [2, 1]) {
+    const base = qbs === 2 ? 'sf' : 'oneQB';
+    const { doc, rows, skippedUnpricedRows } = decode(qbs);
+    const dates = rows.map(r => r.date).sort();
+    const dateMin = dates[0], dateMax = dates[dates.length - 1];
+    const comps = new Map(), observations = [];
+    for (const r of rows) {
+      const fmt = { teams: r.teams, qbs: r.qbs, ppr: r.ppr, tep: r.tep };
+      for (const [ps, os] of [[r.s1, r.s2], [r.s2, r.s1]]) {
+        for (const him of ps) {
+          if (!ps.every(x => x.value <= him.value)) continue;
+          const key = keyOf(him);
+          if (!key || key === 'n:') continue;
+          const prem = sandbox.marketPremium({ ps, os, him });
+          if (!Number.isFinite(prem)) continue;
+          if (!comps.has(key)) comps.set(key, []);
+          comps.get(key).push({ date: r.date, him, fmt, prem });
+        }
+      }
+      const all = [...r.s1.map(a => ({ a, side: 0 })), ...r.s2.map(a => ({ a, side: 1 }))];
+      const max = Math.max(...all.map(x => x.a.value));
+      const tops = all.filter(x => x.a.value === max);
+      if (tops.length !== 1) continue;
+      const top = tops[0], ps = top.side === 0 ? r.s1 : r.s2, os = top.side === 0 ? r.s2 : r.s1;
+      const key = keyOf(top.a); if (!key || key === 'n:') continue;
+      const y = sandbox.marketPremium({ ps, os, him: top.a });
+      if (!Number.isFinite(y)) continue;
+      observations.push({ date: r.date, key, type: top.a.type, pos: top.a.pos || 'Pick', name: top.a.name, value: top.a.value, y, fmt });
+    }
+    const out = {
+      sourceFile: 'data/ktc-trades-' + base + '.json', sourceUpdated: doc.updated || null,
+      sourceNote: 'Completed trades from the frozen KTC public trade feed; row values are priced on the 2026-12-30 KTC sheet (current snapshot), so this evaluates actual completed-trade terms, not historical trade-date KTC marks and not later KTC player values.',
+      window: { from: dateMin, to: dateMax, days: dates.length ? Math.round((Date.parse(dateMax) - Date.parse(dateMin)) / 864e5) + 1 : 0 },
+      totalRows: (doc.trades || []).length, decodedRows: rows.length, skippedUnpricedRows,
+      headlinerObservations: observations.length,
+      headlinerTypes: { players: observations.filter(o => o.type === 'player').length, picks: observations.filter(o => o.type === 'pick').length },
+      cutoffs: {}
+    };
+    for (const cutoff of cutoffs) {
+      const test = observations.filter(o => o.date >= cutoff);
+      const evalRows = [];
+      for (const o of test) {
+        const pre = (comps.get(o.key) || []).filter(c => c.date < cutoff);
+        const tiers = V.tradeFormatTiers(o.fmt);
+        let selected = null;
+        for (let i = 0; i < tiers.length; i++) {
+          const pool = pre.filter(c => tiers[i].match(c.fmt));
+          const need = i === tiers.length - 1 ? 5 : Math.max(5, 10);
+          if (pool.length >= need) { selected = { like: tiers[i].label, level: i, fallback: i > 0, pool, thresholdUsed: need }; break; }
+        }
+        const prems = selected ? sortedNums(selected.pool.map(c => c.prem)) : [];
+        const preds = { unchangedKtc: 0 };
+        for (const name of estimatorNames) {
+          if (name === 'unchangedKtc') continue;
+          preds[name] = selected && prems.length ? estFns[name](prems) : 0;
+        }
+        evalRows.push({ o, preds, hasPool: !!selected, selected, prems, n: prems.length, fallback: !!(selected && selected.fallback) });
+      }
+      const readable = evalRows.filter(r => r.hasPool && r.n > 0);
+      const estimatorsAll = {}, estimatorsReadable = {};
+      for (const name of estimatorNames) { estimatorsAll[name] = metrics(evalRows, name); estimatorsReadable[name] = metrics(readable, name); }
+      const covered = readable.map(r => {
+        const s = r.prems, q25 = quantileSorted(s, 0.25), q75 = quantileSorted(s, 0.75), q10 = quantileSorted(s, 0.10), q90 = quantileSorted(s, 0.90);
+        return { y: r.o.y, inIqr: r.o.y >= q25 && r.o.y <= q75, inP10P90: r.o.y >= q10 && r.o.y <= q90, widthIqr: q75 - q25, widthP10P90: q90 - q10 };
+      });
+      const bucketDefs = [
+        { id: '< -50%', test: p => p < -50 }, { id: '-50..-10%', test: p => p >= -50 && p < -10 },
+        { id: '-10..0%', test: p => p >= -10 && p < 0 }, { id: '0..10%', test: p => p >= 0 && p < 10 },
+        { id: '10..25%', test: p => p >= 10 && p < 25 }, { id: '25..100%', test: p => p >= 25 && p < 100 },
+        { id: '>= 100%', test: p => p >= 100 }
+      ];
+      const calibration = bucketDefs.map(b => {
+        const rs = readable.filter(r => b.test(r.preds.runtimeUpperMiddle));
+        const ys = rs.map(r => r.o.y), ps = rs.map(r => r.preds.runtimeUpperMiddle);
+        const cost = rs.map(r => { const obs = 1 + r.o.y / 100; return obs > 0 ? Math.abs((1 + r.preds.runtimeUpperMiddle / 100 - obs) / obs) * 100 : null; }).filter(Number.isFinite);
+        return { bucket: b.id, n: rs.length, meanPredictedPp: round(ps.length ? sum(ps) / ps.length : null, 2), medianActualPp: round(medianOf(ys), 2), medianAbsErrorPp: round(medianOf(rs.map(r => Math.abs(r.preds.runtimeUpperMiddle - r.o.y))), 3), medianAbsCostErrorPct: round(medianOf(cost), 3) };
+      });
+      const byType = { players: {}, picks: {} };
+      for (const type of ['players', 'picks']) {
+        const rs = evalRows.filter(r => (r.o.type === 'player' ? 'players' : 'picks') === type);
+        for (const name of ['unchangedKtc', 'runtimeUpperMiddle']) byType[type][name] = metrics(rs, name);
+      }
+      out.cutoffs[cutoff] = {
+        trainWindow: { from: dateMin, to: rows.filter(r => r.date < cutoff).map(r => r.date).sort().pop() || null },
+        holdoutWindow: { from: cutoff, to: dateMax },
+        trainTrades: rows.filter(r => r.date < cutoff).length, holdoutTrades: rows.filter(r => r.date >= cutoff).length,
+        holdoutObservations: test.length, productionReadableObservations: readable.length,
+        productionReadablePct: test.length ? round(100 * readable.length / test.length, 2) : null,
+        poolSizeMedian: medianOf(readable.map(r => r.n)), fallbackTierObservations: readable.filter(r => r.fallback).length,
+        estimatorsAllHoldout: estimatorsAll, estimatorsProductionReadable: estimatorsReadable, byType,
+        uncertaintyCoverage: {
+          n: covered.length,
+          actualInPoolIqrPct: covered.length ? round(100 * covered.filter(x => x.inIqr).length / covered.length, 2) : null,
+          actualInPoolP10P90Pct: covered.length ? round(100 * covered.filter(x => x.inP10P90).length / covered.length, 2) : null,
+          medianPoolIqrWidthPp: round(medianOf(covered.map(x => x.widthIqr)), 2),
+          medianPoolP10P90WidthPp: round(medianOf(covered.map(x => x.widthP10P90)), 2),
+          note: 'Empirical pre-cutoff comparable-pool quantile coverage of the held-out actual acquisition premium; observed spread, not a confidence interval.'
+        },
+        calibrationRuntimeUpperMiddle: calibration
+      };
+    }
+    formats[base] = out;
+  }
+  return {
+    method: 'Chronological holdout on frozen KTC public completed trades. One unique highest-KTC headliner per trade; observed acquisition premium = production marketPremium formula (other side adjusted KTC / headliner side adjusted KTC - 1). Predictors use only comps dated strictly before each cutoff, with production tier thresholds (10/10/10/5) and same trade format codes; missing pre-cutoff pool falls back to unchanged KTC (premium 0). Evaluated on actual completed-trade terms, not later KTC player values.',
+    cutoffs,
+    formats
+  };
+}
+
 /* ---------------- Market price versus acquisition utility illustration ---------------- */
 function acquisitionIllustration(sandbox) {
   const proj = json('data/projections.json');
@@ -622,13 +789,14 @@ async function main() {
   const comparables = comparablesHoldout();
   const playerHistory = await playerHistoryHoldout(sandbox);
   const acquisition = acquisitionIllustration(sandbox);
+  const actualTradePrices = actualTradeHoldout(sandbox);
 
   const report = {
-    schema: 'vault50-pricing-methods-v1',
+    schema: 'vault50-pricing-methods-v2',
     generatedAt: new Date().toISOString(),
     scope: 'Offline pricing methodology investigation using frozen checked-in public files. No network, no production pricing formula, grade weight, Vault Value or publisher change.',
     inputs,
-    codeInputs: Object.fromEntries(['vault-core.js', 'market-data.js', 'scripts/build-grade-values.js'].map(f => [f, { sha256_16: sha(f), bytes: fs.statSync(path.join(ROOT, f)).size }])),
+    codeInputs: Object.fromEntries(['vault-core.js', 'market-data.js', 'pricing-provenance.js', 'trade-policy.js', 'scripts/build-grade-values.js'].map(f => [f, { sha256_16: sha(f), bytes: fs.statSync(path.join(ROOT, f)).size }])),
     definitions: {
       engine: 'market-data.js marketValue uses format tier ladder (12-team league context for these probes), threshold 10 for narrow tiers and 5 for broad QB fallback, marketQuantile(q=0.5) = sorted[Math.round(q*(n-1))] = upper-middle on even pools, MARKET_ADJ_CAP=Infinity, no risen filter, no 0.5pp suppression in the raw read.',
       publisher: 'scripts/build-grade-values.js uses same-TEP main pool when count>=10 else all main comps for QB format, sorted[Math.floor((n-1)/2)] = lower-middle, skips if current KTC >= 1.2*lower-middle trade-date KTC value, suppresses |premium|<0.5, rounds to 0.1pp.',
@@ -640,16 +808,18 @@ async function main() {
     extremeCases: mainResult.extremeDetails,
     comparablesHoldout: comparables,
     playerHistoryHoldout: playerHistory,
+    actualTradePriceHoldout: actualTradePrices,
     acquisitionUtilityIllustration: acquisition,
     disclosureContract: {
-      status: 'proposed offline only; no production change',
-      fields: ['estimator name and version', 'pool n', 'format tier label and fallback flag', 'same-TEP comp count', 'KTC vs Sleeper comp counts', 'trade date range and as-of date', 'minimum/narrow thresholds', 'outlier flag when |premium| exceeds a documented threshold or pool n is near minimum', 'current KTC value', 'unavailable reason when below threshold'],
-      recommendedNextStep: 'If owners later approve a pricing revision, evaluate a disclosed publisher/runtime unified selector and a capped or shrunk fallback on a longer chronological holdout before changing any official value. Keep official pricing unchanged until then.'
+      status: 'implemented additively in pricing-provenance.js, market-data.js read metadata, trade-policy.js priceAudit.provenance, Trade Calculator pricing disclosure and player-card disclosure; official pricing formulas, grading weights and Vault Values unchanged',
+      fields: ['five separated concepts: reference market value, observed acquisition cost, market premium, package consolidation adjustment, roster-specific utility', 'estimator name and version', 'comparable population description, sample size, format tier label and fallback flag', 'KTC vs Sleeper comp counts', 'trade date range and as-of date', 'minimum/narrow thresholds', 'empirical uncertainty p25..p75, p10..p90 and observed range (not a confidence interval)', 'published grade vs runtime premium difference and reason list', 'unavailable reason when below threshold or runtime feed not loaded'],
+      recommendedNextStep: 'If owners later approve a pricing revision, evaluate a disclosed publisher/runtime unified selector and a capped or shrunk fallback on longer chronological actual-trade and later-value holdouts before changing any official value. Keep official pricing unchanged until then.'
     },
     limitations: [
       'Comparable pools combine KTC feed rows priced at current KTC values with Sleeper rows priced at each trade date; this is a source/date mix, not a single-date panel.',
       'The comparables 2024/2025 files are bounded deterministic bottom-k samples, not the full archive; 2026 365-day outcomes are mostly immature; mixed rows have no published outcomes. No per-asset premium is stored there, so they test trade-date KTC gap persistence, not estimator variants.',
       'Player-price holdout horizons are only 22 or 30 days and cover only players still present in the frozen history; 2026-12-08 cutoff pools use trades before that date only. It is a short-horizon diagnostic, not a production promotion or predictive claim.',
+      'Actual-trade-price holdout uses the frozen KTC trade feed window 2026-12-14..2026-12-30; all rows are priced on the 2026-12-30 KTC sheet, so chronological cutoffs separate trade-term dates but not historical KTC snapshots. It evaluates one unique highest-KTC headliner per trade against actual completed-trade terms, with production tier thresholds; it is descriptive, not a pricing promotion or predictive claim.',
       'Estimator comparisons use a 12-team, 1PPR league context for all six format sheets; other league sizes/PPR settings can select different pools.',
       'Acquisition-utility illustration uses checked-in 2026 weekly projections and a synthetic two-player roster; it is not a real team or recommendation.',
       'No network, raw archive, private archive, official formula, grade weight or Vault Values value was changed.'
@@ -743,6 +913,41 @@ async function main() {
   md.push('|---|---|---:|---:|---:|---|---:|---:|---:|');
   for (const [cut, c] of Object.entries(playerHistory.cutoffs)) for (const [fmt, f] of Object.entries(c.formats)) for (const [name, m] of Object.entries(f.estimators)) md.push(`| ${cut} | ${fmt} | ${f.assetsWithCutoffPool} | ${f.assetsWithFullOutcome} | ${f.missingFutureQuote} | ${name} | ${m.medianAbsPctError ?? '—'} | ${m.meanAbsPctError ?? '—'} | ${m.directionalHitRatePct ?? '—'} |`);
   md.push('');
+  md.push('## Held-out actual completed-trade acquisition prices');
+  md.push('');
+  md.push(actualTradePrices.method);
+  md.push('');
+  md.push('Primary chronological split: cutoff 2026-12-24 (train 2026-12-14..2026-12-23; holdout 2026-12-24..2026-12-30). Actual acquisition premium comes from completed trade terms, not later KTC player values. Missing pre-cutoff pools fall back to unchanged KTC (0% premium) in the all-holdout rows; production-readable rows use the identical pre-cutoff pool across estimators.');
+  md.push('');
+  for (const fmt of ['sf', 'oneQB']) {
+    const f = actualTradePrices.formats[fmt], c = f.cutoffs['2026-12-24'];
+    md.push(`### ${fmt} — primary cutoff 2026-12-24`);
+    md.push('');
+    md.push(`Feed window ${f.window.from}..${f.window.to} (${f.window.days}d); decoded ${f.decodedRows}/${f.totalRows} trades, ${f.headlinerObservations} unique headliners (${f.headlinerTypes.players} players, ${f.headlinerTypes.picks} picks); train ${c.trainTrades} / holdout ${c.holdoutTrades} trades; holdout headliners ${c.holdoutObservations}; production-readable ${c.productionReadableObservations} (${c.productionReadablePct}%); median pool n ${c.poolSizeMedian}; fallback-tier reads ${c.fallbackTierObservations}.`);
+    md.push('');
+    md.push('| Population | Estimator | n | Median abs premium error (pp) | Mean abs premium error (pp) | Median abs acquisition-cost error (%) | Direction hit % |');
+    md.push('|---|---|---:|---:|---:|---:|---:|');
+    for (const [popLabel, key] of [['all holdout (KTC fallback when unreadable)', 'estimatorsAllHoldout'], ['production-readable pre-cutoff pool', 'estimatorsProductionReadable']]) {
+      for (const [name, m] of Object.entries(c[key])) md.push(`| ${popLabel} | ${name} | ${m.n} | ${m.medianAbsPremiumErrorPp ?? '—'} | ${m.meanAbsPremiumErrorPp ?? '—'} | ${m.medianAbsAcquisitionCostErrorPct ?? '—'} | ${m.directionHitPct ?? '—'} |`);
+    }
+    md.push('');
+    const u = c.uncertaintyCoverage;
+    md.push(`Pre-cutoff pool empirical uncertainty: actual held-out premium inside p25..p75 ${u.actualInPoolIqrPct}% (median width ${u.medianPoolIqrWidthPp}pp); inside p10..p90 ${u.actualInPoolP10P90Pct}% (median width ${u.medianPoolP10P90WidthPp}pp). Observed spread, not a confidence interval.`);
+    md.push('');
+    md.push('| Predicted premium bucket (runtime upper-middle) | n | Mean predicted (pp) | Median actual (pp) | Median abs error (pp) | Median abs cost error (%) |');
+    md.push('|---|---:|---:|---:|---:|---:|');
+    for (const b of c.calibrationRuntimeUpperMiddle) md.push(`| ${b.bucket} | ${b.n} | ${b.meanPredictedPp ?? '—'} | ${b.medianActualPp ?? '—'} | ${b.medianAbsErrorPp ?? '—'} | ${b.medianAbsCostErrorPct ?? '—'} |`);
+    md.push('');
+  }
+  md.push('### Chronological cutoff sensitivity (actual trade prices)');
+  md.push('');
+  md.push('| Format | Cutoff | Holdout headliners | Readable % | Estimator | All-holdout median abs error (pp) | Readable-pool median abs error (pp) | All-holdout median abs cost error (%) |');
+  md.push('|---|---|---:|---:|---|---:|---:|---:|');
+  for (const fmt of ['sf', 'oneQB']) for (const [cut, c] of Object.entries(actualTradePrices.formats[fmt].cutoffs)) for (const name of ['unchangedKtc', 'runtimeUpperMiddle', 'lowerMiddle', 'midpointMedian', 'shrinkZeroK10']) {
+    const a = c.estimatorsAllHoldout[name], r = c.estimatorsProductionReadable[name];
+    md.push(`| ${fmt} | ${cut} | ${c.holdoutObservations} | ${c.productionReadablePct} | ${name} | ${a.medianAbsPremiumErrorPp} | ${r.medianAbsPremiumErrorPp} | ${a.medianAbsAcquisitionCostErrorPct} |`);
+  }
+  md.push('');
   md.push('## Market pricing versus acquisition utility');
   md.push('');
   md.push(JSON.stringify(acquisition, null, 2));
@@ -757,11 +962,14 @@ async function main() {
   const c8 = playerHistory.cutoffs['2026-12-08'].formats, c11 = playerHistory.cutoffs['2026-11-30'].formats;
   md.push(`- Held-out completed trades show initial KTC gap is informative but not perfectly persistent (2024→2025 90d fit lambda ${comparables.lambdaHoldout['90d'].train2024.lambda}; 365d lambda ${comparables.lambdaHoldout['365d'].train2024.lambda}). In the short-horizon player-price holdout (2026-12-08 cutoff, 22d), unchanged KTC has median absolute error ${c8.sf.estimators.unchangedKtc.medianAbsPctError}% (sf) / ${c8.oneQB.estimators.unchangedKtc.medianAbsPctError}% (oneQB), while runtime upper-middle is ${c8.sf.estimators.upperMiddle.medianAbsPctError}% / ${c8.oneQB.estimators.upperMiddle.medianAbsPctError}% and shrinkZeroK10 is ${c8.sf.estimators.shrinkZeroK10.medianAbsPctError}% / ${c8.oneQB.estimators.shrinkZeroK10.medianAbsPctError}%. This is a diagnostic only: KTC marks are not team outcomes, the horizon is short, and every premium-adjusted estimator is worse than unchanged KTC at predicting later KTC in this sample.`);
   md.push('- Market price answers "what did managers pay relative to KTC?" Acquisition utility answers "what does this asset add to this roster and format?". A high market premium can coexist with zero legal-lineup marginal (DeVito behind Josh Allen in 1QB) and positive marginal in Superflex.');
+  const ap24 = actualTradePrices.formats;
+  md.push(`- Held-out actual completed-trade prices (primary cutoff 2026-12-24, frozen KTC feed): on the production-readable pre-cutoff pool, runtime upper-middle median absolute premium error is ${ap24.sf.cutoffs['2026-12-24'].estimatorsProductionReadable.runtimeUpperMiddle.medianAbsPremiumErrorPp}pp (sf, n=${ap24.sf.cutoffs['2026-12-24'].estimatorsProductionReadable.runtimeUpperMiddle.n}) and ${ap24.oneQB.cutoffs['2026-12-24'].estimatorsProductionReadable.runtimeUpperMiddle.medianAbsPremiumErrorPp}pp (oneQB, n=${ap24.oneQB.cutoffs['2026-12-24'].estimatorsProductionReadable.runtimeUpperMiddle.n}); unchanged KTC is ${ap24.sf.cutoffs['2026-12-24'].estimatorsProductionReadable.unchangedKtc.medianAbsPremiumErrorPp}pp / ${ap24.oneQB.cutoffs['2026-12-24'].estimatorsProductionReadable.unchangedKtc.medianAbsPremiumErrorPp}pp on the identical pools and ${ap24.sf.cutoffs['2026-12-24'].estimatorsAllHoldout.unchangedKtc.medianAbsPremiumErrorPp}pp / ${ap24.oneQB.cutoffs['2026-12-24'].estimatorsAllHoldout.unchangedKtc.medianAbsPremiumErrorPp}pp across all held-out headliners. Actual-trade terms are noisy and this feed window is only 17 days; no estimator is promoted.`);
   md.push('');
-  md.push('## Proposed disclosure contract (offline only)');
+  md.push('## Implemented additive disclosure contract');
   md.push('');
-  md.push('- Publish estimator/version, pool n, tier/fallback flag, same-TEP count, KTC/Sleeper mix, date range/as-of, thresholds, outlier flag and unavailable reason.');
-  md.push('- Do not change official pricing, grading weights or Vault Values without explicit approval. A future revision should be evaluated on a longer chronological holdout and disclosed as a separate version.');
+  md.push('- Implemented in `pricing-provenance.js` and attached to `trade-policy.js` `priceAudit.provenance`, Trade Calculator pricing disclosure (`trade.html` + `trade-price-audit-ui.js`) and player-card market disclosure (`player-card.js`). Runtime read metadata is additive in `market-data.js`; official formulas, grading weights and Vault Values are unchanged.');
+  md.push('- Disclosed: five separated pricing concepts, estimator/version, comparable population description, sample n, format tier/fallback, source mix, date window/as-of, thresholds, empirical uncertainty spread, published-vs-runtime difference and reasons, and unavailable reason when below threshold or runtime feed is not loaded.');
+  md.push('- Do not change official pricing, grading weights or Vault Values without explicit approval. A future revision should be evaluated on a longer chronological actual-trade and later-value holdout and disclosed as a separate version.');
   md.push('');
   md.push('## Limitations');
   md.push('');
