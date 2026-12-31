@@ -9,6 +9,7 @@ const count = x => x && typeof x === 'object' ? Object.keys(x).length : null;
 const stamp = x => typeof x === 'string' && Number.isFinite(Date.parse(x)) ? x : null;
 const valid = x => Number.isSafeInteger(x) && x >= 0;
 const sum = xs => xs.length && xs.every(valid) ? xs.reduce((a,b)=>a+b,0) : null;
+const dateOnly = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && Number.isFinite(Date.parse(x + 'T00:00:00Z'));
 function summarize(read, months) {
   const market = name => read('market-history/'+name);
   const ktc=read('ktc-values'), proj=read('projections'), hist=read('history/players-sf');
@@ -27,16 +28,36 @@ function summarize(read, months) {
   };
   const qbs=['sf','oneQB'];
   const feeds=qbs.map(q=>read('ktc-trades-'+q));
-  const tradeDates=feeds.flatMap(d=>d?.dates||[]).filter(stamp).sort();
-  const totals=feeds.map(d=>d?.trades?.length);
-  const complete=feeds.every(d=>d && valid(d.total) && d.total===sum(totals) && d.updated===feeds[0]?.updated);
+  const feedValid=feeds.every(d=>d && Array.isArray(d.trades) && stamp(d.updated));
+  const feedRows=feedValid?feeds.reduce((n,d)=>n+d.trades.length,0):null;
+  const feedDeclared=feedValid&&feeds.every(d=>valid(d.total))?feeds[0].total:null;
+  const feedUpdatedSame=feedValid&&feeds[0].updated===feeds[1].updated;
+  const tradeDates=feeds.flatMap(d=>Array.isArray(d?.dates)?d.dates:[]).filter(dateOnly).sort();
+  // Each slim format file carries the full feed's declared cap in `total`, so
+  // completeness is reported as observed rows against that declared cap; the
+  // per-format rows sum to the observed feed. A mismatch is disclosed, not hidden.
+  const feed=feedUpdatedSame?{
+    count:feedRows,declared:feedDeclared,missing:feedDeclared!=null?Math.max(0,feedDeclared-feedRows):null,
+    start:tradeDates[0]?.slice(0,10)||null,end:tradeDates.at(-1)?.slice(0,10)||null,updated:stamp(feeds[0].updated),
+    formats:qbs.map((q,i)=>({format:q,rows:feeds[i].trades.length,declared:valid(feeds[i].total)?feeds[i].total:null,updated:stamp(feeds[i].updated)}))
+  }:null;
   const days=new Set(), matches=[];
   for(const month of months) for(const q of qbs) {
     const file=read('market/'+q+'-'+month);
     if(!file?.days) matches.push(null);
     for(const [d,row] of Object.entries(file?.days||{})){days.add(d);matches.push(row?.n)}
   }
-  const recent=qbs.map(q=>market('recent-'+q)?.trades?.length ?? null);
+  const recentDocs=qbs.map(q=>market('recent-'+q));
+  const recent=recentDocs.map(d=>Array.isArray(d?.trades)?d.trades.length:null);
+  const recentDates=recentDocs.flatMap(d=>Array.isArray(d?.trades)?d.trades.map(t=>Array.isArray(t)?t[0]:null).filter(dateOnly):[]).sort();
+  // The recent files are capped at 30,000 rows per format, so the observed
+  // window can be shorter than the original capture period. Report the real
+  // observed dates and cap flags instead of relying on a fixed window label.
+  const recentWindow=recentDates.length?{
+    start:recentDates[0],end:recentDates.at(-1),days:new Set(recentDates).size,
+    capped:recentDocs.map(d=>Array.isArray(d?.trades)?d.trades.length>=30000:null),
+    updated:recentDocs.map(d=>stamp(d?.updated))
+  }:null;
   const daily=qbs.map(q=>{
     const players=market('daily-'+q)?.players;
     if(!players)return null;
@@ -44,19 +65,40 @@ function summarize(read, months) {
     return {players:keys.length-picks,picks};
   });
   const trades={
-    feed:complete?{count:sum(totals),start:tradeDates[0]?.slice(0,10),end:tradeDates.at(-1)?.slice(0,10),updated:stamp(feeds[0].updated)}:null,
-    daily:{days:days.size||null,start:stamp([...days].sort()[0]),priced:sum(matches)},recent,total:sum(recent),
+    feed,daily:{days:days.size||null,start:stamp([...days].sort()[0]),priced:sum(matches)},recent,total:sum(recent),recentWindow,
     players:daily.map(x=>x?.players??null),playerTotal:sum(daily.map(x=>x?.players)),picks:sum(daily.map(x=>x?.picks))
   };
+  // `trade-lab-current` is a dated pricing summary built from the crawl
+  // archive, not the crawler census itself. Keep the legacy keys consumed by
+  // status.html, and state the source and separately dated archive receipts.
   const current=market('trade-lab-current');
-  const research={priced:current?.priced,crawled:current?.crawled,sourceUpdated:stamp(current?.sourceUpdated),
-    dates:['trade-lab','insights','findings','player-history'].map(k=>stamp(market(k)?.updated))};
+  const datedKeys=['trade-lab','insights','findings','player-history'];
+  const research={priced:valid(current?.priced)?current.priced:null,crawled:valid(current?.crawled)?current.crawled:null,
+    sourceUpdated:stamp(current?.sourceUpdated),source:'trade-lab-current.json (dated pricing summary; separate from the crawler census)',
+    dates:datedKeys.map(k=>stamp(market(k)?.updated)),
+    datedSources:datedKeys.map(k=>({file:k+'.json',updated:stamp(market(k)?.updated)}))};
   const pricing=Object.fromEntries(formats.map(f=>{
     const d=market(f), years=Object.keys(d?.years||{}).filter(y=>/^20\d\d$/.test(y)).sort();
     const {priced,crawled}=d?.trades||{};
-    return [f,valid(priced)&&valid(crawled)&&priced<=crawled?{priced,crawled,leagues:d.leagues,updated:stamp(d.updated),years}:null];
+    return [f,valid(priced)&&valid(crawled)&&priced<=crawled?{priced,crawled,ratePct:crawled>0?Math.round(priced/crawled*1000)/10:null,leagues:d.leagues,updated:stamp(d.updated),years}:null];
   }));
-  return {schema:1,values,trades,research,pricing};
+  const crawl=market('crawl-stats');
+  let crawlSummary=null;
+  if(crawl && typeof crawl==='object'){
+    const runs=(Array.isArray(crawl.runs)?crawl.runs:[]).map(r=>r&&stamp(r.at)?{at:r.at,calls:valid(r.calls)?r.calls:null,seconds:valid(r.seconds)?r.seconds:null,newTrades:valid(r.newTrades)?r.newTrades:null,stopped:typeof r.stopped==='string'?r.stopped:'',retries:valid(r.retries)?r.retries:null}:null).filter(Boolean)
+      .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+    const seasonTotals={};
+    for(const [year,row] of Object.entries(crawl.seasons||{})) if(/^20\d\d$/.test(year)&&row&&valid(row.trades)&&valid(row.leagues)) seasonTotals[year]={trades:row.trades,leagues:row.leagues};
+    const gapHours=runs.length>=2?Math.round((Date.parse(runs[0].at)-Date.parse(runs[1].at))/3600000*10)/10:null;
+    crawlSummary={
+      updated:stamp(crawl.updated),trades:valid(crawl.totals?.trades)?crawl.totals.trades:null,
+      leagueSeasons:valid(crawl.totals?.leagueSeasons)?crawl.totals.leagueSeasons:null,
+      leaguesSeen:valid(crawl.totals?.leaguesSeen)?crawl.totals.leaguesSeen:null,managersSeen:valid(crawl.totals?.managersSeen)?crawl.totals.managersSeen:null,
+      queue:crawl.queue&&typeof crawl.queue==='object'?crawl.queue:null,deferredFormats:valid(crawl.deferredFormats)?crawl.deferredFormats:null,
+      seasons:seasonTotals,latestRunAt:runs[0]?.at||null,previousRunAt:runs[1]?.at||null,retainedRuns:runs.length,runGapHours:gapHours
+    };
+  }
+  return {schema:1,values,trades,research,pricing,crawl:crawlSummary};
 }
 function build(root) {
   const read=name=>{

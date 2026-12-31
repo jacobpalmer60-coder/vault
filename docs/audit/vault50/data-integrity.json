@@ -1,0 +1,1124 @@
+{
+  "schema": "vault50-data-integrity-v1",
+  "kind": "stage-6d-data-integrity-audit",
+  "generatedAt": "2026-12-31T04:15:54.658Z",
+  "branchHead": "3987807f7a127971899b1fa239e98aa567124e9e",
+  "strictMode": false,
+  "summary": {
+    "checks": 29,
+    "passed": 29,
+    "failed": 0,
+    "findings": 7,
+    "trades": 8359282,
+    "leagueSeasons": 435519,
+    "latestRunAt": "2026-12-30T22:48:30.921Z",
+    "previousRunAt": "2026-12-26T12:22:40.435Z",
+    "runGapHours": 106.4
+  },
+  "checks": [
+    {
+      "name": "all checked-in data JSON files parse",
+      "ok": true,
+      "detail": {
+        "files": 111,
+        "bytes": 86467624,
+        "errors": []
+      }
+    },
+    {
+      "name": "crawl season trade rows are valid and sum to totals.trades",
+      "ok": true,
+      "detail": {
+        "seasonSum": 8359282,
+        "totals": 8359282,
+        "badSeasonRows": 0
+      }
+    },
+    {
+      "name": "crawl season league rows sum to totals.leagueSeasons",
+      "ok": true,
+      "detail": {
+        "seasonSum": 435519,
+        "totals": 435519
+      }
+    },
+    {
+      "name": "crawl run history has valid descending timestamps and fields",
+      "ok": true,
+      "detail": {
+        "retained": 72,
+        "validRuns": true,
+        "sortedRuns": true
+      }
+    },
+    {
+      "name": "crawl updated timestamp is at or after newest retained run",
+      "ok": true,
+      "detail": {
+        "updated": "2026-12-30T23:01:15.898Z",
+        "newest": "2026-12-30T22:48:30.921Z"
+      }
+    },
+    {
+      "name": "health-summary.json exactly matches deterministic rebuild",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "health-summary.json stays within its 16 KB budget",
+      "ok": true,
+      "detail": {
+        "bytes": 3302
+      }
+    },
+    {
+      "name": "health-summary has schema 1 and the legacy status keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "health-summary crawl section matches crawl-stats",
+      "ok": true,
+      "detail": {
+        "trades": 8359282,
+        "updated": "2026-12-30T23:01:15.898Z"
+      }
+    },
+    {
+      "name": "health-summary KTC feed count equals observed slim rows",
+      "ok": true,
+      "detail": {
+        "healthCount": 24998,
+        "observed": 24998,
+        "declared": 25000
+      }
+    },
+    {
+      "name": "health-summary recent counts and observed window match the files",
+      "ok": true,
+      "detail": {
+        "start": "2026-11-15",
+        "end": "2026-12-13",
+        "days": 29,
+        "capped": [
+          true,
+          true
+        ],
+        "updated": [
+          "2026-12-30T19:57:51.775Z",
+          "2026-12-30T19:57:56.684Z"
+        ]
+      }
+    },
+    {
+      "name": "health-summary research source is labelled as a dated summary, not the crawler census",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "status.html consumes the observed recent window and does not claim a fixed 45-day sample",
+      "ok": true,
+      "detail": {
+        "hasRecentWindow": true,
+        "hasFixed45DayLabel": false
+      }
+    },
+    {
+      "name": "all six format pricing entries satisfy priced <= crawled",
+      "ok": true,
+      "detail": {
+        "sf": {
+          "priced": 1865717,
+          "crawled": 2610050,
+          "ratePct": 71.5,
+          "leagues": 136305,
+          "updated": "2026-12-30T19:50:13.354Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "sf_tep": {
+          "priced": 1550946,
+          "crawled": 2179269,
+          "ratePct": 71.2,
+          "leagues": 98042,
+          "updated": "2026-12-30T19:52:39.906Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "sf_tepp": {
+          "priced": 889327,
+          "crawled": 1243764,
+          "ratePct": 71.5,
+          "leagues": 61099,
+          "updated": "2026-12-30T19:54:12.485Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "oneQB": {
+          "priced": 1347997,
+          "crawled": 1949557,
+          "ratePct": 69.1,
+          "leagues": 105712,
+          "updated": "2026-12-30T19:47:31.666Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "oneQB_tep": {
+          "priced": 146400,
+          "crawled": 207217,
+          "ratePct": 70.7,
+          "leagues": 9871,
+          "updated": "2026-12-30T19:54:28.386Z",
+          "years": [
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "oneQB_tepp": {
+          "priced": 42156,
+          "crawled": 64580,
+          "ratePct": 65.3,
+          "leagues": 3480,
+          "updated": "2026-12-30T19:52:46.162Z",
+          "years": [
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        }
+      }
+    },
+    {
+      "name": "crawl totals and trade-lab-current disclose dated snapshot differences without hiding them",
+      "ok": true,
+      "detail": {
+        "crawlTrades": 8359282,
+        "tradeLabCurrent": {
+          "raw": 8357663,
+          "crawled": 8254437,
+          "priced": 5842543,
+          "unmapped": 103226,
+          "sourceUpdated": "2026-12-30T19:47:31.666Z"
+        },
+        "differenceCrawlMinusResearchCrawled": 104845,
+        "newestRunNewTrades": 1619,
+        "routingConsistent": true,
+        "reconciledAsUnmappedPlusCatchupRun": true,
+        "note": "The 104845 difference equals the 103226 unmapped rows at the trade-lab-current snapshot plus 1619 new trades from the latest retained crawl run. They are dated snapshots, not contradictory totals."
+      }
+    },
+    {
+      "name": "crawler stores transactions by Sleeper transaction_id (distinct IDs with identical compact content are preserved)",
+      "ok": true,
+      "detail": {
+        "keyedByTxn": true,
+        "distinctPreserved": true,
+        "sameIdOneEntry": true
+      }
+    },
+    {
+      "name": "transaction summarizer does not delete rows by compact-content identity",
+      "ok": true,
+      "detail": {
+        "searched": "summarize-sleeper-trades.js"
+      }
+    },
+    {
+      "name": "player identity diagnostics are computed and ambiguous KTC names are disclosed",
+      "ok": true,
+      "detail": {
+        "ktcPlayers": 464,
+        "ambiguous": 15,
+        "unmatched": 0
+      }
+    },
+    {
+      "name": "Gold lifecycle receipt checks are all true and 20/20 present",
+      "ok": true,
+      "detail": {
+        "checks": 20
+      }
+    },
+    {
+      "name": "Gold verified accounting identity closes to current descendants with zero residual",
+      "ok": true,
+      "detail": {
+        "computed": 1407045,
+        "current": 1407045,
+        "residual": 0
+      }
+    },
+    {
+      "name": "Gold verified + approximate component counts match coverage",
+      "ok": true,
+      "detail": {
+        "components": 529,
+        "verified": 491,
+        "approximate": 38
+      }
+    },
+    {
+      "name": "docs/asset-lifecycle.md matches the current checked-in Gold/Gold8/Montana receipt and research inventory",
+      "ok": true,
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "name": "asset-lifecycle-research hash manifest matches every current inventoried file",
+      "ok": true,
+      "detail": {
+        "files": 55,
+        "mismatches": [],
+        "missingFiles": []
+      }
+    },
+    {
+      "name": "asset-lifecycle-research records zero network/collection/pricing/workflow side effects",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "dynasty-intelligence-audit pick snapshot receipt matches current pick-value-history",
+      "ok": true,
+      "detail": {
+        "receipt": 1206,
+        "current": 1206
+      }
+    },
+    {
+      "name": "public research manifest hashes match current checked-in files",
+      "ok": true,
+      "detail": {
+        "files": 9,
+        "drift": []
+      }
+    },
+    {
+      "name": "control-source manifest blob check completed and drift is disclosed",
+      "ok": true,
+      "detail": {
+        "headDrift": 4,
+        "strict": false
+      }
+    },
+    {
+      "name": "archive-lookup indexed + omitted equals source trades in every year",
+      "ok": true,
+      "detail": {
+        "2024": {
+          "sourceTrades": 1862849,
+          "indexedTrades": 1862849,
+          "omittedTrades": 0,
+          "identityHolds": true
+        },
+        "2025": {
+          "sourceTrades": 2335722,
+          "indexedTrades": 2335722,
+          "omittedTrades": 0,
+          "identityHolds": true
+        },
+        "2026": {
+          "sourceTrades": 2087451,
+          "indexedTrades": 1984225,
+          "omittedTrades": 103226,
+          "identityHolds": true
+        },
+        "2027": {
+          "sourceTrades": 39,
+          "indexedTrades": 39,
+          "omittedTrades": 0,
+          "identityHolds": true
+        }
+      }
+    },
+    {
+      "name": "checkpoint gate fails closed by default and permits only explicit fresh-start recovery",
+      "ok": true,
+      "detail": {
+        "missingDefault": {
+          "status": 1,
+          "mentionsGuidance": true
+        },
+        "missingFlag": {
+          "status": 0,
+          "warning": true,
+          "noStateCreated": true
+        },
+        "missingEnv": {
+          "status": 0,
+          "warning": true
+        },
+        "validDefault": {
+          "status": 0,
+          "noWarning": true,
+          "runnerPrinted": true
+        },
+        "partialDefault": {
+          "status": 1,
+          "mentionsLeague": true
+        },
+        "partialFlag": {
+          "status": 0,
+          "warning": true,
+          "validMarketNotListed": true
+        }
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "run-history-gap",
+      "severity": "investigation",
+      "status": "reported",
+      "finding": "Retained crawl run history has a 106.4h gap between 2026-12-26T12:22:40.435Z and 2026-12-30T22:48:30.921Z (72 retained runs).",
+      "evidence": {
+        "previousRunAt": "2026-12-26T12:22:40.435Z",
+        "latestRunAt": "2026-12-30T22:48:30.921Z",
+        "gapHours": 106.4,
+        "retainedRuns": 72,
+        "newestRun": {
+          "at": "2026-12-30T22:48:30.921Z",
+          "calls": 5208,
+          "seconds": 743,
+          "newTrades": 1619,
+          "stopped": "",
+          "retries": 0
+        },
+        "updated": "2026-12-30T23:01:15.898Z"
+      },
+      "interpretation": "The checked-in stats show one catch-up run after the gap (calls, seconds, newTrades as recorded above). The repository does not contain workflow-run logs or cache history, so the cause (failed/blocked runs, cache eviction, runner availability, or a workflow outage) cannot be established from checked-in evidence. No unobserved cause is claimed. The run-history ring holds only 72 entries, so older continuity is not recoverable from this file."
+    },
+    {
+      "id": "player-identity-duplicates",
+      "severity": "limitation",
+      "status": "disclosed",
+      "finding": "228 normalized-name groups cover 586 of 12229 Sleeper players; 15 KTC-ranked names match more than one Sleeper player (0 unmatched after aliases).",
+      "evidence": {
+        "missingPosition": 240,
+        "missingTeam": 9389,
+        "duplicateGroups": 228,
+        "playersInDuplicateNameGroups": 586,
+        "ktcAmbiguous": 15,
+        "ktcUnmatched": 0
+      },
+      "interpretation": "Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows."
+    },
+    {
+      "id": "control-manifest-head-drift",
+      "severity": "publication-integrity",
+      "status": "reported",
+      "finding": "4 of 14 control-source manifest paths do not match their HEAD blob identity (status.html, vault-core.js, trade.html, coach.js).",
+      "evidence": [
+        {
+          "file": "status.html",
+          "recorded": "b78967f427e23f6771b507328fab76a63e8e9a6b",
+          "head": "5dbb3a539fca03281c4f66a05f61b83cd19cf9f8"
+        },
+        {
+          "file": "vault-core.js",
+          "recorded": "fce2f9aac74da9fe4ef58bba27cff76cf4243d84",
+          "head": "098babfe92c94dc19cb08a39cb391e0d08bb719e"
+        },
+        {
+          "file": "trade.html",
+          "recorded": "ae7fe0de466449a6afea0dd74fe60640d11d4b11",
+          "head": "307f051aa25a4a7a6dcae6972d5f5f6f18b75e08"
+        },
+        {
+          "file": "coach.js",
+          "recorded": "e118ae6037114a9abe9cae3884b3631f0bffd5bc",
+          "head": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075"
+        }
+      ],
+      "interpretation": "The control-source manifest is a derived receipt published by control-source-receipts.yml. It was not regenerated after code/doc merges on this branch. No silent rewrite was performed here; regenerate it from the same committed tree in the release publication step."
+    },
+    {
+      "id": "control-manifest-worktree-drift",
+      "severity": "publication-integrity",
+      "status": "reported",
+      "finding": "4 control-source manifest paths differ from the working tree (includes uncommitted Stage 6 edits).",
+      "evidence": [
+        "status.html",
+        "vault-core.js",
+        "trade.html",
+        "coach.js"
+      ],
+      "interpretation": "Expected while changes are uncommitted. Rebuild the manifest after committing the final tree; keep the dated receipt rather than editing blob ids by hand."
+    },
+    {
+      "id": "health-research-flag",
+      "severity": "reporting",
+      "status": "fixed-in-checked-files",
+      "finding": "No current source file defines healthResearchCrawled (searched scripts, worker, root JS/HTML). The old misleading comparator is absent in this tree.",
+      "evidence": {
+        "searchTerm": "healthResearchCrawled",
+        "matches": 0
+      },
+      "interpretation": "The remaining reporting ambiguity was in build-health-summary.cjs: research/priced/crawled came from dated trade-lab-current.json while the page labels it current collection. It now tags that source explicitly and exposes the separate crawl census, crawl run gap, feed rows vs declared cap, and the real recent-file window/caps."
+    },
+    {
+      "id": "recent-file-window",
+      "severity": "reporting",
+      "status": "disclosed-not-resampled",
+      "finding": "Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-15 to 2026-12-13 (29 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows.",
+      "evidence": {
+        "rows": [
+          30000,
+          30000
+        ],
+        "updated": [
+          "2026-12-30T19:57:51.775Z",
+          "2026-12-30T19:57:56.684Z"
+        ],
+        "start": "2026-11-15",
+        "end": "2026-12-13",
+        "days": 29,
+        "note": "status.html now consumes trades.recentWindow and no longer claims a fixed 45-day sample."
+      },
+      "interpretation": "The cap is a known selection mechanism (recentSpread hashes trades within days). Do not treat the file as a complete 45-day sample or infer duplicate identity from identical compact rows."
+    },
+    {
+      "id": "private-archive-boundary",
+      "severity": "limitation",
+      "status": "blocked",
+      "finding": "Raw Sleeper release archives and sealed league-pull shards are not checked in; full-study raw-input re-derivation, lifecycle approximate-component promotion and independent live crawler checks cannot be completed offline.",
+      "evidence": {
+        "rawArchiveInRepo": false,
+        "sealedArchiveInRepo": false,
+        "networkUsed": false,
+        "crawlerRunsPerformed": 0
+      },
+      "interpretation": "Only checked-in receipts/aggregates were audited. No bulk recovery, API ceiling increase or new crawler run was performed."
+    }
+  ],
+  "evidence": {
+    "inventory": {
+      "jsonFiles": 111,
+      "bytes": 86467624,
+      "nonFiniteOrParseErrors": 0,
+      "errors": []
+    },
+    "crawl": {
+      "updated": "2026-12-30T23:01:15.898Z",
+      "totals": {
+        "trades": 8359282,
+        "leagueSeasons": 435519,
+        "leaguesSeen": 524630,
+        "managersSeen": 979330
+      },
+      "settings": {
+        "callsPerMinute": 795,
+        "runMinutes": 12,
+        "minSeason": 2024,
+        "discoveryMode": "current-priority"
+      },
+      "queue": {
+        "leagues": 19,
+        "managers": 782535,
+        "revisits": 34431
+      },
+      "deferredFormats": 6908,
+      "seasons": {
+        "2021": {
+          "trades": 370398,
+          "leagues": 15330,
+          "rookieDrafts": 9113
+        },
+        "2022": {
+          "trades": 642460,
+          "leagues": 25787,
+          "rookieDrafts": 17367
+        },
+        "2023": {
+          "trades": 1058744,
+          "leagues": 43789,
+          "rookieDrafts": 30018
+        },
+        "2024": {
+          "trades": 1863415,
+          "leagues": 91797,
+          "rookieDrafts": 68071
+        },
+        "2025": {
+          "trades": 2336202,
+          "leagues": 125175,
+          "rookieDrafts": 95648
+        },
+        "2026": {
+          "trades": 2088008,
+          "leagues": 133633,
+          "rookieDrafts": 100153
+        },
+        "2027": {
+          "trades": 55,
+          "leagues": 8,
+          "rookieDrafts": 0
+        }
+      },
+      "seasonSums": {
+        "trades": 8359282,
+        "leagues": 435519,
+        "invalidRows": 0
+      },
+      "runs": {
+        "retained": 72,
+        "newest": "2026-12-30T22:48:30.921Z",
+        "previous": "2026-12-26T12:22:40.435Z",
+        "gapHours": 106.4,
+        "newestRun": {
+          "at": "2026-12-30T22:48:30.921Z",
+          "calls": 5208,
+          "seconds": 743,
+          "newTrades": 1619,
+          "stopped": "",
+          "retries": 0
+        },
+        "stopsRecorded": 0,
+        "retriesRecorded": 0
+      }
+    },
+    "pricingCoverage": {
+      "formats": {
+        "sf": {
+          "priced": 1865717,
+          "crawled": 2610050,
+          "ratePct": 71.5,
+          "leagues": 136305,
+          "updated": "2026-12-30T19:50:13.354Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "sf_tep": {
+          "priced": 1550946,
+          "crawled": 2179269,
+          "ratePct": 71.2,
+          "leagues": 98042,
+          "updated": "2026-12-30T19:52:39.906Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "sf_tepp": {
+          "priced": 889327,
+          "crawled": 1243764,
+          "ratePct": 71.5,
+          "leagues": 61099,
+          "updated": "2026-12-30T19:54:12.485Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "oneQB": {
+          "priced": 1347997,
+          "crawled": 1949557,
+          "ratePct": 69.1,
+          "leagues": 105712,
+          "updated": "2026-12-30T19:47:31.666Z",
+          "years": [
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "oneQB_tep": {
+          "priced": 146400,
+          "crawled": 207217,
+          "ratePct": 70.7,
+          "leagues": 9871,
+          "updated": "2026-12-30T19:54:28.386Z",
+          "years": [
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        },
+        "oneQB_tepp": {
+          "priced": 42156,
+          "crawled": 64580,
+          "ratePct": 65.3,
+          "leagues": 3480,
+          "updated": "2026-12-30T19:52:46.162Z",
+          "years": [
+            "2021",
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ]
+        }
+      },
+      "totalsAcrossFormatBuckets": {
+        "priced": 5842543,
+        "crawled": 8254437,
+        "ratePct": 70.78,
+        "archiveTradesTotal": 8359282,
+        "ratePctOfArchiveTotals": 69.89
+      },
+      "note": "Format buckets partition archived leagues by QB and TE-premium settings and exclude rows with a missing/unmapped format (raw archive routing minus missingFormat = crawled bucket sum). Paid/priced absence includes missing pick or player prices; this is a coverage summary, not a deduplicated unique-trade count. Rates use both the routed-row denominator and the total archive-trade denominator."
+    },
+    "crawlPricingReconciliation": {
+      "crawlTrades": 8359282,
+      "tradeLabCurrent": {
+        "raw": 8357663,
+        "crawled": 8254437,
+        "priced": 5842543,
+        "unmapped": 103226,
+        "sourceUpdated": "2026-12-30T19:47:31.666Z"
+      },
+      "differenceCrawlMinusResearchCrawled": 104845,
+      "newestRunNewTrades": 1619,
+      "routingConsistent": true,
+      "reconciledAsUnmappedPlusCatchupRun": true,
+      "note": "The 104845 difference equals the 103226 unmapped rows at the trade-lab-current snapshot plus 1619 new trades from the latest retained crawl run. They are dated snapshots, not contradictory totals."
+    },
+    "transactions": {
+      "crawlerKey": "doc.trades[tx.transaction_id]",
+      "keyedByTxn": true,
+      "distinctIdenticalRowsPreserved": true,
+      "sameIdSingleEntry": true,
+      "compactFeedExactDuplicateRows": {
+        "ktc-oneQB": {
+          "rows": 3437,
+          "exactDuplicateRows": 36
+        },
+        "ktc-sf": {
+          "rows": 21561,
+          "exactDuplicateRows": 313
+        }
+      },
+      "recentExactDuplicateRows": {
+        "recent-oneQB": {
+          "rows": 30000,
+          "exactDuplicateRows": 332
+        },
+        "recent-sf": {
+          "rows": 30000,
+          "exactDuplicateRows": 700
+        }
+      },
+      "policy": "Exact duplicate compact rows are reported, not deleted. KTC compact rows and recent Sleeper summary rows carry no transaction_id; identical rows may be legitimate distinct trades, so content equality is never used to infer duplicate identity. Sleeper crawler records remain keyed by transaction_id."
+    },
+    "playerIdentity": {
+      "sleeperPlayers": 12229,
+      "missingPosition": 240,
+      "missingTeam": 9389,
+      "aliasNormalizedDuplicateNameGroups": 228,
+      "playersInDuplicateNameGroups": 586,
+      "duplicateExamples": [
+        {
+          "normalizedName": "charles johnson",
+          "count": 2,
+          "positions": [
+            "DE",
+            "WR"
+          ]
+        },
+        {
+          "normalizedName": "michael griffin",
+          "count": 2,
+          "positions": [
+            "FS",
+            "DB"
+          ]
+        },
+        {
+          "normalizedName": "mike adams",
+          "count": 2,
+          "positions": [
+            "FS",
+            "OT"
+          ]
+        },
+        {
+          "normalizedName": "kyle williams",
+          "count": 4,
+          "positions": [
+            "DT",
+            "WR"
+          ]
+        },
+        {
+          "normalizedName": "fred davis",
+          "count": 2,
+          "positions": [
+            "TE",
+            "CB"
+          ]
+        },
+        {
+          "normalizedName": "zach miller",
+          "count": 2,
+          "positions": [
+            "TE"
+          ]
+        },
+        {
+          "normalizedName": "jacoby jones",
+          "count": 2,
+          "positions": [
+            "WR"
+          ]
+        },
+        {
+          "normalizedName": "mario williams",
+          "count": 2,
+          "positions": [
+            "DE",
+            "WR"
+          ]
+        }
+      ],
+      "ktcPlayers": 464,
+      "ktcUnmatchedAfterAliases": 0,
+      "ktcUnmatchedExamples": [],
+      "ktcAmbiguousAfterAliases": 15,
+      "ktcAmbiguousExamples": [
+        {
+          "name": "Josh Allen",
+          "matches": 2,
+          "positions": [
+            "G",
+            "QB"
+          ]
+        },
+        {
+          "name": "Kenneth Walker III",
+          "matches": 2,
+          "positions": [
+            "WR",
+            "RB"
+          ]
+        },
+        {
+          "name": "Justin Jefferson",
+          "matches": 2,
+          "positions": [
+            "WR",
+            "LB"
+          ]
+        },
+        {
+          "name": "Lamar Jackson",
+          "matches": 2,
+          "positions": [
+            "QB",
+            "CB"
+          ]
+        },
+        {
+          "name": "DeVonta Smith",
+          "matches": 2,
+          "positions": [
+            "WR",
+            "CB"
+          ]
+        },
+        {
+          "name": "Antonio Williams",
+          "matches": 2,
+          "positions": [
+            "RB",
+            "WR"
+          ]
+        },
+        {
+          "name": "D.J. Moore",
+          "matches": 2,
+          "positions": [
+            "CB",
+            "WR"
+          ]
+        },
+        {
+          "name": "Kyle Williams",
+          "matches": 4,
+          "positions": [
+            "DT",
+            "WR"
+          ]
+        },
+        {
+          "name": "Kaleb Johnson",
+          "matches": 2,
+          "positions": [
+            "G",
+            "RB"
+          ]
+        },
+        {
+          "name": "Isaiah Williams",
+          "matches": 2,
+          "positions": [
+            "OL",
+            "WR"
+          ]
+        },
+        {
+          "name": "Devin Neal",
+          "matches": 2,
+          "positions": [
+            "RB",
+            "DB"
+          ]
+        },
+        {
+          "name": "Elijah Mitchell",
+          "matches": 2,
+          "positions": [
+            "CB",
+            "RB"
+          ]
+        }
+      ],
+      "ownedFiles": "build-grade-values.js and snapshot-market.js key players by KTC identity (ktcId/key), not by a silent name pick; lib-market summarize receives caller-resolved ids.",
+      "externalCrosswalkNote": "Name-keyed consumers outside this workstream remain: vault-core.js findSleeperId scores duplicate names by position/team; summarize-sleeper-trades.js and scripts/market-history/ktc-book.js map Sleeper ids through normalized names (duplicate names share the same KTC price series); fetch-player-history.js tracks every matching Sleeper id. These are reported for the main agent; no global identity rewrite is attempted here."
+    },
+    "goldLifecycle": {
+      "builtAt": "2026-12-25T01:49:18.334Z",
+      "bytes": 1362638,
+      "components": 529,
+      "verifiedComponents": 491,
+      "approximateComponents": 38,
+      "verifiedCompleteLifetimeComponents": 351,
+      "verifiedObservedPeriodOnlyComponents": 140,
+      "verified": {
+        "original": 1430758,
+        "additional": 125135,
+        "total": 1555893,
+        "holding": -24118,
+        "execution": 396,
+        "conversion": -8741,
+        "releases": -116385,
+        "currentDescendants": 1407045,
+        "observedPeriodReturn": -148848,
+        "observedPeriodReturnPct": -9.5667,
+        "lifetimeValue": null,
+        "lifetimeReported": -118071,
+        "lifetimeKnown": 351,
+        "lifetimeMissing": 140,
+        "residual": 0
+      },
+      "approximateReportedCurrentDescendants": 58199,
+      "approximateKnown": 33,
+      "approximateMissing": 5,
+      "otherLeagues": {
+        "The League of Gold 2025-2024 chain": {
+          "verifiedComponents": 331,
+          "approximateComponents": 207,
+          "verifiedCurrent": 805673,
+          "verifiedObservedReturn": -174340,
+          "verifiedObservedPct": -17.7896,
+          "lifetimeValue": null,
+          "lifetimeReported": -184783,
+          "lifetimeKnown": 239,
+          "lifetimeMissing": 92
+        },
+        "Montana Dynasty 2025-2023 chain": {
+          "verifiedComponents": 456,
+          "approximateComponents": 446,
+          "verifiedCurrent": 895338,
+          "verifiedObservedReturn": -529444,
+          "verifiedObservedPct": -37.1596,
+          "lifetimeValue": null,
+          "lifetimeReported": -532603,
+          "lifetimeKnown": 339,
+          "lifetimeMissing": 117
+        }
+      }
+    },
+    "lifecycleResearch": {
+      "builtAt": "2026-12-31T03:49:19.710Z",
+      "files": 55,
+      "eligibleFiles": 9,
+      "bytes": 26966016,
+      "schema": "vault-asset-lifecycle-research-v1",
+      "hashMismatches": 0,
+      "missingFiles": 0
+    },
+    "manifests": {
+      "publicManifest": {
+        "files": 9,
+        "drift": []
+      },
+      "controlManifest": {
+        "files": 14,
+        "headDrift": [
+          {
+            "file": "status.html",
+            "recorded": "b78967f427e23f6771b507328fab76a63e8e9a6b",
+            "head": "5dbb3a539fca03281c4f66a05f61b83cd19cf9f8"
+          },
+          {
+            "file": "vault-core.js",
+            "recorded": "fce2f9aac74da9fe4ef58bba27cff76cf4243d84",
+            "head": "098babfe92c94dc19cb08a39cb391e0d08bb719e"
+          },
+          {
+            "file": "trade.html",
+            "recorded": "ae7fe0de466449a6afea0dd74fe60640d11d4b11",
+            "head": "307f051aa25a4a7a6dcae6972d5f5f6f18b75e08"
+          },
+          {
+            "file": "coach.js",
+            "recorded": "e118ae6037114a9abe9cae3884b3631f0bffd5bc",
+            "head": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075"
+          }
+        ],
+        "worktreeDrift": [
+          {
+            "file": "status.html",
+            "recorded": "b78967f427e23f6771b507328fab76a63e8e9a6b",
+            "current": "53cd227b993402597e40675ce85b8878d2966517",
+            "head": "5dbb3a539fca03281c4f66a05f61b83cd19cf9f8"
+          },
+          {
+            "file": "vault-core.js",
+            "recorded": "fce2f9aac74da9fe4ef58bba27cff76cf4243d84",
+            "current": "bd532b2b7ded5ed2ac7d44a01602096eccf68e3d",
+            "head": "098babfe92c94dc19cb08a39cb391e0d08bb719e"
+          },
+          {
+            "file": "trade.html",
+            "recorded": "ae7fe0de466449a6afea0dd74fe60640d11d4b11",
+            "current": "a7bd4d6508b2ac41f2a63cdab0e743f7fdd720dd",
+            "head": "307f051aa25a4a7a6dcae6972d5f5f6f18b75e08"
+          },
+          {
+            "file": "coach.js",
+            "recorded": "e118ae6037114a9abe9cae3884b3631f0bffd5bc",
+            "current": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075",
+            "head": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075"
+          }
+        ],
+        "modelCheck": {
+          "id": 51864510761,
+          "sha": "e7fe1ed20667367e7fe6e0e89813bdafde0d4680",
+          "conclusion": "success",
+          "updatedAt": "2026-12-25T23:31:36Z"
+        }
+      }
+    },
+    "archiveLookup": {
+      "2024": {
+        "sourceTrades": 1862849,
+        "indexedTrades": 1862849,
+        "omittedTrades": 0,
+        "identityHolds": true
+      },
+      "2025": {
+        "sourceTrades": 2335722,
+        "indexedTrades": 2335722,
+        "omittedTrades": 0,
+        "identityHolds": true
+      },
+      "2026": {
+        "sourceTrades": 2087451,
+        "indexedTrades": 1984225,
+        "omittedTrades": 103226,
+        "identityHolds": true
+      },
+      "2027": {
+        "sourceTrades": 39,
+        "indexedTrades": 39,
+        "omittedTrades": 0,
+        "identityHolds": true
+      }
+    },
+    "checkpointRecovery": {
+      "missingDefault": {
+        "status": 1,
+        "mentionsGuidance": true
+      },
+      "missingFlag": {
+        "status": 0,
+        "warning": true,
+        "noStateCreated": true
+      },
+      "missingEnv": {
+        "status": 0,
+        "warning": true
+      },
+      "validDefault": {
+        "status": 0,
+        "noWarning": true,
+        "runnerPrinted": true
+      },
+      "partialDefault": {
+        "status": 1,
+        "mentionsLeague": true
+      },
+      "partialFlag": {
+        "status": 0,
+        "warning": true,
+        "validMarketNotListed": true
+      },
+      "recoveryFlag": "--recover-fresh",
+      "recoveryEnv": "VAULT_ALLOW_FRESH_CHECKPOINT=1",
+      "documentation": "docs/cloud-operations.md#collector-checkpoint-recovery",
+      "workflowNote": "crawl-sleeper.yml still calls the gate with no override; enabling recovery in a hosted run requires an owner-approved one-off override (not changed here)."
+    }
+  }
+}

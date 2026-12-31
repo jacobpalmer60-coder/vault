@@ -1,0 +1,152 @@
+{
+  "schema": "vault50-infrastructure-workstream-v1",
+  "kind": "implementation receipt and local synthetic baseline",
+  "generatedAt": "2026-12-31T00:00:00.000Z",
+  "scope": "Infrastructure, workflow, worker validation, atomic publication and representative local benchmark workstream. No deployment, no schedule change, no API-limit change, no pricing/grading change.",
+  "changedFiles": [
+    ".github/workflows/update-data.yml",
+    ".github/workflows/provider-benchmark.yml",
+    ".github/workflows/market-reprice-shadow.yml",
+    ".github/workflows/check-site.yml",
+    "worker/roster-audit-verdict.js",
+    "worker/public-data/index.mjs",
+    "scripts/lib-atomic-write.cjs",
+    "scripts/crawl-sleeper-trades.js",
+    "scripts/check-workflow-security-441.js",
+    "scripts/check-worker-validation.cjs",
+    "scripts/check-atomic-publication.cjs",
+    "scripts/benchmark-vault50-performance.cjs",
+    "docs/audit/vault50/performance-v50.json",
+    "docs/audit/vault50/infrastructure.json",
+    "docs/audit/vault50/infrastructure.md"
+  ],
+  "corrections": [
+    {
+      "id": "S4-10/INF-01",
+      "finding": "update-data.yml and provider-benchmark.yml had no explicit job timeout (GitHub default 360 minutes).",
+      "change": "Added timeout-minutes: 20 to update-data update job and timeout-minutes: 10 to provider-benchmark compare job. No schedule, concurrency, permission or step order changed.",
+      "verification": "scripts/check-workflow-security-441.js asserts explicit job timeouts; passes with 699 assertions."
+    },
+    {
+      "id": "S4-05/INF-07",
+      "finding": "market-reprice-shadow.yml had a push trigger on archived branch chatgpt/vault-market-pipeline-recovery-20261124.",
+      "change": "Removed the dead push trigger; workflow_dispatch only.",
+      "verification": "scripts/check-workflow-security-441.js asserts the archived branch string is absent and schedules/permissions still match reviewed map."
+    },
+    {
+      "id": "INF-03/S4-12",
+      "finding": "ktc-trades.json.gz release asset existed as one clobbered copy with no weekday fallback, consumed by VaultValues.",
+      "change": "update-data.yml now uploads a weekday copy ktc-trades-<Day>.json.gz before the primary, mirroring the value-history seven-day fallback.",
+      "verification": "Static workflow review; hosted release upload not run here."
+    },
+    {
+      "id": "S4-07",
+      "finding": "roster-audit-verdict Worker accepted a localhost origin unconditionally, had no request body cap, and validated only partially.",
+      "change": "Production origin only by default; localhost:5191 requires Worker variable ALLOW_LOCAL_ORIGIN=1. Added 16 KiB body cap for declared and streamed bodies, strict JSON/field/asset validation (player id length, pick season 2020-2100, round 1-5, slot early/mid/late, duplicate assets within/across sides, no unexpected top-level fields, boolean settings), missing RA_KEY returns unavailable without upstream call, upstream failures/non-JSON are not memoized, bounded memo eviction, no-store headers.",
+      "verification": "scripts/check-worker-validation.cjs 12 roster-worker groups with mocked fetch; all pass."
+    },
+    {
+      "id": "S4-07/CP-08",
+      "finding": "public-data Worker boundary handling was mostly sound but returned 400 for unsupported methods, allowed missing cache namespace to throw, and reparsed a missing/empty fetch timestamp through Number(null).",
+      "change": "Explicit 405 for non-GET with Allow: GET, OPTIONS preflight handling, 404 for non-fixed or multi-segment keys, explicit cache-unavailable 503, strict missing/empty timestamp -> unknown age (never 0), optional waitUntil helper, nosniff headers, unchanged fixed file allow-list and 60 s backoff/24 h stale semantics.",
+      "verification": "scripts/check-worker-validation.cjs 6 public-data groups cover origin, methods, queries, unknown/traversal keys, fresh hit, stale fallback, backoff, 304 renewal and non-JSON rejection."
+    },
+    {
+      "id": "S4-14/INF-10",
+      "finding": "crawl-stats.json was written with a direct writeFileSync and season/state temp writes were not fsynced.",
+      "change": "lib-atomic-write.cjs also best-effort fsyncs the parent directory after rename. crawl-sleeper-trades.js serializes/compresses season docs before touching disk and uses durable temp+fsync+rename for season archives, state saves and crawl-stats.json. writeSeason/save/writeStats accept optional test paths without changing production call sites.",
+      "verification": "scripts/check-atomic-publication.cjs 4 groups; existing check-unified-sleeper.js, check-crawl-guard.cjs, check-sleeper-paced-reader.cjs, check-archive-release.cjs, check-daily-history-recovery.cjs all pass."
+    },
+    {
+      "id": "AR-04/CI coverage",
+      "finding": "Vault 5 analytical job did not run the new Phase 0, allocation-symmetry, independent math, data-integrity, worker-validation or atomic-publication checks.",
+      "change": "check-site.yml vault50-analysis job timeout raised 6 -> 10 minutes and steps added for scripts/check-phase0-corrections.js, check-vault50-allocation-symmetry.js, check-vault50-math-reference.js, check-data-integrity.js, check-worker-validation.cjs, check-atomic-publication.cjs. Scripts added by parallel workstreams.",
+      "verification": "scripts/check-workflow-security-441.js asserts all six CI steps are present; hosted CI not run."
+    }
+  ],
+  "measurements": {
+    "source": "docs/audit/vault50/performance-v50.json",
+    "kind": "local synthetic Node lab; not production field data",
+    "node": "v24.22.1",
+    "varianceNote": "Two back-to-back runs of the same script differed on wall-clock measurements (core load median 3.53 vs 4.58 ms; 11-feed sequential parse 139.9 vs 111.7 ms; optimizer median 193.2 vs 180.1 ms); byte/evaluation counts were identical. The receipt file holds the latest run; both values are recorded here.",
+    "core": {
+      "loadVaultMedianMs": 3.533,
+      "loadVaultMinMs": 2.868,
+      "loadVaultMaxMs": 4.225,
+      "retainedHeapDeltaMiB": 2.85,
+      "fairnessBucketOpsPerSecond": 2888432,
+      "gradeValueEmptyTableOpsPerSecond": 1238156
+    },
+    "coreFeeds": {
+      "files": 11,
+      "rawBytes": 11280015,
+      "gzipBytes": 1699355,
+      "sequentialParseMs": 139.902,
+      "sumOfMedianParseMs": 144.22
+    },
+    "pagePayload": {
+      "unit": "sum of per-file gzip bytes as separate script requests, no headers/data JSON",
+      "index": { "scripts": 2, "gzipBytes": 206694 },
+      "trade": { "scripts": 29, "gzipBytes": 568130 },
+      "teamAnalyzer": { "scripts": 12, "gzipBytes": 414229 },
+      "managers": { "scripts": 12, "gzipBytes": 406070 },
+      "tradeGrades": { "scripts": 11, "gzipBytes": 368177 },
+      "transition": { "scripts": 7, "gzipBytes": 318440 }
+    },
+    "optimizerFixture": {
+      "fixture": "8 teams x 11 players + 2 picks, 5 slots, 120 max evaluations / 250 ms deadline, legacy linear policy pinned for 4.6 comparability",
+      "medianRuntimeMs": 193.215,
+      "evaluations": 120,
+      "alternatives": 15,
+      "recommendationAction": "trade",
+      "globalOptimalityClaimed": false,
+      "retainedHeapDeltaMiB": 0
+    },
+    "networkInventory": {
+      "rootJsFilesScanned": 45,
+      "directFetchCalls": 28,
+      "filesWithDirectFetch": 12,
+      "sleeperJsonCalls": 21,
+      "publicDataResponseCalls": 10,
+      "cacheOpenCalls": 6,
+      "topDirectFetchFiles": [
+        { "file": "vault-core.js", "directFetchCalls": 6 },
+        { "file": "vault-public-data.js", "directFetchCalls": 4 },
+        { "file": "market-data.js", "directFetchCalls": 3 },
+        { "file": "calculator-research.js", "directFetchCalls": 2 },
+        { "file": "draft-center.js", "directFetchCalls": 2 },
+        { "file": "market.js", "directFetchCalls": 2 },
+        { "file": "player-card.js", "directFetchCalls": 2 },
+        { "file": "vault-nav.js", "directFetchCalls": 2 },
+        { "file": "vault-sw.js", "directFetchCalls": 2 }
+      ]
+    }
+  },
+  "tests": {
+    "passed": [
+      "scripts/check-worker-validation.cjs (18 groups)",
+      "scripts/check-atomic-publication.cjs (4 groups)",
+      "scripts/check-workflow-security-441.js (699 assertions, 59 pinned action uses, 18 workflows)",
+      "scripts/check-production-resilience-441.js (83 assertions)",
+      "scripts/check-crawl-guard.cjs",
+      "scripts/check-unified-sleeper.js",
+      "scripts/check-sleeper-paced-reader.cjs",
+      "scripts/check-archive-release.cjs",
+      "scripts/check-daily-history-recovery.cjs",
+      "node --check on changed JS/CJS and ESM syntax check for worker/public-data/index.mjs"
+    ],
+    "notRun": [
+      "Hosted GitHub Actions / Pages deployment",
+      "Live Cloudflare Worker deployment or Miniflare runtime tests",
+      "Real release asset upload or rollback drill",
+      "Production field RUM/CrUX performance"
+    ]
+  },
+  "remainingIssues": [
+    "Fetch/cache duplication remains open (CP-01/S4-03): baseline counts 28 direct fetch() sites across 12 root JS files plus 21 Vault.sleeperJson and 10 Vault.publicDataResponse calls; no shared public JSON request layer was refactored in this workstream.",
+    "vault-core.js remains the 640 KB raw / 206 KB gzip monolith loaded by every page; trade.html still has 29 scripts and 568 KB summed gzip in this local measurement.",
+    "Worker deployment parity, D1 live state and rollback remain unverified without owner Cloudflare access.",
+    "Runner memory headroom near 6,144/5,632 MB heap limits was not exercised by live crawl/reprice runs.",
+    "check-site.yml new steps reference scripts produced by sibling workstreams; confirm they exist before committing/pushing."
+  ]
+}

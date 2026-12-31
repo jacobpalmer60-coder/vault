@@ -12,6 +12,18 @@ function tempPathFor(file) {
   return path.join(dir, '.' + path.basename(file) + '.tmp-' + process.pid + '-' + crypto.randomBytes(6).toString('hex'));
 }
 
+// Best-effort directory metadata sync so the rename itself survives a crash.
+// Some filesystems/platforms do not allow opening a directory; ignore those.
+function syncDirectorySync(dir) {
+  let fd = null;
+  try {
+    fd = fs.openSync(dir, 'r');
+    fs.fsyncSync(fd);
+  } catch {} finally {
+    if (fd != null) { try { fs.closeSync(fd); } catch {} }
+  }
+}
+
 function atomicWriteFileSync(file, data, opts = {}) {
   const dir = path.dirname(file);
   if (opts.mkdir !== false) fs.mkdirSync(dir, { recursive: true });
@@ -26,6 +38,7 @@ function atomicWriteFileSync(file, data, opts = {}) {
     fs.fsyncSync(fd);
     fs.closeSync(fd); fd = null;
     fs.renameSync(tmp, file);
+    syncDirectorySync(dir);
   } catch (err) {
     if (fd != null) { try { fs.closeSync(fd); } catch {} }
     try { fs.unlinkSync(tmp); } catch {}
@@ -52,6 +65,7 @@ async function atomicWriteFile(file, data, opts = {}) {
     await handle.sync();
     await handle.close(); handle = null;
     await fs.promises.rename(tmp, file);
+    syncDirectorySync(dir);
   } catch (err) {
     if (handle) { try { await handle.close(); } catch {} }
     try { await fs.promises.unlink(tmp); } catch {}
@@ -65,4 +79,4 @@ async function atomicWriteJson(file, value, opts = {}) {
   await atomicWriteFile(file, text + (opts.trailingNewline === false ? '' : '\n'), opts);
 }
 
-module.exports = { atomicWriteFileSync, atomicWriteJsonSync, atomicWriteFile, atomicWriteJson, tempPathFor };
+module.exports = { atomicWriteFileSync, atomicWriteJsonSync, atomicWriteFile, atomicWriteJson, tempPathFor, syncDirectorySync };
