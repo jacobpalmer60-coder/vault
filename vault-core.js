@@ -1942,12 +1942,25 @@ const Vault = {
     const positions = [...new Set(allowed.flat())];
     const positionIndex = new Map(positions.map((p, i) => [p, i]));
     const lists = positions.map(() => []);
+    const candidates = [];
     plist.forEach((p, i) => {
       const pi = p ? positionIndex.get(p.pos) : null;
       if (pi == null) return;
       const value = scorer(p, i);
-      if (Number.isFinite(value)) lists[pi].push({ p, i, value });
+      if (Number.isFinite(value)) candidates.push({ p, i, pi, value });
     });
+    // A player identity can fill at most one lineup slot. A malformed roster
+    // with duplicate rows for the same player must not start that player twice;
+    // keep the best finite scoring occurrence (earliest index on ties).
+    const byIdentity = new Map(), retained = [];
+    for (const c of candidates) {
+      const id = c.p && (c.p.id != null ? String(c.p.id) : c.p.pid != null ? String(c.p.pid) : null);
+      if (id == null) { retained.push(c); continue; }
+      const prev = byIdentity.get(id);
+      if (!prev) { byIdentity.set(id, c); retained.push(c); continue; }
+      if (c.value > prev.value + 1e-12) { prev.duplicate = true; byIdentity.set(id, c); retained.push(c); }
+    }
+    for (const c of retained) if (!c.duplicate) lists[c.pi].push(c);
     lists.forEach(list => list.sort((a, b) => b.value - a.value || a.i - b.i));
     const selected = Array(slots.length).fill(null);
     const counts = positions.map(() => 0);
@@ -6630,7 +6643,7 @@ const Vault = {
   // Marginal contributions in win equivalents (head-to-head and median).
   // Exact Shapley values for small portfolios; deterministic order paths for
   // larger ones. Every path telescopes to the same combined outcome.
-  allocateTradeMarginals(n,evaluate,{exactLimit=8}={}) {
+  allocateTradeMarginals(n,evaluate,{exactLimit=12}={}) {
     // Positive signed 32-bit removal masks support up to 30 trades.
     if(!Number.isInteger(n)||n<1||n>30)return null;
     const full=(1<<n)-1,cache=new Map(),get=mask=>{if(!cache.has(mask))cache.set(mask,evaluate(mask));return cache.get(mask);};
@@ -6638,9 +6651,11 @@ const Vault = {
     if(!actual||!without)return null;
     const keys=['head','median','points'],alloc=Array.from({length:n},()=>({head:0,median:0,points:0}));
     const add=(i,a,b,w)=>{if(!a||!b)return false;for(const k of keys){if(!Number.isFinite(a[k])||!Number.isFinite(b[k]))return false;alloc[i][k]+=(a[k]-b[k])*w;}return true;};
-    // At most 256 distinct scenarios on the site. Offline diagnostics can
-    // explicitly request up to 16,384 scenarios for a single manager week.
-    const exact=n<=(Number.isInteger(exactLimit)?Math.min(14,Math.max(0,exactLimit)):8);
+    // Default exact Shapley covers up to 12 active trades (4,096 subset
+    // scenarios, forbidding asymmetric shares between equivalent contributors).
+    // Offline diagnostics can explicitly request up to 16,384 scenarios
+    // (exactLimit up to 14); larger portfolios keep the labeled approximation.
+    const exact=n<=(Number.isInteger(exactLimit)?Math.min(14,Math.max(0,exactLimit)):12);
     if(exact){
       const fact=[1];for(let i=1;i<=n;i++)fact[i]=fact[i-1]*i;
       for(let mask=0;mask<=full;mask++){
@@ -6754,7 +6769,7 @@ const Vault = {
     const exposure=rows.reduce((s,r)=>s+r.cost*r.weeks,0),points=rows.reduce((s,r)=>s+r.points,0);
     return {rows,pointsPer1000PerWeek:exposure?1000*points/exposure:null,forecastCount:forecast.length,forecastMae:forecast.length?forecast.reduce((s,r)=>s+Math.abs(r.error),0)/forecast.length:null,forecastBias:forecast.length?forecast.reduce((s,r)=>s+r.error,0)/forecast.length:null,forecast};
   },
-  managerTradePortfolio(grades,seasons,slotMap,playersDb,{playoffs=false,exactLimit=8}={}) {
+  managerTradePortfolio(grades,seasons,slotMap,playersDb,{playoffs=false,exactLimit=12}={}) {
     const grouped=new Map(),out=new Map();
     // Only paired, individually scoreable direct-player windows are candidates.
     for(const g of grades){

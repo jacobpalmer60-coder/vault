@@ -270,7 +270,17 @@
       const front = [], dominated = [];
       for (let i = 0; i < n; i++) {
         const c = live[i], by = [];
-        if (usable[i]) {
+        if (!usable[i]) {
+          // A non-finite/missing outcome dimension cannot be a Pareto-efficient
+          // frontier point. Exclude it explicitly instead of treating no
+          // dominator as efficiency.
+          c.paretoEfficient = false;
+          c.dominatedBy = [];
+          c.paretoExcluded = c.outcomeVectorMissing ? 'missing-outcome-dimension' : 'non-finite-outcome';
+          dominated.push(c.id);
+          continue;
+        }
+        {
           const a = vecs[i];
           for (let j = 0; j < n; j++) {
             if (j === i || !usable[j]) continue;

@@ -19,7 +19,7 @@ function check(name, fn) {
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
 function eq(a, b, msg) { if (a !== b) throw new Error((msg || 'not equal') + `: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); }
-function close(a, b, eps = 1e-9, msg) { if (Math.abs(a - b) > eps) throw new Error((msg || 'not close') + `: got ${a}, expected ${b}`); }
+function close(a, b, eps = 1e-9, msg) { if (typeof a !== 'number' || !Number.isFinite(a) || typeof b !== 'number' || !Number.isFinite(b) || Math.abs(a - b) > eps) throw new Error((msg || 'not close') + `: got ${a}, expected ${b}`); }
 
 // Independent single-elimination bracket reference (outside-in seeding, byes to
 // the best seeds, optional reseeding by original seed). Does not call Vault.

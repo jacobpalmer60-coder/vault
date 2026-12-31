@@ -65,7 +65,9 @@ check('exact Shapley matches independent full-permutation reference and axioms',
  close(d.alloc[3].head,0,1e-12,'dummy gets zero head');
  close(d.alloc[3].points,0,1e-12,'dummy gets zero points');
  assert.equal(V.allocateTradeMarginals(8,game).method,'exact');
- assert.equal(V.allocateTradeMarginals(9,game).method,'balanced-order approximation');
+ assert.equal(V.allocateTradeMarginals(9,game).method,'exact');
+ assert.equal(V.allocateTradeMarginals(13,game).method,'balanced-order approximation');
+ assert.equal(V.allocateTradeMarginals(9,game,{exactLimit:8}).method,'balanced-order approximation');
 });
 
 check('overlapping weekly portfolio attribution matches independent 4-team reference',()=>{
@@ -143,8 +145,9 @@ check('balanced-order approximation is labeled and bounded against exact referen
  let table=null;
  for(let trial=0;trial<=11;trial++){table=Array.from({length:512},()=>Math.round(rnd()*1000)/10);}
  const arbitrary=mask=>({head:0,median:0,points:mask===0?100:table[mask]});
- const exact=V.allocateTradeMarginals(9,arbitrary,{exactLimit:14}),approx=V.allocateTradeMarginals(9,arbitrary);
+ const exact=V.allocateTradeMarginals(9,arbitrary,{exactLimit:14}),approx=V.allocateTradeMarginals(9,arbitrary,{exactLimit:8});
  assert.equal(exact.method,'exact');assert.equal(approx.method,'balanced-order approximation');
+ assert.equal(V.allocateTradeMarginals(9,arbitrary).method,'exact','default allocation is exact through n=12');
  let maxAbsDiff=0;
  for(let i=0;i<9;i++)for(const k of ['head','median','points'])maxAbsDiff=Math.max(maxAbsDiff,Math.abs(exact.alloc[i][k]-approx.alloc[i][k]));
  assert.ok(maxAbsDiff>1,'arbitrary higher-order fixture demonstrates approximation can differ');
@@ -155,7 +158,7 @@ check('balanced-order approximation is labeled and bounded against exact referen
  // Pairwise edge-weight game stays exact under the balanced-order design.
  const edges=[[0,1,2],[0,5,5.1],[1,2,7.5],[1,4,7.1],[2,8,4.3],[3,5,1],[3,7,.2],[4,5,5.8],[4,7,7.9],[4,8,3.3],[7,8,9.4]];
  const pairGame=mask=>{let val=0;for(const [i,j,w] of edges)if((mask&(1<<i))&&(mask&(1<<j)))val+=w;return {head:0,median:0,points:mask?100-val:100};};
- const pExact=V.allocateTradeMarginals(9,pairGame,{exactLimit:14}),pApprox=V.allocateTradeMarginals(9,pairGame);
+ const pExact=V.allocateTradeMarginals(9,pairGame,{exactLimit:14}),pApprox=V.allocateTradeMarginals(9,pairGame,{exactLimit:8});
  let pairMaxDiff=0;for(let i=0;i<9;i++)pairMaxDiff=Math.max(pairMaxDiff,Math.abs(pExact.alloc[i].points-pApprox.alloc[i].points));
  assert.ok(pairMaxDiff<1e-9,'pairwise interaction fixture agrees with exact reference');
  approximationMaxDiff={arbitraryHigherOrderMaxAbsDiff:maxAbsDiff,pairwiseMaxAbsDiff:pairMaxDiff};
@@ -253,8 +256,8 @@ const receipt={
    allocatedAtTrade:5.392773892773893,offsettingNegativeTrades:7,nonJtAllocatedSum:-5.392773892773892,allAllocatedTrades:15,portfolioNet:0}
  },
  limitations:[
-  'Exact Shapley is used for up to eight active trades per manager-week; larger overlapping sets use the labeled deterministic balanced-order approximation, which reconciles totals but can differ from exact Shapley on higher-order non-symmetric interactions.',
-  'The arbitrary 9-trade approximation fixture is not a lineup-driven game and only demonstrates the size of possible approximation error; the Gold Skat Pack weeks (9-13 trades) are all labeled approximate.',
+  'Exact Shapley is used for up to twelve active trades per manager-week (default); larger overlapping sets use the labeled deterministic balanced-order approximation, which reconciles totals but can differ from exact Shapley on higher-order non-symmetric interactions.',
+  'The arbitrary 9-trade approximation fixture is not a lineup-driven game and only demonstrates the size of possible approximation error; the stored Gold Skat Pack receipt was generated under the earlier 8-trade limit, so its 9-13 trade weeks remain labeled approximate as a historical receipt.',
   'Manager portfolios are evaluated from each manager own point of view; the two sides of one trade can receive different joint shares because their overlapping trade sets differ.',
   'Direct reversal, joint allocation and portfolio reconciliation are counterfactual scenario estimates, not causal effects.',
   'Gold/Skat Pack is a selected real-league case, not representative population evidence.'

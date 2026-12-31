@@ -305,7 +305,8 @@ check('trade portfolio allocation matches independent small-population permutati
   for (let i = 0; i < 3; i++) for (const k of ['head', 'median', 'points']) close(exact.alloc[i][k], ref[i][k], 1e-12, `Shapley ${i} ${k}`);
   const sum = exact.alloc.reduce((n, x) => n + x.points, 0);
   close(sum, exact.actual.points - exact.without.points, 1e-12, 'efficiency sum');
-  const approx = V.allocateTradeMarginals(9, game, { exactLimit: 8 });
+  assert.equal(V.allocateTradeMarginals(9, game).method, 'exact');
+  const approx = V.allocateTradeMarginals(13, game, { exactLimit: 8 });
   assert.equal(approx.method, 'balanced-order approximation');
   close(approx.alloc.reduce((n, x) => n + x.points, 0), approx.actual.points - approx.without.points, 1e-9, 'balanced-order telescoping sum');
   return { exactPermutations: orders.length, exactAllocPoints: exact.alloc.map(x => x.points), efficiencyDelta: exact.actual.points - exact.without.points, n9Method: approx.method, n9Telescopes: true };
@@ -346,7 +347,7 @@ const disclosures = [
   'Draft starter rate uses covered player-weeks while points per start uses scored starts; the two denominators are intentionally separate and reported with missing-row counts.',
   'RosterPlan concentration HHI rounds to 4 decimals while package-pricing mix HHI is unrounded; values agree within rounding tolerance.',
   'Decision-time trade evidence is immutable under today mark mutation; today fields remain available when decision-time prices are missing. No post-trade data enters decision-time fields.',
-  'Exact Shapley allocation applies only up to exactLimit (default 8, capped 14); larger portfolios use a labeled balanced-order approximation that reconciles totals but is not exact for arbitrary higher-order interactions.',
+  'Exact Shapley allocation applies only up to exactLimit (default 12, capped 14); larger portfolios use a labeled balanced-order approximation that reconciles totals but is not exact for arbitrary higher-order interactions.',
   'Synthetic parity fixtures only; no live league, network, private data, pricing formula, grading weight or Vault Value was changed. UI/browser behavior was not verified.'
 ];
 

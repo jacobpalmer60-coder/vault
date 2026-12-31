@@ -22,9 +22,9 @@
     const MAX_SCENARIO_STEPS = 24;
     /* Bounded search presets. Explicit maxEvaluations/deadlineMs options override these. */
     const SEARCH_PRESETS = Object.freeze({
-      fast: { id: 'fast', label: 'Fast bounded search', maxEvaluations: 80, deadlineMs: 120 },
-      balanced: { id: 'balanced', label: 'Balanced bounded search', maxEvaluations: 240, deadlineMs: 350 },
-      thorough: { id: 'thorough', label: 'Thorough bounded search', maxEvaluations: 600, deadlineMs: 900 }
+      fast: { id: 'fast', label: 'Fast bounded search', maxEvaluations: 80, deadlineMs: 250 },
+      balanced: { id: 'balanced', label: 'Balanced bounded search', maxEvaluations: 240, deadlineMs: 700 },
+      thorough: { id: 'thorough', label: 'Thorough bounded search', maxEvaluations: 600, deadlineMs: 1600 }
     });
     const DEFAULT_CONSTRAINTS = Object.freeze({
       protectPlayerKeys: [], protectPickYears: [], protectPickRounds: [], protectPickKeys: [],
@@ -884,7 +884,7 @@
         }
         return V.bestSlotAssignment(list, slots, p => p && p.projected !== false && isNum(p.ppg) ? p.ppg : NaN).total;
       };
-      const base = total(roster), without = total(roster.filter(p => p !== entry));
+      const base = total(roster), without = total(roster.filter(p => p !== entry && !(tid != null && idOf(p) === tid)));
       const marginal = Math.max(0, base - without);
       return { status: 'known', marginalLineupPpg: round(marginal, 3), baseLineupPpg: round(base, 3), withoutPlayerLineupPpg: round(without, 3),
         basis: weekly ? 'legal optimal lineup loss across supplied weeks (availability-aware)' : 'legal optimal lineup loss on supplied projections',

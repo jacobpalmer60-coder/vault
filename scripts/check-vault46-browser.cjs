@@ -175,12 +175,14 @@ let browser = null, server = null;
       // Run fast / balanced / thorough presets through the real UI button.
       const runPreset = async (preset) => {
         await page.evaluate(p => { const d = document.getElementById('strategyAdvanced'); if (d) d.open = true; const s = document.getElementById('strategyPreset'); if (s) { s.value = p; s.dispatchEvent(new Event('change', { bubbles: true })); } }, preset);
-        const prev = await page.evaluate(() => { const t = document.getElementById('strategyOptResult') ? document.getElementById('strategyOptResult').textContent : ''; const m = t.match(/(\d+)\s+evaluated/); return m ? Number(m[1]) : -1; });
         const t0 = Date.now();
         await page.getByRole('button', { name: 'Optimize with partner' }).click();
-        await page.waitForTimeout(80);
-        const done = await waitFor(page, prevEvals => { const r = document.getElementById('strategyOptResult'); const m = r && r.textContent.match(/(\d+)\s+evaluated/); const cancel = document.querySelector('#strategyLab button[onclick="VaultStrategyUI.cancelOptimizer()"]'); return !!(r && m && !cancel && Number(m[1]) !== prevEvals); }, prev, 30000);
-        await page.waitForTimeout(180);
+        const done = await waitFor(page, expectedPreset => {
+          const sec = document.querySelector('#strategyOptResult section[aria-label="Optimizer result"]');
+          const cancel = document.querySelector('#strategyLab button[onclick="VaultStrategyUI.cancelOptimizer()"]');
+          return !!(sec && sec.dataset.searchPreset === expectedPreset && Number(sec.dataset.evaluations) > 0 && !cancel);
+        }, preset, 30000);
+        await page.waitForTimeout(120);
         const wallMs = Date.now() - t0;
         const out = await page.evaluate(() => {
           const root = document.getElementById('strategyOptResult'); const sec = root && root.querySelector('section[aria-label="Optimizer result"]');
@@ -192,7 +194,7 @@ let browser = null, server = null;
           const altDetails = [...sec.querySelectorAll('details')].map(d => ({ summary: (d.querySelector('summary')?.textContent || '').trim(), open: d.open }));
           const sensEl = sec.querySelector('[data-sensitivity]');
           const bar = document.getElementById('tradeContextBar');
-          return { missing: false, header: header ? header.textContent : null, meta, evaluations: m[1] ? Number(m[1]) : null, sensitivity: sensEl ? sensEl.getAttribute('data-sensitivity') : null, visibleLoadButtons: vis.length, allLoadButtons: loadBtns.length, details: altDetails, hasMarketPrice: /Market price/.test(sec.textContent), hasPolicyUtility: /utility/i.test(sec.textContent), hasTwoSided: /Two-sided|mutual|partner|beneficiary|favorable|unfavorable|benefit|cost/i.test(sec.textContent), text: sec.textContent.replace(/\s+/g, ' '), context: bar ? { objective: bar.dataset.ctxObjective, partner: bar.dataset.ctxPartner } : null };
+          return { missing: false, header: header ? header.textContent : null, meta, evaluations: m[1] ? Number(m[1]) : (sec.dataset.evaluations ? Number(sec.dataset.evaluations) : null), searchPreset: sec.dataset.searchPreset || null, sensitivity: sensEl ? sensEl.getAttribute('data-sensitivity') : null, visibleLoadButtons: vis.length, allLoadButtons: loadBtns.length, details: altDetails, hasMarketPrice: /Market price/.test(sec.textContent), hasPolicyUtility: /utility/i.test(sec.textContent), hasTwoSided: /Two-sided|mutual|partner|beneficiary|favorable|unfavorable|benefit|cost/i.test(sec.textContent), text: sec.textContent.replace(/\s+/g, ' '), context: bar ? { objective: bar.dataset.ctxObjective, partner: bar.dataset.ctxPartner } : null };
         });
         return { ...out, wallMs, done };
       };

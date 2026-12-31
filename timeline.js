@@ -178,7 +178,7 @@ function workOut(me) {
       took = [...rest, [...pool].reverse().find(y => !rest.includes(y) && covers([...rest, y]))];
       const final = Vault.marketSideValues(took.map(y => y.a), them);
       if (!(final.valueB>0)||!Number.isFinite(final.valueA)||final.valueA < final.valueB * (1 - EVEN_SHARE)) return null;
-      if (Vault.fairnessBucket(200*Math.abs(final.valueA-final.valueB)/(final.valueA+final.valueB))!=='Fair')return null;
+      if (Vault.fairnessBucket(200*Math.abs(final.valueA-final.valueB)/(final.valueA+final.valueB),0,0)!=='Fair')return null;
       return { outPicks: took.filter(y => y.pick).map(y => y.p), out: took.filter(y => !y.pick).map(y => y.p), paid: sum(took, y => y.p.value) };
     };
     // Rank the net legal lineup after payment. A reserve in the typical

@@ -115,7 +115,7 @@ console.log('PASS league-scored realized lineup delta, simultaneous opponent rep
 // Two trades can independently flip the same win. The portfolio can only gain one.
 const alloc=Vault.allocateTradeMarginals(2,mask=>({head:mask===0?1:0,median:mask===0?1:0,points:142-12*((mask&1?1:0)+(mask&2?1:0))}));
 assert.equal(alloc.delta.head,1);assert.equal(alloc.alloc[0].head,.5);assert.equal(alloc.alloc[1].head,.5);assert.equal(alloc.delta.points,24);assert.equal(alloc.alloc[0].points,12);
-const approx=Vault.allocateTradeMarginals(9,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}));assert.equal(approx.method,'balanced-order approximation');assert.ok(Math.abs(approx.alloc.reduce((s,v)=>s+v.head,0)-1)<1e-9);
+const approx=Vault.allocateTradeMarginals(9,mask=>({head:mask===0?1:0,median:0,points:100-mask.toString(2).replace(/0/g,'').length}),{exactLimit:8});assert.equal(approx.method,'balanced-order approximation');assert.ok(Math.abs(approx.alloc.reduce((s,v)=>s+v.head,0)-1)<1e-9);
 const pg={...rg,tx:{...rg.tx,transaction_id:'t1'},realizedImprovement:rr};const portfolio=Vault.managerTradePortfolio([pg],new Map([[2026,re]]),new Map([[2026,['WR']]]),rp);assert.equal(portfolio.get('1').head,1);assert.equal(portfolio.get('1').median,1);assert.equal(portfolio.get('1').byTrade.t1.points,10);assert.equal(portfolio.get('2').head,-1);
 console.log('PASS joint trade portfolio attribution, no double-counted wins, and exact/approximate reconciliation');
 
@@ -159,5 +159,6 @@ for(const n of [7,8,9]){
  exact.alloc.forEach((a,i)=>assert.ok(Math.abs(a.head-(i<3?1/3:0))<1e-9));
 }
 assert.equal(Vault.allocateTradeMarginals(8,interaction).method,'exact');
-assert.equal(Vault.allocateTradeMarginals(9,interaction).method,'balanced-order approximation');
+assert.equal(Vault.allocateTradeMarginals(9,interaction).method,'exact');
+{const ok9=Vault.allocateTradeMarginals(9,interaction);ok9.alloc.forEach((a,i)=>assert.ok(Math.abs(a.head-(i<3?1/3:0))<1e-9));assert.equal(Vault.allocateTradeMarginals(9,interaction,{exactLimit:8}).method,'balanced-order approximation');}
 console.log('PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates');

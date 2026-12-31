@@ -1251,9 +1251,13 @@
       const coveredWeeks = coveredRows.reduce((n, d) => n + d.covered, 0);
       const starts = startRows.reduce((n, d) => n + d.starts, 0);
       const completeStartRows = coveredRows.filter(d => finite(d.starts) && d.starts >= 0);
-      const starterRatePct = coveredRows.length && completeStartRows.length === coveredRows.length && coveredWeeks > 0 ? 100 * starts / coveredWeeks : null;
+      // The numerator must use the same covered rows as the denominator; starts
+      // recorded for rows without verified coverage are a different population.
+      const coveredStarts = completeStartRows.reduce((n, d) => n + d.starts, 0);
+      const starterRatePct = coveredRows.length && completeStartRows.length === coveredRows.length && coveredWeeks > 0 ? 100 * coveredStarts / coveredWeeks : null;
       const pointStartRows = pointRows.filter(d => finite(d.starts) && d.starts > 0);
       const pointStarts = pointStartRows.reduce((n, d) => n + d.starts, 0);
+      const pointStartPoints = pointStartRows.reduce((n, d) => n + d.points, 0);
       const points = pointRows.reduce((n, d) => n + d.points, 0);
       const rounds = [...new Set(list.map(d => Contracts.positiveInteger(d.round)).filter(v => v != null))].sort((a, b) => a - b).map(round => {
         const rr = list.filter(d => Contracts.positiveInteger(d.round) === round);
@@ -1264,7 +1268,7 @@
         rows: list.length, coveredRows: coveredRows.length, startRows: startRows.length, pointRows: pointRows.length,
         coveredWeeks: coveredRows.length ? coveredWeeks : null, starts: startRows.length ? starts : null,
         starterRatePct, starterPointsTotal: pointRows.length ? points : null,
-        pointsPerStart: pointStartRows.length && pointStarts > 0 ? points / pointStarts : null,
+        pointsPerStart: pointStartRows.length && pointStarts > 0 ? pointStartPoints / pointStarts : null,
         rowsMissingCoverage: list.length - coveredRows.length, rowsMissingStarts: list.length - startRows.length,
         rowsMissingPoints: list.length - pointRows.length, rounds
       };

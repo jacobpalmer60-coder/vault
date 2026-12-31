@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=7a95eb5c">
+<link rel="stylesheet" href="vault.css?v=527fcfc7">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 #healthOverview, [data-diagnostic] { overflow-wrap:anywhere }
@@ -161,7 +161,7 @@
   </details>
 </div>
 
-<script src="vault-core.js?v=fce2f9aa"></script>
+<script src="vault-core.js?v=bd532b2b"></script>
 <script src="vault-nav.js?v=5500eb32"></script>
 <script src="vault-performance.js?v=a67368d1"></script>
 <script src="vault-public-data.js?v=270df456"></script>
@@ -242,7 +242,7 @@ function summary(force=false) {
     document.getElementById('healthOverview').innerHTML=[
       tile('Player prices',n(v.prices.players),ago(v.prices.updated),fresh(v.prices.updated,30)),
       tile('Projections',n(v.projections.players),ago(v.projections.updated),fresh(v.projections.updated,30)),
-      tile('Recent trades',n(doc.trades.total),'Sleeper sample · 45 days'),
+      tile('Recent trades',n(doc.trades.total),'Sleeper recent trade sample'+(doc.trades.recentWindow?' · '+dateLabel(doc.trades.recentWindow.start)+' to '+dateLabel(doc.trades.recentWindow.end)+(doc.trades.recentWindow.capped?.some(Boolean)?' · capped files':''):'')),
       tile('Priced trades',n(doc.research.priced),ago(doc.research.sourceUpdated),fresh(doc.research.sourceUpdated,48))
     ].join('');
     receipt=doc;checkedAt=Date.now();needsRetry=false;
@@ -268,12 +268,12 @@ async function values(){
   ].join('');
 }
 async function trades(){
-  const {feed,daily,recent,total,players,playerTotal,picks}=(await summary()).trades;
+  const {feed,daily,recent,total,players,playerTotal,picks,recentWindow}=(await summary()).trades;
   const split=a=>'Superflex '+n(a[0])+' · 1QB '+n(a[1]);
   document.getElementById('trades').innerHTML=[
     tile('KTC trade feed',n(feed?.count),dateLabel(feed?.start)+' to '+dateLabel(feed?.end)+' · '+ago(feed?.updated),fresh(feed?.updated,30)),
     tile('Daily KTC summaries',n(daily.days),'Days since '+dateLabel(daily.start)+' · '+n(daily.priced)+' priced trades'),
-    tile('Recent Sleeper trades',n(total),'45-day sample · '+split(recent)),
+    tile('Recent Sleeper trades',n(total),(recentWindow?'Observed '+dateLabel(recentWindow.start)+' to '+dateLabel(recentWindow.end)+(recentWindow.capped?.some(Boolean)?' (capped recent files)':'')+' · ':'Sleeper recent trade sample · ')+split(recent)),
     tile('Player series',n(playerTotal),split(players)+' · '+n(picks)+' pick series. Players may appear in both formats.')
   ].join('');
 }
