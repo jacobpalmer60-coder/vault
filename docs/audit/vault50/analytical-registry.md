@@ -1,6 +1,6 @@
 # Vault 5.0 analytical registry
 
-Generated: 2026-12-31T04:24:17.955Z · status: **pass**
+Generated: 2026-12-31T06:31:30.396Z · status: **pass**
 
 Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 
@@ -21,16 +21,16 @@ Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 | `strategy.assessTeam` | `strategy-core.js:602` | descriptive | model | active |
 | `strategy.validateTrade` | `strategy-core.js:679` | descriptive | validation | active |
 | `strategy.signedSaturate` | `strategy-optimizer.js:35` | descriptive | formula | active (provisional strategy policy) |
-| `strategy.optimizeTrades` | `strategy-optimizer.js:1523` | descriptive | model | active |
-| `strategy.partnerIntelligence` | `strategy-optimizer.js:1532` | descriptive | model | active |
-| `strategy.evaluateScenario` | `strategy-optimizer.js:1976` | descriptive | descriptive | active |
-| `strategy.transitionPlan` | `strategy-optimizer.js:2074` | descriptive | validation | active |
-| `lifecycle.buildLifecycle` | `asset-lifecycle.js:216` | retrospective | ledger | active |
-| `lifecycle.tradeTimingReport` | `asset-lifecycle.js:2431` | retrospective | ledger | active |
-| `lifecycle.investmentLedgerFor` | `asset-lifecycle.js:2799` | retrospective | ledger | active |
-| `lifecycle.buildBranchGraph` | `asset-lifecycle.js:3243` | retrospective | ledger | active |
+| `strategy.optimizeTrades` | `strategy-optimizer.js:1549` | descriptive | model | active |
+| `strategy.partnerIntelligence` | `strategy-optimizer.js:1558` | descriptive | model | active |
+| `strategy.evaluateScenario` | `strategy-optimizer.js:2002` | descriptive | descriptive | active |
+| `strategy.transitionPlan` | `strategy-optimizer.js:2100` | descriptive | validation | active |
+| `lifecycle.buildLifecycle` | `asset-lifecycle.js:217` | retrospective | ledger | active |
+| `lifecycle.tradeTimingReport` | `asset-lifecycle.js:2432` | retrospective | ledger | active |
+| `lifecycle.investmentLedgerFor` | `asset-lifecycle.js:2800` | retrospective | ledger | active |
+| `lifecycle.buildBranchGraph` | `asset-lifecycle.js:3244` | retrospective | ledger | active |
 | `dynasty.rosterValue` | `dynasty-intelligence.js:539` | retrospective | aggregate | active |
-| `dynasty.managerScorecard` | `dynasty-intelligence.js:1355` | retrospective | aggregate | active |
+| `dynasty.managerScorecard` | `dynasty-intelligence.js:1363` | retrospective | aggregate | active |
 | `dynasty.tradeInvestment` | `dynasty-intelligence.js:695` | retrospective | ledger | active |
 | `teamimpact.assessment` | `team-impact.js:153` | descriptive | model | active |
 | `teamimpact.priceNeedDuration` | `team-impact.js:91` | descriptive | model | active |
@@ -76,14 +76,14 @@ Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 | `outcomes.tradeAudit` | `trade-outcomes.js:104` | retrospective | aggregate | active |
 | `outcomes.overlapInteraction` | `trade-outcomes.js:496` | retrospective | aggregate | active |
 | `outcomes.sideResult` | `trade-outcomes.js:422` | retrospective | aggregate | active |
-| `policy.priceAudit` | `trade-policy.js:147` | descriptive | aggregate | active |
+| `policy.priceAudit` | `trade-policy.js:155` | descriptive | aggregate | active |
 | `competitive.allocateTradeMarginals` | `vault-core.js:6646` | model | model | active |
 | `competitive.managerTradePortfolio` | `vault-core.js:6772` | retrospective | aggregate | active |
-| `lifecycle.modelPackageLinks` | `asset-lifecycle.js:3086` | retrospective | ledger | active |
-| `lifecycle.modelBranchGraph` | `asset-lifecycle.js:3101` | retrospective | ledger | active |
-| `lifecycle.catalog` | `asset-lifecycle.js:3476` | retrospective | aggregate | active |
-| `lifecycle.filterCatalog` | `asset-lifecycle.js:3639` | retrospective | aggregate | active |
-| `lifecycle.productionSummary` | `asset-lifecycle.js:3422` | retrospective | aggregate | active |
+| `lifecycle.modelPackageLinks` | `asset-lifecycle.js:3087` | retrospective | ledger | active |
+| `lifecycle.modelBranchGraph` | `asset-lifecycle.js:3102` | retrospective | ledger | active |
+| `lifecycle.catalog` | `asset-lifecycle.js:3477` | retrospective | aggregate | active |
+| `lifecycle.filterCatalog` | `asset-lifecycle.js:3640` | retrospective | aggregate | active |
+| `lifecycle.productionSummary` | `asset-lifecycle.js:3423` | retrospective | aggregate | active |
 | `manager.tenureEvidence` | `dynasty-intelligence.js:1042` | retrospective | aggregate | active |
 | `manager.inheritedDecomposition` | `dynasty-intelligence.js:1124` | retrospective | formula | active |
 | `manager.tenureBaseline` | `dynasty-intelligence.js:1174` | retrospective | archive | active |
@@ -99,7 +99,7 @@ Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 | `roster.bestSlotAssignment` | `vault-core.js:1936` | formula | model | active |
 | `player.lineupMarginal` | `strategy-core.js:862` | descriptive | formula | active |
 | `optimizer.paretoFrontier` | `strategy-optimizer.js:253` | descriptive | model | active |
-| `market.premiumMedian` | `market-data.js:238` | descriptive | model | active |
+| `market.premiumMedian` | `market-data.js:348` | descriptive | model | active |
 
 ## Live independent reference checks
 
@@ -135,7 +135,16 @@ Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 - `allocation-nine-trade-asymmetry` (fixed-in-vault50-stage-6a, medium): The default 8-trade exact limit sent 9-12 active trade weeks to the order-dependent balanced approximation, producing asymmetric shares for symmetric contributors. Fix: Default exactLimit raised to 12 in both allocator and manager portfolio (4,096 subsets at n=12, measured ~36 ms synthetic); labelled approximation remains above 12 and explicit exactLimit overrides still work. UI disclosure and historical receipts note the prior limit. Evidence: scripts/check-vault50-allocation-symmetry.js, scripts/check-vault50-competitive-impact.js, docs/audit/vault50/optimizer-quality-v2.json
 - `probability-audit-nan-close` (fixed-in-vault50-stage-6a, low): The audit close helper used Math.abs(a-b)>eps, which is false for NaN, so NaN outputs could pass tolerance assertions. Fix: close now requires both arguments to be finite numbers before comparing distance; math-reference executes the helper with NaN inputs to verify throws. Evidence: scripts/check-vault50-probability-audit.js, scripts/check-vault50-math-reference.js
 - `fairnessbucket-timeline-strict-contract` (fixed-in-vault50-stage-6a, high): After Phase 0 made fairnessBucket return null for missing fit inputs, timeline.js still called it with only the price gap; every Push now offer failed the Fair check and the path reported no moves. Fix: Timeline passes explicit 0,0 fit values for the even-price filter, preserving its price-only intent under the strict numeric contract; check-phase-nine.cjs succeeds through the two-sided path fixture. Evidence: timeline.js, scripts/check-phase-nine.cjs, scripts/check-phase0-corrections.js
-- `market-premium-publisher-disagreement` (reported-awaiting-policy-decision, medium): Offline challengers confirm the engine upper-middle median/format-tier ladder differs from the publisher lower-middle/TE-only convention (198/325 sf assets differ >1pp; DeVito oneQB reads 758% vs published 562.5%; 3 oneQB_tepp assets exceed 300% uncapped). Fix: Not changed: official pricing formula and grading weights require explicit approval. Receipts expose estimator, pool size, tier/fallback, source mix, date span and outlier counts for a future policy decision. Evidence: scripts/audit-vault50-pricing-optimizer.js, docs/audit/vault50/pricing-challengers.json, docs/audit/vault50/pricing-challengers.md
+- `market-premium-publisher-disagreement` (reported-awaiting-policy-decision, medium): Offline challengers confirm the engine upper-middle median/format-tier ladder differs from the publisher lower-middle/TE-only convention (198/325 sf assets differ >1pp; DeVito oneQB reads 758% vs published 562.5%; 3 oneQB_tepp assets exceed 300% uncapped). Fix: Not changed: official pricing formula and grading weights require explicit approval. Receipts expose estimator, pool size, tier/fallback, source mix, date span and outlier counts for a future policy decision. Evidence: scripts/audit-vault50-pricing-optimizer.js, docs/audit/vault50/pricing-challengers.json, docs/audit/vault50/pricing-challengers.md, docs/audit/vault50/pricing-methods.json
+- `draft-round-outcome-denominators` (fixed-in-vault50-final-review, medium): Round-level starterRatePct divided by all matched covered rows while the numerator used only rows with complete starts, allowing missing or negative-start rows to leak into round rates. Fix: Round rates now use the same matched non-negative covered/complete-start rows as the top level and expose rowsMissingCoverage/rowsMissingStarts. Stage 6 review and draft checks pass. Evidence: scripts/audit-vault50-stage6-review.cjs, scripts/check-vault50-draft-league.js, docs/audit/vault50/stage6-review.json
+- `historical-research-digest-gate` (fixed-in-vault50-final-review, medium): Historical-research receipt source digests were recorded but not gated, so stale source digests could pass validation. Fix: check-data-integrity verifies all 34 source file digests against current checked-in files; historical-research receipt regenerated. Stage 6 review reports the gate present and passing. Evidence: scripts/check-data-integrity.js, docs/audit/vault50/historical-research.json, docs/audit/vault50/stage6-review.json
+- `price-audit-unknown-coercion` (fixed-in-vault50-final-review, high): Policy.priceAudit coerced missing or unknown asset values to zero and returned a signed percentage (-200%) without a priced flag when inputs were unknown. Fix: priceAudit exposes priced/pricedA/pricedB/additivePriced/missing counts, returns null signed/value fields when any asset lacks a positive finite value, avoids zero coercion, and withholds materialDisagreement/ktc when unknown. Trade analytics and competitive benchmark confirm priced:false. Evidence: scripts/check-vault50-trade-analytics.js, docs/audit/vault50/stage6-review.json, docs/audit/vault50/competitive-benchmark.json
+- `playoff-race-week-possibilities-pf` (fixed-in-vault50-final-review, high): Week-by-week playoff possibilities referenced an undefined pf array, throwing ReferenceError and replacing the populated Playoff Race with a Sleeper load error at every width. Fix: Uses teams[j].pf/teams[i].pf with points-against tie-break; populated 24-page Chromium audit reports zero page errors and Playoff Race renders at all eight widths. Evidence: scripts/audit-vault50-product-mobile.cjs, docs/audit/vault50/product-mobile-audit.json
+- `managers-duplicate-lifecycle-ids` (fixed-in-vault50-final-review, medium): Multiple rendered lifecycle branch instances reused ids such as lc-branch-player-1 and lc-branch-player-34, creating duplicate DOM IDs on populated Managers pages. Fix: Each rendered branch set gets a unique branchRenderSeq token; populated Chromium audit reports no duplicate IDs on any audited page. Evidence: scripts/check-vault50-lifecycle-universal.js, docs/audit/vault50/product-mobile-audit.json
+- `missing-league-progress-overwrite` (fixed-in-vault50-final-review, medium): Late progress callbacks could overwrite a missing-league error status with loading text, and transition errors were not announced. Fix: Load handlers stop progress updates after failure and use role=alert; the missing-league probe now shows an error on all 16 league-error pages (2 non-league pages correctly show their own interface). Evidence: scripts/audit-vault50-product-mobile.cjs, docs/audit/vault50/product-mobile-audit.json
+- `index-skip-link-and-mobile-touch-targets` (fixed-in-vault50-final-review, low): The home page lacked a skip-to-content link and several phone-width primary controls (summaries, selects, buttons) were 38–42px tall. Fix: Added shared skip link/main-content target on index and mobile CSS raising primary summaries/buttons/selects/inputs/tabs to 44px; remaining compact inline links and dense checker rows are disclosed as candidates, not claimed fully eliminated. Evidence: scripts/check-vault50-accessibility.js, docs/audit/vault50/product-mobile-audit.json
+- `optimizer-frontier-recall-display-cap` (addressed-diagnostic-in-final-review, medium): Low displayed optimizer frontier recall (15/83 on 8x8) was mostly the 15-alternative display cap, while internal thorough recall was high; candidate ordering under-covered 2v2/2v1 package shapes. Fix: Balanced 2:2:1 shape interleaving and coverage diagnostics added without changing objective weights; thorough internal recall rose to 70–75/83 on the eight objectives, exhaustive best retained with zero regret, and small balanced regressions are documented. Display cap unchanged at 15. Evidence: scripts/check-vault50-optimizer-recall.js, docs/audit/vault50/optimizer-recall.json
+- `public-json-duplicate-fetch` (fixed-in-vault50-final-review, medium): Pages loading market data fetched the same KTC trades and peer-baseline JSON repeatedly, and a failed KTC trade feed could appear as an empty list. Fix: Shared public-JSON cache wired into all 15 market-data pages; duplicate URL kinds across four audited pages dropped 8→0, requests 114→106, encoded bytes 24.79M→21.43M, probe requests 21→9; unavailable KTC trades now throw/report explicitly. Mathematical output parity checks pass. Evidence: scripts/audit-vault50-arch-perf-v2.cjs, docs/audit/vault50/arch-perf-v2.json, scripts/check-vault50-cache-resilience.js, scripts/check-vault50-parity.js
 
 ## Notes
 

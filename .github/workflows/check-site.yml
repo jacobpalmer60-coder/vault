@@ -216,3 +216,8 @@ jobs:
       - run: node scripts/check-data-integrity.js
       - run: node scripts/check-worker-validation.cjs
       - run: node scripts/check-atomic-publication.cjs
+      - run: node scripts/check-vault50-optimizer-recall.js
+      - run: node scripts/audit-vault50-dynasty-support.cjs
+      - run: node scripts/research-vault50-pricing-methods.cjs
+      - run: node scripts/benchmark-vault50-competitors.cjs
+      - run: node scripts/audit-vault50-stage6-review.cjs

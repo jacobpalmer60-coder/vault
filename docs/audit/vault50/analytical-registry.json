@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-analytical-registry-v1",
-  "generatedAt": "2026-12-31T04:24:17.955Z",
+  "generatedAt": "2026-12-31T06:31:30.396Z",
   "status": "pass",
   "summary": {
     "totalEntries": 92,
@@ -864,13 +864,13 @@
       "status": "active",
       "observationPeriod": "Current projections, values and league state at search time",
       "missingDataHandling": "Unknown values block measurement and never become zero; incomplete partner evidence is excluded in balanced and disclosed as known subtotal (not measured zero) in strategic; dominance ignores unmeasured candidates.",
-      "line": 1523,
+      "line": 1549,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function optimizeTrades\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1523
+        "line": 1549
       },
       "referenceScriptsChecked": [
         {
@@ -940,13 +940,13 @@
       "status": "active",
       "observationPeriod": "Current projections, values and league state at search time",
       "missingDataHandling": "Incomplete partner evidence cannot be mutual; known-subtotal packages allowed only in strategic with disclosure; unknown never measured zero.",
-      "line": 1532,
+      "line": 1558,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function partnerIntelligence\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1532
+        "line": 1558
       },
       "referenceScriptsChecked": [
         {
@@ -1009,13 +1009,13 @@
       "status": "active",
       "observationPeriod": "Supplied scenario evaluation state",
       "missingDataHandling": "Unknown evidence stays unknown; lineup coverage legality null/unknown reported explicitly, never assumed legal.",
-      "line": 1976,
+      "line": 2002,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function evaluateScenario\\s*\\(scenario\\)/",
         "found": true,
-        "line": 1976
+        "line": 2002
       },
       "referenceScriptsChecked": [
         {
@@ -1077,13 +1077,13 @@
       "status": "active",
       "observationPeriod": "Hypothetical commissioner transition plan",
       "missingDataHandling": "Missing rules or assignments are listed, never invented; future pick ownership rules are not inferred; unassigned assets stay listed.",
-      "line": 2074,
+      "line": 2100,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function transitionPlan\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 2074
+        "line": 2100
       },
       "referenceScriptsChecked": [
         {
@@ -1143,13 +1143,13 @@
       "status": "active",
       "observationPeriod": "Recorded league history up to supplied state/as-of",
       "missingDataHandling": "Unclassified or missing quote/value evidence stays explicit; no quote is invented or zero-substituted.",
-      "line": 216,
+      "line": 217,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function buildLifecycle\\s*\\(state\\s*,\\s*opts\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 216
+        "line": 217
       },
       "referenceScriptsChecked": [
         {
@@ -1197,13 +1197,13 @@
       "status": "active",
       "observationPeriod": "Recorded transactions vs then/now market marks",
       "missingDataHandling": "Unverified/absent market marks stay missing/explicit evidence classes; no interpolation or zero substitution.",
-      "line": 2431,
+      "line": 2432,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function tradeTimingReport\\s*\\(model\\s*,\\s*transactionId/",
         "found": true,
-        "line": 2431
+        "line": 2432
       },
       "referenceScriptsChecked": [
         {
@@ -1254,13 +1254,13 @@
       "status": "active",
       "observationPeriod": "Recorded ownership history up to model/as-of",
       "missingDataHandling": "Unpriced or unverified components are excluded from verified totals and reported as missing, never silently zero.",
-      "line": 2799,
+      "line": 2800,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function investmentLedgerFor\\s*\\(modelInput\\s*,\\s*opts/",
         "found": true,
-        "line": 2799
+        "line": 2800
       },
       "referenceScriptsChecked": [
         {
@@ -1314,13 +1314,13 @@
       "status": "active",
       "observationPeriod": "Recorded lifecycle history up to model/as-of",
       "missingDataHandling": "Unrecorded paths are not invented; evidence classes distinguish acquisition, disposition, current value and ownership production.",
-      "line": 3243,
+      "line": 3244,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function buildBranchGraph\\s*\\(input\\s*,\\s*opts/",
         "found": true,
-        "line": 3243
+        "line": 3244
       },
       "referenceScriptsChecked": [
         {
@@ -1433,13 +1433,13 @@
       "status": "active",
       "observationPeriod": "Observed manager history up to supplied state/as-of",
       "missingDataHandling": "Finite filters exclude missing metrics rather than converting to 0; attribution-uncertain trades excluded from scorecard.",
-      "line": 1355,
+      "line": 1363,
       "exists": true,
       "existenceCheck": {
         "file": "dynasty-intelligence.js",
         "pattern": "/function managerScorecard\\s*\\(state\\s*,\\s*rosterId\\s*,\\s*opts/",
         "found": true,
-        "line": 1355
+        "line": 1363
       },
       "referenceScriptsChecked": [
         {
@@ -4089,13 +4089,13 @@
       "epistemicType": "descriptive",
       "status": "active",
       "missingDataHandling": "Unavailable KTC/packaged fields null; divergence/material flags null if either basis missing; missing price not zero-filled.",
-      "line": 147,
+      "line": 155,
       "exists": true,
       "existenceCheck": {
         "file": "trade-policy.js",
         "pattern": "/function priceAudit\\s*\\(Vault,\\s*sendA/",
         "found": true,
-        "line": 147
+        "line": 155
       },
       "referenceScriptsChecked": [
         {
@@ -4261,13 +4261,13 @@
       "epistemicType": "retrospective",
       "status": "active",
       "missingDataHandling": "Missing ids use legacy fallback only when both sides lack ids; no name conflation when spell ids exist.",
-      "line": 3086,
+      "line": 3087,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function withModelPackageRefs\\s*\\(sp,\\s*asset/",
         "found": true,
-        "line": 3086
+        "line": 3087
       },
       "referenceScriptsChecked": [
         {
@@ -4322,13 +4322,13 @@
       "epistemicType": "retrospective",
       "status": "active",
       "missingDataHandling": "Unresolved rights reported per asset/branch; no invented pairings beyond shared trade/conversion edges.",
-      "line": 3101,
+      "line": 3102,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function modelBranchGraph\\s*\\(model,\\s*opts/",
         "found": true,
-        "line": 3101
+        "line": 3102
       },
       "referenceScriptsChecked": [
         {
@@ -4380,13 +4380,13 @@
       "epistemicType": "retrospective",
       "status": "active",
       "missingDataHandling": "Missing model -> unavailable; unverified/unpriced fields null with verification labels; no zero or benchmark substitution.",
-      "line": 3476,
+      "line": 3477,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function lifecycleCatalog\\s*\\(modelInput/",
         "found": true,
-        "line": 3476
+        "line": 3477
       },
       "referenceScriptsChecked": [
         {
@@ -4433,13 +4433,13 @@
       "epistemicType": "retrospective",
       "status": "active",
       "missingDataHandling": "Unavailable catalog -> []; missing fields skipped; lowercase comparisons.",
-      "line": 3639,
+      "line": 3640,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function filterLifecycleCatalog\\s*\\(catalog,\\s*filters/",
         "found": true,
-        "line": 3639
+        "line": 3640
       },
       "referenceScriptsChecked": [
         {
@@ -4495,13 +4495,13 @@
       "epistemicType": "retrospective",
       "status": "active",
       "missingDataHandling": "Missing production flags completeness false; partial/unavailable never coerced to zero/complete.",
-      "line": 3422,
+      "line": 3423,
       "exists": true,
       "existenceCheck": {
         "file": "asset-lifecycle.js",
         "pattern": "/function lifecycleProductionSummary\\s*\\(rawSpells\\)/",
         "found": true,
-        "line": 3422
+        "line": 3423
       },
       "referenceScriptsChecked": [
         {
@@ -5431,13 +5431,13 @@
       "epistemicType": "descriptive",
       "status": "active",
       "missingDataHandling": "Missing or below-threshold pools yield no read; no unsupported premium is fabricated.",
-      "line": 238,
+      "line": 348,
       "exists": true,
       "existenceCheck": {
         "file": "market-data.js",
         "pattern": "/function marketValue\\s*\\(league,\\s*name/",
         "found": true,
-        "line": 238
+        "line": 348
       },
       "referenceScriptsChecked": [
         {
@@ -5801,7 +5801,121 @@
       "evidence": [
         "scripts/audit-vault50-pricing-optimizer.js",
         "docs/audit/vault50/pricing-challengers.json",
-        "docs/audit/vault50/pricing-challengers.md"
+        "docs/audit/vault50/pricing-challengers.md",
+        "docs/audit/vault50/pricing-methods.json"
+      ]
+    },
+    {
+      "id": "draft-round-outcome-denominators",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "medium",
+      "area": "dynasty-intelligence.draftOutcomeSummary round rates",
+      "description": "Round-level starterRatePct divided by all matched covered rows while the numerator used only rows with complete starts, allowing missing or negative-start rows to leak into round rates.",
+      "fix": "Round rates now use the same matched non-negative covered/complete-start rows as the top level and expose rowsMissingCoverage/rowsMissingStarts. Stage 6 review and draft checks pass.",
+      "evidence": [
+        "scripts/audit-vault50-stage6-review.cjs",
+        "scripts/check-vault50-draft-league.js",
+        "docs/audit/vault50/stage6-review.json"
+      ]
+    },
+    {
+      "id": "historical-research-digest-gate",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "medium",
+      "area": "scripts/check-data-integrity.js historical receipt gate",
+      "description": "Historical-research receipt source digests were recorded but not gated, so stale source digests could pass validation.",
+      "fix": "check-data-integrity verifies all 34 source file digests against current checked-in files; historical-research receipt regenerated. Stage 6 review reports the gate present and passing.",
+      "evidence": [
+        "scripts/check-data-integrity.js",
+        "docs/audit/vault50/historical-research.json",
+        "docs/audit/vault50/stage6-review.json"
+      ]
+    },
+    {
+      "id": "price-audit-unknown-coercion",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "high",
+      "area": "trade-policy.js Policy.priceAudit missing/zero assets",
+      "description": "Policy.priceAudit coerced missing or unknown asset values to zero and returned a signed percentage (-200%) without a priced flag when inputs were unknown.",
+      "fix": "priceAudit exposes priced/pricedA/pricedB/additivePriced/missing counts, returns null signed/value fields when any asset lacks a positive finite value, avoids zero coercion, and withholds materialDisagreement/ktc when unknown. Trade analytics and competitive benchmark confirm priced:false.",
+      "evidence": [
+        "scripts/check-vault50-trade-analytics.js",
+        "docs/audit/vault50/stage6-review.json",
+        "docs/audit/vault50/competitive-benchmark.json"
+      ]
+    },
+    {
+      "id": "playoff-race-week-possibilities-pf",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "high",
+      "area": "playoffs.html weekPossibilities",
+      "description": "Week-by-week playoff possibilities referenced an undefined pf array, throwing ReferenceError and replacing the populated Playoff Race with a Sleeper load error at every width.",
+      "fix": "Uses teams[j].pf/teams[i].pf with points-against tie-break; populated 24-page Chromium audit reports zero page errors and Playoff Race renders at all eight widths.",
+      "evidence": [
+        "scripts/audit-vault50-product-mobile.cjs",
+        "docs/audit/vault50/product-mobile-audit.json"
+      ]
+    },
+    {
+      "id": "managers-duplicate-lifecycle-ids",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "medium",
+      "area": "asset-lifecycle.js branching DOM ids",
+      "description": "Multiple rendered lifecycle branch instances reused ids such as lc-branch-player-1 and lc-branch-player-34, creating duplicate DOM IDs on populated Managers pages.",
+      "fix": "Each rendered branch set gets a unique branchRenderSeq token; populated Chromium audit reports no duplicate IDs on any audited page.",
+      "evidence": [
+        "scripts/check-vault50-lifecycle-universal.js",
+        "docs/audit/vault50/product-mobile-audit.json"
+      ]
+    },
+    {
+      "id": "missing-league-progress-overwrite",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "medium",
+      "area": "managers.html / trade_grades.html / transition.html error states",
+      "description": "Late progress callbacks could overwrite a missing-league error status with loading text, and transition errors were not announced.",
+      "fix": "Load handlers stop progress updates after failure and use role=alert; the missing-league probe now shows an error on all 16 league-error pages (2 non-league pages correctly show their own interface).",
+      "evidence": [
+        "scripts/audit-vault50-product-mobile.cjs",
+        "docs/audit/vault50/product-mobile-audit.json"
+      ]
+    },
+    {
+      "id": "index-skip-link-and-mobile-touch-targets",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "low",
+      "area": "index.html and vault.css accessibility/mobile",
+      "description": "The home page lacked a skip-to-content link and several phone-width primary controls (summaries, selects, buttons) were 38–42px tall.",
+      "fix": "Added shared skip link/main-content target on index and mobile CSS raising primary summaries/buttons/selects/inputs/tabs to 44px; remaining compact inline links and dense checker rows are disclosed as candidates, not claimed fully eliminated.",
+      "evidence": [
+        "scripts/check-vault50-accessibility.js",
+        "docs/audit/vault50/product-mobile-audit.json"
+      ]
+    },
+    {
+      "id": "optimizer-frontier-recall-display-cap",
+      "status": "addressed-diagnostic-in-final-review",
+      "severity": "medium",
+      "area": "strategy-optimizer.js candidate interleaving and diagnostics",
+      "description": "Low displayed optimizer frontier recall (15/83 on 8x8) was mostly the 15-alternative display cap, while internal thorough recall was high; candidate ordering under-covered 2v2/2v1 package shapes.",
+      "fix": "Balanced 2:2:1 shape interleaving and coverage diagnostics added without changing objective weights; thorough internal recall rose to 70–75/83 on the eight objectives, exhaustive best retained with zero regret, and small balanced regressions are documented. Display cap unchanged at 15.",
+      "evidence": [
+        "scripts/check-vault50-optimizer-recall.js",
+        "docs/audit/vault50/optimizer-recall.json"
+      ]
+    },
+    {
+      "id": "public-json-duplicate-fetch",
+      "status": "fixed-in-vault50-final-review",
+      "severity": "medium",
+      "area": "market-data.js / player-card.js / vault-data-cache.js",
+      "description": "Pages loading market data fetched the same KTC trades and peer-baseline JSON repeatedly, and a failed KTC trade feed could appear as an empty list.",
+      "fix": "Shared public-JSON cache wired into all 15 market-data pages; duplicate URL kinds across four audited pages dropped 8→0, requests 114→106, encoded bytes 24.79M→21.43M, probe requests 21→9; unavailable KTC trades now throw/report explicitly. Mathematical output parity checks pass.",
+      "evidence": [
+        "scripts/audit-vault50-arch-perf-v2.cjs",
+        "docs/audit/vault50/arch-perf-v2.json",
+        "scripts/check-vault50-cache-resilience.js",
+        "scripts/check-vault50-parity.js"
       ]
     }
   ],
