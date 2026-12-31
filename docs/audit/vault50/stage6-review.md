@@ -1,6 +1,6 @@
 # Vault 5.0 Stage 6A–6D independent review and realistic Shapley benchmark
 
-Generated: 2026-12-31T06:32:38.712Z · HEAD `424290b8434deafaf951dc23ee44b7b211cb84be` · branch `freebuff/a0e9064de147fab3ad3f4292` · Node v24.22.1
+Generated: 2026-12-31T06:41:23.138Z · HEAD `67db24222fd70600cdc62206c75ef29c88fb3cbf` · branch `freebuff/a0e9064de147fab3ad3f4292` · Node v24.22.1
 
 Method: independent fixtures and hand/permutation references, not only existing Stage 6 checks. Asset stamps checked against committed HEAD objects. Dated receipt digests independently recomputed. Realistic Shapley scenarios use `Vault.bestSlotAssignment` on populated real-player rosters with per-team subset caching; each timed run uses a fresh evaluator.
 
@@ -180,7 +180,7 @@ None.
 ```json
 {
   "workingTree": true,
-  "head": "424290b8434deafaf951dc23ee44b7b211cb84be",
+  "head": "67db24222fd70600cdc62206c75ef29c88fb3cbf",
   "pages": 24,
   "refs": 224,
   "workerRefs": 2,
@@ -230,15 +230,15 @@ Allocations are in win-equivalent units for `head`, `median` and target-team `po
 
 | n | Exact method | Exact calls | Exact solves | Exact median ms (min–max) | Exact heap Δ MiB | Default method | Default calls | Default median ms | Default max abs err vs exact | Approx calls | Approx max abs err (head/median/points) | Exact permutation max diff | Independent orders diff (n=9) |
 |---:|---|---:|---:|---|---:|---|---:|---:|---|---:|---|---|---|
-| 9 | exact | 512 | 154 | 18.642 (15.883–39.363) | 1.76 | exact | 512 | 24.602 | 0.000e+0 | 74 | 0.000 / 0.000 / 0.280 | 1.776e-15 | 6.995e-12 |
-| 10 | exact | 1024 | 158 | 23.731 (21.166–33.036) | 2.81 | exact | 1024 | 26.163 | 0.000e+0 | 92 | 0.000 / 0.000 / 0.294 | 4.885e-15 | — |
-| 11 | exact | 2048 | 164 | 43.490 (29.125–60.043) | -0.28 | exact | 2048 | 26.572 | 0.000e+0 | 112 | 0.000 / 0.000 / 0.306 | 1.243e-14 | — |
-| 12 | exact | 4096 | 300 | 61.965 (59.201–79.387) | -1.38 | exact | 4096 | 79.600 | 0.000e+0 | 134 | 0.000 / 0.000 / 0.351 | 2.309e-14 | — |
-| 13 | exact | 8192 | 305 | 132.058 (123.442–139.989) | 15.81 | balanced-order approximation | 158 | 8.467 | 3.596e-1 | 158 | 0.000 / 0.000 / 0.360 | 5.684e-14 | — |
+| 9 | exact | 512 | 154 | 27.818 (18.251–34.584) | 1.79 | exact | 512 | 14.629 | 0.000e+0 | 74 | 0.000 / 0.000 / 0.280 | 5.329e-15 | 1.333e-11 |
+| 10 | exact | 1024 | 158 | 23.868 (17.778–32.491) | 2.85 | exact | 1024 | 19.983 | 0.000e+0 | 92 | 0.000 / 0.000 / 0.294 | 1.243e-14 | — |
+| 11 | exact | 2048 | 164 | 40.280 (33.116–43.963) | -0.51 | exact | 2048 | 30.794 | 0.000e+0 | 112 | 0.000 / 0.000 / 0.306 | 8.882e-15 | — |
+| 12 | exact | 4096 | 300 | 55.996 (51.833–59.857) | -1.29 | exact | 4096 | 71.240 | 0.000e+0 | 134 | 0.000 / 0.000 / 0.351 | 4.086e-14 | — |
+| 13 | exact | 8192 | 305 | 135.873 (100.779–140.371) | 0.56 | balanced-order approximation | 158 | 6.894 | 3.596e-1 | 158 | 0.000 / 0.000 / 0.360 | 5.507e-14 | — |
 
-At n=13 the default is balanced-order approximation; it uses 158 scenarios versus 8192 for exactLimit 14. Default approximation error vs exact is head 0, median 0, points 0.3595708333333354.
+At n=13 the default is balanced-order approximation; it uses 158 scenarios versus 8192 for exactLimit 14. Default approximation error vs exact is head 0, median 0, points 0.3595708333333041.
 
-Dummy-trade checks: n=9: dummy share {"head":0,"median":0,"points":0}, max real share diff 7.994e-14; n=12: dummy share {"head":0,"median":0,"points":0}, max real share diff 1.381e-13.
+Dummy-trade checks: n=9: dummy share {"head":0,"median":0,"points":0}, max real share diff 5.862e-14; n=12: dummy share {"head":0,"median":0,"points":0}, max real share diff 3.695e-13.
 
 ### 12-team 1QB PPR populated fixture (`oneqb12_sf`)
 
@@ -251,15 +251,15 @@ Dummy-trade checks: n=9: dummy share {"head":0,"median":0,"points":0}, max real 
 
 | n | Exact method | Exact calls | Exact solves | Exact median ms (min–max) | Exact heap Δ MiB | Default method | Default calls | Default median ms | Default max abs err vs exact | Approx calls | Approx max abs err (head/median/points) | Exact permutation max diff | Independent orders diff (n=9) |
 |---:|---|---:|---:|---|---:|---|---:|---:|---|---:|---|---|---|
-| 9 | exact | 512 | 532 | 23.393 (17.530–48.694) | 15.21 | exact | 512 | 22.992 | 0.000e+0 | 74 | 0.122 / 0.000 / 0.162 | 2.220e-16 | 2.939e-12 |
-| 10 | exact | 1024 | 1045 | 39.875 (35.549–44.846) | -1.64 | exact | 1024 | 38.707 | 0.000e+0 | 92 | 0.133 / 0.000 / 0.122 | 2.220e-15 | — |
-| 11 | exact | 2048 | 2070 | 92.069 (80.698–97.673) | -2.77 | exact | 2048 | 81.564 | 0.000e+0 | 112 | 0.111 / 0.000 / 0.147 | 1.776e-15 | — |
-| 12 | exact | 4096 | 4120 | 175.280 (171.032–213.001) | -4.89 | exact | 4096 | 161.974 | 0.000e+0 | 134 | 0.120 / 0.000 / 0.209 | 7.105e-15 | — |
-| 13 | exact | 8192 | 8218 | 383.412 (335.375–408.821) | -8.90 | balanced-order approximation | 158 | 5.859 | 1.990e-1 | 158 | 0.132 / 0.000 / 0.199 | 6.661e-15 | — |
+| 9 | exact | 512 | 532 | 17.952 (15.284–25.616) | 15.20 | exact | 512 | 14.832 | 0.000e+0 | 74 | 0.122 / 0.000 / 0.162 | 4.441e-16 | 1.829e-12 |
+| 10 | exact | 1024 | 1045 | 38.196 (30.433–60.085) | -1.70 | exact | 1024 | 35.608 | 0.000e+0 | 92 | 0.133 / 0.000 / 0.113 | 8.882e-16 | — |
+| 11 | exact | 2048 | 2070 | 89.043 (62.066–103.587) | -2.86 | exact | 2048 | 87.881 | 0.000e+0 | 112 | 0.111 / 0.000 / 0.147 | 6.661e-16 | — |
+| 12 | exact | 4096 | 4120 | 155.293 (145.415–178.767) | -4.99 | exact | 4096 | 179.399 | 0.000e+0 | 134 | 0.126 / 0.000 / 0.218 | 3.331e-15 | — |
+| 13 | exact | 8192 | 8218 | 349.738 (313.127–359.923) | -9.05 | balanced-order approximation | 158 | 5.099 | 1.990e-1 | 158 | 0.138 / 0.000 / 0.199 | 5.329e-15 | — |
 
-At n=13 the default is balanced-order approximation; it uses 158 scenarios versus 8192 for exactLimit 14. Default approximation error vs exact is head 0.13168775668775676, median 0, points 0.19896833333333275.
+At n=13 the default is balanced-order approximation; it uses 158 scenarios versus 8192 for exactLimit 14. Default approximation error vs exact is head 0.1381451881451882, median 0, points 0.1989683333333272.
 
-Dummy-trade checks: n=9: dummy share {"head":0,"median":0,"points":0}, max real share diff 1.332e-15; n=12: dummy share {"head":0,"median":0,"points":0}, max real share diff 2.398e-14.
+Dummy-trade checks: n=9: dummy share {"head":0,"median":0,"points":0}, max real share diff 1.776e-15; n=12: dummy share {"head":0,"median":0,"points":0}, max real share diff 7.550e-15.
 
 ## Limitations
 

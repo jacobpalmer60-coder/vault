@@ -1,7 +1,7 @@
 {
   "schema": "vault50-competitive-benchmark-v1",
   "kind": "competitive-benchmark",
-  "generatedAt": "2026-12-31T06:32:27.202Z",
+  "generatedAt": "2026-12-31T06:41:12.286Z",
   "scope": "Vault vs KeepTradeCut, Dynasty Daddy and Roster Audit using identical frozen public snapshots, Gold transactions and synthetic league-format fixtures. Research only; no production pricing, grading weights, Vault Values or source files changed.",
   "safeguards": [
     "No login, API key, private database, paid service, bulk collection or competitor scraping beyond low-volume public GET probes.",
@@ -3532,7 +3532,7 @@
       "feature": "Performance",
       "vault": {
         "classification": "partially_verified",
-        "evidence": "Local synthetic Node benchmark: 0.1435 ms median per Gold 4-for-2 priceAudit (100 iterations); checked-in performance-v50: loadVault 5.783 ms, optimizer fixture 174.964 ms, trade.html 568699 gzip bytes. Competitor public endpoints are remote single-request timings; not equivalent and not field data."
+        "evidence": "Local synthetic Node benchmark: 0.1506 ms median per Gold 4-for-2 priceAudit (100 iterations); checked-in performance-v50: loadVault 5.783 ms, optimizer fixture 174.964 ms, trade.html 568699 gzip bytes. Competitor public endpoints are remote single-request timings; not equivalent and not field data."
       },
       "ktc": {
         "classification": "partially_verified",
@@ -3551,7 +3551,7 @@
   ],
   "onlineProbes": {
     "executed": false,
-    "probedAt": "2026-12-31T06:32:27.066Z",
+    "probedAt": "2026-12-31T06:41:12.134Z",
     "notes": "Minimal public GET probes only; frozen checked-in snapshots are used for the provider comparisons.",
     "endpoints": []
   },
@@ -3567,8 +3567,8 @@
   "vaultLocalTiming": {
     "scenario": "Gold Taylor/Nico 4-for-2 (current frozen KTC/grade snapshot)",
     "iterations": 500,
-    "medianMs": 0.1435,
-    "p95Ms": 0.2541,
+    "medianMs": 0.1506,
+    "p95Ms": 0.4265,
     "basis": "Node local synthetic CPU timing; not browser/field latency"
   },
   "validation": {

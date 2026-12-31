@@ -1,6 +1,6 @@
 # Vault 5.0 independent dynasty decision-support validation
 
-Generated: 2026-12-31T06:32:07.592Z · HEAD `424290b8434deafaf951dc23ee44b7b211cb84be` · domains: **11/11 passed** · confirmed defects: **0**
+Generated: 2026-12-31T06:40:52.426Z · HEAD `67db24222fd70600cdc62206c75ef29c88fb3cbf` · domains: **11/11 passed** · confirmed defects: **0**
 
 ## Scope
 

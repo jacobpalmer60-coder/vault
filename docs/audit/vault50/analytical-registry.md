@@ -1,6 +1,6 @@
 # Vault 5.0 analytical registry
 
-Generated: 2026-12-31T06:31:30.396Z · status: **pass**
+Generated: 2026-12-31T06:40:19.795Z · status: **pass**
 
 Entries: 92 · existing: 92 · missing: 0 · live reference checks: 14/14 passed
 

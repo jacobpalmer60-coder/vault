@@ -1,6 +1,6 @@
 {
   "schema": "vault50-pricing-methods-v1",
-  "generatedAt": "2026-12-31T06:32:26.798Z",
+  "generatedAt": "2026-12-31T06:41:11.965Z",
   "scope": "Offline pricing methodology investigation using frozen checked-in public files. No network, no production pricing formula, grade weight, Vault Value or publisher change.",
   "inputs": {
     "data/ktc-trades-oneQB.json": {
@@ -48,8 +48,8 @@
       "bytes": 1056274
     },
     "data/projections.json": {
-      "sha256_16": "b151a5876d1b8cd3",
-      "bytes": 480219
+      "sha256_16": "5710768f60776391",
+      "bytes": 480245
     }
   },
   "codeInputs": {

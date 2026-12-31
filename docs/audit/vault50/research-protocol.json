@@ -1,6 +1,6 @@
 {
   "schema": "vault50-research-protocol-v1",
-  "registeredAt": "2026-12-31T06:31:29.900Z",
+  "registeredAt": "2026-12-31T06:40:19.453Z",
   "purpose": "Pre-registered descriptive research plan for Vault 5.0. No naive pooling, causal claims, backfilled captures or new bulk collection.",
   "guardrails": [
     "Freeze decision-date inputs only; outcome horizons never choose eligibility or orientation.",

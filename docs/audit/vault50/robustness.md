@@ -1,6 +1,6 @@
 # Vault 5.0 decision robustness
 
-Generated: 2026-12-31T06:31:14.990Z
+Generated: 2026-12-31T06:40:07.330Z
 Status: **PASS** — 8/8 checks pass.
 
 Scope: Phase 5 decision robustness stress matrix for one synthetic fair balanced recommendation across price marks, projections, draft pick marks, policy version, single-asset mark shocks, recommendation mode, search budget and incomplete evidence. Deterministic fixed-evaluation budget (default 80) with deadlineMs=120000 to remove wall-clock variation.

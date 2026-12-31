@@ -1,14 +1,14 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T06:31:33.652Z",
-  "branchHead": "424290b8434deafaf951dc23ee44b7b211cb84be",
+  "generatedAt": "2026-12-31T06:40:22.602Z",
+  "branchHead": "67db24222fd70600cdc62206c75ef29c88fb3cbf",
   "strictMode": false,
   "summary": {
     "checks": 30,
     "passed": 30,
     "failed": 0,
-    "findings": 6,
+    "findings": 5,
     "trades": 8359282,
     "leagueSeasons": 435519,
     "latestRunAt": "2026-12-30T22:48:30.921Z",
@@ -21,7 +21,7 @@
       "ok": true,
       "detail": {
         "files": 111,
-        "bytes": 86468177,
+        "bytes": 86468236,
         "errors": []
       }
     },
@@ -448,17 +448,6 @@
       "interpretation": "Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows."
     },
     {
-      "id": "control-manifest-worktree-drift",
-      "severity": "publication-integrity",
-      "status": "reported",
-      "finding": "2 control-source manifest paths differ from the working tree (includes uncommitted Stage 6 edits).",
-      "evidence": [
-        "status.html",
-        "trade.html"
-      ],
-      "interpretation": "Expected while changes are uncommitted. Rebuild the manifest after committing the final tree; keep the dated receipt rather than editing blob ids by hand."
-    },
-    {
       "id": "health-research-flag",
       "severity": "reporting",
       "status": "fixed-in-checked-files",
@@ -507,7 +496,7 @@
   "evidence": {
     "inventory": {
       "jsonFiles": 111,
-      "bytes": 86468177,
+      "bytes": 86468236,
       "nonFiniteOrParseErrors": 0,
       "errors": []
     },
@@ -967,7 +956,7 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T06:20:39.169Z",
+      "builtAt": "2026-12-31T06:37:16.798Z",
       "files": 55,
       "eligibleFiles": 9,
       "bytes": 26966569,
@@ -988,20 +977,7 @@
       "controlManifest": {
         "files": 14,
         "headDrift": [],
-        "worktreeDrift": [
-          {
-            "file": "status.html",
-            "recorded": "53cd227b993402597e40675ce85b8878d2966517",
-            "current": "95a30a75755bae80cda0b40c1422f6436140110d",
-            "head": "53cd227b993402597e40675ce85b8878d2966517"
-          },
-          {
-            "file": "trade.html",
-            "recorded": "a7bd4d6508b2ac41f2a63cdab0e743f7fdd720dd",
-            "current": "af8209518011add3f0520a5b50292ae03da9e4a5",
-            "head": "a7bd4d6508b2ac41f2a63cdab0e743f7fdd720dd"
-          }
-        ],
+        "worktreeDrift": [],
         "modelCheck": {
           "id": 51864510761,
           "sha": "e7fe1ed20667367e7fe6e0e89813bdafde0d4680",

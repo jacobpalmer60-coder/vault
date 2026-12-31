@@ -1,7 +1,7 @@
 {
   "schema": "vault50-stage6-independent-review-v1",
-  "generatedAt": "2026-12-31T06:32:38.712Z",
-  "head": "424290b8434deafaf951dc23ee44b7b211cb84be",
+  "generatedAt": "2026-12-31T06:41:23.138Z",
+  "head": "67db24222fd70600cdc62206c75ef29c88fb3cbf",
   "branch": "freebuff/a0e9064de147fab3ad3f4292",
   "node": "v24.22.1",
   "scope": "Independent review of committed Stage 6A-6D changes plus realistic populated-league exact Shapley benchmark. Read-only on existing source.",
@@ -164,7 +164,7 @@
       "ok": true,
       "detail": {
         "workingTree": true,
-        "head": "424290b8434deafaf951dc23ee44b7b211cb84be",
+        "head": "67db24222fd70600cdc62206c75ef29c88fb3cbf",
         "pages": 24,
         "refs": 224,
         "workerRefs": 2,
@@ -415,10 +415,10 @@
               "scenarioCalls": 512,
               "lineupSolves": 154,
               "cacheEntries": 154,
-              "medianMs": 18.642016999999896,
-              "minMs": 15.883226999999806,
-              "maxMs": 39.36269600000014,
-              "heapDeltaMiB": 1.75830078125,
+              "medianMs": 27.818381000000045,
+              "minMs": 18.250577999999905,
+              "maxMs": 34.5835239999999,
+              "heapDeltaMiB": 1.7910003662109375,
               "alloc": [
                 {
                   "head": 0,
@@ -428,17 +428,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.487541071428586
+                  "points": 10.397541071428568
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7057791666666625
+                  "points": -0.7067791666666648
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.359848809523804
+                  "points": 2.1793488095238134
                 },
                 {
                   "head": 0,
@@ -448,48 +448,48 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.4679791666666608
+                  "points": -1.4659791666666595
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.603635714285751
+                  "points": -8.257635714285716
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.9989517857142998
+                  "points": 1.8184517857143019
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0475476190476174
+                  "points": 1.047547619047612
                 }
               ],
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 5.11649523809524
+                "points": 5.012495238095255
               },
               "sumAlloc": {
                 "head": 0,
                 "median": 0,
-                "points": 5.116495238095233
+                "points": 5.012495238095254
               },
               "permutationMaxDiff": {
                 "head": 0,
                 "median": 0,
-                "points": 1.7763568394002505e-15
+                "points": 5.329070518200751e-15
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 512,
               "lineupSolves": 154,
-              "medianMs": 24.60153000000014,
-              "minMs": 16.644377000000077,
-              "maxMs": 33.72791399999983,
-              "heapDeltaMiB": 0.6874008178710938,
+              "medianMs": 14.628856000000042,
+              "minMs": 13.136864999999943,
+              "maxMs": 29.43258200000014,
+              "heapDeltaMiB": 0.708343505859375,
               "alloc": [
                 {
                   "head": 0,
@@ -499,17 +499,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.487541071428586
+                  "points": 10.397541071428568
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7057791666666625
+                  "points": -0.7067791666666648
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.359848809523804
+                  "points": 2.1793488095238134
                 },
                 {
                   "head": 0,
@@ -519,28 +519,28 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.4679791666666608
+                  "points": -1.4659791666666595
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.603635714285751
+                  "points": -8.257635714285716
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.9989517857142998
+                  "points": 1.8184517857143019
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0475476190476174
+                  "points": 1.047547619047612
                 }
               ],
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 5.11649523809524
+                "points": 5.012495238095255
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -550,17 +550,17 @@
               "permutationMaxDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 1.7763568394002505e-15
+                "points": 5.329070518200751e-15
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 74,
               "lineupSolves": 70,
-              "medianMs": 6.0509129999998095,
-              "minMs": 4.705441999999948,
-              "maxMs": 18.246656999999914,
-              "heapDeltaMiB": 3.295257568359375,
+              "medianMs": 7.630582999999888,
+              "minMs": 6.524992000000111,
+              "maxMs": 8.655734000000166,
+              "heapDeltaMiB": -3.5568313598632812,
               "alloc": [
                 {
                   "head": 0,
@@ -570,17 +570,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.514226190476197
+                  "points": 10.424226190476196
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.8809563492063478
+                  "points": -0.8819563492063496
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.204422619047612
+                  "points": 2.0239226190476245
                 },
                 {
                   "head": 0,
@@ -590,33 +590,33 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.1881027777777708
+                  "points": -1.186102777777774
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.605000000000004
+                  "points": -8.259000000000002
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.9896833333333326
+                  "points": 1.8091833333333407
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0822222222222218
+                  "points": 1.0822222222222153
                 }
               ],
               "maxAbsDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 0.27987638888889
+                "points": 0.27987638888888555
               },
               "reconciliationErrorVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 8.881784197001252e-15
+                "points": 4.440892098500626e-15
               }
             },
             "orderReference": {
@@ -624,7 +624,7 @@
               "maxAbsDiff": {
                 "head": 0,
                 "median": 0,
-                "points": 6.995293233558186e-12
+                "points": 1.3326229009180679e-11
               }
             },
             "dummyTrade": {
@@ -635,7 +635,7 @@
                 "median": 0,
                 "points": 0
               },
-              "maxRealShareDiff": 7.993605777301127e-14
+              "maxRealShareDiff": 5.861977570020827e-14
             }
           },
           {
@@ -645,10 +645,10 @@
               "scenarioCalls": 1024,
               "lineupSolves": 158,
               "cacheEntries": 158,
-              "medianMs": 23.73097000000007,
-              "minMs": 21.165977999999996,
-              "maxMs": 33.035613999999896,
-              "heapDeltaMiB": 2.8086013793945312,
+              "medianMs": 23.86765000000014,
+              "minMs": 17.778066999999965,
+              "maxMs": 32.49146300000007,
+              "heapDeltaMiB": 2.85430908203125,
               "alloc": [
                 {
                   "head": 0,
@@ -658,17 +658,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.487541071428563
+                  "points": 10.397541071428627
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7057791666666636
+                  "points": -0.7067791666666625
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.359848809523793
+                  "points": 2.179348809523798
                 },
                 {
                   "head": 0,
@@ -678,22 +678,22 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.4679791666666635
+                  "points": -1.4659791666666595
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.603635714285671
+                  "points": -8.257635714285716
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.9989517857142733
+                  "points": 1.8184517857142768
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0475476190476174
+                  "points": 1.0475476190476127
                 },
                 {
                   "head": 0,
@@ -704,27 +704,27 @@
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 5.11649523809524
+                "points": 5.012495238095255
               },
               "sumAlloc": {
                 "head": 0,
                 "median": 0,
-                "points": 5.116495238095247
+                "points": 5.012495238095277
               },
               "permutationMaxDiff": {
                 "head": 0,
                 "median": 0,
-                "points": 4.884981308350689e-15
+                "points": 1.2434497875801753e-14
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 1024,
               "lineupSolves": 158,
-              "medianMs": 26.16268100000002,
-              "minMs": 19.50778799999989,
-              "maxMs": 41.82851699999992,
-              "heapDeltaMiB": 2.8430252075195312,
+              "medianMs": 19.98314800000003,
+              "minMs": 18.264906999999994,
+              "maxMs": 31.68912300000011,
+              "heapDeltaMiB": 2.8655624389648438,
               "alloc": [
                 {
                   "head": 0,
@@ -734,17 +734,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.487541071428563
+                  "points": 10.397541071428627
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7057791666666636
+                  "points": -0.7067791666666625
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.359848809523793
+                  "points": 2.179348809523798
                 },
                 {
                   "head": 0,
@@ -754,22 +754,22 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.4679791666666635
+                  "points": -1.4659791666666595
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.603635714285671
+                  "points": -8.257635714285716
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.9989517857142733
+                  "points": 1.8184517857142768
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0475476190476174
+                  "points": 1.0475476190476127
                 },
                 {
                   "head": 0,
@@ -780,7 +780,7 @@
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 5.11649523809524
+                "points": 5.012495238095255
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -790,17 +790,17 @@
               "permutationMaxDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 4.884981308350689e-15
+                "points": 1.2434497875801753e-14
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 92,
               "lineupSolves": 74,
-              "medianMs": 6.008832999999868,
-              "minMs": 5.15406199999984,
-              "maxMs": 10.420423999999912,
-              "heapDeltaMiB": -4.43994140625,
+              "medianMs": 11.620724999999993,
+              "minMs": 5.348472000000129,
+              "maxMs": 12.262444999999843,
+              "heapDeltaMiB": 3.529937744140625,
               "alloc": [
                 {
                   "head": 0,
@@ -810,17 +810,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.565953571428578
+                  "points": 10.475953571428581
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.9173607142857125
+                  "points": -0.9183607142857142
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.16340773809523
+                  "points": 1.9829077380952431
                 },
                 {
                   "head": 0,
@@ -830,22 +830,22 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.1734803571428494
+                  "points": -1.1714803571428527
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.605000000000004
+                  "points": -8.259
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.007224999999999
+                  "points": 1.8267250000000086
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0757499999999993
+                  "points": 1.0757499999999922
                 },
                 {
                   "head": 0,
@@ -856,12 +856,12 @@
               "maxAbsDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 0.29449880952381413
+                "points": 0.2944988095238068
               },
               "reconciliationErrorVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 6.217248937900877e-15
+                "points": 2.042810365310288e-14
               }
             },
             "orderReference": null,
@@ -874,10 +874,10 @@
               "scenarioCalls": 2048,
               "lineupSolves": 164,
               "cacheEntries": 164,
-              "medianMs": 43.49040799999966,
-              "minMs": 29.12524200000007,
-              "maxMs": 60.04347400000006,
-              "heapDeltaMiB": -0.28281402587890625,
+              "medianMs": 40.27951600000006,
+              "minMs": 33.115692999999965,
+              "maxMs": 43.963488000000325,
+              "heapDeltaMiB": -0.50689697265625,
               "alloc": [
                 {
                   "head": 0,
@@ -887,17 +887,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.487541071428575
+                  "points": 10.397541071428625
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7057791666666603
+                  "points": -0.7067791666666677
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.3598488095238253
+                  "points": 2.179348809523849
                 },
                 {
                   "head": 0,
@@ -907,22 +907,22 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.4679791666666542
+                  "points": -1.4659791666666553
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.603635714285666
+                  "points": -8.257635714285652
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.9989517857142705
+                  "points": 1.8184517857142617
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0475476190476212
+                  "points": 1.0475476190476154
                 },
                 {
                   "head": 0,
@@ -938,27 +938,27 @@
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 5.11649523809524
+                "points": 5.012495238095255
               },
               "sumAlloc": {
                 "head": 0,
                 "median": 0,
-                "points": 5.116495238095312
+                "points": 5.0124952380953784
               },
               "permutationMaxDiff": {
                 "head": 0,
                 "median": 0,
-                "points": 1.2434497875801753e-14
+                "points": 8.881784197001252e-15
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 2048,
               "lineupSolves": 164,
-              "medianMs": 26.571901000000253,
-              "minMs": 26.267951000000267,
-              "maxMs": 28.117330999999922,
-              "heapDeltaMiB": -0.853302001953125,
+              "medianMs": 30.794033000000127,
+              "minMs": 27.884660999999596,
+              "maxMs": 36.89735500000006,
+              "heapDeltaMiB": -0.8086929321289062,
               "alloc": [
                 {
                   "head": 0,
@@ -968,17 +968,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.487541071428575
+                  "points": 10.397541071428625
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7057791666666603
+                  "points": -0.7067791666666677
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.3598488095238253
+                  "points": 2.179348809523849
                 },
                 {
                   "head": 0,
@@ -988,22 +988,22 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.4679791666666542
+                  "points": -1.4659791666666553
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.603635714285666
+                  "points": -8.257635714285652
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.9989517857142705
+                  "points": 1.8184517857142617
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0475476190476212
+                  "points": 1.0475476190476154
                 },
                 {
                   "head": 0,
@@ -1019,7 +1019,7 @@
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 5.11649523809524
+                "points": 5.012495238095255
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -1029,17 +1029,17 @@
               "permutationMaxDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 1.2434497875801753e-14
+                "points": 8.881784197001252e-15
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 112,
               "lineupSolves": 80,
-              "medianMs": 5.8631130000003395,
-              "minMs": 5.153882000000067,
-              "maxMs": 6.461193000000094,
-              "heapDeltaMiB": 3.8368988037109375,
+              "medianMs": 6.371901999999864,
+              "minMs": 5.769043000000238,
+              "maxMs": 7.036313000000064,
+              "heapDeltaMiB": 3.84423828125,
               "alloc": [
                 {
                   "head": 0,
@@ -1049,17 +1049,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.60827597402598
+                  "points": 10.518275974025977
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.9471461038961011
+                  "points": -0.9481461038961034
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.1298501082250993
+                  "points": 1.9493501082251123
                 },
                 {
                   "head": 0,
@@ -1069,22 +1069,22 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.1615165584415499
+                  "points": -1.1595165584415534
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -8.605000000000002
+                  "points": -8.258999999999999
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.021577272727271
+                  "points": 1.841077272727282
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 1.0704545454545447
+                  "points": 1.0704545454545369
                 },
                 {
                   "head": 0,
@@ -1100,12 +1100,12 @@
               "maxAbsDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 0.3064626082251043
+                "points": 0.30646260822510185
               },
               "reconciliationErrorVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 6.927791673660977e-14
+                "points": 1.234568003383174e-13
               }
             },
             "orderReference": null,
@@ -1118,10 +1118,10 @@
               "scenarioCalls": 4096,
               "lineupSolves": 300,
               "cacheEntries": 300,
-              "medianMs": 61.96516500000007,
-              "minMs": 59.20112400000016,
-              "maxMs": 79.38708200000019,
-              "heapDeltaMiB": -1.3840713500976562,
+              "medianMs": 55.996173,
+              "minMs": 51.83267100000012,
+              "maxMs": 59.85699400000021,
+              "heapDeltaMiB": -1.2929153442382812,
               "alloc": [
                 {
                   "head": 0,
@@ -1131,42 +1131,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.598098214285589
+                  "points": 10.508098214285848
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7404815476190378
+                  "points": -0.7414815476190452
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.3892392857143534
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -1.5026815476190252
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -8.585635714285726
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 2.025561309523815
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0.9943642857142528
+                  "points": 2.2087392857143477
                 },
                 {
                   "head": 0,
@@ -1176,38 +1151,63 @@
                 {
                   "head": 0,
                   "median": 0,
+                  "points": -1.5006815476190396
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": -8.239635714285756
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 1.8450613095238029
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 0.994364285714245
+                },
+                {
+                  "head": 0,
+                  "median": 0,
                   "points": 0
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 3.0992809523808664
+                  "points": 0
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 3.099280952380862
                 }
               ],
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 8.277745238095264
+                "points": 8.17374523809525
               },
               "sumAlloc": {
                 "head": 0,
                 "median": 0,
-                "points": 8.27774523809509
+                "points": 8.173745238095265
               },
               "permutationMaxDiff": {
                 "head": 0,
                 "median": 0,
-                "points": 2.3092638912203256e-14
+                "points": 4.085620730620576e-14
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 4096,
               "lineupSolves": 300,
-              "medianMs": 79.60026299999981,
-              "minMs": 51.35773100000006,
-              "maxMs": 87.38956499999995,
-              "heapDeltaMiB": -1.3927841186523438,
+              "medianMs": 71.23997799999961,
+              "minMs": 60.80167500000016,
+              "maxMs": 83.98962399999982,
+              "heapDeltaMiB": -1.3745651245117188,
               "alloc": [
                 {
                   "head": 0,
@@ -1217,42 +1217,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.598098214285589
+                  "points": 10.508098214285848
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7404815476190378
+                  "points": -0.7414815476190452
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.3892392857143534
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -1.5026815476190252
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -8.585635714285726
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 2.025561309523815
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0.9943642857142528
+                  "points": 2.2087392857143477
                 },
                 {
                   "head": 0,
@@ -1262,18 +1237,43 @@
                 {
                   "head": 0,
                   "median": 0,
+                  "points": -1.5006815476190396
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": -8.239635714285756
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 1.8450613095238029
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 0.994364285714245
+                },
+                {
+                  "head": 0,
+                  "median": 0,
                   "points": 0
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 3.0992809523808664
+                  "points": 0
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 3.099280952380862
                 }
               ],
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 8.277745238095264
+                "points": 8.17374523809525
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -1283,17 +1283,17 @@
               "permutationMaxDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 2.3092638912203256e-14
+                "points": 4.085620730620576e-14
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 134,
               "lineupSolves": 100,
-              "medianMs": 8.03871300000037,
-              "minMs": 6.297383000000082,
-              "maxMs": 9.157073999999739,
-              "heapDeltaMiB": 4.7982940673828125,
+              "medianMs": 7.1507229999997435,
+              "minMs": 6.4084829999997055,
+              "maxMs": 7.815312999999605,
+              "heapDeltaMiB": 4.7985076904296875,
               "alloc": [
                 {
                   "head": 0,
@@ -1303,42 +1303,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.721169642857149
+                  "points": 10.631169642857147
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.0068005952380916
+                  "points": -1.007800595238095
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.1018854166666636
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -1.1515467261904675
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -8.605000000000002
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 2.0842875000000003
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 1.0152916666666685
+                  "points": 1.9213854166666664
                 },
                 {
                   "head": 0,
@@ -1348,23 +1323,48 @@
                 {
                   "head": 0,
                   "median": 0,
+                  "points": -1.1495467261904693
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": -8.259000000000006
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 1.9037875000000113
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 1.0152916666666605
+                },
+                {
+                  "head": 0,
+                  "median": 0,
                   "points": 0
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 3.1184583333333413
+                  "points": 0
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 3.1184583333333302
                 }
               ],
               "maxAbsDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 0.3511348214285577
+                "points": 0.35113482142857033
               },
               "reconciliationErrorVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 1.7053025658242404e-13
+                "points": 1.7763568394002505e-14
               }
             },
             "orderReference": null,
@@ -1376,7 +1376,7 @@
                 "median": 0,
                 "points": 0
               },
-              "maxRealShareDiff": 1.3811174426336947e-13
+              "maxRealShareDiff": 3.694822225952521e-13
             }
           },
           {
@@ -1386,10 +1386,10 @@
               "scenarioCalls": 8192,
               "lineupSolves": 305,
               "cacheEntries": 305,
-              "medianMs": 132.05804400000034,
-              "minMs": 123.44190000000026,
-              "maxMs": 139.98871699999972,
-              "heapDeltaMiB": 15.814018249511719,
+              "medianMs": 135.87320499999987,
+              "minMs": 100.77910099999963,
+              "maxMs": 140.3711269999999,
+              "heapDeltaMiB": 0.5639114379882812,
               "alloc": [
                 {
                   "head": 0,
@@ -1399,42 +1399,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.598098214285548
+                  "points": 10.508098214285585
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.7404815476190614
+                  "points": -0.7414815476190293
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.3892392857142153
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -1.50268154761904
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -8.585635714285592
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 2.025561309523748
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0.9943642857142435
+                  "points": 2.2087392857143024
                 },
                 {
                   "head": 0,
@@ -1444,12 +1419,37 @@
                 {
                   "head": 0,
                   "median": 0,
+                  "points": -1.5006815476190107
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": -8.239635714285386
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 1.8450613095238488
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 0.9943642857142351
+                },
+                {
+                  "head": 0,
+                  "median": 0,
                   "points": 0
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 3.0992809523809863
+                  "points": 0
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 3.099280952380982
                 },
                 {
                   "head": 0,
@@ -1460,27 +1460,27 @@
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 8.277745238095264
+                "points": 8.17374523809525
               },
               "sumAlloc": {
                 "head": 0,
                 "median": 0,
-                "points": 8.277745238095045
+                "points": 8.17374523809553
               },
               "permutationMaxDiff": {
                 "head": 0,
                 "median": 0,
-                "points": 5.684341886080802e-14
+                "points": 5.5067062021407764e-14
               }
             },
             "default": {
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 105,
-              "medianMs": 8.466562999999951,
-              "minMs": 7.521773000000394,
-              "maxMs": 11.926994999999806,
-              "heapDeltaMiB": 5.0914459228515625,
+              "medianMs": 6.8938130000001365,
+              "minMs": 6.741982999999891,
+              "maxMs": 8.373783999999887,
+              "heapDeltaMiB": 5.090339660644531,
               "alloc": [
                 {
                   "head": 0,
@@ -1490,42 +1490,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.761118131868137
+                  "points": 10.671118131868138
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.0412005494505459
+                  "points": -1.042200549450549
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.0782229853479817
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -1.1431107142857047
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -8.605000000000002
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 2.1139269230769235
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0.9920384615384629
+                  "points": 1.8977229853479853
                 },
                 {
                   "head": 0,
@@ -1535,12 +1510,37 @@
                 {
                   "head": 0,
                   "median": 0,
+                  "points": -1.1411107142857067
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": -8.259000000000004
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 1.9334269230769343
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 0.9920384615384551
+                },
+                {
+                  "head": 0,
+                  "median": 0,
                   "points": 0
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 3.12175000000001
+                  "points": 0
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 3.121749999999998
                 },
                 {
                   "head": 0,
@@ -1551,12 +1551,12 @@
               "delta": {
                 "head": 0,
                 "median": 0,
-                "points": 8.277745238095264
+                "points": 8.17374523809525
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 0.3595708333333354
+                "points": 0.3595708333333041
               },
               "permutationMaxDiffVsExact": null
             },
@@ -1564,10 +1564,10 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 105,
-              "medianMs": 7.746772999999848,
-              "minMs": 7.005683000000317,
-              "maxMs": 9.854003999999804,
-              "heapDeltaMiB": 5.0900421142578125,
+              "medianMs": 7.443862999999965,
+              "minMs": 7.147973000000093,
+              "maxMs": 7.893483000000288,
+              "heapDeltaMiB": 5.091270446777344,
               "alloc": [
                 {
                   "head": 0,
@@ -1577,42 +1577,17 @@
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 10.761118131868137
+                  "points": 10.671118131868138
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -1.0412005494505459
+                  "points": -1.042200549450549
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 2.0782229853479817
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -1.1431107142857047
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": -8.605000000000002
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 2.1139269230769235
-                },
-                {
-                  "head": 0,
-                  "median": 0,
-                  "points": 0.9920384615384629
+                  "points": 1.8977229853479853
                 },
                 {
                   "head": 0,
@@ -1622,12 +1597,37 @@
                 {
                   "head": 0,
                   "median": 0,
+                  "points": -1.1411107142857067
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": -8.259000000000004
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 1.9334269230769343
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 0.9920384615384551
+                },
+                {
+                  "head": 0,
+                  "median": 0,
                   "points": 0
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 3.12175000000001
+                  "points": 0
+                },
+                {
+                  "head": 0,
+                  "median": 0,
+                  "points": 3.121749999999998
                 },
                 {
                   "head": 0,
@@ -1638,12 +1638,12 @@
               "maxAbsDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 0.3595708333333354
+                "points": 0.3595708333333041
               },
               "reconciliationErrorVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 2.1671553440683056e-13
+                "points": 2.7711166694643907e-13
               }
             },
             "orderReference": null,
@@ -1777,7 +1777,7 @@
               "a": 0,
               "b": 9,
               "aSends": [
-                "12470"
+                "8170"
               ],
               "bSends": [
                 "11648"
@@ -1844,132 +1844,132 @@
               "scenarioCalls": 512,
               "lineupSolves": 532,
               "cacheEntries": 532,
-              "medianMs": 23.39303899999959,
-              "minMs": 17.530187000000296,
-              "maxMs": 48.69365000000016,
-              "heapDeltaMiB": 15.209999084472656,
+              "medianMs": 17.95162700000037,
+              "minMs": 15.284386000000268,
+              "maxMs": 25.61554100000012,
+              "heapDeltaMiB": 15.195014953613281,
               "alloc": [
                 {
                   "head": 0.26666666666666666,
                   "median": 0,
-                  "points": 0.9732799999999997
+                  "points": 0.9732800000000004
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.013857142857143042
+                  "points": 0.012125000000000162
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": 1.0081752380952376
+                  "points": 1.0147067006802715
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": -0.2341547619047622
+                  "points": -0.2276232993197282
                 },
                 {
                   "head": 0.2333333333333333,
                   "median": 0,
-                  "points": 1.2548752380952368
+                  "points": 1.2614067006802716
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.09815476190476213
+                  "points": -0.09162329931972811
                 },
                 {
                   "head": 0.26666666666666666,
                   "median": 0,
-                  "points": 1.7143252380952374
+                  "points": 1.7208567006802715
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.05315476190476139
+                  "points": -0.0466232993197273
                 },
                 {
                   "head": 0.26666666666666666,
                   "median": 0,
-                  "points": 2.196679999999998
+                  "points": 2.1522233673469353
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 6.775728571428566
+                "points": 6.768728571428568
               },
               "sumAlloc": {
                 "head": 1,
                 "median": 0,
-                "points": 6.775728571428567
+                "points": 6.768728571428566
               },
               "permutationMaxDiff": {
                 "head": 2.7755575615628914e-17,
                 "median": 0,
-                "points": 2.220446049250313e-16
+                "points": 4.440892098500626e-16
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 512,
               "lineupSolves": 532,
-              "medianMs": 22.992189000000508,
-              "minMs": 18.88254699999925,
-              "maxMs": 28.509861999999885,
-              "heapDeltaMiB": 15.207290649414062,
+              "medianMs": 14.831846000000041,
+              "minMs": 14.189116000000467,
+              "maxMs": 18.628547999999682,
+              "heapDeltaMiB": -16.71746826171875,
               "alloc": [
                 {
                   "head": 0.26666666666666666,
                   "median": 0,
-                  "points": 0.9732799999999997
+                  "points": 0.9732800000000004
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.013857142857143042
+                  "points": 0.012125000000000162
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": 1.0081752380952376
+                  "points": 1.0147067006802715
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": -0.2341547619047622
+                  "points": -0.2276232993197282
                 },
                 {
                   "head": 0.2333333333333333,
                   "median": 0,
-                  "points": 1.2548752380952368
+                  "points": 1.2614067006802716
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.09815476190476213
+                  "points": -0.09162329931972811
                 },
                 {
                   "head": 0.26666666666666666,
                   "median": 0,
-                  "points": 1.7143252380952374
+                  "points": 1.7208567006802715
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.05315476190476139
+                  "points": -0.0466232993197273
                 },
                 {
                   "head": 0.26666666666666666,
                   "median": 0,
-                  "points": 2.196679999999998
+                  "points": 2.1522233673469353
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 6.775728571428566
+                "points": 6.768728571428568
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -1979,62 +1979,62 @@
               "permutationMaxDiffVsExact": {
                 "head": 2.7755575615628914e-17,
                 "median": 0,
-                "points": 2.220446049250313e-16
+                "points": 4.440892098500626e-16
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 74,
               "lineupSolves": 94,
-              "medianMs": 2.5036810000001424,
-              "minMs": 2.216320000000451,
-              "maxMs": 4.283472000000074,
-              "heapDeltaMiB": 2.5811309814453125,
+              "medianMs": 3.869920999999522,
+              "minMs": 2.427701000000525,
+              "maxMs": 5.314941999999974,
+              "heapDeltaMiB": 2.5798187255859375,
               "alloc": [
                 {
                   "head": 0.38888888888888895,
                   "median": 0,
-                  "points": 0.8110666666666664
+                  "points": 0.811066666666667
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.018000000000000287
+                  "points": 0.014388888888889104
                 },
                 {
                   "head": -0.1111111111111111,
                   "median": 0,
-                  "points": 1.1378587301587293
+                  "points": 1.1463031746031738
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.2393373015873019
+                  "points": -0.2317857142857144
                 },
                 {
                   "head": 0.2222222222222222,
                   "median": 0,
-                  "points": 1.3677595238095226
+                  "points": 1.3712039682539674
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.08896825396825452
+                  "points": -0.0864365079365085
                 },
                 {
                   "head": 0.33333333333333337,
                   "median": 0,
-                  "points": 1.736046031746031
+                  "points": 1.7503039682539687
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.05917460317460251
+                  "points": -0.04717460317460245
                 },
                 {
                   "head": 0.16666666666666666,
                   "median": 0,
-                  "points": 2.0924777777777743
+                  "points": 2.0408587301587264
                 }
               ],
               "maxAbsDiffVsExact": {
@@ -2045,7 +2045,7 @@
               "reconciliationErrorVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 1.7763568394002505e-15
+                "points": 8.881784197001252e-16
               }
             },
             "orderReference": {
@@ -2053,7 +2053,7 @@
               "maxAbsDiff": {
                 "head": 2.7755575615628914e-17,
                 "median": 0,
-                "points": 2.9385383015778643e-12
+                "points": 1.829425499977333e-12
               }
             },
             "dummyTrade": {
@@ -2064,7 +2064,7 @@
                 "median": 0,
                 "points": 0
               },
-              "maxRealShareDiff": 1.3322676295501878e-15
+              "maxRealShareDiff": 1.7763568394002505e-15
             }
           },
           {
@@ -2074,55 +2074,55 @@
               "scenarioCalls": 1024,
               "lineupSolves": 1045,
               "cacheEntries": 1045,
-              "medianMs": 39.875036000000364,
-              "minMs": 35.54942399999982,
-              "maxMs": 44.845658000000185,
-              "heapDeltaMiB": -1.6396865844726562,
+              "medianMs": 38.19612599999982,
+              "minMs": 30.433412000000317,
+              "maxMs": 60.08498400000008,
+              "heapDeltaMiB": -1.6969070434570312,
               "alloc": [
                 {
                   "head": 0.2666666666666666,
                   "median": 0,
-                  "points": 0.9732799999999999
+                  "points": 0.9732800000000006
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.013857142857143033
+                  "points": 0.012125000000000151
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": 1.0081752380952378
+                  "points": 1.014706700680272
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": -0.23415476190476314
+                  "points": -0.2276232993197292
                 },
                 {
                   "head": 0.23333333333333334,
                   "median": 0,
-                  "points": 1.2548752380952375
+                  "points": 1.2614067006802723
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.09815476190476224
+                  "points": -0.09162329931972807
                 },
                 {
                   "head": 0.2666666666666666,
                   "median": 0,
-                  "points": 1.7143252380952378
+                  "points": 1.7208567006802733
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.053154761904761524
+                  "points": -0.04662329931972737
                 },
                 {
                   "head": 0.2666666666666666,
                   "median": 0,
-                  "points": 2.1966799999999993
+                  "points": 2.152223367346936
                 },
                 {
                   "head": 0,
@@ -2133,72 +2133,72 @@
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 6.775728571428566
+                "points": 6.768728571428568
               },
               "sumAlloc": {
                 "head": 0.9999999999999998,
                 "median": 0,
-                "points": 6.775728571428569
+                "points": 6.76872857142857
               },
               "permutationMaxDiff": {
                 "head": 0,
                 "median": 0,
-                "points": 2.220446049250313e-15
+                "points": 8.881784197001252e-16
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 1024,
               "lineupSolves": 1045,
-              "medianMs": 38.70655499999975,
-              "minMs": 35.64154400000007,
-              "maxMs": 48.34583999999995,
-              "heapDeltaMiB": -1.60162353515625,
+              "medianMs": 35.60785400000077,
+              "minMs": 30.313172000000122,
+              "maxMs": 37.4670959999994,
+              "heapDeltaMiB": -1.6556167602539062,
               "alloc": [
                 {
                   "head": 0.2666666666666666,
                   "median": 0,
-                  "points": 0.9732799999999999
+                  "points": 0.9732800000000006
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.013857142857143033
+                  "points": 0.012125000000000151
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": 1.0081752380952378
+                  "points": 1.014706700680272
                 },
                 {
                   "head": -0.016666666666666666,
                   "median": 0,
-                  "points": -0.23415476190476314
+                  "points": -0.2276232993197292
                 },
                 {
                   "head": 0.23333333333333334,
                   "median": 0,
-                  "points": 1.2548752380952375
+                  "points": 1.2614067006802723
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.09815476190476224
+                  "points": -0.09162329931972807
                 },
                 {
                   "head": 0.2666666666666666,
                   "median": 0,
-                  "points": 1.7143252380952378
+                  "points": 1.7208567006802733
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.053154761904761524
+                  "points": -0.04662329931972737
                 },
                 {
                   "head": 0.2666666666666666,
                   "median": 0,
-                  "points": 2.1966799999999993
+                  "points": 2.152223367346936
                 },
                 {
                   "head": 0,
@@ -2209,7 +2209,7 @@
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 6.775728571428566
+                "points": 6.768728571428568
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -2219,62 +2219,62 @@
               "permutationMaxDiffVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 2.220446049250313e-15
+                "points": 8.881784197001252e-16
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 92,
               "lineupSolves": 113,
-              "medianMs": 3.6720809999997073,
-              "minMs": 3.3487020000002303,
-              "maxMs": 8.263004000000365,
-              "heapDeltaMiB": 3.1238250732421875,
+              "medianMs": 2.759020999999848,
+              "minMs": 2.7508009999992282,
+              "maxMs": 2.825361000000157,
+              "heapDeltaMiB": 3.1227493286132812,
               "alloc": [
                 {
                   "head": 0.39999999999999997,
                   "median": 0,
-                  "points": 0.9732799999999998
+                  "points": 0.9732800000000005
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.019450000000000325
+                  "points": 0.01620000000000026
                 },
                 {
                   "head": -0.1,
                   "median": 0,
-                  "points": 1.0528328571428567
+                  "points": 1.0604328571428563
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.24083571428571457
+                  "points": -0.23375714285714277
                 },
                 {
                   "head": 0.2,
                   "median": 0,
-                  "points": 1.2413671428571418
+                  "points": 1.245056428571428
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.08759285714285774
+                  "points": -0.08513571428571484
                 },
                 {
                   "head": 0.3,
                   "median": 0,
-                  "points": 1.591954285714285
+                  "points": 1.6080864285714296
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.05975714285714222
+                  "points": -0.04735714285714217
                 },
                 {
                   "head": 0.2,
                   "median": 0,
-                  "points": 2.285029999999997
+                  "points": 2.231922857142853
                 },
                 {
                   "head": 0,
@@ -2285,12 +2285,12 @@
               "maxAbsDiffVsExact": {
                 "head": 0.13333333333333336,
                 "median": 0,
-                "points": 0.12237095238095286
+                "points": 0.11277027210884372
               },
               "reconciliationErrorVsExact": {
                 "head": 2.220446049250313e-16,
                 "median": 0,
-                "points": 3.552713678800501e-15
+                "points": 1.7763568394002505e-15
               }
             },
             "orderReference": null,
@@ -2303,55 +2303,55 @@
               "scenarioCalls": 2048,
               "lineupSolves": 2070,
               "cacheEntries": 2070,
-              "medianMs": 92.06855799999994,
-              "minMs": 80.69846199999938,
-              "maxMs": 97.67345000000023,
-              "heapDeltaMiB": -2.7681121826171875,
+              "medianMs": 89.04288600000018,
+              "minMs": 62.06584500000008,
+              "maxMs": 103.58744200000001,
+              "heapDeltaMiB": -2.85601806640625,
               "alloc": [
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 0.8110666666666666
+                  "points": 0.811066666666667
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.013857142857143052
+                  "points": 0.012125000000000177
                 },
                 {
                   "head": -0.009523809523809521,
                   "median": 0,
-                  "points": 0.789751904761905
+                  "points": 0.7962833673469392
                 },
                 {
                   "head": -0.009523809523809521,
                   "median": 0,
-                  "points": -0.23415476190475998
+                  "points": -0.2276232993197255
                 },
                 {
                   "head": 0.19047619047619047,
                   "median": 0,
-                  "points": 0.9962769047619031
+                  "points": 1.002808367346938
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.0981547619047623
+                  "points": -0.09162329931972847
                 },
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 1.3245769047619043
+                  "points": 1.331108367346939
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.05315476190476083
+                  "points": -0.04662329931972682
                 },
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 1.6128316666666644
+                  "points": 1.5683750340136036
                 },
                 {
                   "head": 0,
@@ -2361,78 +2361,78 @@
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 2.101831666666665
+                  "points": 2.1034316666666686
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 7.2647285714285665
+                "points": 7.259328571428572
               },
               "sumAlloc": {
                 "head": 1,
                 "median": 0,
-                "points": 7.264728571428568
+                "points": 7.259328571428576
               },
               "permutationMaxDiff": {
                 "head": 2.7755575615628914e-17,
                 "median": 0,
-                "points": 1.7763568394002505e-15
+                "points": 6.661338147750939e-16
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 2048,
               "lineupSolves": 2070,
-              "medianMs": 81.5638629999994,
-              "minMs": 75.68714,
-              "maxMs": 87.72080600000027,
-              "heapDeltaMiB": -2.7843780517578125,
+              "medianMs": 87.88053499999933,
+              "minMs": 61.6746149999999,
+              "maxMs": 121.38164899999992,
+              "heapDeltaMiB": -2.8379058837890625,
               "alloc": [
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 0.8110666666666666
+                  "points": 0.811066666666667
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.013857142857143052
+                  "points": 0.012125000000000177
                 },
                 {
                   "head": -0.009523809523809521,
                   "median": 0,
-                  "points": 0.789751904761905
+                  "points": 0.7962833673469392
                 },
                 {
                   "head": -0.009523809523809521,
                   "median": 0,
-                  "points": -0.23415476190475998
+                  "points": -0.2276232993197255
                 },
                 {
                   "head": 0.19047619047619047,
                   "median": 0,
-                  "points": 0.9962769047619031
+                  "points": 1.002808367346938
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.0981547619047623
+                  "points": -0.09162329931972847
                 },
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 1.3245769047619043
+                  "points": 1.331108367346939
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.05315476190476083
+                  "points": -0.04662329931972682
                 },
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 1.6128316666666644
+                  "points": 1.5683750340136036
                 },
                 {
                   "head": 0,
@@ -2442,13 +2442,13 @@
                 {
                   "head": 0.20714285714285716,
                   "median": 0,
-                  "points": 2.101831666666665
+                  "points": 2.1034316666666686
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 7.2647285714285665
+                "points": 7.259328571428572
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -2458,62 +2458,62 @@
               "permutationMaxDiffVsExact": {
                 "head": 2.7755575615628914e-17,
                 "median": 0,
-                "points": 1.7763568394002505e-15
+                "points": 6.661338147750939e-16
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 112,
               "lineupSolves": 134,
-              "medianMs": 5.208781999999701,
-              "minMs": 4.473591999999371,
-              "maxMs": 9.012144000000262,
-              "heapDeltaMiB": 3.7281723022460938,
+              "medianMs": 3.370162000000164,
+              "minMs": 3.3113409999996293,
+              "maxMs": 4.418912000000091,
+              "heapDeltaMiB": 3.7268524169921875,
               "alloc": [
                 {
                   "head": 0.31818181818181823,
                   "median": 0,
-                  "points": 0.6635999999999999
+                  "points": 0.6636000000000004
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.020636363636363987
+                  "points": 0.017681818181818475
                 },
                 {
                   "head": -0.09090909090909091,
                   "median": 0,
-                  "points": 0.8810662337662329
+                  "points": 0.8879753246753237
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.2420616883116889
+                  "points": -0.23537012987013034
                 },
                 {
                   "head": 0.18181818181818182,
                   "median": 0,
-                  "points": 1.0941279220779214
+                  "points": 1.098017532467532
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.08646753246753311
+                  "points": -0.08407142857142916
                 },
                 {
                   "head": 0.27272727272727276,
                   "median": 0,
-                  "points": 1.4025246753246745
+                  "points": 1.4201902597402605
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.06023376623376561
+                  "points": -0.047506493506492824
                 },
                 {
                   "head": 0.18181818181818182,
                   "median": 0,
-                  "points": 1.5140272727272714
+                  "points": 1.4597025974025952
                 },
                 {
                   "head": 0,
@@ -2523,18 +2523,18 @@
                 {
                   "head": 0.13636363636363635,
                   "median": 0,
-                  "points": 2.0775090909090896
+                  "points": 2.079109090909094
                 }
               ],
               "maxAbsDiffVsExact": {
                 "head": 0.11103896103896108,
                 "median": 0,
-                "points": 0.14746666666666675
+                "points": 0.14746666666666663
               },
               "reconciliationErrorVsExact": {
                 "head": 0,
                 "median": 0,
-                "points": 1.7763568394002505e-15
+                "points": 3.552713678800501e-15
               }
             },
             "orderReference": null,
@@ -2547,55 +2547,55 @@
               "scenarioCalls": 4096,
               "lineupSolves": 4120,
               "cacheEntries": 4120,
-              "medianMs": 175.27964100000008,
-              "minMs": 171.03150900000037,
-              "maxMs": 213.00077599999986,
-              "heapDeltaMiB": -4.885185241699219,
+              "medianMs": 155.29268299999967,
+              "minMs": 145.41450900000018,
+              "maxMs": 178.76653199999964,
+              "heapDeltaMiB": -4.992362976074219,
               "alloc": [
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 0.8110666666666666
+                  "points": 0.8110666666666672
                 },
                 {
-                  "head": 0.001948051948051948,
+                  "head": 0,
                   "median": 0,
-                  "points": 0.046928571428571826
+                  "points": 0.03320634920634902
                 },
                 {
-                  "head": -0.011940836940836938,
+                  "head": -0.009523809523809521,
                   "median": 0,
-                  "points": 0.7827697619047624
+                  "points": 0.7868209240362816
                 },
                 {
-                  "head": -0.011147186147186143,
+                  "head": -0.009523809523809521,
                   "median": 0,
-                  "points": -0.24113690476189947
+                  "points": -0.23708574263038126
                 },
                 {
-                  "head": 0.18051948051948058,
+                  "head": 0.19047619047619052,
                   "median": 0,
-                  "points": 0.9892947619047601
+                  "points": 0.9933459240362807
                 },
                 {
-                  "head": -0.0012265512265512266,
+                  "head": 0,
                   "median": 0,
-                  "points": -0.10513690476190399
+                  "points": -0.10108574263038508
                 },
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 1.3175947619047608
+                  "points": 1.3216459240362814
                 },
                 {
-                  "head": -0.0004329004329004329,
+                  "head": 0,
                   "median": 0,
-                  "points": -0.060136904761907764
+                  "points": -0.0560857426303886
                 },
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 1.6128316666666662
+                  "points": 1.5289500056689307
                 },
                 {
                   "head": 0,
@@ -2603,85 +2603,85 @@
                   "points": 0
                 },
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 2.1018316666666896
+                  "points": 2.103431666666664
                 },
                 {
-                  "head": -0.009956709956709954,
+                  "head": 0,
                   "median": 0,
-                  "points": -0.14317857142856855
+                  "points": -0.0768816609977318
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 7.1127285714285655
+                "points": 7.107328571428571
               },
               "sumAlloc": {
                 "head": 1.0000000000000004,
                 "median": 0,
-                "points": 7.112728571428598
+                "points": 7.107328571428567
               },
               "permutationMaxDiff": {
-                "head": 5.551115123125783e-17,
+                "head": 0,
                 "median": 0,
-                "points": 7.105427357601002e-15
+                "points": 3.3306690738754696e-15
               }
             },
             "default": {
               "method": "exact",
               "scenarioCalls": 4096,
               "lineupSolves": 4120,
-              "medianMs": 161.97436500000003,
-              "minMs": 132.18393399999968,
-              "maxMs": 368.35853900000075,
-              "heapDeltaMiB": -4.838539123535156,
+              "medianMs": 179.3992930000004,
+              "minMs": 162.4569160000001,
+              "maxMs": 189.27929700000004,
+              "heapDeltaMiB": -4.994544982910156,
               "alloc": [
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 0.8110666666666666
+                  "points": 0.8110666666666672
                 },
                 {
-                  "head": 0.001948051948051948,
+                  "head": 0,
                   "median": 0,
-                  "points": 0.046928571428571826
+                  "points": 0.03320634920634902
                 },
                 {
-                  "head": -0.011940836940836938,
+                  "head": -0.009523809523809521,
                   "median": 0,
-                  "points": 0.7827697619047624
+                  "points": 0.7868209240362816
                 },
                 {
-                  "head": -0.011147186147186143,
+                  "head": -0.009523809523809521,
                   "median": 0,
-                  "points": -0.24113690476189947
+                  "points": -0.23708574263038126
                 },
                 {
-                  "head": 0.18051948051948058,
+                  "head": 0.19047619047619052,
                   "median": 0,
-                  "points": 0.9892947619047601
+                  "points": 0.9933459240362807
                 },
                 {
-                  "head": -0.0012265512265512266,
+                  "head": 0,
                   "median": 0,
-                  "points": -0.10513690476190399
+                  "points": -0.10108574263038508
                 },
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 1.3175947619047608
+                  "points": 1.3216459240362814
                 },
                 {
-                  "head": -0.0004329004329004329,
+                  "head": 0,
                   "median": 0,
-                  "points": -0.060136904761907764
+                  "points": -0.0560857426303886
                 },
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 1.6128316666666662
+                  "points": 1.5289500056689307
                 },
                 {
                   "head": 0,
@@ -2689,20 +2689,20 @@
                   "points": 0
                 },
                 {
-                  "head": 0.21305916305916317,
+                  "head": 0.20714285714285724,
                   "median": 0,
-                  "points": 2.1018316666666896
+                  "points": 2.103431666666664
                 },
                 {
-                  "head": -0.009956709956709954,
+                  "head": 0,
                   "median": 0,
-                  "points": -0.14317857142856855
+                  "points": -0.0768816609977318
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 7.1127285714285655
+                "points": 7.107328571428571
               },
               "maxAbsDiffVsExact": {
                 "head": 0,
@@ -2710,64 +2710,64 @@
                 "points": 0
               },
               "permutationMaxDiffVsExact": {
-                "head": 5.551115123125783e-17,
+                "head": 0,
                 "median": 0,
-                "points": 7.105427357601002e-15
+                "points": 3.3306690738754696e-15
               }
             },
             "approx": {
               "method": "balanced-order approximation",
               "scenarioCalls": 134,
               "lineupSolves": 158,
-              "medianMs": 4.388420999999653,
-              "minMs": 4.076371999999537,
-              "maxMs": 7.05785300000025,
-              "heapDeltaMiB": 4.432838439941406,
+              "medianMs": 9.730523999999605,
+              "minMs": 6.885002999999415,
+              "maxMs": 14.116186000000198,
+              "heapDeltaMiB": 4.43212890625,
               "alloc": [
                 {
                   "head": 0.3333333333333333,
                   "median": 0,
-                  "points": 0.8110666666666666
+                  "points": 0.811066666666667
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.056791666666666664
+                  "points": 0.042927083333333435
                 },
                 {
                   "head": -0.08333333333333333,
                   "median": 0,
-                  "points": 0.8275273809523803
+                  "points": 0.8338607142857133
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.24850000000000047
+                  "points": -0.24283630952380975
                 },
                 {
                   "head": 0.16666666666666666,
                   "median": 0,
-                  "points": 1.0061869047619036
+                  "points": 1.008770238095237
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.09094642857142939
+                  "points": -0.08904761904761989
                 },
                 {
                   "head": 0.24999999999999997,
                   "median": 0,
-                  "points": 1.300824999999999
+                  "points": 1.3155184523809527
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.06883928571428535
+                  "points": -0.055714285714285154
                 },
                 {
                   "head": 0.16666666666666666,
                   "median": 0,
-                  "points": 1.4040333333333317
+                  "points": 1.3108845238095213
                 },
                 {
                   "head": 0,
@@ -2777,23 +2777,23 @@
                 {
                   "head": 0.16666666666666666,
                   "median": 0,
-                  "points": 2.263791666666665
+                  "points": 2.26539166666667
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.14920833333333317
+                  "points": -0.09349255952380955
                 }
               ],
               "maxAbsDiffVsExact": {
-                "head": 0.12027417027417014,
+                "head": 0.12619047619047608,
                 "median": 0,
-                "points": 0.20879833333333453
+                "points": 0.21806548185940944
               },
               "reconciliationErrorVsExact": {
                 "head": 5.551115123125783e-16,
                 "median": 0,
-                "points": 3.375077994860476e-14
+                "points": 1.7763568394002505e-15
               }
             },
             "orderReference": null,
@@ -2805,7 +2805,7 @@
                 "median": 0,
                 "points": 0
               },
-              "maxRealShareDiff": 2.398081733190338e-14
+              "maxRealShareDiff": 7.549516567451064e-15
             }
           },
           {
@@ -2815,55 +2815,55 @@
               "scenarioCalls": 8192,
               "lineupSolves": 8218,
               "cacheEntries": 8218,
-              "medianMs": 383.4119159999991,
-              "minMs": 335.3746460000002,
-              "maxMs": 408.82087499999943,
-              "heapDeltaMiB": -8.903472900390625,
+              "medianMs": 349.7383320000008,
+              "minMs": 313.12660699999833,
+              "maxMs": 359.9233659999991,
+              "heapDeltaMiB": -9.050369262695312,
               "alloc": [
                 {
-                  "head": 0.2144660894660894,
+                  "head": 0.20800865800865795,
                   "median": 0,
-                  "points": 0.6951999999999998
+                  "points": 0.6952000000000003
                 },
                 {
-                  "head": 0.0022727272727272726,
+                  "head": 0,
                   "median": 0,
-                  "points": 0.04866666666666711
+                  "points": 0.03567777777777803
                 },
                 {
-                  "head": -0.012085137085137086,
+                  "head": -0.009451659451659449,
                   "median": 0,
-                  "points": 0.6268451020408138
+                  "points": 0.6316517063492035
                 },
                 {
-                  "head": -0.011652236652236652,
+                  "head": -0.009451659451659449,
                   "median": 0,
-                  "points": -0.2611615646258481
+                  "points": -0.25635496031745736
                 },
                 {
-                  "head": 0.17922077922077928,
+                  "head": 0.18975468975468981,
                   "median": 0,
-                  "points": 0.8333701020408137
+                  "points": 0.8381767063492052
                 },
                 {
-                  "head": -0.0021645021645021645,
+                  "head": -0.0007215007215007215,
                   "median": 0,
-                  "points": -0.12516156462584932
+                  "points": -0.12035496031745788
                 },
                 {
-                  "head": 0.21370851370851363,
+                  "head": 0.20800865800865795,
                   "median": 0,
-                  "points": 1.161670102040814
+                  "points": 1.1664767063492043
                 },
                 {
-                  "head": -0.0017316017316017316,
+                  "head": -0.0007215007215007215,
                   "median": 0,
-                  "points": -0.08016156462584664
+                  "points": -0.07535496031745731
                 },
                 {
-                  "head": 0.2144660894660894,
+                  "head": 0.20800865800865795,
                   "median": 0,
-                  "points": 1.4769316666666699
+                  "points": 1.3859382426303843
                 },
                 {
                   "head": 0,
@@ -2871,90 +2871,90 @@
                   "points": 0
                 },
                 {
-                  "head": 0.2144660894660894,
+                  "head": 0.20800865800865795,
                   "median": 0,
-                  "points": 1.9659316666666657
+                  "points": 1.967531666666676
                 },
                 {
-                  "head": -0.009668109668109666,
+                  "head": -0.0007215007215007215,
                   "median": 0,
-                  "points": -0.14783333333333812
+                  "points": -0.08399342403628199
                 },
                 {
-                  "head": -0.0012987012987012987,
+                  "head": -0.0007215007215007215,
                   "median": 0,
-                  "points": 0.7290741496598656
+                  "points": 0.7333769274376436
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 6.923371428571421
+                "points": 6.917971428571427
               },
               "sumAlloc": {
-                "head": 0.9999999999999999,
+                "head": 1,
                 "median": 0,
-                "points": 6.9233714285714285
+                "points": 6.917971428571441
               },
               "permutationMaxDiff": {
-                "head": 1.734723475976807e-18,
+                "head": 2.7755575615628914e-17,
                 "median": 0,
-                "points": 6.661338147750939e-15
+                "points": 5.329070518200751e-15
               }
             },
             "default": {
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 184,
-              "medianMs": 5.8589630000005855,
-              "minMs": 4.645032000000356,
-              "maxMs": 8.24683399999958,
-              "heapDeltaMiB": 5.189422607421875,
+              "medianMs": 5.099121999999625,
+              "minMs": 5.022351999999955,
+              "maxMs": 6.8630319999992935,
+              "heapDeltaMiB": 5.186592102050781,
               "alloc": [
                 {
                   "head": 0.34615384615384615,
                   "median": 0,
-                  "points": 0.5615076923076922
+                  "points": 0.5615076923076926
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.05585576923076937
+                  "points": 0.04305769230769241
                 },
                 {
                   "head": -0.07692307692307693,
                   "median": 0,
-                  "points": 0.7275192307692298
+                  "points": 0.7333653846153833
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.2635054945054952
+                  "points": -0.25760714285714315
                 },
                 {
                   "head": 0.15384615384615385,
                   "median": 0,
-                  "points": 0.9151653846153834
+                  "points": 0.9176873626373616
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.11737912087912165
+                  "points": -0.10939560439560522
                 },
                 {
                   "head": 0.23076923076923078,
                   "median": 0,
-                  "points": 1.2073126373626366
+                  "points": 1.2222219780219787
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.08536538461538423
+                  "points": -0.07705769230769188
                 },
                 {
                   "head": 0.15384615384615385,
                   "median": 0,
-                  "points": 1.3109615384615372
+                  "points": 1.210583791208789
                 },
                 {
                   "head": 0,
@@ -2964,28 +2964,28 @@
                 {
                   "head": 0.19230769230769232,
                   "median": 0,
-                  "points": 2.1648999999999985
+                  "points": 2.166500000000003
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.1528557692307693
+                  "points": -0.09650686813186826
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.5992549450549448
+                  "points": 0.6036148351648353
                 }
               ],
               "delta": {
                 "head": 1,
                 "median": 0,
-                "points": 6.923371428571421
+                "points": 6.917971428571427
               },
               "maxAbsDiffVsExact": {
-                "head": 0.13168775668775676,
+                "head": 0.1381451881451882,
                 "median": 0,
-                "points": 0.19896833333333275
+                "points": 0.1989683333333272
               },
               "permutationMaxDiffVsExact": null
             },
@@ -2993,55 +2993,55 @@
               "method": "balanced-order approximation",
               "scenarioCalls": 158,
               "lineupSolves": 184,
-              "medianMs": 5.6490020000001095,
-              "minMs": 5.471242999999959,
-              "maxMs": 8.181812999999238,
-              "heapDeltaMiB": 5.189384460449219,
+              "medianMs": 4.8333720000009635,
+              "minMs": 4.567112000000634,
+              "maxMs": 5.570332999999664,
+              "heapDeltaMiB": 5.18756103515625,
               "alloc": [
                 {
                   "head": 0.34615384615384615,
                   "median": 0,
-                  "points": 0.5615076923076922
+                  "points": 0.5615076923076926
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.05585576923076937
+                  "points": 0.04305769230769241
                 },
                 {
                   "head": -0.07692307692307693,
                   "median": 0,
-                  "points": 0.7275192307692298
+                  "points": 0.7333653846153833
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.2635054945054952
+                  "points": -0.25760714285714315
                 },
                 {
                   "head": 0.15384615384615385,
                   "median": 0,
-                  "points": 0.9151653846153834
+                  "points": 0.9176873626373616
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.11737912087912165
+                  "points": -0.10939560439560522
                 },
                 {
                   "head": 0.23076923076923078,
                   "median": 0,
-                  "points": 1.2073126373626366
+                  "points": 1.2222219780219787
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.08536538461538423
+                  "points": -0.07705769230769188
                 },
                 {
                   "head": 0.15384615384615385,
                   "median": 0,
-                  "points": 1.3109615384615372
+                  "points": 1.210583791208789
                 },
                 {
                   "head": 0,
@@ -3051,28 +3051,28 @@
                 {
                   "head": 0.19230769230769232,
                   "median": 0,
-                  "points": 2.1648999999999985
+                  "points": 2.166500000000003
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": -0.1528557692307693
+                  "points": -0.09650686813186826
                 },
                 {
                   "head": 0,
                   "median": 0,
-                  "points": 0.5992549450549448
+                  "points": 0.6036148351648353
                 }
               ],
               "maxAbsDiffVsExact": {
-                "head": 0.13168775668775676,
+                "head": 0.1381451881451882,
                 "median": 0,
-                "points": 0.19896833333333275
+                "points": 0.1989683333333272
               },
               "reconciliationErrorVsExact": {
-                "head": 1.1102230246251565e-16,
+                "head": 0,
                 "median": 0,
-                "points": 7.105427357601002e-15
+                "points": 1.4210854715202004e-14
               }
             },
             "orderReference": null,
@@ -3088,7 +3088,7 @@
         "detail": {
           "head": 0,
           "median": 0,
-          "points": 6.995293233558186e-12
+          "points": 1.3326229009180679e-11
         }
       },
       {
@@ -3102,7 +3102,7 @@
             "median": 0,
             "points": 0
           },
-          "maxRealShareDiff": 7.993605777301127e-14
+          "maxRealShareDiff": 5.861977570020827e-14
         }
       },
       {
@@ -3116,7 +3116,7 @@
             "median": 0,
             "points": 0
           },
-          "maxRealShareDiff": 1.3811174426336947e-13
+          "maxRealShareDiff": 3.694822225952521e-13
         }
       },
       {
@@ -3125,7 +3125,7 @@
         "detail": {
           "head": 2.7755575615628914e-17,
           "median": 0,
-          "points": 2.9385383015778643e-12
+          "points": 1.829425499977333e-12
         }
       },
       {
@@ -3139,7 +3139,7 @@
             "median": 0,
             "points": 0
           },
-          "maxRealShareDiff": 1.3322676295501878e-15
+          "maxRealShareDiff": 1.7763568394002505e-15
         }
       },
       {
@@ -3153,7 +3153,7 @@
             "median": 0,
             "points": 0
           },
-          "maxRealShareDiff": 2.398081733190338e-14
+          "maxRealShareDiff": 7.549516567451064e-15
         }
       }
     ]
