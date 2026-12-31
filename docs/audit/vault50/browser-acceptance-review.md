@@ -44,11 +44,14 @@ Generated: 2026-12-31. Scope: the nine Chromium failures in `scripts/check-vault
 - `node scripts/check-vault46-browser.cjs chromium --only=sweep` -> **18/18 passed, exit 0** (8 pages × 8 widths, 64 screenshots).
 - `node scripts/check-vault46-browser.cjs chromium` -> **128/128 passed, exit 0**.
 - Final integration probe (deterministic fixture, 1280×900): loaded an optimizer recommendation into the calculator, opened the Trade Calculator pricing details and confirmed the provenance host rendered with `data-provenance-status=runtime-loaded`, all five pricing concepts, comparable population/uncertainty and runtime-vs-published details, with 0 page errors.
-- Full local `check-site` workflow command set -> **112/112 steps passed, exit 0**.
+- Full local `check-site` workflow command set -> **112/112 steps passed, exit 0** (pre-merge and post-merge).
+- Hosted Chromium PR run `52934058074` on `532719e1`: **success** (all Chromium/product/mobile/a11y steps pass); earlier full Chromium dispatch `52931555539` on `32f6b4be` also passed Chromium/product steps.
+- Hosted WebKit dispatch run `52934054329` on `532719e1` (`webkit_only=true`): **success** — WebKit 27.2 `check-vault46-browser.cjs webkit` **128/128**, `check-phase-two-browser.cjs webkit` PASS, `check-long-session-441.cjs webkit` 118 interactions/errors 0, `check-vault451-browser.cjs webkit` PASS.
+- Initial hosted WebKit dispatch `52931555539` on `32f6b4be`: 127/128. The single failure was WebKit reporting a blocked live Sleeper CORS 403 from localhost as a pageerror while opening the Market player card; the card already used fallback data. `532719e1` records that cross-origin network message separately as `ignoredNetworkErrors` without weakening uncaught-error or app assertions; local Chromium reran 128/128.
 - Comparison runs used extracted commit trees under `.scratch/` (not committed); deployed 4.6 checked-in receipt remains the historical 107/107 evidence.
 
 ## Remaining notes / limitations
 
 - Live data can change; the live assertions intentionally allow either a valid recommendation path or the policy no-suitable path, while the fixture guarantees coverage of the full recommendation workflow. The fixture is synthetic checked-in data, not population evidence.
-- Final integration added `scripts/lib-vault-browser-fixture.cjs`, `scripts/audit-vault50-product-mobile.cjs` and the pricing provenance files to `.github/workflows/browser-smoke.yml` path triggers; hosted Chromium now runs the product audit and hosted WebKit remains a workflow dispatch step.
-- WebKit execution is still environment-dependent (local VM has no supported WebKit EGL display); hosted WebKit remains to be run through workflow dispatch by final integration.
+- Final integration added `scripts/lib-vault-browser-fixture.cjs`, `scripts/audit-vault50-product-mobile.cjs` and the pricing provenance files to `.github/workflows/browser-smoke.yml` path triggers; hosted Chromium runs the product audit and hosted WebKit dispatch passed 128/128 on `532719e1`.
+- Local VM still cannot launch WebKit (no supported EGL display). The public Pages asset check is gated to `push` on `main`, so it did not run on this PR or WebKit dispatch. Live data can block localhost cross-origin requests; those network messages are recorded separately from JS page errors.
