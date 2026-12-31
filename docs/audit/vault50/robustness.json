@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-robustness-v1",
-  "generatedAt": "2026-12-26T05:08:22.060Z",
+  "generatedAt": "2026-12-31T04:15:40.094Z",
   "engine": {
     "strategyVersion": null,
     "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
@@ -607,7 +607,7 @@
       "noSuitableOpportunity": false,
       "excludedReasonCounts": {},
       "incompleteEvidence": false,
-      "rationale": "Maximum personal benefit exploration (Competing strategic benefits (both gain, with measured trade-offs)): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +7.90 PPG, depth -0.56, known draft-capital change 0. Provisional policy sensitivity: shifting one policy weight by 25% changes the top choice.",
+      "rationale": "Maximum personal benefit exploration (Competing strategic benefits (both gain, with measured trade-offs)): best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +7.90 PPG, depth -0.56, known draft-capital change 0.",
       "classification": "assumption-dependent",
       "expected": "dependent"
     },

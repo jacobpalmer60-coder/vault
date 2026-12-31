@@ -1,12 +1,12 @@
 {
   "schemaVersion": "vault50-analytical-registry-v1",
-  "generatedAt": "2026-12-26T05:37:34.375Z",
+  "generatedAt": "2026-12-31T04:24:17.955Z",
   "status": "pass",
   "summary": {
-    "totalEntries": 88,
-    "existing": 88,
+    "totalEntries": 92,
+    "existing": 92,
     "missing": [],
-    "liveChecksPassed": 12,
+    "liveChecksPassed": 14,
     "liveChecksFailed": [],
     "referenceScriptsMissing": []
   },
@@ -53,8 +53,8 @@
       ],
       "units": "% gap and fit points",
       "denominator": "Additive asset values in the percentage gap; fit is separate point scale",
-      "coverage": "Complete for any finite percentage and fit inputs",
-      "unknownSemantics": "Non-finite pctDiff falls through threshold checks; callers are responsible for supplying known values. Missing grade-side fit is passed as 0 by strategy market pricing.",
+      "coverage": "Complete for any finite percentage and fit inputs; returns null when pctDiff or either fit input is missing/non-finite",
+      "unknownSemantics": "Non-finite pctDiff or fit inputs return null (never a Fair default); callers must pass known values. Timeline push-path even-price filtering passes explicit 0,0 fit.",
       "assumptions": [
         "Thresholds are provisional validated legacy cutoffs retained for continuity, not re-fitted to every new price model."
       ],
@@ -81,14 +81,14 @@
       "epistemicType": "descriptive",
       "status": "active",
       "observationPeriod": "Evaluation time (market gap and roster fit inputs)",
-      "missingDataHandling": "Non-finite pctDiff falls through threshold checks; callers are responsible for supplying known values. Missing grade-side fit is passed as 0 by strategy market pricing.",
-      "line": 3682,
+      "missingDataHandling": "Non-finite pctDiff or fit inputs return null (never a Fair default); callers must pass known values. Timeline push-path even-price filtering passes explicit 0,0 fit.",
+      "line": 3698,
       "exists": true,
       "existenceCheck": {
         "file": "vault-core.js",
         "pattern": "/fairnessBucket\\s*\\(pctDiff\\s*,\\s*fitA\\s*,\\s*fitB\\)/",
         "found": true,
-        "line": 3682
+        "line": 3698
       },
       "referenceScriptsChecked": [
         {
@@ -308,13 +308,13 @@
       "status": "active",
       "observationPeriod": "Trade evaluation window supplied by caller",
       "missingDataHandling": "ptsPerWeek falsy defaults to 0 (documented existing behavior); provisional path returns separate provisional fields when present.",
-      "line": 3883,
+      "line": 3900,
       "exists": true,
       "existenceCheck": {
         "file": "vault-core.js",
         "pattern": "/tradeImprovement\\s*\\(\\{\\s*valuePct/",
         "found": true,
-        "line": 3883
+        "line": 3900
       },
       "referenceScriptsChecked": [
         {
@@ -364,13 +364,13 @@
       "status": "active",
       "observationPeriod": "Trade verdict evaluation time",
       "missingDataHandling": "Age missing or 0 counts as 25 in this verdict adjustment; this is a documented approximation, not a claim of known age.",
-      "line": 3910,
+      "line": 3927,
       "exists": true,
       "existenceCheck": {
         "file": "vault-core.js",
         "pattern": "/verdictPieceValue\\s*\\(a\\)/",
         "found": true,
-        "line": 3910
+        "line": 3927
       },
       "referenceScriptsChecked": [
         {
@@ -420,13 +420,13 @@
       "status": "active",
       "observationPeriod": "Current league standings and remaining season",
       "missingDataHandling": "Missing projection inputs are not silently replaced with a fabricated outcome; memo keys compare known inputs.",
-      "line": 2932,
+      "line": 2945,
       "exists": true,
       "existenceCheck": {
         "file": "vault-core.js",
         "pattern": "/contentionWindow\\s*\\(t\\s*,\\s*all\\)/",
         "found": true,
-        "line": 2932
+        "line": 2945
       },
       "referenceScriptsChecked": [
         {
@@ -481,13 +481,13 @@
       "status": "active",
       "observationPeriod": "Remaining scheduled weeks from current standings",
       "missingDataHandling": "Missing actual points use projection-only rating; invalid schedule throws instead of silently guessing.",
-      "line": 8540,
+      "line": 8564,
       "exists": true,
       "existenceCheck": {
         "file": "vault-core.js",
         "pattern": "/simulateSeason\\s*\\(teams\\s*,\\s*league\\s*,\\s*remainingWeeks\\s*,\\s*opts\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 8540
+        "line": 8564
       },
       "referenceScriptsChecked": [
         {
@@ -864,13 +864,13 @@
       "status": "active",
       "observationPeriod": "Current projections, values and league state at search time",
       "missingDataHandling": "Unknown values block measurement and never become zero; incomplete partner evidence is excluded in balanced and disclosed as known subtotal (not measured zero) in strategic; dominance ignores unmeasured candidates.",
-      "line": 1513,
+      "line": 1523,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function optimizeTrades\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1513
+        "line": 1523
       },
       "referenceScriptsChecked": [
         {
@@ -940,13 +940,13 @@
       "status": "active",
       "observationPeriod": "Current projections, values and league state at search time",
       "missingDataHandling": "Incomplete partner evidence cannot be mutual; known-subtotal packages allowed only in strategic with disclosure; unknown never measured zero.",
-      "line": 1522,
+      "line": 1532,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function partnerIntelligence\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 1522
+        "line": 1532
       },
       "referenceScriptsChecked": [
         {
@@ -1009,13 +1009,13 @@
       "status": "active",
       "observationPeriod": "Supplied scenario evaluation state",
       "missingDataHandling": "Unknown evidence stays unknown; lineup coverage legality null/unknown reported explicitly, never assumed legal.",
-      "line": 1966,
+      "line": 1976,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function evaluateScenario\\s*\\(scenario\\)/",
         "found": true,
-        "line": 1966
+        "line": 1976
       },
       "referenceScriptsChecked": [
         {
@@ -1077,13 +1077,13 @@
       "status": "active",
       "observationPeriod": "Hypothetical commissioner transition plan",
       "missingDataHandling": "Missing rules or assignments are listed, never invented; future pick ownership rules are not inferred; unassigned assets stay listed.",
-      "line": 2064,
+      "line": 2074,
       "exists": true,
       "existenceCheck": {
         "file": "strategy-optimizer.js",
         "pattern": "/function transitionPlan\\s*\\(input\\s*=\\s*\\{\\}\\)/",
         "found": true,
-        "line": 2064
+        "line": 2074
       },
       "referenceScriptsChecked": [
         {
@@ -1433,13 +1433,13 @@
       "status": "active",
       "observationPeriod": "Observed manager history up to supplied state/as-of",
       "missingDataHandling": "Finite filters exclude missing metrics rather than converting to 0; attribution-uncertain trades excluded from scorecard.",
-      "line": 1351,
+      "line": 1355,
       "exists": true,
       "existenceCheck": {
         "file": "dynasty-intelligence.js",
         "pattern": "/function managerScorecard\\s*\\(state\\s*,\\s*rosterId\\s*,\\s*opts/",
         "found": true,
-        "line": 1351
+        "line": 1355
       },
       "referenceScriptsChecked": [
         {
@@ -4119,7 +4119,7 @@
       ],
       "units": "win equivalents (head/median) and points",
       "denominator": "Shapley coalition weights; 2n rotation paths in approximation",
-      "coverage": "Exact only up to exactLimit (default 8, capped 14); larger portfolios labeled approximation; null if callback missing values",
+      "coverage": "Exact only up to exactLimit (default 12, capped 14); larger portfolios labeled approximation; null if callback missing values",
       "observationPeriod": "Portfolio evaluation week(s) supplied by callback",
       "unknownSemantics": "Callback null/missing outcome -> null allocation; never substitutes zero.",
       "assumptions": [
@@ -4147,13 +4147,13 @@
       "epistemicType": "model",
       "status": "active",
       "missingDataHandling": "Callback null/missing outcome -> null allocation; never substitutes zero.",
-      "line": 6624,
+      "line": 6646,
       "exists": true,
       "existenceCheck": {
         "file": "vault-core.js",
-        "pattern": "/allocateTradeMarginals\\(n,evaluate,\\{exactLimit=8\\}/",
+        "pattern": "/allocateTradeMarginals\\(n,evaluate,\\{exactLimit=12\\}/",
         "found": true,
-        "line": 6624
+        "line": 6646
       },
       "referenceScriptsChecked": [
         {
@@ -4206,13 +4206,13 @@
       "epistemicType": "retrospective",
       "status": "active",
       "missingDataHandling": "Missing week/grade evidence excluded or null per shared weekly helpers; no imputed games.",
-      "line": 6748,
+      "line": 6772,
       "exists": true,
       "existenceCheck": {
         "file": "vault-core.js",
         "pattern": "/managerTradePortfolio\\(grades,seasons,slotMap/",
         "found": true,
-        "line": 6748
+        "line": 6772
       },
       "referenceScriptsChecked": [
         {
@@ -5204,6 +5204,247 @@
           "exists": true
         }
       ]
+    },
+    {
+      "id": "roster.bestSlotAssignment",
+      "file": "vault-core.js",
+      "symbol": "bestSlotAssignment",
+      "match": {},
+      "name": "Exact legal lineup slot assignment",
+      "category": "model",
+      "definition": "Assigns each eligible player identity to at most one starting slot, maximizing finite scoring subject to slot eligibility.",
+      "formula": "Enumerate constrained flex assignments after sorting positional candidates; each player identity (id or pid) is retained once at its best finite score, and duplicate roster rows for the same identity cannot fill two slots.",
+      "inputs": [
+        "player pool with pos, id/pid and scoring input",
+        "slot list",
+        "optional scorer(p,index)"
+      ],
+      "units": "lineup score in player points or values",
+      "denominator": "Starting slots requested",
+      "coverage": "All finite scorer inputs with valid positions; malformed duplicate identities are reduced to one occurrence",
+      "observationPeriod": "Evaluation time of supplied pool and slots",
+      "unknownSemantics": "Non-finite scorer results are skipped; players without a legal position are not assigned; missing slots remain explicitly unfilled.",
+      "assumptions": [
+        "Slot eligibility is defined by Vault.slotAllows and flex slots are interchangeable among eligible positions."
+      ],
+      "outputs": [
+        "starters with slot, id, pos, ppg and playerIndex",
+        "total",
+        "unfilledSlots",
+        "reserve"
+      ],
+      "consumers": [
+        "strategy-core lineup evaluation",
+        "roster-plan",
+        "team-impact",
+        "market simulation"
+      ],
+      "limitations": [
+        "Exact assignment is a lineup construction step, not a predictive model of future points."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-math-reference.js",
+        "method": "Exhaustive legal-lineup enumeration plus duplicate-identity fixture."
+      },
+      "epistemicType": "formula",
+      "status": "active",
+      "missingDataHandling": "Non-finite scorer results are skipped; players without a legal position are not assigned; missing slots remain explicitly unfilled.",
+      "line": 1936,
+      "exists": true,
+      "existenceCheck": {
+        "file": "vault-core.js",
+        "pattern": "/bestSlotAssignment\\s*\\(plist,\\s*slots,\\s*scoreOf/",
+        "found": true,
+        "line": 1936
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-math-reference.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "player.lineupMarginal",
+      "file": "strategy-core.js",
+      "symbol": "lineupMarginal",
+      "match": {},
+      "name": "Player legal-lineup marginal contribution",
+      "category": "formula",
+      "definition": "Measures the legal lineup points lost when a target player is removed from the supplied roster, with all rows sharing that player identity removed.",
+      "formula": "marginalLineupPpg = max(0, total(roster) - total(roster without target and all same-id rows)); weekly mode averages bestSlotAssignment(weekPpgs) over supplied weeks.",
+      "inputs": [
+        "roster rows with id/pid, pos, ppg or availability map",
+        "target player",
+        "context slots and optional weeks"
+      ],
+      "units": "lineup points per week (or supplied scoring)",
+      "denominator": "Supplied weeks when weekly mode is active, otherwise one static lineup",
+      "coverage": "Known only when roster, legal slots, target and at least one usable scorer are present",
+      "observationPeriod": "Supplied player projections or weekly availability weeks",
+      "unknownSemantics": "Unavailable when target is absent or optimizer/slots are missing; missing weekly values are excluded as NaN for that week, not treated as zero.",
+      "assumptions": [
+        "Available players are startable at any allowed slot and no external pick value is included."
+      ],
+      "outputs": [
+        "status",
+        "marginalLineupPpg",
+        "baseLineupPpg",
+        "withoutPlayerLineupPpg",
+        "basis",
+        "weeks"
+      ],
+      "consumers": [
+        "strategy-core playerEvidence",
+        "Player Cards",
+        "Compare",
+        "team-impact"
+      ],
+      "limitations": [
+        "Lineup marginal is scenario-specific and non-additive across packages; it is not a trade price or causal effect."
+      ],
+      "independentReference": {
+        "script": "scripts/check-vault50-math-reference.js",
+        "method": "Removal marginal fixture with duplicate identity rows removed."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Unavailable when target is absent or optimizer/slots are missing; missing weekly values are excluded as NaN for that week, not treated as zero.",
+      "line": 862,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-core.js",
+        "pattern": "/function lineupMarginal\\s*\\(roster,\\s*target,\\s*context/",
+        "found": true,
+        "line": 862
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/check-vault50-math-reference.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "optimizer.paretoFrontier",
+      "file": "strategy-optimizer.js",
+      "symbol": "computePareto",
+      "match": {},
+      "name": "Optimizer multi-objective Pareto frontier",
+      "category": "model",
+      "definition": "Identifies dominance relations across measured trade outcomes for the separate unrestricted diagnostic and feasible recommendation frontiers.",
+      "formula": "A dominates B when A is >= B on all six outcome dimensions and > B on at least one beyond EPS; candidates with non-finite or missing outcome dimensions are excluded with paretoExcluded reason and never reported Pareto-efficient.",
+      "inputs": [
+        "measured candidate rows with outcome vector and evidence status"
+      ],
+      "units": "six directional outcome dimensions",
+      "denominator": "Measured candidate set supplied by optimizer",
+      "coverage": "Candidates with complete finite outcomes only; excluded candidates are reported",
+      "observationPeriod": "Evaluation time of bounded optimizer search",
+      "unknownSemantics": "Missing or non-finite outcome dimensions are not frontier points; no replacement value is imputed.",
+      "assumptions": [
+        "Directional utility for each outcome dimension is encoded by the optimizer weights and outcome definitions."
+      ],
+      "outputs": [
+        "frontier ids",
+        "dominated ids",
+        "dominatedBy lists",
+        "paretoEfficient flags",
+        "paretoExcluded reasons"
+      ],
+      "consumers": [
+        "strategy-optimizer optimizeTrades",
+        "partnerIntelligence",
+        "Trade Strategy Lab UI"
+      ],
+      "limitations": [
+        "Pareto efficiency is relative to the measured candidate subset and is not a claim of global optimality or acceptance."
+      ],
+      "independentReference": {
+        "script": "scripts/audit-vault50-pricing-optimizer.js",
+        "method": "Exhaustive grid frontier comparison and malformed non-finite vector probe."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing or non-finite outcome dimensions are not frontier points; no replacement value is imputed.",
+      "line": 253,
+      "exists": true,
+      "existenceCheck": {
+        "file": "strategy-optimizer.js",
+        "pattern": "/function computePareto\\s*\\(candidates\\)/",
+        "found": true,
+        "line": 253
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/audit-vault50-pricing-optimizer.js",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "market.premiumMedian",
+      "file": "market-data.js",
+      "symbol": "marketValue",
+      "match": {},
+      "name": "Completed-trade market premium estimate",
+      "category": "model",
+      "definition": "Estimates an asset market premium over KTC from completed traded-player comparisons in the closest league-format pool.",
+      "formula": "premium per comp = (value sent / value received side - 1) * 100 using consolidation-adjusted KTC sides; headline = marketQuantile(sorted premiums, 0.5) with nearest-rank upper-middle convention; low/high/p10/p90 quantiles use the same selector.",
+      "inputs": [
+        "league format",
+        "asset name",
+        "completed KTC/Sleeper comparable rows",
+        "minimum comparable thresholds"
+      ],
+      "units": "percent premium or unavailable",
+      "denominator": "Pool of main comparable trades; output includes pool n, tier label and date span",
+      "coverage": "Requires a matching format tier reaching minimum pool size; otherwise returns n and like=null; fallback pools use broader tiers",
+      "observationPeriod": "Mixed KTC feed current values and Sleeper trade-date KTC marks over the comparable date span",
+      "unknownSemantics": "Missing or below-threshold pools yield no read; no unsupported premium is fabricated.",
+      "assumptions": [
+        "Comparable trade rows are representative of the asset and league format; consolidation adjustment approximates package context."
+      ],
+      "outputs": [
+        "n",
+        "like tier",
+        "premium",
+        "low",
+        "high",
+        "p10",
+        "p90",
+        "vsPeers",
+        "days"
+      ],
+      "consumers": [
+        "market-data pricing display",
+        "Trade Lab",
+        "grade-value publication"
+      ],
+      "limitations": [
+        "Offline challengers show material sensitivity to median convention, pool composition and caps; official formula was not changed without approval."
+      ],
+      "independentReference": {
+        "script": "scripts/audit-vault50-pricing-optimizer.js",
+        "method": "Offline estimator comparison, engine parity sample, threshold sensitivity and publisher disagreement analysis."
+      },
+      "epistemicType": "descriptive",
+      "status": "active",
+      "missingDataHandling": "Missing or below-threshold pools yield no read; no unsupported premium is fabricated.",
+      "line": 238,
+      "exists": true,
+      "existenceCheck": {
+        "file": "market-data.js",
+        "pattern": "/function marketValue\\s*\\(league,\\s*name/",
+        "found": true,
+        "line": 238
+      },
+      "referenceScriptsChecked": [
+        {
+          "script": "scripts/audit-vault50-pricing-optimizer.js",
+          "exists": true
+        }
+      ]
     }
   ],
   "liveReferenceChecks": [
@@ -5323,6 +5564,24 @@
           2
         ],
         "delta": 3
+      }
+    },
+    {
+      "name": "bestSlotAssignment duplicate identity cannot fill two slots",
+      "ok": true,
+      "detail": {
+        "total": 10,
+        "unfilledSlots": 1,
+        "starters": 1
+      }
+    },
+    {
+      "name": "default exactLimit covers nine active trades symmetrically",
+      "ok": true,
+      "detail": {
+        "method": "exact",
+        "scenarios": 512,
+        "firstShare": 0.9999999999999978
       }
     },
     {
@@ -5454,6 +5713,95 @@
       "evidence": [
         "scripts/check-vault50-pareto.js",
         "docs/audit/vault50/pareto-frontiers.json"
+      ]
+    },
+    {
+      "id": "duplicate-player-identity-slots",
+      "status": "fixed-in-vault50-stage-6a",
+      "severity": "high",
+      "area": "vault-core.bestSlotAssignment and strategy-core.lineupMarginal",
+      "description": "Duplicate roster rows with the same player identity could fill two starting slots; lineupMarginal also left duplicate same-id rows on the roster when computing the without-player lineup.",
+      "fix": "bestSlotAssignment retains one occurrence per explicit id/pid (highest finite score, earliest tie); lineupMarginal removes all rows matching the target identity. Math-reference regression fixture passes.",
+      "evidence": [
+        "scripts/check-vault50-math-reference.js",
+        "docs/audit/vault50/math-reference.json",
+        "scripts/check-vault50-allocation-symmetry.js"
+      ]
+    },
+    {
+      "id": "draft-outcome-unmatched-denominators",
+      "status": "fixed-in-vault50-stage-6a",
+      "severity": "medium",
+      "area": "dynasty-intelligence.draftOutcomeSummary",
+      "description": "Starter rate summed starts across all start rows while dividing by covered weeks, and points per start summed all finite points while dividing by starts on positive-start rows; rows lacking coverage or starts leaked into rates.",
+      "fix": "Starter rate numerator and denominator now use the same covered rows; points per start uses only point rows with starts > 0; missing row counts stay disclosed and existing zero-start parity is preserved.",
+      "evidence": [
+        "scripts/check-vault50-math-reference.js",
+        "docs/audit/vault50/math-reference.json",
+        "scripts/check-dynasty-intelligence.js"
+      ]
+    },
+    {
+      "id": "pareto-nonfinite-efficiency",
+      "status": "fixed-in-vault50-stage-6a",
+      "severity": "medium",
+      "area": "strategy-optimizer.computePareto",
+      "description": "Candidates with non-finite or missing outcome dimensions were marked Pareto-efficient because an empty usable dominator list was treated as frontier membership.",
+      "fix": "Non-finite/missing candidates are explicitly set paretoEfficient=false with a paretoExcluded reason and added to dominated; malformed-vector probe in optimizer audit now asserts exclusion.",
+      "evidence": [
+        "scripts/audit-vault50-pricing-optimizer.js",
+        "docs/audit/vault50/optimizer-quality-v2.json"
+      ]
+    },
+    {
+      "id": "allocation-nine-trade-asymmetry",
+      "status": "fixed-in-vault50-stage-6a",
+      "severity": "medium",
+      "area": "vault-core.allocateTradeMarginals and managerTradePortfolio defaults",
+      "description": "The default 8-trade exact limit sent 9-12 active trade weeks to the order-dependent balanced approximation, producing asymmetric shares for symmetric contributors.",
+      "fix": "Default exactLimit raised to 12 in both allocator and manager portfolio (4,096 subsets at n=12, measured ~36 ms synthetic); labelled approximation remains above 12 and explicit exactLimit overrides still work. UI disclosure and historical receipts note the prior limit.",
+      "evidence": [
+        "scripts/check-vault50-allocation-symmetry.js",
+        "scripts/check-vault50-competitive-impact.js",
+        "docs/audit/vault50/optimizer-quality-v2.json"
+      ]
+    },
+    {
+      "id": "probability-audit-nan-close",
+      "status": "fixed-in-vault50-stage-6a",
+      "severity": "low",
+      "area": "scripts/check-vault50-probability-audit.js close helper",
+      "description": "The audit close helper used Math.abs(a-b)>eps, which is false for NaN, so NaN outputs could pass tolerance assertions.",
+      "fix": "close now requires both arguments to be finite numbers before comparing distance; math-reference executes the helper with NaN inputs to verify throws.",
+      "evidence": [
+        "scripts/check-vault50-probability-audit.js",
+        "scripts/check-vault50-math-reference.js"
+      ]
+    },
+    {
+      "id": "fairnessbucket-timeline-strict-contract",
+      "status": "fixed-in-vault50-stage-6a",
+      "severity": "high",
+      "area": "timeline.js push-path offer filter",
+      "description": "After Phase 0 made fairnessBucket return null for missing fit inputs, timeline.js still called it with only the price gap; every Push now offer failed the Fair check and the path reported no moves.",
+      "fix": "Timeline passes explicit 0,0 fit values for the even-price filter, preserving its price-only intent under the strict numeric contract; check-phase-nine.cjs succeeds through the two-sided path fixture.",
+      "evidence": [
+        "timeline.js",
+        "scripts/check-phase-nine.cjs",
+        "scripts/check-phase0-corrections.js"
+      ]
+    },
+    {
+      "id": "market-premium-publisher-disagreement",
+      "status": "reported-awaiting-policy-decision",
+      "severity": "medium",
+      "area": "market-data premium selector vs build-grade-values publication",
+      "description": "Offline challengers confirm the engine upper-middle median/format-tier ladder differs from the publisher lower-middle/TE-only convention (198/325 sf assets differ >1pp; DeVito oneQB reads 758% vs published 562.5%; 3 oneQB_tepp assets exceed 300% uncapped).",
+      "fix": "Not changed: official pricing formula and grading weights require explicit approval. Receipts expose estimator, pool size, tier/fallback, source mix, date span and outlier counts for a future policy decision.",
+      "evidence": [
+        "scripts/audit-vault50-pricing-optimizer.js",
+        "docs/audit/vault50/pricing-challengers.json",
+        "docs/audit/vault50/pricing-challengers.md"
       ]
     }
   ],

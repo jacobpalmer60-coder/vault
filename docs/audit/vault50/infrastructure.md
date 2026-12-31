@@ -40,10 +40,24 @@ Receipt: `docs/audit/vault50/performance-v50.json` (schema `vault50-performance-
 | Optimizer fixture (8 teams x 11 players + 2 picks, 120 evaluations / 250 ms) | 193.22 ms median; 120 evaluations; 15 alternatives; recommendation `trade`; no global-optimality claim (earlier run 180.06 ms) |
 | Fetch/cache inventory (45 root JS files) | 28 direct `fetch(` calls in 12 files; 21 `Vault.sleeperJson`, 10 `Vault.publicDataResponse`, 6 `caches.open` |
 
+## Local after-rerun comparison
+
+`node scripts/benchmark-vault50-performance.cjs` was rerun after the Stage 6A/6D edits (2026-12-31, synthetic Node v24.22.1 only, not field performance):
+
+| Workload | Before rerun | After rerun |
+|---|---:|---:|
+| Optimizer fixture median | 193.22 ms | 174.96 ms |
+| 11 core feed sequential parse | 139.90 ms | 117.49 ms |
+| `loadVault()` median | 3.53 ms | 5.78 ms (single-run variance; earlier 4.58 ms) |
+| `trade.html` summed gzip | 568,130 B (29 scripts) | 568,699 B (29 scripts; +569 B) |
+| `vault-core.js` gzip | 206,168 B | 206,511 B (+343 B) |
+
+These are local synthetic timing runs with run-to-run noise, not a speedup claim. No payload or fetch-cache refactor was performed; the added bytes come from the correctness guards and UI metadata.
+
 ## Remaining issues
 
 - Fetch/cache duplication (CP-01 / S4-03) is measured but not refactored in this workstream: direct fetch sites remain in `vault-core.js` (6), `vault-public-data.js` (4), `market-data.js` (3), `calculator-research.js` (2), `draft-center.js` (2), `market.js` (2), `player-card.js` (2), `vault-nav.js` (2), `vault-sw.js` (2), `coach.js`, `season-report.js`, `trade-archive-client.js` (1 each).
 - `vault-core.js` remains a 640 KB raw monolith loaded by all pages; `trade.html` still loads 29 scripts. No module split was attempted here.
 - Worker deployment parity, live D1/Cloudflare state, rollback, release-asset upload behavior and hosted CI are unverified without owner access or deployment.
 - Runner heap headroom near the 6,144 MB reprice / 5,632 MB crawl limits was not tested live.
-- `check-site.yml` now references six scripts created by parallel workstreams; confirm all exist before the release commit.
+- `check-site.yml` references six new scripts from parallel workstreams; all exist locally and their checks pass, but hosted CI has not run.

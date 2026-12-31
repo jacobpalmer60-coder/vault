@@ -2,6 +2,10 @@
 
 Status and outstanding validation for Phases 12–15 are recorded in the [competitive intelligence checkpoint](competitive-intelligence.md).
 
+## 2026-12-31 · Vault 5.0 remediation stages 6A–6D (not released)
+
+Completed the 6A–6D remediation sprint on `freebuff/a0e9064de147fab3ad3f4292` from Phase 0 base `e87b8cd9` (merged branches `01225f62`, `8a52641e`, receipt `3987807f`): `e72cfe32` Stage 6A correctness (duplicate identity, draft denominators, Pareto non-finite, timeline strict fairness contract, NaN audit helper, exact Shapley default through 12 trades, browser preset/deadline and metadata reliability, asset stamps); `b22edc6d` Stage 6B independent math reference 33/33, allocation symmetry 7/7 and pricing/optimizer challenger audits 83/83 (research only; official formulas/weights unchanged); `9b7cbed5` Stage 6C historical research receipts (aging, rookie drafts, timing/calibration, team outcomes, Gold sample, lifecycle accounting); `a88e511e` Stage 6D data integrity 29/29, worker/workflow hardening, atomic publication and local performance baseline; final documentation commit is HEAD. Registry expanded to 92 entries with 14 live checks and 16 recorded defects/risks. All Vault 5.0 and applicable legacy Node checks pass; browser/Playwright/WebKit, live Cloudflare, hosted CI/Pages and independent review did not run. Data findings: 8,359,282 trades, 5,842,543/8,254,437 routed prices, 106.4h run-history gap unexplained without logs, 29-day capped recent window accurately disclosed, 15 ambiguous KTC names, unchanged duplicates preserved. No merge, push, deploy, API ceiling, crawler or scheduled-update change; `feature/crawler-lifecycle-readiness` preserved. See [PROGRESS](audit/vault50/PROGRESS.md), [handoff](audit/vault50/VAULT50_HANDOFF.txt) and receipts under `docs/audit/vault50/`. Release remains withheld pending independent review and hosted validation.
+
 ## 2026-12-26 · Vault 5.0 scoped checkpoint (not released)
 
 Objective continuation after `755f73c8`: eight isolated proposal fixtures added (15/15 total), with explicit starter/youth/capital/depth/age/value checks; policy unchanged. Draft PR validation continues, release withheld.

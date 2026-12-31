@@ -1,6 +1,6 @@
 # Vault 5.0 — scoped checkpoint (not released)
 
-Status as of 2026-12-26: **partial, validated scoped checkpoint only**. Vault 5.0 release is withheld; the full 33-phase plan remains incomplete. See [PROGRESS.md](audit/vault50/PROGRESS.md) for every phase status and [VAULT50_HANDOFF.txt](audit/vault50/VAULT50_HANDOFF.txt) for the consolidated handoff.
+Status as of 2026-12-31: **remediation stages 6A–6D implemented and locally checked; Vault 5.0 release is withheld**. Browser/hosted CI, live Worker validation and independent review did not run. See [PROGRESS.md](audit/vault50/PROGRESS.md) for phase status and the 6A–6D ledger, and [VAULT50_HANDOFF.txt](audit/vault50/VAULT50_HANDOFF.txt) for the consolidated handoff.
 
 ## What changed in this checkpoint
 
@@ -52,3 +52,11 @@ Status as of 2026-12-26: **partial, validated scoped checkpoint only**. Vault 5.
 ## Safeguards and limitations
 
 No official pricing, grading weights, Vault Values, crawlers, paid services, API limits or Sleeper state were changed. Unknown evidence is never zero-substituted; known subtotal/incomplete/verified semantics are preserved. Only focused Node checks ran; browser/visual/mobile/accessibility, hosted CI and deployment were not run. The workspace branch was pushed to origin on 2026-12-26 to preserve the checkpoint; no PR, merge or release occurred. See the handoff for the complete list of phases, tests, blockers and next actions.
+
+## Remediation stages 6A–6D (2026-12-31, not released)
+
+- **Stage 6A correctness (`e72cfe32`).** Fixed duplicate-identity lineup/marginal use, draft outcome numerator/denominator mismatches, non-finite Pareto inclusion, timeline `fairnessBucket` strict-contract call, probability audit NaN helper; raised default exact Shapley allocation through 12 active trades (manager portfolio too) with UI disclosure and historical receipts preserved; hardened browser preset deadlines and result metadata wait; restamped all pages. Phase 0 checks remain 10/10 groups and timeline Phase 9 path fixture passes.
+- **Stage 6B mathematical/analytical (`b22edc6d`).** Added independent 33/33 math reference suite, 7/7 allocation symmetry suite, 83/83 optimizer quality/frontier/malformed-vector audit and offline pricing challenger study. Pricing findings (pod/estimator disagreement, DeVito 758% vs 562.5%, three oneQB_tepp >300%, threshold sensitivity) are research only; official pricing formulas, grading weights and Vault Values were not changed.
+- **Stage 6C historical research (`9b7cbed5`).** Recomputed aging curves, rookie draft efficiency, trade timing/calibration, team outcome cohorts, Gold sample construction and lifecycle accounting from checked-in public artifacts with 9/9 internal checks. Report lives in `docs/audit/vault50/historical-research.md`; championship/playoff roster composition and rebuilding timelines are explicitly not answerable from checked-in aggregates; no causal or predictive claim is made.
+- **Stage 6D data/infrastructure (`a88e511e`).** Added 29/29 data integrity audit (8,359,282 trades, 70.78% routed pricing, 106.4h run-history gap unexplained without logs, 29-day capped recent window accurately reported in status), deterministic health/asset-lifecycle receipts, manifest refresh, hardened Workers (validation/limits/cache/origin), atomic crawl publication, workflow timeouts/integrity and local performance baseline. Worker validation 18 groups, atomic publication 4 groups, workflow security 699 assertions. No bulk recovery, API ceiling, crawler deployment or schedule change.
+- **Validation and limits.** All 28 Vault 5.0 commands and applicable legacy Node checks pass; registry has 92 entries, 14 live checks and 16 recorded defects/risks. Browser/Playwright, WebKit/mobile/keyboard/screen-reader, hosted CI/Pages, live Cloudflare/D1 and independent review did not run. Historical 4.5/4.6 receipts were restored and preserved. Final docs/registry commit is HEAD; nothing was merged, pushed or deployed.

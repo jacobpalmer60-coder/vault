@@ -1,3 +1,44 @@
+VAULT 5.0 REMEDIATION STAGES 6A–6D HANDOFF (NOT RELEASED)
+Date: 2026-12-31
+Branch: freebuff/a0e9064de147fab3ad3f4292 (work base e87b8cd9; earlier Phase 0 merges 01225f62, 8a52641e; receipt 3987807f)
+Status: Stages 6A–6D implemented and locally checked. NOT merged, pushed or deployed. Browser/Playwright/WebKit, hosted CI/Pages, live Cloudflare/D1 and independent review did not run; release withheld.
+
+1. ACTUAL IMPLEMENTATIONS
+- Stage 6A e72cfe32: unique player identity in Vault.bestSlotAssignment and strategy-core lineupMarginal; matched draft outcome denominators; Pareto non-finite exclusion; timeline fairnessBucket strict-contract fix (passes 0,0 fit); NaN-safe probability close helper; default exact Shapley through 12 active trades in allocateTradeMarginals and managerTradePortfolio; UI disclosure/text updates; browser preset deadlines 250/700/1600 ms and result metadata wait; page asset restamping; regression tests updated.
+- Stage 6B b22edc6d: scripts/check-vault50-math-reference.js (33 checks), scripts/check-vault50-allocation-symmetry.js (7 checks), scripts/audit-vault50-pricing-optimizer.js (83 optimizer checks + offline pricing challengers), scripts/audit-vault50-shapley-nine.js updated decision; receipts math-reference, pricing-challengers, optimizer-quality-v2, shapley-nine-audit.
+- Stage 6C 9b7cbed5: scripts/research-vault50-historical.cjs (9/9 internal checks) and historical-research.json/.md.
+- Stage 6D a88e511e: scripts/check-data-integrity.js (29 checks), check-worker-validation.cjs (18 groups), check-atomic-publication.cjs (4 groups), benchmark-vault50-performance.cjs; build-health-summary.cjs and checkpoint-inputs.cjs updates; worker roster-audit/public-data hardening; lib-atomic-write/crawl-sleeper atomic fsync+rename publication; workflow timeout/dead-trigger/weekday-fallback/CI coverage updates; status recent-window reporting; asset-lifecycle research regeneration; data-integrity/infrastructure/performance receipts.
+- Final validation commit (HEAD): registry expansion (92 entries, 14 live checks, 16 recorded defects/risks), regenerated V5 receipts, control/public manifests refreshed, ledger/roadmap/vault-5-0/handoff updated.
+
+2. CONFIRMED DEFECTS AND CORRECTIONS
+Fixed: duplicate player identity filling multiple slots; draft outcome unmatched start/point denominators; Pareto non-finite candidates marked efficient; timeline push-path fairnessBucket missing-fit strict-contract failure; probability audit close helper accepting NaN; 9-trade default allocation asymmetry (exact through 12 now); manifest/health/recent-window reporting drift.
+Reported, not changed without approval: market premium engine vs grade publisher disagreement (upper-middle/format-tier vs lower-middle/TE-only; sf 198/325 assets >1pp differ; DeVito oneQB 758% vs published 562.5%; 3 oneQB_tepp assets >300% uncapped; narrow threshold 10→40 changes 111 sf premiums >0.5pp). Offline disclosure contract recorded; official pricing/grading weights/Vault Values unchanged.
+
+3. MATHEMATICAL FINDINGS
+Math reference 33/33 (player 6, roster 6, window 3, draft 9, manager 5, simulation 4). Allocation symmetry 7/7; exact Shapley n=9 512 calls ~4.3 ms, n=12 4,096 calls ~35.9 ms synthetic. Optimizer audit 83/83: independent frontier agrees on 4x4/6x6 exhaustive grids; malformed NaN/Infinity vectors excluded; 8x8 contend recall 15/83 (18.07%) and exhaustive best reached at all presets with regret 0; 32-eval budget regret 0.07033. No global optimality or field-performance claim.
+
+4. HISTORICAL RESEARCH RESULTS (descriptive/retrospective only)
+- Aging: 1,349 player-seasons/361 players (2005–2025, ≥8 games); peak mean PPG (n≥20): QB age 25 17.08, RB 26 11.96, WR 28 11.91, TE 27 8.92; 2018–2025 weekly validation 3,434 player-seasons/1,130 players; core PPR vs official matched r=0.9993, mean abs diff 0.107 PPG; survivor/selection caveats.
+- Rookie drafts: 2021–2025 eligible drafts, year-1 weighted PPG R1 11.65 vs R4 4.49; useful weeks 4.61 vs 1.21; coverage 97.7% R1 vs 90.7% R4; 2026 no outcome rows; 2024–2025 shorter windows; aggregated selection occurrences overweight widely drafted players.
+- Trade timing/market: bottom-k comparables 2024/2025/2026 90d held 77.6/82.0/81.4%, reversed 22.2/17.9/18.4%; full-study aggregate 6,079,976 valid entries, 38.90% priced, 61.10% missing price, 10.14% qualified weak-signal funnel; league-holdout dip win % 2024/2025/2026 90d 49.98/47.22/37.27 (2026 immature). No actionable edge.
+- Team outcomes: 2w ΔPPG −3.73, Δwin rate +0.51pp; 4w ΔPPG −8.62, Δwin rate +0.38pp (routed 2,197,132 → eligible 492,689/208,439, 273 suppressed, 2026 only, overlapping aggregates).
+- Gold/Montana sample: 46 team-seasons, 4 verified champions top-2 regular points 3/4; Gold 2026 n=10 Spearman trades vs points ρ=0.141, preservationPct ρ=0.78 (exploratory p≈0.011); championship/playoff roster composition and rebuilding timelines not answerable from checked-in aggregates.
+- Lifecycle: verified accounting residual 0; Gold 2026 491 verified+38 approx, Gold8 331+207, Montana 456+446; observed-period returns −9.57%, −17.79%, −37.16%; lifetime incomplete/withheld; mark-to-market not realized profit.
+
+5. DATA INTEGRITY AND INFRASTRUCTURE FINDINGS
+29/29 checks; 8,359,282 trades / 435,519 league-seasons / 524,630 leagues / 979,330 managers; pricing 5,842,543/8,254,437 routed (70.78%; 69.89% archive); crawl vs trade-lab-current 104,845 delta = 103,226 unmapped + 1,619 newest-run trades; recent files capped 30,000/format observed 2026-11-15→2026-12-13 (29 days), status reports window; 15 ambiguous KTC names; 228 normalized-name duplicate groups (586/12,229); duplicate compact rows preserved (KTC sf 313/21,561; recent sf 700/30,000), storage keyed by transaction_id; run history 72 runs with 106.4h gap 2026-12-26T12:22:40.435Z→2026-12-30T22:48:30.921Z (latest 5,208 calls/743s/1,619 trades) — root cause unavailable without logs/cache history; checkpoint gate fails closed with explicit recovery flag, hosted workflow has no override; control manifest 0 drift, public manifest 0 mismatch, asset-lifecycle 55/55 hashes, health summary 3,302 bytes. Worker/workflow/atomic hardening verified locally.
+
+6. BEFORE/AFTER LOCAL BENCHMARKS (synthetic Node v24.22.1, not field data)
+Optimizer fixture 193.22→174.96 ms (120 evals); 11-feed parse 139.90→117.49 ms; loadVault 3.53→5.78 ms (single-run noise; earlier 4.58 ms); trade.html gzip 568,130→568,699 B (29 scripts); vault-core gzip 206,168→206,511 B. No payload/fetch-cache refactor was performed; 28 direct fetch sites in 12 files remain; local timing is not a speedup claim.
+
+7. INDEPENDENT VALIDATION AND FAILURES/LIMITATIONS
+All 28 Vault 5.0 commands pass, including registry 92/92 entries and 14/14 live checks. Applicable legacy Node checks pass (including optimizer 351/351, workflow security 699 assertions, Phase 0 10/10, dynasty 879 assertions, phase-nine after timeline fix); historical 4.5/4.6 receipts restored. Not run: browser/Playwright/Chromium/WebKit, mobile/keyboard/screen-reader, hosted CI/Pages, live Worker/Miniflare, D1/Cloudflare state, release upload/rollback, RUM/web-vitals, live Gold. Blocked: Vault Values repo, raw Sleeper release archives, sealed league-pull shards, workflow-run logs; VV-01..VV-11/A08/A15 remain blocked.
+
+8. COMMITS, BRANCH STATUS AND RELEASE BLOCKERS
+Branch freebuff/a0e9064de147fab3ad3f4292; milestone commits e72cfe32 (6A), b22edc6d (6B), 9b7cbed5 (6C), a88e511e (6D), final docs/registry/receipt commit is HEAD. No push, merge or deploy; feature/crawler-lifecycle-readiness preserved; scheduled updates preserved. Release blockers: independent review; hosted browser/accessibility/CI; live Worker/Cloudflare deployment and rollback; owner decision on pricing estimator/publisher disclosure; production workload/field validation.
+
+---
+
 VAULT 5.0 ANALYTICAL ENGINE SPRINT HANDOFF (NOT RELEASED)
 Date: 2026-12-26
 Plan: docs/VAULT_5_MASTER_PLAN.md (commit c23403b4, fetched from origin/docs/vault-5-master-plan)

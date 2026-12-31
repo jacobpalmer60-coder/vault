@@ -1,6 +1,6 @@
 {
   "schema": "vault50-accessibility-audit-v1",
-  "generatedAt": "2026-12-26T05:09:28.343Z",
+  "generatedAt": "2026-12-31T04:15:51.445Z",
   "status": "passed",
   "checks": [
     {
@@ -37,7 +37,7 @@
       "name": "transition workspace exposes explicit labels and status announcements",
       "ok": true,
       "detail": {
-        "literalIds": 41,
+        "literalIds": 42,
         "hasLiveStatus": true
       }
     }

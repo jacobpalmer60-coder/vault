@@ -1,14 +1,14 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T04:15:54.658Z",
-  "branchHead": "3987807f7a127971899b1fa239e98aa567124e9e",
+  "generatedAt": "2026-12-31T04:26:53.942Z",
+  "branchHead": "a88e511e2f2ffeee4c5e6cf339ccb985a26cc530",
   "strictMode": false,
   "summary": {
     "checks": 29,
     "passed": 29,
     "failed": 0,
-    "findings": 7,
+    "findings": 5,
     "trades": 8359282,
     "leagueSeasons": 435519,
     "latestRunAt": "2026-12-30T22:48:30.921Z",
@@ -333,7 +333,7 @@
       "name": "control-source manifest blob check completed and drift is disclosed",
       "ok": true,
       "detail": {
-        "headDrift": 4,
+        "headDrift": 0,
         "strict": false
       }
     },
@@ -438,48 +438,6 @@
         "ktcUnmatched": 0
       },
       "interpretation": "Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows."
-    },
-    {
-      "id": "control-manifest-head-drift",
-      "severity": "publication-integrity",
-      "status": "reported",
-      "finding": "4 of 14 control-source manifest paths do not match their HEAD blob identity (status.html, vault-core.js, trade.html, coach.js).",
-      "evidence": [
-        {
-          "file": "status.html",
-          "recorded": "b78967f427e23f6771b507328fab76a63e8e9a6b",
-          "head": "5dbb3a539fca03281c4f66a05f61b83cd19cf9f8"
-        },
-        {
-          "file": "vault-core.js",
-          "recorded": "fce2f9aac74da9fe4ef58bba27cff76cf4243d84",
-          "head": "098babfe92c94dc19cb08a39cb391e0d08bb719e"
-        },
-        {
-          "file": "trade.html",
-          "recorded": "ae7fe0de466449a6afea0dd74fe60640d11d4b11",
-          "head": "307f051aa25a4a7a6dcae6972d5f5f6f18b75e08"
-        },
-        {
-          "file": "coach.js",
-          "recorded": "e118ae6037114a9abe9cae3884b3631f0bffd5bc",
-          "head": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075"
-        }
-      ],
-      "interpretation": "The control-source manifest is a derived receipt published by control-source-receipts.yml. It was not regenerated after code/doc merges on this branch. No silent rewrite was performed here; regenerate it from the same committed tree in the release publication step."
-    },
-    {
-      "id": "control-manifest-worktree-drift",
-      "severity": "publication-integrity",
-      "status": "reported",
-      "finding": "4 control-source manifest paths differ from the working tree (includes uncommitted Stage 6 edits).",
-      "evidence": [
-        "status.html",
-        "vault-core.js",
-        "trade.html",
-        "coach.js"
-      ],
-      "interpretation": "Expected while changes are uncommitted. Rebuild the manifest after committing the final tree; keep the dated receipt rather than editing blob ids by hand."
     },
     {
       "id": "health-research-flag",
@@ -990,7 +948,7 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T03:49:19.710Z",
+      "builtAt": "2026-12-31T04:23:42.993Z",
       "files": 55,
       "eligibleFiles": 9,
       "bytes": 26966016,
@@ -1005,54 +963,8 @@
       },
       "controlManifest": {
         "files": 14,
-        "headDrift": [
-          {
-            "file": "status.html",
-            "recorded": "b78967f427e23f6771b507328fab76a63e8e9a6b",
-            "head": "5dbb3a539fca03281c4f66a05f61b83cd19cf9f8"
-          },
-          {
-            "file": "vault-core.js",
-            "recorded": "fce2f9aac74da9fe4ef58bba27cff76cf4243d84",
-            "head": "098babfe92c94dc19cb08a39cb391e0d08bb719e"
-          },
-          {
-            "file": "trade.html",
-            "recorded": "ae7fe0de466449a6afea0dd74fe60640d11d4b11",
-            "head": "307f051aa25a4a7a6dcae6972d5f5f6f18b75e08"
-          },
-          {
-            "file": "coach.js",
-            "recorded": "e118ae6037114a9abe9cae3884b3631f0bffd5bc",
-            "head": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075"
-          }
-        ],
-        "worktreeDrift": [
-          {
-            "file": "status.html",
-            "recorded": "b78967f427e23f6771b507328fab76a63e8e9a6b",
-            "current": "53cd227b993402597e40675ce85b8878d2966517",
-            "head": "5dbb3a539fca03281c4f66a05f61b83cd19cf9f8"
-          },
-          {
-            "file": "vault-core.js",
-            "recorded": "fce2f9aac74da9fe4ef58bba27cff76cf4243d84",
-            "current": "bd532b2b7ded5ed2ac7d44a01602096eccf68e3d",
-            "head": "098babfe92c94dc19cb08a39cb391e0d08bb719e"
-          },
-          {
-            "file": "trade.html",
-            "recorded": "ae7fe0de466449a6afea0dd74fe60640d11d4b11",
-            "current": "a7bd4d6508b2ac41f2a63cdab0e743f7fdd720dd",
-            "head": "307f051aa25a4a7a6dcae6972d5f5f6f18b75e08"
-          },
-          {
-            "file": "coach.js",
-            "recorded": "e118ae6037114a9abe9cae3884b3631f0bffd5bc",
-            "current": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075",
-            "head": "7a54ac43ed2e93d48e75a9bb84b71fd4466a6075"
-          }
-        ],
+        "headDrift": [],
+        "worktreeDrift": [],
         "modelCheck": {
           "id": 51864510761,
           "sha": "e7fe1ed20667367e7fe6e0e89813bdafde0d4680",

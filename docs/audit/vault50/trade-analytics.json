@@ -1,6 +1,6 @@
 {
   "schema": "vault50-trade-analytics-v1",
-  "generatedAt": "2026-12-26T05:07:55.167Z",
+  "generatedAt": "2026-12-31T04:15:45.241Z",
   "scope": "Milestone 4 trade analytics: decision-time vs observed vs today, additive vs official package price basis, package concentration and draft capital, overlap reporting.",
   "checks": [
     "three horizons separate decision-time, post-trade and today without lookahead",

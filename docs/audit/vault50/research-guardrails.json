@@ -1,6 +1,6 @@
 {
   "schema": "vault50-research-guardrails-v1",
-  "generatedAt": "2026-12-26T05:08:02.079Z",
+  "generatedAt": "2026-12-31T04:23:47.035Z",
   "status": "passed",
   "checks": [
     {
@@ -42,7 +42,7 @@
       "name": "asset-lifecycle research inventory and chronological validation status are disclosed",
       "ok": true,
       "detail": {
-        "inventoryFiles": 54,
+        "inventoryFiles": 55,
         "eligibleFiles": 9,
         "chronological": {
           "aggregateYearly": {
@@ -320,12 +320,12 @@
                   "acquisitionFuture": 0,
                   "dispositionDated": 223,
                   "dispositionUnavailable": 20,
-                  "currentDated": 462,
-                  "currentUnavailable": 6,
+                  "currentDated": 463,
+                  "currentUnavailable": 5,
                   "currentStale": 0,
                   "currentSnapshotOnly": 0,
-                  "marketChangeKnown": 525,
-                  "marketChangeUnavailable": 186
+                  "marketChangeKnown": 526,
+                  "marketChangeUnavailable": 185
                 },
                 "production": {
                   "playerSpells": 525,
@@ -342,9 +342,13 @@
                 "currentRosterPlaceholders": 0,
                 "investmentLedger": {
                   "components": 529,
-                  "verifiedComponents": 490,
-                  "approximateComponents": 39,
+                  "verifiedComponents": 491,
+                  "approximateComponents": 38,
+                  "verifiedCompleteLifetimeComponents": 351,
+                  "verifiedObservedPeriodOnlyComponents": 140,
                   "roots": 568,
+                  "rootsWithObservedOpening": 387,
+                  "rootsWithFirstObservedOpeningOnly": 181,
                   "openingInventoryPickRoots": 159,
                   "issueCounts": {
                     "custody-mismatch": 11,
@@ -353,7 +357,7 @@
                     "missing-opening-value": 22,
                     "missing-disposition-value": 20,
                     "missing-release-value": 20,
-                    "missing-current-value": 6,
+                    "missing-current-value": 5,
                     "inferred-transfer": 1,
                     "unresolved-origin": 1,
                     "provenance-incomplete": 1
@@ -394,18 +398,18 @@
                 },
                 "market": {
                   "acquisitionValue": 278861,
-                  "totalChange": 6311,
+                  "totalChange": 6201,
                   "realizedChange": 8469,
-                  "unrealizedChange": -2158,
-                  "preservationPct": 2.26,
-                  "currentHoldingsValue": 149164
+                  "unrealizedChange": -2268,
+                  "preservationPct": 2.22,
+                  "currentHoldingsValue": 149069
                 },
                 "production": {
                   "starts": 158,
                   "bench": 343,
                   "starterPointsReported": 2518.4799999999996,
                   "benchPointsReported": 1192.2200000000003,
-                  "replacementAdjustedTotal": -1767.2922
+                  "replacementAdjustedTotal": -1809.4793000000002
                 },
                 "titles": [],
                 "record": {
