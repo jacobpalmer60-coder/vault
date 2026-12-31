@@ -1,6 +1,6 @@
 # Vault 5.0 independent mathematical reference checks
 
-Generated: 2026-12-31T08:14:17.069Z · Node v24.22.1
+Generated: 2026-12-31T08:24:38.321Z · Node v24.22.1
 
 Method: independent reference implementations, exhaustive legal-lineup enumeration and hand-derived arithmetic. Expected values do not call the production functions under test.
 
@@ -683,7 +683,7 @@ None.
 ```json
 {
   "lines": 19,
-  "firstLine": "Vault | undefined | roster 1 | generated 2026-12-31T08:14:16.944Z",
+  "firstLine": "Vault | undefined | roster 1 | generated 2026-12-31T08:24:38.224Z",
   "hasCausationCaveat": true,
   "hasCompositeGrade": false
 }

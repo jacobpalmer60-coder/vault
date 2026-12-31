@@ -1,6 +1,6 @@
 {
   "schema": "vault50-competitive-impact-v1",
-  "generatedAt": "2026-12-31T08:14:09.283Z",
+  "generatedAt": "2026-12-31T08:24:31.494Z",
   "scope": "Milestone 5 competitive impact: exact/approximate overlap allocation investigation, independent 4-team two-trade reference, Taylor/Nico and Skat Pack offsetting portfolio validation.",
   "checks": [
     "exact Shapley matches independent full-permutation reference and axioms",

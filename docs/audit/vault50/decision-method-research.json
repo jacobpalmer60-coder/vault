@@ -1,6 +1,6 @@
 {
   "schema": "vault50-decision-method-research-v1",
-  "generatedAt": "2026-12-31T08:14:08.249Z",
+  "generatedAt": "2026-12-31T08:24:30.348Z",
   "fixture": "8 synthetic teams, 81 one-for-one packages, complete enumeration",
   "counts": {
     "measured": 81,
@@ -708,7 +708,7 @@
           "type": "equal-evaluation",
           "budget": 16,
           "deadlineMs": 120000,
-          "elapsedMs": 33.57130399999983,
+          "elapsedMs": 27.75269100000014,
           "evaluations": 16,
           "key": "player:t1-wr2=>player:t2-wr2",
           "utility": 0.39923,
@@ -725,7 +725,7 @@
           "type": "equal-evaluation",
           "budget": 40,
           "deadlineMs": 120000,
-          "elapsedMs": 67.466498,
+          "elapsedMs": 50.694330000000036,
           "evaluations": 40,
           "key": "player:t1-wr2=>player:t2-wr2",
           "utility": 0.39923,
@@ -744,8 +744,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 30,
-          "elapsedMs": 38.43892599999981,
-          "evaluations": 16,
+          "elapsedMs": 36.221475000000055,
+          "evaluations": 27,
           "key": "do-nothing",
           "utility": 0,
           "front": [],
@@ -759,8 +759,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 100,
-          "elapsedMs": 106.97360299999991,
-          "evaluations": 59,
+          "elapsedMs": 105.32097199999998,
+          "evaluations": 75,
           "key": "player:t1-te0=>player:t2-te0",
           "utility": 0.24711,
           "front": [
@@ -788,7 +788,7 @@
           "type": "equal-evaluation",
           "budget": 16,
           "deadlineMs": 120000,
-          "elapsedMs": 35.11965400000008,
+          "elapsedMs": 27.43947100000014,
           "evaluations": 16,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -809,7 +809,7 @@
           "type": "equal-evaluation",
           "budget": 40,
           "deadlineMs": 120000,
-          "elapsedMs": 77.64618100000007,
+          "elapsedMs": 62.36682500000006,
           "evaluations": 40,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -846,8 +846,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 30,
-          "elapsedMs": 35.33186500000011,
-          "evaluations": 24,
+          "elapsedMs": 37.649965000000066,
+          "evaluations": 25,
           "key": "pick:2027-1-1=>player:t2-te0",
           "utility": 0.13963,
           "front": [
@@ -870,8 +870,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 100,
-          "elapsedMs": 105.68112299999984,
-          "evaluations": 70,
+          "elapsedMs": 94.7700490000002,
+          "evaluations": 81,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
           "front": [
@@ -895,13 +895,18 @@
             "player:t1-wr0=>player:t2-wr1",
             "player:t1-wr0=>player:t2-wr2",
             "player:t1-wr1=>pick:2027-1-2",
-            "player:t1-wr1=>player:t2-rb2"
+            "player:t1-wr1=>player:t2-rb2",
+            "player:t1-wr1=>player:t2-wr2",
+            "player:t1-wr2=>player:t2-qb0",
+            "player:t1-wr2=>player:t2-rb2",
+            "player:t1-wr2=>player:t2-wr1",
+            "player:t1-wr2=>player:t2-wr2"
           ],
-          "searchComplete": false,
+          "searchComplete": true,
           "utilityGap": 0,
           "regret": 0,
           "selectedOnReferenceFrontier": true,
-          "frontierRecall": 0.8076923076923077
+          "frontierRecall": 1
         }
       ]
     },
@@ -918,7 +923,7 @@
           "type": "equal-evaluation",
           "budget": 16,
           "deadlineMs": 120000,
-          "elapsedMs": 27.452340999999706,
+          "elapsedMs": 25.032000000000153,
           "evaluations": 16,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -946,7 +951,7 @@
           "type": "equal-evaluation",
           "budget": 40,
           "deadlineMs": 120000,
-          "elapsedMs": 57.942933999999696,
+          "elapsedMs": 71.16009900000017,
           "evaluations": 40,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
@@ -980,8 +985,8 @@
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 30,
-          "elapsedMs": 34.388404000000264,
-          "evaluations": 25,
+          "elapsedMs": 34.40800399999989,
+          "evaluations": 28,
           "key": "pick:2027-1-1=>player:t2-wr2",
           "utility": 0.60987,
           "front": [
@@ -996,20 +1001,21 @@
             "player:t1-rb0=>player:t2-qb0",
             "player:t1-rb0=>player:t2-rb0",
             "player:t1-rb0=>player:t2-rb1",
-            "player:t1-rb0=>player:t2-rb2"
+            "player:t1-rb0=>player:t2-rb2",
+            "player:t1-rb1=>pick:2027-1-2"
           ],
           "searchComplete": false,
           "utilityGap": 0.06374999999999997,
           "regret": 0.06374999999999997,
           "selectedOnReferenceFrontier": true,
-          "frontierRecall": 0.3181818181818182
+          "frontierRecall": 0.36363636363636365
         },
         {
           "type": "equal-time",
           "budget": 1000,
           "deadlineMs": 100,
-          "elapsedMs": 104.67859200000021,
-          "evaluations": 71,
+          "elapsedMs": 107.2773729999999,
+          "evaluations": 73,
           "key": "player:t1-wr0=>player:t2-wr2",
           "utility": 0.67362,
           "front": [
@@ -1031,13 +1037,15 @@
             "player:t1-wr0=>player:t2-qb0",
             "player:t1-wr0=>player:t2-wr2",
             "player:t1-wr1=>pick:2027-1-2",
-            "player:t1-wr1=>player:t2-qb0"
+            "player:t1-wr1=>player:t2-qb0",
+            "player:t1-wr1=>player:t2-wr2",
+            "player:t1-wr2=>pick:2027-1-2"
           ],
           "searchComplete": false,
           "utilityGap": 0,
           "regret": 0,
           "selectedOnReferenceFrontier": true,
-          "frontierRecall": 0.8636363636363636
+          "frontierRecall": 0.9545454545454546
         }
       ]
     }

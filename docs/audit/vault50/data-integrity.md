@@ -1,6 +1,6 @@
 # Vault 5.0 Stage 6D data-integrity audit
 
-Generated: 2026-12-31T08:20:45.091Z · HEAD `3791fc7833e6aa7571742789edbcbb319e5225da` · mode: report drift · checks: 30/30 passed.
+Generated: 2026-12-31T08:24:40.584Z · HEAD `8921396cd8f04e484f1d5619be28f769173650d9` · mode: report drift · checks: 30/30 passed.
 
 ## Scope and constraints
 
@@ -45,15 +45,15 @@ Read-only audit of checked-in data/scripts/receipts plus deterministic receipt r
 - Seasons: 2021: 370398 trades/15330 leagues · 2022: 642460 trades/25787 leagues · 2023: 1058744 trades/43789 leagues · 2024: 1863415 trades/91797 leagues · 2025: 2336202 trades/125175 leagues · 2026: 2088008 trades/133633 leagues · 2027: 55 trades/8 leagues.
 - Queue: {"leagues":19,"managers":782535,"revisits":34431} · deferred formats: 6908 · settings: {"callsPerMinute":795,"runMinutes":12,"minSeason":2024,"discoveryMode":"current-priority"}.
 - Run history: 72 retained runs; newest 2026-12-30T22:48:30.921Z, previous 2026-12-26T12:22:40.435Z (gap 106.4 h); newest run calls 5208, seconds 743, new trades 1619.
-- Pricing coverage (per-format buckets): sf 1865717/2610050 (71.5%) · sf_tep 1550946/2179269 (71.2%) · sf_tepp 889327/1243764 (71.5%) · oneQB 1347997/1949557 (69.1%) · oneQB_tep 146400/207217 (70.7%) · oneQB_tepp 42156/64580 (65.3%). Aggregate bucket sum: 5842543/8254437 (70.78% of routed rows); 69.89% of the 8,359,282 crawl archive trades. Missing/unmapped format rows (103226) and the latest run are outside the format-summary snapshot.
-- Crawl vs `trade-lab-current.json`: crawl 8359282 vs research crawled 8254437 (delta 104845; unmapped 103226 + latest run new trades 1619; reconciled: true).
+- Pricing coverage (per-format buckets): sf 1866323/2610774 (71.5%) · sf_tep 1551105/2179514 (71.2%) · sf_tepp 889449/1243891 (71.5%) · oneQB 1348423/1950031 (69.1%) · oneQB_tep 146420/207265 (70.6%) · oneQB_tepp 42157/64581 (65.3%). Aggregate bucket sum: 5843877/8256056 (70.78% of routed rows); 69.91% of the 8,359,282 crawl archive trades. Missing/unmapped format rows (103226) and the latest run are outside the format-summary snapshot.
+- Crawl vs `trade-lab-current.json`: crawl 8359282 vs research crawled 8256056 (delta 103226; unmapped 103226; latest run new trades 1619; mode latest-run-included-in-current; reconciled: true).
 
 ## Transaction and identity evidence
 
 - Crawler stores by `transaction_id`; distinct IDs with identical compact payload stay separate (true), one ID stays one entry (true).
-- Exact duplicate compact rows are preserved, not deleted: KTC oneQB 36/3437, KTC sf 313/21561; recent oneQB 332/30000, recent sf 700/30000.
+- Exact duplicate compact rows are preserved, not deleted: KTC oneQB 36/3437, KTC sf 313/21561; recent oneQB 338/30000, recent sf 697/30000.
 - Sleeper player directory: 12229 players, 240 missing position, 9389 missing team, 228 duplicate normalized-name groups (586 players). KTC names after aliases: 15 ambiguous, 0 unmatched.
-- Recent files: 30000 / 30000 rows, observed window 2026-11-15 to 2026-12-13 (29 days), capped at 30,000 per format.
+- Recent files: 30000 / 30000 rows, observed window 2026-11-16 to 2026-12-13 (28 days), capped at 30,000 per format.
 
 ## Receipt and publication findings
 
@@ -67,7 +67,7 @@ Read-only audit of checked-in data/scripts/receipts plus deterministic receipt r
 - **run-history-gap** (investigation, reported): Retained crawl run history has a 106.4h gap between 2026-12-26T12:22:40.435Z and 2026-12-30T22:48:30.921Z (72 retained runs). The checked-in stats show one catch-up run after the gap (calls, seconds, newTrades as recorded above). The repository does not contain workflow-run logs or cache history, so the cause (failed/blocked runs, cache eviction, runner availability, or a workflow outage) cannot be established from checked-in evidence. No unobserved cause is claimed. The run-history ring holds only 72 entries, so older continuity is not recoverable from this file.
 - **player-identity-duplicates** (limitation, disclosed): 228 normalized-name groups cover 586 of 12229 Sleeper players; 15 KTC-ranked names match more than one Sleeper player (0 unmatched after aliases). Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows.
 - **health-research-flag** (reporting, fixed-in-checked-files): No current source file defines healthResearchCrawled (searched scripts, worker, root JS/HTML). The old misleading comparator is absent in this tree. The remaining reporting ambiguity was in build-health-summary.cjs: research/priced/crawled came from dated trade-lab-current.json while the page labels it current collection. It now tags that source explicitly and exposes the separate crawl census, crawl run gap, feed rows vs declared cap, and the real recent-file window/caps.
-- **recent-file-window** (reporting, disclosed-not-resampled): Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-15 to 2026-12-13 (29 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows. The cap is a known selection mechanism (recentSpread hashes trades within days). Do not treat the file as a complete 45-day sample or infer duplicate identity from identical compact rows.
+- **recent-file-window** (reporting, disclosed-not-resampled): Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-16 to 2026-12-13 (28 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows. The cap is a known selection mechanism (recentSpread hashes trades within days). Do not treat the file as a complete 45-day sample or infer duplicate identity from identical compact rows.
 - **private-archive-boundary** (limitation, blocked): Raw Sleeper release archives and sealed league-pull shards are not checked in; full-study raw-input re-derivation, lifecycle approximate-component promotion and independent live crawler checks cannot be completed offline. Only checked-in receipts/aggregates were audited. No bulk recovery, API ceiling increase or new crawler run was performed.
 
 ## Blocked / not verified

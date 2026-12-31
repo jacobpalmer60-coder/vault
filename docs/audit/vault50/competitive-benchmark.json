@@ -1,7 +1,7 @@
 {
   "schema": "vault50-competitive-benchmark-v2",
   "kind": "competitive-benchmark",
-  "generatedAt": "2026-12-31T08:15:17.219Z",
+  "generatedAt": "2026-12-31T08:25:32.059Z",
   "scope": "Vault vs KeepTradeCut, Dynasty Daddy and Roster Audit using identical frozen public snapshots, all stored Gold transactions, a 24-trade historical completed-trade sample across six league formats, six synthetic format fixtures and separately timestamped low-volume native calculator executions. Research only; no production pricing, grading weights, Vault Values or source files changed.",
   "safeguards": [
     "No login, API key, private database, paid service, bulk collection or competitor scraping beyond low-volume public GET/calculator UI probes.",
@@ -17544,7 +17544,7 @@
       "feature": "Performance",
       "vault": {
         "classification": "partially_verified",
-        "evidence": "Local synthetic Node benchmark: 0.1998 ms median per Gold 4-for-2 priceAudit (500 iterations); checked-in performance-v50: loadVault 5.783 ms, optimizer fixture 174.964 ms, trade.html 568699 gzip bytes. Competitor public endpoints are remote single-request timings; not equivalent and not field data."
+        "evidence": "Local synthetic Node benchmark: 0.1365 ms median per Gold 4-for-2 priceAudit (500 iterations); checked-in performance-v50: loadVault 5.783 ms, optimizer fixture 174.964 ms, trade.html 568699 gzip bytes. Competitor public endpoints are remote single-request timings; not equivalent and not field data."
       },
       "ktc": {
         "classification": "partially_verified",
@@ -17563,7 +17563,7 @@
   ],
   "onlineProbes": {
     "executed": false,
-    "probedAt": "2026-12-31T08:15:16.940Z",
+    "probedAt": "2026-12-31T08:25:31.835Z",
     "notes": "Minimal public GET probes only; frozen checked-in snapshots are used for the provider comparisons.",
     "endpoints": []
   },
@@ -17579,8 +17579,8 @@
   "vaultLocalTiming": {
     "scenario": "Gold Taylor/Nico 4-for-2 (current frozen KTC/grade snapshot)",
     "iterations": 500,
-    "medianMs": 0.1998,
-    "p95Ms": 0.4539,
+    "medianMs": 0.1365,
+    "p95Ms": 0.1913,
     "basis": "Node local synthetic CPU timing; not browser/field latency"
   },
   "validation": {

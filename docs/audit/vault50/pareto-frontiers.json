@@ -1,6 +1,6 @@
 {
   "schemaVersion": "vault50-pareto-frontiers-check-v1",
-  "generatedAt": "2026-12-31T08:13:48.311Z",
+  "generatedAt": "2026-12-31T08:24:13.009Z",
   "engine": {
     "strategyVersion": null,
     "recommendationPolicyVersion": "vault50-recommendation-modes-v1",
@@ -116,7 +116,7 @@
       "name": "synchronous and incremental optimizers agree on both frontiers and the feasible recommendation",
       "ok": true,
       "detail": {
-        "steps": 35,
+        "steps": 28,
         "evaluations": 116,
         "feasibleFrontierCount": 3,
         "diagnosticFrontierCount": 30

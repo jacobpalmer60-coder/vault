@@ -1,8 +1,8 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T08:20:45.091Z",
-  "branchHead": "3791fc7833e6aa7571742789edbcbb319e5225da",
+  "generatedAt": "2026-12-31T08:24:40.584Z",
+  "branchHead": "8921396cd8f04e484f1d5619be28f769173650d9",
   "strictMode": false,
   "summary": {
     "checks": 30,
@@ -21,7 +21,7 @@
       "ok": true,
       "detail": {
         "files": 111,
-        "bytes": 86468236,
+        "bytes": 86226669,
         "errors": []
       }
     },
@@ -97,16 +97,16 @@
       "name": "health-summary recent counts and observed window match the files",
       "ok": true,
       "detail": {
-        "start": "2026-11-15",
+        "start": "2026-11-16",
         "end": "2026-12-13",
-        "days": 29,
+        "days": 28,
         "capped": [
           true,
           true
         ],
         "updated": [
-          "2026-12-30T19:57:51.775Z",
-          "2026-12-30T19:57:56.684Z"
+          "2026-12-31T07:14:27.599Z",
+          "2026-12-31T07:14:35.686Z"
         ]
       }
     },
@@ -128,11 +128,11 @@
       "ok": true,
       "detail": {
         "sf": {
-          "priced": 1865717,
-          "crawled": 2610050,
+          "priced": 1866323,
+          "crawled": 2610774,
           "ratePct": 71.5,
-          "leagues": 136305,
-          "updated": "2026-12-30T19:50:13.354Z",
+          "leagues": 136337,
+          "updated": "2026-12-31T07:01:58.000Z",
           "years": [
             "2020",
             "2021",
@@ -144,11 +144,11 @@
           ]
         },
         "sf_tep": {
-          "priced": 1550946,
-          "crawled": 2179269,
+          "priced": 1551105,
+          "crawled": 2179514,
           "ratePct": 71.2,
-          "leagues": 98042,
-          "updated": "2026-12-30T19:52:39.906Z",
+          "leagues": 98058,
+          "updated": "2026-12-31T07:06:02.235Z",
           "years": [
             "2020",
             "2021",
@@ -160,11 +160,11 @@
           ]
         },
         "sf_tepp": {
-          "priced": 889327,
-          "crawled": 1243764,
+          "priced": 889449,
+          "crawled": 1243891,
           "ratePct": 71.5,
-          "leagues": 61099,
-          "updated": "2026-12-30T19:54:12.485Z",
+          "leagues": 61107,
+          "updated": "2026-12-31T07:08:35.337Z",
           "years": [
             "2020",
             "2021",
@@ -176,11 +176,11 @@
           ]
         },
         "oneQB": {
-          "priced": 1347997,
-          "crawled": 1949557,
+          "priced": 1348423,
+          "crawled": 1950031,
           "ratePct": 69.1,
-          "leagues": 105712,
-          "updated": "2026-12-30T19:47:31.666Z",
+          "leagues": 105751,
+          "updated": "2026-12-31T06:57:20.120Z",
           "years": [
             "2020",
             "2021",
@@ -192,11 +192,11 @@
           ]
         },
         "oneQB_tep": {
-          "priced": 146400,
-          "crawled": 207217,
-          "ratePct": 70.7,
-          "leagues": 9871,
-          "updated": "2026-12-30T19:54:28.386Z",
+          "priced": 146420,
+          "crawled": 207265,
+          "ratePct": 70.6,
+          "leagues": 9873,
+          "updated": "2026-12-31T07:09:03.446Z",
           "years": [
             "2021",
             "2022",
@@ -207,11 +207,11 @@
           ]
         },
         "oneQB_tepp": {
-          "priced": 42156,
-          "crawled": 64580,
+          "priced": 42157,
+          "crawled": 64581,
           "ratePct": 65.3,
           "leagues": 3480,
-          "updated": "2026-12-30T19:52:46.162Z",
+          "updated": "2026-12-31T07:06:10.977Z",
           "years": [
             "2021",
             "2022",
@@ -229,17 +229,19 @@
       "detail": {
         "crawlTrades": 8359282,
         "tradeLabCurrent": {
-          "raw": 8357663,
-          "crawled": 8254437,
-          "priced": 5842543,
+          "raw": 8359282,
+          "crawled": 8256056,
+          "priced": 5843877,
           "unmapped": 103226,
-          "sourceUpdated": "2026-12-30T19:47:31.666Z"
+          "sourceUpdated": "2026-12-31T06:57:20.120Z"
         },
-        "differenceCrawlMinusResearchCrawled": 104845,
+        "differenceCrawlMinusResearchCrawled": 103226,
         "newestRunNewTrades": 1619,
         "routingConsistent": true,
-        "reconciledAsUnmappedPlusCatchupRun": true,
-        "note": "The 104845 difference equals the 103226 unmapped rows at the trade-lab-current snapshot plus 1619 new trades from the latest retained crawl run. They are dated snapshots, not contradictory totals."
+        "reconciliationMode": "latest-run-included-in-current",
+        "reconciledAsUnmappedPlusCatchupRun": false,
+        "reconciledAsUnmappedWithCatchupIncluded": true,
+        "note": "The 103226 difference equals the 103226 unmapped rows; the latest retained run's 1619 new trades are already included in trade-lab-current, whose raw total matches the crawl archive. They are dated snapshots, not contradictory totals."
       }
     },
     {
@@ -462,19 +464,19 @@
       "id": "recent-file-window",
       "severity": "reporting",
       "status": "disclosed-not-resampled",
-      "finding": "Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-15 to 2026-12-13 (29 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows.",
+      "finding": "Recent Sleeper trade files are capped at 30,000 rows per format; observed window is 2026-11-16 to 2026-12-13 (28 days), not a full 45-day sample, and the file updated timestamp is newer than the retained rows.",
       "evidence": {
         "rows": [
           30000,
           30000
         ],
         "updated": [
-          "2026-12-30T19:57:51.775Z",
-          "2026-12-30T19:57:56.684Z"
+          "2026-12-31T07:14:27.599Z",
+          "2026-12-31T07:14:35.686Z"
         ],
-        "start": "2026-11-15",
+        "start": "2026-11-16",
         "end": "2026-12-13",
-        "days": 29,
+        "days": 28,
         "note": "status.html now consumes trades.recentWindow and no longer claims a fixed 45-day sample."
       },
       "interpretation": "The cap is a known selection mechanism (recentSpread hashes trades within days). Do not treat the file as a complete 45-day sample or infer duplicate identity from identical compact rows."
@@ -496,7 +498,7 @@
   "evidence": {
     "inventory": {
       "jsonFiles": 111,
-      "bytes": 86468236,
+      "bytes": 86226669,
       "nonFiniteOrParseErrors": 0,
       "errors": []
     },
@@ -582,11 +584,11 @@
     "pricingCoverage": {
       "formats": {
         "sf": {
-          "priced": 1865717,
-          "crawled": 2610050,
+          "priced": 1866323,
+          "crawled": 2610774,
           "ratePct": 71.5,
-          "leagues": 136305,
-          "updated": "2026-12-30T19:50:13.354Z",
+          "leagues": 136337,
+          "updated": "2026-12-31T07:01:58.000Z",
           "years": [
             "2020",
             "2021",
@@ -598,11 +600,11 @@
           ]
         },
         "sf_tep": {
-          "priced": 1550946,
-          "crawled": 2179269,
+          "priced": 1551105,
+          "crawled": 2179514,
           "ratePct": 71.2,
-          "leagues": 98042,
-          "updated": "2026-12-30T19:52:39.906Z",
+          "leagues": 98058,
+          "updated": "2026-12-31T07:06:02.235Z",
           "years": [
             "2020",
             "2021",
@@ -614,11 +616,11 @@
           ]
         },
         "sf_tepp": {
-          "priced": 889327,
-          "crawled": 1243764,
+          "priced": 889449,
+          "crawled": 1243891,
           "ratePct": 71.5,
-          "leagues": 61099,
-          "updated": "2026-12-30T19:54:12.485Z",
+          "leagues": 61107,
+          "updated": "2026-12-31T07:08:35.337Z",
           "years": [
             "2020",
             "2021",
@@ -630,11 +632,11 @@
           ]
         },
         "oneQB": {
-          "priced": 1347997,
-          "crawled": 1949557,
+          "priced": 1348423,
+          "crawled": 1950031,
           "ratePct": 69.1,
-          "leagues": 105712,
-          "updated": "2026-12-30T19:47:31.666Z",
+          "leagues": 105751,
+          "updated": "2026-12-31T06:57:20.120Z",
           "years": [
             "2020",
             "2021",
@@ -646,11 +648,11 @@
           ]
         },
         "oneQB_tep": {
-          "priced": 146400,
-          "crawled": 207217,
-          "ratePct": 70.7,
-          "leagues": 9871,
-          "updated": "2026-12-30T19:54:28.386Z",
+          "priced": 146420,
+          "crawled": 207265,
+          "ratePct": 70.6,
+          "leagues": 9873,
+          "updated": "2026-12-31T07:09:03.446Z",
           "years": [
             "2021",
             "2022",
@@ -661,11 +663,11 @@
           ]
         },
         "oneQB_tepp": {
-          "priced": 42156,
-          "crawled": 64580,
+          "priced": 42157,
+          "crawled": 64581,
           "ratePct": 65.3,
           "leagues": 3480,
-          "updated": "2026-12-30T19:52:46.162Z",
+          "updated": "2026-12-31T07:06:10.977Z",
           "years": [
             "2021",
             "2022",
@@ -677,28 +679,30 @@
         }
       },
       "totalsAcrossFormatBuckets": {
-        "priced": 5842543,
-        "crawled": 8254437,
+        "priced": 5843877,
+        "crawled": 8256056,
         "ratePct": 70.78,
         "archiveTradesTotal": 8359282,
-        "ratePctOfArchiveTotals": 69.89
+        "ratePctOfArchiveTotals": 69.91
       },
       "note": "Format buckets partition archived leagues by QB and TE-premium settings and exclude rows with a missing/unmapped format (raw archive routing minus missingFormat = crawled bucket sum). Paid/priced absence includes missing pick or player prices; this is a coverage summary, not a deduplicated unique-trade count. Rates use both the routed-row denominator and the total archive-trade denominator."
     },
     "crawlPricingReconciliation": {
       "crawlTrades": 8359282,
       "tradeLabCurrent": {
-        "raw": 8357663,
-        "crawled": 8254437,
-        "priced": 5842543,
+        "raw": 8359282,
+        "crawled": 8256056,
+        "priced": 5843877,
         "unmapped": 103226,
-        "sourceUpdated": "2026-12-30T19:47:31.666Z"
+        "sourceUpdated": "2026-12-31T06:57:20.120Z"
       },
-      "differenceCrawlMinusResearchCrawled": 104845,
+      "differenceCrawlMinusResearchCrawled": 103226,
       "newestRunNewTrades": 1619,
       "routingConsistent": true,
-      "reconciledAsUnmappedPlusCatchupRun": true,
-      "note": "The 104845 difference equals the 103226 unmapped rows at the trade-lab-current snapshot plus 1619 new trades from the latest retained crawl run. They are dated snapshots, not contradictory totals."
+      "reconciliationMode": "latest-run-included-in-current",
+      "reconciledAsUnmappedPlusCatchupRun": false,
+      "reconciledAsUnmappedWithCatchupIncluded": true,
+      "note": "The 103226 difference equals the 103226 unmapped rows; the latest retained run's 1619 new trades are already included in trade-lab-current, whose raw total matches the crawl archive. They are dated snapshots, not contradictory totals."
     },
     "transactions": {
       "crawlerKey": "doc.trades[tx.transaction_id]",
@@ -718,11 +722,11 @@
       "recentExactDuplicateRows": {
         "recent-oneQB": {
           "rows": 30000,
-          "exactDuplicateRows": 332
+          "exactDuplicateRows": 338
         },
         "recent-sf": {
           "rows": 30000,
-          "exactDuplicateRows": 700
+          "exactDuplicateRows": 697
         }
       },
       "policy": "Exact duplicate compact rows are reported, not deleted. KTC compact rows and recent Sleeper summary rows carry no transaction_id; identical rows may be legitimate distinct trades, so content equality is never used to infer duplicate identity. Sleeper crawler records remain keyed by transaction_id."
@@ -956,10 +960,10 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T08:20:22.882Z",
+      "builtAt": "2026-12-31T08:21:30.608Z",
       "files": 55,
       "eligibleFiles": 9,
-      "bytes": 26966569,
+      "bytes": 26725003,
       "schema": "vault-asset-lifecycle-research-v1",
       "hashMismatches": 0,
       "missingFiles": 0

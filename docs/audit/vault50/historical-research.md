@@ -1,6 +1,6 @@
 # Vault 5.0 historical research — Stage 6C
 
-Generated: 2026-12-31T08:20:42.259Z
+Generated: 2026-12-31T08:21:32.120Z
 
 All numbers below were recomputed from checked-in public artifacts by `scripts/research-vault50-historical.cjs`. No network calls, raw trade archive, sealed archive or private database were used. Descriptive and retrospective findings are separated from counterfactual/predictive claims; **no causal or predictive claim is made**.
 
@@ -23,7 +23,7 @@ All numbers below were recomputed from checked-in public artifacts by `scripts/r
 - Checked-in sources loaded: 34 files (34 present). SHA-256 prefixes are in the JSON receipt.
 - Crawl census context: 8,359,282 trades, 435,519 league-seasons, 524,630 leagues seen, 979,330 managers seen (updated 2026-12-30T23:01:15.898Z). This is a KTC-seeded discovery sample, not a census.
 - Run history: 72 retained runs; documented gap 2026-12-26T12:22:40.435Z → 2026-12-30T22:48:30.921Z (106.4 h). Totals/season sums reconcile: true.
-- Health summary research scope (trade-lab-current): crawled 8,254,437, priced 5,842,543; different dated scope from crawl-stats totals.
+- Health summary research scope (trade-lab-current): crawled 8,256,056, priced 5,843,877; different dated scope from crawl-stats totals.
 
 ## 3. Player and positional aging curves
 
@@ -301,7 +301,7 @@ Accounting identity verified for all three ledgers: original + additional + hold
 - Strategy research receipt built 2026-12-25T02:15:52.947Z: comparable digests match current files = false; rows 2024–2026 receipt 36000 vs current 36000; mixed rows 30897 vs 30880; player-only rows 5103 vs 5120; 90d observed 3531 vs 3589. Digest-gated consumers must not mix the dated receipt with newer rows.
 - `relative-timing-summary.json` is an older player-only receipt with a different scope (6052030 archive entries); it is not interchangeable with the full mixed-package study.
 - Crawl stats: 8,359,282 trades across 435,519 league-seasons; retained runs 72; gap 106.4 h; discovery sample from KTC-linked seeds/managers. Raw archive is outside Git.
-- Health summary research fields (8254437 crawled / 5842543 priced) are a different dated scope from crawl-stats totals; do not combine them into one coverage rate.
+- Health summary research fields (8256056 crawled / 5843877 priced) are a different dated scope from crawl-stats totals; do not combine them into one coverage rate.
 - DR-01 (medium): Strategy research receipt comparable digests do not match current scheduled comparables; row/outcome counts drifted (see datedPublishedAggregates.strategyResearchReceipt.drift). Receipts are dated and must stay separate from current rows.
 - DR-02 (low): asset-lifecycle-research.json hash manifest has 0/55 mismatched file hashes against current data (0 missing); hashes match at this run, but the receipt remains a dated summary whose private raw inputs are unavailable.
 - DR-03 (medium): Crawl run history has a 106.4-hour gap and retains only 72 runs; totals and season sums still reconcile, but short-term run history is not complete.

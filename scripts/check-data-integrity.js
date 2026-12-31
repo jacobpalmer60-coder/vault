@@ -156,13 +156,19 @@ if (rawLab == null || unmappedLab == null) {
 const crawlDelta = crawl.totals.trades - lab.crawled;
 const newestRunNewTrades = valid(runs[0]?.newTrades) ? runs[0].newTrades : null;
 const routingConsistent = rawLab != null && unmappedLab != null && rawLab - unmappedLab === lab.crawled;
-const reconciliationExact = routingConsistent && crawlDelta === unmappedLab + (newestRunNewTrades || 0) && crawl.totals.trades === rawLab + (newestRunNewTrades || 0);
+const catchupIncludedInCurrent = routingConsistent && crawlDelta === unmappedLab && crawl.totals.trades === rawLab;
+const catchupPending = routingConsistent && crawlDelta === unmappedLab + (newestRunNewTrades || 0) && crawl.totals.trades === rawLab + (newestRunNewTrades || 0);
+const reconciliationExact = catchupIncludedInCurrent || catchupPending;
+const reconciliationMode = catchupIncludedInCurrent ? 'latest-run-included-in-current' : catchupPending ? 'latest-run-pending' : 'unreconciled';
 evidence.crawlPricingReconciliation = {
   crawlTrades: crawl.totals.trades, tradeLabCurrent: { raw: rawLab, crawled: lab.crawled, priced: lab.priced, unmapped: unmappedLab, sourceUpdated: lab.sourceUpdated || null },
-  differenceCrawlMinusResearchCrawled: crawlDelta, newestRunNewTrades, routingConsistent, reconciledAsUnmappedPlusCatchupRun: reconciliationExact,
-  note: reconciliationExact
-    ? 'The ' + crawlDelta + ' difference equals the ' + unmappedLab + ' unmapped rows at the trade-lab-current snapshot plus ' + newestRunNewTrades + ' new trades from the latest retained crawl run. They are dated snapshots, not contradictory totals.'
-    : 'Crawl totals and trade-lab-current crawled count differ by ' + crawlDelta + '; latest retained run added ' + newestRunNewTrades + ' trades. Treat as separate dated snapshots.'
+  differenceCrawlMinusResearchCrawled: crawlDelta, newestRunNewTrades, routingConsistent, reconciliationMode,
+  reconciledAsUnmappedPlusCatchupRun: catchupPending, reconciledAsUnmappedWithCatchupIncluded: catchupIncludedInCurrent,
+  note: catchupIncludedInCurrent
+    ? 'The ' + crawlDelta + ' difference equals the ' + unmappedLab + ' unmapped rows; the latest retained run\'s ' + newestRunNewTrades + ' new trades are already included in trade-lab-current, whose raw total matches the crawl archive. They are dated snapshots, not contradictory totals.'
+    : catchupPending
+      ? 'The ' + crawlDelta + ' difference equals the ' + unmappedLab + ' unmapped rows at the trade-lab-current snapshot plus ' + newestRunNewTrades + ' new trades from the latest retained crawl run. They are dated snapshots, not contradictory totals.'
+      : 'Crawl totals and trade-lab-current crawled count differ by ' + crawlDelta + '; latest retained run added ' + newestRunNewTrades + ' trades. Treat as separate dated snapshots.'
 };
 ok('crawl totals and trade-lab-current disclose dated snapshot differences without hiding them', crawlDelta >= 0 && routingConsistent && reconciliationExact, evidence.crawlPricingReconciliation);
 
@@ -423,7 +429,7 @@ md.push('- Seasons: ' + Object.entries(crawl.seasons || {}).filter(([y]) => /^20
 md.push('- Queue: ' + JSON.stringify(crawl.queue || {}) + ' · deferred formats: ' + crawl.deferredFormats + ' · settings: ' + JSON.stringify(crawl.settings || {}) + '.');
 md.push('- Run history: ' + runs.length + ' retained runs; newest ' + latestRunAt + ', previous ' + previousRunAt + ' (gap ' + gapHours + ' h); newest run calls ' + (runs[0]?.calls ?? '?') + ', seconds ' + (runs[0]?.seconds ?? '?') + ', new trades ' + (runs[0]?.newTrades ?? '?') + '.');
 md.push('- Pricing coverage (per-format buckets): ' + Object.entries(formatCoverage).map(([f, r]) => f + ' ' + (r ? r.priced + '/' + r.crawled + ' (' + r.ratePct + '%)' : 'unavailable')).join(' · ') + '. Aggregate bucket sum: ' + pricedSum + '/' + crawledSum + ' (' + (crawledSum ? round(pricedSum / crawledSum * 100, 2) : 'n/a') + '% of routed rows); ' + (valid(crawl.totals?.trades) && crawl.totals.trades > 0 ? round(pricedSum / crawl.totals.trades * 100, 2) + '% of the ' + crawl.totals.trades.toLocaleString('en-US') + ' crawl archive trades' : 'archive-total rate unavailable') + '. Missing/unmapped format rows (' + (unmappedLab ?? 'n/a') + ') and the latest run are outside the format-summary snapshot.');
-md.push('- Crawl vs `trade-lab-current.json`: crawl ' + crawl.totals.trades + ' vs research crawled ' + lab.crawled + ' (delta ' + crawlDelta + '; unmapped ' + unmappedLab + ' + latest run new trades ' + newestRunNewTrades + '; reconciled: ' + reconciliationExact + ').');
+md.push('- Crawl vs `trade-lab-current.json`: crawl ' + crawl.totals.trades + ' vs research crawled ' + lab.crawled + ' (delta ' + crawlDelta + '; unmapped ' + unmappedLab + '; latest run new trades ' + newestRunNewTrades + '; mode ' + reconciliationMode + '; reconciled: ' + reconciliationExact + ').');
 md.push('');
 md.push('## Transaction and identity evidence');
 md.push('');

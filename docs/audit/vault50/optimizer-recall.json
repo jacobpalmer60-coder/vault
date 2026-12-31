@@ -1,6 +1,6 @@
 {
   "schema": "vault50-optimizer-recall-v1",
-  "generatedAt": "2026-12-31T08:14:53.218Z",
+  "generatedAt": "2026-12-31T08:25:10.724Z",
   "node": "v24.22.1",
   "methodology": {
     "fixtures": "Six-team synthetic leagues with 4x4, 6x6 and 8x8 owned asset pools (same fixture family as audit-vault50-pricing-optimizer.js); maxPerSide=2, maxPackageSize=2; pinned recommendationMode=max-benefit and objectivePolicy=vault46-provisional unless objective/format named.",
@@ -61,10 +61,10 @@
           "diagnosticFrontierMatchedInternal": 20,
           "diagnosticFrontierReference": 20,
           "feasibleFrontierReference": 16,
-          "runtimeMs": 147.32,
-          "optimizerReportedRuntimeMs": 119.69,
-          "heapDeltaBytes": 3559920,
-          "rssDeltaBytes": 32194560,
+          "runtimeMs": 167.98,
+          "optimizerReportedRuntimeMs": 137.77,
+          "heapDeltaBytes": 3601624,
+          "rssDeltaBytes": 31940608,
           "phaseCounts": {
             "exhaustive": 100
           }
@@ -109,9 +109,9 @@
             "diagnosticFrontierMatchedInternal": 13,
             "diagnosticFrontierReference": 20,
             "feasibleFrontierReference": 16,
-            "runtimeMs": 62.57,
-            "optimizerReportedRuntimeMs": 58.87,
-            "heapDeltaBytes": 1620872,
+            "runtimeMs": 64.26,
+            "optimizerReportedRuntimeMs": 61.69,
+            "heapDeltaBytes": 1651328,
             "rssDeltaBytes": 9961472,
             "phaseCounts": {
               "single-piece": 16,
@@ -163,10 +163,10 @@
             "diagnosticFrontierMatchedInternal": 20,
             "diagnosticFrontierReference": 20,
             "feasibleFrontierReference": 16,
-            "runtimeMs": 105.32,
-            "optimizerReportedRuntimeMs": 102.88,
-            "heapDeltaBytes": 1024008,
-            "rssDeltaBytes": 7340032,
+            "runtimeMs": 86.66,
+            "optimizerReportedRuntimeMs": 84.58,
+            "heapDeltaBytes": 1032152,
+            "rssDeltaBytes": 6369280,
             "phaseCounts": {
               "small-pool-complete": 100
             }
@@ -211,10 +211,10 @@
             "diagnosticFrontierMatchedInternal": 20,
             "diagnosticFrontierReference": 20,
             "feasibleFrontierReference": 16,
-            "runtimeMs": 79.52,
-            "optimizerReportedRuntimeMs": 77.56,
-            "heapDeltaBytes": 16652384,
-            "rssDeltaBytes": 10768384,
+            "runtimeMs": 84.04,
+            "optimizerReportedRuntimeMs": 82.09,
+            "heapDeltaBytes": 16255544,
+            "rssDeltaBytes": 11984896,
             "phaseCounts": {
               "small-pool-complete": 100
             }
@@ -262,10 +262,10 @@
           "diagnosticFrontierMatchedInternal": 58,
           "diagnosticFrontierReference": 58,
           "feasibleFrontierReference": 39,
-          "runtimeMs": 459.18,
-          "optimizerReportedRuntimeMs": 451.18,
-          "heapDeltaBytes": 808352,
-          "rssDeltaBytes": 52592640,
+          "runtimeMs": 545.91,
+          "optimizerReportedRuntimeMs": 538.99,
+          "heapDeltaBytes": 16719832,
+          "rssDeltaBytes": 49545216,
           "phaseCounts": {
             "exhaustive": 441
           }
@@ -310,10 +310,10 @@
             "diagnosticFrontierMatchedInternal": 15,
             "diagnosticFrontierReference": 58,
             "feasibleFrontierReference": 39,
-            "runtimeMs": 65.91,
-            "optimizerReportedRuntimeMs": 62.44,
-            "heapDeltaBytes": 8673072,
-            "rssDeltaBytes": 1703936,
+            "runtimeMs": 69.66,
+            "optimizerReportedRuntimeMs": 65.04,
+            "heapDeltaBytes": -21481872,
+            "rssDeltaBytes": 6160384,
             "phaseCounts": {
               "single-piece": 33,
               "beam-add-receive": 20,
@@ -360,10 +360,10 @@
             "diagnosticFrontierMatchedInternal": 31,
             "diagnosticFrontierReference": 58,
             "feasibleFrontierReference": 39,
-            "runtimeMs": 360.84,
-            "optimizerReportedRuntimeMs": 355.43,
-            "heapDeltaBytes": 1825368,
-            "rssDeltaBytes": 6553600,
+            "runtimeMs": 166.66,
+            "optimizerReportedRuntimeMs": 164,
+            "heapDeltaBytes": 32735168,
+            "rssDeltaBytes": 4849664,
             "phaseCounts": {
               "single-piece": 36,
               "beam-add-receive": 20,
@@ -413,10 +413,10 @@
             "diagnosticFrontierMatchedInternal": 58,
             "diagnosticFrontierReference": 58,
             "feasibleFrontierReference": 39,
-            "runtimeMs": 590.84,
-            "optimizerReportedRuntimeMs": 585.67,
-            "heapDeltaBytes": 29015704,
-            "rssDeltaBytes": 45875200,
+            "runtimeMs": 360.55,
+            "optimizerReportedRuntimeMs": 357.65,
+            "heapDeltaBytes": 28614808,
+            "rssDeltaBytes": 45219840,
             "phaseCounts": {
               "single-piece": 36,
               "beam-add-receive": 20,
@@ -469,10 +469,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1532.73,
-          "optimizerReportedRuntimeMs": 1519.91,
-          "heapDeltaBytes": 13019688,
-          "rssDeltaBytes": 42610688,
+          "runtimeMs": 1440.44,
+          "optimizerReportedRuntimeMs": 1432.22,
+          "heapDeltaBytes": 12846136,
+          "rssDeltaBytes": 39587840,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -517,10 +517,10 @@
             "diagnosticFrontierMatchedInternal": 33,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 106.07,
-            "optimizerReportedRuntimeMs": 102.99,
-            "heapDeltaBytes": -6289120,
-            "rssDeltaBytes": 2490368,
+            "runtimeMs": 80.24,
+            "optimizerReportedRuntimeMs": 77.34,
+            "heapDeltaBytes": -6198816,
+            "rssDeltaBytes": 2752512,
             "phaseCounts": {
               "single-piece": 30,
               "beam-add-receive": 29,
@@ -567,10 +567,10 @@
             "diagnosticFrontierMatchedInternal": 46,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 281.61,
-            "optimizerReportedRuntimeMs": 276.78,
-            "heapDeltaBytes": -19118592,
-            "rssDeltaBytes": 9830400,
+            "runtimeMs": 234,
+            "optimizerReportedRuntimeMs": 229.35,
+            "heapDeltaBytes": 43182096,
+            "rssDeltaBytes": 7602176,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 29,
@@ -623,9 +623,9 @@
             "diagnosticFrontierMatchedInternal": 97,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 728.28,
-            "optimizerReportedRuntimeMs": 716.09,
-            "heapDeltaBytes": 17002784,
+            "runtimeMs": 521.65,
+            "optimizerReportedRuntimeMs": 516.49,
+            "heapDeltaBytes": 16373936,
             "rssDeltaBytes": 17039360,
             "phaseCounts": {
               "single-piece": 64,
@@ -685,10 +685,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1347.23,
-          "optimizerReportedRuntimeMs": 1338.27,
-          "heapDeltaBytes": 36300136,
-          "rssDeltaBytes": 786432,
+          "runtimeMs": 1363.09,
+          "optimizerReportedRuntimeMs": 1355.76,
+          "heapDeltaBytes": 36808376,
+          "rssDeltaBytes": 524288,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -733,9 +733,9 @@
             "diagnosticFrontierMatchedInternal": 33,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 80.38,
-            "optimizerReportedRuntimeMs": 75.52,
-            "heapDeltaBytes": -6167904,
+            "runtimeMs": 99.83,
+            "optimizerReportedRuntimeMs": 92.92,
+            "heapDeltaBytes": -6226224,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -783,9 +783,9 @@
             "diagnosticFrontierMatchedInternal": 46,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 312.22,
-            "optimizerReportedRuntimeMs": 308.88,
-            "heapDeltaBytes": -17361288,
+            "runtimeMs": 239.77,
+            "optimizerReportedRuntimeMs": 236.63,
+            "heapDeltaBytes": 45548544,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 64,
@@ -839,10 +839,10 @@
             "diagnosticFrontierMatchedInternal": 97,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 771,
-            "optimizerReportedRuntimeMs": 763.04,
-            "heapDeltaBytes": -4244544,
-            "rssDeltaBytes": -131072,
+            "runtimeMs": 602.93,
+            "optimizerReportedRuntimeMs": 598.27,
+            "heapDeltaBytes": -65952456,
+            "rssDeltaBytes": 2019328,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 29,
@@ -899,10 +899,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1429.72,
-          "optimizerReportedRuntimeMs": 1416.78,
-          "heapDeltaBytes": -18812184,
-          "rssDeltaBytes": 495616,
+          "runtimeMs": 1297.53,
+          "optimizerReportedRuntimeMs": 1292.12,
+          "heapDeltaBytes": 42215144,
+          "rssDeltaBytes": 831488,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -947,9 +947,9 @@
             "diagnosticFrontierMatchedInternal": 24,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 83.46,
-            "optimizerReportedRuntimeMs": 80.77,
-            "heapDeltaBytes": 47259080,
+            "runtimeMs": 63.98,
+            "optimizerReportedRuntimeMs": 61.52,
+            "heapDeltaBytes": -14003432,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -998,10 +998,10 @@
             "diagnosticFrontierMatchedInternal": 40,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 325.21,
-            "optimizerReportedRuntimeMs": 322.23,
-            "heapDeltaBytes": -30156936,
-            "rssDeltaBytes": 0,
+            "runtimeMs": 272.1,
+            "optimizerReportedRuntimeMs": 268.79,
+            "heapDeltaBytes": 31869392,
+            "rssDeltaBytes": 262144,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 27,
@@ -1054,10 +1054,10 @@
             "diagnosticFrontierMatchedInternal": 100,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 744.09,
-            "optimizerReportedRuntimeMs": 740.08,
-            "heapDeltaBytes": 12350328,
-            "rssDeltaBytes": 0,
+            "runtimeMs": 588.55,
+            "optimizerReportedRuntimeMs": 584.3,
+            "heapDeltaBytes": 12191416,
+            "rssDeltaBytes": 524288,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 27,
@@ -1112,10 +1112,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1622.19,
-          "optimizerReportedRuntimeMs": 1613.79,
-          "heapDeltaBytes": -49700096,
-          "rssDeltaBytes": 3801088,
+          "runtimeMs": 1275.52,
+          "optimizerReportedRuntimeMs": 1265.39,
+          "heapDeltaBytes": -50605304,
+          "rssDeltaBytes": 131072,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -1160,9 +1160,9 @@
             "diagnosticFrontierMatchedInternal": 19,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 63.12,
-            "optimizerReportedRuntimeMs": 60.58,
-            "heapDeltaBytes": 53418696,
+            "runtimeMs": 73.65,
+            "optimizerReportedRuntimeMs": 68.32,
+            "heapDeltaBytes": -7850816,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -1211,9 +1211,9 @@
             "diagnosticFrontierMatchedInternal": 33,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 260.81,
-            "optimizerReportedRuntimeMs": 258.05,
-            "heapDeltaBytes": -22485976,
+            "runtimeMs": 209.32,
+            "optimizerReportedRuntimeMs": 206.55,
+            "heapDeltaBytes": -22837592,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 64,
@@ -1266,10 +1266,10 @@
             "diagnosticFrontierMatchedInternal": 93,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 522.36,
-            "optimizerReportedRuntimeMs": 515.9,
-            "heapDeltaBytes": 14094400,
-            "rssDeltaBytes": 40960,
+            "runtimeMs": 563.99,
+            "optimizerReportedRuntimeMs": 556.94,
+            "heapDeltaBytes": 13635944,
+            "rssDeltaBytes": -442368,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 29,
@@ -1325,10 +1325,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1471.98,
-          "optimizerReportedRuntimeMs": 1464.92,
-          "heapDeltaBytes": -42846288,
-          "rssDeltaBytes": 36864,
+          "runtimeMs": 1278.93,
+          "optimizerReportedRuntimeMs": 1270.4,
+          "heapDeltaBytes": 13344472,
+          "rssDeltaBytes": -978944,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -1373,9 +1373,9 @@
             "diagnosticFrontierMatchedInternal": 26,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 69.55,
-            "optimizerReportedRuntimeMs": 66.71,
-            "heapDeltaBytes": -13853456,
+            "runtimeMs": 75.55,
+            "optimizerReportedRuntimeMs": 70.73,
+            "heapDeltaBytes": -13879528,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -1425,10 +1425,10 @@
             "diagnosticFrontierMatchedInternal": 42,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 250.52,
-            "optimizerReportedRuntimeMs": 247.21,
-            "heapDeltaBytes": 32474080,
-            "rssDeltaBytes": 131072,
+            "runtimeMs": 242.39,
+            "optimizerReportedRuntimeMs": 237.26,
+            "heapDeltaBytes": -30145744,
+            "rssDeltaBytes": 1966080,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 29,
@@ -1480,10 +1480,10 @@
             "diagnosticFrontierMatchedInternal": 98,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 745.83,
-            "optimizerReportedRuntimeMs": 739.69,
-            "heapDeltaBytes": 12540080,
-            "rssDeltaBytes": 200704,
+            "runtimeMs": 748.07,
+            "optimizerReportedRuntimeMs": 742.24,
+            "heapDeltaBytes": 13363096,
+            "rssDeltaBytes": 45056,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 29,
@@ -1539,10 +1539,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1367.88,
-          "optimizerReportedRuntimeMs": 1360.82,
-          "heapDeltaBytes": 28402528,
-          "rssDeltaBytes": 0,
+          "runtimeMs": 1314.68,
+          "optimizerReportedRuntimeMs": 1304.4,
+          "heapDeltaBytes": 91185664,
+          "rssDeltaBytes": 131072,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -1587,9 +1587,9 @@
             "diagnosticFrontierMatchedInternal": 24,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 83.35,
-            "optimizerReportedRuntimeMs": 79.99,
-            "heapDeltaBytes": -9777536,
+            "runtimeMs": 90.19,
+            "optimizerReportedRuntimeMs": 87.56,
+            "heapDeltaBytes": -9810544,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -1637,10 +1637,10 @@
             "diagnosticFrontierMatchedInternal": 42,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 275.96,
-            "optimizerReportedRuntimeMs": 269.26,
-            "heapDeltaBytes": -54065560,
-            "rssDeltaBytes": 6029312,
+            "runtimeMs": 292.41,
+            "optimizerReportedRuntimeMs": 286.95,
+            "heapDeltaBytes": -120177512,
+            "rssDeltaBytes": 4980736,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 29,
@@ -1694,10 +1694,10 @@
             "diagnosticFrontierMatchedInternal": 97,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 814.71,
-            "optimizerReportedRuntimeMs": 806.39,
-            "heapDeltaBytes": 11909224,
-            "rssDeltaBytes": 393216,
+            "runtimeMs": 743.29,
+            "optimizerReportedRuntimeMs": 738.01,
+            "heapDeltaBytes": 13802720,
+            "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 29,
@@ -1753,10 +1753,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1483.14,
-          "optimizerReportedRuntimeMs": 1469.57,
-          "heapDeltaBytes": 30795976,
-          "rssDeltaBytes": 139264,
+          "runtimeMs": 1270.16,
+          "optimizerReportedRuntimeMs": 1262.84,
+          "heapDeltaBytes": 93500192,
+          "rssDeltaBytes": 184320,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -1800,9 +1800,9 @@
             "diagnosticFrontierMatchedInternal": 30,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 93.55,
-            "optimizerReportedRuntimeMs": 90.35,
-            "heapDeltaBytes": -10724440,
+            "runtimeMs": 68.57,
+            "optimizerReportedRuntimeMs": 65.68,
+            "heapDeltaBytes": -10772248,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -1849,9 +1849,9 @@
             "diagnosticFrontierMatchedInternal": 41,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 289.78,
-            "optimizerReportedRuntimeMs": 283.25,
-            "heapDeltaBytes": 32329016,
+            "runtimeMs": 205.81,
+            "optimizerReportedRuntimeMs": 202.83,
+            "heapDeltaBytes": -30464040,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 64,
@@ -1904,10 +1904,10 @@
             "diagnosticFrontierMatchedInternal": 98,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 832.57,
-            "optimizerReportedRuntimeMs": 827.03,
-            "heapDeltaBytes": -67844616,
-            "rssDeltaBytes": 933888,
+            "runtimeMs": 636.18,
+            "optimizerReportedRuntimeMs": 631.23,
+            "heapDeltaBytes": -8507424,
+            "rssDeltaBytes": 450560,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 30,
@@ -1963,10 +1963,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1606.99,
-          "optimizerReportedRuntimeMs": 1599.04,
-          "heapDeltaBytes": 31432432,
-          "rssDeltaBytes": 0,
+          "runtimeMs": 1269.86,
+          "optimizerReportedRuntimeMs": 1246.45,
+          "heapDeltaBytes": 31209792,
+          "rssDeltaBytes": 1572864,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -2010,9 +2010,9 @@
             "diagnosticFrontierMatchedInternal": 28,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 97.2,
-            "optimizerReportedRuntimeMs": 94.36,
-            "heapDeltaBytes": -10839664,
+            "runtimeMs": 87.8,
+            "optimizerReportedRuntimeMs": 84.01,
+            "heapDeltaBytes": -10925744,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -2060,10 +2060,10 @@
             "diagnosticFrontierMatchedInternal": 38,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 270.21,
-            "optimizerReportedRuntimeMs": 265.57,
-            "heapDeltaBytes": 34586304,
-            "rssDeltaBytes": 4194304,
+            "runtimeMs": 269.31,
+            "optimizerReportedRuntimeMs": 264.18,
+            "heapDeltaBytes": -28323456,
+            "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 30,
@@ -2117,9 +2117,9 @@
             "diagnosticFrontierMatchedInternal": 96,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 671.52,
-            "optimizerReportedRuntimeMs": 667.3,
-            "heapDeltaBytes": 11167608,
+            "runtimeMs": 832.68,
+            "optimizerReportedRuntimeMs": 825.87,
+            "heapDeltaBytes": 74136544,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 64,
@@ -2175,10 +2175,10 @@
           "diagnosticFrontierMatchedInternal": 136,
           "diagnosticFrontierReference": 136,
           "feasibleFrontierReference": 83,
-          "runtimeMs": 1632.51,
-          "optimizerReportedRuntimeMs": 1622.06,
-          "heapDeltaBytes": -59895440,
-          "rssDeltaBytes": 131072,
+          "runtimeMs": 1359.63,
+          "optimizerReportedRuntimeMs": 1332.83,
+          "heapDeltaBytes": -72864472,
+          "rssDeltaBytes": 0,
           "phaseCounts": {
             "exhaustive": 1296
           }
@@ -2223,9 +2223,9 @@
             "diagnosticFrontierMatchedInternal": 26,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 116.28,
-            "optimizerReportedRuntimeMs": 110.67,
-            "heapDeltaBytes": 46968120,
+            "runtimeMs": 126.95,
+            "optimizerReportedRuntimeMs": 117.42,
+            "heapDeltaBytes": -14272680,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 30,
@@ -2275,10 +2275,10 @@
             "diagnosticFrontierMatchedInternal": 40,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 266.28,
-            "optimizerReportedRuntimeMs": 262.96,
-            "heapDeltaBytes": -29743296,
-            "rssDeltaBytes": 8060928,
+            "runtimeMs": 337.47,
+            "optimizerReportedRuntimeMs": 333.04,
+            "heapDeltaBytes": 31682864,
+            "rssDeltaBytes": 4194304,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 27,
@@ -2331,10 +2331,10 @@
             "diagnosticFrontierMatchedInternal": 102,
             "diagnosticFrontierReference": 136,
             "feasibleFrontierReference": 83,
-            "runtimeMs": 734.31,
-            "optimizerReportedRuntimeMs": 727.66,
-            "heapDeltaBytes": 12505456,
-            "rssDeltaBytes": -8073216,
+            "runtimeMs": 711.39,
+            "optimizerReportedRuntimeMs": 705.56,
+            "heapDeltaBytes": 11999848,
+            "rssDeltaBytes": -16384,
             "phaseCounts": {
               "single-piece": 64,
               "beam-add-receive": 27,
@@ -2391,9 +2391,9 @@
           "diagnosticFrontierMatchedInternal": 52,
           "diagnosticFrontierReference": 52,
           "feasibleFrontierReference": 43,
-          "runtimeMs": 361.74,
-          "optimizerReportedRuntimeMs": 358.85,
-          "heapDeltaBytes": 8435888,
+          "runtimeMs": 342.37,
+          "optimizerReportedRuntimeMs": 339.31,
+          "heapDeltaBytes": 8433448,
           "rssDeltaBytes": 0,
           "phaseCounts": {
             "exhaustive": 441
@@ -2439,9 +2439,9 @@
             "diagnosticFrontierMatchedInternal": 16,
             "diagnosticFrontierReference": 52,
             "feasibleFrontierReference": 43,
-            "runtimeMs": 48.59,
-            "optimizerReportedRuntimeMs": 46.34,
-            "heapDeltaBytes": 41355888,
+            "runtimeMs": 52.29,
+            "optimizerReportedRuntimeMs": 50.16,
+            "heapDeltaBytes": -20881656,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 33,
@@ -2490,9 +2490,9 @@
             "diagnosticFrontierMatchedInternal": 35,
             "diagnosticFrontierReference": 52,
             "feasibleFrontierReference": 43,
-            "runtimeMs": 201.03,
-            "optimizerReportedRuntimeMs": 198.37,
-            "heapDeltaBytes": 8459544,
+            "runtimeMs": 225.92,
+            "optimizerReportedRuntimeMs": 221.44,
+            "heapDeltaBytes": 7992752,
             "rssDeltaBytes": 0,
             "phaseCounts": {
               "single-piece": 36,
@@ -2543,10 +2543,10 @@
             "diagnosticFrontierMatchedInternal": 52,
             "diagnosticFrontierReference": 52,
             "feasibleFrontierReference": 43,
-            "runtimeMs": 346.47,
-            "optimizerReportedRuntimeMs": 343.1,
-            "heapDeltaBytes": 14901072,
-            "rssDeltaBytes": 0,
+            "runtimeMs": 493.74,
+            "optimizerReportedRuntimeMs": 488.13,
+            "heapDeltaBytes": 15096304,
+            "rssDeltaBytes": 131072,
             "phaseCounts": {
               "single-piece": 36,
               "beam-add-receive": 21,
@@ -6194,8 +6194,8 @@
         "internalRecallPct": 75,
         "visibleMatched": 11,
         "visibleRecallPct": 68.75,
-        "runtimeMs": 62.57,
-        "heapDeltaBytes": 1620872,
+        "runtimeMs": 64.26,
+        "heapDeltaBytes": 1651328,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6223,8 +6223,8 @@
         "internalRecallPct": 100,
         "visibleMatched": 11,
         "visibleRecallPct": 68.75,
-        "runtimeMs": 105.32,
-        "heapDeltaBytes": 1024008,
+        "runtimeMs": 86.66,
+        "heapDeltaBytes": 1032152,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6252,8 +6252,8 @@
         "internalRecallPct": 100,
         "visibleMatched": 11,
         "visibleRecallPct": 68.75,
-        "runtimeMs": 79.52,
-        "heapDeltaBytes": 16652384,
+        "runtimeMs": 84.04,
+        "heapDeltaBytes": 16255544,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6281,8 +6281,8 @@
         "internalRecallPct": 38.46,
         "visibleMatched": 14,
         "visibleRecallPct": 35.9,
-        "runtimeMs": 65.91,
-        "heapDeltaBytes": 8673072,
+        "runtimeMs": 69.66,
+        "heapDeltaBytes": -21481872,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6310,8 +6310,8 @@
         "internalRecallPct": 74.36,
         "visibleMatched": 15,
         "visibleRecallPct": 38.46,
-        "runtimeMs": 360.84,
-        "heapDeltaBytes": 1825368,
+        "runtimeMs": 166.66,
+        "heapDeltaBytes": 32735168,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 5.13
@@ -6339,8 +6339,8 @@
         "internalRecallPct": 100,
         "visibleMatched": 15,
         "visibleRecallPct": 38.46,
-        "runtimeMs": 590.84,
-        "heapDeltaBytes": 29015704,
+        "runtimeMs": 360.55,
+        "heapDeltaBytes": 28614808,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6368,8 +6368,8 @@
         "internalRecallPct": 38.55,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 106.07,
-        "heapDeltaBytes": -6289120,
+        "runtimeMs": 80.24,
+        "heapDeltaBytes": -6198816,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6397,8 +6397,8 @@
         "internalRecallPct": 50.6,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 281.61,
-        "heapDeltaBytes": -19118592,
+        "runtimeMs": 234,
+        "heapDeltaBytes": 43182096,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 2.41
@@ -6426,8 +6426,8 @@
         "internalRecallPct": 89.16,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 728.28,
-        "heapDeltaBytes": 17002784,
+        "runtimeMs": 521.65,
+        "heapDeltaBytes": 16373936,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 4.82
@@ -6454,7 +6454,7 @@
         "internalRecallPct": 38.55,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 80.38,
+        "runtimeMs": 99.83,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6481,7 +6481,7 @@
         "internalRecallPct": 50.6,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 312.22,
+        "runtimeMs": 239.77,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 2.41
@@ -6508,7 +6508,7 @@
         "internalRecallPct": 89.16,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 771,
+        "runtimeMs": 602.93,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 4.82
@@ -6535,7 +6535,7 @@
         "internalRecallPct": 26.51,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 83.46,
+        "runtimeMs": 63.98,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6562,7 +6562,7 @@
         "internalRecallPct": 36.14,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 325.21,
+        "runtimeMs": 272.1,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": -1.21
@@ -6589,7 +6589,7 @@
         "internalRecallPct": 85.54,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 744.09,
+        "runtimeMs": 588.55,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 15.66
@@ -6616,7 +6616,7 @@
         "internalRecallPct": 22.89,
         "visibleMatched": 12,
         "visibleRecallPct": 14.46,
-        "runtimeMs": 63.12,
+        "runtimeMs": 73.65,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6643,7 +6643,7 @@
         "internalRecallPct": 37.35,
         "visibleMatched": 11,
         "visibleRecallPct": 13.25,
-        "runtimeMs": 260.81,
+        "runtimeMs": 209.32,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 3.62
@@ -6670,7 +6670,7 @@
         "internalRecallPct": 87.95,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 522.36,
+        "runtimeMs": 563.99,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 7.23
@@ -6697,7 +6697,7 @@
         "internalRecallPct": 28.92,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 69.55,
+        "runtimeMs": 75.55,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6724,7 +6724,7 @@
         "internalRecallPct": 40.96,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 250.52,
+        "runtimeMs": 242.39,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 3.61
@@ -6751,7 +6751,7 @@
         "internalRecallPct": 87.95,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 745.83,
+        "runtimeMs": 748.07,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 13.25
@@ -6778,7 +6778,7 @@
         "internalRecallPct": 27.71,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 83.35,
+        "runtimeMs": 90.19,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6805,7 +6805,7 @@
         "internalRecallPct": 45.78,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 275.96,
+        "runtimeMs": 292.41,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 2.41
@@ -6832,7 +6832,7 @@
         "internalRecallPct": 90.36,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 814.71,
+        "runtimeMs": 743.29,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 3.61
@@ -6859,7 +6859,7 @@
         "internalRecallPct": 33.73,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 93.55,
+        "runtimeMs": 68.57,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6886,7 +6886,7 @@
         "internalRecallPct": 42.17,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 289.78,
+        "runtimeMs": 205.81,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6913,7 +6913,7 @@
         "internalRecallPct": 87.95,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 832.57,
+        "runtimeMs": 636.18,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 9.64
@@ -6940,7 +6940,7 @@
         "internalRecallPct": 31.33,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 97.2,
+        "runtimeMs": 87.8,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -6967,7 +6967,7 @@
         "internalRecallPct": 34.94,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 270.21,
+        "runtimeMs": 269.31,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": -1.2
@@ -6994,7 +6994,7 @@
         "internalRecallPct": 83.13,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 671.52,
+        "runtimeMs": 832.68,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 15.66
@@ -7021,7 +7021,7 @@
         "internalRecallPct": 28.92,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 116.28,
+        "runtimeMs": 126.95,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -7048,7 +7048,7 @@
         "internalRecallPct": 37.35,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 266.28,
+        "runtimeMs": 337.47,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": -1.2
@@ -7075,7 +7075,7 @@
         "internalRecallPct": 90.36,
         "visibleMatched": 15,
         "visibleRecallPct": 18.07,
-        "runtimeMs": 734.31,
+        "runtimeMs": 711.39,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 15.66
@@ -7102,7 +7102,7 @@
         "internalRecallPct": 37.21,
         "visibleMatched": 15,
         "visibleRecallPct": 34.88,
-        "runtimeMs": 48.59,
+        "runtimeMs": 52.29,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0
@@ -7129,7 +7129,7 @@
         "internalRecallPct": 81.4,
         "visibleMatched": 15,
         "visibleRecallPct": 34.88,
-        "runtimeMs": 201.03,
+        "runtimeMs": 225.92,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 4.66
@@ -7156,7 +7156,7 @@
         "internalRecallPct": 100,
         "visibleMatched": 15,
         "visibleRecallPct": 34.88,
-        "runtimeMs": 346.47,
+        "runtimeMs": 493.74,
         "recommendationDominated": false
       },
       "internalRecallDeltaPct": 0

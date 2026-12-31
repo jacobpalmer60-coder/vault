@@ -1,8 +1,8 @@
 {
   "schema": "vault50-dynasty-support-audit-v1",
   "kind": "independent-hand-fixture-validation",
-  "generatedAt": "2026-12-31T08:14:53.386Z",
-  "branchHead": "a29117cf14d005957ad430d09d9abd810b67429f",
+  "generatedAt": "2026-12-31T08:25:10.930Z",
+  "branchHead": "8921396cd8f04e484f1d5619be28f769173650d9",
   "scope": "Independent hand-checkable validation of 11 dynasty decision-support domains plus no-composite-manager-grade governance and checked-in research blocked-question disclosure. Read-only on existing source/data/receipts; no network, private archive, official formula/weight or Vault Values changes.",
   "summary": {
     "domains": 11,
@@ -390,7 +390,7 @@
   },
   "blockedResearch": {
     "checkedReceipt": "docs/audit/vault50/historical-research.json",
-    "generatedForReceipt": "2026-12-31T06:37:18.259Z",
+    "generatedForReceipt": "2026-12-31T08:21:32.120Z",
     "questions": [
       {
         "id": "Q1",
