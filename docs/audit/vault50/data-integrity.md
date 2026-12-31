@@ -1,6 +1,6 @@
 # Vault 5.0 Stage 6D data-integrity audit
 
-Generated: 2026-12-31T08:24:40.584Z · HEAD `8921396cd8f04e484f1d5619be28f769173650d9` · mode: report drift · checks: 30/30 passed.
+Generated: 2026-12-31T20:09:02.922Z · HEAD `8c74b3a5dd36eea64b94fefb3d8cc94e576721fd` · mode: report drift · checks: 30/30 passed.
 
 ## Scope and constraints
 
@@ -51,8 +51,8 @@ Read-only audit of checked-in data/scripts/receipts plus deterministic receipt r
 ## Transaction and identity evidence
 
 - Crawler stores by `transaction_id`; distinct IDs with identical compact payload stay separate (true), one ID stays one entry (true).
-- Exact duplicate compact rows are preserved, not deleted: KTC oneQB 36/3437, KTC sf 313/21561; recent oneQB 338/30000, recent sf 697/30000.
-- Sleeper player directory: 12229 players, 240 missing position, 9389 missing team, 228 duplicate normalized-name groups (586 players). KTC names after aliases: 15 ambiguous, 0 unmatched.
+- Exact duplicate compact rows are preserved, not deleted: KTC oneQB 37/3415, KTC sf 312/21583; recent oneQB 338/30000, recent sf 697/30000.
+- Sleeper player directory: 12229 players, 240 missing position, 9386 missing team, 228 duplicate normalized-name groups (586 players). KTC names after aliases: 15 ambiguous, 0 unmatched.
 - Recent files: 30000 / 30000 rows, observed window 2026-11-16 to 2026-12-13 (28 days), capped at 30,000 per format.
 
 ## Receipt and publication findings

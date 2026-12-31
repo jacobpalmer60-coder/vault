@@ -1,7 +1,7 @@
 {
   "schema": "vault50-browser-acceptance-review-v1",
   "generated": "2026-12-31",
-  "head": "a29117cf",
+  "head": "8c74b3a5 (preflight code/merge tip; docs commit is HEAD)",
   "workstream": "browser-acceptance",
   "currentProductDefectFound": false,
   "classification": {
@@ -65,11 +65,32 @@
     "acceptance": { "passed": 110, "failed": 0, "total": 110, "groups": { "liveEvidenceAndLifecycle": 63, "liveTrade": 19, "fixtureTrade": 28 }, "exitCode": 0 },
     "sweep": { "passed": 18, "failed": 0, "total": 18, "exitCode": 0, "screenshots": 64 },
     "full": { "passed": 128, "failed": 0, "total": 128, "exitCode": 0 },
-    "fixtureResult": { "partner": "2", "thoroughEvaluations": 600, "visibleLoadButtons": 5, "allLoadButtons": 6, "sensitivity": "stable", "restored": true }
+    "fixtureResult": { "partner": "6", "thoroughEvaluations": 356, "evaluationsNote": "Bounded thorough deadline; evaluation count varies between runs; alternatives count is the gate.", "visibleLoadButtons": 5, "allLoadButtons": 12, "collapsedDetails": "Show 7 more measured alternatives", "sensitivity": "stable", "restored": true },
+    "networkErrorFilter": {
+      "library": "scripts/lib-browser-error-filter.cjs",
+      "test": "scripts/check-browser-error-filter.cjs",
+      "offlinePassed": 10,
+      "chromiumPassed": 12,
+      "policy": "Only exact anchored browser-generated network messages backed by a recorded external request/response failure are ignored; local/same-origin failures and application exceptions remain errors; 100ms pending settlement."
+    },
+    "longSessionHeap": {
+      "budgetGrowthMB": 24,
+      "repeatedGrowthMB": [7.59, 13.95, 8.36, 14.71, 7.58],
+      "medianGrowthMB": 8.36,
+      "maxGrowthMB": 14.71,
+      "finalRunGrowthMB": 7.59,
+      "note": "Checked-in product-audit absolute heapMB 202.18 (narrow diagnostic repeats 179.29, 168.8, 168.8) is a single post-session sample without baseline/budget and is not compared to the 24 MB growth budget."
+    },
+    "hosted": {
+      "preChange": "532719e1: check-site 52934058082, live-league 52934058201, browser PR 52934058074, WebKit dispatch 52934054329 (128/128)",
+      "postChange": "pending push and dispatch (check-site, Chromium/product audit, live-league, WebKit webkit_only=true)"
+    }
   },
   "remainingNotes": [
     "Live data can change; fixture guarantees recommendation-dependent coverage while live checks assert policy-correct behavior.",
-    "Add scripts/lib-vault-browser-fixture.cjs to .github/workflows/browser-smoke.yml path triggers during final integration.",
-    "WebKit remains environment-dependent locally and requires hosted workflow dispatch."
+    "Fixture explicitly selects partner 6 after main projections refresh reduced automatic partner options from 6 to 5; thorough run recorded 12 alternatives (5 visible, 7 collapsed); evaluations are time-bounded and vary.",
+    "Strict network-error filter replaces the 532719e1 broad keyword filter; real application exceptions still fail acceptance in offline and Chromium tests.",
+    "Post-change hosted CI/WebKit validation is pending at commit time; pre-change 532719e1 runs do not validate this change. WebKit is unavailable locally (host EGL/libraries).",
+    "Public Pages asset check is push-to-main gated and did not run on PR/dispatch; product-audit absolute heapMB is not a growth-budget measurement and the checked-in full audit receipt is unchanged."
   ]
 }

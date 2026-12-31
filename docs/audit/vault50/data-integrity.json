@@ -1,8 +1,8 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T08:24:40.584Z",
-  "branchHead": "8921396cd8f04e484f1d5619be28f769173650d9",
+  "generatedAt": "2026-12-31T20:09:02.922Z",
+  "branchHead": "8c74b3a5dd36eea64b94fefb3d8cc94e576721fd",
   "strictMode": false,
   "summary": {
     "checks": 30,
@@ -21,7 +21,7 @@
       "ok": true,
       "detail": {
         "files": 111,
-        "bytes": 86226669,
+        "bytes": 86456040,
         "errors": []
       }
     },
@@ -319,8 +319,8 @@
       "name": "dynasty-intelligence-audit pick snapshot receipt matches current pick-value-history",
       "ok": true,
       "detail": {
-        "receipt": 1206,
-        "current": 1206
+        "receipt": 1207,
+        "current": 1207
       }
     },
     {
@@ -441,7 +441,7 @@
       "finding": "228 normalized-name groups cover 586 of 12229 Sleeper players; 15 KTC-ranked names match more than one Sleeper player (0 unmatched after aliases).",
       "evidence": {
         "missingPosition": 240,
-        "missingTeam": 9389,
+        "missingTeam": 9386,
         "duplicateGroups": 228,
         "playersInDuplicateNameGroups": 586,
         "ktcAmbiguous": 15,
@@ -498,7 +498,7 @@
   "evidence": {
     "inventory": {
       "jsonFiles": 111,
-      "bytes": 86226669,
+      "bytes": 86456040,
       "nonFiniteOrParseErrors": 0,
       "errors": []
     },
@@ -711,12 +711,12 @@
       "sameIdSingleEntry": true,
       "compactFeedExactDuplicateRows": {
         "ktc-oneQB": {
-          "rows": 3437,
-          "exactDuplicateRows": 36
+          "rows": 3415,
+          "exactDuplicateRows": 37
         },
         "ktc-sf": {
-          "rows": 21561,
-          "exactDuplicateRows": 313
+          "rows": 21583,
+          "exactDuplicateRows": 312
         }
       },
       "recentExactDuplicateRows": {
@@ -734,7 +734,7 @@
     "playerIdentity": {
       "sleeperPlayers": 12229,
       "missingPosition": 240,
-      "missingTeam": 9389,
+      "missingTeam": 9386,
       "aliasNormalizedDuplicateNameGroups": 228,
       "playersInDuplicateNameGroups": 586,
       "duplicateExamples": [
@@ -960,10 +960,10 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T08:21:30.608Z",
+      "builtAt": "2026-12-31T20:02:20.525Z",
       "files": 55,
       "eligibleFiles": 9,
-      "bytes": 26725003,
+      "bytes": 26724961,
       "schema": "vault-asset-lifecycle-research-v1",
       "hashMismatches": 0,
       "missingFiles": 0

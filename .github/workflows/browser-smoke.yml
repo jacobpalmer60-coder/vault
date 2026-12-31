@@ -45,6 +45,8 @@ on:
       - scripts/check-long-session-441.cjs
       - scripts/check-vault451-browser.cjs
       - scripts/check-vault46-browser.cjs
+      - scripts/lib-browser-error-filter.cjs
+      - scripts/check-browser-error-filter.cjs
       - scripts/lib-vault-browser-fixture.cjs
       - scripts/audit-vault50-product-mobile.cjs
       - package.json
@@ -81,6 +83,9 @@ jobs:
       - name: Test long browser session and repeated interactions
         if: inputs.webkit_only != true
         run: node scripts/check-long-session-441.cjs chromium
+      - name: Test narrow browser error filter against real application exceptions
+        if: inputs.webkit_only != true
+        run: node scripts/check-browser-error-filter.cjs --browser
       - name: Test Vault 4.5.1 strategy, coach and market history
         if: inputs.webkit_only != true
         run: node scripts/check-vault451-browser.cjs chromium

@@ -10,6 +10,7 @@
 const fs = require('fs'), path = require('path'), http = require('http');
 const pw = require('playwright');
 const { buildFixture, fixtureRoute, FIXTURE_LEAGUE, FIXTURE_TEAM } = require('./lib-vault-browser-fixture.cjs');
+const { attachBrowserErrorCollector } = require('./lib-browser-error-filter.cjs');
 const ROOT = path.join(__dirname, '..');
 const engineArg = (process.argv[2] || 'chromium').toLowerCase() === 'webkit' ? 'webkit' : 'chromium';
 const onlyArg = (process.argv.find(a => a.startsWith('--only=')) || '').split('=')[1] || 'all';
@@ -46,27 +47,9 @@ let browser = null, server = null;
     ]
   };
   // External hosts can fail or block localhost CORS; those blocked requests are not app exceptions.
-  // WebKit surfaces a blocked cross-origin fetch as a pageerror message too, so record it separately
-  // instead of silently discarding it. Any uncaught JS error still fails the no-page-errors check.
-  const networkNoise = /CORS|Access-Control-Allow-Origin|ERR_FAILED|workers\.dev|Failed to load resource|net::ERR|status of 4\d\d|status of 5\d\d|Status code: [45]\d\d/i;
-  const pageErrors = (page, bucket, key) => {
-    bucket[key] = bucket[key] || { errors: [] };
-    bucket[key].errors ||= [];
-    bucket[key].ignoredNetworkErrors ||= [];
-    const ignoreNetwork = msg => { if (bucket[key].ignoredNetworkErrors.length < 8) bucket[key].ignoredNetworkErrors.push(msg); };
-    page.on('pageerror', e => {
-      const msg = (e.message || String(e)).slice(0, 200);
-      if (networkNoise.test(msg)) { ignoreNetwork(msg); return; }
-      bucket[key].errors.push(msg);
-    });
-    page.on('console', m => {
-      if (m.type() !== 'error') return;
-      const msg = m.text().slice(0, 200);
-      if (networkNoise.test(msg)) { ignoreNetwork(msg); return; }
-      bucket[key].errors.push(msg);
-    });
-    return bucket[key].errors;
-  };
+  // Only anchored browser-generated network messages backed by an observed external request/response
+  // failure are ignored. Application exceptions and console errors are never suppressed by keyword.
+  const pageErrors = (page, bucket, key) => attachBrowserErrorCollector(page, { origin, bucket, key });
   const baseInfo = () => ({
     scripts: [...document.scripts].map(s => (s.getAttribute('src') || '').split('?')[0]).filter(Boolean),
     strategyScripts: [...document.scripts].map(s => (s.getAttribute('src') || '').split('?')[0]).filter(Boolean).filter(x => x.startsWith('strategy-') || x === 'asset-lifecycle.js' || x === 'trade-context.js' || x === 'coach.js'),
@@ -194,7 +177,11 @@ let browser = null, server = null;
       const ctxInfo = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); return b ? { exists: true, hidden: b.classList.contains('hidden'), text: b.textContent.replace(/\s+/g, ' ').slice(0, 200) } : { exists: false }; });
       ok(g, 'trading journey context bar is present and visible', ctxInfo.exists && !ctxInfo.hidden, JSON.stringify(ctxInfo));
       // Choose objective and partner explicitly; verify context persists.
-      const partnerVal = await page.evaluate(() => { const s = document.getElementById('strategyPartner'); return s ? [...s.options].map(o => o.value).find(v => v) : ''; });
+      // The fixture uses partner 6 so its complete-evidence journey keeps more than five measured
+      // alternatives after scheduled data refreshes; the live run uses the first available partner.
+      const partnerVal = run.requireRecommendation
+        ? await page.evaluate(() => { const s = document.getElementById('strategyPartner'); return s && [...s.options].some(o => o.value === '6') ? '6' : ''; })
+        : await page.evaluate(() => { const s = document.getElementById('strategyPartner'); return s ? [...s.options].map(o => o.value).find(v => v) : ''; });
       await page.selectOption('#strategyObjective', 'rebuild').catch(() => {});
       await page.waitForTimeout(200);
       if (partnerVal) await page.selectOption('#strategyPartner', partnerVal).catch(() => {});

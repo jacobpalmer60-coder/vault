@@ -1,6 +1,6 @@
 # Vault 5.0 pricing provenance verification
 
-Generated: 2026-12-31T08:15:40.976Z. Offline additive disclosure check; official pricing formulas, grading weights and Vault Values unchanged.
+Generated: 2026-12-31T19:38:44.544Z. Offline additive disclosure check; official pricing formulas, grading weights and Vault Values unchanged.
 
 Checks: **15/15 passed**.
 

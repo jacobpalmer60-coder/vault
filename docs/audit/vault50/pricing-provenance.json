@@ -1,6 +1,6 @@
 {
   "schema": "vault50-pricing-provenance-check-v1",
-  "generatedAt": "2026-12-31T08:15:40.976Z",
+  "generatedAt": "2026-12-31T19:38:44.544Z",
   "scope": "Offline verification of additive pricing provenance and disclosure; no official formula, weight, grade or Vault Value changed.",
   "summary": {
     "passed": 15,
@@ -12,7 +12,7 @@
       "name": "marketValue formula unchanged against independent pool recomputation",
       "ok": true,
       "detail": {
-        "n": 84,
+        "n": 88,
         "premium": 37.631975867269986,
         "expected": 37.631975867269986
       }
@@ -33,8 +33,8 @@
         "tier": "12-team Superflex, 1 PPR, TE+",
         "level": 0,
         "sourceMix": {
-          "ktc": 28,
-          "sleeper": 56,
+          "ktc": 29,
+          "sleeper": 59,
           "mixed": true
         },
         "dateStart": "2026-11-29",
@@ -46,13 +46,13 @@
       "ok": true,
       "detail": {
         "method": "empirical quantile spread of comparable-trade premiums (not a confidence interval)",
-        "n": 84,
+        "n": 88,
         "low": 29.474431818181813,
         "high": 63.115942028985515,
-        "p10": 0.4252733900364625,
-        "p90": 141.72779136104322,
+        "p10": -0.12084592145015227,
+        "p90": 136.23529411764704,
         "iqr": 33.6415102108037,
-        "min": -25.273390036452003,
+        "min": -25.679758308157098,
         "max": 304.75610815356936
       }
     },
@@ -183,10 +183,10 @@
             "sleeper": 9,
             "mixed": true
           },
-          "asOf": "2026-12-30T14:53:44.051Z",
+          "asOf": "2026-12-31T15:04:57.020Z",
           "feedWindow": {
-            "from": "2026-11-15",
-            "to": "2026-12-30"
+            "from": "2026-11-16",
+            "to": "2026-12-31"
           }
         },
         "uncertainty": {
@@ -240,7 +240,7 @@
   "examples": {
     "runtimeRead": {
       "key": "n:tommy devito",
-      "n": 84,
+      "n": 88,
       "premium": 37.631975867269986,
       "estimator": {
         "name": "upper-middle median (nearest-rank q=0.5)",
@@ -253,13 +253,13 @@
       },
       "uncertainty": {
         "method": "empirical quantile spread of comparable-trade premiums (not a confidence interval)",
-        "n": 84,
+        "n": 88,
         "low": 29.474431818181813,
         "high": 63.115942028985515,
-        "p10": 0.4252733900364625,
-        "p90": 141.72779136104322,
+        "p10": -0.12084592145015227,
+        "p90": 136.23529411764704,
         "iqr": 33.6415102108037,
-        "min": -25.273390036452003,
+        "min": -25.679758308157098,
         "max": 304.75610815356936
       },
       "dateWindow": [
@@ -269,8 +269,8 @@
       "formatTier": "12-team Superflex, 1 PPR, TE+",
       "formatFallback": false,
       "sourceMix": {
-        "ktc": 28,
-        "sleeper": 56,
+        "ktc": 29,
+        "sleeper": 59,
         "mixed": true
       }
     },

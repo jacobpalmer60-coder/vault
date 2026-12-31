@@ -1,7 +1,7 @@
 {
   "schema": "vault50-historical-research-v1",
   "kind": "checked-in-public-artifact-historical-research",
-  "generatedAt": "2026-12-31T08:21:32.120Z",
+  "generatedAt": "2026-12-31T20:02:22.152Z",
   "scope": "Vault 5.0 Stage 6C. Recomputed only from checked-in public data artifacts; no network, raw crawler archive, private sealed archive or Vault Values access. Descriptive/retrospective findings are separate from counterfactual/predictive claims. No causal claims.",
   "sources": [
     {
@@ -13,8 +13,8 @@
     {
       "path": "data/sleeper-players.json",
       "exists": true,
-      "bytes": 1508487,
-      "sha256_16": "b191005408c3efdd"
+      "bytes": 1516273,
+      "sha256_16": "e634ecaa2c34a676"
     },
     {
       "path": "data/weekly/index.json",
@@ -73,8 +73,8 @@
     {
       "path": "data/weekly/2026.json",
       "exists": true,
-      "bytes": 1465610,
-      "sha256_16": "abd1e2e63de9e0ea"
+      "bytes": 1466092,
+      "sha256_16": "09a27e65b91625a2"
     },
     {
       "path": "data/rookie-production/2021.json",
@@ -176,7 +176,7 @@
       "path": "data/market-history/asset-lifecycle-research.json",
       "exists": true,
       "bytes": 132014,
-      "sha256_16": "8a2c6ac1e726808f"
+      "sha256_16": "ce59dfca493b3d17"
     },
     {
       "path": "data/market-history/age-curve.json",
@@ -206,7 +206,7 @@
       "path": "data/market-history/health-summary.json",
       "exists": true,
       "bytes": 3302,
-      "sha256_16": "4739768f6a3a4951"
+      "sha256_16": "3c67daaa81553f6f"
     }
   ],
   "questions": [
@@ -8451,7 +8451,7 @@
         }
       ],
       "assetLifecycleResearchReceipt": {
-        "builtAt": "2026-12-31T08:21:30.608Z",
+        "builtAt": "2026-12-31T20:02:20.525Z",
         "inventoryFiles": 55,
         "missingFiles": 0,
         "hashMismatches": 0,

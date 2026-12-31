@@ -1,6 +1,6 @@
 {
   "schema": "vault45-strategy-validation-v1",
-  "generated": "2026-12-31T06:13:46.425Z",
+  "generated": "2026-12-31T19:42:43.310Z",
   "baseline": "6a5b891b",
   "engineVersion": "vault-strategy-5.0.0",
   "scope": "Gold/Skat Pack from stored receipt (zero new API requests); Gold8/Montana/unusual formats are synthetic format fixtures, not population evidence or real manager data.",
@@ -136,10 +136,10 @@
       "gold8Format optimizer + partner scan": {
         "ok": true,
         "detail": {
-          "evaluations": 60,
-          "runtimeMs": 361.78,
+          "evaluations": 54,
+          "runtimeMs": 412.82,
           "truncated": true,
-          "alternatives": 4,
+          "alternatives": 2,
           "recommendation": "trade",
           "partnerCount": 7,
           "mutualPackages": 0
@@ -178,7 +178,7 @@
         "ok": true,
         "detail": {
           "evaluations": 60,
-          "runtimeMs": 263.01,
+          "runtimeMs": 228.39,
           "truncated": true,
           "alternatives": 11,
           "recommendation": "trade",
@@ -219,7 +219,7 @@
         "ok": true,
         "detail": {
           "evaluations": 60,
-          "runtimeMs": 190.43,
+          "runtimeMs": 63.97,
           "truncated": true,
           "alternatives": 9,
           "recommendation": "trade",
@@ -343,7 +343,7 @@
           "frontier": 11,
           "dominated": 38,
           "recommendation": "trade",
-          "runtimeMs": 108.55
+          "runtimeMs": 113.88
         }
       }
     }

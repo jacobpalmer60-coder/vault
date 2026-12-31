@@ -1,13 +1,13 @@
 {
   "schema": "vault-asset-lifecycle-research-v1",
   "kind": "asset-lifecycle-historical-research",
-  "builtAt": "2026-12-31T08:21:30.608Z",
+  "builtAt": "2026-12-31T20:02:20.525Z",
   "scope": "Synthesis of all eligible existing checked-in market-history records for the six asset-lifecycle research questions. No network requests, no bulk collection, no paid services, no Vault Values or pricing changes.",
   "recordInventory": {
     "totals": {
       "files": 55,
       "eligibleFiles": 9,
-      "bytes": 26725003,
+      "bytes": 26724961,
       "byCategory": {
         "supporting-model-or-market-context": 18,
         "aggregate-market-or-player-price-index": 19,
@@ -239,7 +239,7 @@
       {
         "path": "data/market-history/control-source-manifest.json",
         "bytes": 1278,
-        "sha256_16": "ed9941c717c08d23",
+        "sha256_16": "f60c37766c6bb81e",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -310,7 +310,7 @@
       {
         "path": "data/market-history/dynasty-intelligence-audit.json",
         "bytes": 20549,
-        "sha256_16": "029e3a8ecd8dd9ec",
+        "sha256_16": "196b8323b92e7bc5",
         "category": "prior-research-synthesis",
         "eligibleForPopulation": true,
         "reason": "complete prior synthesis/audit consumed as supporting evidence and coverage limits",
@@ -320,7 +320,7 @@
           "topLevelKeys": 9,
           "schema": 1,
           "kind": "dynasty-intelligence-evidence-audit",
-          "builtAt": "2026-12-31T03:34:14.429Z"
+          "builtAt": "2026-12-31T19:41:48.164Z"
         }
       },
       {
@@ -436,7 +436,7 @@
       {
         "path": "data/market-history/health-summary.json",
         "bytes": 3302,
-        "sha256_16": "4739768f6a3a4951",
+        "sha256_16": "3c67daaa81553f6f",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -558,8 +558,8 @@
       },
       {
         "path": "data/market-history/peer-baseline.json",
-        "bytes": 40345,
-        "sha256_16": "e97fdcb4eb63c023",
+        "bytes": 40304,
+        "sha256_16": "742d70a726873d03",
         "category": "supporting-model-or-market-context",
         "eligibleForPopulation": false,
         "reason": "context/model validation receipt; not a lifecycle population source for the six research questions",
@@ -567,7 +567,7 @@
         "summary": {
           "shape": "object",
           "topLevelKeys": 3,
-          "updated": "2026-12-30T14:54:20.640Z"
+          "updated": "2026-12-31T15:05:33.690Z"
         }
       },
       {
@@ -815,8 +815,8 @@
       },
       {
         "path": "data/market-history/vault45-strategy-validation.json",
-        "bytes": 10993,
-        "sha256_16": "ca4ff7121ae779c4",
+        "bytes": 10992,
+        "sha256_16": "bae307d50559cc2e",
         "category": "other-market-history-record",
         "eligibleForPopulation": false,
         "reason": "not a direct lifecycle population source for the six questions",

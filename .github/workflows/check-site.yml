@@ -67,6 +67,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check-core-loads.js
+      - run: node scripts/check-browser-error-filter.cjs
       - run: node scripts/check-math.js
       - run: node scripts/check-foundation-contracts.js
       - run: node scripts/check-foundation-parity.js
