@@ -1,6 +1,6 @@
 # Vault 5.0 Stage 6A–6D independent review and realistic Shapley benchmark
 
-Generated: 2026-12-31T08:15:29.592Z · HEAD `a29117cf14d005957ad430d09d9abd810b67429f` · branch `freebuff/a0e9064de147fab3ad3f4292` · Node v24.22.1
+Generated: 2026-12-31T08:20:14.366Z · HEAD `3791fc7833e6aa7571742789edbcbb319e5225da` · branch `freebuff/a0e9064de147fab3ad3f4292` · Node v24.22.1
 
 Method: independent fixtures and hand/permutation references, not only existing Stage 6 checks. Asset stamps checked against committed HEAD objects. Dated receipt digests independently recomputed. Realistic Shapley scenarios use `Vault.bestSlotAssignment` on populated real-player rosters with per-team subset caching; each timed run uses a fresh evaluator.
 
@@ -180,7 +180,7 @@ None.
 ```json
 {
   "workingTree": true,
-  "head": "a29117cf14d005957ad430d09d9abd810b67429f",
+  "head": "3791fc7833e6aa7571742789edbcbb319e5225da",
   "pages": 24,
   "refs": 226,
   "workerRefs": 2,
@@ -230,11 +230,11 @@ Allocations are in win-equivalent units for `head`, `median` and target-team `po
 
 | n | Exact method | Exact calls | Exact solves | Exact median ms (min–max) | Exact heap Δ MiB | Default method | Default calls | Default median ms | Default max abs err vs exact | Approx calls | Approx max abs err (head/median/points) | Exact permutation max diff | Independent orders diff (n=9) |
 |---:|---|---:|---:|---|---:|---|---:|---:|---|---:|---|---|---|
-| 9 | exact | 512 | 154 | 21.530 (16.690–23.314) | 1.79 | exact | 512 | 16.226 | 0.000e+0 | 74 | 0.000 / 0.000 / 0.280 | 5.329e-15 | 1.333e-11 |
-| 10 | exact | 1024 | 158 | 20.806 (16.963–24.528) | 2.92 | exact | 1024 | 36.888 | 0.000e+0 | 92 | 0.000 / 0.000 / 0.294 | 1.243e-14 | — |
-| 11 | exact | 2048 | 164 | 40.737 (39.118–51.896) | -0.56 | exact | 2048 | 30.487 | 0.000e+0 | 112 | 0.000 / 0.000 / 0.306 | 8.882e-15 | — |
-| 12 | exact | 4096 | 300 | 72.075 (64.017–80.046) | -1.39 | exact | 4096 | 88.682 | 0.000e+0 | 134 | 0.000 / 0.000 / 0.351 | 4.086e-14 | — |
-| 13 | exact | 8192 | 305 | 108.531 (103.283–129.143) | -14.92 | balanced-order approximation | 158 | 7.803 | 3.596e-1 | 158 | 0.000 / 0.000 / 0.360 | 5.507e-14 | — |
+| 9 | exact | 512 | 154 | 44.870 (15.804–69.898) | 1.79 | exact | 512 | 15.071 | 0.000e+0 | 74 | 0.000 / 0.000 / 0.280 | 5.329e-15 | 1.333e-11 |
+| 10 | exact | 1024 | 158 | 28.177 (20.348–31.707) | 2.92 | exact | 1024 | 17.464 | 0.000e+0 | 92 | 0.000 / 0.000 / 0.294 | 1.243e-14 | — |
+| 11 | exact | 2048 | 164 | 38.412 (26.679–68.860) | -0.52 | exact | 2048 | 47.771 | 0.000e+0 | 112 | 0.000 / 0.000 / 0.306 | 8.882e-15 | — |
+| 12 | exact | 4096 | 300 | 56.668 (55.030–77.833) | -1.40 | exact | 4096 | 57.589 | 0.000e+0 | 134 | 0.000 / 0.000 / 0.351 | 4.086e-14 | — |
+| 13 | exact | 8192 | 305 | 107.057 (98.676–153.160) | -14.92 | balanced-order approximation | 158 | 6.868 | 3.596e-1 | 158 | 0.000 / 0.000 / 0.360 | 5.507e-14 | — |
 
 At n=13 the default is balanced-order approximation; it uses 158 scenarios versus 8192 for exactLimit 14. Default approximation error vs exact is head 0, median 0, points 0.3595708333333041.
 
@@ -251,11 +251,11 @@ Dummy-trade checks: n=9: dummy share {"head":0,"median":0,"points":0}, max real 
 
 | n | Exact method | Exact calls | Exact solves | Exact median ms (min–max) | Exact heap Δ MiB | Default method | Default calls | Default median ms | Default max abs err vs exact | Approx calls | Approx max abs err (head/median/points) | Exact permutation max diff | Independent orders diff (n=9) |
 |---:|---|---:|---:|---|---:|---|---:|---:|---|---:|---|---|---|
-| 9 | exact | 512 | 532 | 26.783 (23.505–45.760) | 15.20 | exact | 512 | 30.964 | 0.000e+0 | 74 | 0.122 / 0.000 / 0.162 | 4.441e-16 | 1.829e-12 |
-| 10 | exact | 1024 | 1045 | 33.327 (32.179–37.255) | -1.69 | exact | 1024 | 34.190 | 0.000e+0 | 92 | 0.133 / 0.000 / 0.113 | 8.882e-16 | — |
-| 11 | exact | 2048 | 2070 | 84.352 (66.146–90.490) | -2.83 | exact | 2048 | 68.510 | 0.000e+0 | 112 | 0.111 / 0.000 / 0.147 | 6.661e-16 | — |
-| 12 | exact | 4096 | 4120 | 149.911 (129.879–176.186) | -4.95 | exact | 4096 | 159.893 | 0.000e+0 | 134 | 0.126 / 0.000 / 0.218 | 3.331e-15 | — |
-| 13 | exact | 8192 | 8218 | 424.058 (302.755–493.885) | -9.05 | balanced-order approximation | 158 | 8.258 | 1.990e-1 | 158 | 0.138 / 0.000 / 0.199 | 5.329e-15 | — |
+| 9 | exact | 512 | 532 | 28.701 (18.730–44.347) | 15.19 | exact | 512 | 17.018 | 0.000e+0 | 74 | 0.122 / 0.000 / 0.162 | 4.441e-16 | 1.829e-12 |
+| 10 | exact | 1024 | 1045 | 38.008 (35.358–72.450) | -1.68 | exact | 1024 | 42.156 | 0.000e+0 | 92 | 0.133 / 0.000 / 0.113 | 8.882e-16 | — |
+| 11 | exact | 2048 | 2070 | 80.200 (66.766–92.417) | -2.86 | exact | 2048 | 70.426 | 0.000e+0 | 112 | 0.111 / 0.000 / 0.147 | 6.661e-16 | — |
+| 12 | exact | 4096 | 4120 | 142.383 (140.438–198.685) | -4.97 | exact | 4096 | 178.611 | 0.000e+0 | 134 | 0.126 / 0.000 / 0.218 | 3.331e-15 | — |
+| 13 | exact | 8192 | 8218 | 309.417 (275.332–355.969) | -9.06 | balanced-order approximation | 158 | 11.082 | 1.990e-1 | 158 | 0.138 / 0.000 / 0.199 | 5.329e-15 | — |
 
 At n=13 the default is balanced-order approximation; it uses 158 scenarios versus 8192 for exactLimit 14. Default approximation error vs exact is head 0.1381451881451882, median 0, points 0.1989683333333272.
 

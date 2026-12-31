@@ -1,14 +1,14 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T08:14:19.619Z",
-  "branchHead": "a29117cf14d005957ad430d09d9abd810b67429f",
+  "generatedAt": "2026-12-31T08:20:45.091Z",
+  "branchHead": "3791fc7833e6aa7571742789edbcbb319e5225da",
   "strictMode": false,
   "summary": {
     "checks": 30,
     "passed": 30,
     "failed": 0,
-    "findings": 6,
+    "findings": 5,
     "trades": 8359282,
     "leagueSeasons": 435519,
     "latestRunAt": "2026-12-30T22:48:30.921Z",
@@ -446,17 +446,6 @@
         "ktcUnmatched": 0
       },
       "interpretation": "Name equality is insufficient for unique identity. Vault.findSleeperId disambiguates by position/team, but name-keyed price/history joins outside the owned files can merge same-name players. Do not infer duplicate identity from matching names or compact rows."
-    },
-    {
-      "id": "control-manifest-worktree-drift",
-      "severity": "publication-integrity",
-      "status": "reported",
-      "finding": "2 control-source manifest paths differ from the working tree (includes uncommitted Stage 6 edits).",
-      "evidence": [
-        "status.html",
-        "trade.html"
-      ],
-      "interpretation": "Expected while changes are uncommitted. Rebuild the manifest after committing the final tree; keep the dated receipt rather than editing blob ids by hand."
     },
     {
       "id": "health-research-flag",
@@ -967,7 +956,7 @@
       }
     },
     "lifecycleResearch": {
-      "builtAt": "2026-12-31T06:37:16.798Z",
+      "builtAt": "2026-12-31T08:20:22.882Z",
       "files": 55,
       "eligibleFiles": 9,
       "bytes": 26966569,
@@ -988,20 +977,7 @@
       "controlManifest": {
         "files": 14,
         "headDrift": [],
-        "worktreeDrift": [
-          {
-            "file": "status.html",
-            "recorded": "95a30a75755bae80cda0b40c1422f6436140110d",
-            "current": "08d20f98c667100be52dd9058641c9a89c927bf0",
-            "head": "95a30a75755bae80cda0b40c1422f6436140110d"
-          },
-          {
-            "file": "trade.html",
-            "recorded": "af8209518011add3f0520a5b50292ae03da9e4a5",
-            "current": "21dce363b4a158f213f8bd73150d4aa054293c89",
-            "head": "af8209518011add3f0520a5b50292ae03da9e4a5"
-          }
-        ],
+        "worktreeDrift": [],
         "modelCheck": {
           "id": 51864510761,
           "sha": "e7fe1ed20667367e7fe6e0e89813bdafde0d4680",

@@ -1,7 +1,7 @@
 {
   "schema": "vault50-historical-research-v1",
   "kind": "checked-in-public-artifact-historical-research",
-  "generatedAt": "2026-12-31T06:37:18.259Z",
+  "generatedAt": "2026-12-31T08:20:42.259Z",
   "scope": "Vault 5.0 Stage 6C. Recomputed only from checked-in public data artifacts; no network, raw crawler archive, private sealed archive or Vault Values access. Descriptive/retrospective findings are separate from counterfactual/predictive claims. No causal claims.",
   "sources": [
     {
@@ -176,7 +176,7 @@
       "path": "data/market-history/asset-lifecycle-research.json",
       "exists": true,
       "bytes": 132015,
-      "sha256_16": "58fc8176e7a31ce6"
+      "sha256_16": "9f4198d5f85bb522"
     },
     {
       "path": "data/market-history/age-curve.json",
@@ -8451,7 +8451,7 @@
         }
       ],
       "assetLifecycleResearchReceipt": {
-        "builtAt": "2026-12-31T06:37:16.798Z",
+        "builtAt": "2026-12-31T08:20:22.882Z",
         "inventoryFiles": 55,
         "missingFiles": 0,
         "hashMismatches": 0,
