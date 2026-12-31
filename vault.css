@@ -274,12 +274,12 @@ a.underline::after, a[href="#legend"]::after, #status a::after, footer a::after,
   #main .text-\[11px\] { font-size: 12px; }
   #main .text-\[12px\] { font-size: 13px; }
   #main .text-\[13px\] { font-size: 14px; }
-  #main [role="tab"], #main details > summary { min-height: 42px; }
+  #main [role="tab"], #main details > summary { min-height: 44px; }
   #chartTooltip, #chartTip { max-width: min(92vw, 360px); white-space: normal; }
 }
 @media (pointer: coarse) {
   #builder :is(button, select, summary), #coach :is(button, select, summary) { min-height: 40px; }
-  #main [role="tab"], #main details > summary { min-height: 42px; }
+  #main [role="tab"], #main details > summary { min-height: 44px; }
 }
 
 /* ============================================================
@@ -327,6 +327,9 @@ main table tbody tr:hover { background-color: rgba(255,255,255,.025); }
 .vault-link:hover {color:var(--gold-hi);text-decoration-color:var(--gold-hi);}
 .vault-warning {font-size:13px;line-height:1.5;color:#f2cb8d;background:rgba(232,165,74,.07);border:1px solid rgba(232,165,74,.25);border-radius:9px;padding:9px 12px;}
 .vault-table-wrap {width:100%;overflow-x:auto;scrollbar-width:thin;}
+.vault-table-wrap:focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
+.vault-scroll-hint {margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--gold-hi);}
+.vault-scroll-hint[hidden] {display:none !important;}
 .vault-table {border-collapse:collapse;width:100%;min-width:410px;font-size:13px;color:var(--text);}
 .vault-table th {padding:10px 9px;text-align:left;color:#b6b8c3;font-size:11px;letter-spacing:.045em;text-transform:uppercase;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line-strong);}
 .vault-table td {padding:12px 9px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle;line-height:1.45;}
@@ -799,10 +802,10 @@ body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-su
 @media(max-width:767px){
   :root{--v-header:56px;--v-navbar:58px}
   .vault-v2 #vault-nav .v2-header>div:first-child{padding:8px 12px;gap:6px;min-height:var(--v-header)}
-  .vault-v2 #vault-nav .v2-header .btn-ghost{min-width:40px;min-height:40px}
-  .vault-v2 #vault-nav #myTeamPick{max-width:104px;min-height:36px;font-size:12px!important}
-  .vault-v2 #vault-nav .v2-header .vs-wrap{max-width:112px!important;min-height:38px;padding-block:5px}
-  .vault-v2 #vault-nav .v2-header .vs-wrap .vs-input{min-height:26px}
+  .vault-v2 #vault-nav .v2-header .btn-ghost{min-width:44px;min-height:44px}
+  .vault-v2 #vault-nav #myTeamPick{max-width:104px;min-height:44px;font-size:12px!important}
+  .vault-v2 #vault-nav .v2-header .vs-wrap{max-width:112px!important;min-height:44px;padding-block:5px}
+  .vault-v2 #vault-nav .v2-header .vs-wrap .vs-input{min-height:32px}
   .vault-v2 #vault-nav .v2-go{min-height:40px}
   .vn-workspace{padding:8px 12px 2px}
   .vn-workspace+.vn-workspace{padding-top:4px}
@@ -834,7 +837,7 @@ body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-su
   #main :is(#marketTabs,#dbTabs,#labTabs)::-webkit-scrollbar{display:none}
   #main :is(#marketTabs,#dbTabs,#labTabs) button{flex:0 0 auto;white-space:nowrap;min-height:40px;border-radius:var(--v-radius-sm)}
   #main :is(#marketTabs,#dbTabs,#labTabs) button[aria-selected="true"],#main :is(#marketTabs,#dbTabs,#labTabs) button[aria-pressed="true"]{background:var(--v-gold-soft);border-color:rgba(221,182,106,.4);color:var(--v-gold-hi)}
-  #main .vault-event-detail{display:inline-flex;align-items:center;min-height:36px}
+  #main .vault-event-detail{display:inline-flex;align-items:center;min-height:44px}
   #main [class~="text-[10px]"]{font-size:11px!important;line-height:1.35}
 }
 @media(max-width:380px){
@@ -851,6 +854,11 @@ body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-su
   .vault-skeleton,.vault-dashboard .dash-loading>div,.vault-loading-row{animation:none!important;background:var(--surface-2)}
 }
 
+/* Vault 5.0: keyboard skip link shared by every page that loads vault-nav.js. */
+.skip-link{position:fixed;top:-80px;left:12px;z-index:100;display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border-radius:9px;background:var(--gold);color:var(--gold-ink);font-size:13px;font-weight:650;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.skip-link:focus,.skip-link:focus-visible{top:12px;outline:2px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
+
 /* Vault 4.1: Draft panel disclosure, desktop Trade Grades grid and dense touch links. */
 .vault-grades-grid{display:grid;gap:10px;align-items:start}
 @media(min-width:1200px){.vault-grades-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -859,5 +867,46 @@ body.vault-v2{--bg:var(--v-bg);--surface:var(--v-surface);--surface-2:var(--v-su
 .draft-panel-summary{display:flex;flex-direction:column;gap:4px}
 .draft-panel-title{font-size:19px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
 @media(min-width:640px){.draft-panel-mobile>summary{cursor:default}}
-@media(pointer:coarse){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:32px;padding-block:4px;margin-block:-4px}}
-@media(max-width:639px){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:32px;padding-block:4px;margin-block:-4px}}
+@media(pointer:coarse){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:44px;padding-block:6px;margin-block:-6px}}
+@media(max-width:639px){#main :is(.vault-table,.vault-event-card,.vault-mobile-table) a.vault-link{display:inline-flex;align-items:center;min-height:44px;padding-block:6px;margin-block:-6px}}
+
+/* Vault 5.0 mobile touch targets: standalone controls reach 44px at phone widths,
+   where the audit's desktop-pointer Chromium still exposed 38–43px controls.
+   Match every main-container pattern (#main, #mainContent, <main>, role=main). */
+@media(max-width:639px){
+  :is(#main,#mainContent,main,[role="main"]) summary,
+  :is(#main,#mainContent,main,[role="main"]) details > summary{min-height:44px !important;padding-top:4px;padding-bottom:4px}
+  :is(#main,#mainContent,main,[role="main"]) button:not(.term-i),
+  :is(#main,#mainContent,main,[role="main"]) select,
+  :is(#main,#mainContent,main,[role="main"]) input[type="text"],
+  :is(#main,#mainContent,main,[role="main"]) input[type="search"],
+  :is(#main,#mainContent,main,[role="main"]) input[type="number"],
+  :is(#main,#mainContent,main,[role="main"]) input[type="date"]{min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) button:not(.term-i),
+  :is(#main,#mainContent,main,[role="main"]) select{min-width:44px}
+  :is(#main,#mainContent,main,[role="main"]) :is(.vault-btn,.btn-gold,.btn-gold-solid,.vault-input){min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) [role="tab"],
+  :is(#main,#mainContent,main,[role="main"]) a.vault-view-tabs-item{display:inline-flex;align-items:center;min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) a[data-workspace-view],
+  :is(#main,#mainContent,main,[role="main"]) a[data-vault-page]{min-height:44px}
+  :is(#main,#mainContent,main,[role="main"]) a.inline-block{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) .vault-view-tabs :is(a,button){display:inline-flex;align-items:center;min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) .v2-panel-heading>a{display:inline-flex;align-items:center;min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) a.vault-link{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding-block:4px}
+  :is(#main,#mainContent,main,[role="main"]) a[href*="team-analyzer.html"],
+  :is(#main,#mainContent,main,[role="main"]) a[href*="how_we_grade.html"]{display:inline-flex;align-items:center;min-height:44px}
+  :is(#main,#mainContent,main,[role="main"]) :is([data-lifecycle-explorer],.vault-event-card,.vault-table,.vault-mobile-table) a.vault-link,
+  :is(#main,#mainContent,main,[role="main"]) [data-lifecycle-explorer] button{display:inline-flex;align-items:center;min-height:44px !important}
+  :is(#main,#mainContent,main,[role="main"]) label:has(> input[type="checkbox"]),
+  :is(#main,#mainContent,main,[role="main"]) label:has(> input[type="radio"]){display:inline-block;min-width:44px;min-height:44px;padding-block:10px;vertical-align:middle;line-height:1.35}
+  :is(#main,#mainContent,main,[role="main"]) input[type="checkbox"],
+  :is(#main,#mainContent,main,[role="main"]) input[type="radio"]{vertical-align:middle;min-width:18px;min-height:18px}
+  :is(#main,#mainContent,main,[role="main"]) [role="button"][aria-label$="player card"]{min-width:44px !important;min-height:44px !important}
+  #vault-nav .v2-header .btn-ghost,
+  #vault-nav #vnMore{min-width:44px !important;min-height:44px !important}
+  #vault-nav .v2-header .vs-wrap{min-height:44px !important}
+  #vault-nav .vn-workspace-scope a[data-workspace-view],
+  #vault-nav .vn-bar a, #vault-nav .vn-bar button,
+  #vault-nav .vn-sidebar a, #vault-nav .vn-preferences :is(button,select),
+  #vault-nav #vnSearch{min-height:44px !important;min-width:44px}
+}

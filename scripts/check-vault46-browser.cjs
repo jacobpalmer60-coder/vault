@@ -9,6 +9,8 @@
    docs/audit/vault46/browser-46.json and screenshots under browser-smoke-artifacts/vault46/. */
 const fs = require('fs'), path = require('path'), http = require('http');
 const pw = require('playwright');
+const { buildFixture, fixtureRoute, FIXTURE_LEAGUE, FIXTURE_TEAM } = require('./lib-vault-browser-fixture.cjs');
+const { attachBrowserErrorCollector } = require('./lib-browser-error-filter.cjs');
 const ROOT = path.join(__dirname, '..');
 const engineArg = (process.argv[2] || 'chromium').toLowerCase() === 'webkit' ? 'webkit' : 'chromium';
 const onlyArg = (process.argv.find(a => a.startsWith('--only=')) || '').split('=')[1] || 'all';
@@ -34,20 +36,20 @@ let browser = null, server = null;
   const ok = (group, name, cond, detail) => checks.push({ group, name, ok: !!cond, detail: detail === undefined ? null : String(detail).slice(0, 400) });
   const report = {
     schema: 'vault46-browser-acceptance-v2', generated: new Date().toISOString(), engine: engineArg, browserVersion: browser.version(), league: 'The League of Gold', myRosterId: TEAM, mode: onlyArg,
+    deterministicFixture: { league: 'Vault Audit Fixture Dynasty', leagueId: FIXTURE_LEAGUE, myRosterId: FIXTURE_TEAM, source: 'scripts/lib-vault-browser-fixture.cjs (checked-in KTC/player/projection data; Sleeper mocked)' },
     widths: WIDTHS, screenshotsDir: path.relative(ROOT, SHOT_DIR), acceptance: {}, sweep: {}, a11y: {}, checks, limitations: [
       'Local static server; request/byte counts are unminified local transfers, not CDN production web-vitals.',
       'Single-run measurements on a shared runner CPU; wall times vary and are not performance guarantees.',
       'Synthetic 8-team and real league-of-Gold public data are selected cases, not population evidence.',
       'Screenshots are viewport images for 320/375/430/768/1024/1920 and full-page images for 390/1280; hover/focus states and screen readers are not fully exercised.',
-      'Real Sleeper public reads only; no roster or transaction change is submitted.'
+      'Real Sleeper public reads only; no roster or transaction change is submitted.',
+      'League of Gold live acceptance asserts the current default-balanced policy outcome: when a live partner has incomplete evidence the UI must disclose no suitable recommendation and reasons. The deterministic checked-in fixture exercises the recommendation-dependent journey (calculator load, scenario, Coach resume, reload, cancel, partner scan).'
     ]
   };
-  const pageErrors = (page, bucket, key) => {
-    bucket[key] = bucket[key] || { errors: [] };
-    page.on('pageerror', e => bucket[key].errors.push((e.message || String(e)).slice(0, 200)));
-    page.on('console', m => { if (m.type() === 'error' && !/CORS|ERR_FAILED|workers\.dev|Failed to load resource|net::ERR|status of 4\d\d|status of 5\d\d/.test(m.text())) bucket[key].errors.push(m.text().slice(0, 200)); });
-    return bucket[key].errors;
-  };
+  // External hosts can fail or block localhost CORS; those blocked requests are not app exceptions.
+  // Only anchored browser-generated network messages backed by an observed external request/response
+  // failure are ignored. Application exceptions and console errors are never suppressed by keyword.
+  const pageErrors = (page, bucket, key) => attachBrowserErrorCollector(page, { origin, bucket, key });
   const baseInfo = () => ({
     scripts: [...document.scripts].map(s => (s.getAttribute('src') || '').split('?')[0]).filter(Boolean),
     strategyScripts: [...document.scripts].map(s => (s.getAttribute('src') || '').split('?')[0]).filter(Boolean).filter(x => x.startsWith('strategy-') || x === 'asset-lifecycle.js' || x === 'trade-context.js' || x === 'coach.js'),
@@ -123,13 +125,22 @@ let browser = null, server = null;
       ok(g, 'no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
       let shot = null; if (cfg.name === 'managers') {
         // Lifecycle branching benchmark (Skat Pack) on the evidence-only managers page.
-        await page.evaluate(() => { const d = document.getElementById('lifecycleBranchingBenchmark'); if (d) d.open = true; });
+        // Open every closed <details> ancestor of the load control (PR #90 nests the
+        // archived receipt inside the Universal lifecycle explorer), then wait for
+        // and inspect only the benchmark body.
+        const hasLifecycleControl = await page.evaluate(() => {
+          const control = document.getElementById('loadLifecycleBenchmark');
+          if (!control) return false;
+          let d = control.closest('details');
+          while (d) { d.open = true; d = d.parentElement ? d.parentElement.closest('details') : null; }
+          return true;
+        });
         const btn = page.locator('#loadLifecycleBenchmark');
         ok('lifecycle', 'managers has stored-receipt branching benchmark control', await btn.count() > 0);
-        if (await btn.count()) {
-          await btn.click(); const rendered = await waitFor(page, () => !!document.querySelector('[data-lifecycle-branching]'), null, 20000);
+        if (hasLifecycleControl) {
+          await btn.click(); const rendered = await waitFor(page, () => !!document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'), null, 20000);
           await page.waitForTimeout(400);
-          const lc = await page.evaluate(() => { const b = document.querySelector('[data-lifecycle-branching]'); if (!b) return null; const t = b.textContent.replace(/\s+/g, ' '); return { text: t.slice(0, 600), length: t.length, assets: b.querySelectorAll('[data-branch-asset]').length, nodes: b.querySelectorAll('[data-branch-node]').length, packages: b.querySelectorAll('[data-branch-package]').length, unresolved: b.querySelectorAll('[data-unresolved-rights]').length, evidence: b.querySelectorAll('[data-evidence-class]').length, bad: /\bundefined\b|\bNaN\b/.test(t), names: ['Goff', 'Allen', 'Rice', 'Gainwell', 'Charbonnet'].filter(n => t.includes(n)), scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }; });
+          const lc = await page.evaluate(() => { const b = document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'); if (!b) return null; const t = b.textContent.replace(/\s+/g, ' '); return { text: t.slice(0, 600), length: t.length, assets: b.querySelectorAll('[data-branch-asset]').length, nodes: b.querySelectorAll('[data-branch-node]').length, packages: b.querySelectorAll('[data-branch-package]').length, unresolved: b.querySelectorAll('[data-unresolved-rights]').length, evidence: b.querySelectorAll('[data-evidence-class]').length, bad: /\bundefined\b|\bNaN\b/.test(t), names: ['Goff', 'Allen', 'Rice', 'Gainwell', 'Charbonnet'].filter(n => t.includes(n)), scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }; });
           ok('lifecycle', 'stored Skat Pack branching visualization renders', rendered && lc && lc.length > 500, lc ? lc.length : 'not rendered');
           ok('lifecycle', 'all five benchmark assets appear in branching lanes', !!(lc && lc.names.length === 5), lc ? lc.names.join(',') : '');
           ok('lifecycle', 'package attribution, evidence classes and unresolved rights render', !!(lc && lc.packages >= 1 && lc.evidence >= 10 && lc.unresolved >= 1), lc ? JSON.stringify({ assets: lc.assets, nodes: lc.nodes, packages: lc.packages, evidence: lc.evidence, unresolved: lc.unresolved }) : '');
@@ -142,36 +153,52 @@ let browser = null, server = null;
       await page.close();
     }
 
-    // B. Trade Lab (full optimizer + evidence + context) on real League of Gold.
-    {
-      const page = await ctx.newPage(); await page.setViewportSize({ width: 1280, height: 900 });
-      const errs = pageErrors(page, report, 'trade-lab');
-      await page.goto(origin + '/trade.html?league_id=' + LEAGUE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    // B. Trade Lab acceptance: live League of Gold policy outcome plus a deterministic
+    // complete-evidence fixture that exercises the full recommendation-dependent journey.
+    const fixture = buildFixture();
+    const fixtureCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await fixtureCtx.route('**/*', fixtureRoute(fixture, origin));
+    await fixtureCtx.addInitScript(([lid, tid]) => { try { localStorage.setItem('vault_league_id', lid); localStorage.setItem('vault_my_team_' + lid, tid); } catch {} }, [FIXTURE_LEAGUE, FIXTURE_TEAM]);
+    const journeyRuns = [
+      { accKey: 'tradeLab', group: 'trade', label: 'live League of Gold (default balanced policy)', leagueId: LEAGUE, pageFactory: () => ctx.newPage(), requireRecommendation: false },
+      { accKey: 'tradeLabFixture', group: 'trade.fixture', label: 'deterministic complete-evidence fixture', leagueId: FIXTURE_LEAGUE, pageFactory: () => fixtureCtx.newPage(), requireRecommendation: true }
+    ];
+    for (const run of journeyRuns) {
+      const g = run.group;
+      const page = await run.pageFactory(); await page.setViewportSize({ width: 1280, height: 900 });
+      const errs = pageErrors(page, report, 'trade-lab' + (run.requireRecommendation ? '-fixture' : ''));
+      await page.goto(origin + '/trade.html?league_id=' + run.leagueId, { waitUntil: 'domcontentloaded', timeout: 60000 });
       const labReady = await waitFor(page, () => { const l = document.getElementById('strategyLab'); const s = document.getElementById('strategyPartner'); return !!(l && !l.classList.contains('hidden') && s && s.options.length > 1); }, null, 30000);
       await page.waitForTimeout(400);
-      ok('trade', 'Strategy Lab loads with partner choices', labReady);
+      ok(g, 'Strategy Lab loads with partner choices', labReady);
       const info = await page.evaluate(baseInfo);
-      ok('trade', 'loads trade-context.js, core, optimizer, facade, evidence UI and Trade Lab UI', ['trade-context.js', 'strategy-core.js', 'strategy-optimizer.js', 'strategy-engine.js', 'strategy-evidence-ui.js', 'strategy-ui.js'].every(f => info.scripts.includes(f)), info.strategyScripts.join(','));
-      ok('trade', 'full VaultStrategy facade has optimizer and VaultStrategyUI has trade + evidence functions', info.hasOptimizeTrades && info.uiOptimize && info.uiPlayerEvidence, JSON.stringify({ hasOptimizeTrades: info.hasOptimizeTrades, uiOptimize: info.uiOptimize, uiPlayerEvidence: info.uiPlayerEvidence }));
+      ok(g, 'loads trade-context.js, core, optimizer, facade, evidence UI and Trade Lab UI', ['trade-context.js', 'strategy-core.js', 'strategy-optimizer.js', 'strategy-engine.js', 'strategy-evidence-ui.js', 'strategy-ui.js'].every(f => info.scripts.includes(f)), info.strategyScripts.join(','));
+      ok(g, 'full VaultStrategy facade has optimizer and VaultStrategyUI has trade + evidence functions', info.hasOptimizeTrades && info.uiOptimize && info.uiPlayerEvidence, JSON.stringify({ hasOptimizeTrades: info.hasOptimizeTrades, uiOptimize: info.uiOptimize, uiPlayerEvidence: info.uiPlayerEvidence }));
       const ctxInfo = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); return b ? { exists: true, hidden: b.classList.contains('hidden'), text: b.textContent.replace(/\s+/g, ' ').slice(0, 200) } : { exists: false }; });
-      ok('trade', 'trading journey context bar is present and visible', ctxInfo.exists && !ctxInfo.hidden, JSON.stringify(ctxInfo));
+      ok(g, 'trading journey context bar is present and visible', ctxInfo.exists && !ctxInfo.hidden, JSON.stringify(ctxInfo));
       // Choose objective and partner explicitly; verify context persists.
-      const partnerVal = await page.evaluate(() => { const s = document.getElementById('strategyPartner'); return s ? [...s.options].map(o => o.value).find(v => v) : ''; });
+      // The fixture uses partner 6 so its complete-evidence journey keeps more than five measured
+      // alternatives after scheduled data refreshes; the live run uses the first available partner.
+      const partnerVal = run.requireRecommendation
+        ? await page.evaluate(() => { const s = document.getElementById('strategyPartner'); return s && [...s.options].some(o => o.value === '6') ? '6' : ''; })
+        : await page.evaluate(() => { const s = document.getElementById('strategyPartner'); return s ? [...s.options].map(o => o.value).find(v => v) : ''; });
       await page.selectOption('#strategyObjective', 'rebuild').catch(() => {});
       await page.waitForTimeout(200);
       if (partnerVal) await page.selectOption('#strategyPartner', partnerVal).catch(() => {});
       await page.waitForTimeout(300);
       const ctxAfterSelect = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); return { objective: b.dataset.ctxObjective, partner: b.dataset.ctxPartner, text: b.textContent.replace(/\s+/g, ' ').slice(0, 220) }; });
-      ok('trade', 'Strategy Lab objective/partner selection updates shared context', ctxAfterSelect.objective === 'rebuild' && !!ctxAfterSelect.partner, JSON.stringify(ctxAfterSelect));
+      ok(g, 'Strategy Lab objective/partner selection updates shared context', ctxAfterSelect.objective === 'rebuild' && !!ctxAfterSelect.partner, JSON.stringify(ctxAfterSelect));
       // Run fast / balanced / thorough presets through the real UI button.
       const runPreset = async (preset) => {
         await page.evaluate(p => { const d = document.getElementById('strategyAdvanced'); if (d) d.open = true; const s = document.getElementById('strategyPreset'); if (s) { s.value = p; s.dispatchEvent(new Event('change', { bubbles: true })); } }, preset);
-        const prev = await page.evaluate(() => { const t = document.getElementById('strategyOptResult') ? document.getElementById('strategyOptResult').textContent : ''; const m = t.match(/(\d+)\s+evaluated/); return m ? Number(m[1]) : -1; });
         const t0 = Date.now();
         await page.getByRole('button', { name: 'Optimize with partner' }).click();
-        await page.waitForTimeout(80);
-        const done = await waitFor(page, prevEvals => { const r = document.getElementById('strategyOptResult'); const m = r && r.textContent.match(/(\d+)\s+evaluated/); const cancel = document.querySelector('#strategyLab button[onclick="VaultStrategyUI.cancelOptimizer()"]'); return !!(r && m && !cancel && Number(m[1]) !== prevEvals); }, prev, 30000);
-        await page.waitForTimeout(180);
+        const done = await waitFor(page, expectedPreset => {
+          const sec = document.querySelector('#strategyOptResult section[aria-label="Optimizer result"]');
+          const cancel = document.querySelector('#strategyLab button[onclick="VaultStrategyUI.cancelOptimizer()"]');
+          return !!(sec && sec.dataset.searchPreset === expectedPreset && Number(sec.dataset.evaluations) > 0 && !cancel);
+        }, preset, 30000);
+        await page.waitForTimeout(120);
         const wallMs = Date.now() - t0;
         const out = await page.evaluate(() => {
           const root = document.getElementById('strategyOptResult'); const sec = root && root.querySelector('section[aria-label="Optimizer result"]');
@@ -179,28 +206,39 @@ let browser = null, server = null;
           const header = sec.querySelector('h3'); const meta = header && header.nextElementSibling ? header.nextElementSibling.textContent : '';
           const m = (sec.textContent.match(/(\d+)\s+evaluated/) || []);
           const loadBtns = [...sec.querySelectorAll('button[onclick^="VaultStrategyUI.loadCandidate("]')];
+          const addBtns = [...sec.querySelectorAll('button[onclick^="VaultStrategyUI.addCandidate("]')];
           const vis = loadBtns.filter(b => !b.closest('details'));
           const altDetails = [...sec.querySelectorAll('details')].map(d => ({ summary: (d.querySelector('summary')?.textContent || '').trim(), open: d.open }));
           const sensEl = sec.querySelector('[data-sensitivity]');
           const bar = document.getElementById('tradeContextBar');
-          return { missing: false, header: header ? header.textContent : null, meta, evaluations: m[1] ? Number(m[1]) : null, sensitivity: sensEl ? sensEl.getAttribute('data-sensitivity') : null, visibleLoadButtons: vis.length, allLoadButtons: loadBtns.length, details: altDetails, hasMarketPrice: /Market price/.test(sec.textContent), hasPolicyUtility: /utility/i.test(sec.textContent), hasTwoSided: /Two-sided|mutual|partner|beneficiary|favorable|unfavorable|benefit|cost/i.test(sec.textContent), text: sec.textContent.replace(/\s+/g, ' '), context: bar ? { objective: bar.dataset.ctxObjective, partner: bar.dataset.ctxPartner } : null };
+          return { missing: false, header: header ? header.textContent : null, meta, evaluations: sec.dataset.evaluations ? Number(sec.dataset.evaluations) : (m[1] ? Number(m[1]) : null), searchPreset: sec.dataset.searchPreset || null, recommendationMode: sec.dataset.recommendationMode || null, noSuitable: sec.dataset.noSuitable === 'true', sensitivity: sensEl ? sensEl.getAttribute('data-sensitivity') : null, visibleLoadButtons: vis.length, allLoadButtons: loadBtns.length, addButtons: addBtns.length, details: altDetails, hasMarketPrice: /Market price/.test(sec.textContent), hasPolicyUtility: /utility/i.test(sec.textContent), hasTwoSided: /Two-sided|mutual|partner|beneficiary|favorable|unfavorable|benefit|cost/i.test(sec.textContent), text: sec.textContent.replace(/\s+/g, ' '), context: bar ? { objective: bar.dataset.ctxObjective, partner: bar.dataset.ctxPartner } : null };
         });
         return { ...out, wallMs, done };
       };
       const fast = await runPreset('fast');
       const balanced = await runPreset('balanced');
       const thorough = await runPreset('thorough');
-      acc.tradeLab = { partnerVal, contextAfterSelect: ctxAfterSelect, presets: { fast, balanced, thorough } };
-      ok('trade', 'fast preset finishes inside the UI and shows result metadata', !fast.missing && fast.done && fast.evaluations > 0, fast.meta);
-      ok('trade', 'balanced preset finishes with more evaluations than fast', !balanced.missing && balanced.evaluations >= fast.evaluations && balanced.evaluations > 0, JSON.stringify({ fast: fast.evaluations, balanced: balanced.evaluations }));
-      ok('trade', 'thorough preset does more work and takes longer than fast', !thorough.missing && thorough.evaluations > fast.evaluations && thorough.wallMs > fast.wallMs, JSON.stringify({ fast: { evals: fast.evaluations, wallMs: fast.wallMs }, balanced: { evals: balanced.evaluations, wallMs: balanced.wallMs }, thorough: { evals: thorough.evaluations, wallMs: thorough.wallMs } }));
-      ok('trade', 'presets are meaningfully distinct in evaluated work', new Set([fast.evaluations, balanced.evaluations, thorough.evaluations]).size >= 2 && thorough.evaluations >= balanced.evaluations, JSON.stringify({ fast: fast.evaluations, balanced: balanced.evaluations, thorough: thorough.evaluations }));
-      ok('trade', 'result shows separate market price and policy utility', thorough.hasMarketPrice && thorough.hasPolicyUtility, JSON.stringify({ market: thorough.hasMarketPrice, utility: thorough.hasPolicyUtility }));
-      ok('trade', 'result shows provisional policy sensitivity disclosure', thorough.sensitivity === 'stable' || thorough.sensitivity === 'unstable', thorough.sensitivity);
-      ok('trade', 'two-sided decision language is rendered', thorough.hasTwoSided, String(thorough.hasTwoSided));
-      ok('trade', 'top 5 measured alternatives stay visible with extra alternatives collapsed', thorough.visibleLoadButtons === 5 && thorough.allLoadButtons > 5 && thorough.details.some(d => /more measured alternatives/.test(d.summary) && !d.open), JSON.stringify({ visible: thorough.visibleLoadButtons, all: thorough.allLoadButtons, details: thorough.details }));
-      ok('trade', 'limits and policy basis are disclosed in progressive disclosure', thorough.details.some(d => /Limits and policy basis/.test(d.summary)), JSON.stringify(thorough.details.map(d => d.summary)));
-      ok('trade', 'no horizontal page overflow at 1280px', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await page.evaluate(() => document.documentElement.scrollWidth + ' vs ' + innerWidth));
+      acc[run.accKey] = { label: run.label, leagueId: run.leagueId, partnerVal, contextAfterSelect: ctxAfterSelect, presets: { fast, balanced, thorough } };
+      ok(g, 'Strategy Lab uses the default balanced recommendation mode', thorough.recommendationMode === 'balanced', thorough.recommendationMode);
+      ok(g, 'fast preset finishes inside the UI and shows result metadata', !fast.missing && fast.done && fast.evaluations > 0, fast.meta);
+      ok(g, 'balanced preset finishes with more evaluations than fast', !balanced.missing && balanced.evaluations >= fast.evaluations && balanced.evaluations > 0, JSON.stringify({ fast: fast.evaluations, balanced: balanced.evaluations }));
+      ok(g, 'thorough preset does more work and takes longer than fast', !thorough.missing && thorough.evaluations > fast.evaluations && thorough.wallMs > fast.wallMs, JSON.stringify({ fast: { evals: fast.evaluations, wallMs: fast.wallMs }, balanced: { evals: balanced.evaluations, wallMs: balanced.wallMs }, thorough: { evals: thorough.evaluations, wallMs: thorough.wallMs } }));
+      ok(g, 'presets are meaningfully distinct in evaluated work', new Set([fast.evaluations, balanced.evaluations, thorough.evaluations]).size >= 2 && thorough.evaluations >= balanced.evaluations, JSON.stringify({ fast: fast.evaluations, balanced: balanced.evaluations, thorough: thorough.evaluations }));
+      ok(g, 'result shows separate market price and policy utility', thorough.hasMarketPrice && thorough.hasPolicyUtility, JSON.stringify({ market: thorough.hasMarketPrice, utility: thorough.hasPolicyUtility }));
+      ok(g, 'two-sided decision language is rendered', thorough.hasTwoSided, String(thorough.hasTwoSided));
+      ok(g, 'limits and policy basis are disclosed in progressive disclosure', thorough.details.some(d => /Limits and policy basis/.test(d.summary)), JSON.stringify(thorough.details.map(d => d.summary)));
+      ok(g, 'no horizontal page overflow at 1280px', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await page.evaluate(() => document.documentElement.scrollWidth + ' vs ' + innerWidth));
+      const hasRecommendation = !thorough.missing && thorough.noSuitable !== true && thorough.allLoadButtons > 0;
+      if (run.requireRecommendation) {
+        ok(g, 'complete-evidence fixture produces a balanced recommendation for the journey', hasRecommendation && (thorough.sensitivity === 'stable' || thorough.sensitivity === 'unstable'), JSON.stringify({ hasRecommendation, noSuitable: thorough.noSuitable, visible: thorough.visibleLoadButtons, all: thorough.allLoadButtons, sensitivity: thorough.sensitivity }));
+      }
+      if (!hasRecommendation) {
+        const policyReasons = thorough.text.match(/(?:partner-evidence-incomplete|market-price-outside-validated-fair-band|two-sided-not-mutual|no-measured-partner-benefit)/g) || [];
+        ok(g, 'no suitable recommendation is disclosed with measured policy reasons instead of ranking a partial recommendation', thorough.noSuitable === true && /No suitable recommendation/.test(thorough.text) && /failed the balanced recommendation policy/.test(thorough.text) && /Doing nothing remains valid/.test(thorough.text) && policyReasons.length > 0 && thorough.visibleLoadButtons === 0 && thorough.allLoadButtons === 0 && thorough.addButtons === 0 && thorough.sensitivity === null, JSON.stringify({ noSuitable: thorough.noSuitable, policyReasons: [...new Set(policyReasons)], visible: thorough.visibleLoadButtons, all: thorough.allLoadButtons, add: thorough.addButtons, sensitivity: thorough.sensitivity }));
+      }
+      if (hasRecommendation || run.requireRecommendation) {
+      ok(g, 'result shows provisional policy sensitivity disclosure', thorough.sensitivity === 'stable' || thorough.sensitivity === 'unstable', thorough.sensitivity);
+      ok(g, 'top 5 measured alternatives stay visible with extra alternatives collapsed', thorough.visibleLoadButtons === 5 && thorough.allLoadButtons > 5 && thorough.details.some(d => /more measured alternatives/.test(d.summary) && !d.open), JSON.stringify({ visible: thorough.visibleLoadButtons, all: thorough.allLoadButtons, details: thorough.details }));
       // Load recommended/candidate package into the Calculator; context assets must flow.
       const loadBtn = page.locator('#strategyOptResult button', { hasText: 'Load in calculator' }).first();
       let calc = { clicked: false };
@@ -208,10 +246,10 @@ let browser = null, server = null;
         await loadBtn.click(); await page.waitForTimeout(800); calc.clicked = true;
         calc = { ...calc, ...(await page.evaluate(() => { let sa = null, sb = null; try { sa = typeof selectedA !== 'undefined' ? selectedA.size : null; sb = typeof selectedB !== 'undefined' ? selectedB.size : null; } catch {} const teamB = document.getElementById('teamB'); const bar = document.getElementById('tradeContextBar'); return { selectedA: sa, selectedB: sb, teamB: teamB ? teamB.value : null, barAssets: bar ? bar.dataset.ctxAssets : null, barText: bar ? bar.textContent.replace(/\s+/g, ' ').slice(0, 200) : '', workspaceVisible: !!(document.getElementById('workspace') && !document.getElementById('workspace').classList.contains('hidden')) }; })) };
       }
-      ok('trade', 'Load in calculator fills calculator partner/assets without leaving trade.html', calc.clicked && calc.teamB === partnerVal && (calc.selectedA || 0) + (calc.selectedB || 0) > 0, JSON.stringify({ selectedA: calc.selectedA, selectedB: calc.selectedB, teamB: calc.teamB, barAssets: calc.barAssets }));
-      ok('trade', 'shared context records the calculator package assets', !!(calc.barAssets && Number(calc.barAssets) > 0), JSON.stringify({ barAssets: calc.barAssets, barText: calc.barText }));
+      ok(g, 'Load in calculator fills calculator partner/assets without leaving trade.html', calc.clicked && calc.teamB === partnerVal && (calc.selectedA || 0) + (calc.selectedB || 0) > 0, JSON.stringify({ selectedA: calc.selectedA, selectedB: calc.selectedB, teamB: calc.teamB, barAssets: calc.barAssets }));
+      ok(g, 'shared context records the calculator package assets', !!(calc.barAssets && Number(calc.barAssets) > 0), JSON.stringify({ barAssets: calc.barAssets, barText: calc.barText }));
       // Add to scenario, save, undo/readd, resume in Coach, then reload and verify restored state.
-      const contextSnapshot = () => page.evaluate(() => { const b = document.getElementById('tradeContextBar'); let ctx = null; try { ctx = VaultTradeContext.read('1313454100225990656'); } catch (e) {} let sa = 0, sb = 0; try { sa = selectedA.size; sb = selectedB.size; } catch (e) {} return { barAssets: b ? Number(b.dataset.ctxAssets || 0) : -1, give: ctx ? ctx.give : [], get: ctx ? ctx.get : [], selectedA: sa, selectedB: sb }; });
+      const contextSnapshot = () => page.evaluate(lid => { const b = document.getElementById('tradeContextBar'); let ctx = null; try { ctx = VaultTradeContext.read(lid); } catch (e) {} let sa = 0, sb = 0; try { sa = selectedA.size; sb = selectedB.size; } catch (e) {} return { barAssets: b ? Number(b.dataset.ctxAssets || 0) : -1, give: ctx ? ctx.give : [], get: ctx ? ctx.get : [], selectedA: sa, selectedB: sb }; }, run.leagueId);
       const beforeAdd = await contextSnapshot();
       const addBtn = page.locator('#strategyOptResult button', { hasText: 'Add to scenario' }).first();
       let scenario = { added: false, status: '', saved: false, afterAdd: null, afterUndo: null, readded: false };
@@ -242,14 +280,15 @@ let browser = null, server = null;
         await page.waitForTimeout(900);
         restoredState = await page.evaluate(() => { const o = document.getElementById('strategyObjective'), p = document.getElementById('strategyPartner'), b = document.getElementById('tradeContextBar'); const sc = b && b.querySelector('[data-context-scenario]'); return { objective: o ? o.value : null, partner: p ? p.value : null, barObjective: b ? b.dataset.ctxObjective : null, barPartner: b ? b.dataset.ctxPartner : null, barAssets: b ? b.dataset.ctxAssets : null, barHidden: b ? b.classList.contains('hidden') : true, scenarioLabel: sc ? sc.textContent : '', scenarioHidden: sc ? sc.classList.contains('hidden') : true, checkedBoxes: document.querySelectorAll('#strategyScenario input[type=checkbox]:checked').length, savedOptions: document.querySelectorAll('#savedScenarioSelect option').length }; });
       }
-      acc.tradeLab.scenario = scenario;
-      acc.tradeLab.coachJump = coachJumpResult;
-      acc.tradeLab.restored = { restored, ...(restoredState || {}) };
-      ok('trade', 'Add to scenario applies a hypothetical trade and saves a scenario', !!(scenario.added && scenario.saved && scenario.saved.select && /vault46 browser check/.test(scenario.saved.scenarioLabel || '') && !scenario.saved.hidden), JSON.stringify(scenario));
-      ok('trade', 'Add to scenario keeps the pending calculator package in shared context', !!(scenario.afterAdd && beforeAdd.barAssets > 0 && scenario.afterAdd.barAssets === beforeAdd.barAssets && scenario.afterAdd.give.length === beforeAdd.give.length && scenario.afterAdd.get.length === beforeAdd.get.length), JSON.stringify({ beforeAdd, afterAdd: scenario.afterAdd }));
-      ok('trade', 'Undo works and re-adding the package succeeds', /Undid/.test((scenario.afterUndo || {}).status || '') && scenario.readded, JSON.stringify(scenario.afterUndo));
-      ok('trade', 'Coach jump preserves context, shows Coach and resumes the pending trade work view', !!(coachJumpResult && coachJumpResult.coachReady && coachJumpResult.panelVisible && !coachJumpResult.barHidden && coachJumpResult.objective === 'rebuild' && coachJumpResult.partner === partnerVal && coachJumpResult.coachWork && coachJumpResult.coachWork.partner === partnerVal && coachJumpResult.coachWork.giveLen === beforeAdd.give.length && coachJumpResult.coachWork.getLen === beforeAdd.get.length), JSON.stringify(coachJumpResult));
-      ok('trade', 'reload restores objective, partner, saved scenario label, calculator assets and scenario selections', !!(restored && restoredState && restoredState.objective === 'rebuild' && restoredState.partner === partnerVal && restoredState.barObjective === 'rebuild' && restoredState.barPartner === partnerVal && !restoredState.barHidden && /vault46 browser check/.test(restoredState.scenarioLabel || '') && !restoredState.scenarioHidden && Number(restoredState.barAssets) === beforeAdd.barAssets && restoredState.checkedBoxes === beforeAdd.give.length + beforeAdd.get.length), JSON.stringify({ beforeAdd, restoredState }));
+      acc[run.accKey].scenario = scenario;
+      acc[run.accKey].coachJump = coachJumpResult;
+      acc[run.accKey].restored = { restored, ...(restoredState || {}) };
+      ok(g, 'Add to scenario applies a hypothetical trade and saves a scenario', !!(scenario.added && scenario.saved && scenario.saved.select && /vault46 browser check/.test(scenario.saved.scenarioLabel || '') && !scenario.saved.hidden), JSON.stringify(scenario));
+      ok(g, 'Add to scenario keeps the pending calculator package in shared context', !!(scenario.afterAdd && beforeAdd.barAssets > 0 && scenario.afterAdd.barAssets === beforeAdd.barAssets && scenario.afterAdd.give.length === beforeAdd.give.length && scenario.afterAdd.get.length === beforeAdd.get.length), JSON.stringify({ beforeAdd, afterAdd: scenario.afterAdd }));
+      ok(g, 'Undo works and re-adding the package succeeds', /Undid/.test((scenario.afterUndo || {}).status || '') && scenario.readded, JSON.stringify(scenario.afterUndo));
+      ok(g, 'Coach jump preserves context, shows Coach and resumes the pending trade work view', !!(coachJumpResult && coachJumpResult.coachReady && coachJumpResult.panelVisible && !coachJumpResult.barHidden && coachJumpResult.objective === 'rebuild' && coachJumpResult.partner === partnerVal && coachJumpResult.coachWork && coachJumpResult.coachWork.partner === partnerVal && coachJumpResult.coachWork.giveLen === beforeAdd.give.length && coachJumpResult.coachWork.getLen === beforeAdd.get.length), JSON.stringify(coachJumpResult));
+      ok(g, 'reload restores objective, partner, saved scenario label, calculator assets and scenario selections', !!(restored && restoredState && restoredState.objective === 'rebuild' && restoredState.partner === partnerVal && restoredState.barObjective === 'rebuild' && restoredState.barPartner === partnerVal && !restoredState.barHidden && /vault46 browser check/.test(restoredState.scenarioLabel || '') && !restoredState.scenarioHidden && Number(restoredState.barAssets) === beforeAdd.barAssets && restoredState.checkedBoxes === beforeAdd.give.length + beforeAdd.get.length), JSON.stringify({ beforeAdd, restoredState }));
+      }
       // Cancel a thorough search: no partial recommendation is ranked as complete.
       await page.evaluate(() => { const d = document.getElementById('strategyAdvanced'); if (d) d.open = true; const s = document.getElementById('strategyPreset'); if (s) s.value = 'thorough'; });
       await page.getByRole('button', { name: 'Optimize with partner' }).click(); await page.waitForTimeout(40);
@@ -257,21 +296,22 @@ let browser = null, server = null;
       const hadCancel = await cancelBtn.count() > 0; if (hadCancel) await cancelBtn.click().catch(() => {});
       await page.waitForTimeout(900);
       const cancelled = await page.evaluate(() => ({ cancelGone: !document.querySelector('#strategyLab button[onclick="VaultStrategyUI.cancelOptimizer()"]'), status: (document.getElementById('strategyJobStatus') || {}).textContent || '', result: (document.getElementById('strategyOptResult') || {}).textContent.replace(/\s+/g, ' ').slice(0, 260) }));
-      ok('trade', 'Cancel search button appears and stops the bounded search without a crash', hadCancel && cancelled.cancelGone && !/error|exception/i.test(cancelled.result), JSON.stringify({ hadCancel, ...cancelled }));
+      ok(g, 'Cancel search button appears and stops the bounded search without a crash', hadCancel && cancelled.cancelGone && !/error|exception/i.test(cancelled.result), JSON.stringify({ hadCancel, ...cancelled }));
       // Partner scan.
       await page.getByRole('button', { name: 'Scan all partners' }).click();
       const scanOk = await waitFor(page, () => { const r = document.getElementById('strategyPartnerResult'); return !!(r && r.querySelector('section[aria-label="League-wide partner intelligence"]')); }, null, 30000);
       await page.waitForTimeout(300);
       const scan = await page.evaluate(() => { const r = document.getElementById('strategyPartnerResult'); return { partners: r ? r.querySelectorAll('details').length : 0, text: r ? r.textContent.replace(/\s+/g, ' ').slice(0, 220) : '' }; });
-      ok('trade', 'League-wide partner scan completes and lists eligible partners', scanOk && scan.partners >= 1, JSON.stringify(scan));
+      ok(g, 'League-wide partner scan completes and lists eligible partners', scanOk && scan.partners >= 1, JSON.stringify(scan));
       const clearState = await page.evaluate(() => { const b = document.querySelector('[data-context-clear]'); if (!b) return { clicked: false }; const wasDisabled = !!b.disabled; b.click(); return { clicked: true, wasDisabled }; });
       await page.waitForTimeout(500);
       const cleared = await page.evaluate(() => { const b = document.getElementById('tradeContextBar'); const c = document.querySelector('[data-context-clear]'); return { barObjective: b ? b.dataset.ctxObjective : null, barAssets: b ? b.dataset.ctxAssets : null, clearDisabled: c ? c.disabled : null, objectiveSelect: document.getElementById('strategyObjective') ? document.getElementById('strategyObjective').value : null }; });
-      acc.tradeLab.cleared = { ...cleared, clearState };
-      ok('trade', 'Clear context resets objective/assets and disables Clear', clearState.clicked && !clearState.wasDisabled && cleared.barObjective === '' && cleared.barAssets === '0' && cleared.clearDisabled === true, JSON.stringify({ cleared, clearState }));
-      ok('trade', 'no page errors during trade journey', errs.length === 0, errs.slice(0, 3).join(' | '));
+      acc[run.accKey].cleared = { ...cleared, clearState };
+      ok(g, 'Clear context resets objective/assets and disables Clear', clearState.clicked && !clearState.wasDisabled && cleared.barObjective === '' && cleared.barAssets === '0' && cleared.clearDisabled === true, JSON.stringify({ cleared, clearState }));
+      ok(g, 'no page errors during trade journey', errs.length === 0, errs.slice(0, 3).join(' | '));
       await page.close();
     }
+    await fixtureCtx.close();
   }
 
   /* ================= WIDTH SWEEP + SCREENSHOTS ================= */
@@ -291,8 +331,14 @@ let browser = null, server = null;
       { name: 'managers', url: '/managers.html?league_id=' + LEAGUE, ready: async p => {
           await waitFor(p, () => !!document.querySelector('[data-manager-effectiveness], .manager-outcome-table'), null, 12000);
           await p.waitForTimeout(500);
-          await p.evaluate(() => { const d = document.getElementById('lifecycleBranchingBenchmark'); if (d) d.open = true; });
-          const btn = p.locator('#loadLifecycleBenchmark'); if (await btn.count()) { await btn.click().catch(() => {}); await waitFor(p, () => !!document.querySelector('[data-lifecycle-branching]'), null, 20000); }
+          const hasLifecycleControl = await p.evaluate(() => {
+            const control = document.getElementById('loadLifecycleBenchmark');
+            if (!control) return false;
+            let d = control.closest('details');
+            while (d) { d.open = true; d = d.parentElement ? d.parentElement.closest('details') : null; }
+            return true;
+          });
+          const btn = p.locator('#loadLifecycleBenchmark'); if (hasLifecycleControl) { await btn.click().catch(() => {}); await waitFor(p, () => !!document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'), null, 20000); }
           await p.waitForTimeout(400);
         } },
       { name: 'today', url: '/today.html?league_id=' + LEAGUE, ready: async p => { await waitFor(p, () => !!document.querySelector('#teamOutlook [data-strategy-assessment]'), null, 12000); await p.waitForTimeout(400); } },

@@ -1,0 +1,2259 @@
+{
+  "schema": "vault50-arch-perf-v2",
+  "generatedAt": "2026-12-31T08:17:06.732Z",
+  "kind": "local synthetic Node + Chromium static-server lab (external hosts aborted)",
+  "baselineRef": "424290b8",
+  "origin": "http://127.0.0.1:5291",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "browser": "161.0.8219.4",
+  "comparison": {
+    "perPage": {
+      "index": {
+        "totalLocalDocs": {
+          "before": 12,
+          "after": 10
+        },
+        "uniqueLocalDocs": {
+          "before": 9,
+          "after": 10
+        },
+        "encodedBytes": {
+          "before": 2570908,
+          "after": 1773826
+        },
+        "dclMs": {
+          "before": 102.59999999962747,
+          "after": 84.30000000074506
+        },
+        "loadMs": {
+          "before": 102.80000000074506,
+          "after": 84.30000000074506
+        },
+        "heapMB": {
+          "before": 15.35,
+          "after": 9.54
+        },
+        "transferBytes": {
+          "before": 2574208,
+          "after": 1776526
+        },
+        "duplicateRequestsAfter": []
+      },
+      "market": {
+        "totalLocalDocs": {
+          "before": 22,
+          "after": 20
+        },
+        "encodedBytes": {
+          "before": 3264853,
+          "after": 2422398
+        },
+        "dclMs": {
+          "before": 181.2000000011176,
+          "after": 111.59999999962747
+        },
+        "loadMs": {
+          "before": 197.90000000037253,
+          "after": 133.80000000074506
+        },
+        "heapMB": {
+          "before": 17.36,
+          "after": 11.35
+        },
+        "transferBytes": {
+          "before": 3271153,
+          "after": 2428098
+        }
+      },
+      "player_rankings": {
+        "totalLocalDocs": {
+          "before": 23,
+          "after": 21
+        },
+        "encodedBytes": {
+          "before": 10322203,
+          "after": 9479748
+        },
+        "dclMs": {
+          "before": 191.5,
+          "after": 92.79999999888241
+        },
+        "loadMs": {
+          "before": 473,
+          "after": 110.59999999962747
+        },
+        "heapMB": {
+          "before": 103.95,
+          "after": 124.93
+        },
+        "transferBytes": {
+          "before": 10328803,
+          "after": 9485748
+        }
+      },
+      "trade": {
+        "totalLocalDocs": {
+          "before": 43,
+          "after": 41
+        },
+        "encodedBytes": {
+          "before": 5885864,
+          "after": 5047408
+        },
+        "dclMs": {
+          "before": 326.19999999925494,
+          "after": 192.80000000074506
+        },
+        "loadMs": {
+          "before": 345.2999999988824,
+          "after": 212.80000000074506
+        },
+        "heapMB": {
+          "before": 20.69,
+          "after": 17.36
+        },
+        "transferBytes": {
+          "before": 5898464,
+          "after": 5059408
+        }
+      },
+      "managers": {
+        "totalLocalDocs": {
+          "before": 26,
+          "after": 24
+        },
+        "encodedBytes": {
+          "before": 5321115,
+          "after": 4479315
+        },
+        "dclMs": {
+          "before": 103,
+          "after": 126.59999999962747
+        },
+        "loadMs": {
+          "before": 118.09999999962747,
+          "after": 154.69999999925494
+        },
+        "heapMB": {
+          "before": 19.55,
+          "after": 15.35
+        },
+        "transferBytes": {
+          "before": 5328615,
+          "after": 4486215
+        }
+      }
+    },
+    "fourCachePages": {
+      "pages": [
+        "market",
+        "player_rankings",
+        "trade",
+        "managers"
+      ],
+      "requests": {
+        "before": 114,
+        "after": 106
+      },
+      "encodedBytes": {
+        "before": 24794035,
+        "after": 21428869
+      },
+      "duplicateUrlKinds": {
+        "before": 8,
+        "after": 0
+      },
+      "probeAddedLocalRequests": {
+        "before": 21,
+        "after": 9
+      },
+      "probeAddedUnique": {
+        "before": 9,
+        "after": 9
+      }
+    },
+    "index": {
+      "requests": {
+        "before": 12,
+        "after": 10
+      },
+      "uniqueLocalDocs": {
+        "before": 9,
+        "after": 10
+      },
+      "encodedBytes": {
+        "before": 2570908,
+        "after": 1773826
+      },
+      "duplicateUrlKinds": {
+        "before": 2,
+        "after": 0
+      },
+      "duplicateRequestsAfter": []
+    },
+    "note": "Before = git ref 424290b8 served for every requested page/asset; after = current working tree. vault-data-cache.js is wired into 15 market-data pages; index.html now shares market-data.js cache/dedupe for its KTC and peer-baseline reads, removing its two duplicate URL kinds (12 -> 10 local docs). Baseline/current browser samples are single-run local lab measurements."
+  },
+  "baseline": {
+    "index": {
+      "url": "/index.html",
+      "totalLocalDocs": 12,
+      "uniqueLocalDocs": 9,
+      "jsDocs": 5,
+      "jsonResources": [
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json"
+      ],
+      "duplicateRequests": [
+        [
+          "/data/ktc-trades-sf.json",
+          2
+        ],
+        [
+          "/data/market-history/peer-baseline.json",
+          3
+        ]
+      ],
+      "resourceCount": 11,
+      "encodedBytes": 2570908,
+      "transferBytes": 2574208,
+      "dclMs": 102.59999999962747,
+      "loadMs": 102.80000000074506,
+      "heapMB": 15.35,
+      "interactionMs": 0.4,
+      "visibleText": 1019,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 98.3,
+        "addedLocalRequests": [
+          "/data/ktc-values.json",
+          "/data/ktc-trades-sf.json",
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 3
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=527fcfc7": {
+          "n": 1,
+          "transfer": 67769,
+          "encoded": 67469,
+          "decoded": 67469
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/vault-analytics.js?v=01174e43": {
+          "n": 1,
+          "transfer": 1156,
+          "encoded": 856,
+          "decoded": 856
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 2,
+          "transfer": 1552976,
+          "encoded": 1552376,
+          "decoded": 1552376
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 3,
+          "transfer": 121935,
+          "encoded": 121035,
+          "decoded": 121035
+        }
+      }
+    },
+    "market": {
+      "url": "/market.html?league_id=1313454100225990656",
+      "totalLocalDocs": 22,
+      "uniqueLocalDocs": 19,
+      "jsDocs": 15,
+      "jsonResources": [
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/insights.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/market-history/player-history.json",
+        "/data/market-history/public-manifest.json",
+        "/data/market-history/seasonal.json"
+      ],
+      "duplicateRequests": [
+        [
+          "/data/ktc-trades-sf.json",
+          2
+        ],
+        [
+          "/data/market-history/peer-baseline.json",
+          3
+        ]
+      ],
+      "resourceCount": 21,
+      "encodedBytes": 3264853,
+      "transferBytes": 3271153,
+      "dclMs": 181.2000000011176,
+      "loadMs": 197.90000000037253,
+      "heapMB": 17.36,
+      "interactionMs": 4.4,
+      "visibleText": 747,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 61.8,
+        "addedLocalRequests": [
+          "/data/ktc-values.json",
+          "/data/ktc-trades-sf.json",
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 3
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=527fcfc7": {
+          "n": 1,
+          "transfer": 67769,
+          "encoded": 67469,
+          "decoded": 67469
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/vault-nav.js?v=5500eb32": {
+          "n": 1,
+          "transfer": 47220,
+          "encoded": 46920,
+          "decoded": 46920
+        },
+        "/vault-public-data.js?v=270df456": {
+          "n": 1,
+          "transfer": 9992,
+          "encoded": 9692,
+          "decoded": 9692
+        },
+        "/market-data.js?v=a4966805": {
+          "n": 1,
+          "transfer": 45750,
+          "encoded": 45450,
+          "decoded": 45450
+        },
+        "/player-card.js?v=30d0ce21": {
+          "n": 1,
+          "transfer": 69453,
+          "encoded": 69153,
+          "decoded": 69153
+        },
+        "/data/market-history/insights.json": {
+          "n": 1,
+          "transfer": 7002,
+          "encoded": 6702,
+          "decoded": 6702
+        },
+        "/data/market-history/seasonal.json": {
+          "n": 1,
+          "transfer": 2888,
+          "encoded": 2588,
+          "decoded": 2588
+        },
+        "/data/market-history/public-manifest.json": {
+          "n": 1,
+          "transfer": 966,
+          "encoded": 666,
+          "decoded": 666
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/market-history/player-history.json": {
+          "n": 1,
+          "transfer": 352613,
+          "encoded": 352313,
+          "decoded": 352313
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 2,
+          "transfer": 1552976,
+          "encoded": 1552376,
+          "decoded": 1552376
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 3,
+          "transfer": 121935,
+          "encoded": 121035,
+          "decoded": 121035
+        }
+      }
+    },
+    "player_rankings": {
+      "url": "/player_rankings.html?league_id=1313454100225990656",
+      "totalLocalDocs": 23,
+      "uniqueLocalDocs": 20,
+      "jsDocs": 16,
+      "jsonResources": [
+        "/data/history/players-sf.json",
+        "/data/injury-details.json",
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/pick-value-history.json",
+        "/data/player-history.json",
+        "/data/projections.json",
+        "/data/sleeper-players.json"
+      ],
+      "duplicateRequests": [
+        [
+          "/data/ktc-trades-sf.json",
+          2
+        ],
+        [
+          "/data/market-history/peer-baseline.json",
+          3
+        ]
+      ],
+      "resourceCount": 22,
+      "encodedBytes": 10322203,
+      "transferBytes": 10328803,
+      "dclMs": 191.5,
+      "loadMs": 473,
+      "heapMB": 103.95,
+      "interactionMs": 5.1,
+      "visibleText": 2173,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 42.9,
+        "addedLocalRequests": [
+          "/data/ktc-trades-sf.json",
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 2
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=527fcfc7": {
+          "n": 1,
+          "transfer": 67769,
+          "encoded": 67469,
+          "decoded": 67469
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/vault-nav.js?v=5500eb32": {
+          "n": 1,
+          "transfer": 47220,
+          "encoded": 46920,
+          "decoded": 46920
+        },
+        "/market-data.js?v=a4966805": {
+          "n": 1,
+          "transfer": 45750,
+          "encoded": 45450,
+          "decoded": 45450
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/player-card.js?v=30d0ce21": {
+          "n": 1,
+          "transfer": 69453,
+          "encoded": 69153,
+          "decoded": 69153
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/projections.json": {
+          "n": 1,
+          "transfer": 480519,
+          "encoded": 480219,
+          "decoded": 480219
+        },
+        "/data/history/players-sf.json": {
+          "n": 1,
+          "transfer": 2411870,
+          "encoded": 2411570,
+          "decoded": 2411570
+        },
+        "/data/sleeper-players.json": {
+          "n": 1,
+          "transfer": 1508787,
+          "encoded": 1508487,
+          "decoded": 1508487
+        },
+        "/data/injury-details.json": {
+          "n": 1,
+          "transfer": 16611,
+          "encoded": 16311,
+          "decoded": 16311
+        },
+        "/data/player-history.json": {
+          "n": 1,
+          "transfer": 1543002,
+          "encoded": 1542702,
+          "decoded": 1542702
+        },
+        "/data/pick-value-history.json": {
+          "n": 1,
+          "transfer": 1470322,
+          "encoded": 1470022,
+          "decoded": 1470022
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 2,
+          "transfer": 1552976,
+          "encoded": 1552376,
+          "decoded": 1552376
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 3,
+          "transfer": 121935,
+          "encoded": 121035,
+          "decoded": 121035
+        }
+      }
+    },
+    "trade": {
+      "url": "/trade.html?league_id=1313454100225990656",
+      "totalLocalDocs": 43,
+      "uniqueLocalDocs": 40,
+      "jsDocs": 36,
+      "jsonResources": [
+        "/data/grade-values.json",
+        "/data/injury-details.json",
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/projections.json",
+        "/data/sleeper-players.json"
+      ],
+      "duplicateRequests": [
+        [
+          "/data/ktc-trades-sf.json",
+          2
+        ],
+        [
+          "/data/market-history/peer-baseline.json",
+          3
+        ]
+      ],
+      "resourceCount": 42,
+      "encodedBytes": 5885864,
+      "transferBytes": 5898464,
+      "dclMs": 326.19999999925494,
+      "loadMs": 345.2999999988824,
+      "heapMB": 20.69,
+      "interactionMs": 1.5,
+      "visibleText": 497,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 58.4,
+        "addedLocalRequests": [
+          "/data/ktc-trades-sf.json",
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 2
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=527fcfc7": {
+          "n": 1,
+          "transfer": 67769,
+          "encoded": 67469,
+          "decoded": 67469
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/trade-context.js?v=bdefc527": {
+          "n": 1,
+          "transfer": 11758,
+          "encoded": 11458,
+          "decoded": 11458
+        },
+        "/strategy-optimizer.js?v=8fb6dad2": {
+          "n": 1,
+          "transfer": 228030,
+          "encoded": 227730,
+          "decoded": 227730
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/strategy-engine.js?v=1043ba53": {
+          "n": 1,
+          "transfer": 4312,
+          "encoded": 4012,
+          "decoded": 4012
+        },
+        "/vault-public-data.js?v=270df456": {
+          "n": 1,
+          "transfer": 9992,
+          "encoded": 9692,
+          "decoded": 9692
+        },
+        "/vault-comparable-evidence.js?v=b4aabffc": {
+          "n": 1,
+          "transfer": 11592,
+          "encoded": 11292,
+          "decoded": 11292
+        },
+        "/vault-package-evidence.js?v=b68b3aff": {
+          "n": 1,
+          "transfer": 4936,
+          "encoded": 4636,
+          "decoded": 4636
+        },
+        "/trade-archive-client.js?v=ee17f10e": {
+          "n": 1,
+          "transfer": 3280,
+          "encoded": 2980,
+          "decoded": 2980
+        },
+        "/calculator-research.js?v=24eb67e4": {
+          "n": 1,
+          "transfer": 13674,
+          "encoded": 13374,
+          "decoded": 13374
+        },
+        "/vault-performance.js?v=a67368d1": {
+          "n": 1,
+          "transfer": 1849,
+          "encoded": 1549,
+          "decoded": 1549
+        },
+        "/package-pricing.js?v=19ae330e": {
+          "n": 1,
+          "transfer": 5030,
+          "encoded": 4730,
+          "decoded": 4730
+        },
+        "/roster-plan.js?v=ee845cd3": {
+          "n": 1,
+          "transfer": 47130,
+          "encoded": 46830,
+          "decoded": 46830
+        },
+        "/league-intelligence.js?v=c9d4a22b": {
+          "n": 1,
+          "transfer": 47288,
+          "encoded": 46988,
+          "decoded": 46988
+        },
+        "/vault-nav.js?v=5500eb32": {
+          "n": 1,
+          "transfer": 47220,
+          "encoded": 46920,
+          "decoded": 46920
+        },
+        "/trade-policy.js?v=c0aae5f5": {
+          "n": 1,
+          "transfer": 12492,
+          "encoded": 12192,
+          "decoded": 12192
+        },
+        "/trade-price-audit-ui.js?v=3ed634e4": {
+          "n": 1,
+          "transfer": 4236,
+          "encoded": 3936,
+          "decoded": 3936
+        },
+        "/team-impact.js?v=0b178c6b": {
+          "n": 1,
+          "transfer": 25651,
+          "encoded": 25351,
+          "decoded": 25351
+        },
+        "/trade-stress.js?v=65136d98": {
+          "n": 1,
+          "transfer": 6167,
+          "encoded": 5867,
+          "decoded": 5867
+        },
+        "/share-image.js?v=a944f964": {
+          "n": 1,
+          "transfer": 4891,
+          "encoded": 4591,
+          "decoded": 4591
+        },
+        "/negotiation.js?v=cd9d7579": {
+          "n": 1,
+          "transfer": 53229,
+          "encoded": 52929,
+          "decoded": 52929
+        },
+        "/market-data.js?v=a4966805": {
+          "n": 1,
+          "transfer": 45750,
+          "encoded": 45450,
+          "decoded": 45450
+        },
+        "/player-card.js?v=30d0ce21": {
+          "n": 1,
+          "transfer": 69453,
+          "encoded": 69153,
+          "decoded": 69153
+        },
+        "/market.js?v=2c84b709": {
+          "n": 1,
+          "transfer": 15958,
+          "encoded": 15658,
+          "decoded": 15658
+        },
+        "/dynasty-intelligence.js?v=91c4b5bf": {
+          "n": 1,
+          "transfer": 219739,
+          "encoded": 219439,
+          "decoded": 219439
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/coach.js?v=7a54ac43": {
+          "n": 1,
+          "transfer": 162545,
+          "encoded": 162245,
+          "decoded": 162245
+        },
+        "/strategy-ui.js?v=ab583f62": {
+          "n": 1,
+          "transfer": 59991,
+          "encoded": 59691,
+          "decoded": 59691
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/sleeper-players.json": {
+          "n": 1,
+          "transfer": 1508787,
+          "encoded": 1508487,
+          "decoded": 1508487
+        },
+        "/data/injury-details.json": {
+          "n": 1,
+          "transfer": 16611,
+          "encoded": 16311,
+          "decoded": 16311
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/projections.json": {
+          "n": 1,
+          "transfer": 480519,
+          "encoded": 480219,
+          "decoded": 480219
+        },
+        "/data/grade-values.json": {
+          "n": 1,
+          "transfer": 41085,
+          "encoded": 40785,
+          "decoded": 40785
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 2,
+          "transfer": 1552976,
+          "encoded": 1552376,
+          "decoded": 1552376
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 3,
+          "transfer": 121935,
+          "encoded": 121035,
+          "decoded": 121035
+        }
+      }
+    },
+    "managers": {
+      "url": "/managers.html?league_id=1313454100225990656",
+      "totalLocalDocs": 26,
+      "uniqueLocalDocs": 23,
+      "jsDocs": 19,
+      "jsonResources": [
+        "/data/grade-values.json",
+        "/data/injury-details.json",
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/projections.json",
+        "/data/sleeper-players.json"
+      ],
+      "duplicateRequests": [
+        [
+          "/data/ktc-trades-sf.json",
+          2
+        ],
+        [
+          "/data/market-history/peer-baseline.json",
+          3
+        ]
+      ],
+      "resourceCount": 25,
+      "encodedBytes": 5321115,
+      "transferBytes": 5328615,
+      "dclMs": 103,
+      "loadMs": 118.09999999962747,
+      "heapMB": 19.55,
+      "interactionMs": 1.4,
+      "visibleText": 829,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 113.9,
+        "addedLocalRequests": [
+          "/data/ktc-trades-sf.json",
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 2
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=527fcfc7": {
+          "n": 1,
+          "transfer": 67769,
+          "encoded": 67469,
+          "decoded": 67469
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/league-intelligence.js?v=c9d4a22b": {
+          "n": 1,
+          "transfer": 47288,
+          "encoded": 46988,
+          "decoded": 46988
+        },
+        "/vault-nav.js?v=5500eb32": {
+          "n": 1,
+          "transfer": 47220,
+          "encoded": 46920,
+          "decoded": 46920
+        },
+        "/market-data.js?v=a4966805": {
+          "n": 1,
+          "transfer": 45750,
+          "encoded": 45450,
+          "decoded": 45450
+        },
+        "/player-card.js?v=30d0ce21": {
+          "n": 1,
+          "transfer": 69453,
+          "encoded": 69153,
+          "decoded": 69153
+        },
+        "/trade-evidence.js?v=01076079": {
+          "n": 1,
+          "transfer": 4218,
+          "encoded": 3918,
+          "decoded": 3918
+        },
+        "/manager-audit.js?v=d0e191ec": {
+          "n": 1,
+          "transfer": 19490,
+          "encoded": 19190,
+          "decoded": 19190
+        },
+        "/trade-outcomes.js?v=d40d6805": {
+          "n": 1,
+          "transfer": 93186,
+          "encoded": 92886,
+          "decoded": 92886
+        },
+        "/dynasty-intelligence.js?v=91c4b5bf": {
+          "n": 1,
+          "transfer": 219739,
+          "encoded": 219439,
+          "decoded": 219439
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/data/sleeper-players.json": {
+          "n": 1,
+          "transfer": 1508787,
+          "encoded": 1508487,
+          "decoded": 1508487
+        },
+        "/data/injury-details.json": {
+          "n": 1,
+          "transfer": 16611,
+          "encoded": 16311,
+          "decoded": 16311
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/projections.json": {
+          "n": 1,
+          "transfer": 480519,
+          "encoded": 480219,
+          "decoded": 480219
+        },
+        "/data/grade-values.json": {
+          "n": 1,
+          "transfer": 41085,
+          "encoded": 40785,
+          "decoded": 40785
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 2,
+          "transfer": 1552976,
+          "encoded": 1552376,
+          "decoded": 1552376
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 3,
+          "transfer": 121935,
+          "encoded": 121035,
+          "decoded": 121035
+        }
+      }
+    }
+  },
+  "pages": {
+    "index": {
+      "url": "/index.html",
+      "totalLocalDocs": 10,
+      "uniqueLocalDocs": 10,
+      "jsDocs": 6,
+      "jsonResources": [
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json"
+      ],
+      "duplicateRequests": [],
+      "resourceCount": 9,
+      "encodedBytes": 1773826,
+      "transferBytes": 1776526,
+      "dclMs": 84.30000000074506,
+      "loadMs": 84.30000000074506,
+      "heapMB": 9.54,
+      "interactionMs": 1,
+      "visibleText": 1035,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 50.5,
+        "addedLocalRequests": [
+          "/data/ktc-values.json",
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 3
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=55dd5d3c": {
+          "n": 1,
+          "transfer": 71363,
+          "encoded": 71063,
+          "decoded": 71063
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-analytics.js?v=01174e43": {
+          "n": 1,
+          "transfer": 1156,
+          "encoded": 856,
+          "decoded": 856
+        },
+        "/market-data.js?v=13af5f68": {
+          "n": 1,
+          "transfer": 56502,
+          "encoded": 56202,
+          "decoded": 56202
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 1,
+          "transfer": 776488,
+          "encoded": 776188,
+          "decoded": 776188
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 1,
+          "transfer": 40645,
+          "encoded": 40345,
+          "decoded": 40345
+        }
+      }
+    },
+    "market": {
+      "url": "/market.html?league_id=1313454100225990656",
+      "totalLocalDocs": 20,
+      "uniqueLocalDocs": 20,
+      "jsDocs": 16,
+      "jsonResources": [
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/insights.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/market-history/player-history.json",
+        "/data/market-history/public-manifest.json",
+        "/data/market-history/seasonal.json"
+      ],
+      "duplicateRequests": [],
+      "resourceCount": 19,
+      "encodedBytes": 2430382,
+      "transferBytes": 2436082,
+      "dclMs": 283.6000000014901,
+      "loadMs": 331.8999999985099,
+      "heapMB": 11.35,
+      "interactionMs": 8.9,
+      "visibleText": 1152,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 81.1,
+        "addedLocalRequests": [
+          "/data/ktc-values.json",
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 3
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=55dd5d3c": {
+          "n": 1,
+          "transfer": 71363,
+          "encoded": 71063,
+          "decoded": 71063
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/vault-nav.js?v=dd6dd4fe": {
+          "n": 1,
+          "transfer": 47020,
+          "encoded": 46720,
+          "decoded": 46720
+        },
+        "/vault-public-data.js?v=270df456": {
+          "n": 1,
+          "transfer": 9992,
+          "encoded": 9692,
+          "decoded": 9692
+        },
+        "/vault-data-cache.js?v=b82f276c": {
+          "n": 1,
+          "transfer": 6678,
+          "encoded": 6378,
+          "decoded": 6378
+        },
+        "/market-data.js?v=13af5f68": {
+          "n": 1,
+          "transfer": 56502,
+          "encoded": 56202,
+          "decoded": 56202
+        },
+        "/player-card.js?v=9a0bd2ab": {
+          "n": 1,
+          "transfer": 71336,
+          "encoded": 71036,
+          "decoded": 71036
+        },
+        "/data/market-history/insights.json": {
+          "n": 1,
+          "transfer": 7002,
+          "encoded": 6702,
+          "decoded": 6702
+        },
+        "/data/market-history/seasonal.json": {
+          "n": 1,
+          "transfer": 2888,
+          "encoded": 2588,
+          "decoded": 2588
+        },
+        "/data/market-history/public-manifest.json": {
+          "n": 1,
+          "transfer": 966,
+          "encoded": 666,
+          "decoded": 666
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/market-history/player-history.json": {
+          "n": 1,
+          "transfer": 352613,
+          "encoded": 352313,
+          "decoded": 352313
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 1,
+          "transfer": 776488,
+          "encoded": 776188,
+          "decoded": 776188
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 1,
+          "transfer": 40645,
+          "encoded": 40345,
+          "decoded": 40345
+        }
+      }
+    },
+    "player_rankings": {
+      "url": "/player_rankings.html?league_id=1313454100225990656",
+      "totalLocalDocs": 21,
+      "uniqueLocalDocs": 21,
+      "jsDocs": 17,
+      "jsonResources": [
+        "/data/history/players-sf.json",
+        "/data/injury-details.json",
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/pick-value-history.json",
+        "/data/player-history.json",
+        "/data/projections.json",
+        "/data/sleeper-players.json"
+      ],
+      "duplicateRequests": [],
+      "resourceCount": 20,
+      "encodedBytes": 9487791,
+      "transferBytes": 9493791,
+      "dclMs": 109.90000000223517,
+      "loadMs": 136.10000000149012,
+      "heapMB": 103.95,
+      "interactionMs": 18.9,
+      "visibleText": 2578,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 71.5,
+        "addedLocalRequests": [
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 2
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=55dd5d3c": {
+          "n": 1,
+          "transfer": 71363,
+          "encoded": 71063,
+          "decoded": 71063
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/vault-nav.js?v=dd6dd4fe": {
+          "n": 1,
+          "transfer": 47020,
+          "encoded": 46720,
+          "decoded": 46720
+        },
+        "/vault-data-cache.js?v=b82f276c": {
+          "n": 1,
+          "transfer": 6678,
+          "encoded": 6378,
+          "decoded": 6378
+        },
+        "/market-data.js?v=13af5f68": {
+          "n": 1,
+          "transfer": 56502,
+          "encoded": 56202,
+          "decoded": 56202
+        },
+        "/player-card.js?v=9a0bd2ab": {
+          "n": 1,
+          "transfer": 71336,
+          "encoded": 71036,
+          "decoded": 71036
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/projections.json": {
+          "n": 1,
+          "transfer": 480545,
+          "encoded": 480245,
+          "decoded": 480245
+        },
+        "/data/history/players-sf.json": {
+          "n": 1,
+          "transfer": 2411870,
+          "encoded": 2411570,
+          "decoded": 2411570
+        },
+        "/data/sleeper-players.json": {
+          "n": 1,
+          "transfer": 1508787,
+          "encoded": 1508487,
+          "decoded": 1508487
+        },
+        "/data/injury-details.json": {
+          "n": 1,
+          "transfer": 16644,
+          "encoded": 16344,
+          "decoded": 16344
+        },
+        "/data/player-history.json": {
+          "n": 1,
+          "transfer": 1543002,
+          "encoded": 1542702,
+          "decoded": 1542702
+        },
+        "/data/pick-value-history.json": {
+          "n": 1,
+          "transfer": 1470322,
+          "encoded": 1470022,
+          "decoded": 1470022
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 1,
+          "transfer": 776488,
+          "encoded": 776188,
+          "decoded": 776188
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 1,
+          "transfer": 40645,
+          "encoded": 40345,
+          "decoded": 40345
+        }
+      }
+    },
+    "trade": {
+      "url": "/trade.html?league_id=1313454100225990656",
+      "totalLocalDocs": 42,
+      "uniqueLocalDocs": 42,
+      "jsDocs": 38,
+      "jsonResources": [
+        "/data/grade-values.json",
+        "/data/injury-details.json",
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/projections.json",
+        "/data/sleeper-players.json"
+      ],
+      "duplicateRequests": [],
+      "resourceCount": 41,
+      "encodedBytes": 5075834,
+      "transferBytes": 5088134,
+      "dclMs": 509.5,
+      "loadMs": 553.4000000022352,
+      "heapMB": 17.36,
+      "interactionMs": 11.9,
+      "visibleText": 902,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 59.9,
+        "addedLocalRequests": [
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 2
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=55dd5d3c": {
+          "n": 1,
+          "transfer": 71363,
+          "encoded": 71063,
+          "decoded": 71063
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/trade-context.js?v=bdefc527": {
+          "n": 1,
+          "transfer": 11758,
+          "encoded": 11458,
+          "decoded": 11458
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/strategy-optimizer.js?v=41cf2020": {
+          "n": 1,
+          "transfer": 229609,
+          "encoded": 229309,
+          "decoded": 229309
+        },
+        "/strategy-engine.js?v=1043ba53": {
+          "n": 1,
+          "transfer": 4312,
+          "encoded": 4012,
+          "decoded": 4012
+        },
+        "/vault-public-data.js?v=270df456": {
+          "n": 1,
+          "transfer": 9992,
+          "encoded": 9692,
+          "decoded": 9692
+        },
+        "/vault-comparable-evidence.js?v=b4aabffc": {
+          "n": 1,
+          "transfer": 11592,
+          "encoded": 11292,
+          "decoded": 11292
+        },
+        "/vault-package-evidence.js?v=b68b3aff": {
+          "n": 1,
+          "transfer": 4936,
+          "encoded": 4636,
+          "decoded": 4636
+        },
+        "/trade-archive-client.js?v=ee17f10e": {
+          "n": 1,
+          "transfer": 3280,
+          "encoded": 2980,
+          "decoded": 2980
+        },
+        "/calculator-research.js?v=24eb67e4": {
+          "n": 1,
+          "transfer": 13674,
+          "encoded": 13374,
+          "decoded": 13374
+        },
+        "/vault-performance.js?v=a67368d1": {
+          "n": 1,
+          "transfer": 1849,
+          "encoded": 1549,
+          "decoded": 1549
+        },
+        "/package-pricing.js?v=19ae330e": {
+          "n": 1,
+          "transfer": 5030,
+          "encoded": 4730,
+          "decoded": 4730
+        },
+        "/roster-plan.js?v=b6647259": {
+          "n": 1,
+          "transfer": 47150,
+          "encoded": 46850,
+          "decoded": 46850
+        },
+        "/league-intelligence.js?v=c9d4a22b": {
+          "n": 1,
+          "transfer": 47288,
+          "encoded": 46988,
+          "decoded": 46988
+        },
+        "/trade-policy.js?v=128c3ecd": {
+          "n": 1,
+          "transfer": 14775,
+          "encoded": 14475,
+          "decoded": 14475
+        },
+        "/vault-nav.js?v=dd6dd4fe": {
+          "n": 1,
+          "transfer": 47020,
+          "encoded": 46720,
+          "decoded": 46720
+        },
+        "/trade-price-audit-ui.js?v=03684ea6": {
+          "n": 1,
+          "transfer": 4551,
+          "encoded": 4251,
+          "decoded": 4251
+        },
+        "/team-impact.js?v=0b178c6b": {
+          "n": 1,
+          "transfer": 25651,
+          "encoded": 25351,
+          "decoded": 25351
+        },
+        "/share-image.js?v=a944f964": {
+          "n": 1,
+          "transfer": 4891,
+          "encoded": 4591,
+          "decoded": 4591
+        },
+        "/negotiation.js?v=cd9d7579": {
+          "n": 1,
+          "transfer": 53229,
+          "encoded": 52929,
+          "decoded": 52929
+        },
+        "/trade-stress.js?v=65136d98": {
+          "n": 1,
+          "transfer": 6167,
+          "encoded": 5867,
+          "decoded": 5867
+        },
+        "/vault-data-cache.js?v=b82f276c": {
+          "n": 1,
+          "transfer": 6678,
+          "encoded": 6378,
+          "decoded": 6378
+        },
+        "/pricing-provenance.js?v=9461f5d5": {
+          "n": 1,
+          "transfer": 19830,
+          "encoded": 19530,
+          "decoded": 19530
+        },
+        "/market-data.js?v=13af5f68": {
+          "n": 1,
+          "transfer": 56502,
+          "encoded": 56202,
+          "decoded": 56202
+        },
+        "/market.js?v=2c84b709": {
+          "n": 1,
+          "transfer": 15958,
+          "encoded": 15658,
+          "decoded": 15658
+        },
+        "/player-card.js?v=9a0bd2ab": {
+          "n": 1,
+          "transfer": 71336,
+          "encoded": 71036,
+          "decoded": 71036
+        },
+        "/dynasty-intelligence.js?v=ea2735e6": {
+          "n": 1,
+          "transfer": 220394,
+          "encoded": 220094,
+          "decoded": 220094
+        },
+        "/coach.js?v=7a54ac43": {
+          "n": 1,
+          "transfer": 162545,
+          "encoded": 162245,
+          "decoded": 162245
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/strategy-ui.js?v=ab583f62": {
+          "n": 1,
+          "transfer": 59991,
+          "encoded": 59691,
+          "decoded": 59691
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/sleeper-players.json": {
+          "n": 1,
+          "transfer": 1508787,
+          "encoded": 1508487,
+          "decoded": 1508487
+        },
+        "/data/injury-details.json": {
+          "n": 1,
+          "transfer": 16644,
+          "encoded": 16344,
+          "decoded": 16344
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/projections.json": {
+          "n": 1,
+          "transfer": 480545,
+          "encoded": 480245,
+          "decoded": 480245
+        },
+        "/data/grade-values.json": {
+          "n": 1,
+          "transfer": 41085,
+          "encoded": 40785,
+          "decoded": 40785
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 1,
+          "transfer": 776488,
+          "encoded": 776188,
+          "decoded": 776188
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 1,
+          "transfer": 40645,
+          "encoded": 40345,
+          "decoded": 40345
+        }
+      }
+    },
+    "managers": {
+      "url": "/managers.html?league_id=1313454100225990656",
+      "totalLocalDocs": 24,
+      "uniqueLocalDocs": 24,
+      "jsDocs": 20,
+      "jsonResources": [
+        "/data/grade-values.json",
+        "/data/injury-details.json",
+        "/data/ktc-trades-sf.json",
+        "/data/ktc-values.json",
+        "/data/market-history/peer-baseline.json",
+        "/data/projections.json",
+        "/data/sleeper-players.json"
+      ],
+      "duplicateRequests": [],
+      "resourceCount": 23,
+      "encodedBytes": 4487358,
+      "transferBytes": 4494258,
+      "dclMs": 149.70000000298023,
+      "loadMs": 212.80000000074506,
+      "heapMB": 15.35,
+      "interactionMs": 12.3,
+      "visibleText": 1224,
+      "dedupeProbe": {
+        "ktcValues": [
+          true,
+          true
+        ],
+        "ktcTrades": [
+          21561,
+          21561
+        ],
+        "publicResponseBodies": [
+          true,
+          true,
+          true
+        ],
+        "ms": 107.2,
+        "addedLocalRequests": [
+          "/data/ktc-trades-sf.json",
+          "/data/market-history/peer-baseline.json"
+        ],
+        "addedUnique": 2
+      },
+      "errors": [],
+      "perResource": {
+        "/vault.css?v=55dd5d3c": {
+          "n": 1,
+          "transfer": 71363,
+          "encoded": 71063,
+          "decoded": 71063
+        },
+        "/tailwind.css?v=77ee1935": {
+          "n": 1,
+          "transfer": 53139,
+          "encoded": 52839,
+          "decoded": 52839
+        },
+        "/vault-core.js?v=bd532b2b": {
+          "n": 1,
+          "transfer": 641396,
+          "encoded": 641096,
+          "decoded": 641096
+        },
+        "/vault-contracts.js?v=41e0aafe": {
+          "n": 1,
+          "transfer": 3849,
+          "encoded": 3549,
+          "decoded": 3549
+        },
+        "/league-intelligence.js?v=c9d4a22b": {
+          "n": 1,
+          "transfer": 47288,
+          "encoded": 46988,
+          "decoded": 46988
+        },
+        "/vault-nav.js?v=dd6dd4fe": {
+          "n": 1,
+          "transfer": 47020,
+          "encoded": 46720,
+          "decoded": 46720
+        },
+        "/market-data.js?v=13af5f68": {
+          "n": 1,
+          "transfer": 56502,
+          "encoded": 56202,
+          "decoded": 56202
+        },
+        "/vault-data-cache.js?v=b82f276c": {
+          "n": 1,
+          "transfer": 6678,
+          "encoded": 6378,
+          "decoded": 6378
+        },
+        "/player-card.js?v=9a0bd2ab": {
+          "n": 1,
+          "transfer": 71336,
+          "encoded": 71036,
+          "decoded": 71036
+        },
+        "/trade-evidence.js?v=01076079": {
+          "n": 1,
+          "transfer": 4218,
+          "encoded": 3918,
+          "decoded": 3918
+        },
+        "/manager-audit.js?v=d0e191ec": {
+          "n": 1,
+          "transfer": 19490,
+          "encoded": 19190,
+          "decoded": 19190
+        },
+        "/trade-outcomes.js?v=d40d6805": {
+          "n": 1,
+          "transfer": 93186,
+          "encoded": 92886,
+          "decoded": 92886
+        },
+        "/dynasty-intelligence.js?v=ea2735e6": {
+          "n": 1,
+          "transfer": 220394,
+          "encoded": 220094,
+          "decoded": 220094
+        },
+        "/strategy-core.js?v=f16127d8": {
+          "n": 1,
+          "transfer": 143021,
+          "encoded": 142721,
+          "decoded": 142721
+        },
+        "/strategy-evidence-ui.js?v=fefa7732": {
+          "n": 1,
+          "transfer": 15347,
+          "encoded": 15047,
+          "decoded": 15047
+        },
+        "/data/sleeper-players.json": {
+          "n": 1,
+          "transfer": 1508787,
+          "encoded": 1508487,
+          "decoded": 1508487
+        },
+        "/data/injury-details.json": {
+          "n": 1,
+          "transfer": 16644,
+          "encoded": 16344,
+          "decoded": 16344
+        },
+        "/data/ktc-values.json": {
+          "n": 1,
+          "transfer": 99922,
+          "encoded": 99622,
+          "decoded": 99622
+        },
+        "/data/projections.json": {
+          "n": 1,
+          "transfer": 480545,
+          "encoded": 480245,
+          "decoded": 480245
+        },
+        "/data/grade-values.json": {
+          "n": 1,
+          "transfer": 41085,
+          "encoded": 40785,
+          "decoded": 40785
+        },
+        "/brand/vault-dial-128.png": {
+          "n": 1,
+          "transfer": 35915,
+          "encoded": 35615,
+          "decoded": 35615
+        },
+        "/data/ktc-trades-sf.json": {
+          "n": 1,
+          "transfer": 776488,
+          "encoded": 776188,
+          "decoded": 776188
+        },
+        "/data/market-history/peer-baseline.json": {
+          "n": 1,
+          "transfer": 40645,
+          "encoded": 40345,
+          "decoded": 40345
+        }
+      }
+    }
+  },
+  "node": {
+    "node": "v24.22.1",
+    "loadVaultRuns": [
+      {
+        "ms": 13.949,
+        "heapDeltaMiB": 1.9
+      },
+      {
+        "ms": 4.712,
+        "heapDeltaMiB": 2.73
+      },
+      {
+        "ms": 3.552,
+        "heapDeltaMiB": 2.83
+      },
+      {
+        "ms": 4.38,
+        "heapDeltaMiB": -0.94
+      },
+      {
+        "ms": 4.564,
+        "heapDeltaMiB": 0.31
+      },
+      {
+        "ms": 4.014,
+        "heapDeltaMiB": 2.84
+      },
+      {
+        "ms": 6.477,
+        "heapDeltaMiB": -0.99
+      },
+      {
+        "ms": 4.022,
+        "heapDeltaMiB": 0.34
+      },
+      {
+        "ms": 3.283,
+        "heapDeltaMiB": 2.85
+      }
+    ],
+    "loadVaultMedianMs": 4.38,
+    "loadVaultMedianHeapDeltaMiB": 1.9,
+    "parse": {
+      "data/grade-values.json": {
+        "rawBytes": 40785,
+        "gzipBytes": 9343,
+        "parseMedianMs": 0.408,
+        "topLevelKeys": 2
+      },
+      "data/ktc-values.json": {
+        "rawBytes": 99622,
+        "gzipBytes": 23150,
+        "parseMedianMs": 0.469,
+        "topLevelKeys": 7
+      },
+      "data/sleeper-players.json": {
+        "rawBytes": 1508487,
+        "gzipBytes": 239244,
+        "parseMedianMs": 9.672,
+        "topLevelKeys": 12229
+      },
+      "data/market-history/recent-sf.json": {
+        "rawBytes": 2607225,
+        "gzipBytes": 349027,
+        "parseMedianMs": 48.43,
+        "topLevelKeys": 3
+      },
+      "data/market-history/peer-baseline.json": {
+        "rawBytes": 40345,
+        "gzipBytes": 14890,
+        "parseMedianMs": 0.154,
+        "topLevelKeys": 3
+      },
+      "data/history/player-stats.json": {
+        "rawBytes": 18877396,
+        "gzipBytes": 1669197,
+        "parseMedianMs": 145.005,
+        "topLevelKeys": 2
+      }
+    },
+    "moduleSizes": {
+      "vault-core.js": {
+        "rawBytes": 641096,
+        "gzipBytes": 206777
+      },
+      "market-data.js": {
+        "rawBytes": 56202,
+        "gzipBytes": 19167
+      },
+      "player-card.js": {
+        "rawBytes": 71036,
+        "gzipBytes": 22611
+      },
+      "vault-public-data.js": {
+        "rawBytes": 9692,
+        "gzipBytes": 3686
+      },
+      "vault-data-cache.js": {
+        "rawBytes": 6378,
+        "gzipBytes": 2132
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "shared cache deduplicates concurrent requests",
+      "ok": true,
+      "detail": {
+        "calls": 1
+      }
+    },
+    {
+      "name": "cached response bodies stay independent and parsed values match",
+      "ok": true,
+      "detail": {
+        "calls": 1
+      }
+    },
+    {
+      "name": "expired TTL entry refetches",
+      "ok": true,
+      "detail": {
+        "calls": 2
+      }
+    },
+    {
+      "name": "bounded LRU evicts older entry",
+      "ok": true,
+      "detail": {
+        "hits": 1,
+        "misses": 5,
+        "joins": 2,
+        "stores": 5,
+        "evictions": 3,
+        "bypasses": 0,
+        "entries": 2,
+        "inflight": 0,
+        "bytes": 44
+      }
+    },
+    {
+      "name": "non-OK response is returned explicitly and not cached",
+      "ok": true,
+      "detail": {
+        "calls": 2
+      }
+    },
+    {
+      "name": "network failure rejects and is retried, never cached",
+      "ok": true,
+      "detail": {
+        "calls": 2
+      }
+    },
+    {
+      "name": "wrapped fetchKtcTrades shares concurrent calls and preserves rows",
+      "ok": true,
+      "detail": {
+        "requested": [
+          "data/ktc-trades-sf.json",
+          "data/ktc-trades-sf.json",
+          "data/ktc-trades-sf.json",
+          "data/ktc-trades-sf.json",
+          "data/market-history/peer-baseline.json",
+          "data/market-history/peer-baseline.json"
+        ]
+      }
+    },
+    {
+      "name": "missing KTC trades throws explicit unavailable error instead of empty pool",
+      "ok": true,
+      "detail": "KTC trades unavailable: source missing or malformed"
+    },
+    {
+      "name": "failed KTC trades call is not cached and recovers on retry",
+      "ok": true,
+      "detail": {
+        "requested": 3
+      }
+    },
+    {
+      "name": "epoch refresh refetches KTC trades instead of serving stale cache",
+      "ok": true,
+      "detail": {
+        "beforeEpoch": 3
+      }
+    },
+    {
+      "name": "publicDataResponse shares in-flight request and returns independent bodies",
+      "ok": true,
+      "detail": {
+        "requested": 1
+      }
+    },
+    {
+      "name": "epoch refresh invalidates cached public responses",
+      "ok": true,
+      "detail": {
+        "beforeRefresh": 1
+      }
+    }
+  ],
+  "limitations": [
+    "Local static server; external Sleeper/fonts/Worker hosts aborted; pages load local assets and JSON only.",
+    "Single-run local wall times, memory and interaction samples; not production field or CDN measurements.",
+    "Synthetic fixed league id; not a live league acceptance or pricing change.",
+    "Request counts include browser cache disabled by local Cache-Control: no-store. Pass --baseline=<git-ref> to serve that ref for every requested asset/page; compare separate before/after receipts."
+  ]
+}

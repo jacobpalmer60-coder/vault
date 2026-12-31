@@ -23,12 +23,12 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
 <main class="max-w-[720px] mx-auto px-4 sm:px-6 py-4 lg:py-6">
-  <a href="index.html" class="inline-flex items-center gap-2 mb-3 text-[13px] text-zinc-300 hover:text-white"><img src="brand/vault-dial-128.png" alt="" class="size-6"> The Vault</a>
+  <a href="index.html" class="inline-flex items-center gap-2 mb-3 py-2 text-[13px] text-zinc-300 hover:text-white" style="min-height:44px"><img src="brand/vault-dial-128.png" alt="" class="size-6"> The Vault</a>
   <h1 class="display font-semibold gold-text">Grade a Trade</h1>
   <p class="text-[13px] text-zinc-400 mt-1">No league needed. Pick your format and add both sides.</p>
 
@@ -61,10 +61,11 @@
   <p id="status" class="text-[12px] text-zinc-500 mt-3"></p>
 </main>
 
-<script src="vault-core.js?v=fce2f9aa"></script>
-<script src="package-pricing.js?v=c3ec9c2d"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
-<script src="market-data.js?v=46ce4aa8"></script>
+<script src="vault-core.js?v=bd532b2b"></script>
+<script src="package-pricing.js?v=19ae330e"></script>
+<script src="vault-nav.js?v=dd6dd4fe"></script>
+<script src="vault-data-cache.js?v=b82f276c"></script>
+<script src="market-data.js?v=13af5f68"></script>
 <script>
 /* ============================================================
    GRADE A TRADE (user, 2026-11-05)
@@ -138,12 +139,16 @@ function paint() {
   const v = Vault.marketSideValues(send, get), k = Vault.ktcSideValues(send, get), edge = edgeOf(v.valueA, v.valueB), ktcEdge = edgeOf(k.valueA, k.valueB);
   const word = Vault.priceWord(Vault.fairnessBucket(Math.abs(edge), 0, 0));
   const who = Math.abs(edge) < 3 ? 'About an even price' : edge > 0 ? 'The price favors you' : 'The price favors them';
+  const mixSend = typeof VaultPackagePricing !== 'undefined' ? VaultPackagePricing.mix(send) : null;
+  const mixGet = typeof VaultPackagePricing !== 'undefined' ? VaultPackagePricing.mix(get) : null;
+  const mixLine = mixSend?.valueKnown && mixGet?.valueKnown ? `<p class="text-[12px] text-zinc-400 mt-3" data-package-mix>Package mix · You send: ${mixSend.count} assets, ${mixSend.pickSharePct.toFixed(0)}% draft capital, largest ${mixSend.topSharePct.toFixed(0)}%, HHI ${mixSend.hhi.toFixed(2)} · You get: ${mixGet.count} assets, ${mixGet.pickSharePct.toFixed(0)}% draft capital, largest ${mixGet.topSharePct.toFixed(0)}%, HHI ${mixGet.hhi.toFixed(2)}</p>` : '';
   box.innerHTML = `<div class="text-[12px] text-zinc-400">${who}${Vault.info('quickGrade')}</div>
     <div class="num text-[34px] leading-tight ${WORD_TONE[word]}">${word}</div>
     <div class="grid grid-cols-2 gap-3 mt-3">
       <div><div class="num text-[22px] text-zinc-100">${priceText(edge)}</div><div class="text-[12px] text-zinc-400">you pay · Vault VBA price</div></div>
       <div><div class="num text-[22px] text-zinc-100">${priceText(ktcEdge)}</div><div class="text-[12px] text-zinc-400">KTC's calculator</div></div>
     </div>
+    ${mixLine}
     ${typeof VaultPackagePricing!=='undefined'?VaultPackagePricing.html(VaultPackagePricing.read(Vault,get,send,{market:gradeData?.formats?.[field()]?Vault._gradeMarket:null}),'You','Other team',Vault.escapeHtml):''}
     <div id="gapLine" class="text-[12px] text-zinc-400 mt-3 empty:hidden"></div>`;
   paintGap(send, get, ++token);

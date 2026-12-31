@@ -1,0 +1,581 @@
+{
+  "schema": "vault50-performance-baseline-v1",
+  "kind": "local synthetic Node lab measurement",
+  "generatedAt": "2026-12-31T04:15:17.638Z",
+  "node": "v24.22.1",
+  "platform": "linux",
+  "note": "Synthetic/local measurements only. Not transferable to production field performance (LCP/INP/CLS, CDN, devices). Rerun this script after refactors for equivalent before/after workloads.",
+  "coreLoad": {
+    "runs": 7,
+    "medianMs": 5.783,
+    "minMs": 3.188,
+    "maxMs": 12.519,
+    "retainedHeapDeltaMiB": 2.85,
+    "scope": "scripts/lib-market.js loadVault() in a fresh Node VM context"
+  },
+  "arithmetic": {
+    "fairnessBucket": {
+      "iterations": 200000,
+      "medianOpsPerSecond": 2202421
+    },
+    "gradeValueEmptyTable": {
+      "iterations": 200000,
+      "medianOpsPerSecond": 1451595
+    }
+  },
+  "coreFeeds": {
+    "files": 11,
+    "totalRawBytes": 11280015,
+    "totalGzipBytes": 1699355,
+    "sumOfMedianParseMs": 135.618,
+    "sequentialParseMs": 117.486,
+    "entries": [
+      {
+        "file": "data/market-history/recent-oneQB.json",
+        "rawBytes": 2597604,
+        "gzipBytes": 323604,
+        "parseMedianMs": 46.734
+      },
+      {
+        "file": "data/market-history/recent-sf.json",
+        "rawBytes": 2607225,
+        "gzipBytes": 335101,
+        "parseMedianMs": 41.8
+      },
+      {
+        "file": "data/sleeper-players.json",
+        "rawBytes": 1508487,
+        "gzipBytes": 226849,
+        "parseMedianMs": 8.154
+      },
+      {
+        "file": "data/ktc-trades-sf.json",
+        "rawBytes": 776188,
+        "gzipBytes": 172142,
+        "parseMedianMs": 12.977
+      },
+      {
+        "file": "data/projections.json",
+        "rawBytes": 480219,
+        "gzipBytes": 93190,
+        "parseMedianMs": 4.533
+      },
+      {
+        "file": "data/player-history.json",
+        "rawBytes": 1542702,
+        "gzipBytes": 269622,
+        "parseMedianMs": 8.041
+      },
+      {
+        "file": "data/ktc-trades-oneQB.json",
+        "rawBytes": 121228,
+        "gzipBytes": 28369,
+        "parseMedianMs": 1.068
+      },
+      {
+        "file": "data/ktc-values.json",
+        "rawBytes": 99622,
+        "gzipBytes": 22732,
+        "parseMedianMs": 0.392
+      },
+      {
+        "file": "data/grade-values.json",
+        "rawBytes": 40785,
+        "gzipBytes": 9088,
+        "parseMedianMs": 0.342
+      },
+      {
+        "file": "data/market-history/peer-baseline.json",
+        "rawBytes": 40345,
+        "gzipBytes": 14879,
+        "parseMedianMs": 0.111
+      },
+      {
+        "file": "data/weekly/2026.json",
+        "rawBytes": 1465610,
+        "gzipBytes": 203779,
+        "parseMedianMs": 11.466
+      }
+    ]
+  },
+  "pagePayload": {
+    "note": "Sum of per-file gzip bytes as separate script requests; no HTTP headers or data JSON. Local unminified sources.",
+    "pages": [
+      {
+        "page": "index.html",
+        "scriptCount": 2,
+        "rawBytes": 641952,
+        "gzipBytes": 207037,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "vault-analytics.js",
+            "rawBytes": 856,
+            "gzipBytes": 526
+          }
+        ]
+      },
+      {
+        "page": "trade.html",
+        "scriptCount": 29,
+        "rawBytes": 1911106,
+        "gzipBytes": 568699,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "dynasty-intelligence.js",
+            "rawBytes": 219439,
+            "gzipBytes": 53725
+          },
+          {
+            "script": "strategy-optimizer.js",
+            "rawBytes": 227730,
+            "gzipBytes": 53021
+          }
+        ]
+      },
+      {
+        "page": "team-analyzer.html",
+        "scriptCount": 12,
+        "rawBytes": 1370295,
+        "gzipBytes": 414669,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "dynasty-intelligence.js",
+            "rawBytes": 219439,
+            "gzipBytes": 53725
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          }
+        ]
+      },
+      {
+        "page": "managers.html",
+        "scriptCount": 12,
+        "rawBytes": 1346357,
+        "gzipBytes": 406510,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "dynasty-intelligence.js",
+            "rawBytes": 219439,
+            "gzipBytes": 53725
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          }
+        ]
+      },
+      {
+        "page": "trade_grades.html",
+        "scriptCount": 11,
+        "rawBytes": 1194791,
+        "gzipBytes": 368608,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "dynasty-intelligence.js",
+            "rawBytes": 219439,
+            "gzipBytes": 53725
+          },
+          {
+            "script": "trade-outcomes.js",
+            "rawBytes": 92886,
+            "gzipBytes": 27836
+          }
+        ]
+      },
+      {
+        "page": "today.html",
+        "scriptCount": 10,
+        "rawBytes": 1062729,
+        "gzipBytes": 332757,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          },
+          {
+            "script": "player-card.js",
+            "rawBytes": 69153,
+            "gzipBytes": 21902
+          }
+        ]
+      },
+      {
+        "page": "market.html",
+        "scriptCount": 8,
+        "rawBytes": 973628,
+        "gzipBytes": 306270,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          },
+          {
+            "script": "player-card.js",
+            "rawBytes": 69153,
+            "gzipBytes": 21902
+          }
+        ]
+      },
+      {
+        "page": "draft.html",
+        "scriptCount": 9,
+        "rawBytes": 1155313,
+        "gzipBytes": 345347,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "dynasty-intelligence.js",
+            "rawBytes": 219439,
+            "gzipBytes": 53725
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          }
+        ]
+      },
+      {
+        "page": "transition.html",
+        "scriptCount": 7,
+        "rawBytes": 1082058,
+        "gzipBytes": 318892,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "strategy-optimizer.js",
+            "rawBytes": 227730,
+            "gzipBytes": 53021
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          }
+        ]
+      },
+      {
+        "page": "status.html",
+        "scriptCount": 4,
+        "rawBytes": 699257,
+        "gzipBytes": 226455,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "vault-nav.js",
+            "rawBytes": 46920,
+            "gzipBytes": 15412
+          },
+          {
+            "script": "vault-public-data.js",
+            "rawBytes": 9692,
+            "gzipBytes": 3686
+          }
+        ]
+      },
+      {
+        "page": "compare.html",
+        "scriptCount": 8,
+        "rawBytes": 985564,
+        "gzipBytes": 307586,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          },
+          {
+            "script": "player-card.js",
+            "rawBytes": 69153,
+            "gzipBytes": 21902
+          }
+        ]
+      },
+      {
+        "page": "player_rankings.html",
+        "scriptCount": 7,
+        "rawBytes": 963936,
+        "gzipBytes": 302584,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "strategy-core.js",
+            "rawBytes": 142721,
+            "gzipBytes": 36799
+          },
+          {
+            "script": "player-card.js",
+            "rawBytes": 69153,
+            "gzipBytes": 21902
+          }
+        ]
+      },
+      {
+        "page": "trade_lab.html",
+        "scriptCount": 6,
+        "rawBytes": 823603,
+        "gzipBytes": 267527,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "player-card.js",
+            "rawBytes": 69153,
+            "gzipBytes": 21902
+          },
+          {
+            "script": "market-data.js",
+            "rawBytes": 45450,
+            "gzipBytes": 15750
+          }
+        ]
+      },
+      {
+        "page": "trade_database.html",
+        "scriptCount": 6,
+        "rawBytes": 817041,
+        "gzipBytes": 265310,
+        "largest": [
+          {
+            "script": "vault-core.js",
+            "rawBytes": 641096,
+            "gzipBytes": 206511
+          },
+          {
+            "script": "player-card.js",
+            "rawBytes": 69153,
+            "gzipBytes": 21902
+          },
+          {
+            "script": "market-data.js",
+            "rawBytes": 45450,
+            "gzipBytes": 15750
+          }
+        ]
+      }
+    ]
+  },
+  "moduleSizes": [
+    {
+      "file": "vault-core.js",
+      "rawBytes": 641096,
+      "gzipBytes": 206511
+    },
+    {
+      "file": "asset-lifecycle.js",
+      "rawBytes": 360330,
+      "gzipBytes": 83946
+    },
+    {
+      "file": "dynasty-intelligence.js",
+      "rawBytes": 219439,
+      "gzipBytes": 53725
+    },
+    {
+      "file": "strategy-optimizer.js",
+      "rawBytes": 227730,
+      "gzipBytes": 53021
+    },
+    {
+      "file": "coach.js",
+      "rawBytes": 162245,
+      "gzipBytes": 50033
+    },
+    {
+      "file": "strategy-core.js",
+      "rawBytes": 142721,
+      "gzipBytes": 36799
+    },
+    {
+      "file": "trade-outcomes.js",
+      "rawBytes": 92886,
+      "gzipBytes": 27836
+    },
+    {
+      "file": "vault-nav.js",
+      "rawBytes": 46920,
+      "gzipBytes": 15412
+    },
+    {
+      "file": "roster-plan.js",
+      "rawBytes": 46830,
+      "gzipBytes": 14464
+    }
+  ],
+  "optimizerFixture": {
+    "fixture": "8 teams x 11 players + 2 picks, 5 slots, 120 max evaluations / 250 ms deadline, legacy linear policy pinned for 4.6 comparability",
+    "runs": 3,
+    "medianRuntimeMs": 174.964,
+    "evaluations": 120,
+    "alternatives": 15,
+    "recommendationAction": "trade",
+    "globalOptimalityClaimed": false,
+    "retainedHeapDeltaMiB": 15.37
+  },
+  "networkInventory": {
+    "rootJsFilesScanned": 46,
+    "directFetchCalls": 28,
+    "sleeperJsonCalls": 38,
+    "publicDataResponseCalls": 11,
+    "cacheOpenCalls": 6,
+    "filesWithDirectFetch": 12,
+    "perFile": [
+      {
+        "file": "vault-core.js",
+        "directFetchCalls": 6,
+        "sleeperJsonCalls": 21,
+        "publicDataResponseCalls": 10,
+        "cacheOpenCalls": 1
+      },
+      {
+        "file": "vault-public-data.js",
+        "directFetchCalls": 4,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 2
+      },
+      {
+        "file": "market-data.js",
+        "directFetchCalls": 3,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "calculator-research.js",
+        "directFetchCalls": 2,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "draft-center.js",
+        "directFetchCalls": 2,
+        "sleeperJsonCalls": 2,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "market.js",
+        "directFetchCalls": 2,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "player-card.js",
+        "directFetchCalls": 2,
+        "sleeperJsonCalls": 7,
+        "publicDataResponseCalls": 1,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "vault-nav.js",
+        "directFetchCalls": 2,
+        "sleeperJsonCalls": 3,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "vault-sw.js",
+        "directFetchCalls": 2,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 3
+      },
+      {
+        "file": "coach.js",
+        "directFetchCalls": 1,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "season-report.js",
+        "directFetchCalls": 1,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "trade-archive-client.js",
+        "directFetchCalls": 1,
+        "sleeperJsonCalls": 0,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      },
+      {
+        "file": "activity.js",
+        "directFetchCalls": 0,
+        "sleeperJsonCalls": 5,
+        "publicDataResponseCalls": 0,
+        "cacheOpenCalls": 0
+      }
+    ]
+  }
+}

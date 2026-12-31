@@ -32,7 +32,7 @@ assert.match(get('draft-center.js'),/data-label="Placement basis"/);
 assert.match(css,/vault-mobile-table/);
 assert.match(get('draft-rules.js'),/ppts_decimal/);
 assert.match(draft,/not the complete draft order/i);
-assert.match(css,/min-height: 42px/);
+assert.match(css,/min-height: 44px/);
 assert.match(get('activity.html'),/League Activity/);
 assert.match(get('activity-model.js'),/draftPicks/);
 assert.match(get('activity.js'),/VaultActivity\.build/);

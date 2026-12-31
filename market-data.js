@@ -18,7 +18,117 @@
    ============================================================ */
 const MARKET_MIN_COMPS = 5;     // fewer completed trades than this and we say nothing
 const MARKET_MIN_NARROW = 10;   // a closer league match needs at least this many, or the broader one is steadier
+const MARKET_ESTIMATOR_VERSION = 'vault50-runtime-market-read-v1';
 const Market = { data: null, loading: null };
+
+/* Shared public-JSON response cache contract. vault-data-cache.js is the canonical
+   UMD module; when it is not loaded ahead of this script, this compact compatible
+   cache keeps the same semantics: one in-flight request per URL, bounded text LRU,
+   short TTL, no caching for errors/non-OK, and a fresh Response per caller so
+   bodies stay independent. */
+const PublicJsonCache = (() => {
+  const existing = globalThis.VaultDataCache;
+  if (existing && typeof existing.response === 'function' && typeof existing.json === 'function') return existing;
+  const entries = new Map(), inflight = new Map();
+  const stats = { hits: 0, misses: 0, joins: 0, stores: 0, evictions: 0, bypasses: 0 };
+  const TTL = 60000, MAX_ENTRIES = 8, MAX_BYTES = 8 * 1024 * 1024, MAX_ENTRY = 6 * 1024 * 1024;
+  let bytes = 0;
+  const drop = url => { const e = entries.get(url); if (e) { bytes -= e.text.length; entries.delete(url); } };
+  const store = (url, rec) => {
+    if (rec.text.length > MAX_ENTRY) { stats.bypasses++; return; }
+    drop(url); entries.set(url, rec); bytes += rec.text.length;
+    while (entries.size > MAX_ENTRIES || bytes > MAX_BYTES) { const first = entries.keys().next().value; if (first === undefined) break; drop(first); stats.evictions++; }
+    stats.stores++;
+  };
+  const timeout = ms => {
+    const AS = globalThis.AbortSignal;
+    if (AS && typeof AS.timeout === 'function') { try { return AS.timeout(ms); } catch {} }
+    const AC = globalThis.AbortController;
+    if (AC) { try { const c = new AC(); setTimeout(() => c.abort(), ms); return c.signal; } catch {} }
+    return undefined;
+  };
+  async function get(url, opts = {}) {
+    const now = Date.now(), hit = entries.get(url);
+    if (!opts.force && hit && hit.expiresAt > now) { entries.delete(url); entries.set(url, hit); stats.hits++; return hit; }
+    if (hit) { drop(url); stats.evictions++; }
+    if (!opts.force && inflight.has(url)) { stats.joins++; return inflight.get(url); }
+    stats.misses++;
+    const task = (async () => {
+      const res = await globalThis.fetch(url, { cache: 'no-cache', signal: timeout(opts.timeoutMs || 20000) });
+      if (!res) throw new Error('Public data unavailable: ' + url);
+      const text = typeof res.text === 'function' ? await res.text() : '', headers = [];
+      if (res.headers && typeof res.headers.forEach === 'function') res.headers.forEach((v, k) => headers.push([k, v]));
+      else if (res.headers && typeof res.headers === 'object') for (const [k, v] of Object.entries(res.headers)) headers.push([String(k), String(v)]);
+      if (!headers.some(([k]) => k.toLowerCase() === 'content-type')) headers.push(['content-type', 'application/json']);
+      const status = Number.isFinite(res.status) && res.status >= 200 && res.status <= 599 ? res.status : (res.ok ? 200 : 503);
+      const rec = { url, text, status, statusText: res.statusText || '', headers, expiresAt: res.ok ? Date.now() + (Number.isFinite(opts.ttlMs) ? opts.ttlMs : TTL) : 0, fetchedAt: Date.now() };
+      if (res.ok) store(url, rec);
+      return rec;
+    })().finally(() => { if (inflight.get(url) === task) inflight.delete(url); });
+    inflight.set(url, task); return task;
+  }
+  async function response(url, opts = {}) {
+    const rec = await get(url, opts);
+    if (typeof globalThis.Response === 'function') {
+      const H = globalThis.Headers, h = typeof H === 'function' ? new H() : null;
+      if (h) { for (const [k, v] of rec.headers) h.set(k, v); return new globalThis.Response(rec.text, { status: rec.status, statusText: rec.statusText, headers: h }); }
+    }
+    const plain = Object.fromEntries(rec.headers.map(([k, v]) => [k.toLowerCase(), v]));
+    return { ok: rec.status >= 200 && rec.status < 300, status: rec.status, statusText: rec.statusText, url: rec.url, headers: { get: k => plain[String(k).toLowerCase()] ?? null }, text: async () => rec.text, json: async () => JSON.parse(rec.text) };
+  }
+  async function json(url, opts = {}) {
+    const rec = await get(url, opts);
+    if (!(rec.status >= 200 && rec.status < 300)) { const e = new Error('Public data unavailable (HTTP ' + rec.status + '): ' + url); e.unavailable = true; e.status = rec.status; throw e; }
+    return JSON.parse(rec.text);
+  }
+  const invalidate = url => { drop(url); inflight.delete(url); };
+  const clear = () => { entries.clear(); inflight.clear(); bytes = 0; };
+  const has = url => { const e = entries.get(url); return !!(e && e.expiresAt > Date.now()); };
+  const view = () => ({ ...stats, entries: entries.size, inflight: inflight.size, bytes });
+  return { get, response, json, invalidate, clear, has, stats: view, source: 'market-data-fallback' };
+})();
+if (!globalThis.VaultDataCache || typeof globalThis.VaultDataCache.response !== 'function') {
+  try { globalThis.VaultDataCache = PublicJsonCache; } catch {}
+}
+let publicJsonEpoch, publicResponseCalls = 0;
+function syncPublicJsonEpoch() {
+  const epoch = (typeof Vault !== 'undefined' && Vault && Vault._tradeEpoch) || 0;
+  if (publicJsonEpoch !== epoch) { publicJsonEpoch = epoch; if (typeof PublicJsonCache.clear === 'function') PublicJsonCache.clear(); }
+}
+
+// One shared cache contract for public JSON fetches. Keep the original Vault
+// functions untouched except at this boundary; failures stay explicit.
+if (typeof Vault !== 'undefined' && Vault && typeof Vault.publicDataResponse === 'function' && !Vault.__publicJsonCacheInstalled) {
+  Object.defineProperty(Vault, '__publicJsonCacheInstalled', { value: true, configurable: true });
+  Vault.publicDataResponse = function (url) { syncPublicJsonEpoch(); publicResponseCalls++; return PublicJsonCache.response(url); };
+}
+let ktcTradesCache = new Map();
+if (typeof Vault !== 'undefined' && Vault && typeof Vault.fetchKtcTrades === 'function' && !Vault.__ktcTradesCacheInstalled) {
+  Object.defineProperty(Vault, '__ktcTradesCacheInstalled', { value: true, configurable: true });
+  const nativeFetchKtcTrades = Vault.fetchKtcTrades;
+  Vault.fetchKtcTrades = function (qbs) {
+    syncPublicJsonEpoch();
+    const key = (qbs === 2 ? 2 : 1) + '|' + ((Vault._tradeEpoch || 0));
+    if (ktcTradesCache.has(key)) return ktcTradesCache.get(key);
+    const url = 'data/ktc-trades-' + (qbs === 2 ? 'sf' : 'oneQB') + '.json';
+    const p = (async () => {
+      const before = publicResponseCalls;
+      const result = await nativeFetchKtcTrades.call(Vault, qbs);
+      // A caller/test override that does not use the shared public response
+      // path keeps its own contract; only the core silent-empty path is raised.
+      if (publicResponseCalls === before) return result;
+      if (!result || !Array.isArray(result.trades)) { const e = new Error('KTC trades unavailable: invalid response'); e.unavailable = true; throw e; }
+      const stored = typeof PublicJsonCache.has === 'function' ? PublicJsonCache.has(url) : true;
+      if (!stored || (result.trades.length === 0 && result.updated === undefined && result.count === undefined)) {
+        const e = new Error('KTC trades unavailable: source missing or malformed'); e.unavailable = true; throw e;
+      }
+      return result;
+    })();
+    ktcTradesCache.set(key, p);
+    p.catch(() => { if (ktcTradesCache.get(key) === p) ktcTradesCache.delete(key); });
+    return p;
+  };
+}
 
 function marketSheet(league){
   return (Vault.tradeFormatSig(league).qbs===2?'sf':'oneQB')+Vault.ktcTepSuffix(league?.scoring_settings?.bonus_rec_te);
@@ -37,7 +147,8 @@ function marketLoad(league) {
   // league's values (Player Rankings, Compare, Player Market), so a player's
   // price against KTC reads the same everywhere (marketPlayer).
   const grade = Vault._gradeMarket&&Vault._gradeFormat===marketSheet(league) ? Promise.resolve(null) : Vault.fetchGradeValues();
-  const pending = Market.loading = Promise.all([Vault.fetchKtcTrades(qbs), Vault.fetchKtcValues(), fetch(recentFile).then(r => (r.ok ? r.json() : null)).catch(() => null), grade, fetch('data/market-history/peer-baseline.json').then(r => (r.ok ? r.json() : null)).catch(() => null)]).then(([db, ktc, recent, gradeData, peers]) => {
+  syncPublicJsonEpoch();
+  const pending = Market.loading = Promise.all([Vault.fetchKtcTrades(qbs), Vault.fetchKtcValues(), PublicJsonCache.json(recentFile).catch(() => null), grade, PublicJsonCache.json('data/market-history/peer-baseline.json').catch(() => null)]).then(([db, ktc, recent, gradeData, peers]) => {
     if(!current())return null;
     if (gradeData || Vault._gradeFormat!==marketSheet(league)) Vault.setGradeMarket(gradeData, qbs === 2, league?.scoring_settings?.bonus_rec_te);
     // Each KTC trade is priced in its own league's format: its QB setting and TE
@@ -91,9 +202,9 @@ function marketLoad(league) {
     (ktc.players || []).forEach(p => nowRow.set('n:' + Vault.normalizeName(p.name), p));
     (ktc.picks || []).forEach(p => { const k = `k:${p.season}-${p.round}`; if (!nowRow.has(k) || p.slot === 'mid') nowRow.set(k, p); });
     const nowValue = (key, tep) => { const r = nowRow.get(key), v = r && (r[fieldFor(tep)] ?? r[base]); return v > 0 ? v : null; };
-    Market.data = { byPlayer, isSF: qbs === 2, days, sleeperCount, nowValue, peers: peers?.[qbs === 2 ? 'sf' : 'oneQB'] };
+    Market.data = { byPlayer, isSF: qbs === 2, days, sleeperCount, nowValue, peers: peers?.[qbs === 2 ? 'sf' : 'oneQB'], ktcUpdated: db.updated || null, feedWindow: last >= first ? { from: first, to: last } : null, ktcRows: (db.trades || []).length };
     return Market.data;
-  }).catch(e => { if(!current())return null; console.warn('The market unavailable', e); Market.data = { failed: true }; return Market.data; });
+  }).catch(e => { if(!current())return null; console.warn('The market unavailable', e); Market.data = { failed: true, unavailable: true, error: String(e && e.message || e) }; ktcTradesCache = new Map(); return Market.data; });
   return Market.loading;
 }
 
@@ -225,9 +336,9 @@ function marketPool(league, name, { even = false, min = MARKET_MIN_COMPS } = {})
   const tiers = Vault.tradeFormatTiers(Vault.tradeFormatSig(league));
   for (const [i, tier] of tiers.entries()) {
     const pool = main.filter(c => tier.match(c.t.fmt));
-    if (pool.length >= (i === tiers.length - 1 ? min : Math.max(min, MARKET_MIN_NARROW))) return { like: tier.label, pool };
+    if (pool.length >= (i === tiers.length - 1 ? min : Math.max(min, MARKET_MIN_NARROW))) return { like: tier.label, pool, level: i, thresholdUsed: i === tiers.length - 1 ? min : Math.max(min, MARKET_MIN_NARROW) };
   }
-  return { like: null, pool: [], n: main.length };
+  return { like: null, pool: [], n: main.length, level: null, thresholdUsed: null };
 }
 // Each comp's premium: what the getter sent / what his side was worth, both consolidation-adjusted, minus 1, in %.
 function marketPremium(c) {
@@ -236,15 +347,32 @@ function marketPremium(c) {
 }
 
 function marketValue(league, name, { even = false, min = MARKET_MIN_COMPS } = {}) {
-  const { like, pool, n } = marketPool(league, name, { even, min });
-  if (!like) return { n, like: null, even };
+  const { like, pool, n, level, thresholdUsed } = marketPool(league, name, { even, min });
+  const estimator = { name: 'upper-middle median (nearest-rank q=0.5)', version: MARKET_ESTIMATOR_VERSION, thresholds: { minimum: min, narrow: MARKET_MIN_NARROW }, cap: MARKET_ADJ_CAP === Infinity ? 'none' : MARKET_ADJ_CAP };
+  if (!like) return { n, like: null, even, sampleSize: n, estimator, unavailableReason: n ? 'main-piece comparable pool below the minimum threshold' : 'no completed trades with this asset as the main piece' };
   const prem = pool.map(marketPremium).sort((x, y) => x - y);
   // vsPeers: each trade's premium minus what players at his position and value usually got, as a median.
   const peer = marketPeerBaseline(even);
   const vsPeers = peer ? marketQuantile(pool.map(c => marketPremium(c) - peer.at(c.him.value, c.him.pos)).sort((x, y) => x - y), 0.5) : null;
+  const premium = marketQuantile(prem, 0.5), low = marketQuantile(prem, 0.25), high = marketQuantile(prem, 0.75), p10 = marketQuantile(prem, 0.1), p90 = marketQuantile(prem, 0.9);
+  const dates = pool.map(c => c.t.date).filter(Boolean).sort();
+  const ktcCount = pool.filter(c => c.t && c.t.src === 'ktc').length, sleeperCount = pool.length - ktcCount;
+  const dateStart = dates[0] || null, dateEnd = dates[dates.length - 1] || null;
   return { n: pool.length, like, even, days: spanDays(pool.map(c => c.t.date)),
-    premium: marketQuantile(prem, 0.5), low: marketQuantile(prem, 0.25), high: marketQuantile(prem, 0.75),
-    p10: marketQuantile(prem, 0.1), p90: marketQuantile(prem, 0.9), vsPeers };
+    premium, low, high, p10, p90, vsPeers,
+    // Additive provenance only. The estimator's values above are unchanged.
+    sampleSize: pool.length,
+    estimator,
+    formatFallback: level > 0,
+    formatTierIndex: level,
+    formatTier: like,
+    thresholdUsed,
+    dateStart, dateEnd,
+    asOf: Market.data && Market.data.ktcUpdated ? Market.data.ktcUpdated : null,
+    feedWindow: Market.data && Market.data.feedWindow ? Market.data.feedWindow : null,
+    sourceMix: { ktc: ktcCount, sleeper: sleeperCount, mixed: ktcCount > 0 && sleeperCount > 0 },
+    populationDescription: `${pool.length} completed trades where this asset was the main piece (${like}); ${ktcCount} KTC feed / ${sleeperCount} Sleeper, ${dateStart || 'date unknown'}..${dateEnd || 'date unknown'}`,
+    uncertainty: { method: 'empirical quantile spread of comparable-trade premiums (not a confidence interval)', n: pool.length, low, high, p10, p90, iqr: high - low, min: prem[0], max: prem[prem.length - 1] } };
 }
 
 /* ---------- A player's market value (everywhere on the site) ----------
@@ -271,6 +399,7 @@ function marketValue(league, name, { even = false, min = MARKET_MIN_COMPS } = {}
    Coach. The grade uses the same read, built daily per format
    (scripts/build-grade-values.js -> Vault.gradeValue). */
 const MARKET_ADJ_CAP = Infinity; // no cap: every clamp and "25%+" below is a no-op
+const estimatorForRead = read => read && read.estimator ? read.estimator : { name: 'upper-middle median (nearest-rank q=0.5)', version: MARKET_ESTIMATOR_VERSION, thresholds: { minimum: MARKET_MIN_COMPS, narrow: MARKET_MIN_NARROW }, cap: 'none' };
 const marketAdjCache = new Map();
 // { adj, read } for a player (read = the marketValue read it came from), or { adj: 0, read: null }.
 function marketPlayer(league, name, pos) {
@@ -288,7 +417,16 @@ function marketPlayer(league, name, pos) {
   // (2026-11-05: Love showed 4% under here while the grade had him at KTC, like 37 others).
   const g = Vault._gradeMarket ? Vault._gradeMarket.get(key) ?? (read.like ? 0 : null) : null;
   const clamp = x => Math.max(-MARKET_ADJ_CAP, Math.min(MARKET_ADJ_CAP, x));
-  const atGrade = g == null ? read : { ...read, premium: g, vsPeers: read.vsPeers != null ? read.vsPeers + g - read.premium : null };
+  const publishedRule = 'Publisher data/grade-values.json: same-TEP main pool when count>=10 else all main comps; lower-middle median; current KTC >= 1.2*pool lower-median KTC suppresses the read to KTC; |premium|<0.5 suppressed; rounded to 0.1pp.';
+  const runtimeVsPublished = {
+    runtimeEstimator: estimatorForRead(read), runtimePremium: read.like ? read.premium : null,
+    publishedAvailable: !!Vault._gradeMarket, publishedPremium: g,
+    differencePp: read.like && g != null ? g - read.premium : null,
+    publishedRule,
+    explanation: 'Runtime and published files use different pool selection, median convention, risen/suppression filters and rounding; the published grade is the applied headline where loaded, while the runtime read is diagnostic.'
+  };
+  const atGrade = g == null ? read : { ...read, runtimePremium: read.premium, publishedPremium: g, publishedGradeAvailable: !!Vault._gradeMarket, publishedVsRuntimePp: read.like ? g - read.premium : null, publishedRule, runtimeVsPublished, premium: g, vsPeers: read.vsPeers != null ? read.vsPeers + g - read.premium : null };
+  if (atGrade === read) { atGrade.runtimePremium = read.premium; atGrade.publishedPremium = g; atGrade.publishedGradeAvailable = !!Vault._gradeMarket; atGrade.publishedVsRuntimePp = null; atGrade.publishedRule = publishedRule; atGrade.runtimeVsPublished = runtimeVsPublished; }
   const out = read.like ? { adj: clamp(g ?? read.premium), read: atGrade } : g != null ? { adj: clamp(g), read: null } : none;
   marketAdjCache.set(key, out);
   return out;
@@ -674,7 +812,10 @@ function marketGradeLoad(league) {
       if(marketGradeLoading===run&&key===marketLoadKey(league))Vault.setGradeMarket(g,isSF,tep);
     }),
     Vault._gradeHistory&&Vault._historyFormat===sheet?null:Vault.loadGradeHistory(isSF,tep)
-  ]).catch(()=>{if(marketGradeLoading===run)marketGradeLoading=null});
+  ]).then(()=>{
+    // A resolved null/source mismatch is just as retryable as a rejection.
+    if(marketGradeLoading===run&&(!Vault._gradeMarket||Vault._gradeFormat!==sheet||!Vault._gradeHistory||Vault._historyFormat!==sheet))marketGradeLoading=null;
+  }).catch(()=>{if(marketGradeLoading===run)marketGradeLoading=null});
 }
 function fetchMarketDaily(qbs, { history = true, league = null } = {}) {
   if (league) return Promise.all([fetchMarketDaily(qbs, { history }), marketGradeLoad(league)]).then(([d]) => d);
@@ -682,7 +823,12 @@ function fetchMarketDaily(qbs, { history = true, league = null } = {}) {
   if (!marketDailyCache.has(cacheKey)) marketDailyCache.set(cacheKey, (async () => {
     const load = f => fetch(`data/market-history/${f}-${qb}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     const [daily, monthly] = await Promise.all([load('daily'), history ? load('monthly') : null]);
-    if (!daily?.from) return null;
+    // A failed or missing daily feed must not be memoized for the session:
+    // evict it so a later page action or returning online can recover.
+    if (!daily?.from) { marketDailyCache.delete(cacheKey); return null; }
+    // Daily data is usable on its own, but a failed requested history feed
+    // must not look like a permanently complete cache hit.
+    if (history && !monthly?.players) marketDailyCache.delete(cacheKey);
     const monthKeys = Object.values(monthly?.players || {}).flat().map(m => m[0]).sort();
     if (!monthKeys.length) return daily;
     const from = `${monthKeys[0]}-15` < daily.from ? `${monthKeys[0]}-15` : daily.from;

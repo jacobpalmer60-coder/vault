@@ -1,0 +1,96 @@
+{
+  "schema": "vault50-browser-acceptance-review-v1",
+  "generated": "2026-12-31",
+  "head": "8c74b3a5 merge + 8aa6e73a + 9b48f52c WebKit fix + 40750053 merge of main 08c88a25 + this reconciliation commit (HEAD)",
+  "workstream": "browser-acceptance",
+  "currentProductDefectFound": false,
+  "classification": {
+    "productCorrectness": "none-confirmed-in-the-nine-failures",
+    "missingPartnerEvidence": "Live League of Gold Team 3 has 34 priced players plus Joe Flacco (QB id 19) at value 0, making playerValueComplete=false and evidenceComplete=false.",
+    "changedRecommendationPolicy": "Vault 5 default balanced mode (vault50-recommendation-modes-v1) requires complete partner evidence; introduced in 7576eec4.",
+    "staleTestAssumption": "Test expected a live balanced recommendation and downstream buttons regardless of eligibility; current UI correctly discloses no suitable recommendation. Sensitivity check also assumed stable|unstable even when no recommendation exists.",
+    "liveDataVariation": "Current live Team 3 contains one unpriced player (Joe Flacco), so default balanced mode excludes all measured packages with partner-evidence-incomplete.",
+    "timingInstability": "Separate observation: deployed 4.6 code rerun on current live data failed only Cancel search fixed 40ms window (hadCancel=false); current candidate and fixture pass cancellation."
+  },
+  "livePartnerEvidence": {
+    "league": "League of Gold",
+    "leagueId": "1313454100225990656",
+    "myRosterId": "1",
+    "partnerRosterId": "3",
+    "myTeamEvidenceComplete": true,
+    "partnerEvidenceComplete": false,
+    "partnerUnpricedPlayers": 1,
+    "partnerUnpricedExample": "Joe Flacco (QB, id 19, value 0)",
+    "currentPolicyReasons": [
+      "partner-evidence-incomplete",
+      "market-price-outside-validated-fair-band",
+      "two-sided-not-mutual"
+    ],
+    "currentVisibleLoadButtons": 0,
+    "currentAddButtons": 0,
+    "currentSensitivity": null
+  },
+  "comparison": [
+    {
+      "version": "deployed-vault-4.6",
+      "commit": "306f4dc5",
+      "scriptChecks": 89,
+      "historicalReceipt": { "generated": "2026-12-25T22:48:40.386Z", "passed": 107, "failed": 0, "total": 107 },
+      "currentLiveRerun": { "passed": 88, "failed": 1, "total": 89, "failure": "Cancel search button appears and stops the bounded search without a crash (hadCancel=false; timing)", "recommendationsRendered": true, "thoroughVisibleLoadButtons": 5, "thoroughAllLoadButtons": 15, "sensitivity": "stable" }
+    },
+    {
+      "version": "original-vault-5-recommendation-modes",
+      "commit": "7576eec4",
+      "currentLiveRerun": { "passed": 81, "failed": 8, "total": 89, "failedChecks": ["top 5 alternatives", "Load in calculator", "shared context records assets", "Add to scenario saves", "Add to scenario keeps context", "Undo/re-add", "Coach jump", "reload restores"], "recommendationsRendered": false, "sensitivity": "unstable" }
+    },
+    {
+      "version": "previous-vault-5-candidate",
+      "commit": "424290b8",
+      "currentLiveRerun": { "passed": 80, "failed": 9, "total": 89, "failedChecks": ["sensitivity null", "top 5 alternatives", "Load in calculator", "shared context records assets", "Add to scenario saves", "Add to scenario keeps context", "Undo/re-add", "Coach jump", "reload restores"], "recommendationsRendered": false, "sensitivity": null }
+    },
+    {
+      "version": "current-candidate-before-fix",
+      "commit": "a29117cf",
+      "currentLiveRerun": { "passed": 80, "failed": 9, "total": 89, "failedChecks": ["sensitivity null", "top 5 alternatives", "Load in calculator", "shared context records assets", "Add to scenario saves", "Add to scenario keeps context", "Undo/re-add", "Coach jump", "reload restores"], "recommendationsRendered": false, "sensitivity": null }
+    }
+  ],
+  "implementedCorrections": {
+    "script": "scripts/check-vault46-browser.cjs",
+    "fixtureHelper": "scripts/lib-vault-browser-fixture.cjs",
+    "livePath": "Asserts correct balanced no-suitable disclosure with named reasons, zero rankable action buttons, and null sensitivity when no recommendation exists.",
+    "fixturePath": "Deterministic 10-team Superflex league from checked-in KTC/player/projection data; Sleeper mocked via Playwright route; all external requests aborted; full Trade Lab journey runs without external data.",
+    "assertionsWeakened": false
+  },
+  "verification": {
+    "acceptance": { "passed": 110, "failed": 0, "total": 110, "groups": { "liveEvidenceAndLifecycle": 63, "liveTrade": 19, "fixtureTrade": 28 }, "exitCode": 0 },
+    "sweep": { "passed": 18, "failed": 0, "total": 18, "exitCode": 0, "screenshots": 64 },
+    "full": { "passed": 128, "failed": 0, "total": 128, "exitCode": 0 },
+    "fixtureResult": { "partner": "6", "thoroughEvaluations": 356, "evaluationsNote": "Bounded thorough deadline; evaluation count varies between runs; alternatives count is the gate.", "visibleLoadButtons": 5, "allLoadButtons": 12, "collapsedDetails": "Show 7 more measured alternatives", "sensitivity": "stable", "restored": true },
+    "networkErrorFilter": {
+      "library": "scripts/lib-browser-error-filter.cjs",
+      "test": "scripts/check-browser-error-filter.cjs",
+      "offlinePassed": 12,
+      "chromiumPassed": 14,
+      "policy": "Only exact anchored browser-generated network messages backed by a recorded external request/response failure are ignored; local/same-origin failures and application exceptions remain errors; 100ms pending settlement. Includes WebKit's exact combined 'Failed to load resource: Origin <local> is not allowed by Access-Control-Allow-Origin. Status code: 403' console/pageerror form only with a recorded external failure."
+    },
+    "longSessionHeap": {
+      "budgetGrowthMB": 24,
+      "repeatedGrowthMB": [7.59, 13.95, 8.36, 14.71, 7.58],
+      "medianGrowthMB": 8.36,
+      "maxGrowthMB": 14.71,
+      "finalRunGrowthMB": 7.59,
+      "note": "Checked-in product-audit absolute heapMB 202.18 (narrow diagnostic repeats 179.29, 168.8, 168.8) is a single post-session sample without baseline/budget and is not compared to the 24 MB growth budget."
+    },
+    "hosted": {
+      "preChange": "532719e1: check-site 52934058082, live-league 52934058201, browser PR 52934058074, WebKit dispatch 52934054329 (128/128)",
+      "postChange": "8aa6e73a: check-site 53030908015 success, live-league 53030907997 success; initial WebKit dispatch 53030916791 127/128 (single evidence.market failure: WebKit combined CORS resource message). 9b48f52c fixed the exact WebKit combined form; post-fix WebKit dispatch 53032788339 on 9b48f52c succeeded. Hosted on 50d0cdab: Check site 53034816065, live-league 53034816057, PR Chromium/product audit 53034816055 and WebKit dispatch 53034825102 all succeeded. Final data-only merge of main 72289746 in e7c58391 awaits hosted reruns."
+    }
+  },
+  "remainingNotes": [
+    "Live data can change; fixture guarantees recommendation-dependent coverage while live checks assert policy-correct behavior.",
+    "Fixture explicitly selects partner 6 after main projections refresh reduced automatic partner options from 6 to 5; thorough run recorded 12 alternatives (5 visible, 7 collapsed); evaluations are time-bounded and vary.",
+    "Strict network-error filter replaces the 532719e1 broad keyword filter; real application exceptions still fail acceptance in offline and Chromium tests.",
+    "Initial post-fix WebKit dispatch 53030916791 on 8aa6e73a was 127/128 on WebKit's combined CORS resource message; the exact anchored form is now accepted only with a recorded external failure (offline 12/12, Chromium 14/14), and post-fix hosted WebKit dispatch 53032788339 on 9b48f52c succeeded; hosted WebKit dispatch 53034825102 on 50d0cdab succeeded; final data-only merge of main 72289746 in e7c58391 awaits fresh hosted WebKit/CI. Pre-change 532719e1 runs do not validate this change; WebKit is unavailable locally (host EGL/libraries).",
+    "Public Pages asset check is push-to-main gated and did not run on PR/dispatch; product-audit absolute heapMB is not a growth-budget measurement and the checked-in full audit receipt is unchanged."
+  ]
+}

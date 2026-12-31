@@ -1,0 +1,3296 @@
+{
+  "schema": "vault50-optimizer-quality-v2",
+  "generatedAt": "2026-12-31T04:22:07.350Z",
+  "methodology": {
+    "exhaustiveReference": "optimizeTrades({exhaustive:true}) enumerates every package up to maxPackageSize from owned inventories. Package counts are independently enumerated; 4x4 and 6x6 diagnostic frontiers are checked against independent 6D outcome vectors built with S.applyTrade + S.assessLeague only.",
+    "pinnedPolicy": "Search quality runs pin recommendationMode=max-benefit and objectivePolicy=vault46-provisional unless a balanced-mode case is named; balanced eligibility is a separate policy filter. No official pricing/grading or production policy changed.",
+    "budgets": {
+      "fast": 80,
+      "balanced": 240,
+      "thorough": 600
+    },
+    "fixedDeadlineMs": 60000,
+    "memoryNote": "heap/rss deltas are single-run process.memoryUsage snapshots without forced GC; they are coarse indicators, not peak measurements.",
+    "frontierRecallNote": "Recall is measured over the returned alternatives list, which is capped for display; a recall below 100% can reflect the listing cap rather than missed search candidates."
+  },
+  "grids": {
+    "4x4": {
+      "exhaustive": {
+        "evaluations": 100,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 4,
+            "partnerAssets": 4
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 100,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 100,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 11,
+        "recommendationAction": "trade",
+        "recommendationKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 7.1119,
+        "bestUtility": 7.1119,
+        "bestKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 11,
+          "packageShapes": 1,
+          "alternatives": 11
+        },
+        "runtimeMs": 139.99,
+        "memory": {
+          "heapDeltaBytes": -18377288,
+          "rssDeltaBytes": 4104192,
+          "heapAfterBytes": 332843432,
+          "rssAfterBytes": 498724864
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 11,
+        "frontierCountFeasible": 16,
+        "frontierCountDiagnostic": 20
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 62,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 4,
+              "partnerAssets": 4
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 62,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 100,
+          "evaluatedPctOfPool": null,
+          "alternatives": 11,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 7.1119,
+          "bestUtility": 7.1119,
+          "bestKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+          "referenceBestUtility": 7.1119,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 11,
+          "frontierRecallDenominator": 16,
+          "frontierRecallPct": 68.75,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 11,
+            "packageShapes": 1,
+            "alternatives": 11
+          },
+          "runtimeMs": 57.16,
+          "memory": {
+            "heapDeltaBytes": -30716208,
+            "rssDeltaBytes": 917504,
+            "heapAfterBytes": 302211488,
+            "rssAfterBytes": 499773440
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 11
+        },
+        "balanced": {
+          "evaluations": 100,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 4,
+              "partnerAssets": 4
+            }
+          },
+          "budgetRespected": true,
+          "truncated": false,
+          "searchComplete": true,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 100,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 100,
+          "evaluatedPctOfPool": 100,
+          "alternatives": 11,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 7.1119,
+          "bestUtility": 7.1119,
+          "bestKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+          "referenceBestUtility": 7.1119,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 11,
+          "frontierRecallDenominator": 16,
+          "frontierRecallPct": 68.75,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 11,
+            "packageShapes": 1,
+            "alternatives": 11
+          },
+          "runtimeMs": 97.73,
+          "memory": {
+            "heapDeltaBytes": 48203248,
+            "rssDeltaBytes": 4325376,
+            "heapAfterBytes": 350744600,
+            "rssAfterBytes": 504098816
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 11
+        },
+        "thorough": {
+          "evaluations": 100,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 4,
+              "partnerAssets": 4
+            }
+          },
+          "budgetRespected": true,
+          "truncated": false,
+          "searchComplete": true,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 100,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 100,
+          "evaluatedPctOfPool": 100,
+          "alternatives": 11,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 7.1119,
+          "bestUtility": 7.1119,
+          "bestKey": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+          "referenceBestUtility": 7.1119,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 11,
+          "frontierRecallDenominator": 16,
+          "frontierRecallPct": 68.75,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 11,
+            "packageShapes": 1,
+            "alternatives": 11
+          },
+          "runtimeMs": 75.28,
+          "memory": {
+            "heapDeltaBytes": -15917208,
+            "rssDeltaBytes": 3932160,
+            "heapAfterBytes": 334836832,
+            "rssAfterBytes": 508030976
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 11
+        }
+      }
+    },
+    "6x6": {
+      "exhaustive": {
+        "evaluations": 441,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 6,
+            "partnerAssets": 6
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 441,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 441,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 6.09134,
+        "bestUtility": 6.09134,
+        "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 1,
+          "alternatives": 15
+        },
+        "runtimeMs": 369.48,
+        "memory": {
+          "heapDeltaBytes": -8961936,
+          "rssDeltaBytes": 17563648,
+          "heapAfterBytes": 326204920,
+          "rssAfterBytes": 525594624
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 15,
+        "frontierCountFeasible": 39,
+        "frontierCountDiagnostic": 58
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 68,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 6,
+              "partnerAssets": 6
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 68,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 441,
+          "evaluatedPctOfPool": 15.42,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 6.09134,
+          "bestUtility": 6.09134,
+          "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+          "referenceBestUtility": 6.09134,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 14,
+          "frontierRecallDenominator": 39,
+          "frontierRecallPct": 35.9,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 2,
+            "alternatives": 15
+          },
+          "runtimeMs": 55.25,
+          "memory": {
+            "heapDeltaBytes": 38734896,
+            "rssDeltaBytes": 524288,
+            "heapAfterBytes": 364945224,
+            "rssAfterBytes": 526118912
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "balanced": {
+          "evaluations": 220,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 6,
+              "partnerAssets": 6
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 220,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 441,
+          "evaluatedPctOfPool": 49.887,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 6.09134,
+          "bestUtility": 6.09134,
+          "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+          "referenceBestUtility": 6.09134,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 39,
+          "frontierRecallPct": 38.46,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 181.78,
+          "memory": {
+            "heapDeltaBytes": -457128,
+            "rssDeltaBytes": 6684672,
+            "heapAfterBytes": 364501104,
+            "rssAfterBytes": 532803584
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "thorough": {
+          "evaluations": 441,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 6,
+              "partnerAssets": 6
+            }
+          },
+          "budgetRespected": true,
+          "truncated": false,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 441,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 441,
+          "evaluatedPctOfPool": 100,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 6.09134,
+          "bestUtility": 6.09134,
+          "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+          "referenceBestUtility": 6.09134,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 39,
+          "frontierRecallPct": 38.46,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 354.69,
+          "memory": {
+            "heapDeltaBytes": -5755776,
+            "rssDeltaBytes": 12713984,
+            "heapAfterBytes": 358757080,
+            "rssAfterBytes": 545517568
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 15
+        }
+      }
+    },
+    "8x8": {
+      "exhaustive": {
+        "evaluations": 1296,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 8,
+            "partnerAssets": 8
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 1296,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 1296,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 1.39676,
+        "bestUtility": 1.39676,
+        "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 1,
+          "alternatives": 15
+        },
+        "runtimeMs": 1476.6,
+        "memory": {
+          "heapDeltaBytes": 30742584,
+          "rssDeltaBytes": 38404096,
+          "heapAfterBytes": 389543672,
+          "rssAfterBytes": 583921664
+        },
+        "sensitivity": {
+          "recommendationStable": false
+        },
+        "evidenceCompleteAlternatives": 15,
+        "frontierCountFeasible": 83,
+        "frontierCountDiagnostic": 136
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 80,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 80,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 6.173,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.39676,
+          "bestUtility": 1.39676,
+          "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 1.39676,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 114.8,
+          "memory": {
+            "heapDeltaBytes": -6506584,
+            "rssDeltaBytes": 2883584,
+            "heapAfterBytes": 383045816,
+            "rssAfterBytes": 586805248
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "balanced": {
+          "evaluations": 235,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 235,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 18.133,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.39676,
+          "bestUtility": 1.39676,
+          "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 1.39676,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 234.33,
+          "memory": {
+            "heapDeltaBytes": 40934400,
+            "rssDeltaBytes": 7733248,
+            "heapAfterBytes": 423997560,
+            "rssAfterBytes": 594538496
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "thorough": {
+          "evaluations": 581,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 581,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 44.83,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.39676,
+          "bestUtility": 1.39676,
+          "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 1.39676,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 937.37,
+          "memory": {
+            "heapDeltaBytes": 11981200,
+            "rssDeltaBytes": 17170432,
+            "heapAfterBytes": 435996624,
+            "rssAfterBytes": 611708928
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        }
+      }
+    }
+  },
+  "objectives": {
+    "contend": {
+      "exhaustive": {
+        "evaluations": 1296,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 8,
+            "partnerAssets": 8
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 1296,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 1296,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 1.39676,
+        "bestUtility": 1.39676,
+        "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 1,
+          "alternatives": 15
+        },
+        "runtimeMs": 1922.81,
+        "memory": {
+          "heapDeltaBytes": -338147824,
+          "rssDeltaBytes": 23633920,
+          "heapAfterBytes": 154744688,
+          "rssAfterBytes": 703762432
+        },
+        "sensitivity": {
+          "recommendationStable": false
+        },
+        "evidenceCompleteAlternatives": 15,
+        "frontierCountFeasible": 83
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 80,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 80,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 6.173,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.39676,
+          "bestUtility": 1.39676,
+          "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 1.39676,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 98.98,
+          "memory": {
+            "heapDeltaBytes": -7205080,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 147546552,
+            "rssAfterBytes": 703762432
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "balanced": {
+          "evaluations": 235,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 235,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 18.133,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.39676,
+          "bestUtility": 1.39676,
+          "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 1.39676,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 321.93,
+          "memory": {
+            "heapDeltaBytes": 40794976,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 188359488,
+            "rssAfterBytes": 703762432
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "thorough": {
+          "evaluations": 581,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 581,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 44.83,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.39676,
+          "bestUtility": 1.39676,
+          "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 1.39676,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 663.84,
+          "memory": {
+            "heapDeltaBytes": 11424056,
+            "rssDeltaBytes": 262144,
+            "heapAfterBytes": 199799792,
+            "rssAfterBytes": 704024576
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        }
+      }
+    },
+    "rebuild": {
+      "exhaustive": {
+        "evaluations": 1296,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 8,
+            "partnerAssets": 8
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 1296,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 1296,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 3.37362,
+        "bestUtility": 3.37362,
+        "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 2,
+          "alternatives": 15
+        },
+        "runtimeMs": 1669.94,
+        "memory": {
+          "heapDeltaBytes": 27869504,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 227715016,
+          "rssAfterBytes": 704024576
+        },
+        "sensitivity": {
+          "recommendationStable": false
+        },
+        "evidenceCompleteAlternatives": 15,
+        "frontierCountFeasible": 83
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 69,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 69,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 5.324,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 3.37362,
+          "bestUtility": 3.37362,
+          "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "referenceBestUtility": 3.37362,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 4,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 72.75,
+          "memory": {
+            "heapDeltaBytes": -14648840,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 213071400,
+            "rssAfterBytes": 704024576
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "balanced": {
+          "evaluations": 220,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 220,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 16.975,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 3.37362,
+          "bestUtility": 3.37362,
+          "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "referenceBestUtility": 3.37362,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 2,
+            "alternatives": 15
+          },
+          "runtimeMs": 253.93,
+          "memory": {
+            "heapDeltaBytes": 30785384,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 243873480,
+            "rssAfterBytes": 704024576
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "thorough": {
+          "evaluations": 580,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 580,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 44.753,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 3.37362,
+          "bestUtility": 3.37362,
+          "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "referenceBestUtility": 3.37362,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 2,
+            "alternatives": 15
+          },
+          "runtimeMs": 646.63,
+          "memory": {
+            "heapDeltaBytes": 9871976,
+            "rssDeltaBytes": 393216,
+            "heapAfterBytes": 253761400,
+            "rssAfterBytes": 704417792
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        }
+      }
+    },
+    "acquire_undervalued": {
+      "exhaustive": {
+        "evaluations": 1296,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 8,
+            "partnerAssets": 8
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 1296,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 1296,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 1.23226,
+        "bestUtility": 1.23226,
+        "bestKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 1,
+          "alternatives": 15
+        },
+        "runtimeMs": 1431.13,
+        "memory": {
+          "heapDeltaBytes": 24718432,
+          "rssDeltaBytes": 1966080,
+          "heapAfterBytes": 278524920,
+          "rssAfterBytes": 706383872
+        },
+        "sensitivity": {
+          "recommendationStable": false
+        },
+        "evidenceCompleteAlternatives": 15,
+        "frontierCountFeasible": 83
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 79,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 79,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 6.096,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.23226,
+          "bestUtility": 1.23226,
+          "bestKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+          "referenceBestUtility": 1.23226,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 12,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 14.46,
+          "top5Overlap": 4,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 216.71,
+          "memory": {
+            "heapDeltaBytes": -160441568,
+            "rssDeltaBytes": -303104,
+            "heapAfterBytes": 118088576,
+            "rssAfterBytes": 706080768
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "balanced": {
+          "evaluations": 233,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 233,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 17.978,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.23226,
+          "bestUtility": 1.23226,
+          "bestKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+          "referenceBestUtility": 1.23226,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 11,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 13.25,
+          "top5Overlap": 4,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 294.46,
+          "memory": {
+            "heapDeltaBytes": 38883456,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 156989240,
+            "rssAfterBytes": 706080768
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "thorough": {
+          "evaluations": 582,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 582,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 44.907,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 1.23226,
+          "bestUtility": 1.23226,
+          "bestKey": "player:q1-rb2=>player:q2-rb3|player:q2-wr2",
+          "referenceBestUtility": 1.23226,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 14,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 16.87,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 695.14,
+          "memory": {
+            "heapDeltaBytes": 11971592,
+            "rssDeltaBytes": 7733248,
+            "heapAfterBytes": 168976888,
+            "rssAfterBytes": 713814016
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        }
+      }
+    },
+    "retool": {
+      "exhaustive": {
+        "evaluations": 1296,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 8,
+            "partnerAssets": 8
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 1296,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 1296,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 2.32922,
+        "bestUtility": 2.32922,
+        "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 1,
+          "alternatives": 15
+        },
+        "runtimeMs": 1363.62,
+        "memory": {
+          "heapDeltaBytes": 23197680,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 192220240,
+          "rssAfterBytes": 713814016
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 15,
+        "frontierCountFeasible": 83
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 69,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 69,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 5.324,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 2.32922,
+          "bestUtility": 2.32922,
+          "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "referenceBestUtility": 2.32922,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 113.9,
+          "memory": {
+            "heapDeltaBytes": -14644240,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 177581224,
+            "rssAfterBytes": 713814016
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "balanced": {
+          "evaluations": 220,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 220,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 16.975,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 2.32922,
+          "bestUtility": 2.32922,
+          "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "referenceBestUtility": 2.32922,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 264.48,
+          "memory": {
+            "heapDeltaBytes": 30049296,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 207647216,
+            "rssAfterBytes": 713814016
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "thorough": {
+          "evaluations": 580,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 8,
+              "partnerAssets": 8
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 580,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 1296,
+          "evaluatedPctOfPool": 44.753,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 2.32922,
+          "bestUtility": 2.32922,
+          "bestKey": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1",
+          "referenceBestUtility": 2.32922,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 83,
+          "frontierRecallPct": 18.07,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 609.6,
+          "memory": {
+            "heapDeltaBytes": 8093784,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 215756736,
+            "rssAfterBytes": 713814016
+          },
+          "sensitivity": {
+            "recommendationStable": true
+          },
+          "evidenceCompleteAlternatives": 15
+        }
+      }
+    }
+  },
+  "formats": {
+    "superflex_tep_6x6": {
+      "exhaustive": {
+        "evaluations": 441,
+        "limits": {
+          "maxEvaluations": 50000,
+          "deadlineMs": 120000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 6,
+            "partnerAssets": 6
+          }
+        },
+        "budgetRespected": null,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": true,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 441,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 441,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+        "recommendationDominatedVsReference": null,
+        "recommendationUtility": 12.60745,
+        "bestUtility": 12.60745,
+        "bestKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+        "referenceBestUtility": 0,
+        "absoluteRegret": null,
+        "frontierRecallCount": null,
+        "frontierRecallDenominator": null,
+        "frontierRecallPct": null,
+        "top5Overlap": null,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 1,
+          "alternatives": 15
+        },
+        "runtimeMs": 519.44,
+        "memory": {
+          "heapDeltaBytes": 6053656,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 221854624,
+          "rssAfterBytes": 713814016
+        },
+        "sensitivity": {
+          "recommendationStable": false
+        },
+        "evidenceCompleteAlternatives": 15
+      },
+      "presets": {
+        "fast": {
+          "evaluations": 68,
+          "limits": {
+            "maxEvaluations": 80,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 6,
+              "partnerAssets": 6
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 68,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 441,
+          "evaluatedPctOfPool": 15.42,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 12.60745,
+          "bestUtility": 12.60745,
+          "bestKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 12.60745,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 43,
+          "frontierRecallPct": 34.88,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 121.31,
+          "memory": {
+            "heapDeltaBytes": -21397872,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 200463576,
+            "rssAfterBytes": 713814016
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "balanced": {
+          "evaluations": 220,
+          "limits": {
+            "maxEvaluations": 240,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 6,
+              "partnerAssets": 6
+            }
+          },
+          "budgetRespected": true,
+          "truncated": true,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 220,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 441,
+          "evaluatedPctOfPool": 49.887,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 12.60745,
+          "bestUtility": 12.60745,
+          "bestKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 12.60745,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 43,
+          "frontierRecallPct": 34.88,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 259.9,
+          "memory": {
+            "heapDeltaBytes": 7175520,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 207650328,
+            "rssAfterBytes": 713814016
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        },
+        "thorough": {
+          "evaluations": 441,
+          "limits": {
+            "maxEvaluations": 600,
+            "deadlineMs": 60000,
+            "maxPerSide": 2,
+            "maxPackageSize": 2,
+            "smallPoolLimit": 400,
+            "pools": {
+              "myAssets": 6,
+              "partnerAssets": 6
+            }
+          },
+          "budgetRespected": true,
+          "truncated": false,
+          "searchComplete": false,
+          "exhaustive": false,
+          "globalOptimalityClaimed": false,
+          "validCandidates": 441,
+          "unmeasuredValid": 0,
+          "evidenceBlockedAttempts": 0,
+          "poolSpace": 441,
+          "evaluatedPctOfPool": 100,
+          "alternatives": 15,
+          "recommendationAction": "trade",
+          "recommendationKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+          "recommendationDominatedVsReference": false,
+          "recommendationUtility": 12.60745,
+          "bestUtility": 12.60745,
+          "bestKey": "pick:2027-2-1=>player:q2-qb1|player:q2-rb1",
+          "referenceBestUtility": 12.60745,
+          "absoluteRegret": 0,
+          "frontierRecallCount": 15,
+          "frontierRecallDenominator": 43,
+          "frontierRecallPct": 34.88,
+          "top5Overlap": 5,
+          "diversity": {
+            "distinctUtilityValues": 15,
+            "packageShapes": 1,
+            "alternatives": 15
+          },
+          "runtimeMs": 450.9,
+          "memory": {
+            "heapDeltaBytes": 13280096,
+            "rssDeltaBytes": 0,
+            "heapAfterBytes": 220941400,
+            "rssAfterBytes": 713814016
+          },
+          "sensitivity": {
+            "recommendationStable": false
+          },
+          "evidenceCompleteAlternatives": 15
+        }
+      }
+    }
+  },
+  "missingEvidence": {
+    "exhaustive": {
+      "evaluations": 315,
+      "limits": {
+        "maxEvaluations": 50000,
+        "deadlineMs": 120000,
+        "maxPerSide": 2,
+        "maxPackageSize": 2,
+        "smallPoolLimit": 400,
+        "pools": {
+          "myAssets": 6,
+          "partnerAssets": 6
+        }
+      },
+      "budgetRespected": null,
+      "truncated": false,
+      "searchComplete": true,
+      "exhaustive": true,
+      "globalOptimalityClaimed": false,
+      "validCandidates": 315,
+      "unmeasuredValid": 0,
+      "evidenceBlockedAttempts": 0,
+      "poolSpace": 441,
+      "evaluatedPctOfPool": 100,
+      "alternatives": 15,
+      "recommendationAction": "trade",
+      "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+      "recommendationDominatedVsReference": null,
+      "recommendationUtility": 6.08975,
+      "bestUtility": 6.08975,
+      "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+      "referenceBestUtility": 0,
+      "absoluteRegret": null,
+      "frontierRecallCount": null,
+      "frontierRecallDenominator": null,
+      "frontierRecallPct": null,
+      "top5Overlap": null,
+      "diversity": {
+        "distinctUtilityValues": 15,
+        "packageShapes": 2,
+        "alternatives": 15
+      },
+      "runtimeMs": 282.45,
+      "memory": {
+        "heapDeltaBytes": 38804360,
+        "rssDeltaBytes": 0,
+        "heapAfterBytes": 259783472,
+        "rssAfterBytes": 713814016
+      },
+      "sensitivity": {
+        "recommendationStable": true
+      },
+      "evidenceCompleteAlternatives": 15
+    },
+    "presets": {
+      "fast": {
+        "evaluations": 67,
+        "limits": {
+          "maxEvaluations": 80,
+          "deadlineMs": 60000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 6,
+            "partnerAssets": 6
+          }
+        },
+        "budgetRespected": true,
+        "truncated": true,
+        "searchComplete": false,
+        "exhaustive": false,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 67,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 441,
+        "evaluatedPctOfPool": null,
+        "alternatives": 12,
+        "recommendationAction": "trade",
+        "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "recommendationDominatedVsReference": false,
+        "recommendationUtility": 6.08975,
+        "bestUtility": 6.08975,
+        "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "referenceBestUtility": 6.08975,
+        "absoluteRegret": 0,
+        "frontierRecallCount": 11,
+        "frontierRecallDenominator": 22,
+        "frontierRecallPct": 50,
+        "top5Overlap": 5,
+        "diversity": {
+          "distinctUtilityValues": 12,
+          "packageShapes": 2,
+          "alternatives": 12
+        },
+        "runtimeMs": 76.36,
+        "memory": {
+          "heapDeltaBytes": -23957520,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 235830760,
+          "rssAfterBytes": 713814016
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 12
+      },
+      "balanced": {
+        "evaluations": 220,
+        "limits": {
+          "maxEvaluations": 240,
+          "deadlineMs": 60000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 6,
+            "partnerAssets": 6
+          }
+        },
+        "budgetRespected": true,
+        "truncated": true,
+        "searchComplete": false,
+        "exhaustive": false,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 220,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 441,
+        "evaluatedPctOfPool": null,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "recommendationDominatedVsReference": false,
+        "recommendationUtility": 6.08975,
+        "bestUtility": 6.08975,
+        "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "referenceBestUtility": 6.08975,
+        "absoluteRegret": 0,
+        "frontierRecallCount": 15,
+        "frontierRecallDenominator": 22,
+        "frontierRecallPct": 68.18,
+        "top5Overlap": 5,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 2,
+          "alternatives": 15
+        },
+        "runtimeMs": 149.54,
+        "memory": {
+          "heapDeltaBytes": 52354352,
+          "rssDeltaBytes": 131072,
+          "heapAfterBytes": 288324432,
+          "rssAfterBytes": 713945088
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 15
+      },
+      "thorough": {
+        "evaluations": 315,
+        "limits": {
+          "maxEvaluations": 600,
+          "deadlineMs": 60000,
+          "maxPerSide": 2,
+          "maxPackageSize": 2,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 6,
+            "partnerAssets": 6
+          }
+        },
+        "budgetRespected": true,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": false,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 315,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 441,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 15,
+        "recommendationAction": "trade",
+        "recommendationKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "recommendationDominatedVsReference": false,
+        "recommendationUtility": 6.08975,
+        "bestUtility": 6.08975,
+        "bestKey": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "referenceBestUtility": 6.08975,
+        "absoluteRegret": 0,
+        "frontierRecallCount": 15,
+        "frontierRecallDenominator": 22,
+        "frontierRecallPct": 68.18,
+        "top5Overlap": 5,
+        "diversity": {
+          "distinctUtilityValues": 15,
+          "packageShapes": 2,
+          "alternatives": 15
+        },
+        "runtimeMs": 252.96,
+        "memory": {
+          "heapDeltaBytes": -28022760,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 260508120,
+          "rssAfterBytes": 713945088
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 15
+      }
+    },
+    "note": "Partner asset q2-rb3 has unseen ppg/age/value/projected; unknown evidence must not become zero and incomplete partner subtotals stay labeled."
+  },
+  "balancedFair": {
+    "exhaustive": {
+      "evaluations": 81,
+      "limits": {
+        "maxEvaluations": 50000,
+        "deadlineMs": 120000,
+        "maxPerSide": 1,
+        "maxPackageSize": 1,
+        "smallPoolLimit": 400,
+        "pools": {
+          "myAssets": 9,
+          "partnerAssets": 9
+        }
+      },
+      "budgetRespected": null,
+      "truncated": false,
+      "searchComplete": true,
+      "exhaustive": true,
+      "globalOptimalityClaimed": false,
+      "validCandidates": 81,
+      "unmeasuredValid": 0,
+      "evidenceBlockedAttempts": 0,
+      "poolSpace": 81,
+      "evaluatedPctOfPool": 100,
+      "alternatives": 3,
+      "recommendationAction": "trade",
+      "recommendationKey": "player:t1-wr2=>player:t2-wr2",
+      "recommendationDominatedVsReference": null,
+      "recommendationUtility": 0.3111,
+      "bestUtility": 0.3111,
+      "bestKey": "player:t1-wr2=>player:t2-wr2",
+      "referenceBestUtility": 0,
+      "absoluteRegret": null,
+      "frontierRecallCount": null,
+      "frontierRecallDenominator": null,
+      "frontierRecallPct": null,
+      "top5Overlap": null,
+      "diversity": {
+        "distinctUtilityValues": 3,
+        "packageShapes": 1,
+        "alternatives": 3
+      },
+      "runtimeMs": 112.82,
+      "memory": {
+        "heapDeltaBytes": -3074520,
+        "rssDeltaBytes": 0,
+        "heapAfterBytes": 257620848,
+        "rssAfterBytes": 713945088
+      },
+      "sensitivity": {
+        "recommendationStable": true
+      },
+      "evidenceCompleteAlternatives": 3,
+      "frontierCountFeasible": 3
+    },
+    "presets": {
+      "fast": {
+        "evaluations": 47,
+        "limits": {
+          "maxEvaluations": 80,
+          "deadlineMs": 60000,
+          "maxPerSide": 1,
+          "maxPackageSize": 1,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 9,
+            "partnerAssets": 9
+          }
+        },
+        "budgetRespected": true,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": false,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 47,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 81,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 3,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:t1-wr2=>player:t2-wr2",
+        "recommendationDominatedVsReference": false,
+        "recommendationUtility": 0.3111,
+        "bestUtility": 0.3111,
+        "bestKey": "player:t1-wr2=>player:t2-wr2",
+        "referenceBestUtility": 0.3111,
+        "absoluteRegret": 0,
+        "frontierRecallCount": 3,
+        "frontierRecallDenominator": 3,
+        "frontierRecallPct": 100,
+        "top5Overlap": 3,
+        "diversity": {
+          "distinctUtilityValues": 3,
+          "packageShapes": 1,
+          "alternatives": 3
+        },
+        "runtimeMs": 52.99,
+        "memory": {
+          "heapDeltaBytes": 35068008,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 292742040,
+          "rssAfterBytes": 713945088
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 3
+      },
+      "balanced": {
+        "evaluations": 81,
+        "limits": {
+          "maxEvaluations": 240,
+          "deadlineMs": 60000,
+          "maxPerSide": 1,
+          "maxPackageSize": 1,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 9,
+            "partnerAssets": 9
+          }
+        },
+        "budgetRespected": true,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": false,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 81,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 81,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 3,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:t1-wr2=>player:t2-wr2",
+        "recommendationDominatedVsReference": false,
+        "recommendationUtility": 0.3111,
+        "bestUtility": 0.3111,
+        "bestKey": "player:t1-wr2=>player:t2-wr2",
+        "referenceBestUtility": 0.3111,
+        "absoluteRegret": 0,
+        "frontierRecallCount": 3,
+        "frontierRecallDenominator": 3,
+        "frontierRecallPct": 100,
+        "top5Overlap": 3,
+        "diversity": {
+          "distinctUtilityValues": 3,
+          "packageShapes": 1,
+          "alternatives": 3
+        },
+        "runtimeMs": 91.33,
+        "memory": {
+          "heapDeltaBytes": -3154864,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 289592016,
+          "rssAfterBytes": 713945088
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 3
+      },
+      "thorough": {
+        "evaluations": 81,
+        "limits": {
+          "maxEvaluations": 600,
+          "deadlineMs": 60000,
+          "maxPerSide": 1,
+          "maxPackageSize": 1,
+          "smallPoolLimit": 400,
+          "pools": {
+            "myAssets": 9,
+            "partnerAssets": 9
+          }
+        },
+        "budgetRespected": true,
+        "truncated": false,
+        "searchComplete": true,
+        "exhaustive": false,
+        "globalOptimalityClaimed": false,
+        "validCandidates": 81,
+        "unmeasuredValid": 0,
+        "evidenceBlockedAttempts": 0,
+        "poolSpace": 81,
+        "evaluatedPctOfPool": 100,
+        "alternatives": 3,
+        "recommendationAction": "trade",
+        "recommendationKey": "player:t1-wr2=>player:t2-wr2",
+        "recommendationDominatedVsReference": false,
+        "recommendationUtility": 0.3111,
+        "bestUtility": 0.3111,
+        "bestKey": "player:t1-wr2=>player:t2-wr2",
+        "referenceBestUtility": 0.3111,
+        "absoluteRegret": 0,
+        "frontierRecallCount": 3,
+        "frontierRecallDenominator": 3,
+        "frontierRecallPct": 100,
+        "top5Overlap": 3,
+        "diversity": {
+          "distinctUtilityValues": 3,
+          "packageShapes": 1,
+          "alternatives": 3
+        },
+        "runtimeMs": 94.92,
+        "memory": {
+          "heapDeltaBytes": -3117080,
+          "rssDeltaBytes": 0,
+          "heapAfterBytes": 286479776,
+          "rssAfterBytes": 713945088
+        },
+        "sensitivity": {
+          "recommendationStable": true
+        },
+        "evidenceCompleteAlternatives": 3
+      }
+    }
+  },
+  "budgetSweep8x8": [
+    {
+      "budget": 32,
+      "evaluations": 32,
+      "limits": {
+        "maxEvaluations": 32,
+        "deadlineMs": 60000,
+        "maxPerSide": 2,
+        "maxPackageSize": 2,
+        "smallPoolLimit": 400,
+        "pools": {
+          "myAssets": 8,
+          "partnerAssets": 8
+        }
+      },
+      "budgetRespected": true,
+      "truncated": true,
+      "searchComplete": false,
+      "exhaustive": false,
+      "globalOptimalityClaimed": false,
+      "validCandidates": 32,
+      "unmeasuredValid": 0,
+      "evidenceBlockedAttempts": 0,
+      "poolSpace": 1296,
+      "evaluatedPctOfPool": 2.469,
+      "alternatives": 14,
+      "recommendationAction": "trade",
+      "recommendationKey": "player:q1-rb3=>player:q2-qb1|player:q2-rb1",
+      "recommendationDominatedVsReference": false,
+      "recommendationUtility": 1.32643,
+      "bestUtility": 1.32643,
+      "bestKey": "player:q1-rb3=>player:q2-qb1|player:q2-rb1",
+      "referenceBestUtility": 1.39676,
+      "absoluteRegret": 0.07033,
+      "frontierRecallCount": 8,
+      "frontierRecallDenominator": 83,
+      "frontierRecallPct": 9.64,
+      "top5Overlap": 1,
+      "diversity": {
+        "distinctUtilityValues": 14,
+        "packageShapes": 2,
+        "alternatives": 14
+      },
+      "runtimeMs": 48.63,
+      "memory": {
+        "heapDeltaBytes": 23029392,
+        "rssDeltaBytes": 393216,
+        "heapAfterBytes": 486600016,
+        "rssAfterBytes": 652472320
+      },
+      "sensitivity": {
+        "recommendationStable": true
+      },
+      "evidenceCompleteAlternatives": 14
+    },
+    {
+      "budget": 52,
+      "evaluations": 52,
+      "limits": {
+        "maxEvaluations": 52,
+        "deadlineMs": 60000,
+        "maxPerSide": 2,
+        "maxPackageSize": 2,
+        "smallPoolLimit": 400,
+        "pools": {
+          "myAssets": 8,
+          "partnerAssets": 8
+        }
+      },
+      "budgetRespected": true,
+      "truncated": true,
+      "searchComplete": false,
+      "exhaustive": false,
+      "globalOptimalityClaimed": false,
+      "validCandidates": 52,
+      "unmeasuredValid": 0,
+      "evidenceBlockedAttempts": 0,
+      "poolSpace": 1296,
+      "evaluatedPctOfPool": 4.012,
+      "alternatives": 15,
+      "recommendationAction": "trade",
+      "recommendationKey": "player:q1-rb3=>player:q2-qb1|player:q2-rb1",
+      "recommendationDominatedVsReference": false,
+      "recommendationUtility": 1.32643,
+      "bestUtility": 1.32643,
+      "bestKey": "player:q1-rb3=>player:q2-qb1|player:q2-rb1",
+      "referenceBestUtility": 1.39676,
+      "absoluteRegret": 0.07033,
+      "frontierRecallCount": 15,
+      "frontierRecallDenominator": 83,
+      "frontierRecallPct": 18.07,
+      "top5Overlap": 2,
+      "diversity": {
+        "distinctUtilityValues": 15,
+        "packageShapes": 1,
+        "alternatives": 15
+      },
+      "runtimeMs": 52.84,
+      "memory": {
+        "heapDeltaBytes": -25559104,
+        "rssDeltaBytes": 2359296,
+        "heapAfterBytes": 461064704,
+        "rssAfterBytes": 654831616
+      },
+      "sensitivity": {
+        "recommendationStable": false
+      },
+      "evidenceCompleteAlternatives": 15
+    },
+    {
+      "budget": 80,
+      "evaluations": 80,
+      "limits": {
+        "maxEvaluations": 80,
+        "deadlineMs": 60000,
+        "maxPerSide": 2,
+        "maxPackageSize": 2,
+        "smallPoolLimit": 400,
+        "pools": {
+          "myAssets": 8,
+          "partnerAssets": 8
+        }
+      },
+      "budgetRespected": true,
+      "truncated": true,
+      "searchComplete": false,
+      "exhaustive": false,
+      "globalOptimalityClaimed": false,
+      "validCandidates": 80,
+      "unmeasuredValid": 0,
+      "evidenceBlockedAttempts": 0,
+      "poolSpace": 1296,
+      "evaluatedPctOfPool": 6.173,
+      "alternatives": 15,
+      "recommendationAction": "trade",
+      "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "recommendationDominatedVsReference": false,
+      "recommendationUtility": 1.39676,
+      "bestUtility": 1.39676,
+      "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "referenceBestUtility": 1.39676,
+      "absoluteRegret": 0,
+      "frontierRecallCount": 15,
+      "frontierRecallDenominator": 83,
+      "frontierRecallPct": 18.07,
+      "top5Overlap": 5,
+      "diversity": {
+        "distinctUtilityValues": 15,
+        "packageShapes": 1,
+        "alternatives": 15
+      },
+      "runtimeMs": 111.48,
+      "memory": {
+        "heapDeltaBytes": -7273712,
+        "rssDeltaBytes": 4456448,
+        "heapAfterBytes": 453808968,
+        "rssAfterBytes": 659288064
+      },
+      "sensitivity": {
+        "recommendationStable": false
+      },
+      "evidenceCompleteAlternatives": 15
+    },
+    {
+      "budget": 240,
+      "evaluations": 235,
+      "limits": {
+        "maxEvaluations": 240,
+        "deadlineMs": 60000,
+        "maxPerSide": 2,
+        "maxPackageSize": 2,
+        "smallPoolLimit": 400,
+        "pools": {
+          "myAssets": 8,
+          "partnerAssets": 8
+        }
+      },
+      "budgetRespected": true,
+      "truncated": true,
+      "searchComplete": false,
+      "exhaustive": false,
+      "globalOptimalityClaimed": false,
+      "validCandidates": 235,
+      "unmeasuredValid": 0,
+      "evidenceBlockedAttempts": 0,
+      "poolSpace": 1296,
+      "evaluatedPctOfPool": 18.133,
+      "alternatives": 15,
+      "recommendationAction": "trade",
+      "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "recommendationDominatedVsReference": false,
+      "recommendationUtility": 1.39676,
+      "bestUtility": 1.39676,
+      "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "referenceBestUtility": 1.39676,
+      "absoluteRegret": 0,
+      "frontierRecallCount": 15,
+      "frontierRecallDenominator": 83,
+      "frontierRecallPct": 18.07,
+      "top5Overlap": 5,
+      "diversity": {
+        "distinctUtilityValues": 15,
+        "packageShapes": 1,
+        "alternatives": 15
+      },
+      "runtimeMs": 303.64,
+      "memory": {
+        "heapDeltaBytes": 39107872,
+        "rssDeltaBytes": 6029312,
+        "heapAfterBytes": 492933824,
+        "rssAfterBytes": 665317376
+      },
+      "sensitivity": {
+        "recommendationStable": false
+      },
+      "evidenceCompleteAlternatives": 15
+    },
+    {
+      "budget": 480,
+      "evaluations": 465,
+      "limits": {
+        "maxEvaluations": 480,
+        "deadlineMs": 60000,
+        "maxPerSide": 2,
+        "maxPackageSize": 2,
+        "smallPoolLimit": 400,
+        "pools": {
+          "myAssets": 8,
+          "partnerAssets": 8
+        }
+      },
+      "budgetRespected": true,
+      "truncated": true,
+      "searchComplete": false,
+      "exhaustive": false,
+      "globalOptimalityClaimed": false,
+      "validCandidates": 465,
+      "unmeasuredValid": 0,
+      "evidenceBlockedAttempts": 0,
+      "poolSpace": 1296,
+      "evaluatedPctOfPool": 35.88,
+      "alternatives": 15,
+      "recommendationAction": "trade",
+      "recommendationKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "recommendationDominatedVsReference": false,
+      "recommendationUtility": 1.39676,
+      "bestUtility": 1.39676,
+      "bestKey": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+      "referenceBestUtility": 1.39676,
+      "absoluteRegret": 0,
+      "frontierRecallCount": 15,
+      "frontierRecallDenominator": 83,
+      "frontierRecallPct": 18.07,
+      "top5Overlap": 5,
+      "diversity": {
+        "distinctUtilityValues": 15,
+        "packageShapes": 1,
+        "alternatives": 15
+      },
+      "runtimeMs": 543.44,
+      "memory": {
+        "heapDeltaBytes": -102096,
+        "rssDeltaBytes": 14811136,
+        "heapAfterBytes": 492847560,
+        "rssAfterBytes": 680128512
+      },
+      "sensitivity": {
+        "recommendationStable": false
+      },
+      "evidenceCompleteAlternatives": 15
+    }
+  ],
+  "independentFrontier": {
+    "4x4": {
+      "independentPackagesApplied": 100,
+      "skippedInvalid": 0,
+      "combos": 100,
+      "optimizerValidCandidates": 100,
+      "referenceFrontierCount": 20,
+      "optimizerFrontierCount": 20,
+      "sameFrontier": true,
+      "sameDominatedSet": true,
+      "missingFromOptimizerFrontier": [],
+      "extraInOptimizerFrontier": [],
+      "comparedDimensions": [
+        "lineupDelta",
+        "depthDelta",
+        "futureDelta",
+        "capitalDelta",
+        "youthDelta",
+        "marketValueDelta"
+      ]
+    },
+    "6x6": {
+      "independentPackagesApplied": 441,
+      "skippedInvalid": 0,
+      "combos": 441,
+      "optimizerValidCandidates": 441,
+      "referenceFrontierCount": 58,
+      "optimizerFrontierCount": 58,
+      "sameFrontier": true,
+      "sameDominatedSet": true,
+      "missingFromOptimizerFrontier": [],
+      "extraInOptimizerFrontier": [],
+      "comparedDimensions": [
+        "lineupDelta",
+        "depthDelta",
+        "futureDelta",
+        "capitalDelta",
+        "youthDelta",
+        "marketValueDelta"
+      ]
+    }
+  },
+  "malformedVectorProbe": {
+    "sourceSlice": {
+      "file": "strategy-optimizer.js",
+      "startLine": 243,
+      "endLine": 299,
+      "note": "Exact source slice of dominates + computePareto executed in a VM; this probes the helper contract, not UI reachability."
+    },
+    "lyingFlagRecomputed": {
+      "finiteB_paretoEfficient": false,
+      "finiteB_dominatedBy": [
+        "a"
+      ],
+      "expected": "recomputed to dominated by a"
+    },
+    "missingOutcomeVectorExcluded": {
+      "effective": "missing-outcome-dimension",
+      "paretoEfficient": false
+    },
+    "incompleteEvidenceExcluded": {
+      "effective": "incomplete-evidence",
+      "paretoEfficient": false
+    },
+    "nonFiniteDimension": {
+      "NaN": {
+        "id": "nan",
+        "paretoEfficient": false,
+        "onFrontier": false,
+        "paretoExcluded": "non-finite-outcome"
+      },
+      "Infinity": {
+        "id": "inf",
+        "paretoEfficient": false,
+        "onFrontier": false,
+        "paretoExcluded": "non-finite-outcome"
+      },
+      "expected": "excluded or marked non-efficient; must not enter frontier"
+    }
+  },
+  "allocationSymmetry": {
+    "fixture": "12-point unanimity game; first three trades necessary, remaining trades dummies",
+    "rows": [
+      {
+        "n": 3,
+        "default": {
+          "method": "exact",
+          "scenarioCalls": 8,
+          "ms": 0.323,
+          "shares": [
+            -4,
+            -4,
+            -4
+          ],
+          "symmetric": true
+        },
+        "exactLimit14": {
+          "method": "exact",
+          "scenarioCalls": 8,
+          "ms": 0.07,
+          "shares": [
+            -4,
+            -4,
+            -4
+          ],
+          "symmetric": true
+        }
+      },
+      {
+        "n": 8,
+        "default": {
+          "method": "exact",
+          "scenarioCalls": 256,
+          "ms": 1.583,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        },
+        "exactLimit14": {
+          "method": "exact",
+          "scenarioCalls": 256,
+          "ms": 1.322,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        }
+      },
+      {
+        "n": 9,
+        "default": {
+          "method": "exact",
+          "scenarioCalls": 512,
+          "ms": 2.776,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        },
+        "exactLimit14": {
+          "method": "exact",
+          "scenarioCalls": 512,
+          "ms": 2.621,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        }
+      },
+      {
+        "n": 10,
+        "default": {
+          "method": "exact",
+          "scenarioCalls": 1024,
+          "ms": 5.534,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        },
+        "exactLimit14": {
+          "method": "exact",
+          "scenarioCalls": 1024,
+          "ms": 6.844,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        }
+      },
+      {
+        "n": 11,
+        "default": {
+          "method": "exact",
+          "scenarioCalls": 2048,
+          "ms": 13.413,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        },
+        "exactLimit14": {
+          "method": "exact",
+          "scenarioCalls": 2048,
+          "ms": 13.278,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        }
+      },
+      {
+        "n": 12,
+        "default": {
+          "method": "exact",
+          "scenarioCalls": 4096,
+          "ms": 26.056,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        },
+        "exactLimit14": {
+          "method": "exact",
+          "scenarioCalls": 4096,
+          "ms": 31.32,
+          "shares": [
+            -4,
+            -4,
+            -4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "symmetric": true
+        }
+      }
+    ],
+    "efficiencyAllReconcile": false
+  },
+  "checks": [
+    {
+      "name": "grid 4x4 exhaustive complete",
+      "ok": true,
+      "detail": {
+        "evals": 100,
+        "pool": 100,
+        "complete": true
+      }
+    },
+    {
+      "name": "grid 4x4 exhaustive asserts no global optimality beyond enumeration",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 4x4 fast budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 62,
+        "budget": 80
+      }
+    },
+    {
+      "name": "grid 4x4 fast recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 4x4 fast no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 4x4 fast finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 4x4 balanced budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 100,
+        "budget": 240
+      }
+    },
+    {
+      "name": "grid 4x4 balanced recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 4x4 balanced no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 4x4 balanced finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 4x4 thorough budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 100,
+        "budget": 600
+      }
+    },
+    {
+      "name": "grid 4x4 thorough recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "pick:2027-1-1=>player:q2-rb1|player:q2-wr1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 4x4 thorough no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 4x4 thorough finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 6x6 exhaustive complete",
+      "ok": true,
+      "detail": {
+        "evals": 441,
+        "pool": 441,
+        "complete": true
+      }
+    },
+    {
+      "name": "grid 6x6 exhaustive asserts no global optimality beyond enumeration",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 6x6 fast budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 68,
+        "budget": 80
+      }
+    },
+    {
+      "name": "grid 6x6 fast recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 6x6 fast no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 6x6 fast finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 6x6 balanced budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 220,
+        "budget": 240
+      }
+    },
+    {
+      "name": "grid 6x6 balanced recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 6x6 balanced no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 6x6 balanced finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 6x6 thorough budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 441,
+        "budget": 600
+      }
+    },
+    {
+      "name": "grid 6x6 thorough recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "pick:2027-2-1=>player:q2-rb1|player:q2-wr1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 6x6 thorough no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 6x6 thorough finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 8x8 exhaustive complete",
+      "ok": true,
+      "detail": {
+        "evals": 1296,
+        "pool": 1296,
+        "complete": true
+      }
+    },
+    {
+      "name": "grid 8x8 exhaustive asserts no global optimality beyond enumeration",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 8x8 fast budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 80,
+        "budget": 80
+      }
+    },
+    {
+      "name": "grid 8x8 fast recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 8x8 fast no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 8x8 fast finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 8x8 balanced budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 235,
+        "budget": 240
+      }
+    },
+    {
+      "name": "grid 8x8 balanced recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 8x8 balanced no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 8x8 balanced finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 8x8 thorough budget respected",
+      "ok": true,
+      "detail": {
+        "evals": 581,
+        "budget": 600
+      }
+    },
+    {
+      "name": "grid 8x8 thorough recommendation not dominated by exhaustive feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-qb1|player:q2-rb1",
+        "dominated": false
+      }
+    },
+    {
+      "name": "grid 8x8 thorough no global optimality claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "grid 8x8 thorough finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective contend exhaustive complete on 8x8",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective contend fast recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-qb1|player:q2-rb1"
+      }
+    },
+    {
+      "name": "objective contend fast finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective contend balanced recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-qb1|player:q2-rb1"
+      }
+    },
+    {
+      "name": "objective contend balanced finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective contend thorough recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-qb1|player:q2-rb1"
+      }
+    },
+    {
+      "name": "objective contend thorough finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective rebuild exhaustive complete on 8x8",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective rebuild fast recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1"
+      }
+    },
+    {
+      "name": "objective rebuild fast finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective rebuild balanced recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1"
+      }
+    },
+    {
+      "name": "objective rebuild balanced finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective rebuild thorough recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1"
+      }
+    },
+    {
+      "name": "objective rebuild thorough finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective acquire_undervalued exhaustive complete on 8x8",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective acquire_undervalued fast recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-rb3|player:q2-wr2"
+      }
+    },
+    {
+      "name": "objective acquire_undervalued fast finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective acquire_undervalued balanced recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-rb3|player:q2-wr2"
+      }
+    },
+    {
+      "name": "objective acquire_undervalued balanced finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective acquire_undervalued thorough recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb2=>player:q2-rb3|player:q2-wr2"
+      }
+    },
+    {
+      "name": "objective acquire_undervalued thorough finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective retool exhaustive complete on 8x8",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective retool fast recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1"
+      }
+    },
+    {
+      "name": "objective retool fast finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective retool balanced recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1"
+      }
+    },
+    {
+      "name": "objective retool balanced finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "objective retool thorough recommendation not dominated",
+      "ok": true,
+      "detail": {
+        "rec": "player:q1-rb1=>pick:2027-1-2|player:q2-wr1"
+      }
+    },
+    {
+      "name": "objective retool thorough finite utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "format superflex+TE-premium exhaustive complete",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "format superflex+TE-premium fast recommendation not dominated",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "format superflex+TE-premium balanced recommendation not dominated",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "format superflex+TE-premium thorough recommendation not dominated",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "missing-evidence fast has no NaN/Infinity utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "missing-evidence balanced has no NaN/Infinity utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "missing-evidence thorough has no NaN/Infinity utilities",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "balanced fair fixture exhaustive complete",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "balanced fair fixture fast recommendation not dominated by balanced feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "player:t1-wr2=>player:t2-wr2"
+      }
+    },
+    {
+      "name": "balanced fair fixture balanced recommendation not dominated by balanced feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "player:t1-wr2=>player:t2-wr2"
+      }
+    },
+    {
+      "name": "balanced fair fixture thorough recommendation not dominated by balanced feasible frontier",
+      "ok": true,
+      "detail": {
+        "rec": "player:t1-wr2=>player:t2-wr2"
+      }
+    },
+    {
+      "name": "computePareto recomputes lying dominance flags",
+      "ok": true,
+      "detail": {
+        "efficient": false,
+        "dominatedBy": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "computePareto excludes missing outcome vectors and incomplete evidence",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "confirmedDefects": [],
+  "summary": {
+    "checksPassed": 83,
+    "checksFailed": 0,
+    "confirmedDefects": []
+  }
+}

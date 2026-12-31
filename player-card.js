@@ -56,6 +56,38 @@
     return map;
   }
 
+  // Player analytics derived from the shared engine: production per 1,000 of
+  // value, weekly distribution, market volatility, trajectory and scarcity. All
+  // fields are additive and null when evidence is unknown; nothing is zero-filled.
+  function refreshDerived(r) {
+    const Sx = window.VaultStrategyCore || window.VaultStrategy;
+    if (!Sx || typeof Sx.playerEvidence !== 'function' || !r || r.isPick) return;
+    try {
+      const ev = Sx.playerEvidence({ ...r, pid: r.pid, name: r.player, pos: r.pos, age: r.age, value: r.value, ppg: r.ppg, healthyPpg: r.healthyPpg, vorp: r.vorp, seasonHistory: r.seasonHistory, trendSeries: r.trendSeries }, {
+        currentSeason: leagueObj?.season, trendSeries: r.trendSeries, seasonHistory: r.seasonHistory,
+        weeklyPoints: r._weeklyPlayed || null, teamGames: r._weeklyTeamGames ?? null,
+        replacementLevel: r.replacementLevel ?? null, starterThreshold: r.replacementLevel ?? (Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null)
+      });
+      const price = ev.productionRelativeToPrice || {}, wk = ev.production.weekly || {}, vol = ev.historicalMarket?.volatility || {}, traj = ev.productionTrajectory || {}, ru = ev.rosterUsefulness || {};
+      r.ppgPer1000 = price.status === 'known' ? price.pointsPer1000Value : null;
+      r.ppgPer1000Basis = price.status === 'known' ? price.basis : null;
+      r.weeklyMedian = wk.status === 'known' ? wk.median : null;
+      r.weeklyFloor = wk.status === 'known' ? wk.floorQ25 : null;
+      r.weeklyCeiling = wk.status === 'known' ? wk.ceilingQ90 : null;
+      r.weeklySd = wk.status === 'known' ? wk.sd : null;
+      r.starterQualityRate = wk.status === 'known' && wk.starterQualityRate != null ? wk.starterQualityRate : null;
+      r.starterQualityWeeks = wk.status === 'known' ? wk.starterQualityWeeks : null;
+      r.weeklyGames = wk.status === 'known' ? wk.games : null;
+      r.weeklyAvailabilityPct = wk.status === 'known' && wk.observedAvailabilityShare != null ? Math.round(wk.observedAvailabilityShare * 1000) / 10 : null;
+      r.availabilityAdjustedPpg = wk.status === 'known' ? wk.availabilityAdjustedPpg : null;
+      r.trendVolatility = vol.status === 'known' ? vol.returnSdPct : null;
+      r.trendMaxDrawdown = vol.status === 'known' ? vol.maxDrawdownPct : null;
+      r.trendTotalPct = ev.historicalMarket?.totalPct ?? null;
+      r.trajectoryDelta = traj.status === 'known' ? traj.deltaPpg : null;
+      r.trajectorySlope = traj.status === 'known' ? traj.slopePpgPerSeason : null;
+      r.evidence = ev;
+    } catch (e) { /* additive analytics only; never block the page */ }
+  }
   // Recomputes each row's windowed trend series (and the sparkline/delta/modal
   // charts derived from it) from the full trendSeries every row already
   // carries — called once on load and again whenever the window toggle
@@ -300,7 +332,7 @@
       </div>`;
   }
   // What he really scored each week, in this league's scoring. Loaded with the first card.
-  let weeklyLoad = null;
+  const weeklyLoads = new Map();
   // Who holds him in this league (user's list, 2026-11-05). Sleeper's rosters, so it works before the page's teams are built.
   function renderHolder(r) {
     const box = document.getElementById('pcHolder'), id = leagueObj?.league_id;
@@ -316,7 +348,18 @@
       box.innerHTML = `<div class="mb-1">On ${Vault.teamLink({ rosterId: held.roster_id, teamName: Vault.teamLabel(u, held.roster_id) })}</div><div class="flex flex-wrap gap-2"><a class="vault-btn vault-btn-muted" href="${url('team-analyzer.html',{team:held.roster_id})}">Owner's roster</a><a class="vault-btn vault-btn-muted" href="${url('managers.html',{team:held.roster_id})}">Manager record</a><a class="vault-btn vault-btn-muted" href="${url('trade.html',{coach:'player',player:'p_'+r.pid,with:held.roster_id})}">Build offer</a></div>`;
     }).catch(() => {});
   }
-  const loadWeekly = () => (weeklyLoad ||= fetch(`data/weekly/${leagueObj?.season}.json`).then(res => (res.ok ? res.json() : null)).catch(() => null));
+  const loadWeekly = () => {
+    const season = String(leagueObj?.season ?? '');
+    if (!/^20\d{2}$/.test(season)) return Promise.resolve(null);
+    if (!weeklyLoads.has(season)) {
+      const task = Vault.publicDataResponse(`data/weekly/${season}.json`).then(res => (res.ok ? res.json() : null)).catch(() => null).then(file => {
+        if (!file && weeklyLoads.get(season) === task) weeklyLoads.delete(season);
+        return file;
+      });
+      weeklyLoads.set(season, task);
+    }
+    return weeklyLoads.get(season);
+  };
   function boomBust(played, r) {
     if (played.length < 3) return '';
     const pts = played.map(w => w.pts), line = Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null;
@@ -327,9 +370,25 @@
   function renderEvidence(r) {
     const box = document.getElementById('pcEvidence');
     if (!box || !r || !window.VaultStrategyUI) return;
-    const pool = (allRows || []).filter(x => x && x.player).map(x => ({ name: x.player, pos: x.pos, age: x.age, value: x.value, seasonPpg: x.seasonHistory ? (Object.keys(x.seasonHistory).sort().reverse().map(k => x.seasonHistory[k] && x.seasonHistory[k].ppg).find(v => Number.isFinite(v)) ?? null) : null }));
-    const threshold = Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null;
-    box.innerHTML = VaultStrategyUI.playerEvidenceHtml(r, { currentSeason: leagueObj?.season, weeklyPoints: r._weeklyPlayed || null, starterThreshold: threshold, playerPool: pool, tradeStats: r._tradeStats || null });
+    const pool = (allRows || []).filter(x => x && x.player).map(x => ({ name: x.player, pos: x.pos, age: x.age, value: x.value, ppg: x.healthyPpg ?? x.ppg, seasonPpg: x.seasonHistory ? (Object.keys(x.seasonHistory).sort().reverse().map(k => x.seasonHistory[k] && x.seasonHistory[k].ppg).find(v => Number.isFinite(v)) ?? null) : null }));
+    const threshold = r.replacementLevel ?? (Number.isFinite(r.ppg) && Number.isFinite(r.vorp) ? r.ppg - r.vorp : null);
+    // When a league roster is available on the page, compute exact roster-specific
+    // marginal lineup usefulness; otherwise the evidence contract marks it unavailable.
+    let ownedTeam = null;
+    try {
+      const candidates = [];
+      if (typeof teamsBuilt !== 'undefined' && Array.isArray(teamsBuilt)) candidates.push(teamsBuilt);
+      if (Array.isArray(window._allTeams)) candidates.push(window._allTeams);
+      if (Array.isArray(window._teams)) candidates.push(window._teams);
+      if (Array.isArray(window.teamsBuilt)) candidates.push(window.teamsBuilt);
+      const teams = candidates.find(a => a.length) || [];
+      ownedTeam = teams.find(t => Array.isArray(t.plist) && t.plist.some(p => String(p.id) === String(r.pid))) || null;
+    } catch {}
+    box.innerHTML = VaultStrategyUI.playerEvidenceHtml(r, {
+      currentSeason: leagueObj?.season, weeklyPoints: r._weeklyPlayed || null, teamGames: r._weeklyTeamGames ?? null,
+      starterThreshold: threshold, replacementLevel: r.replacementLevel ?? null, playerPool: pool, tradeStats: r._tradeStats || null,
+      roster: ownedTeam?.plist || null, slots: window._slots || null, weeks: Vault._lineupWeeks || null
+    });
   }
   function renderWeekly(r) {
     const box = document.getElementById('pcWeekly');
@@ -342,11 +401,15 @@
         const week = i + 1, row = pl.w[week];
         if (!row) return { week };
         const st = {}; file.keys.forEach((k, j) => { st[k] = row[j + 3]; });
-        return { week, opp: row[1], pts: Vault.scoreStats(st, scoringSettings), played: row[snaps + 3] > 0 || st.gp > 0 };
+        return { week, team: row[0], opp: row[1], pts: Vault.scoreStats(st, scoringSettings), played: row[snaps + 3] > 0 || st.gp > 0 };
       });
       const played = weeks.filter(w => w.played);
       if (!played.length) return;
       r._weeklyPlayed = weeks.map(w => ({ week: w.week, pts: w.pts, played: !!w.played }));
+      const teamWeeks = new Set();
+      played.forEach(w => { const t = w.team; if (t && file.teams?.[t]) Object.keys(file.teams[t]).forEach(k => teamWeeks.add(k)); });
+      r._weeklyTeamGames = teamWeeks.size || null;
+      refreshDerived(r);
       renderEvidence(r);
       const avg = l => l.reduce((s, w) => s + w.pts, 0) / l.length, recent = played.slice(-4);
       const W = 460, H = 96, B = 16, T = 12, max = Math.max(...played.map(w => w.pts), 1), step = W / weeks.length, y = v => T + (1 - v / max) * (H - B - T);
@@ -457,12 +520,14 @@
       const pct = Math.round(mp.adj), peer = Math.round(marketPeerPct(mp) ?? 0), tone = Math.abs(peer) < 3 ? 'text-zinc-300' : peer > 0 ? 'text-emerald-300' : 'text-orange-300';
       const label = marketAdjText(mp), amount = label.replace(/ (over|under)$/, '');
       const read = Math.abs(pct) < 3 ? 'right about his KTC value' : `${amount} ${pct > 0 ? 'more' : 'less'} than KTC says`;
+      const fmtP = v => Number.isFinite(v) ? (v > 0 ? '+' : '') + v.toFixed(1) + '%' : '—';
+      const prov = `<details class="mt-1.5 text-[11px] text-zinc-500"><summary class="cursor-pointer hover:text-zinc-300">Price provenance</summary><div class="mt-1 leading-relaxed">Reference market value = KTC value; observed acquisition cost = what acquiring managers actually sent in the completed trades behind this read; market premium = applied published grade (runtime read is diagnostic); package consolidation and roster-specific utility are separate concepts, not additions to his individual market price. Estimator: ${Vault.escapeHtml((m.estimator && m.estimator.name) || 'upper-middle median')} (${Vault.escapeHtml((m.estimator && m.estimator.version) || 'market-data-runtime-v1')}). Population: ${m.n} completed trades where he was the main piece, ${Vault.escapeHtml(String(m.dateStart || '?'))}..${Vault.escapeHtml(String(m.dateEnd || '?'))} (${Number.isFinite(m.days) ? m.days : '?'}d), ${Vault.escapeHtml(m.like || 'format unknown')}${m.formatFallback ? ' (fallback tier)' : ' (exact format tier)'}; source mix KTC ${m.sourceMix ? m.sourceMix.ktc : '?'} / Sleeper ${m.sourceMix ? m.sourceMix.sleeper : '?'}. Empirical uncertainty: p25..p75 ${fmtP(m.low)}..${fmtP(m.high)}, p10..p90 ${fmtP(m.p10)}..${fmtP(m.p90)} (observed spread, not a confidence interval). Applied published grade ${fmtP(m.publishedPremium ?? m.premium)}${Number.isFinite(m.runtimePremium) ? `; runtime comparable read ${fmtP(m.runtimePremium)} (${fmtP((m.publishedPremium ?? m.premium) - m.runtimePremium)} difference)` : ''}. Runtime and published use different pool selection, median convention, risen/suppression filters and rounding; agreement is not correctness evidence. <a class="underline hover:text-zinc-300" href="how_we_grade.html">Pricing methods</a>.</div></details>`;
       box.innerHTML = shell(`
         <div class="flex items-baseline gap-3 flex-wrap mt-1">
           <span class="num text-[30px] text-zinc-100">${at(mp.adj)}${(Math.abs(m.premium) > MARKET_ADJ_CAP ? '+' : '')}</span>
           <span class="text-[13px] ${tone} cursor-help" title="${MARKET_PEER_TIP}">${marketPeerPhrase(mp)}</span><span class="text-[13px] text-zinc-500">KTC value ${fmtInt(r.value)}</span>
         </div>
-        <div class="text-[12px] text-zinc-400 mt-1 leading-relaxed">Teams getting him paid ${read}, usually ${at(m.low)} to ${at(m.high)}. The price trade value uses: the median of every completed trade he headlined in your format over the last 45 days, counted the way trade value counts extra pieces; the range is from ${m.n} of those, in leagues like yours (${m.like}).</div>${liqLine}`);
+        <div class="text-[12px] text-zinc-400 mt-1 leading-relaxed">Teams getting him paid ${read}, usually ${at(m.low)} to ${at(m.high)}. The price trade value uses: the median of every completed trade he headlined in your format over the last 45 days, counted the way trade value counts extra pieces; the range is from ${m.n} of those, in leagues like yours (${m.like}).</div>${prov}${liqLine}`);
     });
   }
 
@@ -495,7 +560,7 @@
   // first card opened, then fills in every player's history and redraws that card.
   let statsLoad = null, cardOpen = null;
   function loadCardStats() {
-    return (statsLoad ||= fetch('data/history/player-stats.json').then(res => (res.ok ? res.json() : null)).catch(() => null).then(stats => {
+    return (statsLoad ||= Vault.publicDataResponse('data/history/player-stats.json').then(res => (res.ok ? res.json() : null)).catch(() => null).then(stats => {
       if (!stats) { statsLoad = null; return; }
       allRows.forEach(r => {
         const byIdx = stats.players?.[r.norm];
@@ -605,7 +670,7 @@
         });
         if (!Object.keys(seasonHistory).length) seasonHistory = null;
       }
-      return { player: p.name, norm, inj, playoff, pos: p.pos, team: sp?.team || TEAM_ALIAS[p.team] || p.team, age: p.age, value, ppg, vorp, trendSeries, yearsExp, seasonHistory, pid, out, bench, gamesLeft, weeksLeft: weeksLeft.length, healthyPpg };
+      return { player: p.name, norm, inj, playoff, pos: p.pos, team: sp?.team || TEAM_ALIAS[p.team] || p.team, age: p.age, value, ppg, vorp, replacementLevel: replacementLevels[p.pos] ?? null, trendSeries, yearsExp, seasonHistory, pid, out, bench, gamesLeft, weeksLeft: weeksLeft.length, healthyPpg };
     });
 
     // Draft picks, ranked among the players (2026-10-25, user: "i want picks to be
@@ -636,7 +701,37 @@
       const scored = list.filter(r => r.ppg > 0).sort((a, b) => b.ppg - a.ppg);
       scored.forEach((r, i) => { r.ppgRank = i + 1; r.ppgCount = scored.length; });
     });
+    // Shared player analytics for every priced row (price-relative production,
+    // market volatility/appreciation, trajectory, scarcity). Weekly distribution
+    // fields fill in lazily from loadDistributions().
+    allRows.forEach(r => { if (!r.isPick) refreshDerived(r); });
 
+    return allRows;
+  }
+  // Lazily attach observed weekly scoring distributions for rankings analysis.
+  // Loaded from the same static current-season file the player card uses; rows
+  // keep null distribution fields when a player has no weekly rows.
+  async function loadDistributions() {
+    if (!leagueObj || !allRows.length) return allRows;
+    const file = await loadWeekly();
+    if (!file || !file.players) return allRows;
+    const keys = file.keys || [];
+    allRows.forEach(r => {
+      if (r.isPick || !r.pid) return;
+      const pl = file.players[String(r.pid)];
+      if (!pl || !pl.w) return;
+      const played = [], teamWeeks = new Set();
+      Object.entries(pl.w).forEach(([week, arr]) => {
+        const st = {}; keys.forEach((k, i) => { const v = arr[3 + i]; if (v) st[k] = v; });
+        played.push({ week: +week, pts: Vault.scoreStats(st, scoringSettings), played: true });
+        if (arr[0] && file.teams?.[arr[0]]) Object.keys(file.teams[arr[0]]).forEach(k => teamWeeks.add(k));
+      });
+      if (!played.length) return;
+      r._weeklyPlayed = played;
+      r._weeklyTeamGames = teamWeeks.size || null;
+      refreshDerived(r);
+    });
+    applyTrendWindow();
     return allRows;
   }
   function load(cfg) {
@@ -645,7 +740,7 @@
   }
   // A page that isn't Rankings: read its league the way Rankings does.
   function ensure() {
-    return loading ||= fetch(`https://api.sleeper.app/v1/league/${Vault.getLeagueId()}`).then(r => r.json()).catch(() => null).then(league => {
+    return loading ||= Vault.sleeperJson(`https://api.sleeper.app/v1/league/${Vault.getLeagueId()}`, 5).catch(() => null).then(league => {
       const ok = league && !league.error;
       return load({ league: ok ? league : null, isSF: ok ? Vault.isSuperflex(league) : true, scoring: ok ? league.scoring_settings || {} : {}, positions: ok ? league.roster_positions || [] : [], teams: ok ? league.total_rosters || 10 : 10 });
     }).catch(e => { loading = null; throw e; });
@@ -778,7 +873,7 @@
   let searchList = null;
   async function loadSearch() {
     if (searchList) return searchList;
-    const ktc = await fetch('data/ktc-values.json').then(r => r.json());
+    const ktc = await Vault.fetchKtcValues();
     const id = Vault.getLeagueId(), url = what => `https://api.sleeper.app/v1/league/${id}/${what}`;
     const [rosters, users] = id ? await Promise.all([Vault.sleeperJson(url('rosters'), 5), Vault.sleeperJson(url('users'), 5)]).catch(() => [[], []]) : [[], []];
     const teams = rosters.map(r => ({ team: r.roster_id, name: Vault.teamLabel(users.find(u => u.user_id === r.owner_id), r.roster_id) }));
@@ -811,5 +906,5 @@
   }
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } });
   document.addEventListener('click', e => { if (e.target.closest?.('#vnSearch')) openSearch(); });
-  window.PlayerCard = { load, open, outTip, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
+  window.PlayerCard = { load, loadDistributions, open, outTip, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
 })();

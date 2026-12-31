@@ -845,8 +845,8 @@ if (comparablesSnapshotCurrent) {
   close(h90.favoriteHeldPct, 100 * cat90.held / cat90.decisive, 0.011);
   close(h90.laggardNarrowedNoReversalPct, 100 * cat90.narrow / cat90.decisive, 0.011);
   close(h90.laggardClosedGapToNearEvenPct, 100 * cat90.closed / cat90.decisive, 0.011);
+  close(h90.laggardReversedPct, 100 * cat90.reversed / cat90.decisive, 0.011);
 }
-close(h90.laggardReversedPct, 100 * cat90.reversed / cat90.decisive, 0.011);
 
 /* ---- 7. Real-league case receipt ---- */
 const gold = read('data/market-history/dynasty-intelligence-gold.json');

@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
   /* Playoff Race: a Sleeper-style standings list with one plain status per team.
@@ -113,10 +113,11 @@
   </div>
 </main>
 
-<script src="vault-core.js?v=fce2f9aa"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
-<script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=367f8b37"></script>
+<script src="vault-core.js?v=bd532b2b"></script>
+<script src="vault-nav.js?v=dd6dd4fe"></script>
+<script src="vault-data-cache.js?v=b82f276c"></script>
+<script src="market-data.js?v=13af5f68"></script>
+<script src="player-card.js?v=9a0bd2ab"></script>
 <script>
 /* ============================================================
    PLAYOFF RACE
@@ -191,7 +192,7 @@ function weekPossibilities(teams, pairs, { N, P, B, G, gpw }) {
       for (let j = 0; j < N; j++) {
         if (j === i) continue;
         if (mx[j] < w[i]) below++;
-        if (w[j] > mx[i] || (w[j] === mx[i] && pf[j] > pf[i])) above++;
+        if (w[j] > mx[i] || (w[j] === mx[i] && (teams[j].pf > teams[i].pf || (teams[j].pf === teams[i].pf && teams[j].pa > teams[i].pa)))) above++;
       }
       if (below >= N - P) o.pc = true;
       if (above >= P) o.pe = true;

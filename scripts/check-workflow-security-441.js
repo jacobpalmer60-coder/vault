@@ -148,7 +148,36 @@ ok(foundJobPerms['confidence-shadow.yml']?.capture?.includes('contents: write'),
 ok(!foundJobPerms['confidence-shadow.yml']?.evaluate?.includes('actions: write'), 'shadow evaluate cannot dispatch workflows');
 ok(foundJobPerms['crawl-sleeper.yml']?.crawl?.includes('id-token: write'), 'crawler OIDC permission remains scoped to the crawl job');
 ok(foundJobPerms['crawl-sleeper.yml']?.crawl?.includes('actions: write'), 'crawler self-chain permission remains scoped');
+// Every job must declare a bounded timeout (no implicit 360-minute default).
+for (const file of files) {
+  const src = fs.readFileSync(path.join(WF, file), 'utf8');
+  const jobBlocks = src.split(/\njobs:\n/)[1]?.split(/\n  [A-Za-z0-9_-]+:\s*\n/g) || [];
+  const hasJobTimeout = /\n    timeout-minutes:\s*[1-9]\d*\n/.test(src);
+  if (/^\s{2}[A-Za-z0-9_-]+:\s*$/m.test(jobBlocks[0] || '') || jobBlocks.length) {
+    // A workflow with jobs must bound at least its first job; scripts with
+    // multiple jobs are expected to bound each one.
+    const jobNames = [...src.matchAll(/^  ([A-Za-z0-9_-]+):\s*$/gm)].map(m => m[1]);
+    const jobsPart = src.slice(src.indexOf('\njobs:\n'));
+    for (const name of jobNames) {
+      const start = jobsPart.indexOf('\n  ' + name + ':\n');
+      if (start < 0) continue;
+      const rest = jobsPart.slice(start + 1);
+      const next = rest.slice(1).search(/\n  [A-Za-z0-9_-]+:\s*\n/);
+      const block = next >= 0 ? rest.slice(0, next + 1) : rest;
+      ok(/\n    timeout-minutes:\s*[1-9]\d*\n/.test(block), `${file}: job ${name} declares an explicit timeout`);
+    }
+  } else {
+    ok(hasJobTimeout, `${file}: declares an explicit job timeout`);
+  }
+}
+ok(/\n    timeout-minutes:\s*\d+\n/.test(fs.readFileSync(path.join(WF, 'update-data.yml'), 'utf8')), 'daily update has an explicit timeout');
+ok(/\n    timeout-minutes:\s*\d+\n/.test(fs.readFileSync(path.join(WF, 'provider-benchmark.yml'), 'utf8')), 'provider benchmark has an explicit timeout');
+const shadow = fs.readFileSync(path.join(WF, 'market-reprice-shadow.yml'), 'utf8');
+ok(!/chatgpt\/vault-market-pipeline-recovery-20261124/.test(shadow), 'dead archived-branch push trigger removed');
 const checkSite = fs.readFileSync(path.join(WF, 'check-site.yml'), 'utf8');
+for (const check of ['check-phase0-corrections.js', 'check-vault50-allocation-symmetry.js', 'check-vault50-math-reference.js', 'check-data-integrity.js', 'check-worker-validation.cjs', 'check-atomic-publication.cjs']) {
+  ok(checkSite.includes('node scripts/' + check), `critical Vault 5 verification runs in CI: ${check}`);
+}
 ok(/node scripts\/check-archive-release\.cjs/.test(checkSite), 'archive integrity regression runs in CI');
 ok(/node scripts\/check-workflow-security-441\.js/.test(checkSite), 'workflow security check runs in CI');
 ok(/node scripts\/check-production-resilience-441\.js/.test(checkSite), 'production resilience check runs in CI');

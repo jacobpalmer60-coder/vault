@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "vault50-baseline-v1",
+  "generatedAt": "2026-12-26T03:00:59.982Z",
+  "repository": "jacobpalmer60-coder/vault",
+  "workspaceBranch": "freebuff/722f80bb0b06528553523aa6",
+  "plannedBranch": "feature/vault-5-0-intelligence (not created; workspace branch isolation kept)",
+  "headBeforeChanges": "88e4ef0d2f60512dbd77168f4305e0d493502f19",
+  "headSubject": "Refresh injury details",
+  "originMain": "27e6ab8e5a645cb0302dfd9515eaec5ab1f4c709",
+  "planCommit": "c23403b44a038ffef855cac72f326d2db19f3ec9",
+  "planSource": "git fetch origin docs/vault-5-master-plan -> FETCH_HEAD; copied to docs/VAULT_5_MASTER_PLAN.md",
+  "node": "v24.22.1",
+  "preChangeChecks": [
+    {
+      "script": "node scripts/check-core-loads.js",
+      "result": "passed"
+    },
+    {
+      "script": "node scripts/check-math.js",
+      "result": "passed (\"Math unchanged\")"
+    },
+    {
+      "script": "node scripts/check-vault46-optimizer.js",
+      "result": "passed (4.6 receipt baseline; 351 assertions reported in 4.6 docs)"
+    },
+    {
+      "script": "node scripts/check-vault46-guardrails.js",
+      "result": "passed (173 assertions reported in 4.6 docs)"
+    }
+  ],
+  "historicalReceiptsPreserved": [
+    {
+      "file": "data/market-history/vault45-strategy-validation.json",
+      "sha256": "0165f2c941bfc5783f38cfb6e6be33e81fad3413278dcc42ff0cf231a602b8e4",
+      "bytes": 10440,
+      "gitBlob": "315d8a82d6f23d67d71a9bca7a4a6b114cf030b7"
+    },
+    {
+      "file": "docs/audit/vault46/optimizer-quality.json",
+      "sha256": "0db929175155ef069f6b918b24d6878402aa03e09851a172a8af1aa530b5b504",
+      "bytes": 203108,
+      "gitBlob": "9ed3eacb71d7ea7c133d51a9eefa38f5a57f3b20"
+    },
+    {
+      "file": "docs/audit/vault46/guardrails.json",
+      "sha256": "4d84863e4f370d1e2358cc30517a6d076cf05f9162f7781476fba192ded33ea9",
+      "bytes": 14360,
+      "gitBlob": "5752cfe37a00a435334c1d31f0c05ea53ab7631e"
+    },
+    {
+      "file": "docs/audit/vault46/consolidation.json",
+      "sha256": "4dd0b46e45fe8a4b10112272d73e9ac2b275cdf1eb4935814001e676d6cfa828",
+      "bytes": 24734,
+      "gitBlob": "b62a74d101d9c361c516694934c3885ec528f91d"
+    },
+    {
+      "file": "docs/audit/vault46/lifecycle-branching.json",
+      "sha256": "7dd76047e86c5a6e4a71bed95ef732aa6a45409da9891eec743b93fa1c3022ea",
+      "bytes": 9263,
+      "gitBlob": "81dad6f42ba2f13d31f0d70bfe9eb5d5850b91db"
+    },
+    {
+      "file": "docs/audit/vault46/objective-sensitivity.json",
+      "sha256": "36f272cc51fd01a85a6a72c610a4b796b2927738364669c14a24d55a52a6475a",
+      "bytes": 64989,
+      "gitBlob": "c4ab6b8b43e7ba135cfb4b95945d377c907aa388"
+    }
+  ],
+  "historicalReceiptFilesCount": 15,
+  "rollbackReference": {
+    "headBeforeChanges": "88e4ef0d2f60512dbd77168f4305e0d493502f19",
+    "note": "Local checkpoint commits only; no upstream reset or force overwrite. Historical receipts restored to this HEAD content after validating that check scripts rewrote them with 5.0 engine metadata."
+  },
+  "environmentLimits": [
+    "No node_modules/Chromium installed in the sandbox: local browser, visual, mobile and accessibility runs not executed.",
+    "No remote push, PR, merge, hosted CI or Pages deployment performed in this session."
+  ]
+}

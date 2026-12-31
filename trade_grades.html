@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 <style>
 .impact-hero{display:grid;gap:9px;margin-bottom:10px}.impact-grid,.impact-record{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.impact-stat,.impact-record>div{background:var(--surface-2,#202733);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:8px;padding:10px;min-width:0}.impact-stat p,.impact-record small{display:block;font-size:11px;color:var(--text-2,#a1a1aa)}.impact-stat strong,.impact-record strong{font-size:22px;display:block;font-variant-numeric:tabular-nums;line-height:1.25;overflow-wrap:anywhere}.impact-record strong{font-size:18px}.impact-week-list{display:grid;gap:4px;margin-top:6px}.impact-week{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:center;gap:7px;padding:7px 5px;border-top:1px solid rgba(255,255,255,.09);font-size:12px;overflow-wrap:anywhere}.impact-week small,.impact-week span{display:block;font-size:11px;color:var(--text-2,#a1a1aa)}@media(max-width:420px){.impact-stat strong{font-size:19px}.impact-week{gap:4px;font-size:11px}}
@@ -64,17 +64,18 @@
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
 </div>
 
-<script src="vault-core.js?v=fce2f9aa"></script>
+<script src="vault-core.js?v=bd532b2b"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
-<script src="package-pricing.js?v=c3ec9c2d"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
-<script src="market-data.js?v=46ce4aa8"></script>
-<script src="player-card.js?v=367f8b37"></script>
+<script src="package-pricing.js?v=19ae330e"></script>
+<script src="vault-nav.js?v=dd6dd4fe"></script>
+<script src="vault-data-cache.js?v=b82f276c"></script>
+<script src="market-data.js?v=13af5f68"></script>
+<script src="player-card.js?v=9a0bd2ab"></script>
 <script src="season-report.js?v=3015cf67"></script>
 <script src="trade-evidence.js?v=01076079"></script>
-<script src="manager-audit.js?v=36d4115d"></script>
-<script src="trade-outcomes.js?v=55a5a98a"></script>
-<script src="dynasty-intelligence.js?v=a0f81d06"></script>
+<script src="manager-audit.js?v=d0e191ec"></script>
+<script src="trade-outcomes.js?v=d40d6805"></script>
+<script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
@@ -120,6 +121,9 @@ function valueAloneText(g) {
 // (Two big numbers until 2026-10-23, when cards were made compact.)
 function priceRead(label, bucket, signed) {
   bucket = Vault.priceWord(bucket); // the price alone: Good/Great are the verdict's words
+  if (bucket === 'Unavailable' || !Number.isFinite(signed)) {
+    return `<span class="whitespace-nowrap"><span class="font-semibold text-zinc-100">Price unavailable</span> ${label} (<span class="text-zinc-400">Needs evidence</span>)</span>`;
+  }
   const a = -signed, even = Math.abs(a) < 1;
   return `<span class="whitespace-nowrap"><span class="font-semibold text-zinc-100">${even ? 'even' : `${capPct(Math.abs(a)).toFixed(0)}% ${a > 0 ? 'under' : 'over'}`}</span> ${label} (<span class="${(Vault.BUCKET_STYLE[bucket] || Vault.BUCKET_STYLE.Fair).text}">${bucket}</span>)</span>`;
 }
@@ -152,7 +156,7 @@ function confidenceBandText(g) {
 // The synopsis headline gets a bolder version of the same tiers — Lopsided reads as
 // an actual warning (red) here, unlike the muted badge above which intentionally
 // dials it back so the page isn't drenched in red on a page full of real trades.
-function synopsisColor(bucket) { return (Vault.BUCKET_STYLE[bucket] || Vault.BUCKET_STYLE.Fair).text; }
+function synopsisColor(bucket) { return (Vault.BUCKET_STYLE[bucket] || Vault.BUCKET_STYLE.Unavailable || Vault.BUCKET_STYLE.Fair).text; }
 
 // resolveAssets/gradeTrade/historyVerdict now live in vault-core.js as
 // Vault.resolveTradeAssets/Vault.gradeTrade/Vault.historyVerdict — shared with the
@@ -275,6 +279,9 @@ function seasonHtml(g) {
 function renderRow(g, i) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const word = Vault.priceWord(g.bucket), names = list => list.map(a => Vault.escapeHtml(a.name)).join(', ') || 'Nothing';
+  const pricePct = g.fairness?.fitMovedIt ? g.fairness?.overallPct : g.pctDiff;
+  const priceKnown = g.bucket != null && !g.anyMissingValue && Number.isFinite(pricePct);
+  const priceText = priceKnown ? `${capPct(pricePct).toFixed(0)}% off` : 'Needs evidence';
   const side = s => {
     const imp = Vault.historicalDisplayGrade(g, s),a=g.allocatedOutcome?.[s]?.regular;
     const wins=a&&a.weeks?a.head+a.median:null;
@@ -288,7 +295,7 @@ function renderRow(g, i) {
   return `<button onclick="showGrade(${i})" class="block w-full text-left card card-hover rounded-xl px-4 py-2.5 space-y-1">
       <span class="flex items-center justify-between gap-3 text-[12px]">
         <span class="text-zinc-400 mono">${date}</span>
-        <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Fair).text}">${g.valuedAt==='today'?'Today · ':''}${word}</span><span class="text-zinc-400">${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
+        <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Unavailable || Vault.BUCKET_STYLE.Fair).text}">${g.valuedAt==='today'?'Today · ':''}${word}</span><span class="text-zinc-400">${priceText}</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
       ${side('A')}${side('B')}
       <span class="block text-[11px] text-zinc-400">Trade effectiveness · both sides ›</span>
@@ -625,6 +632,8 @@ function tradeLifecycleHtml(g){
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const bucket = g.bucket;
+  const priceKnown = bucket != null && !g.anyMissingValue && Number.isFinite(g.fairness?.overallSigned);
+  const synopsisWord = priceKnown ? Vault.priceWord(bucket) : 'Unavailable';
   const evidence = window.DynastyIntelligence ? DynastyIntelligence.evidenceTier(g) : null;
   const notes = [
     ...Vault.mergeAssetNotes(g.archA.notes, g.fitA.notes).map(n => ({ ...n, who: g.teamA.teamName })),
@@ -669,9 +678,9 @@ function renderGrade(g) {
       ${tradeLifecycleHtml(g)}
       ${historicalRosterReplayText(g)}
       <div class="pt-3 border-t border-white/5">
-        <p class="text-[13px] font-semibold leading-snug ${synopsisColor(Vault.priceWord(bucket))}">${g.verdict.text}${g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
+        <p class="text-[13px] font-semibold leading-snug ${synopsisColor(synopsisWord)}">${g.verdict.text}${!priceKnown ? ' <span class="text-zinc-400 font-normal">(price unavailable — needs evidence)</span>' : g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
         <div class="mt-1.5 text-[13px] text-zinc-400" title="Historical price comparisons use adjusted package values, with the gap measured against the average side value. Under ${VAULT_CONFIG.FAIR_PCT}% off is Fair; ${VAULT_CONFIG.FAIR_PCT}-${VAULT_CONFIG.LOPSIDED_PCT}% is Lopsided; ${VAULT_CONFIG.LOPSIDED_PCT}%+ is Unfair. This line is price only; estimated strategic grades appear above.">
-          ${Vault.escapeHtml(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', bucket, g.fairness.overallSigned)}${todayGrade(g) ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', todayGrade(g).bucket, todayGrade(g).signed)}` : ''}
+          ${Vault.escapeHtml(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', bucket, priceKnown ? g.fairness.overallSigned : null)}${todayGrade(g) ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', todayGrade(g).bucket, todayGrade(g).signed)}` : ''}
         </div>
         ${valueAloneText(g)}
         ${agedText(g) ? `<div class="text-[12px] text-zinc-400 mt-1.5">${agedText(g)}</div>` : ''}
@@ -828,7 +837,7 @@ function ensureAssetLifecycle(){
   if(window.AssetLifecycle) return Promise.resolve(window.AssetLifecycle);
   if(!assetLifecyclePromise){
     assetLifecyclePromise = new Promise((resolve,reject)=>{
-      const s=document.createElement('script'); s.src='asset-lifecycle.js?v=028f9873'; s.async=true;
+      const s=document.createElement('script'); s.src='asset-lifecycle.js?v=df20115b'; s.async=true;
       s.onload=()=>window.AssetLifecycle?resolve(window.AssetLifecycle):reject(Error('Asset lifecycle engine unavailable.'));
       s.onerror=()=>{assetLifecyclePromise=null;reject(Error('Asset lifecycle engine unavailable.'));};
       document.head.appendChild(s);
@@ -848,10 +857,11 @@ async function loadAssetLifecycle(){
 }
 async function init() {
   const status = document.getElementById('status');
+  let loadStopped = false;
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
-    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors, seasonErrors = [], history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, managerPlayoffPortfolio, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
+    const { league, isSF, teams, slots, remainingWeeks, allGraded: graded, tradeActivity, weekErrors, seasonErrors = [], history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, managerPlayoffPortfolio, lifecycle } = await Vault.fetchAndGradeAllTrades(leagueId, { includeOutcomes: true, includeManagerPortfolio: true, onProgress: ({done, total, failures}) => { if(!loadStopped) status.textContent = `Loading trade history, weekly rosters and lineup evidence… ${done} of ${total} weeks checked${failures ? ` · ${failures} missing after retry` : ''}`; } });
     liveHistoryState = { league, leagueId, history: leagueHistory, seasonMetricsByFranchise, historyPricer, managerPortfolio, lifecycle };
     lifecycleInput = { lifecycle, allGraded: graded, managerPortfolio, managerPlayoffPortfolio, seasonMetricsByFranchise };
     loadAssetLifecycle();
@@ -886,7 +896,9 @@ async function init() {
     // weekly scores, so it fills in after the list is up.
     Vault.seasonReport(leagueId).then(report => { if (Vault.markOutOfRace(allGraded, report, ctx)) renderList(); }).catch(e => console.warn('Out-of-race check unavailable', e));
   } catch (e) {
+    loadStopped = true;
     console.error(e);
+    status.setAttribute('role', 'alert');
     status.textContent = Vault.loadError(e);
     status.className = 'text-[13px] text-rose-400 mt-1';
   }

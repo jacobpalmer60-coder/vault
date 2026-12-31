@@ -40,7 +40,8 @@ function qualityFixture(teams = 6) {
 const COMPONENTS = ['lineup', 'depth', 'future', 'capital', 'youth', 'depreciation', 'undervalued'];
 const objectives = Object.keys(S.OBJECTIVES);
 const fixture = qualityFixture(6);
-const baseInput = { teams: fixture.teams, slots: fixture.slots, league: fixture.league, myRosterId: 1, partnerRosterId: 2, options: { exhaustive: true, maxPackageSize: 2, maxEvaluations: 5000, deadlineMs: 60000, weekly: false } };
+/* Pin Vault 4.6 policy + explicit exploration mode so the historical receipt math stays reproducible. */
+const baseInput = { teams: fixture.teams, slots: fixture.slots, league: fixture.league, myRosterId: 1, partnerRosterId: 2, recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', options: { exhaustive: true, maxPackageSize: 2, maxEvaluations: 5000, deadlineMs: 60000, weekly: false } };
 const presets = [{ id: 'fast', maxEvaluations: 80 }, { id: 'balanced', maxEvaluations: 240 }, { id: 'thorough', maxEvaluations: 600 }];
 
 /* Exhaustive reference per objective. The six-dimensional Pareto frontier is
@@ -131,7 +132,7 @@ const groupDiagnostics = groupsArr.map(members => {
 const presetSensitivity = [];
 for (const objective of objectives) {
   for (const preset of presets) {
-    const out = S.optimizeTrades({ teams: fixture.teams, slots: fixture.slots, league: fixture.league, myRosterId: 1, partnerRosterId: 2, objective, searchPreset: preset.id, options: { maxPackageSize: 2, maxEvaluations: preset.maxEvaluations, deadlineMs: 60000, weekly: false } });
+    const out = S.optimizeTrades({ teams: fixture.teams, slots: fixture.slots, league: fixture.league, myRosterId: 1, partnerRosterId: 2, objective, recommendationMode: 'max-benefit', objectivePolicy: 'vault46-provisional', searchPreset: preset.id, options: { maxPackageSize: 2, maxEvaluations: preset.maxEvaluations, deadlineMs: 60000, weekly: false } });
     const top = out.alternatives[0] || null;
     const exTop = exhaustive[objective].out.alternatives[0];
     presetSensitivity.push({

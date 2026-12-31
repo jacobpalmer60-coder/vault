@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="The Vault">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vault.css?v=98b63720">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
 </head>
 <body class="text-zinc-100 antialiased">
@@ -51,13 +51,20 @@
   <button type="button" id="moreNotes" class="btn-gold px-4 h-12 mt-4">Show older changes</button>
 </div>
 
-<script src="vault-core.js?v=fce2f9aa"></script>
-<script src="vault-nav.js?v=66a6fc31"></script>
+<script src="vault-core.js?v=bd532b2b"></script>
+<script src="vault-nav.js?v=dd6dd4fe"></script>
 <script>
 /* Hand-written, manager-facing notes — not the commit log, which is full of
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
+  { date: '2026-12-31', items: [
+    { kind: 'fixed', page: 'Playoff Race', text: 'Fixed an error that could stop Playoff Race from showing weekly possibilities for some leagues. Week-by-week outcomes now use each team’s points for and against correctly.' },
+    { kind: 'improved', page: 'Mobile / Accessibility', text: 'Primary buttons, menus and disclosure rows are now at least 44px tall on phones. The home page has a skip-to-content link for keyboard users, and missing-league or data errors stay visible instead of being replaced by loading text.' },
+    { kind: 'changed', page: 'Data loading', text: 'Pages that load market data now share one public-data cache, so repeated value, trade and peer-history requests are combined. If the KTC trade feed is unavailable, Trade Market says so explicitly instead of showing an empty list.' },
+    { kind: 'improved', page: 'Trade Calculator / Player Market', text: 'Pricing now shows its provenance in plain language: reference market value, observed acquisition cost, market premium, package consolidation and roster-specific utility are separated, with comparable population, sample size, date window, format fallback, estimator version, observed range and runtime-versus-published differences. No price formula, grade weight or Vault Value changed.' },
+    { kind: 'improved', page: 'Mobile / Accessibility', text: 'Phone-width standalone buttons, links, date inputs, menu controls and picker labels now reach at least 44px on all 24 pages. The home page no longer makes duplicate Sleeper requests. Player cards and Trade Calculator keep pricing evidence behind expandable details.' }
+  ] },
   { date: '2026-12-25', items: [
     { kind: 'improved', page: 'Trade Calculator / Coach', text: 'Vault 4.6 unifies the Trade Calculator and Strategy Lab optimizer on one deterministic search engine. Bounded fast, balanced and thorough searches now reach the same best package as full exhaustive search on the 4×4, 6×6, 8×8, 10×10 and 12×12 test pools, and all eight team objectives tested match the exhaustive best. A wider dominance check stops a package from being recommended when another package is better on the six measured dimensions and also scores higher under your chosen objective.' },
     { kind: 'improved', page: 'Trade Calculator / Coach', text: 'Strategy Lab now shows the two-sided decision in plain language: whether a deal helps both teams, favors you while costing the partner, favors the partner while costing you, or has incomplete partner evidence. When partner bench evidence is incomplete, the page shows a known measured subtotal and says partner impact is incomplete; it never treats missing evidence as zero benefit and never calls such a deal mutual.' },

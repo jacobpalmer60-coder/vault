@@ -617,7 +617,7 @@ function coachWorkHtml(me) {
   if (!w.give.length || !w.get.length) { w.read = null; return coachBuildStartHtml(me, w); }
   const r = coachWorkRead(me, w);
   w.read = r;
-  const assessment = typeof VaultTradeImpact!=='undefined' ? VaultTradeImpact.assessment(r.j.an,w.give,w.get,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket,remainingWeeks:Vault._lineupWeeks.length||null}) : null;
+  const assessment = typeof VaultTradeImpact!=='undefined' ? VaultTradeImpact.assessment(r.j.an,w.give,w.get,{fitThreshold:VAULT_CONFIG.GOOD_FIT_THRESHOLD,marketAvailable:!!Vault._gradeMarket,remainingWeeks:Vault._lineupWeeks.length||null,optimize:typeof slots!=='undefined'&&Array.isArray(slots)&&slots.length?plist=>Vault.seasonLineupDetail(plist,slots).total:undefined}) : null;
   const tier = Vault.verdictTier(r.score), pc = v => Number.isFinite(v) ? `${Math.round(Math.abs(v))}%` : '—';
   const why = !r.priced
     ? 'Unavailable — at least one asset has no usable market price. The Calculator withholds this trade grade too, so Coach does not estimate an edge.'
@@ -994,6 +994,26 @@ function coachRecsHtml(me, spec) {
 
 /* ---------- One line about your team (2026-10-28, user: "cleaner and flow more easily"):
    your record, odds, thin and deep spots and timeline (a small dropdown). ---------- */
+const coachRosterReadCache = new WeakMap();
+function coachRosterReadHtml(me) {
+  if (typeof RosterPlan === 'undefined' || !RosterPlan || typeof RosterPlan.analyze !== 'function' ||
+      typeof slots === 'undefined' || !Array.isArray(slots) || !slots.length) return '';
+  const cacheKey = JSON.stringify([slots, Vault._lineupWeeks, Vault.planOverride?.[me.rosterId] || '', me.projectionSeasonMatches, me.plist?.length]);
+  const hit = coachRosterReadCache.get(me);
+  if (hit && hit.key === cacheKey) return hit.html;
+  try {
+    const a = RosterPlan.analyze(me, slots);
+    if (!a || a.status !== 'ok') return '';
+    const val = a.value || {}, d = a.depth || {}, f = a.flex || {};
+    const parts = [`${a.lineup.meanPointsPpg.toFixed(1)} pts/wk optimal lineup`];
+    if (Number.isFinite(val.nonContributingValue)) parts.push(`${Math.round(val.nonContributingValue).toLocaleString('en-US')} market value with no projected lineup path`);
+    if (Number.isFinite(d.meanStarterLossPpg)) parts.push(`single-starter absence -${d.meanStarterLossPpg.toFixed(1)} pts/wk`);
+    if (f.slots) parts.push(`flex value +${Number(f.premiumPpg || 0).toFixed(1)} pts/wk`);
+    const html = `<p class="text-[11px] text-zinc-400 mt-1" data-roster-analytics="coach">Roster model: ${coachEsc(parts.join(' · '))}.</p>`;
+    coachRosterReadCache.set(me, { key: cacheKey, html });
+    return html;
+  } catch (e) { return ''; }
+}
 function coachTeamLineHtml(me) {
   const { needs, surpluses } = Vault.positionalProfile(me, teams), P = l => l.map(x => x.toUpperCase()).join(', ');
   const rec = me.record && (me.record.wins + me.record.losses) ? `${me.record.wins}-${me.record.losses}${me.record.ties ? '-' + me.record.ties : ''}` : '';
@@ -1003,7 +1023,7 @@ function coachTeamLineHtml(me) {
   const opt = (v, l) => `<option value="${v}" ${chosen === v ? 'selected' : ''}>${l}</option>`;
   const bits = [rec, odds, needs.length ? `thin at <span class="text-rose-300">${P(needs)}</span>` : '', surpluses.length ? `deep at <span class="text-emerald-300">${P(surpluses)}</span>` : ''].filter(Boolean);
   return `<div class="text-[12px] text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1">${bits.join(' · ')}${bits.length ? ' ·' : ''}
-      <label class="inline-flex items-center gap-1">Timeline <select onchange="coachSetPlan(this.value)" aria-label="Your timeline" class="bg-black/40 border border-white/10 rounded-md px-1.5 py-0.5 text-[12px] text-zinc-200">${opt('auto', `Auto (${auto})`)}${opt('contend', 'Contending')}${opt('rebuild', 'Rebuilding')}</select></label></div>`;
+      <label class="inline-flex items-center gap-1">Timeline <select onchange="coachSetPlan(this.value)" aria-label="Your timeline" class="bg-black/40 border border-white/10 rounded-md px-1.5 py-0.5 text-[12px] text-zinc-200">${opt('auto', `Auto (${auto})`)}${opt('contend', 'Contending')}${opt('rebuild', 'Rebuilding')}</select></label></div>`+coachRosterReadHtml(me);
 }
 // The rail: where you are, and each decision so far. A stop you've passed goes back to it.
 const COACH_RAIL_AT = { what: 0, aims: 0, goal: 1, send: 1, pick: 2, build: 3 };
@@ -1214,10 +1234,25 @@ async function coachAimRun(k) {
     return true;
   };
   const offers = (a, t, protect = new Set()) => coachOffers(me, t, [a], { limit: 4, perLead: 2, option: 'build', protect });
-  // Who would start for you, best upgrade first.
+  // Who would actually add points to your legal lineup, best marginal gain first.
+  // Raw PPG versus the weakest starter ignored weekly availability, byes and
+  // overlapping flex slots; use the shared lineup engine instead.
   const starters = (me.lineup || []).filter(s => s.id), floor = {};
-  starters.forEach(s => { floor[s.pos] = Math.min(floor[s.pos] ?? Infinity, s.ppg); });
-  const upgrades = () => players(a => a.ppg > 0 && floor[a.pos] != null && a.ppg >= floor[a.pos] + 1).sort((x, y) => (y.a.ppg - floor[y.a.pos]) - (x.a.ppg - floor[x.a.pos])).slice(0, COACH_AIM_TARGETS);
+  starters.forEach(s => { if (Number.isFinite(s.ppg)) floor[s.pos] = Math.min(floor[s.pos] ?? Infinity, s.ppg); });
+  const upgrades = () => {
+    if (!Array.isArray(slots) || !slots.length) return players(a => a.ppg > 0 && floor[a.pos] != null && a.ppg >= floor[a.pos] + 1).sort((x, y) => (y.a.ppg - floor[y.a.pos]) - (x.a.ppg - floor[x.a.pos])).slice(0, COACH_AIM_TARGETS);
+    if (me.projectionSeasonMatches === false) return [];
+    const base = Vault.seasonLineupDetail(me.plist, slots).total;
+    return players(a => a.type === 'player' && a.ppg > 0 && Number.isFinite(a.value) &&
+        (floor[a.pos] == null || a.ppg >= floor[a.pos] + 1))
+      .map(({ a, t }) => {
+        const added = Vault.seasonLineupDetail([...me.plist, a], slots).total;
+        return { a, t, marginalGain: Number.isFinite(base) && Number.isFinite(added) ? added - base : null };
+      })
+      .filter(x => Number.isFinite(x.marginalGain) && x.marginalGain >= 1)
+      .sort((x, y) => y.marginalGain - x.marginalGain || y.a.value - x.a.value || String(x.a.key).localeCompare(String(y.a.key)))
+      .slice(0, COACH_AIM_TARGETS);
+  };
   const addPoints = ({ a, t }) => offers(a, t).forEach(o => { const gain = gainOf(t, o.give, o.get); if (gain >= 1) read(t, o.give, o.get, { lead: a.key, gain }); });
   let keep = true;
   if (k === 'discover') {
@@ -1451,7 +1486,7 @@ function coachAimHtml(me) {
     : f.aim === 'strength' && run?.deep ? `Your ${run.deep.join(' and ')} for their ${run.want.join(' and ')}.` : aim.blurb;
   const discover=f.aim==='discover';
   const aimBrief = typeof DynastyIntelligence !== 'undefined' && DynastyIntelligence.advisorBrief && DynastyIntelligence.renderAdvisorBriefHtml ? (() => { try { return DynastyIntelligence.renderAdvisorBriefHtml(DynastyIntelligence.advisorBrief(me), { title: 'Your roster read before choosing a goal' }); } catch (e) { return ''; } })() : '';
-  const head = coachAsk(aim.ask, blurb)+(discover?coachDiscoverControls(me):'')+aimBrief;
+  const head = coachAsk(aim.ask, blurb)+(discover?coachDiscoverControls(me):'')+aimBrief+coachRosterReadHtml(me);
   if(discover && f.discoverStopped)return head+'<p role="status">Search stopped.</p>';
   const progress=discover?'<button type="button" class="vault-btn vault-btn-muted mt-2" onclick="coachDiscoverCancel()">Stop search</button>':'';
   if (!run || run.key !== f.aim || (discover && !coachDiscoverIsCurrent(run,me))) {

@@ -15,8 +15,9 @@
 
    Sleeper's terms (docs.sleeper.com): free for non-commercial use, and "stay
    under 1000 API calls per minute, otherwise, you risk being IP-blocked."
-   This makes at most CALLS_PER_MIN (500, half of that; one call at a time, so
-   slow responses can hold it lower), runs for
+   This makes at most CALLS_PER_MIN (500 by default; the scheduled workflow sets
+   795, or 395 during cooldown, below Sleeper's 1000/minute guidance; one call
+   at a time, so slow responses can hold it lower), runs for
    RUN_MINUTES (the Action starts a run every hour, so it crawls nearly
    around the clock), never fetches a league twice, and stops on any 429.
    A server error (5xx) or network failure gets one retry after a minute's
@@ -98,20 +99,36 @@ async function get(p, retry = true) {
 function loadJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if(e.code==='ENOENT')return fallback;throw Error('Unusable saved crawl state'); } }
 // Season files are gzipped: mostly repeated ids and dates, so they shrink several times over.
 function loadGz(file, fallback) { try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); } catch (e) { if(e.code==='ENOENT')return fallback;throw Error('Unusable saved crawl state'); } }
+// Durable atomic file replacement for collector state and season archives:
+// write a same-directory temp file, fsync it, then rename so a crash or full
+// disk leaves the previous complete file intact (never a partial JSON/gzip).
+function durableWrite(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temp = path.join(path.dirname(file), '.' + path.basename(file) + '.tmp-' + process.pid + '-' + crypto.randomBytes(6).toString('hex'));
+  let fd = null;
+  try {
+    fd = fs.openSync(temp, 'wx', 0o644);
+    fs.writeFileSync(fd, data);
+    fs.fsyncSync(fd);
+    fs.closeSync(fd); fd = null;
+    fs.renameSync(temp, file);
+    try { const dir = fs.openSync(path.dirname(file), 'r'); try { fs.fsyncSync(dir); } finally { fs.closeSync(dir); } } catch {}
+  } catch (err) {
+    if (fd != null) { try { fs.closeSync(fd); } catch {} }
+    try { fs.rmSync(temp, { force: true }); } catch {}
+    throw err;
+  }
+}
 // Never retain every season's multi-million-trade JSON in the same V8 heap.
 // Oldest seasons are flushed to disk before opening a new one.
 const seasonFiles = new Map();
 const MAX_OPEN_SEASONS = 2;
-function writeSeason(season, doc) {
-  fs.mkdirSync(OUT, { recursive: true });
-  const file = path.join(OUT, `${season}.json.gz`);
-  const temp = file + '.tmp';
-  try {
-    fs.writeFileSync(temp, zlib.gzipSync(JSON.stringify(doc), { level: 6 }));
-    fs.renameSync(temp, file); // avoid half-written published seasons
-  } finally {
-    if (fs.existsSync(temp)) fs.rmSync(temp);
-  }
+function writeSeason(season, doc, dir = OUT) {
+  const file = path.join(dir, `${season}.json.gz`);
+  // Serialize and compress before touching disk: a serialization error must
+  // never truncate the previous known-good season archive.
+  const payload = zlib.gzipSync(JSON.stringify(doc), { level: 6 });
+  durableWrite(file, payload);
 }
 function seasonDoc(season) {
   if (seasonFiles.has(season)) {
@@ -266,14 +283,11 @@ async function expandUser(state, uid, nfl) {
   leagues.filter(l => l.settings?.type === 2 && !state.seenLeagues[l.league_id]).forEach(l => state.leagues.push(l.league_id));
 }
 
-function save(state) {
+function save(state, file = STATE) {
   // Flush trade documents first: a crash must never mark progress complete
   // while the trades it represents are missing.
   seasonFiles.forEach((doc, season) => writeSeason(season, doc));
-  fs.mkdirSync(path.dirname(STATE), { recursive: true });
-  const temp = STATE + '.tmp';
-  fs.writeFileSync(temp, JSON.stringify(state));
-  fs.renameSync(temp, STATE);
+  durableWrite(file, JSON.stringify(state));
 }
 
 // Once a day: the Sleeper leagues behind this week's trades in KTC's feed go to the front.
@@ -329,13 +343,14 @@ async function main() {
 
 // Public crawl stats: counts only, never an id. Every season file on disk (the
 // job downloads them all from the release first), plus this run and the last runs.
-function writeStats(state, run) {
-  const file = path.join(ROOT, 'data', 'market-history', 'crawl-stats.json');
+function writeStats(state, run, opts = {}) {
+  const file = opts.file || path.join(ROOT, 'data', 'market-history', 'crawl-stats.json');
+  const seasonsDir = opts.seasonsDir || OUT;
   const prev = loadJson(file, { runs: [] });
   const seasons = {};
   let trades = 0, leagues = 0;
-  (fs.existsSync(OUT) ? fs.readdirSync(OUT).filter(f => f.endsWith('.json.gz')) : []).forEach(f => {
-    const doc = seasonFiles.get(+f.slice(0, 4)) || loadGz(path.join(OUT, f), null);
+  (fs.existsSync(seasonsDir) ? fs.readdirSync(seasonsDir).filter(f => f.endsWith('.json.gz')) : []).forEach(f => {
+    const doc = seasonFiles.get(+f.slice(0, 4)) || loadGz(path.join(seasonsDir, f), null);
     if (!doc) return;
     const t = Object.keys(doc.trades).length, l = Object.keys(doc.leagues).length;
     seasons[doc.season] = { trades: t, leagues: l, rookieDrafts: Object.keys(doc.drafts || {}).length };
@@ -352,9 +367,9 @@ function writeStats(state, run) {
     ktcSeeded: state.ktcSeeded || null,
     runs: [{ at: run.startedAt, calls: run.calls, seconds: run.seconds, newTrades: Math.max(0, newTrades), stopped: run.stopped || '', retries: run.retries || 0 }, ...(prev.runs || [])].slice(0, 72)
   };
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(out));
+  // Atomic replace: readers never see a half-written stats JSON.
+  durableWrite(file, JSON.stringify(out));
 }
 
-module.exports={revisitRange,canRevisit,loadJson,validateLeagueSource};
+module.exports={revisitRange,canRevisit,loadJson,validateLeagueSource,writeSeason,writeStats,save};
 if(require.main===module)main().catch(e => { console.error(e); process.exit(1); });

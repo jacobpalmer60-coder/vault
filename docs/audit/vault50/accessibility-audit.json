@@ -1,0 +1,69 @@
+{
+  "schema": "vault50-accessibility-audit-v1",
+  "generatedAt": "2026-12-31T08:24:37.393Z",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "all public pages have static language, viewport, title and heading structure",
+      "ok": true,
+      "detail": {
+        "pages": 24
+      }
+    },
+    {
+      "name": "static controls and images have accessible names and labels",
+      "ok": true,
+      "detail": {
+        "hardErrors": 0,
+        "advisoryRuntimePopulated": 0
+      }
+    },
+    {
+      "name": "dialogs are named and no positive tabindex exists",
+      "ok": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    {
+      "name": "shared skip link and focus styling are installed",
+      "ok": true,
+      "detail": {
+        "installedBy": "vault-nav.js",
+        "pagesWithNav": 22,
+        "singleSharedSkipLink": true
+      }
+    },
+    {
+      "name": "transition workspace exposes explicit labels and status announcements",
+      "ok": true,
+      "detail": {
+        "literalIds": 42,
+        "hasLiveStatus": true
+      }
+    }
+  ],
+  "scan": {
+    "pages": 24,
+    "hardErrors": 0,
+    "advisoryFindings": [],
+    "staticRules": [
+      "html lang",
+      "viewport meta",
+      "document title",
+      "heading structure",
+      "static button/link names",
+      "input labels",
+      "image alt",
+      "dialog names",
+      "positive tabindex",
+      "skip link"
+    ]
+  },
+  "notRun": [
+    "Screen reader / assistive technology validation",
+    "Physical mobile devices and landscape orientation",
+    "Zoom/reflow beyond 200% and production RUM"
+  ],
+  "note": "This receipt is the static markup audit only. Browser evidence for 24 pages x 8 widths, axe at 390/1280, keyboard focus/activation, screenshots and the bounded long-session check is in docs/audit/vault50/product-mobile-audit.json and screenshots/mobile-audit/."
+}

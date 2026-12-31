@@ -1,7 +1,7 @@
 {
   "schemaVersion": "vault46-guardrails-v1",
-  "generated": "2026-12-25T22:17:22.121Z",
-  "engineVersion": "vault-strategy-4.6.0",
+  "generated": "2026-12-31T20:26:54.452Z",
+  "engineVersion": "vault-strategy-5.0.0",
   "assertions": {
     "passed": 173,
     "failed": 0,
@@ -40,20 +40,20 @@
       "failed": 0,
       "detail": {
         "countOnlyContraction": {
-          "ok": true,
+          "ok": false,
           "requiresRules": [
             "contraction-dissolved-franchises"
           ]
         },
         "dissolutionWithoutDispersal": {
-          "ok": true,
+          "ok": false,
           "requiresRules": [
             "dispersal-method"
           ],
           "unresolvedAssets": 12
         },
         "countOnlyExpansion": {
-          "ok": true,
+          "ok": false,
           "requiresRules": [
             "expansion-franchise-definition"
           ],
@@ -224,7 +224,7 @@
             "script": "scripts/check-historical-strategy.cjs",
             "exitCode": 0,
             "passLines": 11,
-            "durationMs": 77,
+            "durationMs": 229,
             "outputTail": "PASS price-normalized production, forecast residuals and verified single-week championship game impact | PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates",
             "error": null
           },
@@ -232,7 +232,7 @@
             "script": "scripts/check-league-history.js",
             "exitCode": 0,
             "passLines": 4,
-            "durationMs": 25,
+            "durationMs": 95,
             "outputTail": "PASS rejects ambiguous equally strong continuations | All multi-owner league history tests passed.",
             "error": null
           },
@@ -240,7 +240,7 @@
             "script": "scripts/check-historical-price-panel.cjs",
             "exitCode": 0,
             "passLines": 1,
-            "durationMs": 40,
+            "durationMs": 120,
             "outputTail": "PASS compact bilateral layout, simple explanations and prior bar regressions",
             "error": null
           }
@@ -306,7 +306,7 @@
       "script": "scripts/check-historical-strategy.cjs",
       "exitCode": 0,
       "passLines": 11,
-      "durationMs": 77,
+      "durationMs": 229,
       "outputTail": "PASS price-normalized production, forecast residuals and verified single-week championship game impact | PASS repeated transactions, matchup evidence, custody collisions, starter sensitivity and exact joint estimates",
       "error": null
     },
@@ -314,7 +314,7 @@
       "script": "scripts/check-league-history.js",
       "exitCode": 0,
       "passLines": 4,
-      "durationMs": 25,
+      "durationMs": 95,
       "outputTail": "PASS rejects ambiguous equally strong continuations | All multi-owner league history tests passed.",
       "error": null
     },
@@ -322,7 +322,7 @@
       "script": "scripts/check-historical-price-panel.cjs",
       "exitCode": 0,
       "passLines": 1,
-      "durationMs": 40,
+      "durationMs": 120,
       "outputTail": "PASS compact bilateral layout, simple explanations and prior bar regressions",
       "error": null
     }
@@ -348,9 +348,9 @@
       "semantics": "budgets is an optional explicit rule map, not an inferred constraint."
     },
     {
-      "area": "transitionPlan ok flag with requiresRules",
-      "observation": "A plan can return ok:true while requiresRules is non-empty and the requested contraction/expansion was not performed (count-only contraction: ok=true, afterTeamCount stayed 6; dissolution without dispersal: ok=true, 12 assets unresolved; count-only expansion: ok=true, unresolvedExpansion listed). The contract reports requiresRules/unresolvedAssets/unresolvedExpansion explicitly and invents nothing, so these guardrails accept it; any caller that checks only ok without requiresRules could mistake an incomplete plan for a completed transition. No engine change was made.",
-      "semantics": "requiresRules is the completion gate; ok means no validation/conservation errors, not that all requested rules were supplied."
+      "area": "transitionPlan completion statuses (corrected in Vault 5.0)",
+      "observation": "Vault 4.6 returned ok:true while requiresRules was non-empty or assignments were unresolved. Vault 5.0 separates structurallyValid, ok/readyForHypotheticalExecution and status (rules-incomplete, assignments-incomplete, invalid-plan, conservation-failure, structurally-valid, ready-for-hypothetical-execution). Observed: count-only contraction ok=false, afterTeamCount stayed 6; dissolution without dispersal ok=false, 12 assets unresolved; count-only expansion ok=false, unresolvedExpansion listed. Incomplete plans are now never ok.",
+      "semantics": "ok is true only when the plan is ready for hypothetical execution (or structurally valid with no requested change); requiresRules, unresolvedAssets and unresolvedExpansion block readiness."
     }
   ],
   "remainingGaps": [

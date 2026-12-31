@@ -23,6 +23,9 @@ on:
       - strategy-ui.js
       - trade-context.js
       - player-card.js
+      - pricing-provenance.js
+      - trade-price-audit-ui.js
+      - roster-plan.js
       - compare.html
       - market.html
       - player_rankings.html
@@ -64,6 +67,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check-core-loads.js
+      - run: node scripts/check-browser-error-filter.cjs
       - run: node scripts/check-math.js
       - run: node scripts/check-foundation-contracts.js
       - run: node scripts/check-foundation-parity.js
@@ -178,5 +182,47 @@ jobs:
       - name: Shared league intelligence regression
         run: node scripts/check-league-intelligence.js
       - name: Every script parses
-        run: for f in vault-core.js vault-nav.js trade-evidence.js trade-outcomes.js dynasty-intelligence.js market-data.js draft-center.js draft-rules.js activity.js activity-model.js scripts/*.js scripts/*.cjs scripts/market-history/*.js; do node --check "$f" || exit 1; done
+        run: for f in vault-core.js vault-nav.js trade-evidence.js trade-outcomes.js dynasty-intelligence.js market-data.js pricing-provenance.js trade-policy.js trade-price-audit-ui.js roster-plan.js draft-center.js draft-rules.js activity.js activity-model.js scripts/*.js scripts/*.cjs scripts/market-history/*.js; do node --check "$f" || exit 1; done
 
+  vault50-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-vault50-recommendations.js
+      - run: node scripts/check-vault50-pareto.js
+      - run: node scripts/check-vault50-objectives.js
+      - run: node scripts/audit-vault50-robustness.js
+      - run: node scripts/audit-vault50-policy.js
+      - run: node scripts/audit-vault50-decision-methods.js
+      - run: node scripts/audit-vault50-shapley-nine.js
+      - run: node scripts/check-vault50-player-analytics.js
+      - run: node scripts/check-vault50-roster-analytics.js
+      - run: node scripts/check-vault50-trade-analytics.js
+      - run: node scripts/check-vault50-competitive-impact.js
+      - run: node scripts/check-vault50-lifecycle-universal.js
+      - run: node scripts/check-vault50-manager-effectiveness.js
+      - run: node scripts/check-vault50-draft-league.js
+      - run: node scripts/check-vault50-parity.js
+      - run: node scripts/check-vault50-transition-workspace.js
+      - run: node scripts/check-vault50-probability-audit.js
+      - run: node scripts/check-vault50-research-guardrails.js
+      - run: node scripts/check-vault50-accessibility.js
+      - run: node scripts/check-vault50-cache-resilience.js
+      - run: node scripts/audit-vault50-data-architecture.js
+      - run: node scripts/build-vault50-registry.js
+      - run: node scripts/check-phase0-corrections.js
+      - run: node scripts/check-vault50-allocation-symmetry.js
+      - run: node scripts/check-vault50-math-reference.js
+      - run: node scripts/check-data-integrity.js
+      - run: node scripts/check-worker-validation.cjs
+      - run: node scripts/check-atomic-publication.cjs
+      - run: node scripts/check-vault50-optimizer-recall.js
+      - run: node scripts/audit-vault50-dynasty-support.cjs
+      - run: node scripts/research-vault50-pricing-methods.cjs
+      - run: node scripts/check-vault50-pricing-provenance.js
+      - run: node scripts/benchmark-vault50-competitors.cjs
+      - run: node scripts/audit-vault50-stage6-review.cjs

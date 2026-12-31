@@ -1,0 +1,238 @@
+{
+  "schema": "vault50-competitive-native-results-v1",
+  "kind": "frozen-native-calculator-and-public-league-probes",
+  "collectedAt": "2026-12-31T07:39:03.519Z",
+  "method": "Low-volume public browser UI interactions and two keyless public GET probes; no login/API key/bulk access; output frozen for offline reproducible benchmark reads.",
+  "limitations": [
+    "Native public calculator outputs are timestamped at collection and may differ from frozen 2026-12-30 snapshot values; no native value replaces frozen snapshot comparisons.",
+    "Probe set is small (two player-only historical trade scenarios; KTC SF only; Dynasty Daddy and Roster Audit SF/1QB no-TEP defaults); no picks, authenticated endpoints, login-league context or full settings matrix.",
+    "Agreement between native and reconstructed outputs is a consistency check, not correctness or accuracy.",
+    "Roster Audit public managers/seasons endpoints return metadata only; no roster/trade analysis output is returned."
+  ],
+  "nativeCalculatorResults": [
+    {
+      "scenarioId": "hist-2026-oneQB-3",
+      "scenarioFormat": "oneQB",
+      "provider": "ktc",
+      "url": "https://keeptradecut.com/trade-calculator",
+      "sideA": [
+        "Garrett Wilson"
+      ],
+      "sideB": [
+        "Emeka Egbuka"
+      ],
+      "settings": null,
+      "outputKind": "unavailable",
+      "executedAt": "2026-12-31T07:38:21.012Z",
+      "reason": "KTC public calculator default is Superflex/no-TEP; 1QB toggle not exercised in this low-volume run. Reconstructed snapshot read remains available.",
+      "notes": "No native 1QB KTC value invented. SF native probe covers KTC public UI behavior.",
+      "source": "https://keeptradecut.com/trade-calculator",
+      "sourceTimestamp": "2026-12-31T07:38:21.012Z",
+      "method": "Native public UI probe unavailable/not collected"
+    },
+    {
+      "scenarioId": "hist-2026-oneQB-3",
+      "scenarioFormat": "oneQB",
+      "provider": "dynastyDaddy",
+      "url": "https://dynasty-daddy.com/trade-calculator",
+      "sideA": [
+        "Garrett Wilson"
+      ],
+      "sideB": [
+        "Emeka Egbuka"
+      ],
+      "settings": {
+        "format": "1QB",
+        "tePremium": "No TEP",
+        "teams": "12 (public calculator default/unlinked)",
+        "valueSource": "Dynasty Daddy public calculator"
+      },
+      "outputKind": "native-calculator",
+      "method": "Headless Chromium interaction with public calculator UI; one interaction per scenario; no login or API key",
+      "executedAt": "2026-12-31T07:38:21.012Z",
+      "valueA": 4239,
+      "valueB": 3001,
+      "signedPct": 34.2,
+      "favoredSide": "A",
+      "verdict": "Fair Trade",
+      "grade": null,
+      "notes": "Live public site output at executedAt; may differ from frozen 2026-12-30 snapshot values. Not a correctness or accuracy claim.",
+      "source": "https://dynasty-daddy.com/trade-calculator",
+      "sourceTimestamp": "2026-12-31T07:38:21.012Z"
+    },
+    {
+      "scenarioId": "hist-2026-oneQB-3",
+      "scenarioFormat": "oneQB",
+      "provider": "rosterAudit",
+      "url": "https://rosteraudit.com/trade-calculator/",
+      "sideA": [
+        "Garrett Wilson"
+      ],
+      "sideB": [
+        "Emeka Egbuka"
+      ],
+      "settings": {
+        "format": "1QB",
+        "tePremium": "Off",
+        "teams": "12",
+        "startup": "Off",
+        "valueSource": "Roster Audit public calculator (no key/login)"
+      },
+      "outputKind": "native-calculator",
+      "method": "Headless Chromium interaction with public calculator UI; one interaction per scenario; no login or API key",
+      "executedAt": "2026-12-31T07:38:30.450Z",
+      "valueA": 3532,
+      "valueB": 2599,
+      "signedPct": 30.44,
+      "favoredSide": "A",
+      "verdict": "Smash win for you",
+      "grade": null,
+      "notes": "Live public site output at executedAt; may differ from frozen 2026-12-30 snapshot values. Not a correctness or accuracy claim.",
+      "source": "https://rosteraudit.com/trade-calculator/",
+      "sourceTimestamp": "2026-12-31T07:38:30.450Z"
+    },
+    {
+      "scenarioId": "hist-2026-sf-6045",
+      "scenarioFormat": "sf",
+      "provider": "ktc",
+      "url": "https://keeptradecut.com/trade-calculator",
+      "sideA": [
+        "Josh Jacobs"
+      ],
+      "sideB": [
+        "TreVeyon Henderson"
+      ],
+      "settings": {
+        "format": "Superflex",
+        "tePremium": "Off",
+        "teams": "12",
+        "valueSource": "Crowdsourced",
+        "observedChips": [
+          "Crowdsourced",
+          "Superflex"
+        ]
+      },
+      "outputKind": "native-calculator",
+      "method": "Headless Chromium interaction with public calculator UI; one interaction per scenario; no login or API key",
+      "executedAt": "2026-12-31T07:38:38.528Z",
+      "valueA": 3265,
+      "valueB": 3349,
+      "signedPct": -2.54,
+      "favoredSide": "B",
+      "verdict": "Favors Team 2",
+      "grade": null,
+      "notes": "Live public site output at executedAt; may differ from frozen 2026-12-30 snapshot values. Not a correctness or accuracy claim.",
+      "source": "https://keeptradecut.com/trade-calculator",
+      "sourceTimestamp": "2026-12-31T07:38:38.528Z"
+    },
+    {
+      "scenarioId": "hist-2026-sf-6045",
+      "scenarioFormat": "sf",
+      "provider": "dynastyDaddy",
+      "url": "https://dynasty-daddy.com/trade-calculator",
+      "sideA": [
+        "Josh Jacobs"
+      ],
+      "sideB": [
+        "TreVeyon Henderson"
+      ],
+      "settings": {
+        "format": "Superflex",
+        "tePremium": "No TEP",
+        "teams": "12 (public calculator default/unlinked)",
+        "valueSource": "Dynasty Daddy public calculator"
+      },
+      "outputKind": "native-calculator",
+      "method": "Headless Chromium interaction with public calculator UI; one interaction per scenario; no login or API key",
+      "executedAt": "2026-12-31T07:38:46.768Z",
+      "valueA": 2511,
+      "valueB": 1748,
+      "signedPct": 35.83,
+      "favoredSide": "A",
+      "verdict": "Fair Trade",
+      "grade": null,
+      "notes": "Live public site output at executedAt; may differ from frozen 2026-12-30 snapshot values. Not a correctness or accuracy claim.",
+      "source": "https://dynasty-daddy.com/trade-calculator",
+      "sourceTimestamp": "2026-12-31T07:38:46.768Z"
+    },
+    {
+      "scenarioId": "hist-2026-sf-6045",
+      "scenarioFormat": "sf",
+      "provider": "rosterAudit",
+      "url": "https://rosteraudit.com/trade-calculator/",
+      "sideA": [
+        "Josh Jacobs"
+      ],
+      "sideB": [
+        "TreVeyon Henderson"
+      ],
+      "settings": {
+        "format": "SF",
+        "tePremium": "Off",
+        "teams": "12",
+        "startup": "Off",
+        "valueSource": "Roster Audit public calculator (no key/login)"
+      },
+      "outputKind": "native-calculator",
+      "method": "Headless Chromium interaction with public calculator UI; one interaction per scenario; no login or API key",
+      "executedAt": "2026-12-31T07:38:55.999Z",
+      "valueA": 1952,
+      "valueB": 1461,
+      "signedPct": 28.77,
+      "favoredSide": "A",
+      "verdict": "Smash win for you",
+      "grade": null,
+      "notes": "Live public site output at executedAt; may differ from frozen 2026-12-30 snapshot values. Not a correctness or accuracy claim.",
+      "source": "https://rosteraudit.com/trade-calculator/",
+      "sourceTimestamp": "2026-12-31T07:38:55.999Z"
+    }
+  ],
+  "publicLeagueProbes": [
+    {
+      "name": "Roster Audit public Gold league-history managers",
+      "url": "https://rosteraudit.com/wp-json/ra/v1/league-history/1313454100225990656/managers",
+      "status": 200,
+      "ok": true,
+      "ms": 163,
+      "bytes": 5156,
+      "fetchedAt": "2026-12-31T07:39:03.456Z",
+      "parsedSummary": {
+        "leagueGroupId": "60fcb138527de8c8a2a4c4e684997c7b",
+        "managers": 11,
+        "sampleFields": [
+          "user_id",
+          "display_name",
+          "avatar",
+          "seasons_played",
+          "total_games",
+          "total_wins",
+          "total_losses",
+          "total_ties",
+          "win_pct",
+          "total_pf",
+          "avg_pf_per_season",
+          "championships"
+        ]
+      }
+    },
+    {
+      "name": "Roster Audit public Gold league-history seasons",
+      "url": "https://rosteraudit.com/wp-json/ra/v1/league-history/1313454100225990656/seasons",
+      "status": 200,
+      "ok": true,
+      "ms": 63,
+      "bytes": 629,
+      "fetchedAt": "2026-12-31T07:39:03.519Z",
+      "parsedSummary": {
+        "seasons": [
+          {
+            "season": "2026",
+            "leagueName": "The League of Gold",
+            "rosters": "10",
+            "sleeperLeagueId": "1313454100225990656"
+          }
+        ]
+      }
+    }
+  ]
+}

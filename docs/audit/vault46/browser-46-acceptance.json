@@ -1,11 +1,17 @@
 {
   "schema": "vault46-browser-acceptance-v2",
-  "generated": "2026-12-25T22:40:31.703Z",
+  "generated": "2026-12-31T20:32:01.738Z",
   "engine": "chromium",
   "browserVersion": "161.0.8219.4",
   "league": "The League of Gold",
   "myRosterId": "1",
   "mode": "acceptance",
+  "deterministicFixture": {
+    "league": "Vault Audit Fixture Dynasty",
+    "leagueId": "123",
+    "myRosterId": "1",
+    "source": "scripts/lib-vault-browser-fixture.cjs (checked-in KTC/player/projection data; Sleeper mocked)"
+  },
   "widths": [
     320,
     375,
@@ -29,6 +35,7 @@
           "league-intelligence.js",
           "vault-nav.js",
           "season-report.js",
+          "vault-data-cache.js",
           "market-data.js",
           "player-card.js",
           "timeline.js",
@@ -48,7 +55,7 @@
         "scrollWidth": 390,
         "innerWidth": 390,
         "found": true,
-        "excerpt": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #2 of 10current lineup strength is top-of-league and the projection window remains openOpen Strategy LabLegal lin",
+        "excerpt": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #3 of 10current lineup strength is top-of-league and the projection window remains openOpen Strategy LabLegal lin",
         "errors": [],
         "screenshot": null
       },
@@ -56,11 +63,13 @@
         "scripts": [
           "vault-core.js",
           "vault-contracts.js",
+          "roster-plan.js",
           "strategy-core.js",
           "strategy-evidence-ui.js",
           "activity-model.js",
           "league-intelligence.js",
           "vault-nav.js",
+          "vault-data-cache.js",
           "market-data.js",
           "player-card.js"
         ],
@@ -78,7 +87,7 @@
         "scrollWidth": 390,
         "innerWidth": 390,
         "found": true,
-        "excerpt": "Strategy assessment Championship contention · lineup #2 of 10 (182.2 PPG) · reserve 12.3 · future 157.6 · picks 31,531current lineup strength is top-of-league and the projection window remains open Re",
+        "excerpt": "Strategy assessment Championship contention · lineup #3 of 10 (178.8 PPG) · reserve 13.1 · future 159.1 · picks 32,097current lineup strength is top-of-league and the projection window remains open Re",
         "errors": [],
         "screenshot": null
       },
@@ -89,6 +98,7 @@
           "strategy-core.js",
           "strategy-evidence-ui.js",
           "vault-nav.js",
+          "vault-data-cache.js",
           "market-data.js",
           "player-card.js",
           "stat-catalog.js"
@@ -107,7 +117,7 @@
         "scrollWidth": 390,
         "innerWidth": 390,
         "found": true,
-        "excerpt": "Shared evidence: value 8,703 · 2025 actual 19.6 PPG · VORP 9.6 · -3.9% 90d · weekly consistency not loaded here",
+        "excerpt": "Shared evidence: value 8,681 · 2025 actual 19.6 PPG · VORP 10.0 · median 19.7 · 2.36 pts/$1k · -2.5% 90d · median 19.7 (floor 11.1–31.3) · 15 gp · SD 10.9 · starter-quality 73% · vol SD 0.9% · 2.36 pt",
         "errors": [],
         "screenshot": null
       },
@@ -117,6 +127,7 @@
           "vault-contracts.js",
           "vault-nav.js",
           "dynasty-intelligence.js",
+          "league-intelligence.js",
           "strategy-core.js",
           "strategy-evidence-ui.js",
           "draft-rules.js",
@@ -166,6 +177,7 @@
           "vault-contracts.js",
           "league-intelligence.js",
           "vault-nav.js",
+          "vault-data-cache.js",
           "market-data.js",
           "player-card.js",
           "trade-evidence.js",
@@ -201,6 +213,7 @@
           "strategy-core.js",
           "strategy-evidence-ui.js",
           "vault-nav.js",
+          "vault-data-cache.js",
           "market-data.js",
           "player-card.js"
         ],
@@ -218,7 +231,7 @@
         "scrollWidth": 390,
         "innerWidth": 390,
         "found": true,
-        "excerpt": "Shared player evidencevalue 9,604 · 2025 actual 21.6 PPG · VORP 17.0Market: 9,604 · 30/90d 30d +0.4% · 90d -0.5%Actual: 2025 · 21.6 PPG · 17 gp · pos #3 · Projected: 27.0 PPGReplacement-adjusted: 17.0",
+        "excerpt": "Shared player evidencevalue 9,624 · 2025 actual 21.6 PPG · VORP 14.5 · median 26.3 · 2.60 pts/$1kMarket: 9,624 · 30/90d 30d +0.1% · 90d -0.2% · total +83.9% · vol SD 0.60% · max DD 19.2%Actual: 2025 ·",
         "errors": [],
         "screenshot": null
       },
@@ -236,6 +249,7 @@
           "strategy-evidence-ui.js",
           "vault-nav.js",
           "vault-public-data.js",
+          "vault-data-cache.js",
           "market-data.js",
           "player-card.js"
         ],
@@ -259,6 +273,8 @@
       }
     },
     "tradeLab": {
+      "label": "live League of Gold (default balanced policy)",
+      "leagueId": "1313454100225990656",
       "partnerVal": "3",
       "contextAfterSelect": {
         "objective": "rebuild",
@@ -268,12 +284,16 @@
       "presets": {
         "fast": {
           "missing": false,
-          "header": "Trade optimizer · Rebuilding",
-          "meta": "28 evaluated · 122.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 28 legal packages",
-          "evaluations": 28,
-          "sensitivity": "stable",
-          "visibleLoadButtons": 3,
-          "allLoadButtons": 3,
+          "header": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1",
+          "meta": "50 evaluated · 253.6 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 50 legal packages",
+          "evaluations": 50,
+          "searchPreset": "fast",
+          "recommendationMode": "balanced",
+          "noSuitable": true,
+          "sensitivity": null,
+          "visibleLoadButtons": 0,
+          "allLoadButtons": 0,
+          "addButtons": 0,
           "details": [
             {
               "summary": "Limits and policy basis",
@@ -283,27 +303,27 @@
           "hasMarketPrice": true,
           "hasPolicyUtility": true,
           "hasTwoSided": true,
-          "text": "Trade optimizer · Rebuilding28 evaluated · 122.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 28 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup +13.47 PPG, depth +0.23, known draft-capital change 5,016. Acceptance not assumed.Benefits you; measured unfavorable to partnerPartner benefit components: depth +0.03 · cost components: lineup -1.72, future -1.28, capital -0.74, depreciation -0.34 · measured partner costProvisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: Pareto dominated· 3 Pareto-efficient · 25 dominated (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Dallas Goedert · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.97Lineup +13.47 PPG · depth +0.23 · future +19.97 · picks +5016 · age +0.25 · partner measured net -2.26 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,737 · receive 14,620 · net +11883Partner benefit components: depth +0.03 · cost components: lineup -1.72, future -1.28, capital -0.74, depreciation -0.34 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.43Lineup 0.00 PPG · depth -0.03 · future +6.50 · picks +9239 · age +0.04 · partner measured net -0.45 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 9,239 · net +7153Partner benefit components: none measured · cost components: capital -1.37, future -0.33, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.39Lineup 0.00 PPG · depth 0.00 · future +6.99 · picks +9239 · age +0.01 · partner measured net -0.45 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,370 · receive 9,239 · net +7869Partner benefit components: none measured · cost components: capital -1.37, future -0.34, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioLimits and policy basisPolicy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 80 evaluations or 120 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "text": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v150 evaluated · 253.6 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 50 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 10 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (10), market-price-outside-validated-fair-band (10), two-sided-not-mutual (10). Doing nothing remains valid. Search was truncated (deadline): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool. Acceptance not assumed.Do nothing: efficient on recommendation frontier· 0 mode-eligible feasible packages (balanced) · diagnostic: 10 Pareto-efficient / 40 dominated across all measured packages (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)No legal trade alternative found inside the bounds. Doing nothing remains valid.Limits and policy basisRecommendation mode: Balanced opportunities (vault50-recommendation-modes-v1). Default. Requires complete measured benefit for both sides and a market package inside the validated Fair price band. Returns no suitable opportunity when none exists. Objective policy: vault50-bounded-v1 (signed saturation c / (1 + |c|) applied to each dimensioned raw component). Bounded saturation compresses extreme components and changes utility scale; utilities are not comparable with the legacy linear policy. Weights remain provisional policy choices, not calibrated probabilities. Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Pareto dominance is computed twice: an unrestricted diagnostic frontier over all measured valid packages and a separate feasible recommendation frontier over mode-eligible, safety-passing packages compared with doing nothing. Recommendation eligibility is applied before the feasible frontier, so an ineligible package cannot remove a feasible one. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 80 evaluations or 250 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
           "context": {
             "objective": "rebuild",
             "partner": "3"
           },
-          "wallMs": 431,
+          "wallMs": 596,
           "done": true
         },
         "balanced": {
           "missing": false,
-          "header": "Trade optimizer · Rebuilding",
-          "meta": "93 evaluated · 363.9 ms · Balanced bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 93 legal packages",
-          "evaluations": 93,
-          "sensitivity": "stable",
-          "visibleLoadButtons": 5,
-          "allLoadButtons": 15,
+          "header": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1",
+          "meta": "170 evaluated · 705.7 ms · Balanced bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 170 legal packages",
+          "evaluations": 170,
+          "searchPreset": "balanced",
+          "recommendationMode": "balanced",
+          "noSuitable": true,
+          "sensitivity": null,
+          "visibleLoadButtons": 0,
+          "allLoadButtons": 0,
+          "addButtons": 0,
           "details": [
-            {
-              "summary": "Show 10 more measured alternatives",
-              "open": false
-            },
             {
               "summary": "Limits and policy basis",
               "open": false
@@ -312,25 +332,109 @@
           "hasMarketPrice": true,
           "hasPolicyUtility": true,
           "hasTwoSided": true,
-          "text": "Trade optimizer · Rebuilding93 evaluated · 363.9 ms · Balanced bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 93 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup +13.47 PPG, depth +0.23, known draft-capital change 5,016. Acceptance not assumed.Benefits you; measured unfavorable to partnerPartner benefit components: depth +0.03 · cost components: lineup -1.72, future -1.28, capital -0.74, depreciation -0.34 · measured partner costProvisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: Pareto dominated· 16 Pareto-efficient · 77 dominated (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Dallas Goedert · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.97Lineup +13.47 PPG · depth +0.23 · future +19.97 · picks +5016 · age +0.25 · partner measured net -2.26 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,737 · receive 14,620 · net +11883Partner benefit components: depth +0.03 · cost components: lineup -1.72, future -1.28, capital -0.74, depreciation -0.34 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.92Lineup +13.47 PPG · depth +0.53 · future +20.35 · picks +5016 · age +0.18 · partner measured net -2.27 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 14,620 · net +12534Partner benefit components: none measured · cost components: lineup -1.72, future -1.29, capital -0.74, depreciation -0.26 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.89Lineup +13.47 PPG · depth +0.55 · future +20.85 · picks +5016 · age +0.16 · partner measured net -2.27 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,370 · receive 14,620 · net +13250Partner benefit components: none measured · cost components: lineup -1.72, future -1.30, capital -0.74, depreciation -0.17 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.81Lineup +12.22 PPG · depth -0.56 · future +18.91 · picks +5016 · age +0.30 · partner measured net -1.74 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 3,173 · receive 14,620 · net +11447Partner benefit components: undervalued +0.40, depth +0.05 · cost components: lineup -1.30, future -1.12, capital -0.74, depreciation -0.40 · measured partner costLoad in calculatorAdd to scenarioSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.53Lineup -3.14 PPG · depth -0.61 · future +4.86 · picks +9239 · age +0.06 · partner measured net -0.14 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 5,471 · receive 9,239 · net +3768Partner benefit components: lineup +0.30, depth +0.08 · cost components: capital -1.37, depreciation -0.69, future -0.23, youth -0.06Load in calculatorAdd to scenarioShow 10 more measured alternativesSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.46Lineup -3.14 PPG · depth -0.61 · future +5.23 · picks +8764 · age +0.06 · partner measured net -0.11 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 5,471 · receive 8,764 · net +3293Partner benefit components: lineup +0.30, depth +0.08 · cost components: capital -1.27, depreciation -0.69, future -0.24, youth -0.06Load in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.43Lineup 0.00 PPG · depth -0.03 · future +6.50 · picks +9239 · age +0.04 · partner measured net -0.45 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 9,239 · net +7153Partner benefit components: none measured · cost components: capital -1.37, future -0.33, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.39Lineup 0.00 PPG · depth 0.00 · future +6.99 · picks +9239 · age +0.01 · partner measured net -0.45 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,370 · receive 9,239 · net +7869Partner benefit components: none measured · cost components: capital -1.37, future -0.34, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.36Lineup 0.00 PPG · depth -0.03 · future +6.87 · picks +8764 · age +0.04 · partner measured net -0.43 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 8,764 · net +6678Partner benefit components: none measured · cost components: capital -1.27, future -0.32, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Dallas Goedert · Receive Elic Ayomanor, Jahmyr Gibbs+1.35Lineup +13.47 PPG · depth +0.38 · future +16.34 · picks 0 · age +0.33 · partner measured net -2.05 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,737 · receive 12,064 · net +9327Partner benefit components: depth +0.01 · cost components: lineup -1.72, future -1.00, depreciation -0.34, undervalued -0.31 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.30Lineup -2.85 PPG · depth -0.41 · future +4.67 · picks +9239 · age +0.17 · partner measured net -0.08 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,173 · receive 9,239 · net +6066Partner benefit components: undervalued +0.40, lineup +0.27, depth +0.09 · cost components: capital -1.37, depreciation -0.40, future -0.18, youth -0.10Load in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.33Lineup 0.00 PPG · depth 0.00 · future +7.36 · picks +8764 · age +0.01 · partner measured net -0.42 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,370 · receive 8,764 · net +7394Partner benefit components: none measured · cost components: capital -1.27, future -0.33, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.23Lineup -2.85 PPG · depth -0.41 · future +4.96 · picks +8764 · age +0.17 · partner measured net -0.06 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,173 · receive 8,764 · net +5591Partner benefit components: undervalued +0.40, lineup +0.27, depth +0.09 · cost components: capital -1.27, depreciation -0.40, future -0.19, youth -0.10Load in calculatorAdd to scenarioSend Dallas Goedert · Receive Tetairoa McMillan+0.58Lineup +1.08 PPG · depth +0.65 · future +5.84 · picks 0 · age +0.30 · partner measured net -0.57 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,737 · receive 6,117 · net +3380Partner benefit components: none measured · cost components: lineup -0.41, future -0.36, depreciation -0.34, youth -0.17 · measured partner costLoad in calculatorAdd to scenarioSend Darren Waller · Receive Harold Fannin Jr.+0.47Lineup +0.47 PPG · depth +0.97 · future +5.49 · picks 0 · age +0.36 · partner measured net -0.46 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,155 · receive 5,722 · net +3567Partner benefit components: undervalued +0.27 · cost components: lineup -0.34, future -0.33, depreciation -0.27, youth -0.20 · measured partner costLoad in calculatorAdd to scenarioLimits and policy basisPolicy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 240 evaluations or 350 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "text": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1170 evaluated · 705.7 ms · Balanced bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 170 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 14 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (14), market-price-outside-validated-fair-band (14), two-sided-not-mutual (14). Doing nothing remains valid. Search was truncated (deadline): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool. Acceptance not assumed.Do nothing: efficient on recommendation frontier· 0 mode-eligible feasible packages (balanced) · diagnostic: 14 Pareto-efficient / 156 dominated across all measured packages (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)No legal trade alternative found inside the bounds. Doing nothing remains valid.Limits and policy basisRecommendation mode: Balanced opportunities (vault50-recommendation-modes-v1). Default. Requires complete measured benefit for both sides and a market package inside the validated Fair price band. Returns no suitable opportunity when none exists. Objective policy: vault50-bounded-v1 (signed saturation c / (1 + |c|) applied to each dimensioned raw component). Bounded saturation compresses extreme components and changes utility scale; utilities are not comparable with the legacy linear policy. Weights remain provisional policy choices, not calibrated probabilities. Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Pareto dominance is computed twice: an unrestricted diagnostic frontier over all measured valid packages and a separate feasible recommendation frontier over mode-eligible, safety-passing packages compared with doing nothing. Recommendation eligibility is applied before the feasible frontier, so an ineligible package cannot remove a feasible one. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 240 evaluations or 700 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
           "context": {
             "objective": "rebuild",
             "partner": "3"
           },
-          "wallMs": 643,
+          "wallMs": 940,
           "done": true
         },
         "thorough": {
           "missing": false,
-          "header": "Trade optimizer · Rebuilding",
-          "meta": "232 evaluated · 903.7 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 232 legal packages",
-          "evaluations": 232,
-          "sensitivity": "stable",
-          "visibleLoadButtons": 5,
-          "allLoadButtons": 15,
+          "header": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1",
+          "meta": "524 evaluated · 1613.7 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 524 legal packages",
+          "evaluations": 524,
+          "searchPreset": "thorough",
+          "recommendationMode": "balanced",
+          "noSuitable": true,
+          "sensitivity": null,
+          "visibleLoadButtons": 0,
+          "allLoadButtons": 0,
+          "addButtons": 0,
           "details": [
             {
-              "summary": "Show 10 more measured alternatives",
+              "summary": "Limits and policy basis",
+              "open": false
+            }
+          ],
+          "hasMarketPrice": true,
+          "hasPolicyUtility": true,
+          "hasTwoSided": true,
+          "text": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1524 evaluated · 1613.7 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 524 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 22 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (22), market-price-outside-validated-fair-band (22), two-sided-not-mutual (22). Doing nothing remains valid. Search was truncated (deadline): this result covers only the evaluated slice and does not prove that no suitable or better package exists in the full pool. Acceptance not assumed.Do nothing: efficient on recommendation frontier· 0 mode-eligible feasible packages (balanced) · diagnostic: 24 Pareto-efficient / 500 dominated across all measured packages (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)No legal trade alternative found inside the bounds. Doing nothing remains valid.Limits and policy basisRecommendation mode: Balanced opportunities (vault50-recommendation-modes-v1). Default. Requires complete measured benefit for both sides and a market package inside the validated Fair price band. Returns no suitable opportunity when none exists. Objective policy: vault50-bounded-v1 (signed saturation c / (1 + |c|) applied to each dimensioned raw component). Bounded saturation compresses extreme components and changes utility scale; utilities are not comparable with the legacy linear policy. Weights remain provisional policy choices, not calibrated probabilities. Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Pareto dominance is computed twice: an unrestricted diagnostic frontier over all measured valid packages and a separate feasible recommendation frontier over mode-eligible, safety-passing packages compared with doing nothing. Recommendation eligibility is applied before the feasible frontier, so an ineligible package cannot remove a feasible one. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 600 evaluations or 1600 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "context": {
+            "objective": "rebuild",
+            "partner": "3"
+          },
+          "wallMs": 1842,
+          "done": true
+        }
+      },
+      "cleared": {
+        "barObjective": "",
+        "barAssets": "0",
+        "clearDisabled": true,
+        "objectiveSelect": "",
+        "clearState": {
+          "clicked": true,
+          "wasDisabled": false
+        }
+      }
+    },
+    "tradeLabFixture": {
+      "label": "deterministic complete-evidence fixture",
+      "leagueId": "123",
+      "partnerVal": "6",
+      "contextAfterSelect": {
+        "objective": "rebuild",
+        "partner": "6",
+        "text": " Trading journey Team: Skat Pack · Objective: Rebuilding · Partner: Super bo or bust · Assets: 0 sent / 0 received Calculator Coach Strategy Lab Clear context "
+      },
+      "presets": {
+        "fast": {
+          "missing": false,
+          "header": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1",
+          "meta": "80 evaluated · 244.7 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 80 legal packages",
+          "evaluations": 80,
+          "searchPreset": "fast",
+          "recommendationMode": "balanced",
+          "noSuitable": false,
+          "sensitivity": "stable",
+          "visibleLoadButtons": 5,
+          "allLoadButtons": 5,
+          "addButtons": 5,
+          "details": [
+            {
+              "summary": "Limits and policy basis",
+              "open": false
+            }
+          ],
+          "hasMarketPrice": true,
+          "hasPolicyUtility": true,
+          "hasTwoSided": true,
+          "text": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v180 evaluated · 244.7 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 80 legal packagesRecommended next step: Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup -4.78 PPG, depth -0.53, known draft-capital change 4,483. Acceptance not assumed.Competing strategic benefits (both gain, with measured trade-offs)Partner benefit components: lineup +0.32, depth +0.08 · cost components: capital -0.48, depreciation -0.43, future -0.13, youth -0.04Provisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: efficient on recommendation frontier· 5 mode-eligible feasible packages (balanced) · diagnostic: 13 Pareto-efficient / 67 dominated across all measured packages (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Chase Brown · Receive 2029 Round 1 pick · 6+0.60Lineup -4.78 PPG · depth -0.53 · future +1.06 · picks +4483 · age +0.08 · partner measured net +0.12 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 4,038 · receive 4,483 · net +445Partner benefit components: lineup +0.32, depth +0.08 · cost components: capital -0.48, depreciation -0.43, future -0.13, youth -0.04Load in calculatorAdd to scenarioSend Josh Allen · Receive 2027 Round 1 pick · 6, 2029 Round 1 pick · 6+0.30Lineup -16.59 PPG · depth -0.19 · future -6.42 · picks +10403 · age +0.72 · partner measured net +0.62 (improves partner measured outcomes) · beam-add-receive, retain-picks, consolidate-depthCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 9,061 · receive 10,403 · net +1342Partner benefit components: lineup +0.48, depth +0.30 · cost components: capital -0.67, youth -0.25, future -0.21Load in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 3 pick · 6+0.26Lineup -5.21 PPG · depth -0.56 · future -1.07 · picks +2888 · age +0.34 · partner measured net +0.28 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 2,888 · net -227Partner benefit components: undervalued +0.36, lineup +0.34, depth +0.08, future +0.07 · cost components: depreciation -0.36, capital -0.32, youth -0.15Load in calculatorAdd to scenarioSend Mike Evans · Receive Ollie Gordon II+0.12Lineup -3.78 PPG · depth +0.13 · future -0.39 · picks 0 · age +0.46 · partner measured net +0.29 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 3,238 · net +123Partner benefit components: undervalued +0.36, lineup +0.34, future +0.06 · cost components: depreciation -0.36, youth -0.23, depth -0.04Load in calculatorAdd to scenarioSend Mike Evans · Receive Caleb Douglas+0.11Lineup -3.87 PPG · depth +0.21 · future -0.41 · picks 0 · age +0.45 · partner measured net +0.31 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 3,487 · net +372Partner benefit components: undervalued +0.36, lineup +0.34, future +0.06, depth +0.01 · cost components: depreciation -0.36, youth -0.23Load in calculatorAdd to scenarioLimits and policy basisRecommendation mode: Balanced opportunities (vault50-recommendation-modes-v1). Default. Requires complete measured benefit for both sides and a market package inside the validated Fair price band. Returns no suitable opportunity when none exists. Objective policy: vault50-bounded-v1 (signed saturation c / (1 + |c|) applied to each dimensioned raw component). Bounded saturation compresses extreme components and changes utility scale; utilities are not comparable with the legacy linear policy. Weights remain provisional policy choices, not calibrated probabilities. Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Pareto dominance is computed twice: an unrestricted diagnostic frontier over all measured valid packages and a separate feasible recommendation frontier over mode-eligible, safety-passing packages compared with doing nothing. Recommendation eligibility is applied before the feasible frontier, so an ineligible package cannot remove a feasible one. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 80 evaluations or 250 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "context": {
+            "objective": "rebuild",
+            "partner": "6"
+          },
+          "wallMs": 467,
+          "done": true
+        },
+        "balanced": {
+          "missing": false,
+          "header": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1",
+          "meta": "240 evaluated · 528.8 ms · Balanced bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 240 legal packages",
+          "evaluations": 240,
+          "searchPreset": "balanced",
+          "recommendationMode": "balanced",
+          "noSuitable": false,
+          "sensitivity": "stable",
+          "visibleLoadButtons": 5,
+          "allLoadButtons": 8,
+          "addButtons": 8,
+          "details": [
+            {
+              "summary": "Show 3 more measured alternatives",
               "open": false
             },
             {
@@ -341,34 +445,66 @@
           "hasMarketPrice": true,
           "hasPolicyUtility": true,
           "hasTwoSided": true,
-          "text": "Trade optimizer · Rebuilding232 evaluated · 903.7 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 232 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup +13.47 PPG, depth +0.23, known draft-capital change 5,016. Acceptance not assumed.Benefits you; measured unfavorable to partnerPartner benefit components: depth +0.03 · cost components: lineup -1.72, future -1.28, capital -0.74, depreciation -0.34 · measured partner costProvisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: Pareto dominated· 24 Pareto-efficient · 208 dominated (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Dallas Goedert · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.97Lineup +13.47 PPG · depth +0.23 · future +19.97 · picks +5016 · age +0.25 · partner measured net -2.26 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,737 · receive 14,620 · net +11883Partner benefit components: depth +0.03 · cost components: lineup -1.72, future -1.28, capital -0.74, depreciation -0.34 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.92Lineup +13.47 PPG · depth +0.53 · future +20.35 · picks +5016 · age +0.18 · partner measured net -2.27 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 14,620 · net +12534Partner benefit components: none measured · cost components: lineup -1.72, future -1.29, capital -0.74, depreciation -0.26 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.89Lineup +13.47 PPG · depth +0.55 · future +20.85 · picks +5016 · age +0.16 · partner measured net -2.27 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,370 · receive 14,620 · net +13250Partner benefit components: none measured · cost components: lineup -1.72, future -1.30, capital -0.74, depreciation -0.17 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, Jahmyr Gibbs+1.81Lineup +12.22 PPG · depth -0.56 · future +18.91 · picks +5016 · age +0.30 · partner measured net -1.74 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 3,173 · receive 14,620 · net +11447Partner benefit components: undervalued +0.40, depth +0.05 · cost components: lineup -1.30, future -1.12, capital -0.74, depreciation -0.40 · measured partner costLoad in calculatorAdd to scenarioSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.53Lineup -3.14 PPG · depth -0.61 · future +4.86 · picks +9239 · age +0.06 · partner measured net -0.14 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 5,471 · receive 9,239 · net +3768Partner benefit components: lineup +0.30, depth +0.08 · cost components: capital -1.37, depreciation -0.69, future -0.23, youth -0.06Load in calculatorAdd to scenarioShow 10 more measured alternativesSend Jonathan Taylor · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.46Lineup -3.14 PPG · depth -0.61 · future +5.23 · picks +8764 · age +0.06 · partner measured net -0.11 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 5,471 · receive 8,764 · net +3293Partner benefit components: lineup +0.30, depth +0.08 · cost components: capital -1.27, depreciation -0.69, future -0.24, youth -0.06Load in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.43Lineup 0.00 PPG · depth -0.03 · future +6.50 · picks +9239 · age +0.04 · partner measured net -0.45 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 9,239 · net +7153Partner benefit components: none measured · cost components: capital -1.37, future -0.33, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.39Lineup 0.00 PPG · depth 0.00 · future +6.99 · picks +9239 · age +0.01 · partner measured net -0.45 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,370 · receive 9,239 · net +7869Partner benefit components: none measured · cost components: capital -1.37, future -0.34, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.36Lineup 0.00 PPG · depth -0.03 · future +6.87 · picks +8764 · age +0.04 · partner measured net -0.43 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 8,764 · net +6678Partner benefit components: none measured · cost components: capital -1.27, future -0.32, depreciation -0.26, youth -0.03 · measured partner costLoad in calculatorAdd to scenarioSend Dallas Goedert · Receive Elic Ayomanor, Jahmyr Gibbs+1.35Lineup +13.47 PPG · depth +0.38 · future +16.34 · picks 0 · age +0.33 · partner measured net -2.05 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,737 · receive 12,064 · net +9327Partner benefit components: depth +0.01 · cost components: lineup -1.72, future -1.00, depreciation -0.34, undervalued -0.31 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2028 Round 1 pick · 3+1.30Lineup -2.85 PPG · depth -0.41 · future +4.67 · picks +9239 · age +0.17 · partner measured net -0.08 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,173 · receive 9,239 · net +6066Partner benefit components: undervalued +0.40, lineup +0.27, depth +0.09 · cost components: capital -1.37, depreciation -0.40, future -0.18, youth -0.10Load in calculatorAdd to scenarioSend Malik Davis · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.33Lineup 0.00 PPG · depth 0.00 · future +7.36 · picks +8764 · age +0.01 · partner measured net -0.42 (damages partner measured outcomes) · beam-add-receive, retain-picks, sell-depreciatingBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,370 · receive 8,764 · net +7394Partner benefit components: none measured · cost components: capital -1.27, future -0.33, depreciation -0.17, youth -0.02 · measured partner costLoad in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 1 pick · 3, 2027 Round 2 pick · 3+1.23Lineup -2.85 PPG · depth -0.41 · future +4.96 · picks +8764 · age +0.17 · partner measured net -0.06 (balanced or minor cost) · beam-add-receive, retain-picks, sell-depreciatingBenefits your team; partner neutral or minor measured cost Your measured gain is ranked; partner measured utility is neutral or a minor cost. This is not a mutual-benefit claim.Market price (separate from utility): send 3,173 · receive 8,764 · net +5591Partner benefit components: undervalued +0.40, lineup +0.27, depth +0.09 · cost components: capital -1.27, depreciation -0.40, future -0.19, youth -0.10Load in calculatorAdd to scenarioSend Tyreek Hill · Receive Jahmyr Gibbs+1.08Lineup +13.47 PPG · depth +0.48 · future +15.55 · picks 0 · age +0.20 · partner measured net -1.98 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 1,339 · receive 9,604 · net +8265Partner benefit components: undervalued +0.17 · cost components: lineup -1.72, future -0.98, depreciation -0.17, youth -0.07 · measured partner costLoad in calculatorAdd to scenarioSend Brandon Aiyuk · Receive Harold Fannin Jr.+0.52Lineup +0.47 PPG · depth +1.21 · future +5.56 · picks 0 · age +0.27 · partner measured net -0.51 (damages partner measured outcomes) · single-piece, lower-cost, retain-picksBenefits you; measured unfavorable to partner Your measured gain is ranked, but the partner measured roster utility is unfavorable. This is not a mutual-benefit claim.Market price (separate from utility): send 2,086 · receive 5,722 · net +3636Partner benefit components: none measured · cost components: lineup -0.34, future -0.33, depreciation -0.26, youth -0.15 · measured partner costLoad in calculatorAdd to scenarioLimits and policy basisPolicy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 600 evaluations or 900 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "text": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1240 evaluated · 528.8 ms · Balanced bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 240 legal packagesRecommended next step: Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup -4.78 PPG, depth -0.53, known draft-capital change 4,483. Acceptance not assumed.Competing strategic benefits (both gain, with measured trade-offs)Partner benefit components: lineup +0.32, depth +0.08 · cost components: capital -0.48, depreciation -0.43, future -0.13, youth -0.04Provisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: efficient on recommendation frontier· 8 mode-eligible feasible packages (balanced) · diagnostic: 27 Pareto-efficient / 213 dominated across all measured packages (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Chase Brown · Receive 2029 Round 1 pick · 6+0.60Lineup -4.78 PPG · depth -0.53 · future +1.06 · picks +4483 · age +0.08 · partner measured net +0.12 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 4,038 · receive 4,483 · net +445Partner benefit components: lineup +0.32, depth +0.08 · cost components: capital -0.48, depreciation -0.43, future -0.13, youth -0.04Load in calculatorAdd to scenarioSend Josh Allen · Receive 2027 Round 1 pick · 6, 2029 Round 1 pick · 6+0.30Lineup -16.59 PPG · depth -0.19 · future -6.42 · picks +10403 · age +0.72 · partner measured net +0.62 (improves partner measured outcomes) · beam-add-receive, retain-picks, consolidate-depthCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 9,061 · receive 10,403 · net +1342Partner benefit components: lineup +0.48, depth +0.30 · cost components: capital -0.67, youth -0.25, future -0.21Load in calculatorAdd to scenarioSend Rome Odunze · Receive 2028 Round 1 pick · 6+0.29Lineup -5.18 PPG · depth -0.56 · future -0.82 · picks +5223 · age -0.05 · partner measured net +0.25 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 5,101 · receive 5,223 · net +122Partner benefit components: lineup +0.34, depth +0.08, future +0.02, youth +0.02 · cost components: capital -0.50Load in calculatorAdd to scenarioSend Chase Brown · Receive Denzel Boston+0.28Lineup -2.62 PPG · depth -0.04 · future +1.42 · picks 0 · age +0.26 · partner measured net +0.14 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 4,038 · receive 4,329 · net +291Partner benefit components: lineup +0.26, depth +0.01 · cost components: depreciation -0.43, youth -0.15, future -0.08Load in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 3 pick · 6+0.26Lineup -5.21 PPG · depth -0.56 · future -1.07 · picks +2888 · age +0.34 · partner measured net +0.28 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 2,888 · net -227Partner benefit components: undervalued +0.36, lineup +0.34, depth +0.08, future +0.07 · cost components: depreciation -0.36, capital -0.32, youth -0.15Load in calculatorAdd to scenarioShow 3 more measured alternativesSend Mike Evans · Receive Ollie Gordon II+0.12Lineup -3.78 PPG · depth +0.13 · future -0.39 · picks 0 · age +0.46 · partner measured net +0.29 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 3,238 · net +123Partner benefit components: undervalued +0.36, lineup +0.34, future +0.06 · cost components: depreciation -0.36, youth -0.23, depth -0.04Load in calculatorAdd to scenarioSend Mike Evans · Receive Alec Pierce+0.11Lineup -3.80 PPG · depth +0.21 · future -1.39 · picks 0 · age +0.27 · partner measured net +0.27 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 2,992 · net -123Partner benefit components: lineup +0.34, future +0.08, undervalued +0.02, depth +0.01 · cost components: depreciation -0.36, youth -0.14Load in calculatorAdd to scenarioSend Mike Evans · Receive Caleb Douglas+0.11Lineup -3.87 PPG · depth +0.21 · future -0.41 · picks 0 · age +0.45 · partner measured net +0.31 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 3,487 · net +372Partner benefit components: undervalued +0.36, lineup +0.34, future +0.06, depth +0.01 · cost components: depreciation -0.36, youth -0.23Load in calculatorAdd to scenarioLimits and policy basisRecommendation mode: Balanced opportunities (vault50-recommendation-modes-v1). Default. Requires complete measured benefit for both sides and a market package inside the validated Fair price band. Returns no suitable opportunity when none exists. Objective policy: vault50-bounded-v1 (signed saturation c / (1 + |c|) applied to each dimensioned raw component). Bounded saturation compresses extreme components and changes utility scale; utilities are not comparable with the legacy linear policy. Weights remain provisional policy choices, not calibrated probabilities. Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Pareto dominance is computed twice: an unrestricted diagnostic frontier over all measured valid packages and a separate feasible recommendation frontier over mode-eligible, safety-passing packages compared with doing nothing. Recommendation eligibility is applied before the feasible frontier, so an ineligible package cannot remove a feasible one. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 240 evaluations or 700 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
           "context": {
             "objective": "rebuild",
-            "partner": "3"
+            "partner": "6"
           },
-          "wallMs": 1190,
+          "wallMs": 754,
+          "done": true
+        },
+        "thorough": {
+          "missing": false,
+          "header": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1",
+          "meta": "600 evaluated · 1080.7 ms · Thorough bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 600 legal packages",
+          "evaluations": 600,
+          "searchPreset": "thorough",
+          "recommendationMode": "balanced",
+          "noSuitable": false,
+          "sensitivity": "stable",
+          "visibleLoadButtons": 5,
+          "allLoadButtons": 12,
+          "addButtons": 12,
+          "details": [
+            {
+              "summary": "Show 7 more measured alternatives",
+              "open": false
+            },
+            {
+              "summary": "Limits and policy basis",
+              "open": false
+            }
+          ],
+          "hasMarketPrice": true,
+          "hasPolicyUtility": true,
+          "hasTwoSided": true,
+          "text": "Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v1600 evaluated · 1080.7 ms · Thorough bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 600 legal packagesRecommended next step: Balanced opportunity (complete measured benefit for both sides, market inside the validated Fair price band): best measured non-dominated alternative inside the bounded search slice (Rebuilding): lineup -4.78 PPG, depth -0.53, known draft-capital change 4,483. Acceptance not assumed.Competing strategic benefits (both gain, with measured trade-offs)Partner benefit components: lineup +0.32, depth +0.08 · cost components: capital -0.48, depreciation -0.43, future -0.13, youth -0.04Provisional policy sensitivity: the top choice stays first when any one policy weight moves ±25%. This is a policy stress test, not a probability.Do nothing: efficient on recommendation frontier· 12 mode-eligible feasible packages (balanced) · diagnostic: 40 Pareto-efficient / 560 dominated across all measured packages (lineupDelta, depthDelta, futureDelta, capitalDelta, youthDelta, marketValueDelta)Send Chase Brown · Receive 2029 Round 1 pick · 6+0.60Lineup -4.78 PPG · depth -0.53 · future +1.06 · picks +4483 · age +0.08 · partner measured net +0.12 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 4,038 · receive 4,483 · net +445Partner benefit components: lineup +0.32, depth +0.08 · cost components: capital -0.48, depreciation -0.43, future -0.13, youth -0.04Load in calculatorAdd to scenarioSend Josh Allen · Receive 2027 Round 1 pick · 6, 2029 Round 1 pick · 6+0.30Lineup -16.59 PPG · depth -0.19 · future -6.42 · picks +10403 · age +0.72 · partner measured net +0.62 (improves partner measured outcomes) · beam-add-receive, retain-picks, consolidate-depthCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 9,061 · receive 10,403 · net +1342Partner benefit components: lineup +0.48, depth +0.30 · cost components: capital -0.67, youth -0.25, future -0.21Load in calculatorAdd to scenarioSend Rome Odunze · Receive 2028 Round 1 pick · 6+0.29Lineup -5.18 PPG · depth -0.56 · future -0.82 · picks +5223 · age -0.05 · partner measured net +0.25 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 5,101 · receive 5,223 · net +122Partner benefit components: lineup +0.34, depth +0.08, future +0.02, youth +0.02 · cost components: capital -0.50Load in calculatorAdd to scenarioSend Chase Brown · Receive Denzel Boston+0.28Lineup -2.62 PPG · depth -0.04 · future +1.42 · picks 0 · age +0.26 · partner measured net +0.14 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 4,038 · receive 4,329 · net +291Partner benefit components: lineup +0.26, depth +0.01 · cost components: depreciation -0.43, youth -0.15, future -0.08Load in calculatorAdd to scenarioSend Mike Evans · Receive 2027 Round 3 pick · 6+0.26Lineup -5.21 PPG · depth -0.56 · future -1.07 · picks +2888 · age +0.34 · partner measured net +0.28 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 2,888 · net -227Partner benefit components: undervalued +0.36, lineup +0.34, depth +0.08, future +0.07 · cost components: depreciation -0.36, capital -0.32, youth -0.15Load in calculatorAdd to scenarioShow 7 more measured alternativesSend Chase Brown · Receive Sam LaPorta+0.17Lineup -3.76 PPG · depth +0.02 · future +0.93 · picks 0 · age +0.04 · partner measured net +0.02 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 4,038 · receive 4,464 · net +426Partner benefit components: lineup +0.13 · cost components: depreciation -0.43, depth -0.07, youth -0.02, future -0.01Load in calculatorAdd to scenarioSend Chase Brown · Receive Breece Hall+0.16Lineup -4.35 PPG · depth +0.24 · future +0.15 · picks 0 · age +0.06 · partner measured net +0.22 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 4,038 · receive 4,540 · net +502Partner benefit components: lineup +0.32, future +0.02, depth +0.00 · cost components: depreciation -0.43, youth -0.03Load in calculatorAdd to scenarioSend Jake Ferguson · Receive 2028 Round 3 pick · 6+0.15Lineup 0.00 PPG · depth -1.00 · future +0.03 · picks +2782 · age +0.09 · partner measured net +0.02 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 2,436 · receive 2,782 · net +346Partner benefit components: undervalued +0.31, depth +0.10 · cost components: capital -0.31, youth -0.05Load in calculatorAdd to scenarioSend Mike Evans · Receive Ollie Gordon II+0.12Lineup -3.78 PPG · depth +0.13 · future -0.39 · picks 0 · age +0.46 · partner measured net +0.29 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 3,238 · net +123Partner benefit components: undervalued +0.36, lineup +0.34, future +0.06 · cost components: depreciation -0.36, youth -0.23, depth -0.04Load in calculatorAdd to scenarioSend Jake Ferguson · Receive 2027 Round 4 pick · 6+0.12Lineup 0.00 PPG · depth -1.00 · future +0.13 · picks +2205 · age +0.09 · partner measured net +0.03 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 2,436 · receive 2,205 · net -231Partner benefit components: undervalued +0.31, depth +0.10 · cost components: capital -0.26, youth -0.05, future -0.00Load in calculatorAdd to scenarioSend Mike Evans · Receive Alec Pierce+0.11Lineup -3.80 PPG · depth +0.21 · future -1.39 · picks 0 · age +0.27 · partner measured net +0.27 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 2,992 · net -123Partner benefit components: lineup +0.34, future +0.08, undervalued +0.02, depth +0.01 · cost components: depreciation -0.36, youth -0.14Load in calculatorAdd to scenarioSend Mike Evans · Receive Caleb Douglas+0.11Lineup -3.87 PPG · depth +0.21 · future -0.41 · picks 0 · age +0.45 · partner measured net +0.31 (improves partner measured outcomes) · single-piece, lower-cost, retain-picksCompeting strategic benefits (both gain, with measured trade-offs) Both sides have positive measured roster utility, and each side gains some dimensions while paying others.Market price (separate from utility): send 3,115 · receive 3,487 · net +372Partner benefit components: undervalued +0.36, lineup +0.34, future +0.06, depth +0.01 · cost components: depreciation -0.36, youth -0.23Load in calculatorAdd to scenarioLimits and policy basisRecommendation mode: Balanced opportunities (vault50-recommendation-modes-v1). Default. Requires complete measured benefit for both sides and a market package inside the validated Fair price band. Returns no suitable opportunity when none exists. Objective policy: vault50-bounded-v1 (signed saturation c / (1 + |c|) applied to each dimensioned raw component). Bounded saturation compresses extreme components and changes utility scale; utilities are not comparable with the legacy linear policy. Weights remain provisional policy choices, not calibrated probabilities. Policy weights are transparent provisional preferences, not historically calibrated predictions; sensitivity reports whether a ±25% single-weight change alters the top choice. Opposing-manager willingness is unknown; measured partner fit is not acceptance. No acceptance probability is produced. The default search is bounded by evaluations and wall-clock time; searchComplete is false whenever search is truncated, and no global optimality is claimed for an incomplete search. Missing player projections, ages, market values and unpriced picks stay unknown and are never silently converted to zero or ranked as measured improvement. Candidates with incomplete evidence or a missing outcome dimension are excluded from utility, Pareto and recommendation ranking. Pareto dominance is computed twice: an unrestricted diagnostic frontier over all measured valid packages and a separate feasible recommendation frontier over mode-eligible, safety-passing packages compared with doing nothing. Recommendation eligibility is applied before the feasible frontier, so an ineligible package cannot remove a feasible one. Recommended packages exclude Pareto-dominated and depth/coverage-unsafe alternatives. Partner benefit and cost components are always disclosed; measured partner cost, incomplete partner evidence and competing strategic benefits are labeled separately. Balanced mode requires complete measured benefit for both sides and a market package inside the validated Fair price band; strategic mode allows measured partner cost or premium inside the validated non-extreme boundary; maximum personal benefit is exploration only and is never labeled balanced or mutually beneficial. Market price, strategic usefulness and measured competitive improvement are separate; market price is not fair value or acceptance evidence. No official pricing, grading weights or Vault Values are changed.Search bounds: 600 evaluations or 1600 ms, up to 3 assets per side. Candidate types: proposed, lower-cost, remove-compensation, substitute, comparable-cheaper, consolidation, multi-need, retain picks, veteran to capital, protect depth, sell depreciating, acquire undervalued.",
+          "context": {
+            "objective": "rebuild",
+            "partner": "6"
+          },
+          "wallMs": 1282,
           "done": true
         }
       },
       "scenario": {
         "added": true,
-        "status": "Added hypothetical trade: send Dallas Goedert · receive 2027 Round 1 pick · 3, Jahmyr Gibbs. Real roster unchanged.",
+        "status": "Added hypothetical trade: send Chase Brown · receive 2029 Round 1 pick · 6. Real roster unchanged.",
         "saved": {
           "select": true,
           "scenarioLabel": "Scenario: vault46 browser check",
           "hidden": false
         },
         "afterAdd": {
-          "barAssets": 3,
+          "barAssets": 2,
           "give": [
-            "player:5022"
+            "player:9224"
           ],
           "get": [
-            "pick:2027-1-3",
-            "player:9221"
+            "pick:2029-1-6"
           ],
           "selectedA": 1,
-          "selectedB": 2
+          "selectedB": 1
         },
         "afterUndo": {
           "status": "Undid the last hypothetical trade.",
@@ -380,27 +516,27 @@
         "coachReady": true,
         "panelVisible": true,
         "objective": "rebuild",
-        "partner": "3",
-        "calculatorPartner": "3",
+        "partner": "6",
+        "calculatorPartner": "6",
         "coachWork": {
-          "partner": "3",
+          "partner": "6",
           "giveLen": 1,
-          "getLen": 2
+          "getLen": 1
         },
-        "coachText": " Trade CoachSkat Pack × Start Plan Match Team 3 Trade Likely no Team 3 · model suggests a possible no They'd want about 137% more value, or less to worry about: Graded from their s",
+        "coachText": " Trade CoachSkat Pack × Start Plan Match Super bo or bust Trade Likely no Super bo or bust · model suggests a possible no The value works, but it reads as a bad trade for their tea",
         "barHidden": false
       },
       "restored": {
         "restored": true,
         "objective": "rebuild",
-        "partner": "3",
+        "partner": "6",
         "barObjective": "rebuild",
-        "barPartner": "3",
-        "barAssets": "3",
+        "barPartner": "6",
+        "barAssets": "2",
         "barHidden": false,
         "scenarioLabel": "Scenario: vault46 browser check",
         "scenarioHidden": false,
-        "checkedBoxes": 3,
+        "checkedBoxes": 2,
         "savedOptions": 1
       },
       "cleared": {
@@ -452,7 +588,7 @@
       "group": "evidence.team-analyzer",
       "name": "evidence section rendered",
       "ok": true,
-      "detail": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #2 of 10current lineup strength i"
+      "detail": "Strategy assessment · relative to this leagueChampionship contention · lineup strength #3 of 10current lineup strength i"
     },
     {
       "group": "evidence.team-analyzer",
@@ -500,7 +636,7 @@
       "group": "evidence.today",
       "name": "evidence section rendered",
       "ok": true,
-      "detail": "Strategy assessment Championship contention · lineup #2 of 10 (182.2 PPG) · reserve 12.3 · future 157.6 · picks 31,531cu"
+      "detail": "Strategy assessment Championship contention · lineup #3 of 10 (178.8 PPG) · reserve 13.1 · future 159.1 · picks 32,097cu"
     },
     {
       "group": "evidence.today",
@@ -548,7 +684,7 @@
       "group": "evidence.compare",
       "name": "evidence section rendered",
       "ok": true,
-      "detail": "Shared evidence: value 8,703 · 2025 actual 19.6 PPG · VORP 9.6 · -3.9% 90d · weekly consistency not loaded here"
+      "detail": "Shared evidence: value 8,681 · 2025 actual 19.6 PPG · VORP 10.0 · median 19.7 · 2.36 pts/$1k · -2.5% 90d · median 19.7 ("
     },
     {
       "group": "evidence.compare",
@@ -722,7 +858,7 @@
       "group": "evidence.player_rankings",
       "name": "evidence section rendered",
       "ok": true,
-      "detail": "Shared player evidencevalue 9,604 · 2025 actual 21.6 PPG · VORP 17.0Market: 9,604 · 30/90d 30d +0.4% · 90d -0.5%Actual: "
+      "detail": "Shared player evidencevalue 9,624 · 2025 actual 21.6 PPG · VORP 14.5 · median 26.3 · 2.60 pts/$1kMarket: 9,624 · 30/90d "
     },
     {
       "group": "evidence.player_rankings",
@@ -740,7 +876,7 @@
       "group": "evidence.market",
       "name": "market lookup renders after row click",
       "ok": true,
-      "detail": "\n      RB\n      Jahmyr Gibbs DET · 24\n      9,604KTC value9,604market price, 1% "
+      "detail": "\n      RB\n      Jahmyr Gibbs DET · 24\n      9,624KTC value9,961market price, 5% "
     },
     {
       "group": "evidence.market",
@@ -828,27 +964,33 @@
     },
     {
       "group": "trade",
+      "name": "Strategy Lab uses the default balanced recommendation mode",
+      "ok": true,
+      "detail": "balanced"
+    },
+    {
+      "group": "trade",
       "name": "fast preset finishes inside the UI and shows result metadata",
       "ok": true,
-      "detail": "28 evaluated · 122.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 28 legal packages"
+      "detail": "50 evaluated · 253.6 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 50 legal packages"
     },
     {
       "group": "trade",
       "name": "balanced preset finishes with more evaluations than fast",
       "ok": true,
-      "detail": "{\"fast\":28,\"balanced\":93}"
+      "detail": "{\"fast\":50,\"balanced\":170}"
     },
     {
       "group": "trade",
       "name": "thorough preset does more work and takes longer than fast",
       "ok": true,
-      "detail": "{\"fast\":{\"evals\":28,\"wallMs\":431},\"balanced\":{\"evals\":93,\"wallMs\":643},\"thorough\":{\"evals\":232,\"wallMs\":1190}}"
+      "detail": "{\"fast\":{\"evals\":50,\"wallMs\":596},\"balanced\":{\"evals\":170,\"wallMs\":940},\"thorough\":{\"evals\":524,\"wallMs\":1842}}"
     },
     {
       "group": "trade",
       "name": "presets are meaningfully distinct in evaluated work",
       "ok": true,
-      "detail": "{\"fast\":28,\"balanced\":93,\"thorough\":232}"
+      "detail": "{\"fast\":50,\"balanced\":170,\"thorough\":524}"
     },
     {
       "group": "trade",
@@ -858,27 +1000,15 @@
     },
     {
       "group": "trade",
-      "name": "result shows provisional policy sensitivity disclosure",
-      "ok": true,
-      "detail": "stable"
-    },
-    {
-      "group": "trade",
       "name": "two-sided decision language is rendered",
       "ok": true,
       "detail": "true"
     },
     {
       "group": "trade",
-      "name": "top 5 measured alternatives stay visible with extra alternatives collapsed",
-      "ok": true,
-      "detail": "{\"visible\":5,\"all\":15,\"details\":[{\"summary\":\"Show 10 more measured alternatives\",\"open\":false},{\"summary\":\"Limits and policy basis\",\"open\":false}]}"
-    },
-    {
-      "group": "trade",
       "name": "limits and policy basis are disclosed in progressive disclosure",
       "ok": true,
-      "detail": "[\"Show 10 more measured alternatives\",\"Limits and policy basis\"]"
+      "detail": "[\"Limits and policy basis\"]"
     },
     {
       "group": "trade",
@@ -888,57 +1018,21 @@
     },
     {
       "group": "trade",
-      "name": "Load in calculator fills calculator partner/assets without leaving trade.html",
+      "name": "no suitable recommendation is disclosed with measured policy reasons instead of ranking a partial recommendation",
       "ok": true,
-      "detail": "{\"selectedA\":1,\"selectedB\":2,\"teamB\":\"3\",\"barAssets\":\"3\"}"
-    },
-    {
-      "group": "trade",
-      "name": "shared context records the calculator package assets",
-      "ok": true,
-      "detail": "{\"barAssets\":\"3\",\"barText\":\" Trading journey Team: Skat Pack · Objective: Rebuilding · Partner: Team 3 · Assets: 1 sent / 2 received Calculator Coach Strategy Lab Clear context \"}"
-    },
-    {
-      "group": "trade",
-      "name": "Add to scenario applies a hypothetical trade and saves a scenario",
-      "ok": true,
-      "detail": "{\"added\":true,\"status\":\"Added hypothetical trade: send Dallas Goedert · receive 2027 Round 1 pick · 3, Jahmyr Gibbs. Real roster unchanged.\",\"saved\":{\"select\":true,\"scenarioLabel\":\"Scenario: vault46 browser check\",\"hidden\":false},\"afterAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2},\"afterUndo\":{\"status\":\"Undid the last hypothetical tra"
-    },
-    {
-      "group": "trade",
-      "name": "Add to scenario keeps the pending calculator package in shared context",
-      "ok": true,
-      "detail": "{\"beforeAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2},\"afterAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2}}"
-    },
-    {
-      "group": "trade",
-      "name": "Undo works and re-adding the package succeeds",
-      "ok": true,
-      "detail": "{\"status\":\"Undid the last hypothetical trade.\",\"resetDisabled\":true}"
-    },
-    {
-      "group": "trade",
-      "name": "Coach jump preserves context, shows Coach and resumes the pending trade work view",
-      "ok": true,
-      "detail": "{\"coachReady\":true,\"panelVisible\":true,\"objective\":\"rebuild\",\"partner\":\"3\",\"calculatorPartner\":\"3\",\"coachWork\":{\"partner\":\"3\",\"giveLen\":1,\"getLen\":2},\"coachText\":\" Trade CoachSkat Pack × Start Plan Match Team 3 Trade Likely no Team 3 · model suggests a possible no They'd want about 137% more value, or less to worry about: Graded from their s\",\"barHidden\":false}"
-    },
-    {
-      "group": "trade",
-      "name": "reload restores objective, partner, saved scenario label, calculator assets and scenario selections",
-      "ok": true,
-      "detail": "{\"beforeAdd\":{\"barAssets\":3,\"give\":[\"player:5022\"],\"get\":[\"pick:2027-1-3\",\"player:9221\"],\"selectedA\":1,\"selectedB\":2},\"restoredState\":{\"objective\":\"rebuild\",\"partner\":\"3\",\"barObjective\":\"rebuild\",\"barPartner\":\"3\",\"barAssets\":\"3\",\"barHidden\":false,\"scenarioLabel\":\"Scenario: vault46 browser check\",\"scenarioHidden\":false,\"checkedBoxes\":3,\"savedOptions\":1}}"
+      "detail": "{\"noSuitable\":true,\"policyReasons\":[\"partner-evidence-incomplete\",\"market-price-outside-validated-fair-band\",\"two-sided-not-mutual\"],\"visible\":0,\"all\":0,\"add\":0,\"sensitivity\":null}"
     },
     {
       "group": "trade",
       "name": "Cancel search button appears and stops the bounded search without a crash",
       "ok": true,
-      "detail": "{\"hadCancel\":true,\"cancelGone\":true,\"status\":\"\",\"result\":\"Trade optimizer · Rebuilding27 evaluated · 1293.7 ms · Thorough bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 27 legal packagesRecommended next step: Best measured non-dominated alternative inside the bounded search \"}"
+      "detail": "{\"hadCancel\":true,\"cancelGone\":true,\"status\":\"\",\"result\":\"Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v145 evaluated · 152.6 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 45 legal packagesDo nothing: Search was cancelled before compl\"}"
     },
     {
       "group": "trade",
       "name": "League-wide partner scan completes and lists eligible partners",
       "ok": true,
-      "detail": "{\"partners\":9,\"text\":\"League-wide partner scan9 eligible · 0 excluded · 0 with a mutual package · 23 evaluations · 53.2 msEvery eligible franchise is assessed. Compatibility is measured from roster shape only; willingness to trade is unknown \"}"
+      "detail": "{\"partners\":9,\"text\":\"League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 25 evaluations · 55 msEvery eligible franchise is assessed. Compatibility is measured fr\"}"
     },
     {
       "group": "trade",
@@ -951,6 +1045,174 @@
       "name": "no page errors during trade journey",
       "ok": true,
       "detail": ""
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Strategy Lab loads with partner choices",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "group": "trade.fixture",
+      "name": "loads trade-context.js, core, optimizer, facade, evidence UI and Trade Lab UI",
+      "ok": true,
+      "detail": "trade-context.js,strategy-core.js,strategy-optimizer.js,strategy-engine.js,coach.js,strategy-evidence-ui.js,strategy-ui.js"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "full VaultStrategy facade has optimizer and VaultStrategyUI has trade + evidence functions",
+      "ok": true,
+      "detail": "{\"hasOptimizeTrades\":true,\"uiOptimize\":true,\"uiPlayerEvidence\":true}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "trading journey context bar is present and visible",
+      "ok": true,
+      "detail": "{\"exists\":true,\"hidden\":false,\"text\":\" Trading journey Team: Skat Pack · Objective: Engine default · Partner: none · Assets: 0 sent / 0 received Calculator Coach Strategy Lab Clear context \"}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Strategy Lab objective/partner selection updates shared context",
+      "ok": true,
+      "detail": "{\"objective\":\"rebuild\",\"partner\":\"6\",\"text\":\" Trading journey Team: Skat Pack · Objective: Rebuilding · Partner: Super bo or bust · Assets: 0 sent / 0 received Calculator Coach Strategy Lab Clear context \"}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Strategy Lab uses the default balanced recommendation mode",
+      "ok": true,
+      "detail": "balanced"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "fast preset finishes inside the UI and shows result metadata",
+      "ok": true,
+      "detail": "80 evaluated · 244.7 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 80 legal packages"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "balanced preset finishes with more evaluations than fast",
+      "ok": true,
+      "detail": "{\"fast\":80,\"balanced\":240}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "thorough preset does more work and takes longer than fast",
+      "ok": true,
+      "detail": "{\"fast\":{\"evals\":80,\"wallMs\":467},\"balanced\":{\"evals\":240,\"wallMs\":754},\"thorough\":{\"evals\":600,\"wallMs\":1282}}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "presets are meaningfully distinct in evaluated work",
+      "ok": true,
+      "detail": "{\"fast\":80,\"balanced\":240,\"thorough\":600}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "result shows separate market price and policy utility",
+      "ok": true,
+      "detail": "{\"market\":true,\"utility\":true}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "two-sided decision language is rendered",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "limits and policy basis are disclosed in progressive disclosure",
+      "ok": true,
+      "detail": "[\"Show 7 more measured alternatives\",\"Limits and policy basis\"]"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "no horizontal page overflow at 1280px",
+      "ok": true,
+      "detail": "1280 vs 1280"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "complete-evidence fixture produces a balanced recommendation for the journey",
+      "ok": true,
+      "detail": "{\"hasRecommendation\":true,\"noSuitable\":false,\"visible\":5,\"all\":12,\"sensitivity\":\"stable\"}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "result shows provisional policy sensitivity disclosure",
+      "ok": true,
+      "detail": "stable"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "top 5 measured alternatives stay visible with extra alternatives collapsed",
+      "ok": true,
+      "detail": "{\"visible\":5,\"all\":12,\"details\":[{\"summary\":\"Show 7 more measured alternatives\",\"open\":false},{\"summary\":\"Limits and policy basis\",\"open\":false}]}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Load in calculator fills calculator partner/assets without leaving trade.html",
+      "ok": true,
+      "detail": "{\"selectedA\":1,\"selectedB\":1,\"teamB\":\"6\",\"barAssets\":\"2\"}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "shared context records the calculator package assets",
+      "ok": true,
+      "detail": "{\"barAssets\":\"2\",\"barText\":\" Trading journey Team: Skat Pack · Objective: Rebuilding · Partner: Super bo or bust · Assets: 1 sent / 1 received Calculator Coach Strategy Lab Clear context \"}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Add to scenario applies a hypothetical trade and saves a scenario",
+      "ok": true,
+      "detail": "{\"added\":true,\"status\":\"Added hypothetical trade: send Chase Brown · receive 2029 Round 1 pick · 6. Real roster unchanged.\",\"saved\":{\"select\":true,\"scenarioLabel\":\"Scenario: vault46 browser check\",\"hidden\":false},\"afterAdd\":{\"barAssets\":2,\"give\":[\"player:9224\"],\"get\":[\"pick:2029-1-6\"],\"selectedA\":1,\"selectedB\":1},\"afterUndo\":{\"status\":\"Undid the last hypothetical trade.\",\"resetDisabled\":true},\"rea"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Add to scenario keeps the pending calculator package in shared context",
+      "ok": true,
+      "detail": "{\"beforeAdd\":{\"barAssets\":2,\"give\":[\"player:9224\"],\"get\":[\"pick:2029-1-6\"],\"selectedA\":1,\"selectedB\":1},\"afterAdd\":{\"barAssets\":2,\"give\":[\"player:9224\"],\"get\":[\"pick:2029-1-6\"],\"selectedA\":1,\"selectedB\":1}}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Undo works and re-adding the package succeeds",
+      "ok": true,
+      "detail": "{\"status\":\"Undid the last hypothetical trade.\",\"resetDisabled\":true}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Coach jump preserves context, shows Coach and resumes the pending trade work view",
+      "ok": true,
+      "detail": "{\"coachReady\":true,\"panelVisible\":true,\"objective\":\"rebuild\",\"partner\":\"6\",\"calculatorPartner\":\"6\",\"coachWork\":{\"partner\":\"6\",\"giveLen\":1,\"getLen\":1},\"coachText\":\" Trade CoachSkat Pack × Start Plan Match Super bo or bust Trade Likely no Super bo or bust · model suggests a possible no The value works, but it reads as a bad trade for their tea\",\"barHidden\":false}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "reload restores objective, partner, saved scenario label, calculator assets and scenario selections",
+      "ok": true,
+      "detail": "{\"beforeAdd\":{\"barAssets\":2,\"give\":[\"player:9224\"],\"get\":[\"pick:2029-1-6\"],\"selectedA\":1,\"selectedB\":1},\"restoredState\":{\"objective\":\"rebuild\",\"partner\":\"6\",\"barObjective\":\"rebuild\",\"barPartner\":\"6\",\"barAssets\":\"2\",\"barHidden\":false,\"scenarioLabel\":\"Scenario: vault46 browser check\",\"scenarioHidden\":false,\"checkedBoxes\":2,\"savedOptions\":1}}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Cancel search button appears and stops the bounded search without a crash",
+      "ok": true,
+      "detail": "{\"hadCancel\":true,\"cancelGone\":true,\"status\":\"\",\"result\":\"Trade optimizer · Rebuilding Balanced opportunities mode · policy vault50-bounded-v157 evaluated · 238.2 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 57 legal packagesDo nothing: Search was cancelled before compl\"}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "League-wide partner scan completes and lists eligible partners",
+      "ok": true,
+      "detail": "{\"partners\":9,\"text\":\"League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 0 evaluations · 1.6 msEvery eligible franchise is assessed. Compatibility is measured fr\"}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "Clear context resets objective/assets and disables Clear",
+      "ok": true,
+      "detail": "{\"cleared\":{\"barObjective\":\"\",\"barAssets\":\"0\",\"clearDisabled\":true,\"objectiveSelect\":\"\"},\"clearState\":{\"clicked\":true,\"wasDisabled\":false}}"
+    },
+    {
+      "group": "trade.fixture",
+      "name": "no page errors during trade journey",
+      "ok": true,
+      "detail": ""
     }
   ],
   "limitations": [
@@ -958,38 +1220,63 @@
     "Single-run measurements on a shared runner CPU; wall times vary and are not performance guarantees.",
     "Synthetic 8-team and real league-of-Gold public data are selected cases, not population evidence.",
     "Screenshots are viewport images for 320/375/430/768/1024/1920 and full-page images for 390/1280; hover/focus states and screen readers are not fully exercised.",
-    "Real Sleeper public reads only; no roster or transaction change is submitted."
+    "Real Sleeper public reads only; no roster or transaction change is submitted.",
+    "League of Gold live acceptance asserts the current default-balanced policy outcome: when a live partner has incomplete evidence the UI must disclose no suitable recommendation and reasons. The deterministic checked-in fixture exercises the recommendation-dependent journey (calculator load, scenario, Coach resume, reload, cancel, partner scan)."
   ],
   "pages": {
     "evidence-team-analyzer": {
-      "errors": []
+      "errors": [],
+      "ignoredNetworkErrors": []
     },
     "evidence-today": {
-      "errors": []
+      "errors": [],
+      "ignoredNetworkErrors": []
     },
     "evidence-compare": {
-      "errors": []
+      "errors": [],
+      "ignoredNetworkErrors": []
     },
     "evidence-draft": {
-      "errors": []
+      "errors": [],
+      "ignoredNetworkErrors": []
     },
     "evidence-managers": {
-      "errors": []
+      "errors": [],
+      "ignoredNetworkErrors": []
     },
     "evidence-player_rankings": {
-      "errors": []
+      "errors": [],
+      "ignoredNetworkErrors": []
     },
     "evidence-market": {
-      "errors": []
+      "errors": [],
+      "ignoredNetworkErrors": [
+        "Access to fetch at 'https://vault-public-data.jacob-palmer60.workers.dev/v1/data/players' from origin 'http://127.0.0.1:36785' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header",
+        "Failed to load resource: net::ERR_FAILED"
+      ]
     }
   },
   "trade-lab": {
-    "errors": []
+    "errors": [],
+    "ignoredNetworkErrors": []
+  },
+  "trade-lab-fixture": {
+    "errors": [],
+    "ignoredNetworkErrors": [
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED",
+      "Failed to load resource: net::ERR_FAILED"
+    ]
   },
   "summary": {
-    "passed": 89,
+    "passed": 110,
     "failed": 0,
-    "total": 89,
+    "total": 110,
     "failedChecks": []
   }
 }

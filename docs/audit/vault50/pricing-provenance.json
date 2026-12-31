@@ -1,0 +1,358 @@
+{
+  "schema": "vault50-pricing-provenance-check-v1",
+  "generatedAt": "2026-12-31T20:50:46.754Z",
+  "scope": "Offline verification of additive pricing provenance and disclosure; no official formula, weight, grade or Vault Value changed.",
+  "summary": {
+    "passed": 15,
+    "failed": 0,
+    "total": 15
+  },
+  "checks": [
+    {
+      "name": "marketValue formula unchanged against independent pool recomputation",
+      "ok": true,
+      "detail": {
+        "n": 88,
+        "premium": 37.631975867269986,
+        "expected": 37.631975867269986
+      }
+    },
+    {
+      "name": "marketValue exposes comparable population metadata",
+      "ok": true,
+      "detail": {
+        "estimator": {
+          "name": "upper-middle median (nearest-rank q=0.5)",
+          "version": "vault50-runtime-market-read-v1",
+          "thresholds": {
+            "minimum": 5,
+            "narrow": 10
+          },
+          "cap": "none"
+        },
+        "tier": "12-team Superflex, 1 PPR, TE+",
+        "level": 0,
+        "sourceMix": {
+          "ktc": 29,
+          "sleeper": 59,
+          "mixed": true
+        },
+        "dateStart": "2026-11-29",
+        "dateEnd": "2026-12-28"
+      }
+    },
+    {
+      "name": "marketValue exposes estimator version and empirical uncertainty",
+      "ok": true,
+      "detail": {
+        "method": "empirical quantile spread of comparable-trade premiums (not a confidence interval)",
+        "n": 88,
+        "low": 29.474431818181813,
+        "high": 63.115942028985515,
+        "p10": -0.12084592145015227,
+        "p90": 136.23529411764704,
+        "iqr": 33.6415102108037,
+        "min": -25.679758308157098,
+        "max": 304.75610815356936
+      }
+    },
+    {
+      "name": "marketValue below-threshold read remains unavailable with explicit fields",
+      "ok": true,
+      "detail": {
+        "n": 0,
+        "like": null,
+        "even": false,
+        "sampleSize": 0,
+        "estimator": {
+          "name": "upper-middle median (nearest-rank q=0.5)",
+          "version": "vault50-runtime-market-read-v1",
+          "thresholds": {
+            "minimum": 5,
+            "narrow": 10
+          },
+          "cap": "none"
+        },
+        "unavailableReason": "no completed trades with this asset as the main piece"
+      }
+    },
+    {
+      "name": "marketPlayer keeps applied published headline and adds runtime-vs-published fields",
+      "ok": true,
+      "detail": {
+        "adj": 37.6,
+        "premium": 37.6,
+        "runtimePremium": 37.631975867269986,
+        "diff": -0.0319758672699848
+      }
+    },
+    {
+      "name": "priceAudit numeric outputs preserved after provenance attachment",
+      "ok": true,
+      "detail": {
+        "listed": 6456,
+        "expectedListed": 6456,
+        "additive": 6804.000000000001,
+        "package": 6804.000000000001
+      }
+    },
+    {
+      "name": "priceAudit exposes five separated concepts on both sides",
+      "ok": true,
+      "detail": [
+        "referenceMarketValue",
+        "observedAcquisitionCost",
+        "marketPremium",
+        "packageConsolidationAdjustment",
+        "rosterSpecificUtility"
+      ]
+    },
+    {
+      "name": "hypothetical trade does not invent observed acquisition cost or roster utility",
+      "ok": true,
+      "detail": {
+        "referenceMarketValue": {
+          "value": 6456,
+          "basis": "KTC listed value sum (reference scale)",
+          "priced": true
+        },
+        "observedAcquisitionCost": {
+          "value": null,
+          "status": "not-observed",
+          "note": "Hypothetical proposal: observed acquisition cost exists only for completed trades. Comparable completed trades are listed under each asset."
+        },
+        "marketPremium": {
+          "valueAdjustment": 348,
+          "percentOfReference": 5.39,
+          "valueBeforePackage": 6804.000000000001,
+          "basis": "additive market-premium-adjusted sum minus KTC listed sum"
+        },
+        "packageConsolidationAdjustment": {
+          "valueAdjustment": 0,
+          "percentOfAdditive": 0,
+          "officialPackageValue": 6804.000000000001,
+          "additiveValue": 6804.000000000001,
+          "marketValueAlias": 6804.000000000001,
+          "basis": "official package-curve value minus additive market-premium-adjusted value; side-level only"
+        },
+        "rosterSpecificUtility": {
+          "value": null,
+          "status": "not-a-price",
+          "note": "Roster-specific utility is reported separately in Trade Calculator analysis; it is not included in market price."
+        }
+      }
+    },
+    {
+      "name": "package consolidation adjustment is side-level and distinct from market premium",
+      "ok": true,
+      "detail": {
+        "premiumAdj": 348,
+        "packageAdj": 0
+      }
+    },
+    {
+      "name": "per-asset provenance discloses estimator version, date window, fallback, uncertainty and published-vs-runtime difference when runtime loaded",
+      "ok": true,
+      "detail": {
+        "estimatorVersion": "vault50-runtime-market-read-v1",
+        "estimator": {
+          "name": "upper-middle median (nearest-rank q=0.5)",
+          "version": "vault50-runtime-market-read-v1",
+          "thresholds": {
+            "minimum": 5,
+            "narrow": 10
+          },
+          "cap": "none"
+        },
+        "runtimeReadStatus": "loaded",
+        "unavailableReason": null,
+        "population": {
+          "description": "12 completed trades (test)",
+          "sampleSize": 12,
+          "dateWindow": {
+            "start": "2026-11-20",
+            "end": "2026-12-20",
+            "days": 31
+          },
+          "formatTier": "Superflex, TE+",
+          "formatFallback": true,
+          "formatTierIndex": 2,
+          "thresholdUsed": 10,
+          "sourceMix": {
+            "ktc": 3,
+            "sleeper": 9,
+            "mixed": true
+          },
+          "asOf": "2026-12-31T15:04:57.020Z",
+          "feedWindow": {
+            "from": "2026-11-16",
+            "to": "2026-12-31"
+          }
+        },
+        "uncertainty": {
+          "method": "empirical quantile spread (test)",
+          "n": 12,
+          "low": 1,
+          "high": 20,
+          "p10": -5,
+          "p90": 30,
+          "iqr": 19,
+          "min": -9,
+          "max": 40
+        },
+        "publishedRule": "Published grade table: same-TEP main pool when count>=10 else all main comps; lower-middle median; current KTC >= 1.2x pool lower-median KTC suppresses to KTC; |premium|<0.5pp suppressed; rounded 0.1pp.",
+        "runtimeVsPublishedReasons": [
+          "Pool selection: publisher uses the same-TEP main pool when it has at least 10 comps, else all main comps; runtime uses the league-format tier ladder (narrow tiers need 10, the final QB fallback needs 5).",
+          "Median convention: runtime uses upper-middle nearest-rank q=0.5; publisher uses lower-middle floor((n-1)/2).",
+          "Filters: publisher suppresses a read when current KTC is >= 1.2x the pool lower-median trade-date KTC (risen filter) and when |premium| < 0.5pp; runtime has no risen filter or 0.5pp suppression.",
+          "Rounding: the publisher stores grades to 0.1pp; runtime keeps the raw read."
+        ]
+      }
+    },
+    {
+      "name": "provenance HTML discloses all five concepts, estimator, population, uncertainty and runtime-vs-published reasons",
+      "ok": true,
+      "detail": {
+        "length": 5646
+      }
+    },
+    {
+      "name": "provenance HTML escapes asset names",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Trade Calculator loads pricing-provenance.js and attaches/discloses it on demand",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Trade Calculator pricing disclosure inserts provenance within the existing comparison details",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "player card renders a price-provenance disclosure without changing the market-value heading",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "examples": {
+    "runtimeRead": {
+      "key": "n:tommy devito",
+      "n": 88,
+      "premium": 37.631975867269986,
+      "estimator": {
+        "name": "upper-middle median (nearest-rank q=0.5)",
+        "version": "vault50-runtime-market-read-v1",
+        "thresholds": {
+          "minimum": 5,
+          "narrow": 10
+        },
+        "cap": "none"
+      },
+      "uncertainty": {
+        "method": "empirical quantile spread of comparable-trade premiums (not a confidence interval)",
+        "n": 88,
+        "low": 29.474431818181813,
+        "high": 63.115942028985515,
+        "p10": -0.12084592145015227,
+        "p90": 136.23529411764704,
+        "iqr": 33.6415102108037,
+        "min": -25.679758308157098,
+        "max": 304.75610815356936
+      },
+      "dateWindow": [
+        "2026-11-29",
+        "2026-12-28"
+      ],
+      "formatTier": "12-team Superflex, 1 PPR, TE+",
+      "formatFallback": false,
+      "sourceMix": {
+        "ktc": 29,
+        "sleeper": 59,
+        "mixed": true
+      }
+    },
+    "auditProvenanceSides": {
+      "A": {
+        "referenceMarketValue": {
+          "value": 6456,
+          "basis": "KTC listed value sum (reference scale)",
+          "priced": true
+        },
+        "observedAcquisitionCost": {
+          "value": 6200,
+          "source": "completed trade record"
+        },
+        "marketPremium": {
+          "valueAdjustment": 348,
+          "percentOfReference": 5.39,
+          "valueBeforePackage": 6804.000000000001,
+          "basis": "additive market-premium-adjusted sum minus KTC listed sum"
+        },
+        "packageConsolidationAdjustment": {
+          "valueAdjustment": 0,
+          "percentOfAdditive": 0,
+          "officialPackageValue": 6804.000000000001,
+          "additiveValue": 6804.000000000001,
+          "marketValueAlias": 6804.000000000001,
+          "basis": "official package-curve value minus additive market-premium-adjusted value; side-level only"
+        },
+        "rosterSpecificUtility": {
+          "value": 4.2,
+          "status": "reported",
+          "source": "synthetic test",
+          "note": "Roster-specific utility is reported separately and is not a market price."
+        }
+      },
+      "B": {
+        "referenceMarketValue": {
+          "value": 4524,
+          "basis": "KTC listed value sum (reference scale)",
+          "priced": true
+        },
+        "observedAcquisitionCost": {
+          "value": null,
+          "status": "not-observed",
+          "note": "Hypothetical proposal: observed acquisition cost exists only for completed trades. Comparable completed trades are listed under each asset."
+        },
+        "marketPremium": {
+          "valueAdjustment": -90.48,
+          "percentOfReference": -2,
+          "valueBeforePackage": 4433.5199999999995,
+          "basis": "additive market-premium-adjusted sum minus KTC listed sum"
+        },
+        "packageConsolidationAdjustment": {
+          "valueAdjustment": 0,
+          "percentOfAdditive": 0,
+          "officialPackageValue": 4433.5199999999995,
+          "additiveValue": 4433.5199999999995,
+          "marketValueAlias": 4433.5199999999995,
+          "basis": "official package-curve value minus additive market-premium-adjusted value; side-level only"
+        },
+        "rosterSpecificUtility": {
+          "value": null,
+          "status": "not-a-price",
+          "note": "Roster-specific utility is reported separately in Trade Calculator analysis; it is not included in market price."
+        }
+      }
+    },
+    "auditRuntimeVsPublished": {
+      "available": true,
+      "comparedAssets": 3,
+      "differingOver0_5Pp": 3,
+      "differingOver1Pp": 3,
+      "maxAbsDifferencePp": 17.5,
+      "publishedRule": "Publisher data/grade-values.json uses same-TEP main pool (>=10 else all main), lower-middle median, risen filter (current KTC >= 1.2x lower-median), |premium|<0.5 suppression and 0.1pp rounding.",
+      "explanation": "Runtime and published files use different pools, medians, filters and rounding. Vault VBA applies the published grade where its table is loaded; the runtime comparable read is disclosed as separate diagnostic provenance. No formula, weight or official value was changed.",
+      "reasons": [
+        "Pool selection: publisher uses the same-TEP main pool when it has at least 10 comps, else all main comps; runtime uses the league-format tier ladder (narrow tiers need 10, the final QB fallback needs 5).",
+        "Median convention: runtime uses upper-middle nearest-rank q=0.5; publisher uses lower-middle floor((n-1)/2).",
+        "Filters: publisher suppresses a read when current KTC is >= 1.2x the pool lower-median trade-date KTC (risen filter) and when |premium| < 0.5pp; runtime has no risen filter or 0.5pp suppression.",
+        "Rounding: the publisher stores grades to 0.1pp; runtime keeps the raw read."
+      ],
+      "note": "Agreement or disagreement between these reads is not evidence that either is correct or predictive."
+    }
+  }
+}

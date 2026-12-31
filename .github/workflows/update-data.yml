@@ -27,6 +27,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -111,13 +112,16 @@ jobs:
           if [ "${{ steps.ktc_trades.outcome }}" = success ]; then
             gzip -9 -c data/ktc-trades.json > "$RUNNER_TEMP/ktc-trades.json.gz"
           fi
-          # This is the only copy: a replaced file is deleted before its new one goes up, so a dropped
-          # upload could lose it. A copy per weekday goes up first (seven days to fall back on).
-          # ktc-trades.json is read by VaultValues' daily site snapshot.
+          # A replaced release file is deleted before its new one goes up, so a dropped
+          # upload could lose the only copy. A copy per weekday goes up first (seven days to
+          # fall back on). ktc-trades.json is read by VaultValues' daily site snapshot, so
+          # it also gets weekday copies instead of a single clobbered asset.
           cp "$RUNNER_TEMP/player-value-history.json.gz" "$RUNNER_TEMP/player-value-history-$(date +%a).json.gz"
           gh release upload data-history "$RUNNER_TEMP/player-value-history-$(date +%a).json.gz" --clobber
           gh release upload data-history "$RUNNER_TEMP/player-value-history.json.gz" --clobber
           if [ -f "$RUNNER_TEMP/ktc-trades.json.gz" ]; then
+            cp "$RUNNER_TEMP/ktc-trades.json.gz" "$RUNNER_TEMP/ktc-trades-$(date +%a).json.gz"
+            gh release upload data-history "$RUNNER_TEMP/ktc-trades-$(date +%a).json.gz" --clobber
             gh release upload data-history "$RUNNER_TEMP/ktc-trades.json.gz" --clobber
           fi
       # Small per-format history files + trimmed Sleeper player list the pages
