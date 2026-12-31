@@ -1,8 +1,8 @@
 {
   "schema": "vault50-data-integrity-v1",
   "kind": "stage-6d-data-integrity-audit",
-  "generatedAt": "2026-12-31T20:09:02.922Z",
-  "branchHead": "8c74b3a5dd36eea64b94fefb3d8cc94e576721fd",
+  "generatedAt": "2026-12-31T20:23:14.720Z",
+  "branchHead": "8aa6e73a2f41ac9761c615a882b7b47a755f803b",
   "strictMode": false,
   "summary": {
     "checks": 30,

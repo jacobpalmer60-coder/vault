@@ -60,6 +60,28 @@ function collect(page) {
     ok('verified external CORS console error is ignored with browser event order', errors.length === 0 && slot.ignoredNetworkErrors.length === 1, { errors, ignored: slot.ignoredNetworkErrors });
   }
 
+  // 3b. WebKit combined "Failed to load resource: Origin ..." message (console or
+  //     pageerror) is ignored only when backed by a recorded external 403 failure.
+  {
+    const page = fakePage(); const { errors, slot } = collect(page);
+    page.respond('https://api.sleeper.app/v1/state/nfl', 403);
+    const message = 'Failed to load resource: Origin http://127.0.0.1:46057 is not allowed by Access-Control-Allow-Origin. Status code: 403';
+    page.console(message, ORIGIN + '/market.html');
+    page.pageerror(message);
+    await wait(140);
+    ok('verified WebKit combined CORS resource message is ignored for console and pageerror', errors.length === 0 && slot.ignoredNetworkErrors.length === 2, { errors, ignored: slot.ignoredNetworkErrors });
+  }
+  {
+    const page = fakePage(); const { errors, slot } = collect(page);
+    page.respond('https://api.sleeper.app/v1/state/nfl', 403);
+    page.pageerror('Failed to load resource: Origin https://example.com is not allowed by Access-Control-Allow-Origin. Status code: 403');
+    page.pageerror('Failed to load resource: Origin http://127.0.0.1:46057 is not allowed by Access-Control-Allow-Origin. Status code: 403 (app)');
+    const page2 = fakePage(); const other = collect(page2);
+    page2.pageerror('Failed to load resource: Origin http://127.0.0.1:46057 is not allowed by Access-Control-Allow-Origin. Status code: 403');
+    await wait(140);
+    ok('WebKit combined CORS resource message without local origin or external failure still fails acceptance', errors.length === 2 && other.errors.length === 1 && slot.ignoredNetworkErrors.length === 0 && other.slot.ignoredNetworkErrors.length === 0, { errors, other: other.errors, ignored: slot.ignoredNetworkErrors });
+  }
+
   // 4. External resource 403 console error and failed-resource net error.
   {
     const page = fakePage(); const { errors, slot } = collect(page);

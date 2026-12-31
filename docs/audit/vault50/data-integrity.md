@@ -1,6 +1,6 @@
 # Vault 5.0 Stage 6D data-integrity audit
 
-Generated: 2026-12-31T20:09:02.922Z · HEAD `8c74b3a5dd36eea64b94fefb3d8cc94e576721fd` · mode: report drift · checks: 30/30 passed.
+Generated: 2026-12-31T20:23:14.720Z · HEAD `8aa6e73a2f41ac9761c615a882b7b47a755f803b` · mode: report drift · checks: 30/30 passed.
 
 ## Scope and constraints
 

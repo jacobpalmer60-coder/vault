@@ -8,6 +8,7 @@
 const FAILED_RESOURCE = /^Failed to load resource: (?:the server responded with a status of ([45]\d\d)(?: \([^()\r\n]{1,40}\))?|net::ERR_[A-Z0-9_]+|a network error occurred\.?|load failed\.?|the network connection was lost\.?|the request timed out\.?)$/i;
 const CORS_POLICY = /^Access to \S+ at '(https?:\/\/[^'\s]+)' from origin 'https?:\/\/[^'\s]+' has been blocked by CORS policy: [^\r\n]+$/;
 const CORS_ORIGIN = /^Origin (https?:\/\/[^\s/]+) is not allowed by Access-Control-Allow-Origin\. Status code: ([45]\d\d)$/;
+const WEBKIT_CORS_RESOURCE = /^Failed to load resource: Origin (https?:\/\/[^\s/]+) is not allowed by Access-Control-Allow-Origin\. Status code: ([45]\d\d)$/;
 const FETCH_API_LOAD = /^Fetch API cannot load (https?:\/\/[^\s]+) (?:due to access control checks|is not allowed by Access-Control-Allow-Origin)\.$/;
 const XHR_LOAD = /^XMLHttpRequest cannot load (https?:\/\/[^\s]+) due to access control checks\.$/;
 
@@ -48,31 +49,25 @@ function networkCandidate(kind, rawMessage, locationUrl, localOrigin) {
   const message = String(rawMessage == null ? '' : rawMessage);
   const local = originOf(localOrigin);
   if (!local) return null;
-  if (kind === 'pageerror') {
-    const m = message.match(CORS_ORIGIN);
-    if (!m) return null;
-    const messageOrigin = originOf(m[1]);
+  // WebKit can surface a blocked cross-origin fetch as either a pageerror or a console
+  // error, and may prefix the CORS origin message with "Failed to load resource: ".
+  // Both exact local-origin forms require a recorded external 403/network failure.
+  const corsOrigin = kind === 'pageerror' || kind === 'console'
+    ? message.match(CORS_ORIGIN) || message.match(WEBKIT_CORS_RESOURCE)
+    : null;
+  if (corsOrigin) {
+    const messageOrigin = originOf(corsOrigin[1]);
     if (messageOrigin !== local) return null;
-    const code = Number(m[2]);
+    const code = Number(corsOrigin[2]);
     return {
       message,
       verify: failure => failure && (failure.status === code || (failure.status == null && !!failure.errorText))
     };
   }
+  if (kind === 'pageerror') return null;
   if (kind !== 'console') return null;
 
-  let m = message.match(CORS_ORIGIN);
-  if (m) {
-    const messageOrigin = originOf(m[1]);
-    if (messageOrigin !== local) return null;
-    const code = Number(m[2]);
-    return {
-      message,
-      verify: failure => failure && (failure.status === code || (failure.status == null && !!failure.errorText))
-    };
-  }
-
-  m = message.match(CORS_POLICY) || message.match(FETCH_API_LOAD) || message.match(XHR_LOAD);
+  let m = message.match(CORS_POLICY) || message.match(FETCH_API_LOAD) || message.match(XHR_LOAD);
   if (m) {
     const url = normalizeUrl(m[1]);
     if (!url || !isExternalUrl(url, localOrigin)) return null;
