@@ -5,7 +5,15 @@
 const finite=Number.isFinite,game=v=>[0,.5,1].includes(v),id=v=>v==null?'':String(v);
 const ownerSide=(g,owner)=>g?.tx?._ownerAttributionUncertain?null:id(g?.teamA?.rosterId)===id(owner)?'A':id(g?.teamB?.rosterId)===id(owner)?'B':null;
 const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-const signed=(v,d=1)=>finite(v)?(v>0?'+':'')+(Math.abs(v)<.5*10**(-d)?0:v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+// Display only: exact zero and missing stay distinct from a nonzero value that
+// rounds to zero at this precision (shown with ≈ and its sign).
+const signed=(v,d=1)=>{
+ if(!finite(v))return '—';
+ const eps=.5*10**(-d),zero=(0).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+ if(v===0)return zero;
+ if(Math.abs(v)<eps)return '≈'+(v>0?'+':'−')+zero;
+ return (v>0?'+':'')+v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+};
 const num=v=>finite(v)?v.toLocaleString(undefined,{maximumFractionDigits:1}):'—';
 const color=v=>finite(v)&&v>.00001?'text-emerald-400':finite(v)&&v<-.00001?'text-rose-400':'text-zinc-300';
 const formatRecord=r=>r?r.w+'–'+r.l+(r.t?'–'+r.t:''):'—';

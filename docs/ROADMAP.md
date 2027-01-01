@@ -2,6 +2,19 @@
 
 Status and outstanding validation for Phases 12–15 are recorded in the [competitive intelligence checkpoint](competitive-intelligence.md).
 
+## 2026-12-31 · Vault 2.0 — The Dynasty Front Office (design pass on development branch, not merged or deployed)
+
+Redesigned the existing static application in place on `freebuff/81b56f5f147c0af6167efa9c` from checkpoint tag `vault-2.0-checkpoint` (`ecfa7d35`). No calculation, grading weight, historical data, research or evidence file was replaced; pricing/model parity checks are unchanged.
+
+- **Design system and shell:** centralized `vault-ds.css` tokens/components loaded on 24 pages; rewritten `vault-nav.js` with five mobile tabs (Home, Trade, Grades, Managers, League), persistent desktop sidebar, 22-workspace directory (Players and Research included), league/team context, active states, scroll memory and Back behavior. Palette: bg `#101114`, elevated surfaces, gold `#D4AF57`, positive `#36C98B`, negative `#F16C75`. PWA manifest/theme-color updated; no new service-worker caching.
+- **Home:** front-office dashboard with league/team header, KPI tiles, real-matchups weekly production chart (range selection, error/retry, resize), suggested direction, next steps, trade desk, opportunity radar, league shift history and asset history link.
+- **Trade Calculator:** two-team layout, pinned selected assets with headshots/picks (visible under active filters when replacing), compact live verdict, Price/Roster/Timeline bars with central reference line, clearer action labels (`Build package`, `Find a deal`), offer state preserved when opening profiles/analysis.
+- **Trade Grades:** performance overview KPIs, chronological cards with Sent/Received assets, focused Overview/Price/Timing/Production/Competition/Evidence tabs; shared `signed()` zero semantics distinguish actual zero, rounded nonzero, missing evidence and offsetting contributions; subsequent-trade navigation preserves league/team context and opens the correct trade.
+- **Managers:** season-selectable dashboard over the unchanged 13-category scorecard, with focused category destinations and legacy research appendix behind Evidence.
+- **Player profiles:** universal profile now includes chronological asset lineage (acquisition, tenure, departure; Sent/Received lists; links to trade details) and preserves the Rashee Rice 2026-06-29 → 2026-12-06 chain.
+- **League:** shared card/segmented styles applied to the League command center without changing data or calculations.
+- **Validation:** static/core/math/grade/lifecycle checks pass; browser verification now runs in Chromium using locally extracted system libraries. Remaining browser, width-sweep and numerical-parity runs are recorded in the completion report (`docs/vault-2.0-completion-report.md`). No merge, deploy or live-site change.
+
 ## 2026-12-31 · Vault 5.0 final release preflight (not released)
 
 Resumed Draft PR #91 at `79031c2d`, merged `origin/main` `55aa1d42` in `8c74b3a5`, pushed initial preflight `8aa6e73a`, fixed the one WebKit combined-CORS message in `9b48f52c`, and merged latest `origin/main` `08c88a25` in `40750053` (this final reconciliation commit is HEAD; run `git log -1`). **Local validation passed on `40750053`, including full Chromium 128/128 and long-session 13.91 MB. On `8aa6e73a` hosted Check site and live-league passed; initial WebKit was 127/128; post-fix WebKit dispatch `53032788339` on `9b48f52c` succeeded; hosted on `50d0cdab` passed Check site `53034816065`, live-league `53034816057`, PR Chromium/product audit `53034816055` and WebKit `53034825102`; latest data-only main `72289746` merged in `e7c58391` requires final hosted rerun. Not merged or deployed.**

@@ -17,7 +17,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#101114">
 <link rel="manifest" href="site.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The Vault">
@@ -25,6 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
 <style>
 .dashboard-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 12px}
 .dashboard-toolbar nav{display:flex;gap:5px;flex-wrap:wrap}.dashboard-toolbar button{font-size:13px;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:7px 12px;color:var(--text-2)}
@@ -33,7 +34,69 @@
 .vault-dashboard [data-dashboard-section][hidden]{display:none!important}
 .dashboard-toolbar .dashboard-cta:focus-visible,.dashboard-toolbar button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 @media(min-width:981px){.vault-dashboard{max-width:1440px}.vault-dashboard .dash-workspace{grid-template-columns:minmax(0,1fr) minmax(270px,31%)}}
-@media(max-width:640px){.dashboard-toolbar nav{width:100%}.dashboard-toolbar nav button{flex:1;min-height:44px;padding:7px 6px}.dashboard-toolbar .dashboard-cta{width:100%;justify-content:center;min-height:44px}}
+@media(max-width:640px){.dashboard-toolbar nav{width:100%}.dashboard-toolbar nav button{flex:1;min-height:44px;padding:7px 6px}.dashboard-toolbar .dashboard-cta{width:100%;justify-content:center;min-height:44px}.vault-dashboard .dashboard-toolbar .ds-seg{display:flex;flex-wrap:wrap;width:100%;gap:3px;padding:3px;border:1px solid var(--v-border);border-radius:12px;background:var(--v-surface)}.vault-dashboard .dashboard-toolbar .ds-seg button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:12.5px;white-space:nowrap}}
+/* Vault 2.0 Home */
+.home-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.home-skeleton{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.home-skeleton .ds-skeleton-card{padding:14px;gap:8px}
+@media(max-width:860px){.home-skeleton{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vault-dashboard .dash-kpis{gap:8px;margin:16px 0 10px}
+.vault-dashboard .dash-kpis .ds-kpi{padding:12px 13px}
+.vault-dashboard .dash-kpis .ds-kpi-value{font-size:clamp(22px,3.2vw,28px)}
+.vault-dashboard .dashboard-toolbar{margin:12px 0 12px;align-items:center}
+.vault-dashboard .dashboard-toolbar .dashboard-cta{border-radius:12px;min-height:44px;background:var(--v-gold);color:var(--v-gold-ink);font-weight:700}
+.vault-dashboard .dashboard-toolbar .dashboard-cta:hover{background:var(--v-gold-hi)}
+.vault-dashboard .dashboard-toolbar button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--v-text-2)}
+.vault-dashboard .dashboard-toolbar button[aria-pressed="true"]{background:var(--v-gold-soft);color:var(--v-gold-hi);box-shadow:inset 0 0 0 1px var(--v-gold-line)}
+#weeklyProduction{margin:0 0 14px}
+.wp-plot{width:100%;min-height:120px}
+.wp-range{flex:none}
+.wp-range button{min-height:34px;padding:0 11px;font-size:12px}
+.ds-chart-bar{cursor:pointer;transition:opacity .12s ease}
+.ds-chart-bar:not(.is-selected){opacity:.9}
+.ds-chart-bar.is-selected{stroke:#fff;stroke-width:2}
+.wp-hit{fill:transparent;cursor:pointer}
+.wp-empty-note{font-size:12px;color:var(--v-text-3);margin-top:2px}
+.vault-dashboard .ds-chart-avg-label{fill:var(--v-gold-hi);font-size:10px;font-weight:650}
+.vault-dashboard .ds-chart-axis-label{fill:var(--v-text-3);font-size:10px}
+.vault-dashboard .ds-chart-week-label{fill:var(--v-text-3);font-size:10px}
+.vault-dashboard .ds-chart-week-label.is-selected{fill:var(--v-text);font-weight:650}
+.vault-dashboard .dash-quick{margin-top:2px}
+.vault-dashboard .dash-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vault-dashboard .dash-action{padding:12px;border-radius:14px;background:var(--v-surface);border:1px solid var(--v-border);display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:112px;position:relative;text-decoration:none}
+.vault-dashboard .dash-action:hover{border-color:var(--v-border-strong);background:var(--v-surface-raised)}
+.vault-dashboard .dash-action svg{width:20px;height:20px;color:var(--v-gold-hi);margin-bottom:2px}
+.vault-dashboard .dash-action .dash-arrow{position:absolute;right:10px;top:12px;width:16px;height:16px;color:var(--v-text-3);margin:0}
+.vault-dashboard .dash-action strong{font-size:13.5px;font-weight:650;line-height:1.3;color:var(--v-text)}
+.vault-dashboard .dash-action p{font-size:11.5px;line-height:1.4;color:var(--v-text-3)}
+.vault-dashboard .dash-action-primary{background:linear-gradient(155deg,rgba(212,175,87,.16),var(--v-surface) 62%);border-color:var(--v-gold-line)}
+@media(max-width:900px){.vault-dashboard .dash-quick-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:3px;scrollbar-width:none}.vault-dashboard .dash-quick-grid::-webkit-scrollbar{display:none}.vault-dashboard .dash-action{flex:0 0 min(76%,240px);scroll-snap-align:start;min-height:104px}}
+.dash-workspace{gap:12px}
+.dash-main{gap:12px}
+.vault-dashboard .dash-main,.vault-dashboard .dash-rail{grid-template-columns:minmax(0,1fr)}
+.vault-dashboard .dash-main>*,.vault-dashboard .dash-rail>*{min-width:0}
+.vault-dashboard .dash-quick-grid{max-width:100%}
+.vault-dashboard .dash-rail{gap:12px}
+.vault-dashboard .dash-rail .ds-card{padding:14px}
+.vault-dashboard .dash-rail .dash-section-title{font-size:14px;font-weight:650;margin-bottom:6px}
+#recentEvents p{margin:0;padding:9px 0;border-top:1px solid var(--v-border);font-size:12.5px;line-height:1.5;color:var(--v-text-2)}
+#recentEvents p:first-child{border-top:0;padding-top:2px}
+#recentEvents a{color:var(--v-gold-hi);text-decoration:underline;text-underline-offset:2px;font-weight:600}
+#gameBox:empty,#hurtBox:empty{display:none}
+.home-rail-links{display:flex;flex-direction:column}
+.home-rail-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--v-border);color:var(--v-text);text-decoration:none;min-height:46px}
+.home-rail-links a:first-child{border-top:0;padding-top:2px}
+.home-rail-links strong{display:block;font-size:13px;font-weight:650;line-height:1.3}
+.home-rail-links small{display:block;font-size:11px;color:var(--v-text-3);line-height:1.35;margin-top:2px}
+.home-rail-links a>span:last-child{color:var(--v-text-3);font-size:18px;flex:none}
+.home-rail-links a:hover strong{color:var(--v-gold-hi)}
+#teamOutlook .home-outlook-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:640px){#teamOutlook .home-outlook-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#teamOutlook .ds-kpi{padding:10px 12px}
+#teamOutlook .ds-kpi-value{font-size:20px}
+#actionBox .dash-section-title{font-size:16px;font-weight:650;margin-bottom:8px}
+.v2-panel-heading h2{font-size:15px}
+@media(max-width:640px){.vault-dashboard .dash-rail .ds-card{padding:13px}.home-rail-links a{min-height:50px}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -42,18 +105,26 @@
 <div id="vault-nav"></div>
 
 <main class="vault-dashboard max-w-[1060px] mx-auto px-4 sm:px-6 py-5 lg:py-8" data-league-required>
-  <div class="dash-page-kicker">FRONT OFFICE / DASHBOARD</div>
-  <h1 id="title" class="display font-semibold gold-text">Your Team Today</h1>
-  <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading your team…</p>
-  <div id="dashboardLoading" class="dash-loading" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+  <header class="home-head">
+    <div>
+      <div class="ds-kicker">Front office · Home</div>
+      <h1 id="title" class="ds-h1 mt-1">Your Team Today</h1>
+      <p id="status" class="ds-meta mt-1">Loading your team…</p>
+    </div>
+  </header>
+  <div id="dashboardLoading" class="dash-loading home-skeleton" aria-hidden="true"><div class="ds-skeleton-card"><div class="ds-skeleton"></div><div class="ds-skeleton"></div><div class="ds-skeleton"></div></div><div class="ds-skeleton-card"><div class="ds-skeleton"></div><div class="ds-skeleton"></div><div class="ds-skeleton"></div></div><div class="ds-skeleton-card"><div class="ds-skeleton"></div><div class="ds-skeleton"></div><div class="ds-skeleton"></div></div><div class="ds-skeleton-card"><div class="ds-skeleton"></div><div class="ds-skeleton"></div><div class="ds-skeleton"></div></div></div>
   <div id="body" class="hidden">
     <div class="dash-kpis" id="tiles" aria-label="Team key metrics"></div>
     <div id="sinceVisit" class="empty:hidden dash-changes"></div>
-    <div class="dashboard-toolbar"><nav aria-label="Dashboard sections"><button type="button" data-dashboard-view="overview" aria-pressed="true">Overview</button><button type="button" data-dashboard-view="opportunities" aria-pressed="false">Opportunities</button><button type="button" data-dashboard-view="league" aria-pressed="false">League intelligence</button></nav><a id="dashboardTradeCTA" class="dashboard-cta" data-vault-page="trade.html">Build a trade →</a></div>
+    <div class="dashboard-toolbar">
+      <nav class="ds-seg" aria-label="Dashboard sections"><button type="button" data-dashboard-view="overview" aria-pressed="true">Overview</button><button type="button" data-dashboard-view="opportunities" aria-pressed="false">Opportunities</button><button type="button" data-dashboard-view="league" aria-pressed="false">League intelligence</button></nav>
+      <a id="dashboardTradeCTA" class="ds-btn ds-btn-primary" data-vault-page="trade.html">Build a trade →</a>
+    </div>
+    <section id="weeklyProduction" class="ds-chart" data-dashboard-section="overview" aria-label="Weekly production"></section>
     <div class="dash-workspace">
       <div class="dash-main">
-        <section class="dash-quick" data-dashboard-section="overview" aria-label="Quick actions">
-      <h2 class="dash-section-title">Quick actions</h2>
+        <section class="dash-quick" data-dashboard-section="overview" aria-label="Trade desk">
+      <div class="ds-section-head"><div><h2>Trade desk</h2><p>Start from a need, or check a deal you already have in mind.</p></div></div>
       <div class="dash-quick-grid">
         <a id="discoverLink" href="trade.html?coach=discover" class="card dash-action dash-action-primary"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg><svg class="dash-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><strong>Find a trade</strong><p>Get suggested offers based on roster needs.</p></a>
         <a data-vault-page="trade.html" class="card dash-action"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-8 0v6"/></svg><svg class="dash-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><strong>Check a trade</strong><p>Compare price, roster fit and competitive timing.</p></a>
@@ -62,20 +133,20 @@
       </div>
     </section>
 
-        <section id="teamOutlook" data-dashboard-section="overview" class="card rounded-vault-sm p-4" aria-label="Your team at a glance"></section>
-        <section id="actionBox" data-dashboard-section="overview opportunities" aria-label="Recommended next steps"></section>
-        <section id="opportunityRadar" data-dashboard-section="overview opportunities" class="card rounded-vault-sm p-4" aria-label="Trade opportunity radar"></section>
-        <section id="leagueShift" data-dashboard-section="overview league" class="card rounded-vault-sm p-4" aria-label="League power shifts"></section>
-        <section id="v2RosterMap" data-dashboard-section="overview league" class="v2-board card" aria-label="Roster position values"></section>
-        <section id="leagueIntel" data-dashboard-section="overview league" class="v2-board card" aria-label="League construction intelligence"></section>
-        <section class="v2-board card" data-dashboard-section="overview league" aria-labelledby="v2LeagueBoardTitle">
-          <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">Team rankings</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
+        <section id="teamOutlook" data-dashboard-section="overview" class="ds-hero" aria-label="Your team at a glance"></section>
+        <section id="actionBox" data-dashboard-section="overview opportunities" class="ds-card" aria-label="Recommended next steps"></section>
+        <section id="opportunityRadar" data-dashboard-section="overview opportunities" class="ds-card" aria-label="Trade opportunity radar"></section>
+        <section id="leagueShift" data-dashboard-section="overview league" class="ds-card" aria-label="League power shifts"></section>
+        <section id="v2RosterMap" data-dashboard-section="overview league" class="v2-board ds-card" aria-label="Roster position values"></section>
+        <section id="leagueIntel" data-dashboard-section="overview league" class="v2-board ds-card" aria-label="League construction intelligence"></section>
+        <section class="v2-board ds-card" data-dashboard-section="overview league" aria-labelledby="v2LeagueBoardTitle">
+          <header class="v2-panel-heading"><div><h2 id="v2LeagueBoardTitle">League position</h2><p>Compare all teams using current roster value and lineup projections.</p></div><a data-vault-page="app.html">Full league ↗</a></header>
           <div class="v2-board-tools" role="group" aria-label="League strength ranking"><button id="v2BoardValue" type="button" aria-pressed="true">Roster value</button><button id="v2BoardLineup" type="button" aria-pressed="false">Projected lineup</button><button id="v2BoardDepth" type="button" aria-pressed="false">Lineup cover</button></div>
           <div id="v2BoardRows" aria-live="polite"></div>
           <p id="v2BoardNote" class="v2-panel-note"></p>
         </section>
-        <section class="card rounded-vault-sm p-4" id="teamDetails" data-dashboard-section="overview opportunities">
-      <h2 class="text-[15px] font-semibold">Roster needs and market movement</h2>
+        <section class="ds-card" id="teamDetails" data-dashboard-section="overview opportunities">
+      <div class="ds-section-head"><div><h2>Roster needs and market movement</h2><p>Where your roster is thin and which players are moving in value.</p></div></div>
       <details id="weeklyMoves" class="mt-5"><summary class="cursor-pointer text-amber-200">Weekly player value changes</summary>
         <div id="moveBox" class="mt-3 text-[13px]" role="status"></div>
       </details>
@@ -84,20 +155,22 @@
     </section>
       </div>
       <aside class="dash-rail" aria-label="Team updates">
-        <section id="gameBox"></section>
-        <section class="card rounded-vault-sm p-4">
-          <h2 class="dash-section-title">Recent transactions</h2>
+        <section id="gameBox" class="ds-card"></section>
+        <section class="ds-card">
+          <div class="ds-section-head"><div><h2>Recent trade activity</h2><p>Completed moves across your league.</p></div></div>
           <div id="recentEvents" class="text-[13px] text-zinc-300"></div>
-          <a class="vault-link" data-vault-page="activity.html">All transactions ›</a>
+          <a class="ds-link text-[12px] inline-flex items-center min-h-[40px] mt-1" data-vault-page="activity.html">All transactions ›</a>
         </section>
-        <section id="hurtBox"></section>
-        <section class="card dash-league-links" aria-label="League shortcuts">
-          <h2 class="dash-section-title">Related tools</h2>
-          <a data-vault-page="app.html">Team rankings <span aria-hidden="true">›</span></a>
-          <a data-vault-page="trade_grades.html">Trade Grades <span aria-hidden="true">›</span></a>
-          <a data-vault-page="managers.html">Manager performance <span aria-hidden="true">›</span></a>
-          <a data-vault-page="player_rankings.html">Player rankings <span aria-hidden="true">›</span></a>
-          <a data-vault-page="draft.html">Draft center <span aria-hidden="true">›</span></a>
+        <section id="hurtBox" class="ds-card"></section>
+        <section class="ds-card dash-league-links" aria-label="Front office tools">
+          <div class="ds-section-head"><div><h2>Front office</h2><p>Go deeper on performance and assets.</p></div></div>
+          <div class="home-rail-links">
+            <a data-vault-page="managers.html"><span><strong>Manager report card</strong><small>Trade impact, timing and lineup decisions</small></span><span aria-hidden="true">›</span></a>
+            <a id="homeAssetHistory" href="managers.html#assetLifecycleExplorer"><span><strong>Asset history</strong><small>Acquisition, tenure and departure lineage</small></span><span aria-hidden="true">›</span></a>
+            <a data-vault-page="trade_grades.html"><span><strong>Trade Grades</strong><small>Price, timing, production and evidence</small></span><span aria-hidden="true">›</span></a>
+            <a data-vault-page="app.html"><span><strong>Team rankings</strong><small>Roster value and lineup projections</small></span><span aria-hidden="true">›</span></a>
+            <a data-vault-page="draft.html"><span><strong>Draft center</strong><small>Pick ownership and rookie capital</small></span><span aria-hidden="true">›</span></a>
+          </div>
         </section>
       </aside>
     </div>
@@ -112,10 +185,10 @@
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
 <script src="activity-model.js?v=3b3133c2"></script>
 <script src="league-intelligence.js?v=c9d4a22b"></script>
-<script src="vault-nav.js?v=dd6dd4fe"></script>
+<script src="vault-nav.js?v=078dca4d"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=9a0bd2ab"></script>
+<script src="player-card.js?v=c7bfbee2"></script>
 <script>
 document.getElementById('myTradeResultsLink').href=Vault.linkTo('team-analyzer.html')+'#trades';
 /* ============================================================
@@ -139,8 +212,112 @@ setDashboardView('overview');
 const pct = v => (v == null ? '—' : v > 0 && v < 1 ? '<1%' : v > 99 && v < 100 ? '>99%' : `${Math.round(v)}%`);
 const ord = n => `${n}${['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10] || 'th'}`;
 const head = (t, help = '') => `<div class="text-[11px] uppercase tracking-wider text-zinc-400 mb-2">${t}${help}</div>`;
-const tile = (label, big, sub = '') => `<div class="rounded-xl bg-black/25 border border-white/5 p-3 min-w-0"><div class="text-[11px] text-zinc-400">${label}</div><div class="num text-[24px] text-zinc-100 mt-0.5">${big}</div>${sub ? `<div class="text-[12px] text-zinc-400 truncate">${sub}</div>` : ''}</div>`;
+const tile = (label, big, sub = '') => `<div class="ds-kpi"><div class="ds-kpi-label">${label}</div><div class="ds-kpi-value">${big}</div>${sub ? `<div class="ds-kpi-sub">${sub}</div>` : ''}</div>`;
 const row = (left, right = '') => `<div class="flex items-baseline justify-between gap-3 py-2 border-t border-white/5 first:border-t-0 text-[13px]"><span class="min-w-0 text-zinc-200">${left}</span><span class="shrink-0 text-right">${right}</span></div>`;
+
+/* Weekly production chart: real Sleeper matchup scores for completed weeks. */
+const wpState = { full: [], range: 'all', selected: null, avg: 0, observer: null, timer: 0 };
+/* Two or four across depending on width; never squeezed below readable size. */
+const wpOne = v => Number.isFinite(v) ? v.toFixed(1) : '—';
+const wpShort = v => v.toFixed(1).replace(/\.0$/, '');
+function wpItems() { return wpState.range === 'last6' && wpState.full.length > 6 ? wpState.full.slice(-6) : wpState.full; }
+function wpSvg(items, avg, width) {
+  const w = Math.max(270, Math.round(width || 320)), h = 182, m = { l: 36, r: 12, t: 18, b: 26 };
+  const iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const vals = items.map(x => x.pts);
+  const hi = Math.max(...vals, avg), lo = Math.min(...vals, avg);
+  const span = Math.max(hi - lo, 10);
+  let yMax = Math.ceil((hi + span * .14) / 10) * 10, yMin = Math.max(0, Math.floor((lo - span * .18) / 10) * 10);
+  if (yMax - yMin < 20) yMax = yMin + 20;
+  const y = p => m.t + ih - ((p - yMin) / (yMax - yMin)) * ih;
+  const n = items.length, gap = n > 1 ? Math.min(12, Math.max(3, (iw / n) * (n > 10 ? .26 : .34))) : 0;
+  const bw = Math.max(5, (iw - gap * (n - 1)) / n);
+  const ticks = [yMax, Math.round((yMax + yMin) / 2 / 5) * 5, yMin];
+  let out = `<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Weekly production bar chart. ${items.length} weeks, season average ${wpOne(avg)} points." preserveAspectRatio="xMidYMid meet">`;
+  for (const t of ticks) {
+    const ty = y(t);
+    out += `<line class="ds-chart-grid" x1="${m.l}" x2="${w - m.r}" y1="${ty.toFixed(1)}" y2="${ty.toFixed(1)}"></line><text class="ds-chart-axis-label" x="${m.l - 6}" y="${(ty + 3).toFixed(1)}" text-anchor="end">${Math.round(t)}</text>`;
+  }
+  out += `<text class="ds-chart-axis-label" x="${m.l - 6}" y="${m.t - 7}" text-anchor="end">Pts</text>`;
+  const labelStep = n <= 7 ? 1 : Math.ceil(n / 6);
+  items.forEach((it, i) => {
+    const x = m.l + i * (bw + gap), top = y(it.pts), bh = Math.max(1.5, m.t + ih - top);
+    const diff = it.pts - avg, cls = Math.abs(diff) < .05 ? 'is-neutral' : diff < 0 ? 'is-neg' : '';
+    const res = it.oppPts == null ? '' : it.pts > it.oppPts ? ' · Won' : it.pts < it.oppPts ? ' · Lost' : ' · Tied';
+    const opp = it.opp ? ` vs ${it.opp}${it.oppPts != null ? ' (' + wpOne(it.oppPts) + ')' : ''}${res}` : '';
+    const label = `Week ${it.week}: ${wpOne(it.pts)} points${opp}. ${Math.abs(diff) < .05 ? 'At the season average.' : (diff > 0 ? wpOne(diff) + ' above' : wpOne(Math.abs(diff)) + ' below') + ' the ' + wpOne(avg) + ' season average.'}`;
+    out += `<rect class="ds-chart-bar ${cls}${wpState.selected === i ? ' is-selected' : ''}" data-wp-bar="${i}" role="img" tabindex="0" aria-label="${esc(label)}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(4, bw / 2).toFixed(1)}"><title>${esc(label)}</title></rect>`;
+    if ((n - 1 - i) % labelStep === 0) out += `<text class="ds-chart-week-label${wpState.selected === i ? ' is-selected' : ''}" data-wp-wklabel="${i}" x="${(x + bw / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle">W${it.week}</text>`;
+  });
+  const ay = y(avg);
+  out += `<line class="ds-chart-avg" x1="${m.l}" x2="${w - m.r}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}"></line><text class="ds-chart-avg-label" x="${w - m.r}" y="${Math.max(m.t + 9, ay - 5).toFixed(1)}" text-anchor="end">Avg ${wpOne(avg)}</text>`;
+  items.forEach((_, i) => { const x = m.l + i * (bw + gap) - gap / 2; out += `<rect class="wp-hit" data-wp-hit="${i}" x="${Math.max(m.l - 2, x).toFixed(1)}" y="${m.t}" width="${(bw + gap).toFixed(1)}" height="${ih}" aria-hidden="true"></rect>`; });
+  return out + '</svg>';
+}
+function wpSelect(i) {
+  const items = wpItems(), it = items[i], box = $('weeklyProduction'); if (!box || !it) return;
+  wpState.selected = i;
+  box.querySelectorAll('[data-wp-bar]').forEach(b => b.classList.toggle('is-selected', Number(b.dataset.wpBar) === i));
+  box.querySelectorAll('.ds-chart-week-label[data-wp-wklabel]').forEach(b => b.classList.toggle('is-selected', Number(b.dataset.wpWklabel) === i));
+  const diff = it.pts - wpState.avg, opp = it.opp ? ` vs ${it.opp}${it.oppPts != null ? ' (' + wpOne(it.oppPts) + ')' : ''}` : '';
+  const res = it.oppPts == null ? '' : it.pts > it.oppPts ? ' · Win' : it.pts < it.oppPts ? ' · Loss' : ' · Tie';
+  const read = $('wpReadout'); if (read) read.innerHTML = `<strong class="ds-strong">Week ${it.week}</strong> · ${wpOne(it.pts)} pts${esc(opp)}${res} · <span class="${diff > .05 ? 'ds-pos' : diff < -.05 ? 'ds-neg' : 'ds-neutral'}">${Math.abs(diff) < .05 ? 'at' : diff > 0 ? '+' + wpOne(diff) : '−' + wpOne(Math.abs(diff))} vs ${wpOne(wpState.avg)} avg</span>`;
+}
+function wpDraw() {
+  const box = $('weeklyProduction'), plot = box?.querySelector('.wp-plot'); if (!plot) return;
+  const items = wpItems();
+  plot.innerHTML = wpSvg(items, wpState.avg, plot.clientWidth || 320);
+  plot.querySelectorAll('[data-wp-bar]').forEach(b => {
+    b.addEventListener('focus', () => wpSelect(Number(b.dataset.wpBar)));
+    b.addEventListener('click', () => wpSelect(Number(b.dataset.wpBar)));
+  });
+  plot.querySelectorAll('[data-wp-hit]').forEach(b => b.addEventListener('click', () => { const i = Number(b.dataset.wpHit); wpSelect(i); plot.querySelector(`[data-wp-bar="${i}"]`)?.focus({ preventScroll: true }); }));
+}
+function wpRender() {
+  const box = $('weeklyProduction'); if (!box) return;
+  const full = wpState.full, hasRange = full.length > 6;
+  if (wpState.selected != null && wpState.selected >= wpItems().length) wpState.selected = null;
+  box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Points scored each week against your ${wpOne(wpState.avg)} season average across ${full.length} recorded week${full.length === 1 ? '' : 's'}.</p></div>${hasRange ? `<div class="ds-seg wp-range" role="group" aria-label="Weekly production time range"><button type="button" data-wp-range="last6" aria-pressed="${wpState.range === 'last6'}">Last 6</button><button type="button" data-wp-range="all" aria-pressed="${wpState.range === 'all'}">Full season</button></div>` : ''}</div><div class="wp-plot"></div><div class="ds-chart-legend"><span><i style="background:var(--v-positive)"></i>At or above average</span><span><i style="background:var(--v-negative)"></i>Below average</span><span><i style="background:var(--v-gold)"></i>Season average</span></div><p id="wpReadout" class="ds-caption" aria-live="polite">Tap or focus a bar for the week, opponent and result.</p>`;
+  box.querySelectorAll('[data-wp-range]').forEach(b => b.onclick = () => { wpState.range = b.dataset.wpRange; wpState.selected = null; wpRender(); });
+  wpDraw();
+}
+async function renderWeeklyProduction(leagueId, me, teams) {
+  const box = $('weeklyProduction'); if (!box) return;
+  const rec = me.record, games = rec ? (rec.wins || 0) + (rec.losses || 0) + (rec.ties || 0) : 0;
+  if (!/^[0-9]{10,24}$/.test(String(leagueId || '')) || !games) {
+    box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Points scored each week once games are completed.</p></div></div><div class="ds-empty"><strong>No completed weeks yet</strong><span>Weekly production appears after your first game is recorded in Sleeper.</span></div>`;
+    return;
+  }
+  box.setAttribute('aria-busy', 'true');
+  box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Loading weekly scores…</p></div></div><div class="ds-skeleton" style="height:150px;border-radius:12px"></div>`;
+  const load = async () => {
+    box.setAttribute('aria-busy', 'true');
+    try {
+      const weeks = Math.min(games, 18);
+      const rows = await Promise.all(Array.from({ length: weeks }, (_, i) => Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${i + 1}`, 4).catch(() => null)));
+      const items = [];
+      rows.forEach((r, idx) => {
+        const arr = Array.isArray(r) ? r : [], mine = arr.find(x => String(x.roster_id) === String(me.rosterId));
+        const pts = mine ? (Number.isFinite(mine.points) ? mine.points : Number.isFinite(mine.custom_points) ? mine.custom_points : null) : null;
+        if (!Number.isFinite(pts)) return;
+        const opp = mine.matchup_id != null ? arr.find(x => x.matchup_id === mine.matchup_id && String(x.roster_id) !== String(me.rosterId)) : null;
+        const oppTeam = opp ? teams.find(t => String(t.rosterId) === String(opp.roster_id)) : null;
+        items.push({ week: idx + 1, pts, oppPts: opp && Number.isFinite(opp.points) ? opp.points : null, opp: oppTeam?.teamName || null });
+      });
+      if (items.length < 2) throw new Error('Weekly scores unavailable');
+      wpState.full = items; wpState.avg = items.reduce((s, x) => s + x.pts, 0) / items.length;
+      wpState.range = items.length > 6 ? 'last6' : 'all'; wpState.selected = null;
+      box.removeAttribute('aria-busy');
+      wpRender();
+      if (!wpState.observer && window.ResizeObserver) { wpState.observer = new ResizeObserver(() => { clearTimeout(wpState.timer); wpState.timer = setTimeout(() => { if (wpState.full.length && $('weeklyProduction')?.querySelector('.wp-plot')) wpDraw(); }, 120); }); wpState.observer.observe(box); }
+    } catch (e) {
+      box.removeAttribute('aria-busy');
+      box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Points scored each week against your season average.</p></div></div><div class="ds-empty ds-error"><strong>Weekly scores could not be loaded</strong><span>Sleeper did not return matchup scores for these weeks. Your record and scoring averages are still current.</span><button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" id="wpRetry">Try again</button></div>`;
+      const retry = $('wpRetry'); if (retry) retry.onclick = () => { box.innerHTML = `<div class="ds-chart-head"><div><h3 class="ds-chart-title">Weekly production</h3><p class="ds-chart-sub">Loading weekly scores…</p></div></div><div class="ds-skeleton" style="height:150px;border-radius:12px"></div>`; load(); };
+    }
+  };
+  load();
+}
 const list = rows => `<div class="card rounded-vault-sm px-4 py-1">${rows.join('')}</div>`;
 
 function renderSinceVisit(teams) {
@@ -318,15 +495,24 @@ function renderRosterMap(me,teams,profile){
     const me = Vault.myTeam(teams);
     if (!me) { $('status').textContent = 'Pick your team on the home page to see this.'; return; }
     $('title').textContent = me.teamName;
-    const played = me.record && me.record.wins + me.record.losses + me.record.ties > 0;
-    $('status').textContent = `Your team today · ${league.name}`;
+    const games = me.record ? (me.record.wins || 0) + (me.record.losses || 0) + (me.record.ties || 0) : 0;
+    const pf = Number.isFinite(me.record?.fpts) ? me.record.fpts : null, pa = Number.isFinite(me.record?.fptsAgainst) ? me.record.fptsAgainst : null;
+    const ppg = games && pf !== null ? pf / games : null;
+    const recordRank = games ? 1 + [...teams].filter(t => {
+      const g = t.record ? (t.record.wins || 0) + (t.record.losses || 0) + (t.record.ties || 0) : 0; if (!g) return false;
+      const w = (t.record.wins || 0) + .5 * (t.record.ties || 0), mw = (me.record.wins || 0) + .5 * (me.record.ties || 0);
+      return w > mw || (w === mw && (t.record.fpts || 0) > (pf || 0));
+    }).length : null;
+    $('status').textContent = `${league.name} · ${me.teamName}`;
+    document.getElementById('homeAssetHistory')?.setAttribute('href', Vault.linkTo('managers.html', leagueId) + '#assetLifecycleExplorer');
     const by = key => teams.every(t=>Number.isFinite(t[key])&&t[key]>=0)?1+teams.filter(t=>t[key]>me[key]).length:null;
     $('tiles').innerHTML = [
-      tile('Record', me.record ? `${me.record.wins}-${me.record.losses}${me.record.ties ? `-${me.record.ties}` : ''}` : '—'),
-      tile('Playoff odds', pct(me.projected?.playoffPct)),
-      tile('Title odds', pct(me.projected?.championshipPct)),
-      tile('Roster value rank', by('overall')===null?'—':ord(by('overall')), `of ${teams.length}`)
+      tile('Record', me.record ? `${me.record.wins}-${me.record.losses}${me.record.ties ? `-${me.record.ties}` : ''}` : '—', games ? `${recordRank === null ? '' : ord(recordRank) + ' in standings · '}${ppg !== null ? ppg.toFixed(1) + ' PPG' : 'Points not recorded'}` : 'No games played'),
+      tile('Points scored', pf !== null && games ? Math.round(pf).toLocaleString() : '—', pf !== null && games ? `${ppg.toFixed(1)} PPG${pa !== null ? ` · ${Math.round(pa).toLocaleString()} against` : ''}` : 'Season total appears after week 1'),
+      tile('Playoff odds', pct(me.projected?.playoffPct), `Title odds ${pct(me.projected?.championshipPct)}`),
+      tile('Roster value rank', by('overall')===null?'—':ord(by('overall')), `of ${teams.length}${Number.isFinite(me.overall) ? ' · ' + Math.round(me.overall).toLocaleString() + ' value' : ''}`)
     ].join('');
+    renderWeeklyProduction(leagueId, me, teams).catch(e => console.warn('Weekly production unavailable', e));
     const mode=Vault.teamMode(me),profile=Vault.positionalProfile(me,teams),evidence=VaultLeagueIntelligence.liveEvidence(teams);
     const own=evidence.find(r=>String(r.rosterId)===String(me.rosterId));
     const modeLabel={contend:'Compete now',rebuild:'Build for the future',flexible:'Keep your options open'}[mode]||'Review your roster';
@@ -344,11 +530,12 @@ function renderRosterMap(me,teams,profile){
       const ls=VaultLeagueIntelligence.leagueSummary(evidence,teams);
       $('leagueIntel').innerHTML=VaultLeagueIntelligence.renderLeagueSummaryHtml(ls,{analyzerHref:Vault.linkTo('team-analyzer.html',leagueId)});
     }catch(e){console.warn('League construction summary unavailable',e);$('leagueIntel').hidden=true}
-    const overviewTile=(label,value)=>'<div class="dash-stat"><div class="text-[12px] text-zinc-400">'+label+'</div><div class="dash-value mt-1">'+esc(value)+'</div></div>';
-    $('teamOutlook').innerHTML='<div class="text-[12px] text-zinc-400">Suggested direction</div><h2 class="text-[20px] font-semibold text-amber-200 mt-1">'+esc(modeLabel)+'</h2><p class="text-[14px] text-zinc-300 mt-1">'+esc(modeDetail)+'</p><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">'+
+    const overviewTile=(label,value,cls='')=>'<div class="ds-kpi '+(cls||'')+'"><div class="ds-kpi-label">'+label+'</div><div class="ds-kpi-value">'+esc(value)+'</div></div>';
+    $('teamOutlook').innerHTML='<div class="ds-kicker">Suggested direction</div><h2 class="ds-h2 mt-1 ds-gold">'+esc(modeLabel)+'</h2><p class="ds-meta mt-2">'+esc(modeDetail)+'</p><div class="ds-grid home-outlook-grid mt-4">'+
       overviewTile('Projected lineup',lineupRank===null?'Not enough data':ord(lineupRank)+' of '+teams.length)+
       overviewTile('Roster value',Number.isFinite(me.overall)?Math.round(me.overall).toLocaleString():'Unavailable')+
-      overviewTile('Roster needs',needs.length?needs.join(' / '):'No clear need')+'</div><p class="mt-2 text-[12px] text-zinc-400">Based on current roster and projections. You can change your team plan in the Team Analyzer.</p>';
+      overviewTile('Points scored',pf!==null&&games&&ppg!==null?Math.round(pf).toLocaleString()+' · '+ppg.toFixed(1)+' PPG':'—')+
+      overviewTile('Roster needs',needs.length?needs.join(' / '):'No clear need')+'</div><p class="ds-caption mt-3">Based on current roster and projections. You can change your team plan in the Team Analyzer.</p>';
     try { if (window.VaultStrategyUI) $('teamOutlook').insertAdjacentHTML('beforeend', VaultStrategyUI.strategyGlanceHtml(me, teams, { league, href: Vault.linkTo('trade.html', leagueId) + '&coach=discover' })); } catch (e) { console.warn('Strategy assessment unavailable', e); }
     const actions=VaultLeagueIntelligence.rosterActions(me,teams,profile,suggestions.slice(0,3),mode).slice(0,3);
     $('actionBox').innerHTML='<h2 class="dash-section-title">Your next steps</h2>'+list(actions.length?actions.map(a=>row('<div class="text-[14px] font-medium text-zinc-100">'+esc(a.title)+'</div><div class="text-[13px] text-zinc-400 mt-1">'+esc(a.detail)+'</div>')):[row('Review your roster before making a move.')]);

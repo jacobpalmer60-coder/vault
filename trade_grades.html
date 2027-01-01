@@ -17,7 +17,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#101114">
 <link rel="manifest" href="site.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The Vault">
@@ -25,8 +25,64 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
 <style>
 .impact-hero{display:grid;gap:9px;margin-bottom:10px}.impact-grid,.impact-record{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.impact-stat,.impact-record>div{background:var(--surface-2,#202733);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:8px;padding:10px;min-width:0}.impact-stat p,.impact-record small{display:block;font-size:11px;color:var(--text-2,#a1a1aa)}.impact-stat strong,.impact-record strong{font-size:22px;display:block;font-variant-numeric:tabular-nums;line-height:1.25;overflow-wrap:anywhere}.impact-record strong{font-size:18px}.impact-week-list{display:grid;gap:4px;margin-top:6px}.impact-week{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:center;gap:7px;padding:7px 5px;border-top:1px solid rgba(255,255,255,.09);font-size:12px;overflow-wrap:anywhere}.impact-week small,.impact-week span{display:block;font-size:11px;color:var(--text-2,#a1a1aa)}@media(max-width:420px){.impact-stat strong{font-size:19px}.impact-week{gap:4px;font-size:11px}}
+
+/* Vault 2.0 — Trade Grades */
+.grades-overview{margin:16px 0 16px;padding:14px;border:1px solid var(--v-border);border-radius:var(--v-radius-lg);background:var(--v-surface)}
+.grades-overview-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.grades-overview-head h2{font-family:var(--v-font-display);font-size:20px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.1;color:var(--v-text)}
+.grades-overview-head p{font-size:12px;color:var(--v-text-3);margin-top:3px}
+.grades-overview-note{font-size:11px;color:var(--v-text-3);line-height:1.5;margin-top:10px}
+.grades-overview .ds-skeleton-card{background:var(--v-surface-2);padding:10px}
+.vault-view-tabs.ds-seg{border:1px solid var(--v-border);background:var(--v-surface);margin-bottom:12px;max-width:100%}
+.vault-view-tabs.ds-seg>button,.vault-view-tabs.ds-seg>a{border:0;border-radius:var(--v-radius-sm);background:transparent;min-height:38px;font-family:inherit}
+.vault-view-tabs.ds-seg>[aria-pressed="true"]{background:var(--v-gold-soft);color:var(--v-gold-hi);box-shadow:inset 0 0 0 1px var(--v-gold-line)}
+.vault-page-tools{margin-bottom:12px}
+.vault-page-tools .ds-search{max-width:560px}
+#leagueGradeFilters{gap:10px;margin-bottom:12px}
+#posFilter,#sortToggle{gap:6px}
+#teamFilterBar{margin-bottom:12px}
+.ds-select{min-height:44px;background:var(--v-surface);border:1px solid var(--v-border-strong);border-radius:10px;color:var(--v-text);padding:0 10px;font-size:13px;max-width:100%}
+.grade-card{display:block;width:100%;padding:12px 14px;min-height:44px;border-radius:var(--v-radius-lg);cursor:pointer;appearance:none;color:var(--v-text);text-align:left;background:var(--v-surface);border:1px solid var(--v-border);transition:border-color var(--v-fast) var(--v-ease),transform var(--v-fast) var(--v-ease),background var(--v-fast) var(--v-ease)}
+.grade-card:hover{border-color:rgba(212,175,87,.34);background:var(--v-surface-2)}
+.grade-card:active{transform:scale(.992)}
+.grade-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.grade-card-price{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.grade-date{font-size:12px;color:var(--v-text-3)}
+.grade-card-teams{display:grid;gap:8px}
+@media(min-width:720px){.grade-card-teams{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.grade-team-block{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--v-border)}
+.grade-team-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.grade-team-name{font-size:13px;font-weight:650;color:var(--v-text);min-width:0;overflow-wrap:anywhere}
+.grade-line{display:flex;gap:7px;align-items:flex-start;min-width:0}
+.grade-line-label{flex:none;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:6px;line-height:1.6;margin-top:1px}
+.grade-line-label.is-sent{color:var(--v-text-2);background:rgba(255,255,255,.07)}
+.grade-line-label.is-received{color:var(--v-positive);background:var(--v-positive-soft)}
+.grade-line-assets{display:flex;flex-wrap:wrap;gap:4px 8px;min-width:0;align-items:center}
+.grade-asset{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.grade-asset-name{font-size:12px;color:var(--v-text);overflow-wrap:anywhere;line-height:1.3}
+.grade-team-impact{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;margin-top:auto;padding-top:2px}
+.grade-impact{font-variant-numeric:tabular-nums;font-weight:600;font-size:12px}
+.impact-note{display:inline-flex;font-size:10px;font-weight:600;line-height:1.45;color:var(--v-text-3);background:rgba(255,255,255,.045);border:1px solid var(--v-border);border-radius:6px;padding:1px 5px}
+.impact-note.ds-evidence{background:transparent;border:0;padding:0}
+.grade-card-foot{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--v-text-3);margin-top:9px;padding-top:7px;border-top:1px solid var(--v-border)}
+.grade-detail-head{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px}
+.grade-panel[hidden]{display:none!important}
+.grade-panel-title{font-size:15px;font-weight:650;color:var(--v-text);margin:0 0 8px}
+.grade-panel-copy{margin-top:8px}
+.grade-side-summary{margin-bottom:8px;padding:10px 12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface)}
+.grade-notes{margin-top:12px;padding:12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface)}
+.grade-method-note{font-size:11px;color:var(--v-text-3);margin-top:12px;line-height:1.5}
+.grades-refresh{font-size:11px;color:var(--v-text-3)}
+@media(max-width:640px){
+  .grades-overview{padding:12px}
+  .grades-overview-head h2{font-size:18px}
+  .grade-card{padding:11px 12px}
+  .ds-kpi-value{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){.grade-card{transition:none}.grade-card:active{transform:none}}
 </style></head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -40,15 +96,12 @@
     <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
   </div>
 
-  <nav class="vault-view-tabs" aria-label="Trade workspace shortcuts">
-    <a data-vault-page="trade.html">Trade Calculator ↗</a>
-    <a href="trade.html?coach=discover" data-vault-coach>Trade Coach ↗</a>
-    <a data-vault-page="managers.html">Managers ↗</a>
-    <a data-vault-page="draft.html">Draft Center ↗</a>
-    <a data-vault-page="activity.html">Activity ↗</a>
-  </nav>
-  <div class="vault-view-tabs" aria-label="League trade views"><button id="leagueTradesAll" type="button" aria-pressed="true" onclick="setLeagueTradeView('all')">All trades</button><button id="leagueTradesGraded" type="button" aria-pressed="false" onclick="setLeagueTradeView('graded')">Reliable grades</button><button id="leagueTradesMissing" type="button" aria-pressed="false" onclick="setLeagueTradeView('missing')">Needs evidence</button><a data-vault-page="activity.html">All transactions ↗</a></div>
-  <div class="vault-page-tools mb-3"><label class="flex items-center gap-2 text-[12px] text-zinc-400">Search <input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Team, graded player or trade ID" oninput="setTradeSearch(this.value)"></label></div>
+  <section id="gradesOverview" class="grades-overview" aria-label="Trade performance overview">
+    <div class="grades-overview-head"><div><h2>Trade performance</h2><p>Loading league trades…</p></div></div>
+    <div class="ds-kpi-grid" aria-hidden="true"><div class="ds-skeleton-card"><span class="ds-skeleton"></span><span class="ds-skeleton"></span><span class="ds-skeleton"></span></div><div class="ds-skeleton-card"><span class="ds-skeleton"></span><span class="ds-skeleton"></span><span class="ds-skeleton"></span></div><div class="ds-skeleton-card"><span class="ds-skeleton"></span><span class="ds-skeleton"></span><span class="ds-skeleton"></span></div><div class="ds-skeleton-card"><span class="ds-skeleton"></span><span class="ds-skeleton"></span><span class="ds-skeleton"></span></div></div>
+  </section>
+  <div class="ds-seg vault-view-tabs" aria-label="League trade views"><button id="leagueTradesAll" type="button" aria-pressed="true" onclick="setLeagueTradeView('all')">All trades</button><button id="leagueTradesGraded" type="button" aria-pressed="false" onclick="setLeagueTradeView('graded')">Reliable grades</button><button id="leagueTradesMissing" type="button" aria-pressed="false" onclick="setLeagueTradeView('missing')">Needs evidence</button><a data-vault-page="activity.html">All transactions ↗</a></div>
+  <div class="vault-page-tools mb-3"><label class="ds-search" for="leagueTradesSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="leagueTradesSearch" class="vault-input" type="search" placeholder="Search team, player, pick or trade ID" aria-label="Search trades" oninput="setTradeSearch(this.value)"></label></div>
   <div id="leagueGradeFilters" class="flex items-center justify-between gap-3 flex-wrap mb-5">
     <div id="posFilter" class="flex gap-1.5 flex-wrap"></div>
     <div class="flex items-center gap-1.5">
@@ -61,20 +114,20 @@
   <p id="gradeListCount" class="text-[12px] text-zinc-400 mb-2" role="status" aria-live="polite"></p>
   <div id="list" class="vault-grades-grid"></div>
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
-  <button id="moreGrades" type="button" onclick="showMoreGrades()" class="vault-btn vault-btn-muted hidden mx-auto mt-4">Show more trades</button>
+  <button id="moreGrades" type="button" onclick="showMoreGrades()" class="ds-btn ds-btn-secondary hidden mx-auto mt-4">Show more trades</button>
 </div>
 
 <script src="vault-core.js?v=bd532b2b"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="package-pricing.js?v=19ae330e"></script>
-<script src="vault-nav.js?v=dd6dd4fe"></script>
+<script src="vault-nav.js?v=078dca4d"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=9a0bd2ab"></script>
+<script src="player-card.js?v=c7bfbee2"></script>
 <script src="season-report.js?v=3015cf67"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=d0e191ec"></script>
-<script src="trade-outcomes.js?v=d40d6805"></script>
+<script src="trade-outcomes.js?v=db931c3b"></script>
 <script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
@@ -274,53 +327,154 @@ function seasonHtml(g) {
     </div>`;
 }
 
-// A trade as one short row (user, 2026-11-04: less scrolling): when, the price, and for each
-// team its verdict and what it got. The row opens the full grade.
+// Display helpers: missing evidence, exact zero, estimated zero, rounded
+// nonzero and offsetting contributions must never look the same.
+function displaySigned(v,d=1){
+  if(!Number.isFinite(v))return '—';
+  const eps=.5*10**(-d),zero=(0).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  if(v===0)return zero;
+  if(Math.abs(v)<eps)return '≈'+(v>0?'+':'−')+zero;
+  return (v>0?'+':'')+v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function pointsRead(v){
+  if(!Number.isFinite(v))return '—';
+  if(v===0)return '0.0';
+  return Math.abs(v)<.05?'≈'+v.toFixed(2):v.toFixed(1);
+}
+function zeroNote(v,opts){
+  opts=opts||{};
+  const d=Number.isFinite(opts.d)?opts.d:1,estimate=!!opts.estimate,parts=opts.parts||[];
+  if(!Number.isFinite(v))return `<small class="impact-note ds-evidence ds-evidence-missing">Missing evidence</small>`;
+  if(opts.note)return `<small class="impact-note">${opts.note}</small>`;
+  const eps=.5*10**(-d);
+  if(Math.abs(v)<eps){
+    const nz=parts.filter(p=>Number.isFinite(p)&&Math.abs(p)>=eps);
+    if(nz.some(p=>p>0)&&nz.some(p=>p<0))return `<small class="impact-note">${estimate?'Estimated · ':''}Offsetting contributions · ${parts.map(p=>displaySigned(p,d)).join(' / ')}</small>`;
+    if(v===0)return `<small class="impact-note">${estimate?'Estimated zero':'Actual zero'}</small>`;
+    return `<small class="impact-note ds-evidence ds-evidence-partial">${estimate?'Estimated · ':''}Rounded nonzero · ${displaySigned(v,d+2)}</small>`;
+  }
+  return '';
+}
+function gradeAssetGlyph(a){
+  if(a.type==='pick'){
+    const m=String(a.name||'').match(/round\s*(\d+)/i),rd=Number(a.round!=null?a.round:(m?m[1]:''))||null;
+    const yr=a.season||(String(a.name||'').match(/20\d{2}/)||[])[0]||'';
+    const ord=rd?rd+(rd===1?'st':rd===2?'nd':rd===3?'rd':'th'):'Pick';
+    return `<span class="ds-pick ds-pick-sm" aria-hidden="true">${ord}<small>${yr?String(yr).slice(2):'PICK'}</small></span>`;
+  }
+  const id=a.id!=null&&/^\d+$/.test(String(a.id))?String(a.id):'';
+  return `<span class="ds-avatar ds-avatar-sm" aria-hidden="true"><span class="ds-avatar-fallback">${Vault.escapeHtml(a.pos||'FB')}</span>${id?`<img src="https://sleepercdn.com/content/nfl/players/thumb/${id}.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span>`;
+}
+function gradeAssetChip(a){
+  return `<span class="grade-asset">${gradeAssetGlyph(a)}<span class="grade-asset-name">${Vault.escapeHtml(a.name||'Asset')}</span></span>`;
+}
+// A trade card: when, the price, and for each team its verdict plus the assets
+// it sent and received. The whole card opens the focused trade detail view.
 function renderRow(g, i) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const word = Vault.priceWord(g.bucket), names = list => list.map(a => Vault.escapeHtml(a.name)).join(', ') || 'Nothing';
+  const word = Vault.priceWord(g.bucket);
   const pricePct = g.fairness?.fitMovedIt ? g.fairness?.overallPct : g.pctDiff;
   const priceKnown = g.bucket != null && !g.anyMissingValue && Number.isFinite(pricePct);
   const priceText = priceKnown ? `${capPct(pricePct).toFixed(0)}% off` : 'Needs evidence';
+  const assets = list => list?.length ? list.map(gradeAssetChip).join('') : '<span class="text-[12px] text-zinc-400">Nothing</span>';
   const side = s => {
-    const imp = Vault.historicalDisplayGrade(g, s),a=g.allocatedOutcome?.[s]?.regular;
-    const wins=a&&a.weeks?a.head+a.median:null;
-    const impact=Number.isFinite(wins)?'<span class="text-[12px] '+(wins>0?'text-emerald-400':wins<0?'text-rose-400':'text-zinc-300')+'">'+(wins>0?'+':'')+wins.toFixed(1)+' allocated wins</span>':'<span class="text-[11px] text-zinc-400">Win impact unavailable</span>';
-    return `<span class="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,200px)_104px_minmax(0,1fr)] gap-x-3 items-baseline">
-        <span class="truncate text-[13px] text-zinc-100">${Vault.escapeHtml(g['team' + s].teamName)}</span>
-        <span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}"><span class="size-1.5 rounded-full ${VERDICT_DOT[imp.level]}"></span>${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span>
-        <span class="col-span-2 sm:col-span-1 truncate text-[12px] text-zinc-400">gets ${names(s === 'A' ? g.toA : g.toB)}</span><span class="col-span-2 sm:col-span-3">${impact}</span>
+    const imp = Vault.historicalDisplayGrade(g, s), a = g.allocatedOutcome?.[s]?.regular;
+    const wins = a && a.weeks ? a.head + a.median : null;
+    const winClass = Number.isFinite(wins) && wins > .05 ? 'text-emerald-400' : Number.isFinite(wins) && wins < -.05 ? 'text-rose-400' : 'text-zinc-300';
+    const impact = Number.isFinite(wins)
+      ? `<span class="grade-impact ${winClass}">${displaySigned(wins,1)} allocated wins · est.</span>${zeroNote(wins,{d:1,estimate:true,parts:[a.head,a.median]})}`
+      : `<span class="grade-impact text-zinc-400">Win impact · needs evidence</span>`;
+    const sent = s === 'A' ? g.toB : g.toA, received = s === 'A' ? g.toA : g.toB;
+    return `<span class="grade-team-block">
+        <span class="grade-team-head"><span class="grade-team-name">${Vault.escapeHtml(g['team' + s].teamName)}</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}"><span class="size-1.5 rounded-full ${VERDICT_DOT[imp.level]}"></span>${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span></span>
+        <span class="grade-line"><span class="grade-line-label is-sent">Sent</span><span class="grade-line-assets">${assets(sent)}</span></span>
+        <span class="grade-line"><span class="grade-line-label is-received">Received</span><span class="grade-line-assets">${assets(received)}</span></span>
+        <span class="grade-team-impact">${impact}</span>
       </span>`;
   };
-  return `<button onclick="showGrade(${i})" class="block w-full text-left card card-hover rounded-xl px-4 py-2.5 space-y-1">
-      <span class="flex items-center justify-between gap-3 text-[12px]">
-        <span class="text-zinc-400 mono">${date}</span>
-        <span class="inline-flex items-center gap-2"><span class="${(Vault.BUCKET_STYLE[word] || Vault.BUCKET_STYLE.Unavailable || Vault.BUCKET_STYLE.Fair).text}">${g.valuedAt==='today'?'Today · ':''}${word}</span><span class="text-zinc-400">${priceText}</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
+  return `<button onclick="showGrade(${i})" class="grade-card card card-hover rounded-xl block w-full text-left">
+      <span class="grade-card-top">
+        <span class="text-zinc-400 mono grade-date">${date}</span>
+        <span class="grade-card-price"><span class="ds-chip ${priceKnown ? (g.bucket === 'fair' || g.bucket === 'Fair' || g.bucket === 'Great' || g.bucket === 'Good' ? 'ds-chip-pos' : 'ds-chip-neg') : 'ds-chip-muted'}">${Vault.escapeHtml(priceKnown ? word : 'Needs evidence')}</span><span class="text-zinc-300 text-[12px]">${g.valuedAt==='today'?'Today · ':''}${priceText}</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
-      ${side('A')}${side('B')}
-      <span class="block text-[11px] text-zinc-400">Trade effectiveness · both sides ›</span>
+      <span class="grade-card-teams">${side('A')}${side('B')}</span>
+      <span class="grade-card-foot"><span>Trade effectiveness · both sides</span><span class="text-zinc-400">Open grade ›</span></span>
     </button>`;
 }
 // The list as shown, for Previous and Next in the pop-up.
-let shown = [], gradeAt = 0;
+let shown = [], gradeAt = 0, openGrade = null, openKind = '', openId = '', tradeStack = [], gradeTab = 'overview';
 const gradeHash = g => `#trade-${g.tx.transaction_id}`;
+const GRADE_TABS = [['overview','Overview'],['price','Price'],['timing','Timing'],['production','Production'],['competition','Competition'],['evidence','Evidence']];
 async function copyGradeLink(btn) {
-  const url = `${new URL(Vault.linkTo('trade_grades.html'), location.href)}${gradeHash(shown[gradeAt])}`;
+  const target = openKind === 'graded' && openGrade ? openGrade : shown[gradeAt];
+  const url = `${new URL(Vault.linkTo('trade_grades.html'), location.href)}${target ? gradeHash(target) : ''}`;
   try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Copy link'; }, 1500); }
   catch { window.prompt('Copy this link:', url); }
 }
-function showGrade(i) {
-  const g = shown[i];
-  if (!g) return;
-  gradeAt = i;
+function setGradeTab(tab, focus){
+  if(!GRADE_TABS.some(t => t[0] === tab)) return;
+  gradeTab = tab;
+  const root = document.getElementById('vaultPopupBody') || document;
+  root.querySelectorAll('[data-grade-tab]').forEach(b => {
+    const on = b.dataset.gradeTab === tab;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+    if(on && focus) b.focus();
+  });
+  root.querySelectorAll('[data-grade-panel]').forEach(p => { p.hidden = p.dataset.gradePanel !== tab; });
+  if(root.scrollTo) root.scrollTo({top: 0, behavior: 'instant'});
+}
+function gradeTabKey(e){
+  const keys = ['ArrowRight','ArrowLeft','Home','End'];
+  if(!keys.includes(e.key)) return;
+  e.preventDefault();
+  const cur = GRADE_TABS.findIndex(t => t[0] === gradeTab);
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? GRADE_TABS.length - 1 : (cur + (e.key === 'ArrowRight' ? 1 : -1) + GRADE_TABS.length) % GRADE_TABS.length;
+  setGradeTab(GRADE_TABS[next][0], true);
+}
+function tradeStackFoot(){
+  if(!tradeStack.length) return '';
+  return `<button type="button" onclick="tradeStackBack()" class="text-[13px] px-3 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">← Previous trade</button>`;
+}
+function showGradeDirect(g, opts){
+  opts = opts || {};
+  if(!g) return;
+  gradeAt = shown.indexOf(g);
+  if(!opts.keepTab) gradeTab = 'overview';
+  openGrade = g; openKind = 'graded'; openId = String(g.tx.transaction_id);
   const nav = (to, label, on) => `<button onclick="showGrade(${to})" ${on ? '' : 'disabled'} class="text-[13px] px-3.5 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors">${label}</button>`;
+  const position = gradeAt >= 0 ? `${gradeAt + 1} of ${shown.length}` : 'Opened from link';
   Vault.popup({
     title: `${Vault.escapeHtml(g.teamA.teamName)} and ${Vault.escapeHtml(g.teamB.teamName)}`,
     html: renderGrade(g),
-    foot: `<div class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-t border-white/[0.06]">${nav(i - 1, '← Previous', i > 0)}<span class="flex items-center gap-3 text-[12px] text-zinc-400"><span>${i + 1} of ${shown.length}</span><button onclick="copyGradeLink(this)" class="py-2 text-zinc-300 hover:text-white">Copy link</button></span>${nav(i + 1, 'Next →', i < shown.length - 1)}</div>`,
+    foot: `<div class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-t border-white/[0.06] flex-wrap">${tradeStackFoot() || nav(gradeAt - 1, '← Previous', gradeAt > 0)}<span class="flex items-center gap-3 text-[12px] text-zinc-400"><span>${position}</span><button onclick="copyGradeLink(this)" class="py-2 text-zinc-300 hover:text-white">Copy link</button></span>${nav(gradeAt + 1, 'Next →', gradeAt >= 0 && gradeAt < shown.length - 1)}</div>`,
   });
   // On the pop-up's own history entry, so closing it takes the address back too.
   history.replaceState(history.state, '', gradeHash(g));
+}
+function showGrade(i) {
+  const g = shown[i];
+  if(!g) return;
+  if(openGrade && openKind === 'graded' && openId && openId !== String(g.tx.transaction_id) && Vault.popupOpen && Vault.popupOpen()) tradeStack.push({kind: 'graded', id: openId});
+  shown[i] = g;
+  showGradeDirect(g, {fromLink: false});
+}
+function openTradeById(id, opts){
+  opts = opts || {};
+  id = String(id);
+  if(!ctx) return false;
+  const g = allGraded.find(x => String(x.tx.transaction_id) === id);
+  const unpriced = !g && outcomeEvidenceById.has(id);
+  if(!g && !unpriced) return false;
+  if(!opts.back && openKind && openId && openId !== id && Vault.popupOpen && Vault.popupOpen()) tradeStack.push({kind: openKind, id: openId});
+  if(g) showGradeDirect(g, {fromLink: true}); else showUnpricedOutcome(id, {fromLink: true});
+  return true;
+}
+function tradeStackBack(){
+  const prev = tradeStack.pop();
+  if(!prev) return;
+  if(prev.kind === 'unpriced'){ showUnpricedOutcome(prev.id, {back: true}); return; }
+  const g = allGraded.find(x => String(x.tx.transaction_id) === prev.id);
+  if(g) showGradeDirect(g, {back: true});
 }
 
 // Market price, actual starter points and net counterfactual wins answer
@@ -332,23 +486,34 @@ function competitiveTradeSummary(g,s){
   const current=completePrices(g.toAToday,g.toBToday)?fromA(g.dValueAdjAToday):null;
   const estimated=a?.regular?.weeks?a.regular.head+a.regular.median:null,post=a?.playoff?.weeks?a.playoff.head:null;
   const title=a?.playoff?.titleWeeks?a.playoff.titleHead:null;
-  const signed=(v,d=1)=>Number.isFinite(v)?(v>0?'+':'')+v.toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
   const tone=v=>Number.isFinite(v)&&v>.05?'text-emerald-400':Number.isFinite(v)&&v<-.05?'text-rose-400':'text-zinc-200';
-  const cell=(label,value,cls='text-zinc-200')=>'<div class="impact-stat"><p>'+label+'</p><strong class="'+cls+'">'+value+'</strong></div>';
+  // Keeps the label directly before </p><strong> for existing contract checks.
+  const cell=(label,value,cls='text-zinc-200',note='')=>'<div class="impact-stat"><p>'+label+'</p><strong class="'+cls+'">'+value+'</strong>'+note+'</div>';
+  const rawCell=(label,value,cls='text-zinc-200')=>'<div class="impact-stat"><p>'+label+'</p><strong class="'+cls+'">'+value+'</strong></div>';
   const pct=v=>Number.isFinite(v)?Math.round(v)+'%':'—';
   const outcome=ctx?.title==='champion'?'Won championship':ctx?.title==='runner-up'?'Runner-up':ctx?.title==='not champion'?'Did not win title':'Title not yet verified';
   const valueTradeoff=price<0&&(estimated>0||post>0)?'<p class="text-[12px] font-medium text-emerald-300 mt-2">The team paid a price premium and gained estimated win credit.</p>':'';
-  return '<section class="mb-3"><div class="impact-grid">'+cell('Market value at trade',signed(price,0),tone(price))+cell('Market value today',signed(current,0),tone(current))+cell('Acquired starter points',p?.points!=null?p.points.toFixed(1):'—')+cell('Allocated regular wins',signed(estimated),tone(estimated))+cell('Allocated playoff wins',signed(post),tone(post))+cell('Title-game win credit',signed(title),tone(title))+'</div>'+
+  // Self-contained fallbacks keep this function testable in isolation.
+  const fmtSigned=(v,d=1)=>typeof displaySigned==='function'?displaySigned(v,d):(!Number.isFinite(v)?'—':v===0?(0).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}):Math.abs(v)<.5*10**(-d)?'≈'+(v>0?'+':'−')+'0':(v>0?'+':'')+v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}));
+  const pts=v=>typeof pointsRead==='function'?pointsRead(v):(Number.isFinite(v)?v.toFixed(1):'—');
+  const tag=(v,o)=>typeof zeroNote==='function'?zeroNote(v,o):'';
+  const points=p?.points;
+  const pointsText=pts(points);
+  const pointsNote=points==null?'':points===0?(p?.starts>0?'Actual zero · started, scored 0.0':'No starts recorded'):undefined;
+  const regularNote=tag(estimated,{d:1,estimate:true,parts:a?.regular?.weeks?[a.regular.head,a.regular.median]:[]});
+  const playoffNote=tag(post,{d:1,estimate:true,parts:a?.playoff?.weeks?[a.playoff.head,a.playoff.median]:[]});
+  const titleNote=tag(title,{d:1,estimate:true});
+  return '<section class="mb-3"><div class="impact-grid">'+cell('Market value at trade',fmtSigned(price,0),tone(price),tag(price,{d:0}))+cell('Market value today',fmtSigned(current,0),tone(current),tag(current,{d:0}))+cell('Acquired starter points',pointsText,points==null?'text-zinc-400':undefined,pointsNote!==undefined?tag(points,{d:1,note:pointsNote}):tag(points,{d:1}))+cell('Allocated regular wins',fmtSigned(estimated),tone(estimated),regularNote)+cell('Allocated playoff wins',fmtSigned(post),tone(post),playoffNote)+cell('Title-game win credit',fmtSigned(title),tone(title),titleNote)+'</div>'+
     (p?.points!=null?'<p class="text-[11px] text-zinc-400 mt-1">'+p.starts+' actual starts · '+p.bench+' bench entries'+(p.partial?' · partial evidence':'')+' · gross points, not net lineup gain.</p>':'')+valueTradeoff+
     '<div class="mt-3 border-t border-white/10 pt-2"><h4 class="font-semibold text-[13px]">Championship outlook &amp; result</h4>'+
-    (odds?'<div class="impact-grid mt-2">'+cell('Title odds before',pct(odds.before))+cell('Title odds after',pct(odds.after))+'</div><p class="text-[11px] text-zinc-400 mt-1">Reconstructed before/after the trade from prior completed games and the recorded schedule; not archived odds or proof of a title caused by this trade.</p>':'<p class="text-[11px] text-zinc-400 mt-1">Historical odds unavailable: requires scoreable pre-trade league rosters, prior games and a supported schedule.</p>')+
+    (odds?'<div class="impact-grid mt-2">'+rawCell('Title odds before',pct(odds.before))+rawCell('Title odds after',pct(odds.after))+'</div><p class="text-[11px] text-zinc-400 mt-1">Reconstructed before/after the trade from prior completed games and the recorded schedule; not archived odds or proof of a title caused by this trade.</p>':'<p class="text-[11px] text-zinc-400 mt-1">Historical odds unavailable: requires scoreable pre-trade league rosters, prior games and a supported schedule.</p>')+
     (ctx?.prior?'<p class="text-[12px] text-zinc-300 mt-2">Before trade: '+(ctx.prior.weeks?ctx.prior.place+' of '+ctx.n+' in standings · '+ctx.prior.wins+' wins':'no completed games')+(ctx.prior.eliminated?' · eliminated':'')+'</p>':'')+
     '<p class="text-[13px] font-medium '+(ctx?.title==='champion'?'text-emerald-400':'text-zinc-200')+'">'+outcome+(ctx?.finalPlace!=null?' · regular-season rank '+ctx.finalPlace+' of '+ctx.n:'')+'</p></div></section>';
 }
 function creditedProductionHtml(g,s){
   const p=Vault.tradeStarterReturn(g,s);
   if(!p?.assets?.length)return '';
-  return '<section class="mt-3"><h4 class="font-semibold text-[13px]">Acquired players · actual lineup production</h4><div class="impact-week-list">'+p.assets.map(a=>'<div class="impact-week"><div><strong>'+Vault.escapeHtml(a.name||'Player '+a.id)+'</strong><small>'+a.starts+' starts · '+a.bench+' bench'+(a.partial?' · partial':'')+'</small></div><div>Recorded starter pts</div><strong>'+ (Number.isFinite(a.points)?a.points.toFixed(1):'—')+'</strong></div>').join('')+'</div><p class="text-[11px] text-zinc-400">Points actually credited to this manager during ownership, including verified transaction-week starts. Does not assign bench points or count future pick returns.</p></section>';
+  return '<section class="mt-3"><h4 class="font-semibold text-[13px]">Acquired players · actual lineup production</h4><div class="impact-week-list">'+p.assets.map(a=>'<div class="impact-week"><div><strong>'+Vault.escapeHtml(a.name||'Player '+a.id)+'</strong><small>'+a.starts+' starts · '+a.bench+' bench'+(a.partial?' · partial':'')+'</small></div><div>Recorded starter pts</div><strong>'+ pointsRead(a.points)+'</strong></div>').join('')+'</div><p class="text-[11px] text-zinc-400">Points actually credited to this manager during ownership, including verified transaction-week starts. Does not assign bench points or count future pick returns.</p></section>';
 }
 function transactionWeekHtml(g){
   const w=g.tradeWeekUsage;
@@ -364,22 +529,23 @@ function transactionWeekHtml(g){
 function tradeImpactHeadline(g,s){
   const r=g.realizedImprovement,v=r?.[s],rec=v?.record,a=g.allocatedOutcome?.[s]?.regular;
   const fmt=x=>x.wins+'–'+x.losses+(x.ties?'–'+x.ties:'');
-  const signed=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1):'—';
-  const cell=(label,v)=>'<div class="impact-stat"><p>'+label+'</p><strong class="'+(Number.isFinite(v)?v>.05?'text-emerald-400':v<-.05?'text-rose-400':'text-zinc-200':'text-zinc-400')+'">'+signed(v)+'</strong></div>';
+  const cell=(label,value,opts)=>'<div class="impact-stat"><p>'+label+'</p><strong class="'+(Number.isFinite(value)?value>.05?'text-emerald-400':value<-.05?'text-rose-400':'text-zinc-200':'text-zinc-400')+'">'+displaySigned(value,1)+'</strong>'+zeroNote(value,Object.assign({d:1},opts||{}))+'</div>';
   const head=rec?rec.actual.wins-rec.without.wins+.5*(rec.actual.ties-rec.without.ties):null;
   const median=rec?rec.actual.medianWins-rec.without.medianWins+.5*(rec.actual.medianTies-rec.without.medianTies):null;
   const record=x=>({wins:x.wins+x.medianWins,losses:x.losses+x.medianLosses,ties:x.ties+x.medianTies});
-  return '<div class="impact-hero"><div class="impact-grid">'+cell('Then · expected PPG',g.historicalStrategy?.[s]?.healthyDelta)+cell('Now · lineup PPG gain',v?.deltaPpg)+cell('Estimated wins gained',rec?head+median:null)+cell('Manager record credit',a?.weeks?a.head+a.median:null)+'</div>'+
-    (rec?'<div class="impact-record"><div><small>Actual record</small><strong>'+fmt(record(rec.actual))+'</strong></div><div><small>Without trade · estimate</small><strong>'+fmt(record(rec.without))+'</strong></div></div><p class="text-[12px] text-zinc-400">Head-to-head '+signed(head)+' · median '+signed(median)+' · '+r.recordWeeks+' comparable weeks</p>':'<p class="text-[12px] text-zinc-400">No complete matchup comparison available; not a zero impact.</p>')+
+  const netWins=rec?head+median:null;
+  const netNote=rec&&Math.abs(netWins)<.05?(Math.abs(head-median)>.05?'Head-to-head and median move in opposite directions and offset to an estimated zero net.':head===0&&median===0?'Modeled actual and counterfactual records match exactly: estimated zero win change.':''):'';
+  return '<div class="impact-hero"><div class="impact-grid">'+cell('Then · expected PPG',g.historicalStrategy?.[s]?.healthyDelta,{estimate:true})+cell('Now · lineup PPG gain',v?.deltaPpg,{estimate:true})+cell('Estimated wins gained',netWins,{estimate:true,parts:rec?[head,median]:[]})+cell('Manager record credit',a?.weeks?a.head+a.median:null,{estimate:true,parts:a?.weeks?[a.head,a.median]:[]})+'</div>'+
+    (rec?'<div class="impact-record"><div><small>Actual record</small><strong>'+fmt(record(rec.actual))+'</strong></div><div><small>Without trade · estimate</small><strong>'+fmt(record(rec.without))+'</strong></div></div><p class="text-[12px] text-zinc-400">Head-to-head '+displaySigned(head,1)+' · median '+displaySigned(median,1)+' · '+r.recordWeeks+' comparable weeks</p>'+(netNote?'<p class="text-[12px] text-amber-200 mt-1">'+netNote+'</p>':''):'<p class="text-[12px] text-zinc-400">No complete matchup comparison available; not a zero impact.</p>')+
     '<p class="text-[11px] text-zinc-400">Manager credit is allocated across overlapping deals and may differ from this trade’s standalone estimate.</p></div>';
 }
 function gameLedgerHtml(g,s){
   const l=g.gameLedger?.[s];if(!l?.games)return '<p class="text-[12px] text-zinc-400 mt-2">No eligible scored matchup comparisons yet.</p>';
-  const f=v=>(v>0?'+':'')+v.toFixed(1),wl=v=>v===1?'W':v===0?'L':'T',color=v=>v>0?'text-emerald-400':v<0?'text-rose-400':'text-zinc-300';
+  const f=v=>Number.isFinite(v)?(v===0?'0.0':Math.abs(v)<.05?'≈'+(v>0?'+':'−')+'0.0':(v>0?'+':'')+v.toFixed(1)):'—',wl=v=>v===1?'W':v===0?'L':'T',color=v=>v>0?'text-emerald-400':v<0?'text-rose-400':'text-zinc-300';
   return '<section class="mt-3"><h4 class="font-semibold text-[13px]">Games changed by the trade · estimate</h4><div class="grid grid-cols-2 gap-2 mt-2">'+[['Wins rescued',l.gained],['Wins lost',l.lost],['Actual wins',l.actualWins],['Without trade · wins',l.withoutWins]].map(([k,v])=>'<div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">'+k+'</p><p class="text-[19px] font-semibold mono">'+v+'</p></div>').join('')+'</div><p class="text-[12px] mt-2"><strong class="'+color(l.net)+'">'+f(l.net)+' net win equivalents</strong> · '+l.games+' covered games'+(l.tieChanges?' · '+l.tieChanges+' tie changes':'')+'</p><p class="text-[11px] text-zinc-400">Actual results compared with a modeled direct-player reversal. Not added to manager portfolio credit.</p><details class="mt-2"><summary class="cursor-pointer text-[12px]">All scored games</summary><div class="impact-week-list">'+l.weekly.map(x=>'<div class="impact-week"><strong>W'+x.week+'<small>'+ (x.championship?'Title':x.phase==='playoff'?'Playoff':x.kind==='median'?'Median':'H2H')+'</small></strong><div><span>Actual '+wl(x.actual)+' · '+x.scoreActual.toFixed(1)+' / '+x.targetActual.toFixed(1)+'</span><small>Without '+wl(x.without)+' · '+x.scoreWithout.toFixed(1)+' / '+x.targetWithout.toFixed(1)+'</small></div><strong class="'+color(x.actual-x.without)+'">'+f(x.actual-x.without)+'</strong></div>').join('')+'</div></details></section>';
 }
 function marketReturnHtml(g){
-  const esc=Vault.escapeHtml,fmt=v=>Number.isFinite(v)?(v>0?'+':'')+Math.round(v).toLocaleString():'—',num=v=>Number.isFinite(v)?Math.round(v).toLocaleString():'—',pct=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+'%':'—';
+  const esc=Vault.escapeHtml,fmt=v=>Number.isFinite(v)?(v===0?'0':Math.abs(v)<.5?'≈'+(v>0?'+':'−')+'0':(v>0?'+':'')+Math.round(v).toLocaleString()):'—',num=v=>Number.isFinite(v)?Math.round(v).toLocaleString():'—',pct=v=>Number.isFinite(v)?(v===0?'0.0%':Math.abs(v)<.05?'≈'+(v>0?'+':'−')+'0.0%':(v>0?'+':'')+v.toFixed(1)+'%'):'—';
   const color=v=>v>0?'text-emerald-400':v<0?'text-rose-400':'text-zinc-300',m=g.marketReturn;
   const detail=VaultTradeOutcomes?.timingDetail?VaultTradeOutcomes.timingDetail(g):null;
   const cols=['A','B'].map(s=>{const x=m?.[s],ts=detail?.sides?.[s];return '<div class="rounded-lg border border-white/10 p-3"><strong>'+esc(g['team'+s].teamName)+'</strong>'+(x?'<p class="text-[12px] text-zinc-400 mt-1">Received package</p><p class="mono text-[17px]">'+num(x.then)+' → '+num(x.now)+'</p><p class="text-[12px] '+color(x.change)+'">'+fmt(x.change)+' change in received assets</p><p class="text-[12px] mt-2">Relative value at trade '+fmt(x.edge)+' · now '+fmt(x.edgeNow)+'</p><p class="text-[13px] '+color(x.swing)+'">Relative swing '+fmt(x.swing)+'</p>':'<p class="text-[12px] text-zinc-400 mt-1">Complete comparative package pricing unavailable.</p>')+'</div>';}).join('');
@@ -399,7 +565,7 @@ function playerImpactHtml(g,s){
 }
 function projectedImprovementHtml(g) {
   const o=g.tx._observedImprovement,esc=Vault.escapeHtml;
-  const signed=(v,suffix='')=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+suffix:'Unavailable';
+  const signed=(v,suffix='')=>Number.isFinite(v)?(v===0?'0.0'+suffix:Math.abs(v)<.05?'≈'+(v>0?'+':'−')+'0.0'+suffix:(v>0?'+':'')+v.toFixed(1)+suffix):'Unavailable';
   const record=x=>x&&x.games?x.wins+'–'+x.losses+(x.ties?'–'+x.ties:''):'No games';
   const ppg=x=>Number.isFinite(x?.ppg)?x.ppg.toFixed(1):'—';
   const rows=['A','B'].map(s=>{
@@ -410,14 +576,14 @@ function projectedImprovementHtml(g) {
     const md=x=>x.medianWins+'–'+x.medianLosses+(x.medianTies?'–'+x.medianTies:'');
     const winDelta=rec?rec.actual.wins-rec.without.wins+.5*(rec.actual.ties-rec.without.ties):null;
     const medianDelta=rec?rec.actual.medianWins-rec.without.medianWins+.5*(rec.actual.medianTies-rec.without.medianTies):null;
-    const signedWin=v=>Number.isFinite(v)?(v>=.005?'+':'')+Number(v.toFixed(2)):'—';
+    const signedWin=v=>{if(!Number.isFinite(v))return '—';if(v===0)return '0';if(Math.abs(v)<.005)return '≈'+(v>0?'+':'−')+'0';return (v>0?'+':'')+Number(v.toFixed(2));};
     const outcomeStatus=net?.reason==='no-complete-ownership-weeks'?'No eligible completed ownership weeks.':net?.reason==='no-player-exchange'?'No direct player exchange to measure.':known&&r.after?.weeks===0?'No eligible post-trade regular-season week recorded.':'Weekly lineup evidence is incomplete.';
-    const forecastLabel=Number.isFinite(projected)?Math.abs(projected)<.05?'No estimated starter change at displayed precision':'Reconstructed healthy-lineup estimate':'Unavailable · prior lineup evidence missing';
+    const forecastLabel=!Number.isFinite(projected)?'Unavailable · prior lineup evidence missing':projected===0?'Estimated zero: no projected starter change':Math.abs(projected)<.05?'Rounds to zero at displayed precision · estimated '+displaySigned(projected,3):'Reconstructed healthy-lineup estimate';
     return '<div class="rounded-lg border border-white/10 p-3 min-w-0"><p class="font-medium text-zinc-100 mb-2">'+esc(g['team'+s].teamName)+'</p>'+
       competitiveTradeSummary(g,s)+tradeImpactHeadline(g,s)+'<details class="mt-3"><summary class="cursor-pointer text-[13px] font-medium">Projection and lineup details</summary><div class="grid grid-cols-2 gap-2 mt-2"><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">Expected starter PPG</p><p class="text-[20px] font-semibold mono">'+(Number.isFinite(projected)?signed(projected):'—')+'</p><p class="text-[11px] text-zinc-400">'+forecastLabel+'</p></div><div class="rounded-lg bg-white/5 p-2"><p class="text-[11px] text-zinc-400">Estimated lineup gain</p><p class="text-[20px] font-semibold mono '+(Number.isFinite(realized?.deltaPpg)?realized.deltaPpg>.05?'text-emerald-400':realized.deltaPpg<-.05?'text-rose-400':'text-zinc-100':'text-zinc-400')+'">'+(Number.isFinite(realized?.deltaPpg)?signed(realized.deltaPpg):'—')+'</p><p class="text-[11px] text-zinc-400">'+(Number.isFinite(realized?.deltaPpg)?net.weeks+' paired weeks':outcomeStatus)+'</p></div></div>'+
       '<details class="mt-2 text-[12px] text-zinc-400"><summary class="cursor-pointer">Projection details</summary>Estimated depth coverage: '+signed(strategy?.provisional?.productionChange?.cover,' pts per starter absence')+'. Healthy starter estimate is separate from injury-adjusted and timeline grades.</details>'+
       '<p class="mt-3 text-[11px] uppercase text-zinc-400">Now · estimated realized lineup gain</p>'+
-      (realized?'<p class="text-[18px] font-semibold mono '+(realized.deltaPpg>0?'text-emerald-400':realized.deltaPpg<0?'text-rose-400':'text-zinc-100')+'">'+signed(realized.deltaPpg,' pts/week')+'</p><p class="text-[12px] text-zinc-300">Best lineup with trade '+ppg({ppg:realized.withPpg})+' · without '+ppg({ppg:realized.withoutPpg})+'</p><p class="text-[11px] text-zinc-400">'+net.weeks+' paired weeks'+(net.missing?' · '+net.missing+' missing':'')+(net.weeks<3?' · small sample':'')+(net.includesPicks?' · players only; picks tracked separately':'')+'</p>':('<p class="text-[12px] text-zinc-400">'+outcomeStatus+' A mixed transfer week is excluded; missing results are not zero.</p>'))+
+      (realized?'<p class="text-[18px] font-semibold mono '+(realized.deltaPpg>0?'text-emerald-400':realized.deltaPpg<0?'text-rose-400':'text-zinc-100')+'">'+signed(realized.deltaPpg,' pts/week')+'</p>'+zeroNote(realized.deltaPpg,{d:1,estimate:true})+'<p class="text-[12px] text-zinc-300">Best lineup with trade '+ppg({ppg:realized.withPpg})+' · without '+ppg({ppg:realized.withoutPpg})+'</p><p class="text-[11px] text-zinc-400">'+net.weeks+' paired weeks'+(net.missing?' · '+net.missing+' missing':'')+(net.weeks<3?' · small sample':'')+(net.includesPicks?' · players only; picks tracked separately':'')+'</p>':('<p class="text-[12px] text-zinc-400">'+outcomeStatus+' A mixed transfer week is excluded; missing results are not zero.</p>'))+
       (rec?'<p class="mt-2 text-[11px] uppercase text-zinc-400">Estimated win impact · '+net.recordWeeks+' weeks</p><p class="text-[15px] mono">'+signedWin(winDelta+medianDelta)+' win equivalents</p><p class="text-[12px] text-zinc-300">Head-to-head: actual '+fmt(rec.actual)+' · without '+fmt(rec.without)+'</p>'+((rec.actual.medianWins+rec.actual.medianLosses+rec.actual.medianTies)>0?'<p class="text-[12px] text-zinc-300">Median: actual '+md(rec.actual)+' · without '+md(rec.without)+'</p>':'')+'':'')+
       (allocation?.regular||allocation?.playoff?'<div class="mt-3 pt-2 border-t border-white/10"><p class="text-[11px] uppercase text-zinc-400">Contribution within manager’s trading portfolio</p>'+[ ['Regular season',allocation.regular],['Playoffs',allocation.playoff] ].filter(([,v])=>v).map(([label,v])=>'<p class="text-[12px] text-zinc-300">'+label+': '+signedWin(v.head+v.median)+' allocated win equivalents · '+signed(v.points,' lineup points')+' · '+v.weeks+' weeks</p>').join('')+'<p class="text-[11px] text-zinc-400">Shared credit across overlapping eligible trades; not additional wins.</p></div>':'')+
       '<p class="mt-3 text-[11px] uppercase text-zinc-400">Team context · actual regular-season results</p>'+
@@ -649,18 +815,20 @@ function renderGrade(g) {
     ...(g.vorpNoteB ? [{ ...g.vorpNoteB, who: g.teamB.teamName }] : []),
     ...(g.depthB?.note ? [{ ...g.depthB.note, who: g.teamB.teamName }] : [])
   ];
-  return `
-      <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
-        <div class="text-[12px] text-zinc-400 mono">${date}${evidence ? ` · <span title="${Vault.escapeHtml(evidence.reasons.join('; ') || 'All evidence checks satisfied')}">Evidence tier ${evidence.tier}</span>` : ''}</div>
-        <div class="flex items-center gap-x-4 gap-y-1 flex-wrap">${['A', 'B'].map(side => { const imp = Vault.historicalDisplayGrade(g, side); return `<span class="inline-flex items-center gap-1.5" title="${imp.gradeBasis==='estimated strategy'?'Estimated historical strategic grade':imp.gradeBasis==='price only'?'Historical price only':'Historical grade unavailable'}"><span class="size-2 rounded-full ${VERDICT_DOT[imp.level]}"></span><span class="text-[13px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}">${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span><span class="text-[12px] text-zinc-400">for ${Vault.escapeHtml(g['team' + side].teamName)}</span></span>`; }).join('')}</div>
-      </div>
-      
-      ${VaultTradeOutcomes.comparisonHtml(g)}
-      <details class="mb-3 rounded-lg border border-white/10 p-2"><summary class="cursor-pointer font-medium text-[14px]">Detailed lineup, player &amp; championship analysis</summary>${projectedImprovementHtml(g)}</details>
-      ${recordedScenarioHtml(g)}
-      ${outOfRaceNote(g)}
-       ${g.tx._ownerAttributionUncertain ? '<p class="mb-3 text-[12px] text-zinc-400">Manager attribution is uncertain after a roster ownership change; team labels refer to current rosters.</p>' : ''}
-      <div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>
+  const tabBtn = ([key, label]) => `<button type="button" role="tab" id="gradeTab-${key}" data-grade-tab="${key}" aria-selected="${gradeTab === key}" aria-controls="gradePanel-${key}" tabindex="${gradeTab === key ? 0 : -1}" onclick="setGradeTab('${key}')" class="grade-tab"${gradeTab === key ? ' data-active="true"' : ''}>${label}</button>`;
+  const panel = (key, inner) => `<section role="tabpanel" id="gradePanel-${key}" data-grade-panel="${key}" aria-labelledby="gradeTab-${key}" class="grade-panel"${gradeTab === key ? '' : ' hidden'}>${inner}</section>`;
+  const impLine = side => { const imp = Vault.historicalDisplayGrade(g, side); return `<span class="inline-flex items-center gap-1.5" title="${imp.gradeBasis==='estimated strategy'?'Estimated historical strategic grade':imp.gradeBasis==='price only'?'Historical price only':'Historical grade unavailable'}"><span class="size-2 rounded-full ${VERDICT_DOT[imp.level]}"></span><span class="text-[13px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}">${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span><span class="text-[12px] text-zinc-400">for ${Vault.escapeHtml(g['team' + side].teamName)}</span></span>`; };
+  const priceBlock = `
+      <div class="pt-1">
+        <p class="text-[14px] font-semibold leading-snug ${synopsisColor(synopsisWord)}">${g.verdict.text}${!priceKnown ? ' <span class="text-zinc-400 font-normal">(price unavailable — needs evidence)</span>' : g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
+        <div class="mt-1.5 text-[13px] text-zinc-300" title="Historical price comparisons use adjusted package values, with the gap measured against the average side value. Under ${VAULT_CONFIG.FAIR_PCT}% off is Fair; ${VAULT_CONFIG.FAIR_PCT}-${VAULT_CONFIG.LOPSIDED_PCT}% is Lopsided; ${VAULT_CONFIG.LOPSIDED_PCT}%+ is Unfair. This line is price only; estimated strategic grades appear above.">
+          ${Vault.escapeHtml(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', bucket, priceKnown ? g.fairness.overallSigned : null)}${todayGrade(g) ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', todayGrade(g).bucket, todayGrade(g).signed)}` : ''}
+        </div>
+        ${valueAloneText(g)}
+        ${agedText(g) ? `<div class="text-[12px] text-zinc-400 mt-1.5">${agedText(g)}</div>` : ''}
+        ${confidenceBandText(g)}
+      </div>`;
+  const assetGrid = `
       <div class="grid md:grid-cols-2 gap-4 mb-3">
         <div>
           <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamA)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy?.A ? '· estimated strategy' : g.historyFitUnavailable ? (g.valuedAt==='trade'?'· value only':'· current prices only') : '· ' + Vault.MODE_LABEL[g.timelineA.mode]}</span></div>
@@ -672,30 +840,27 @@ function renderGrade(g) {
           <div class="text-[13px]">${assetChips(g.toB)}</div>
           ${sideValueLine(g.toB)}
         </div>
+      </div>`;
+  const overview = `${priceBlock}${assetGrid}${VaultTradeOutcomes.comparisonHtml(g)}`;
+  const fairness = `<div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>`;
+  const pricePanelInner = `${fairness}<div class="grade-panel-copy"><h3 class="grade-panel-title">What each side paid</h3>${priceBlock}</div>`;
+  const timingInner = `${marketReturnHtml(g)}`;
+  const productionInner = `<h3 class="grade-panel-title">Lineup, player &amp; championship analysis</h3>${projectedImprovementHtml(g)}`;
+  const competitionInner = `<h3 class="grade-panel-title">Competitive impact &amp; championship outlook</h3>${outOfRaceNote(g)}${(['A','B'].map(s => `<div class="grade-side-summary"><h4 class="font-semibold text-[14px] mb-1">${Vault.escapeHtml(g['team' + s].teamName)}</h4>${competitiveTradeSummary(g, s)}</div>`)).join('')}<div class="mt-3">${seasonHtml(g)}</div>`;
+  const evidenceInner = `<h3 class="grade-panel-title">Evidence, lineage &amp; saved inputs</h3>${g.tx._ownerAttributionUncertain ? '<p class="mb-3 text-[12px] text-zinc-400">Manager attribution is uncertain after a roster ownership change; team labels refer to current rosters.</p>' : ''}${assetLineageHtml(g)}${tradeLifecycleHtml(g)}${historicalRosterReplayText(g)}${recordedScenarioHtml(g)}<div class="grade-notes"><h4 class="font-semibold text-[13px] mb-2">Full breakdown (${notes.length})</h4><div class="space-y-1.5">${notes.map(n => `<div class="flex gap-2 text-[12px]"><span class="mt-1 size-1.5 rounded-full shrink-0 ${TONE_DOT[n.tone]}"></span><span class="min-w-0"><span class="text-zinc-400">${Vault.escapeHtml(n.who)}:</span> <span class="${TONE[n.tone]}">${n.text}</span></span></div>`).join('')}</div></div>`;
+  return `
+      <div class="grade-detail-head">
+        <div class="text-[12px] text-zinc-400 mono">${date}${evidence ? ` · <span title="${Vault.escapeHtml(evidence.reasons.join('; ') || 'All evidence checks satisfied')}">Evidence tier ${evidence.tier}</span>` : ''}</div>
+        <div class="flex items-center gap-x-4 gap-y-1 flex-wrap">${['A', 'B'].map(impLine).join('')}</div>
       </div>
-      ${marketReturnHtml(g)}
-      ${assetLineageHtml(g)}
-      ${tradeLifecycleHtml(g)}
-      ${historicalRosterReplayText(g)}
-      <div class="pt-3 border-t border-white/5">
-        <p class="text-[13px] font-semibold leading-snug ${synopsisColor(synopsisWord)}">${g.verdict.text}${!priceKnown ? ' <span class="text-zinc-400 font-normal">(price unavailable — needs evidence)</span>' : g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
-        <div class="mt-1.5 text-[13px] text-zinc-400" title="Historical price comparisons use adjusted package values, with the gap measured against the average side value. Under ${VAULT_CONFIG.FAIR_PCT}% off is Fair; ${VAULT_CONFIG.FAIR_PCT}-${VAULT_CONFIG.LOPSIDED_PCT}% is Lopsided; ${VAULT_CONFIG.LOPSIDED_PCT}%+ is Unfair. This line is price only; estimated strategic grades appear above.">
-          ${Vault.escapeHtml(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', bucket, priceKnown ? g.fairness.overallSigned : null)}${todayGrade(g) ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', todayGrade(g).bucket, todayGrade(g).signed)}` : ''}
-        </div>
-        ${valueAloneText(g)}
-        ${agedText(g) ? `<div class="text-[12px] text-zinc-400 mt-1.5">${agedText(g)}</div>` : ''}
-      </div>
-      ${`<details class="group mt-3 pt-2 border-t border-white/5">
-        <summary class="flex items-center gap-1.5 py-1 cursor-pointer select-none list-none text-[12px] text-zinc-400 hover:text-zinc-300 transition-colors [&::-webkit-details-marker]:hidden">
-          <svg class="size-3 shrink-0 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-          <span>More: ${seasonEffect(g) && !seasonEffect(g).gone ? 'this season\'s odds, ' : ''}how it's graded${notes.length ? `, the full breakdown (${notes.length})` : ''}</span>
-        </summary>
-        ${seasonHtml(g)}
-        ${confidenceBandText(g)}
-        <div class="space-y-1.5 mt-3">
-          ${notes.map(n => `<div class="flex gap-2 text-[12px]"><span class="mt-1 size-1.5 rounded-full shrink-0 ${TONE_DOT[n.tone]}"></span><span class="min-w-0"><span class="text-zinc-400">${Vault.escapeHtml(n.who)}:</span> <span class="${TONE[n.tone]}">${n.text}</span></span></div>`).join('')}
-        </div>
-      </details>`}`;
+      <div class="ds-tabs grade-tabs" role="tablist" aria-label="Trade detail views" onkeydown="gradeTabKey(event)">${GRADE_TABS.map(tabBtn).join('')}</div>
+      ${panel('overview', overview)}
+      ${panel('price', pricePanelInner)}
+      ${panel('timing', timingInner)}
+      ${panel('production', productionInner)}
+      ${panel('competition', competitionInner)}
+      ${panel('evidence', evidenceInner)}
+      <p class="grade-method-note">Grades follow franchises and use only recorded Sleeper and market evidence. Missing evidence stays missing, never zero.</p>`;
 }
 
 const FAIR_FILTER_TITLE = {
@@ -709,10 +874,10 @@ const FAIR_FILTER_TITLE = {
 
 function renderFilters() {
   document.getElementById('posFilter').innerHTML = FAIR_FILTERS.map(f =>
-    `<button type="button" aria-pressed="${fairFilter === f}" onclick="setFairFilter('${f}')" title="${FAIR_FILTER_TITLE[f]}" class="vault-filter-chip text-[12px] px-2.5 py-1 rounded-lg border transition-colors ${fairFilter === f ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-400 hover:text-white hover:border-white/20'}">${f}</button>`
+    `<button type="button" aria-pressed="${fairFilter === f}" onclick="setFairFilter('${f}')" title="${FAIR_FILTER_TITLE[f]}" class="ds-chip-btn vault-filter-chip">${f}</button>`
   ).join('') + Vault.info('price');
   document.getElementById('sortToggle').innerHTML = Object.entries(SORTS).map(([k, label]) =>
-    `<button type="button" aria-pressed="${sortKey === k}" onclick="setSort('${k}')" class="vault-filter-chip text-[12px] px-2.5 py-1 rounded-lg border transition-colors ${sortKey === k ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-400 hover:text-white hover:border-white/20'}">${label}</button>`
+    `<button type="button" aria-pressed="${sortKey === k}" onclick="setSort('${k}')" class="ds-chip-btn vault-filter-chip">${label}</button>`
   ).join('');
 }
 
@@ -768,7 +933,7 @@ function renderTeamPicker() {
   const count = id => (showGraded?allGraded.filter(g => !g.tx._ownerAttributionUncertain && (String(g.teamA.rosterId) === id || String(g.teamB.rosterId) === id)).length:0)+(showMissing?missing.filter(tx=>!tx._ownerAttributionUncertain&&(tx.roster_ids||[]).some(r=>String(r)===id)).length:0);
   const opt = (v, label) => `<option value="${v}" ${String(teamFilter || '') === v ? 'selected' : ''}>${label}</option>`;
   box.innerHTML = `<label class="inline-flex items-center gap-2 text-[12px] text-zinc-400">Team
-      <select onchange="setTeamFilter(this.value)" aria-label="Show one team's trades" class="bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-[13px] text-zinc-100 outline-none focus:border-white/30">
+      <select onchange="setTeamFilter(this.value)" aria-label="Show one team's trades" class="ds-select">
         ${opt('', `All teams (${total})`)}${mineId ? opt('mine', `Your trades (${count(mineId)})`) : ''}
         ${[...ctx.teams].sort((a, b) => a.teamName.localeCompare(b.teamName)).map(t => opt(String(t.rosterId), `${Vault.escapeHtml(t.teamName)} (${count(String(t.rosterId))})`)).join('')}
       </select></label>`;
@@ -781,9 +946,11 @@ function setLeagueTradeView(view){
  leagueTradeView=['all','graded','missing'].includes(view)?view:'all';
  fairFilter='All';sortKey='recent';visibleLimit=gradePageSize();syncGradeUrl('push');renderFilters();renderList();
 }
-function showUnpricedOutcome(id){
+function showUnpricedOutcome(id, opts){
  const g=outcomeEvidenceById.get(String(id));if(!g||g.tx._ownerAttributionUncertain)return;
- Vault.popup({title:Vault.escapeHtml(g.teamA.teamName)+' and '+Vault.escapeHtml(g.teamB.teamName),html:'<p class="text-[12px] text-amber-300 mb-3">No reliable historical grade. Available competitive evidence remains separate.</p>'+VaultTradeOutcomes.comparisonHtml(g)+projectedImprovementHtml(g)+assetLineageHtml(g)+tradeLifecycleHtml(g)});
+ openGrade=null; openKind='unpriced'; openId=String(g.tx.transaction_id); gradeAt=-1;
+ const back=typeof tradeStackFoot==='function'?tradeStackFoot():'';
+ Vault.popup({title:Vault.escapeHtml(g.teamA.teamName)+' and '+Vault.escapeHtml(g.teamB.teamName),foot:back||'',html:'<p class="text-[12px] text-amber-300 mb-3">No reliable historical grade. Available competitive evidence remains separate.</p>'+VaultTradeOutcomes.comparisonHtml(g)+projectedImprovementHtml(g)+assetLineageHtml(g)+tradeLifecycleHtml(g)});
  history.replaceState(history.state,'',gradeHash(g));
 }
 function missingTradeRow(tx){
@@ -794,6 +961,43 @@ function missingTradeRow(tx){
  const outcomeButton=canShow?'<button type="button" class="vault-btn vault-btn-muted mt-2 mr-2" data-outcome-id="'+esc(String(tx.transaction_id))+'" onclick="showUnpricedOutcome(this.dataset.outcomeId)">Trade effectiveness</button>':'';
  return '<article class="card rounded-xl px-4 py-3" data-ungraded-trade="'+esc(String(tx.transaction_id))+'"><div class="flex items-center justify-between gap-2"><span class="text-[12px] text-zinc-400">'+esc(date)+'</span><span class="text-[12px] text-amber-300">Needs evidence</span></div><p class="text-[14px] mt-1">'+esc(names.join(' ↔ ')||'Teams unavailable')+'</p><p class="text-[12px] text-zinc-400 mt-1">'+(tx._ownerAttributionUncertain?'Historical ownership is uncertain.':'Reliable historical price unavailable.')+'</p>'+outcomeButton+'<a class="vault-link text-[12px]" href="'+esc(Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(tx.season||'')+'&q='+encodeURIComponent(tx.transaction_id))+'">View transaction details ↗</a></article>';
 }
+function renderGradesOverview(){
+  const box = document.getElementById('gradesOverview');
+  if(!box || !ctx) return;
+  const total = recordedTradeCount || rawLeagueTrades.length, graded = allGraded.length, missing = Math.max(0, total - graded);
+  const pct = total ? Math.round(100 * graded / total) : 0;
+  const myId = String(Vault.getMyTeamId(Vault.getLeagueId()) || '');
+  const scopeId = teamFilterId() || myId;
+  const team = ctx.teams.find(t => String(t.rosterId) === String(scopeId));
+  let credit = 0, counted = 0, pos = 0, neg = 0, flat = 0, noEvidence = 0;
+  if(scopeId && window.VaultTradeOutcomes?.sideResult){
+    for(const g of allGraded){
+      if(g.tx._ownerAttributionUncertain) continue;
+      const side = String(g.teamA.rosterId) === String(scopeId) ? 'A' : String(g.teamB.rosterId) === String(scopeId) ? 'B' : null;
+      if(!side) continue;
+      let net = null;
+      try { const r = VaultTradeOutcomes.sideResult(g, side); if(Number.isFinite(r?.share?.total)) net = r.share.total; } catch {}
+      if(net === null){ noEvidence++; continue; }
+      counted++; credit += net;
+      if(net > .05) pos++; else if(net < -.05) neg++; else flat++;
+    }
+  }
+  const scope = team ? team.teamName : 'Your team';
+  const creditText = counted ? displaySigned(credit, 1) : '—';
+  const creditNote = !scopeId ? 'Team context missing' : counted ? `${Vault.escapeHtml(scope)} · win equivalents · est. from ${counted} trade${counted === 1 ? '' : 's'}${noEvidence ? ` · ${noEvidence} missing` : ''}` : 'Needs outcome evidence';
+  const splitText = counted ? `${pos} / ${neg}` : '—';
+  const splitNote = counted ? `positive / negative${flat ? ` · ${flat} near zero` : ''}${noEvidence ? ` · ${noEvidence} missing` : ''}` : 'Needs outcome evidence';
+  const missingNote = missing ? `${missing} trade${missing === 1 ? '' : 's'} need evidence` : 'All recorded trades graded';
+  box.innerHTML = `<div class="grades-overview-head"><div><h2>Trade performance</h2><p>${Vault.escapeHtml(scope)} · ${Vault.escapeHtml(ctx.league?.name || 'league record')}</p></div><a class="ds-btn ds-btn-secondary ds-btn-sm" data-vault-page="managers.html">Manager report card ↗</a></div>
+    <div class="ds-kpi-grid">
+      <div class="ds-kpi"><p class="ds-kpi-label">Trades recorded</p><p class="ds-kpi-value">${total}</p><p class="ds-kpi-sub">${missingNote}</p></div>
+      <div class="ds-kpi"><p class="ds-kpi-label">Reliably graded</p><p class="ds-kpi-value">${graded}</p><p class="ds-kpi-sub">${pct}% of recorded trades</p></div>
+      <div class="ds-kpi ds-kpi-gold"><p class="ds-kpi-label">Allocated trade impact <span class="ds-evidence ds-evidence-estimated">est.</span></p><p class="ds-kpi-value">${creditText}</p><p class="ds-kpi-sub">${creditNote}</p></div>
+      <div class="ds-kpi"><p class="ds-kpi-label">Positive / negative trades</p><p class="ds-kpi-value">${splitText}</p><p class="ds-kpi-sub">${splitNote}</p></div>
+    </div>
+    <p class="grades-overview-note">Allocated win credit is a counterfactual estimate shared across overlapping trades, not extra wins. <strong>0.0</strong> = estimated zero · <strong>≈0.0</strong> = nonzero rounded · <strong>—</strong> = missing evidence. Trades with no covered weeks are not zero impact.</p>`;
+  box.classList.remove('hidden');
+}
 function renderList() {
   if(!ctx)return;
   let items = fairFilter === 'All' ? allGraded : allGraded.filter(g => Vault.priceWord(g.bucket) === fairFilter);
@@ -803,6 +1007,7 @@ function renderList() {
   const matches=g=>!q||[g.tx.transaction_id,g.teamA.teamName,g.teamB.teamName,...g.toA.map(a=>a.name),...g.toB.map(a=>a.name)].join(' ').toLowerCase().includes(q);
   items=items.filter(matches);
   renderTeamPicker();
+  renderGradesOverview();
   const impact=g=>{const sides=['A','B'].filter(s=>!id||String(g['team'+s]?.rosterId)===id),values=sides.map(s=>g.allocatedOutcome?.[s]?.regular).filter(x=>x?.weeks).map(x=>Math.abs(x.head+x.median));return values.length?Math.max(...values):-Infinity;};
   items = [...items].sort((a, b) => sortKey === 'impact' ? ((impact(b)-impact(a))||b.created-a.created) : sortKey === 'lopsided' ? b.fairness.overallPct - a.fairness.overallPct : b.created - a.created);
 
@@ -829,7 +1034,8 @@ function renderList() {
   }
   empty.classList.add('hidden');
   list.innerHTML = rows.slice(0,visibleLimit).map(row=>row.html()).join('');
-  if (Vault.popupOpen()&&leagueTradeView!=='missing'&&(!location.hash.startsWith('#trade-')||allGraded.some(g=>gradeHash(g)===location.hash))) showGrade(gradeAt); // the out-of-race check landing with a trade open
+  // Refresh the open graded trade in place after the out-of-race check lands; never swap in a different trade or wipe filters.
+  if (Vault.popupOpen() && openKind === 'graded' && openGrade && allGraded.includes(openGrade) && (!location.hash.startsWith('#trade-') || location.hash === gradeHash(openGrade))) showGradeDirect(openGrade, {keepTab: true});
 }
 
 let assetLifecyclePromise = null, lifecycleInput = null;
@@ -883,14 +1089,17 @@ async function init() {
     status.className = 'text-[13px] text-zinc-400 mt-1';
     document.getElementById('leagueTradesSearch').value=(gradeParams.get('q')||'').slice(0,120);
     renderFilters();
-    // A link to one trade: the whole list, with that trade open.
+    // A deep link to one trade opens it in place. Keep the caller's team,
+    // filters, search and view intact; never clear context to force a match.
     const linked = location.hash.match(/^#trade-(.+)$/);
-    const target = linked && allGraded.find(g => String(g.tx.transaction_id) === linked[1]);
-    if (target) { teamFilter = '';document.getElementById('leagueTradesSearch').value='';leagueTradeView='graded'; history.replaceState(null, '', location.pathname + location.search); }
+    const linkedId = linked ? decodeURIComponent(linked[1]) : '';
+    const target = linkedId && allGraded.find(g => String(g.tx.transaction_id) === linkedId);
+    const targetUnpriced = !target && linkedId && outcomeEvidenceById.has(linkedId);
+    if (target || targetUnpriced) { const clean = new URL(location.href); clean.hash = ''; history.replaceState(null, '', clean); }
     renderList(); syncGradeUrl('replace');
     document.getElementById('tradeEvidence').classList.remove('hidden');
-    if (target) showGrade(shown.indexOf(target));
-    else if(linked&&outcomeEvidenceById.has(linked[1])) showUnpricedOutcome(linked[1]);
+    if (target) showGradeDirect(target, {fromLink: true});
+    else if(targetUnpriced) showUnpricedOutcome(linkedId, {fromLink: true});
     else if (linked) status.textContent += ' · Requested trade has no reliable grade or outcome evidence; open League Activity to see the transaction.';
     // Out of the playoff race when they traded (this season's trades): needs Sleeper's
     // weekly scores, so it fills in after the list is up.
@@ -901,8 +1110,26 @@ async function init() {
     status.setAttribute('role', 'alert');
     status.textContent = Vault.loadError(e);
     status.className = 'text-[13px] text-rose-400 mt-1';
+    const ov = document.getElementById('gradesOverview');
+    if(ov) ov.innerHTML = '<div class="ds-empty"><p class="font-semibold text-zinc-100">Trade performance unavailable</p><p>Check your connection and try again. No values are replaced with zeros or placeholders.</p><button type="button" class="ds-btn ds-btn-secondary" onclick="location.reload()">Try again</button></div>';
   }
 }
+// Trade-to-trade links inside details (lineage, trade chain, subsequent trades)
+// open the target trade in place when it has a grade or outcome evidence. The
+// list URL, filters and team context stay intact; unknown targets use the link.
+document.addEventListener('click', e => {
+  if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest ? e.target.closest('a[href]') : null;
+  if(!a || a.target === '_blank' || a.hasAttribute('download')) return;
+  let u; try { u = new URL(a.href, location.href); } catch { return; }
+  if(u.origin !== location.origin) return;
+  if((u.pathname.split('/').pop() || '') !== 'trade_grades.html') return;
+  const m = u.hash.match(/^#trade-(.+)$/);
+  if(!m || !ctx) return;
+  const id = decodeURIComponent(m[1]);
+  if(openId === id && Vault.popupOpen && Vault.popupOpen()){ e.preventDefault(); return; }
+  if(openTradeById(id)){ e.preventDefault(); e.stopPropagation(); }
+}, true);
 addEventListener('popstate',applyGradeUrlState);
 init();
 </script>

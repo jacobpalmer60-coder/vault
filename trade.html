@@ -17,7 +17,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#101114">
 <link rel="manifest" href="site.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The Vault">
@@ -25,6 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
   <link rel="preconnect" href="https://vault-roster-audit.jacob-palmer60.workers.dev" crossorigin>
   <link rel="preconnect" href="https://rosteraudit.com" crossorigin>
 <style>
@@ -429,6 +430,57 @@
  .trade-page .trade-workspace #tradePlaceholder{padding:10px 12px;min-height:0;max-height:none}
  .trade-page .trade-workspace #tradePlaceholder p{margin:4px 0}
 }
+/* Vault 2.0 Trade Calculator */
+.trade-page h1.display{font-family:Inter,system-ui,sans-serif;letter-spacing:-.03em;font-size:clamp(26px,4vw,32px);font-weight:700}
+.trade-page .vault-view-tabs{gap:6px}
+.trade-page .vault-view-tabs a{min-height:38px;border-radius:10px;font-weight:600}
+.trade-workspace #tradePackage{background:var(--v-surface);border:1px solid var(--v-border-strong);border-radius:var(--v-radius-lg);box-shadow:var(--v-shadow-2)}
+.trade-workspace .trade-package section{background:rgba(0,0,0,.18)!important;border:1px solid var(--v-border)!important;border-radius:var(--v-radius-md)!important;padding:10px!important}
+.trade-workspace .trade-package :is(#giveALabel,#giveBLabel){font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--v-text-3);margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
+.trade-workspace .trade-package :is(#giveALabel,#giveBLabel) .text-zinc-100{color:var(--v-text)!important;text-transform:none;letter-spacing:-.01em;font-weight:650;font-size:12.5px}
+.trade-workspace .trade-package :is(#giveA,#giveB){display:flex;flex-direction:column;gap:0}
+.trade-workspace .trade-package :is(#giveA,#giveB)>div{background:transparent!important;padding:7px 0!important;border-radius:0!important;border-top:1px solid var(--v-border);min-height:48px}
+.trade-workspace .trade-package :is(#giveA,#giveB)>div:first-child{border-top:0;padding-top:2px!important}
+.trade-give-chip{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+.trade-give-chip .ds-avatar,.trade-give-chip .ds-pick{width:34px;height:34px;border-radius:50%}
+.trade-give-chip .ds-pick{border-radius:9px}
+.trade-give-chip .ds-asset-name{font-size:12.5px;font-weight:600}
+.trade-give-chip .ds-asset-meta{flex-wrap:wrap;gap:2px 6px}
+.trade-give-chip .ds-asset-value{min-width:36px;font-size:12px;color:var(--v-text-2)}
+.trade-give-remove{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:8px;color:var(--v-text-3);background:transparent;border:0;cursor:pointer;font-size:14px}
+.trade-give-remove:hover{color:var(--v-negative);background:var(--v-negative-soft)}
+.trade-pinned-group{margin:4px 4px 6px;padding:0 0 4px;border-bottom:1px solid var(--v-border)}
+.trade-pinned-label{padding:6px 8px 2px;font-size:10px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--v-gold-hi)}
+.trade-search-results{padding:8px 12px;font-size:12px;color:var(--v-text-3)}
+.trade-asset-row{display:flex;align-items:center;gap:9px;cursor:pointer;border-radius:12px;padding:9px 10px!important;margin:3px 4px!important;transition:background .12s ease,box-shadow .12s ease;position:relative}
+.trade-asset-row:hover{background:rgba(255,255,255,.035)!important}
+.trade-asset-row.is-selected{background:var(--v-gold-soft)!important;box-shadow:inset 0 0 0 1px var(--v-gold-line)!important}
+.trade-asset-row:focus-visible{outline:2px solid var(--v-gold-hi);outline-offset:-2px}
+.trade-asset-row .ds-avatar,.trade-asset-row .ds-pick{width:38px;height:38px}
+.trade-asset-row .ds-pick{border-radius:10px}
+.trade-asset-row .ds-asset-meta{flex-wrap:wrap;gap:4px 6px}
+.trade-asset-row .ds-asset-name{font-size:13.5px;font-weight:600}
+.trade-asset-end{display:flex;align-items:center;gap:7px;flex:none}
+.trade-asset-end .ds-asset-value{font-size:13px;font-weight:650;min-width:42px}
+.trade-asset-check{width:22px;height:22px;border-radius:7px;border:2px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:none}
+.is-selected .trade-asset-check{background:var(--v-gold);border-color:var(--v-gold)}
+.trade-asset-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px;margin:0 6px 4px 52px;opacity:0;transition:opacity .12s ease}
+.group\/item:hover .trade-asset-actions,.group\/item:focus-within .trade-asset-actions,.is-selected+.trade-asset-actions{opacity:1}
+.trade-asset-actions button{min-height:30px;padding:4px 9px;border-radius:8px;border:1px solid var(--v-border-strong);background:var(--v-surface-2);color:var(--v-text-2);font-size:11.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:color .12s ease,border-color .12s ease,background .12s ease}
+.trade-asset-actions button:hover{color:var(--v-gold-hi);border-color:var(--v-gold-line);background:var(--v-gold-soft)}
+@media(hover:none),(max-width:767px){.trade-asset-actions{opacity:1;margin-left:8px}.trade-asset-actions button{min-height:38px;padding:6px 11px}}
+@media(max-width:360px){.trade-asset-row .ds-asset-name{font-size:12.5px}.trade-asset-end{gap:4px}.trade-asset-end .ds-asset-value{min-width:36px;font-size:12px}}
+.trade-workspace #tradeBar{background:var(--v-surface);border:1px solid var(--v-border);border-radius:var(--v-radius-lg);box-shadow:var(--v-shadow-2)}
+.trade-workspace #tradeTabs{background:transparent;border-color:var(--v-border)}
+.trade-workspace #tradeTabs button{color:var(--v-text-3);font-weight:600;border-radius:9px}
+.trade-workspace #tradeTabs button:hover{color:var(--v-text)}
+.trade-workspace #tradeTabs button[aria-selected="true"]{background:var(--v-gold-soft);color:var(--v-gold-hi);box-shadow:inset 0 0 0 1px var(--v-gold-line)}
+.trade-workspace #tradeAnswer{border-color:var(--v-border)}
+.trade-workspace #teamImpact{border-color:var(--v-border)}
+.trade-workspace #diffLabel .trade-grade-bars [data-strategic-bar]>div:first-child{color:var(--v-text)}
+.trade-polish #verdictDock,.trade-page #verdictDock{background:rgba(28,30,35,.97)!important;border:1px solid var(--v-gold-line)!important;border-radius:14px!important;box-shadow:0 14px 40px rgba(0,0,0,.5)!important;padding:9px 12px!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#verdictDock .num{font-weight:700;letter-spacing:-.02em}
+@media(max-width:767px){.trade-page #verdictDock:not(.hidden){display:block!important;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom))!important;border-radius:14px;max-width:none!important;width:auto;z-index:44}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
@@ -445,13 +497,9 @@
     <button id="pasteLauncher" type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="hidden trade-paste shrink-0" aria-label="Paste a trade">Paste a trade</button>
   </div>
 
-  <nav class="vault-view-tabs" aria-label="Trade workspace shortcuts">
-    <a href="trade.html" aria-current="page">Trade Calculator</a>
+  <nav class="vault-view-tabs" aria-label="Trade workspace views">
+    <a href="trade.html" aria-current="page">Calculator</a>
     <a href="trade.html?coach=discover" data-vault-coach>Trade Coach</a>
-    <a data-vault-page="trade_grades.html">Trade Grades ↗</a>
-    <a data-vault-page="managers.html">Managers ↗</a>
-    <a data-vault-page="draft.html">Draft Center ↗</a>
-    <a data-vault-page="activity.html">Activity ↗</a>
   </nav>
 
   <!-- Setup: just your team. The partner is picked on the page, or filled in
@@ -531,10 +579,10 @@
     <!-- Analysis tabs on all screen sizes; selection remains in the builder. -->
     <div id="tradeTabs" role="tablist" aria-label="Parts of the trade" class="flex gap-1 px-3 py-2 border-t border-white/5">
       <button type="button" role="tab" data-tt="verdict" aria-selected="true" aria-controls="tradeAnswer" tabindex="0" onclick="tradeTab('verdict')">Overview</button>
-      <button type="button" role="tab" data-tt="teams" aria-selected="false" aria-controls="teamImpact" tabindex="-1" onclick="tradeTab('teams')">Team impact</button>
+      <button type="button" role="tab" data-tt="teams" aria-selected="false" aria-controls="teamImpact" tabindex="-1" onclick="tradeTab('teams')">Roster &amp; timeline</button>
       <button type="button" role="tab" data-tt="stress" aria-selected="false" aria-controls="stressTest" tabindex="-1" onclick="tradeTab('stress')">What-if</button>
       <button type="button" role="tab" data-tt="season" aria-selected="false" aria-controls="seasonWrap" tabindex="-1" onclick="tradeTab('season')">Season</button>
-      <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Pricing</button>
+      <button type="button" role="tab" data-tt="details" aria-selected="false" aria-controls="tradeDetails" tabindex="-1" onclick="tradeTab('details')">Price &amp; evidence</button>
     </div>
     <nav class="trade-provider-links" aria-label="Compare trade calculators"><span>Compare:</span><a href="https://keeptradecut.com/trade-calculator" target="_blank" rel="noopener">KTC ↗</a><a href="https://rosteraudit.com/trade-calculator/" target="_blank" rel="noopener">Roster Audit ↗</a><a id="ddTradeLink" href="https://dynasty-daddy.com/trade-calculator" target="_blank" rel="noopener">Dynasty Daddy ↗</a><button type="button" onclick="tradeTab('details')">Price comparison</button></nav>
     <div id="workBoth" class="hidden" aria-label="Trade adjustment"></div>
@@ -728,7 +776,7 @@
 <script src="package-pricing.js?v=19ae330e"></script>
 <script src="roster-plan.js?v=b6647259"></script>
 <script src="league-intelligence.js?v=c9d4a22b"></script>
-<script src="vault-nav.js?v=dd6dd4fe"></script>
+<script src="vault-nav.js?v=078dca4d"></script>
 <script src="trade-policy.js?v=128c3ecd"></script>
 <script src="trade-price-audit-ui.js?v=03684ea6"></script>
 <script src="team-impact.js?v=0b178c6b"></script>
@@ -1397,62 +1445,50 @@ function lineupGain(to, a) {
   return gain;
 }
 const fitOpen = { A: true, B: true };
+function assetThumb(a, small) {
+  if (a.type === 'pick') {
+    const m = String(a.name || '').match(/round\s*(\d+)/i);
+    const rd = Number(a.round != null ? a.round : (m ? m[1] : '')) || null;
+    const yr = a.season || (String(a.name || '').match(/20\d{2}/) || [])[0] || '';
+    const ord = rd ? rd + (rd === 1 ? 'st' : rd === 2 ? 'nd' : rd === 3 ? 'rd' : 'th') : 'Pick';
+    return `<span class="ds-pick${small ? ' ds-pick-sm' : ''}" aria-hidden="true">${ord}<small>${yr ? '’' + String(yr).slice(2) : 'PICK'}</small></span>`;
+  }
+  const id = a.id != null && /^\d+$/.test(String(a.id)) ? String(a.id) : '';
+  const pos = a.pos || 'FB';
+  return `<span class="ds-avatar${small ? ' ds-avatar-sm' : ''}"><span class="ds-avatar-fallback">${Vault.escapeHtml(pos)}</span>${id ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${id}.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
+}
 function assetRow(side, a, isSelected, extra, gainFor) {
   const gain = lineupGain(gainFor || (side === 'B' ? teamOf('A') : null), a);
-  const gainTag = gain >= 0.5 ? `<span class="text-[12px] text-emerald-300 whitespace-nowrap">adds ${gain.toFixed(1)} a week</span>` : '';
-  const sub = a.type === 'pick' ? '<span class="text-[12px] text-zinc-500">Pick</span>' : `<span class="inline-flex items-center px-1.5 py-px rounded text-[11px] font-semibold border ${POS_BADGE(a.pos)}">${a.pos}</span><span class="text-[12px] text-zinc-400 whitespace-nowrap">${Vault.escapeHtml(Vault.playerInfo(a))}</span>`;
-  // Only the "volatile" tier gets a badge, not "moderate" — this needs to stay rare
-  // enough to actually mean something, not turn into visual noise on half the roster.
-  // Picks use their own thresholds (Vault.pickVolatilityLabel) — reusing the
-  // player-calibrated ones flagged nearly every pick on the board as "volatile",
-  // which stopped meaning anything.
+  const gainTag = gain >= 0.5 ? `<span class="ds-pos text-[11px] font-semibold whitespace-nowrap">adds ${gain.toFixed(1)} a week</span>` : '';
+  const sub = a.type === 'pick' ? '<span class="ds-badge ds-badge-gold">Pick</span>' : `<span class="inline-flex items-center px-1.5 py-px rounded text-[10.5px] font-semibold border ${POS_BADGE(a.pos)}">${Vault.escapeHtml(a.pos || '')}</span><span class="text-[11.5px] text-zinc-400 whitespace-nowrap">${Vault.escapeHtml(Vault.playerInfo(a))}</span>`;
+  // Only the volatile tier gets a badge; picks use their own thresholds.
   const volLabel = a.type === 'pick' ? Vault.pickVolatilityLabel(a.volatilityPct) : Vault.volatilityLabel(a.volatilityPct);
   const volBadge = volLabel === 'volatile'
-    ? `<span class="text-[11px] px-1 py-px rounded border border-amber-500/30 text-amber-400/80 uppercase tracking-wide" title="${a.type === 'pick' ? "This pick's real slot is still unsettled — its value could move more than most picks once this team's season plays out" : "This player's price has swung a lot recently — treat today's value as less certain than most"}">volatile</span>` : '';
-  // Team A's row is the user's own asset: "Match" auto-builds a package from Team B
-  // to hit its value, "Find" shops it against every team in the league. A Team B row
-  // is a player the user doesn't own, so both need different jobs there — "Find"
-  // becomes acquire mode (what package from Team A it'd take to go get THIS specific
-  // player), and "Match" becomes a league-wide value browser (who else, on ANY team,
-  // is priced like this) rather than silently building the same kind of package Find
-  // already builds, which just made the two buttons redundant on a Team B row.
-  // Your row: Match builds a package from your partner; Shop sends it to Trade
-  // Coach's Shop a player. Partner row: Get opens Trade Coach's Get a player.
+    ? `<span class="text-[10px] px-1 py-px rounded border border-amber-500/30 text-amber-300/90 uppercase tracking-wide" title="${a.type === 'pick' ? "This pick's real slot is still unsettled — its value could move more than most picks once this team's season plays out" : "This player's price has swung a lot recently — treat today's value as less certain than most"}">volatile</span>` : '';
+  // Clear action labels: Build package auto-builds a package from the other roster
+  // to match this asset's value. Find offers opens Trade Coach for this asset.
   const matchAction = side === 'A' && teamOf('B') ? `matchTarget('A','${a.key}')` : '';
-  const matchTitle = 'Build a package from your trade partner to match this';
+  const matchTitle = 'Build a package from your trade partner to match this value';
   const findAction = side === 'A' ? `coachShopFor('${a.key}')` : `coachGetFor('${a.key}')`;
-  const findTitle = side === 'A' ? 'See the best offer from every team for this' : 'See offers their manager would take for this';
-  const findLabel = side === 'A' ? 'Shop' : 'Get';
-  // Two fixed lines instead of one shared row everything competed for space on —
-  // name/value/checkbox (the "what is this and is it selected" identity) always on
-  // line 1, badges/trend/actions (secondary metadata) always on line 2. Each piece
-  // of text now lives in its own section that nothing else can crowd into, rather
-  // than a single flex-wrap row where a pick's tier+volatile badges could still
-  // collide with a long player's name depending on exactly how much room was left.
+  const findTitle = side === 'A' ? 'See the best offer from every team for this asset' : 'See which offers this manager would accept for this player';
+  const findLabel = side === 'A' ? 'Find offers' : 'Find a deal';
+  const matchLabel = 'Build package';
   return `
-    <div class="group/item ${extra || ''}">
-      <div onclick="toggle('${side}','${a.key}')" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${Vault.escapeHtml(a.name)}${a.type === 'player' ? ', ' + a.pos : ''}, ${Math.round(a.value).toLocaleString()} value${isSelected ? ', in the trade' : ''}" class="px-3 py-2.5 mx-1 my-0.5 rounded-xl cursor-pointer transition-all ${isSelected ? 'bg-amber-500/10 ring-1 ring-amber-500/30' : 'hover:bg-white/[0.03]'}">
-        <div class="flex items-center gap-2">
-          <span class="text-[14px] truncate flex-1 min-w-0 ${isSelected ? 'text-white' : 'text-zinc-100 group-hover/item:text-white'}" title="${Vault.escapeHtml(a.name)}">${Vault.assetLink(a)}${a.type === 'player' ? Vault.watchMark(a.name) : ''}</span>
-          <div class="text-[13px] mono font-medium shrink-0 ${isSelected ? 'text-white' : 'text-zinc-400'}">${Math.round(a.value).toLocaleString()}</div>
-          <div class="w-4 h-4 rounded-md border-2 flex items-center justify-center transition-all shrink-0 ${isSelected ? 'bg-amber-400 border-amber-400' : 'border-white/10 group-hover/item:border-amber-500/40'}">
-            ${isSelected ? '<svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 6l2 2 4-4" stroke="black" stroke-width="2" stroke-linecap="round"/></svg>' : ''}
-          </div>
+    <div class="group/item ${extra || ''}" data-asset-row="${Vault.escapeHtml(a.key)}">
+      <div onclick="toggle('${side}','${a.key}')" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${Vault.escapeHtml(a.name)}${a.type === 'player' ? ', ' + a.pos : ''}, ${Math.round(a.value).toLocaleString()} value${isSelected ? ', in the trade' : ''}" class="trade-asset-row ${isSelected ? 'is-selected' : ''}">
+        ${assetThumb(a)}
+        <div class="ds-asset-body">
+          <div class="ds-asset-name" title="${Vault.escapeHtml(a.name)}">${Vault.assetLink(a)}${a.type === 'player' ? Vault.watchMark(a.name) : ''}</div>
+          <div class="ds-asset-meta">${sub}${gainTag}${injuryBadge(a)}${volBadge}</div>
         </div>
-        <div class="flex items-center justify-between gap-2 mt-1">
-          <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-            ${sub}${gainTag}
-            ${injuryBadge(a)}
-            ${volBadge}
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            ${a.trend != null ? `<div class="text-[11px] mono ${a.trend >= 0 ? 'text-emerald-400' : 'text-rose-400'}" title="Value change over the last ${TREND_WINDOW_DAYS} days">${Vault.signed(a.trend)}</div>` : ''}
-            <div class="flex gap-1.5 opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
-              ${matchAction ? `<button onclick="event.stopPropagation(); ${matchAction}" title="${matchTitle}" class="text-[12px] px-2 py-1 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20">Match</button>` : ''}
-              <button onclick="event.stopPropagation(); ${findAction}" title="${findTitle}" class="text-[12px] px-2 py-1 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20">${findLabel}</button>
-            </div>
-          </div>
+        <div class="trade-asset-end">
+          <div class="ds-asset-value">${Math.round(a.value).toLocaleString()}${a.trend != null ? `<small class="${a.trend >= 0 ? 'ds-pos' : 'ds-neg'}" title="Value change over the last ${TREND_WINDOW_DAYS} days">${Vault.signed(a.trend)}</small>` : ''}</div>
+          <div class="trade-asset-check">${isSelected ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 6l2 2 4-4" stroke="#1A1408" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</div>
         </div>
+      </div>
+      <div class="trade-asset-actions">
+        ${matchAction ? `<button type="button" onclick="event.stopPropagation(); ${matchAction}" title="${matchTitle}">${matchLabel}</button>` : ''}
+        <button type="button" onclick="event.stopPropagation(); ${findAction}" title="${findTitle}">${findLabel}</button>
       </div>
       ${isSelected ? similarRow(side, a) : ''}
     </div>`;
@@ -1607,7 +1643,11 @@ function renderRosterAssets(side,team){
   const valueFilter=rosterValueFilter(side);
   if(query||valueFilter){
     const matches=team.assets.filter(a=>rosterSearchMatches(a,query)&&rosterValueMatches(a,valueFilter));
-    container.innerHTML='<div class="trade-search-results" role="status">'+matches.length+' matching '+(matches.length===1?'asset':'assets')+'</div>'+ (matches.length?matches.map(a=>assetRow(side,a,selected.has(a.key))).join(''):'<p class="trade-search-results">No matching players or picks.</p>');
+    // Selected assets stay pinned at the top of a filtered roster. Replacing an asset
+    // under an active search or value filter must never hide the new selection.
+    const pinned=team.assets.filter(a=>selected.has(a.key)&&!matches.includes(a));
+    const pinnedHtml=pinned.length?`<div class="trade-pinned-group" data-trade-pinned="1"><div class="trade-pinned-label">In this trade</div>${pinned.map(a=>assetRow(side,a,true)).join('')}</div>`:'';
+    container.innerHTML=pinnedHtml+'<div class="trade-search-results" role="status">'+matches.length+' matching '+(matches.length===1?'asset':'assets')+'</div>'+ (matches.length?matches.map(a=>assetRow(side,a,selected.has(a.key))).join(''):'<p class="trade-search-results">No matching players or picks.</p>');
     container.scrollTop=scrollTop;
     return;
   }
@@ -2321,8 +2361,9 @@ function renderVerdictDock(html) {
   if (!dock) return;
   if (html !== undefined) dock.innerHTML = html;
   const r = tiles && tiles.getBoundingClientRect();
-  const bar=document.getElementById('tradeBar')?.getBoundingClientRect();
-  const inView = !bar || !bar.height || (r && r.height && r.bottom > 60 && r.top < innerHeight - 140) || (innerWidth<1024&&bar.top<innerHeight-80&&bar.bottom>80);
+  // "In view" means the verdict tiles themselves are on screen — not merely any part
+  // of the tall trade bar — so the compact verdict stays available while editing.
+  const inView = !!(r && r.height && r.bottom > 60 && r.top < innerHeight - 120);
   // Not over the Trade Coach pop-up.
   dock.classList.toggle('hidden', !dock.innerHTML || inView || view === 'coach');
 }
@@ -3268,14 +3309,14 @@ function updateTradeNow() {
   document.getElementById('tradePackage').classList.remove('hidden');
   document.getElementById('tradePlaceholder').classList.add('hidden');
 
-  const giveChip = (side, a) => `<div class="flex items-center gap-2 min-w-0">
-      <span class="text-[11px] font-semibold w-9 text-center py-0.5 rounded border shrink-0 ${POS_BADGE(a.type === 'pick' ? '' : a.pos)}">${a.type === 'pick' ? 'Pick' : a.pos}</span>
-      <span class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-        <span class="text-[14px] font-medium text-zinc-100 truncate min-w-0 max-w-full">${Vault.assetLink(a)}${a.type === 'player' ? Vault.watchMark(a.name) : ''}</span>${a.type === 'player' ? `<span class="text-[12px] text-zinc-400 whitespace-nowrap">${Vault.escapeHtml(Vault.playerInfo(a))}</span>` : ''}
-        ${injuryBadge(a)}
-      </span>
-      <span class="text-[13px] mono text-zinc-400 shrink-0">${Math.round(a.value).toLocaleString()}</span>
-      <button onclick="toggle('${side}','${a.key}')" title="Remove from trade" aria-label="Remove ${Vault.escapeHtml(a.name)} from the trade" class="size-7 shrink-0 grid place-items-center rounded-md text-zinc-500 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"><span aria-hidden="true">✕</span></button>
+  const giveChip = (side, a) => `<div class="trade-give-chip">
+      ${assetThumb(a)}
+      <div class="ds-asset-body">
+        <div class="ds-asset-name" title="${Vault.escapeHtml(a.name)}">${Vault.assetLink(a)}${a.type === 'player' ? Vault.watchMark(a.name) : ''}</div>
+        <div class="ds-asset-meta">${a.type === 'pick' ? '<span class="ds-badge ds-badge-gold">Pick</span>' : `<span class="text-[11px] text-zinc-400 whitespace-nowrap">${Vault.escapeHtml(a.pos || '')}${a.type === 'player' ? ' · ' + Vault.escapeHtml(Vault.playerInfo(a)) : ''}</span>`}${injuryBadge(a)}</div>
+      </div>
+      <span class="ds-asset-value">${Math.round(a.value).toLocaleString()}</span>
+      <button type="button" onclick="event.stopPropagation();toggle('${side}','${a.key}')" title="Remove from trade" aria-label="Remove ${Vault.escapeHtml(a.name)} from the trade" class="trade-give-remove"><span aria-hidden="true">✕</span></button>
     </div>`;
   const nothing = side => `<div class="text-[13px] text-zinc-500 py-1">Nothing yet. Pick from ${side === 'A' ? 'your roster' : 'their roster'} below.</div>`;
   document.getElementById('giveALabel').innerHTML = `<span class="text-zinc-100 font-medium">${Vault.teamLink(teamA)}</span> sends`;
@@ -4027,7 +4068,7 @@ addEventListener('DOMContentLoaded', init, {once:true});
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="pricing-provenance.js?v=9461f5d5"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=9a0bd2ab"></script>
+<script src="player-card.js?v=c7bfbee2"></script>
 <script src="market.js?v=2c84b709"></script>
 <script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script src="coach.js?v=7a54ac43"></script>
