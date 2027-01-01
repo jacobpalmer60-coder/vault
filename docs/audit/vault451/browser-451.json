@@ -1,6 +1,6 @@
 {
   "schema": "vault451-browser-acceptance-v1",
-  "generated": "2026-12-25T07:03:17.955Z",
+  "generated": "2027-01-01T23:15:37.181Z",
   "engine": "chromium",
   "browserVersion": "161.0.8219.4",
   "league": "The League of Gold",
@@ -27,21 +27,21 @@
     },
     "today-390": {
       "newSectionFound": true,
-      "excerpt": "Strategy assessment Championship contention · lineup #2 of 10 (182.0 PPG) · reserve 12.3 · future 157.4 · picks 31,548current lineup strength is top-of-league a",
+      "excerpt": "Strategy assessment Championship contention · lineup #2 of 10 (178.2 PPG) · reserve 13.0 · future 158.2 · picks 31,397current lineup strength is top-of-league a",
       "scrollWidth": 390,
       "innerWidth": 390,
       "errors": []
     },
     "compare-390": {
       "newSectionFound": true,
-      "excerpt": "Shared evidence: value 8,702 · 2025 actual 19.6 PPG · VORP 9.6 · -4.0% 90d · weekly consistency not loaded here",
+      "excerpt": "Shared evidence: value 8,673 · 2025 actual 19.6 PPG · VORP 10.0 · median 22.3 · 2.37 pts/$1k · -2.3% 90d · median 22.3 (floor 12.5–32.8) · 16 gp · SD 12.8 · sta",
       "scrollWidth": 390,
       "innerWidth": 390,
       "errors": []
     },
     "player_rankings-390": {
       "newSectionFound": true,
-      "excerpt": "Shared player evidencevalue 9,599 · 2025 actual 21.6 PPG · VORP 16.9Market: 9,599 · 30/90d 30d +0.5% · 90d -0.5%Actual: 2025 · 21.6 PPG · 17 gp · pos #3 · Proje",
+      "excerpt": "Shared player evidencevalue 9,621 · 2025 actual 21.6 PPG · VORP 13.5 · median 26.3 · 2.51 pts/$1kMarket: 9,621 · 30/90d 30d +0.0% · 90d -0.3% · total +83.9% · v",
       "scrollWidth": 390,
       "innerWidth": 390,
       "errors": []
@@ -71,62 +71,51 @@
         "protectBoxes": 35,
         "targetBoxes": 37
       },
-      "optWallMs": 507,
-      "rafFramesDuringSearch": 30,
+      "optWallMs": 627,
+      "rafFramesDuringSearch": 36,
       "opt": {
-        "text": "Trade optimizer · Championship contention43 evaluated · 122.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 43 legal packagesRecommended next step: Best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.84 PPG, depth -0.17, known draft-capital change 0. Acceptance not assumed.Do nothing: Pareto dominated· 21 Pareto-efficient · 22 dominated (lineupDelta, depthDelta, futureDelta, capitalDe",
-        "buttons": [
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario"
-        ],
+        "text": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v161 evaluated · 254.2 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 61 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 8 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (8), market-price-outside-validate",
+        "buttons": [],
         "status": "",
         "scrollWidth": 390,
         "innerWidth": 390,
         "labWidth": 366
       },
-      "candidates": 5,
+      "candidates": 0,
       "calculator": {
-        "selectedA": 1,
-        "selectedB": 1,
-        "teamB": "9"
+        "selectedA": null,
+        "selectedB": null,
+        "teamB": null
       },
       "scan": {
         "partners": 9,
-        "text": "League-wide partner scan9 eligible · 0 excluded · 1 with a mutual package · 6 evaluations · 13.7 msEvery eligible franchise is assessed. Compatibility is measured from roster shape only; willingness t"
+        "text": "League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 24 evaluations · 69.9 msEvery eligible franchise is assessed. Compat"
       },
       "scenarioAfterAdd": {
-        "status": "Added hypothetical trade: send Jonathan Taylor · receive Bijan Robinson. Real roster unchanged.",
+        "status": "",
         "text": "Scenario workspace · hypothetical copy onlyApply current calculator offerUndoReset Model multiple sequential trades and compare with keeping the current roster. Duplicate assets, illegal ownership and"
       },
       "saved": {
-        "saved": true,
-        "loaded": true,
-        "message": "Loaded scenario \"451 390 check\" from its validated source revision."
+        "saved": false,
+        "loaded": false,
+        "message": ""
       },
       "cancelled": {
         "statusMessage": "Optimizer search cancelled; no partial recommendation is ranked.",
-        "optText": "Trade optimizer · Championship contention0 evaluated · 0.2 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal packagesDo nothing: Search was cancelled before completion; ",
+        "optText": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v10 evaluated · 0.2 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal pack",
         "optimizingButton": false
       },
       "repeatedCycles": {
         "count": 10,
-        "p50Ms": 202,
-        "maxMs": 211
+        "p50Ms": 122,
+        "maxMs": 126
       },
       "afterCycles": {
         "scenarioPresent": true,
-        "resetButtonDisabled": false
+        "resetButtonDisabled": true
       },
-      "requests": 99,
-      "bytes": 15266491,
+      "requests": 98,
+      "bytes": 12303293,
       "errors": [],
       "scrollWidth": 390,
       "innerWidth": 390
@@ -140,62 +129,51 @@
         "protectBoxes": 35,
         "targetBoxes": 37
       },
-      "optWallMs": 622,
-      "rafFramesDuringSearch": 29,
+      "optWallMs": 646,
+      "rafFramesDuringSearch": 39,
       "opt": {
-        "text": "Trade optimizer · Championship contention36 evaluated · 121.5 ms · Fast bounded search · truncated (deadline) · incomplete search; no global optimality claimed · 36 legal packagesRecommended next step: Best measured non-dominated alternative inside the completed search slice (Championship contention): lineup +3.84 PPG, depth -0.17, known draft-capital change 0. Acceptance not assumed.Do nothing: Pareto efficient· 17 Pareto-efficient · 19 dominated (lineupDelta, depthDelta, futureDelta, capitalDe",
-        "buttons": [
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario",
-          "Load in calculator",
-          "Add to scenario"
-        ],
+        "text": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v162 evaluated · 256.1 ms · Fast bounded search · truncated (max-evaluations) · incomplete search; no global optimality claimed · 62 legal packagesNo suitable recommendation: No suitable opportunity was found in Balanced opportunities mode inside the search bounds. 7 measured non-dominated packages failed the balanced recommendation policy: partner-evidence-incomplete (7), market-price-outside-validate",
+        "buttons": [],
         "status": "",
         "scrollWidth": 1280,
         "innerWidth": 1280,
         "labWidth": 1014
       },
-      "candidates": 5,
+      "candidates": 0,
       "calculator": {
-        "selectedA": 1,
-        "selectedB": 1,
-        "teamB": "9"
+        "selectedA": null,
+        "selectedB": null,
+        "teamB": null
       },
       "scan": {
         "partners": 9,
-        "text": "League-wide partner scan9 eligible · 0 excluded · 1 with a mutual package · 6 evaluations · 17 msEvery eligible franchise is assessed. Compatibility is measured from roster shape only; willingness to "
+        "text": "League-wide partner scan Balanced opportunities mode · policy vault50-bounded-v19 eligible · 0 excluded · 0 with a mutual package · 24 evaluations · 56.1 msEvery eligible franchise is assessed. Compat"
       },
       "scenarioAfterAdd": {
-        "status": "Added hypothetical trade: send Jonathan Taylor · receive Bijan Robinson. Real roster unchanged.",
+        "status": "",
         "text": "Scenario workspace · hypothetical copy onlyApply current calculator offerUndoReset Model multiple sequential trades and compare with keeping the current roster. Duplicate assets, illegal ownership and"
       },
       "saved": {
-        "saved": true,
-        "loaded": true,
-        "message": "Loaded scenario \"451 1280 check\" from its validated source revision."
+        "saved": false,
+        "loaded": false,
+        "message": ""
       },
       "cancelled": {
         "statusMessage": "Optimizer search cancelled; no partial recommendation is ranked.",
-        "optText": "Trade optimizer · Championship contention0 evaluated · 0 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal packagesDo nothing: Search was cancelled before completion; no",
+        "optText": "Trade optimizer · Championship contention Balanced opportunities mode · policy vault50-bounded-v10 evaluated · 0.3 ms · Thorough bounded search · cancelled · incomplete search; no global optimality claimed · 0 legal pack",
         "optimizingButton": false
       },
       "repeatedCycles": {
         "count": 10,
-        "p50Ms": 219,
-        "maxMs": 265
+        "p50Ms": 123,
+        "maxMs": 140
       },
       "afterCycles": {
         "scenarioPresent": true,
-        "resetButtonDisabled": false
+        "resetButtonDisabled": true
       },
-      "requests": 77,
-      "bytes": 14992037,
+      "requests": 78,
+      "bytes": 12092736,
       "errors": [],
       "scrollWidth": 1280,
       "innerWidth": 1280
@@ -205,7 +183,7 @@
     "engine": "chromium",
     "rows": 25,
     "afterRow": {
-      "lookupText": " RB Jahmyr Gibbs DET · 24 9,599KTC value9,513market price, in line with similar players from 14 trades, leagues like yours (10-team Superflex, 1 PPR, TE+) How oftenChanges hands le",
+      "lookupText": " RB Jahmyr Gibbs DET · 24 9,621KTC value9,958market price, 7% over similar players from 15 trades, leagues like yours (10-team Superflex, 1 PPR, TE+) How oftenChanges hands less of",
       "hash": "",
       "hasParam": true,
       "shadowed": "object"

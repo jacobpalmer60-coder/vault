@@ -36,13 +36,13 @@
   .market-all-table td:nth-child(2) .truncate{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3}
   .market-all-table td:nth-child(2)>span>span:last-child{min-width:0}
   .market-all-table td{padding-top:8px!important;padding-bottom:8px!important;vertical-align:middle}
+}
+/* The intro paragraph and lookup hero are phone-only; desktop keeps the deployed Player Market layout. */
+@media(min-width:768px){.vault-page-intro,.market-lookup-hero{display:none!important}}
 .market-lookup-hero{border-color:var(--v-gold-line);background:linear-gradient(155deg,rgba(212,175,87,.12),var(--v-surface) 66%)}
 .market-lookup-hero [data-field-box]{min-height:44px;display:flex;align-items:center}
 .market-lookup-hero select{min-height:40px}
-@media(max-width:767px){#allSearch{min-height:44px}}
-.vault-view-tabs a,.vault-view-tabs button{min-height:40px}
-  #allPos button{min-height:38px}
-}
+@media(max-width:767px){#allSearch{min-height:44px}.vault-view-tabs a,.vault-view-tabs button{min-height:40px}#allPos button{min-height:38px}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -120,7 +120,7 @@
 
   <!-- Every player KTC prices, ranked by market value (what managers pay), sortable. -->
   <section data-tab="all" role="tabpanel" class="hidden card rounded-vault-sm mb-6 p-5">
-    <h2 class="text-[16px] font-semibold text-zinc-100">Market overview</h2>
+    <h2 id="allTitle" class="text-[16px] font-semibold text-zinc-100">Market overview</h2>
     <p id="allSub" class="text-[12px] text-zinc-400 mt-0.5">What players are worth: every player, ranked by what managers pay for him in completed trades.</p>
     <div class="flex flex-wrap items-center gap-2 mt-3 mb-3">
       <div id="allPos" class="flex flex-wrap gap-1.5"></div>
@@ -141,7 +141,7 @@
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="strategy-core.js?v=f16127d8"></script>
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
-<script src="vault-nav.js?v=6751a7e0"></script>
+<script src="vault-nav.js?v=f32a866b"></script>
 <script src="vault-public-data.js?v=270df456"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
@@ -876,7 +876,9 @@ function showTab(key) {
   activeMarketTab=key;
   document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', s.dataset.tab !== key));
   ensureMarketPanel(key);
-  document.getElementById('marketTabs').innerHTML = MARKET_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${label}</button>`).join('');
+  const phoneMarket = matchMedia('(max-width:767px)').matches;
+  document.getElementById('marketTabs').innerHTML = MARKET_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${k === 'all' ? (phoneMarket ? 'Market overview' : 'All players') : label}</button>`).join('');
+  const allTitle = document.getElementById('allTitle'); if (allTitle) allTitle.textContent = phoneMarket ? 'Market overview' : 'All players by market';
   try { localStorage.setItem('vault_market_tab', key); } catch {}
   const hash = key === 'lookup' ? '' : key; // Value history is kept in valueHistory; window.history is always explicit
   if (location.hash.slice(1) !== hash) window.history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));

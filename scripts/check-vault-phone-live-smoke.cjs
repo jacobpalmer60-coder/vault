@@ -46,18 +46,53 @@ const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
     await page.locator('#weeklyProduction svg').waitFor({ timeout: 90000 });
     await page.waitForTimeout(900);
     const league = await page.evaluate(() => {
-      const q = s => document.querySelector(s)?.innerText.replace(/\s+/g, ' ').trim() || '';
+      const q = s => { const el = document.querySelector(s); return (el?.innerText ?? el?.textContent ?? '').replace(/\s+/g, ' ').trim(); };
       const r = document.querySelector('#weeklyProduction')?.getBoundingClientRect(), nav = document.querySelector('.vn-bar')?.getBoundingClientRect();
-      return { title: q('#title'), kicker: q('#leagueKicker'), status: q('#status'), tiles: q('#tiles'), chart: q('#weeklyProduction').slice(0, 320), chartRect: r ? { top: Math.round(r.top), bottom: Math.round(r.bottom) } : null, navTop: Math.round(nav?.top || 0), chartSvg: !!document.querySelector('#weeklyProduction svg'), links: ['linkTeamOverview', 'linkManagers', 'linkStandings', 'linkDraft'].map(id => ({ id, text: q('#' + id).slice(0, 90) })), tabs: [...document.querySelectorAll('.vn-bar a')].map(a => a.innerText.trim()) };
+      return { title: q('#title'), kicker: q('#leagueKicker'), status: q('#status'), tiles: q('#tiles'), chart: q('#weeklyProduction').slice(0, 320), chartRect: r ? { top: Math.round(r.top), bottom: Math.round(r.bottom) } : null, navTop: Math.round(nav?.top || 0), chartSvg: !!document.querySelector('#weeklyProduction svg'), rangeAll: document.querySelector('#weeklyProduction [data-wp-range="all"]')?.getAttribute('aria-pressed'), rangeRecent: document.querySelector('#weeklyProduction [data-wp-range="last6"]')?.getAttribute('aria-pressed'), recentLabel: document.querySelector('#weeklyProduction [data-wp-range="last6"]')?.innerText.trim(), bars: document.querySelectorAll('#weeklyProduction [data-wp-bar]').length, weekOptions: document.querySelectorAll('#wpWeekSelect option').length - 1, subtitle: q('#weeklyProduction .ds-chart-sub'), avgLabel: q('#weeklyProduction .ds-chart-avg-label'), links: ['linkTeamOverview', 'linkManagers', 'linkStandings', 'linkDraft'].map(id => ({ id, text: q('#' + id).slice(0, 90) })), tabs: [...document.querySelectorAll('.vn-bar a')].map(a => a.innerText.trim()) };
     });
     report.checks.A = league;
     assert.match(league.kicker, /League/i);
     assert.ok(league.title && league.title !== 'Your Team Today', 'selected team name is shown');
     assert.match(league.tiles, /Team record/i); assert.match(league.tiles, /Roster value/i);
     assert.ok(league.chartSvg, 'live inline weekly production chart rendered');
+    assert.equal(league.rangeAll, 'true', 'full season is the default chart range on first load');
+    assert.equal(league.rangeRecent, 'false', 'recent weeks is the secondary view');
+    assert.equal(league.recentLabel, 'Recent 6');
+    assert.equal(league.bars, 18, 'every recorded week is drawn in the full-season default');
+    assert.equal(league.weekOptions, 18, 'all 18 weeks can be inspected');
+    assert.match(league.subtitle, /Showing Full season \(W1–W18\) · 18 recorded weeks · Season average 155\.1 pts/);
+    assert.match(league.avgLabel, /^Season avg 155\.1$/);
+    assert.ok(league.chartRect && league.chartRect.bottom <= league.navTop, 'live full-season chart fits above the bottom bar: ' + JSON.stringify([league.chartRect, league.navTop]));
     assert.deepEqual(league.tabs, ['League', 'Trade', 'Players', 'Market']);
     await noOverflow('live league');
     await shot('live-league');
+    await page.locator('#wpWeekSelect').selectOption('17');
+    await page.waitForTimeout(200);
+    const week18 = await page.locator('#wpReadout').innerText();
+    assert.match(week18, /Week 18/); assert.match(week18, /vs season avg 155\.1/);
+    await shot('live-league-week18');
+    await page.locator('#weeklyProduction [data-wp-range="last6"]').click();
+    await page.waitForTimeout(250);
+    const recent = await page.evaluate(() => ({
+      bars: document.querySelectorAll('#weeklyProduction [data-wp-bar]').length,
+      weekOptions: document.querySelectorAll('#wpWeekSelect option').length - 1,
+      subtitle: document.querySelector('#weeklyProduction .ds-chart-sub')?.innerText.replace(/\s+/g, ' ').trim(),
+      all: document.querySelector('#weeklyProduction [data-wp-range="all"]')?.getAttribute('aria-pressed'),
+      recent: document.querySelector('#weeklyProduction [data-wp-range="last6"]')?.getAttribute('aria-pressed'),
+      avgLabel: document.querySelector('#weeklyProduction .ds-chart-avg-label')?.textContent.trim()
+    }));
+    report.checks.A.recentView = recent;
+    assert.equal(recent.bars, 6, 'recent view shows the last 6 recorded weeks');
+    assert.equal(recent.weekOptions, 6);
+    assert.equal(recent.all, 'false'); assert.equal(recent.recent, 'true');
+    assert.match(recent.subtitle, /Showing Recent weeks \(W13–W18\) · last 6 of 18 recorded weeks · Season average 155\.1 pts/);
+    assert.equal(recent.avgLabel, 'Season avg 155.1');
+    await noOverflow('live league recent weeks');
+    await shot('live-league-recent');
+    await page.locator('#weeklyProduction [data-wp-range="all"]').click();
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 18, 'full season returns after recent view');
+    assert.equal(await page.locator('#weeklyProduction [data-wp-range="all"]').getAttribute('aria-pressed'), 'true');
 
     // B. Trade chooser (live).
     await page.locator('.vn-bar a[data-destination="Trade"]').click();

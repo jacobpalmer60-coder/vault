@@ -2,20 +2,27 @@
   "engine": "chromium",
   "league": "1313454100225990656",
   "team": "1",
-  "startedAt": "2027-01-01T21:26:44.445Z",
+  "startedAt": "2027-01-01T23:14:54.876Z",
   "checks": {
     "A": {
       "title": "Skat Pack",
       "kicker": "LEAGUE · THE LEAGUE OF GOLD",
       "status": "The League of Gold · 2026 season · Your selected team",
       "tiles": "TEAM RECORD 21-7 2nd place · 86.0 PPG ROSTER VALUE 155,852 2nd of 10 POINTS SCORED 2,408 86.0 PPG · 2,143 against PLAYOFF ODDS 100% Title odds 25%",
-      "chart": "Weekly production Last 6 of 18 recorded weeks against your 155.1 season average. Last 6 Full season 210 105 0 Pts W13 W14 W15 W16 W17 W18 Avg 155.1 At/above avg Below avg Season avg Tap a bar for week details.",
+      "chart": "Weekly production Showing Full season (W1–W18) · 18 recorded weeks · Season average 155.1 pts. Full season Recent 6 240 120 0 Pts W3 W6 W9 W12 W15 W18 Season avg 155.1 Inspect week Choose a week… Week 1 · 205.8 pts Week 2 · 172.7 pts Week 3 · 196.7 pts Week 4 · 151.4 pts Week 5 · 193.5 pts Week 6 · 120.7 pts Week 7 · 1",
       "chartRect": {
         "top": 382,
-        "bottom": 715
+        "bottom": 741
       },
       "navTop": 786,
       "chartSvg": true,
+      "rangeAll": "true",
+      "rangeRecent": "false",
+      "recentLabel": "Recent 6",
+      "bars": 18,
+      "weekOptions": 18,
+      "subtitle": "Showing Full season (W1–W18) · 18 recorded weeks · Season average 155.1 pts.",
+      "avgLabel": "Season avg 155.1",
       "links": [
         {
           "id": "linkTeamOverview",
@@ -39,7 +46,15 @@
         "Trade",
         "Players",
         "Market"
-      ]
+      ],
+      "recentView": {
+        "bars": 6,
+        "weekOptions": 6,
+        "subtitle": "Showing Recent weeks (W13–W18) · last 6 of 18 recorded weeks · Season average 155.1 pts.",
+        "all": "false",
+        "recent": "true",
+        "avgLabel": "Season avg 155.1"
+      }
     },
     "B": {
       "menu": [
@@ -202,14 +217,14 @@
       }
     },
     "lineage": {
-      "followHref": "http://127.0.0.1:45013/trade_grades.html?league_id=1313454100225990656&section=lineage&asset=player%3A10229&asset_name=Rashee+Rice",
+      "followHref": "http://127.0.0.1:42491/trade_grades.html?league_id=1313454100225990656&section=lineage&asset=player%3A10229&asset_name=Rashee+Rice",
       "focus": "Lineage chain for Rashee Rice Show all assets",
       "explorerFirst": "Lineage chain for Rashee Rice Show all assets Universal asset lifecycle · every manager and asset The League of Gold · 1313454100225990656 · as of 2027-01-01 Live lifecycle model for all 10 managers: 575 assets, 415 players, 160 draft picks, 711 ownership spel"
     },
     "managers": {
       "text": "MANAGER OVERVIEW SKAT PACK Record 21-7 Skat Pack are 21-7 in the league. Completed trades are estimated at ≈−0.00 allocated wins across 16 covered trades; 7 trades have too little evidence. RECORD 21-7 Recorded league games ALLOCATED TRADE WINS EST. ≈−0.00 16 covered trades RECORDED TRADES 23 7 need outcome evidence Trade impact by season Allocated win equivalents · est. from covered trade weeks. Not extra wins. 0 ≈−0.00 2026 Trade history · Sent and Received See all trades Dec 10, 2026 · vs Scrooge McDucks Graded Creator matches listed primary SENT 2027 4th RECEIVED Darren Waller View trade F",
       "briefTop": 368,
-      "evTop": 11211,
+      "evTop": 11227,
       "chart": true,
       "chartRect": {
         "top": 709,
@@ -224,6 +239,8 @@
   },
   "screenshots": {
     "live-league": "docs/vault-phone/screenshots/live-league-390.png",
+    "live-league-week18": "docs/vault-phone/screenshots/live-league-week18-390.png",
+    "live-league-recent": "docs/vault-phone/screenshots/live-league-recent-390.png",
     "live-trade-menu": "docs/vault-phone/screenshots/live-trade-menu-390.png",
     "live-waller-list": "docs/vault-phone/screenshots/live-waller-list-390.png",
     "live-waller-competition-expanded": "docs/vault-phone/screenshots/live-waller-competition-expanded-390.png",
@@ -233,5 +250,5 @@
     "live-lineage-rice": "docs/vault-phone/screenshots/live-lineage-rice-390.png",
     "live-managers": "docs/vault-phone/screenshots/live-managers-390.png"
   },
-  "endedAt": "2027-01-01T21:27:12.336Z"
+  "endedAt": "2027-01-01T23:15:19.307Z"
 }

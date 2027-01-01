@@ -19,7 +19,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
 
 async function goTab(page, dest, width) {
-  const map = { League: 'today', Trade: 'trade_home', Players: 'players', Market: 'market' };
+  const map = { League: 'today', Trade: width < 768 ? 'trade_home' : 'trade', Players: 'players', Market: 'market' };
   if (width < 768) {
     const tab = page.locator('.vn-bar a[data-destination="' + dest + '"]');
     assert.equal(await tab.count(), 1, 'bottom tab ' + dest);
@@ -51,9 +51,121 @@ async function navChecks(page, width, active) {
   } else {
     assert.equal(await page.locator('.vn-bar').isVisible(), false, 'desktop uses the sidebar');
     assert.ok(await page.locator('.vn-sidebar').isVisible());
-    for (const key of ['today', 'trade_home', 'players', 'market']) assert.ok(await page.locator('.vn-sidebar a[data-workspace-key="' + key + '"]').isVisible(), 'sidebar destination ' + key);
+    const keys = await page.locator('.vn-sidebar a[data-workspace-key]').evaluateAll(els => els.map(e => e.dataset.workspaceKey));
+    for (const key of ['today', 'overview', 'managers', 'activity', 'playoffs', 'draft', 'transition', 'trade', 'market', 'database', 'lab', 'status', 'method']) assert.ok(keys.includes(key), 'desktop sidebar destination ' + key);
+    for (const key of ['trade_home', 'players']) assert.ok(!keys.includes(key), 'mobile-only destination stays out of desktop sidebar: ' + key);
+    assert.deepEqual(await page.locator('.vn-sidebar .v2-nav-section h2').allTextContents(), ['Home', 'League', 'Trade', 'Market', 'More']);
+    assert.equal(await page.locator('.vn-sidebar a[aria-current="page"]').count(), 1, 'one active desktop sidebar destination');
+    const widthNow = await page.locator('.vn-sidebar').evaluate(el => Math.round(el.getBoundingClientRect().width));
+    const padLeft = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingLeft));
+    assert.ok(Math.abs(widthNow - 218) <= 1 && Math.abs(padLeft - 218) <= 1, 'deployed PC sidebar width/padding: ' + widthNow + '/' + padLeft);
+    assert.equal(norm(await page.locator('#v2DirectoryOpen').innerText()), 'More Alt K');
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'horizontal overflow at ' + width + ' on ' + (await page.title()));
+}
+async function desktopChecks(page, origin, run, shot, LID) {
+  // League: deployed PC order and phone-only chart/cards hidden.
+  await page.goto(origin + '/today.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
+  await page.locator('#body:not(.hidden)').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(500);
+  await navChecks(page, 1280, 'League');
+  const league = await page.evaluate(() => {
+    const q = s => document.querySelector(s)?.innerText.replace(/\s+/g, ' ').trim() || '';
+    const top = s => { const el = document.querySelector(s); return el && el.offsetParent ? Math.round(el.getBoundingClientRect().top + scrollY) : null; };
+    return { kicker: q('#leagueKicker'), status: q('#status'), tiles: q('#tiles'),
+      chartDisplay: getComputedStyle(document.querySelector('#weeklyProduction')).display, linksDisplay: getComputedStyle(document.querySelector('#leagueLinks')).display,
+      workspace: [...document.querySelectorAll('.vn-workspace-scope a')].map(a => a.textContent.trim()),
+      order: { tiles: top('#tiles'), toolbar: top('.dashboard-toolbar'), quick: top('.dash-quick'), outlook: top('#teamOutlook') },
+      quickCols: getComputedStyle(document.querySelector('.dash-quick .dash-quick-grid')).gridTemplateColumns.split(' ').length,
+      overflow: document.documentElement.scrollWidth - innerWidth };
+  });
+  run.checks.desktopLeague = league;
+  assert.equal(league.kicker, 'FRONT OFFICE / DASHBOARD');
+  assert.match(league.status, /^Your team today · /);
+  assert.match(league.tiles, /Record .*13-1/i);
+  assert.match(league.tiles, /Playoff odds .*96%/i);
+  assert.match(league.tiles, /Title odds .*16%/i);
+  assert.match(league.tiles, /Roster value rank .*1st.*of 10/i);
+  assert.equal(league.chartDisplay, 'none', 'inline chart hidden on desktop');
+  assert.equal(league.linksDisplay, 'none', 'phone link cards hidden on desktop');
+  assert.deepEqual(league.workspace, ['Dashboard', 'Weekly recap']);
+  assert.ok(league.order.tiles < league.order.toolbar && league.order.toolbar < league.order.quick && league.order.quick < league.order.outlook, 'deployed League order: ' + JSON.stringify(league.order));
+  assert.equal(league.quickCols, 2, 'deployed League quick actions use two columns on desktop');
+  assert.equal(league.overflow, 0);
+  await shot('after-desktop-league');
+
+  // Trade entry: sidebar links to the Calculator and the chooser URL redirects on desktop.
+  const tradeHref = await page.locator('.vn-sidebar a[data-workspace-key="trade"]').getAttribute('href');
+  assert.ok(/\/trade\.html\?/.test(tradeHref) && !/trade_home/.test(tradeHref), 'desktop sidebar Trade opens Calculator: ' + tradeHref);
+  await page.goto(origin + '/trade_home.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForURL('**/trade.html?**');
+  await page.waitForFunction(() => document.getElementById('teamA')?.value === '1', null, { timeout: 30000 });
+  await navChecks(page, 1280, 'Trade');
+  const trade = await page.evaluate(() => ({
+    path: location.pathname, query: location.search,
+    tabs: [...document.querySelectorAll('.trade-desktop-tabs a')].map(a => a.textContent.trim()),
+    desktopTabsVisible: !!document.querySelector('.trade-desktop-tabs')?.offsetParent,
+    phoneTabsVisible: !!document.querySelector('.trade-phone-tabs')?.offsetParent,
+    selectable: document.getElementById('teamA')?.value, overflow: document.documentElement.scrollWidth - innerWidth }));
+  run.checks.desktopTrade = trade;
+  assert.equal(trade.path, '/trade.html');
+  assert.ok(trade.query.includes('league_id=' + LID));
+  assert.ok(trade.desktopTabsVisible && !trade.phoneTabsVisible);
+  assert.deepEqual(trade.tabs, ['Trade Calculator', 'Trade Coach', 'Trade Grades ↗', 'Managers ↗', 'Draft Center ↗', 'Activity ↗']);
+  assert.equal(trade.selectable, '1');
+  assert.equal(trade.overflow, 0);
+  await shot('after-desktop-trade');
+
+  // Managers: deployed order, no phone brief/chart, production scorecard and shortcuts restored.
+  await page.goto(origin + '/managers.html?league_id=' + LID, { waitUntil: 'domcontentloaded' });
+  await page.locator('#tradeEvidence:not(.hidden)').waitFor({ timeout: 60000 });
+  await page.locator('#summary:not(.hidden)').waitFor({ timeout: 60000 });
+  await page.locator('#yourRecord:not(.hidden) .manager-desktop-scorecard').waitFor({ timeout: 60000 });
+  await page.waitForTimeout(500);
+  await navChecks(page, 1280, 'League');
+  const managers = await page.evaluate(() => {
+    const q = s => document.querySelector(s)?.innerText.replace(/\s+/g, ' ').trim() || '';
+    const top = s => { const el = document.querySelector(s); return el && el.offsetParent ? Math.round(el.getBoundingClientRect().top + scrollY) : null; };
+    return { briefDisplay: getComputedStyle(document.querySelector('.manager-brief')).display,
+      scorecard: !!document.querySelector('#yourRecord .manager-desktop-scorecard')?.offsetParent,
+      shortcuts: [...document.querySelectorAll('#managerShortcuts a')].map(a => a.textContent.trim()), shortcutsVisible: !!document.querySelector('#managerShortcuts')?.offsetParent,
+      order: { evidence: top('#tradeEvidence'), lifecycle: top('#assetLifecycleExplorer'), shortcuts: top('#managerShortcuts'), search: top('#managerSearchTools'), summary: top('#summary'), record: top('#yourRecord'), market: top('#managerMarketDetails') },
+      overflow: document.documentElement.scrollWidth - innerWidth };
+  });
+  run.checks.desktopManagers = managers;
+  assert.equal(managers.briefDisplay, 'none', 'phone manager brief hidden on desktop');
+  assert.ok(managers.scorecard, 'production manager scorecard restored on desktop');
+  assert.ok(managers.shortcutsVisible);
+  assert.deepEqual(managers.shortcuts, ['Trade Calculator ↗', 'Trade Coach ↗', 'Trade Grades ↗', 'Draft Center ↗', 'All league transactions ↗']);
+  assert.ok(managers.order.evidence < managers.order.lifecycle && managers.order.lifecycle < managers.order.shortcuts && managers.order.shortcuts < managers.order.search && managers.order.search < managers.order.summary && managers.order.summary < managers.order.record && managers.order.record < managers.order.market, 'deployed Managers order: ' + JSON.stringify(managers.order));
+  assert.equal(managers.overflow, 0);
+  await shot('after-desktop-managers');
+
+  // Market: deployed heading/labels and no phone intro or lookup hero.
+  await page.goto(origin + '/market.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
+  await page.locator('#marketTabs button').first().waitFor({ timeout: 30000 });
+  await page.locator('#marketTabs button').filter({ hasText: 'All players' }).waitFor({ timeout: 30000 });
+  await page.locator('#marketTabs button').filter({ hasText: /^All players$/ }).click();
+  await page.locator('#allBody tr').first().waitFor({ timeout: 45000 });
+  await page.waitForTimeout(400);
+  await navChecks(page, 1280, 'Market');
+  const market = await page.evaluate(() => ({
+    introDisplay: getComputedStyle(document.querySelector('.vault-page-intro')).display,
+    heroDisplay: getComputedStyle(document.querySelector('.market-lookup-hero')).display,
+    tabs: [...document.querySelectorAll('#marketTabs button')].map(b => b.textContent.trim()),
+    heading: document.querySelector('#allTitle')?.textContent.trim(),
+    shortcut: document.querySelector('.vault-view-tabs a')?.textContent.trim(),
+    workspaces: [...document.querySelectorAll('.vn-workspace-scope a')].map(a => a.textContent.trim()),
+    overflow: document.documentElement.scrollWidth - innerWidth }));
+  run.checks.desktopMarket = market;
+  assert.equal(market.introDisplay, 'none', 'phone Market intro hidden on desktop');
+  assert.equal(market.heroDisplay, 'none', 'phone Market lookup hero hidden on desktop');
+  assert.ok(market.tabs.includes('All players') && !market.tabs.includes('Market overview'));
+  assert.equal(market.heading, 'All players by market');
+  assert.equal(market.shortcut, 'Completed trade search ↗');
+  assert.deepEqual(market.workspaces, ['Player Market', 'Trade Database', 'Trade Lab', 'Market & profiles', 'Rankings', 'Compare players']);
+  assert.equal(market.overflow, 0);
+  await shot('after-desktop-market');
 }
 async function measure(page) { return page.evaluate(() => ({ scrollY: Math.round(window.scrollY), height: document.documentElement.scrollHeight, width: innerWidth })); }
 async function scrollDistanceTo(page, locator) {
@@ -119,6 +231,14 @@ async function dockSafety(page) {
       page.on('pageerror', e => errors.push(e.message));
       page.on('console', m => { if (m.type() === 'error' && /ReferenceError|TypeError|is not defined|Cannot read/.test(m.text())) errors.push('console: ' + m.text()); });
       const shot = async (name) => { const p = path.join(SHOTS, name + '-' + width + '.png'); await page.screenshot({ path: p }); run.screenshots[name] = path.relative(ROOT, p); };
+      if (width >= 768) {
+        await desktopChecks(page, origin, run, shot, LID);
+        assert.deepEqual(errors, [], 'Browser JavaScript errors at ' + width + ': ' + errors.join(' | '));
+        run.errors = errors;
+        await ctx.close();
+        console.log('PASS ' + engine + ' at ' + width + 'px: deployed PC sidebar, League order, Trade entry, Managers order, Market labels');
+        continue;
+      }
 
       // ---------- A. League home ----------
       await page.goto(origin + '/today.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
@@ -151,6 +271,26 @@ async function dockSafety(page) {
       assert.match(league.chartText, /Weekly production/i);
       assert.match(league.chartText, /season average/i);
       assert.ok(league.chartRect.top >= 0 && league.chartRect.bottom <= league.navTop + 1, 'chart fully visible in the first screen above the bottom navigation without scrolling: ' + JSON.stringify({ chart: league.chartRect, navTop: league.navTop }));
+      // Full season is the default view: all 18 recorded weeks fit without horizontal scroll and every week is inspectable.
+      assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 18, 'full-season default shows every recorded week');
+      assert.equal(await page.locator('#weeklyProduction [data-wp-range="all"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('#weeklyProduction [data-wp-range="last6"]').getAttribute('aria-pressed'), 'false');
+      assert.match(league.chartText, /Showing Full season \(W1–W18\) · 18 recorded weeks · Season average 428\.9 pts/i);
+      assert.match(league.chartText, /Season avg 428\.9/);
+      assert.equal(await page.locator('#wpWeekSelect option').count(), 19, 'week inspector lists all 18 weeks');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'no horizontal scroll with full season at ' + width);
+      for (let i = 0; i < 18; i++) {
+        await page.locator('#wpWeekSelect').selectOption(String(i));
+        assert.match(norm(await page.locator('#wpReadout').innerText()), new RegExp('^Week ' + (i + 1) + ' · '), 'week ' + (i + 1) + ' inspectable at ' + width);
+      }
+      await page.locator('[data-wp-range="last6"]').click();
+      assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 6, 'recent toggle shows 6 weeks');
+      assert.match(norm(await page.locator('#weeklyProduction .ds-chart-sub').innerText()), /Recent weeks \(W13–W18\) · last 6 of 18 recorded weeks/i);
+      assert.equal(await page.locator('#wpWeekSelect option').count(), 7);
+      if (width === 390) await shot('after-league-last6');
+      await page.locator('[data-wp-range="all"]').click();
+      assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 18, 'full season returns');
+      run.checks.A.fullSeason = { bars: 18, defaultRange: 'all', inspected: 18, recentBars: 6, last6Label: 'W13–W18', overflow: 0 };
       for (const l of league.links) { assert.ok(l.text, l.id + ' label'); assert.ok(l.href.includes('league_id=' + LID), l.id + ' carries league'); }
       assert.ok(league.links.find(l => l.id === 'linkManagers').href.includes('managers.html'));
       assert.ok(league.links.find(l => l.id === 'linkDraft').href.includes('draft.html'));

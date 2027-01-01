@@ -100,11 +100,17 @@ async function checkRoutes(browser,origin,width){
       <div id="vault-nav"></div><main></main><script src="vault-core.js"></script>
       <script>Vault.setMyTeamId('123','1')</script><script src="vault-nav.js"></script>`});
   });
-  const groups={
+  const groups=width<768?{
     League:'today team-analyzer managers app draft playoffs league_history weekly_recap activity transition',
     Trade:'trade_home trade trade_grades trade_lab trade_database',
     Players:'players player_rankings compare',
     Market:'market',
+    More:'how_we_grade proof patch_notes status'
+  }:{
+    Home:'today weekly_recap',
+    League:'team-analyzer managers app draft playoffs league_history activity transition trade_grades',
+    Trade:'trade',
+    Market:'market player_rankings compare trade_lab trade_database',
     More:'how_we_grade proof patch_notes status'
   };
   for(const [area,files] of Object.entries(groups)){
@@ -117,7 +123,11 @@ async function checkRoutes(browser,origin,width){
       if(file==='market'||file==='activity'){
         const key=file==='market'?'compare':'grades';
         await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
-        await page.locator('#v2DirectoryResults a[data-workspace-key="'+key+'"]').click();
+        if(width<768) await page.locator('#v2DirectoryResults a[data-workspace-key="'+key+'"]').click();
+        else {
+          await page.locator('#v2DirectorySearch').fill(file==='market'?'compare players':'trade grades');
+          await page.locator('#v2DirectoryResults a:visible').first().click();
+        }
         await page.waitForURL(file==='market'?'**/compare.html?**':'**/trade_grades.html?**');
         const dest=page.url();
         assert.equal(new URL(dest).searchParams.get('league_id'),'123');
@@ -128,6 +138,14 @@ async function checkRoutes(browser,origin,width){
         assert.equal(page.url(),link);
       }
     }
+  }
+  if(width>=768){
+    await page.goto(origin+'/players.html?league_id=123&team=2',{waitUntil:'domcontentloaded'});
+    assert.equal(page.url(),origin+'/players.html?league_id=123&team=2','existing Players URL still opens on desktop');
+    await page.goto(origin+'/trade_home.html?league_id=123&team=2',{waitUntil:'domcontentloaded'});
+    await page.waitForURL('**/trade.html?**');
+    assert.equal(new URL(page.url()).searchParams.get('league_id'),'123','Desktop Trade chooser URL redirects to Calculator with league');
+    assert.equal(new URL(page.url()).searchParams.get('team'),'2','Desktop Trade chooser URL keeps team');
   }
   assert.deepEqual(errors,[]);
   await page.close();
@@ -250,7 +268,8 @@ async function main(){
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{buildLeagueTeams:async()=>({league:{name:'Fixture League'},teams:four.map((t,i)=>({...t,overall:12000+i*1000,plist:[],lineup:[{id:'p'+i,ppg:15}],opt:90+i*5,qb:3000+i*100,rb:2000+i*100,wr:5000,te:2000,picksValue:1000,picks:[],projected:{playoffPct:60,championshipPct:15}})),source:{transactionWeeks:[null,[{transaction_id:'998',type:'trade',status:'complete',roster_ids:[1,2]}]]},remainingWeeks:[],isSF:true}),teamLabel:(u,id)=>u.display_name||'Team '+id,teamMode:()=> 'contend',positionalProfile:()=>({needs:['rb'],surpluses:[]}),tradePartnerSuggestions:()=>{window.screens=(window.screens||0)+1;return []},fatalFlaws:()=>[],fetchPlayerValueHistory:async()=>{window.historyLoads=(window.historyLoads||0)+1;return null},injuryText:()=>null});",contentType:'text/javascript'}));
       await page.goto(origin+'/today.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#body:not(.hidden)').waitFor();
-      assert.deepEqual(await page.locator('.vn-bar > * span').allTextContents(),['League','Trade','Players','Market']);
+      if(width<768) assert.deepEqual(await page.locator('.vn-bar > * span').allTextContents(),['League','Trade','Players','Market']);
+      else assert.equal(await page.locator('.vn-bar').count(),0,'desktop uses the sidebar, not the phone bottom bar');
       const snapshotVersion=await page.evaluate(()=>{
         const league_id='123456789012';
         const teams=[1,2,3,4].map(rosterId=>({rosterId,overall:12000}));
@@ -286,7 +305,7 @@ async function main(){
       await page.locator('#v2BoardValue').click();
       await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
       assert.ok(await page.locator('#v2Directory').isVisible(),'Workspace directory available '+width);
-      assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),26,'Unified workspace directory '+width);
+      assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),width<768?26:13,(width<768?'Unified mobile workspace directory ':'Deployed desktop workspace directory ')+width);
       for(const key of ['app','trade','managers','draft','market','trade_lab','transition'])assert.ok(await page.locator('#v2DirectoryResults a[href*="'+key+'.html"]').isVisible(),'Direct destination '+key+' '+width);
       await page.locator('#v2DirectorySearch').fill('trade grades');
       assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);

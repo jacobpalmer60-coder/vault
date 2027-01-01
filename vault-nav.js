@@ -47,6 +47,8 @@
     Managers:'<circle cx="12" cy="8" r="3.2"/><path d="M5 21a7 7 0 0 1 14 0"/>',
     League:'<path d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>',
     Players:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.8M18 20a5.5 5.5 0 0 0-3-4.9"/>',
+    Market:'<path d="M4 19h16M6 15l4-5 4 3 5-7"/>',
+    More:'<path d="M9 5h11M9 12h11M9 19h11M4 4h1v3M4 11h2l-2 3h2M4 18h2v3H4"/>',
     Research:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 5.5v16M8 7h8M8 11h6"/>'
   };
 
@@ -75,6 +77,14 @@
     }
   }
 
+  // The Trade chooser is the phone entry point. On desktop, Trade opens the Calculator directly.
+  if (currentPage() === 'trade_home' && !matchMedia('(max-width:767px)').matches) {
+    const u = new URL(location.href);
+    u.pathname = u.pathname.replace(/\/trade_home(?:\.html)?$/, '/trade.html');
+    location.replace(u.toString());
+    return;
+  }
+
   // A line under the nav: an old season, or an IDP league.
   const notice = (inner, id = '') => `<div ${id ? `id="${id}"` : ''} class="card rounded-vault-sm px-4 py-3 text-[13px] text-zinc-300 flex flex-wrap items-center gap-x-3 gap-y-2">${inner}</div>`;
 
@@ -88,7 +98,7 @@
     // contextual destination tabs. Every document stays directly addressable.
     const allPages=[...TABS,...PUBLIC_TOOLS,...INFO];
     const shell=isTool||!!(leagueId&&Vault.getMyTeamId(leagueId)&&allPages.some(t=>t.key===active));
-    const categories=[
+    const mobileCategories=[
       {name:'League',icon:'League',workspaces:[
         {key:'today',name:'League overview',aliases:'league home overview big picture my team today dashboard record roster value'},
         {key:'analyzer',name:'Team overview',aliases:'team overview roster profile my team analysis team analyzer'},
@@ -105,8 +115,8 @@
         {key:'trade_home',name:'Trade',aliases:'trade home chooser menu build trade resume offer'},
         {key:'trade',name:'Build a trade',aliases:'trade calculator build trade coach discover offer negotiation counteroffers'},
         {key:'grades',name:'Trade Grades',aliases:'trade grades completed trades evaluations then vs now trade outcomes'},
-        {key:'trade_history',name:'Trade History',section:'history',aliases:'trade history completed transactions archive find trades'},
-        {key:'trade_lineage',name:'Trade Lineage',section:'lineage',aliases:'trade lineage follow assets trace chain history'},
+        {key:'trade_history',name:'Trade History',href:'trade_grades.html',section:'history',aliases:'trade history completed transactions archive find trades'},
+        {key:'trade_lineage',name:'Trade Lineage',href:'trade_grades.html',section:'lineage',aliases:'trade lineage follow assets trace chain history'},
         {key:'lab',name:'Strategy Lab',aliases:'strategy lab optimizer scenarios research evidence trade lab'},
         {key:'database',name:'Trade database',aliases:'trade archive historical comparable exchanges database'},
         {key:'grade',name:'Quick trade check',aliases:'quick trade check single deal no league'}
@@ -126,27 +136,80 @@
         {key:'status',name:'Control center',aliases:'system health data health crawler status'}
       ]}
     ];
+    // Desktop reference: the deployed PC workspace catalog. Phone keeps the four-area catalog.
+    const desktopCategories=[
+      {name:'Home',workspaces:[
+        {key:'today',name:'Dashboard',aliases:'home my team summary',views:[
+          ['today','Dashboard','my team'],['recap','Weekly recap','weekly results matchups']]}
+      ]},
+      {name:'League',workspaces:[
+        {key:'overview',name:'Team rankings',aliases:'league overview standings dynasty value roster rankings teams power rankings',views:[
+          ['overview','Team rankings','standings team rankings power rankings'],['analyzer','Team Analyzer','team analyzer profile my team rosters roster analysis']]},
+        {key:'managers',name:'Managers',aliases:'manager center manager performance strategy effectiveness scouting'},
+        {key:'activity',name:'Transactions',aliases:'league activity waivers adds drops transaction timeline',views:[
+          ['activity','Activity','transactions'],['grades','Trade Grades','trade grades completed trades then vs now trade outcomes asset lineage']]},
+        {key:'playoffs',name:'Seasons',aliases:'league performance season record',views:[
+          ['playoffs','Playoffs','playoff race odds'],['history','Season history','league history past seasons']]},
+        {key:'draft',name:'Draft',aliases:'draft center rookie draft picks capital order'},
+        {key:'transition',name:'Commissioner transition',aliases:'commissioner transition contraction expansion dispersal auction vacancy dispersal board'}
+      ]},
+      {name:'Trade',workspaces:[
+        {key:'trade',name:'Trade Calculator',aliases:'trade center coach discover build offer negotiation counteroffers'}
+      ]},
+      {name:'Market',workspaces:[
+        {key:'market',name:'Player Market',aliases:'players player center player market values profiles',views:[
+          ['market','Market & profiles','player market values profiles'],['rankings','Rankings','player rankings projections'],['compare','Compare players','player comparison head to head']]},
+        {key:'database',name:'Trade Database',aliases:'trade search historical trades trade archive comparable exchanges'},
+        {key:'lab',name:'Trade Lab',aliases:'market research trade lab evidence'}
+      ]},
+      {name:'More',workspaces:[
+        {key:'status',name:'Control Center',aliases:'control center data health crawler progress patch notes updates',views:[
+          ['status','System health','control center data health crawler status'],['patch','Patch notes','release notes updates changes']]},
+        {key:'method',name:'How we grade',aliases:'research center grading model methodology',views:[
+          ['method','Methodology','how we grade grading model'],['proof','Validation','does it work accuracy proof research evidence']]}
+      ]}
+    ];
+    const phone=matchMedia('(max-width:767px)').matches;
+    const categories=phone?mobileCategories:desktopCategories;
     const workspaces=categories.flatMap(c=>c.workspaces);
     const sectionParam=new URLSearchParams(location.search).get('section')||'';
-    const isCurrentWorkspace=w=>w.section ? (active==='grades'&&sectionParam===w.section) : (active==='grades'&&w.key==='grades' ? !['history','lineage'].includes(sectionParam) : w.key===active);
+    const isCurrentWorkspace=phone
+      ? (w=>w.section ? (active==='grades'&&sectionParam===w.section) : (active==='grades'&&w.key==='grades' ? !['history','lineage'].includes(sectionParam) : w.key===active))
+      : (w=>w.key===active||!!w.views?.some(v=>v[0]===active));
     const currentWorkspace=workspaces.find(isCurrentWorkspace)||workspaces.find(w=>w.key===active);
     const currentCategory=categories.find(c=>c.workspaces.includes(currentWorkspace));
-    const primary=categories.slice(0,4); // League, Trade, Players, Market — exactly four mobile destinations
+    const primary=phone?categories.slice(0,4):categories.filter(c=>!shell||c.name!=='More');
     const pageByKey=k=>allPages.find(t=>t.key===k);
     const workspaceByKey=k=>workspaces.find(w=>w.key===k);
-    const pageName=(active==='grades'?({history:'Trade History',lineage:'Trade Lineage'}[sectionParam]||'Trade Grades'):null)||currentWorkspace?.name||pageByKey(active)?.label||'The Vault';
+    const pageName=phone
+      ? ((active==='grades'?({history:'Trade History',lineage:'Trade Lineage'}[sectionParam]||'Trade Grades'):null)||currentWorkspace?.name||pageByKey(active)?.label||'The Vault')
+      : (()=>{const t=pageByKey(active),w=workspaces.find(w=>w.key===t?.key||w.views?.some(v=>v[0]===t?.key));return w?.name||t?.label||'The Vault';})();
     const hrefFor=(key,preserve=false)=>{
-      const ws=workspaceByKey(key),page=pageByKey(key);
-      const href=ws?.href||page?.href; if(!href)return '#';
-      const u=new URL(Vault.linkTo(href,leagueId),location.href);
-      if(ws?.section)u.searchParams.set('section',ws.section);
+      if(phone){
+        const ws=workspaceByKey(key),page=pageByKey(key);
+        const href=ws?.href||page?.href; if(!href)return '#';
+        const u=new URL(Vault.linkTo(href,leagueId),location.href);
+        if(ws?.section)u.searchParams.set('section',ws.section);
+        if(preserve){
+          const from=new URLSearchParams(location.search);
+          if(['grades','trade_history','trade_lineage','activity','managers','analyzer','history'].includes(key)){
+            const team=from.get('team');if(team&&/^(?:mine|all|[0-9]{1,24})$/.test(team)&&team!=='all')u.searchParams.set('team',team);
+          }
+          if(['market','rankings','compare','players'].includes(key)){
+            const p=from.get('p');if(p){const first=p.split(',').filter(Boolean)[0];if(key==='market'&&first)u.searchParams.set('p',first);else if(key==='compare')u.searchParams.set('p',p);else if(key==='rankings'&&first)u.searchParams.set('p',first);else if(key==='players'&&first)u.searchParams.set('p',first);}
+          }
+        }
+        return u.href;
+      }
+      const page=pageByKey(key); if(!page)return '#';
+      const u=new URL(Vault.linkTo(page.href,leagueId),location.href);
       if(preserve){
         const from=new URLSearchParams(location.search);
-        if(['grades','trade_history','trade_lineage','activity','managers','analyzer','history'].includes(key)){
+        if(['grades','activity','managers','analyzer'].includes(key)){
           const team=from.get('team');if(team&&/^(?:mine|all|[0-9]{1,24})$/.test(team)&&team!=='all')u.searchParams.set('team',team);
         }
-        if(['market','rankings','compare','players'].includes(key)){
-          const p=from.get('p');if(p){const first=p.split(',').filter(Boolean)[0];if(key==='market'&&first)u.searchParams.set('p',first);else if(key==='compare')u.searchParams.set('p',p);else if(key==='rankings'&&first)u.searchParams.set('p',first);else if(key==='players'&&first)u.searchParams.set('p',first);}
+        if(currentWorkspace?.key==='market'&&['market','compare'].includes(key)){
+          const p=from.get('p');if(p){const first=p.split(',').filter(Boolean)[0];if(key==='market'&&first)u.searchParams.set('p',first);else if(key==='compare')u.searchParams.set('p',p);}
         }
       }
       return u.href;
@@ -154,30 +217,31 @@
 
     // Mobile bottom bar and tablet top tabs: four destinations with icon + label.
     const primaryHref=g=>hrefFor(g.workspaces[0].key);
-    const tabsHtml=primary.map(g=>{
+    const tabsHtml=phone
+      ? primary.map(g=>{
+          const on=g===currentCategory;
+          return `<a href="${Vault.escapeHtml(primaryHref(g))}" ${on?'aria-current="page"':''} class="relative px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap shrink-0 ${on?'text-white bg-white/[0.07]':'text-zinc-400 hover:text-white'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.icon]}</svg><span>${g.name}</span></a>`;
+        }).join('')
+      : primary.map(g=>`<a href="${Vault.escapeHtml(primaryHref(g))}" ${g===currentCategory?'aria-current="page"':''} class="relative px-3 py-1.5 rounded-lg text-[14px] font-medium whitespace-nowrap shrink-0 ${g===currentCategory?'text-white bg-white/[0.07]':'text-zinc-400 hover:text-white'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ICONS[g.name]}</svg><span>${g.name}</span></a>`).join('');
+    const barHtml=phone?`<nav class="vn-bar" aria-label="Main navigation">${primary.map(g=>{
       const on=g===currentCategory;
-      return `<a href="${Vault.escapeHtml(primaryHref(g))}" ${on?'aria-current="page"':''} class="relative px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap shrink-0 ${on?'text-white bg-white/[0.07]':'text-zinc-400 hover:text-white'}"><svg class="vn-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.icon]}</svg><span>${g.name}</span></a>`;
-    }).join('');
-    const barHtml=`<nav class="vn-bar" aria-label="Main navigation">${primary.map(g=>{
-      const on=g===currentCategory;
-      return `<a href="${Vault.escapeHtml(primaryHref(g))}" data-destination="${g.name}" ${on?'aria-current="page"':''} class="${on?'is-active':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.icon]}</svg><span>${g.name}</span></a>`;
-    }).join('')}</nav>`;
+      return `<a href="${Vault.escapeHtml(primaryHref(g))}" data-destination="${g.name}" ${on?'aria-current="page"':''} class="${on?'is-active':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[g.icon]||ICONS[g.name]}</svg><span>${g.name}</span></a>`;
+    }).join('')}</nav>`:'';
 
     // Directory / sidebar links. Each workspace stays directly addressable.
-    const navLink=w=>`<a data-workspace-key="${w.key}" data-nav-search="${Vault.escapeHtml(w.aliases||'')}" class="v2-destination" href="${Vault.escapeHtml(hrefFor(w.key,true))}" ${isCurrentWorkspace(w)?'aria-current="page"':''}>${Vault.escapeHtml(w.name)}</a>`;
+    const navLink=w=>`<a data-workspace-key="${w.key}" data-nav-search="${Vault.escapeHtml(w.aliases||'')}" class="v2-destination" href="${Vault.escapeHtml(hrefFor(w.key,phone))}" ${isCurrentWorkspace(w)?'aria-current="page"':''}>${Vault.escapeHtml(w.name)}</a>`;
     const destinationSections=categories.map(c=>`<section class="v2-nav-section" aria-label="${c.name}"><h2>${c.name}</h2>${c.workspaces.map(navLink).join('')}</section>`).join('');
 
-    // Sub-navigation lives inside each destination screen; the four tabs switch areas.
-    const workspaceHtml='';
+    // Desktop workspace views restore the deployed contextual tabs; phones keep the mobile flow.
+    const categoryViews=phone?[]:(currentCategory?.workspaces||[]).map(w=>[w.key,w.key==='overview'?'Teams':w.name]);
+    const workspaceViews=phone?[]:(currentWorkspace?.views||[]);
+    const viewLinks=(views,kind)=>views.map(([key,label])=>`<a data-workspace-view="${key}" href="${Vault.escapeHtml(hrefFor(key,true))}" ${(kind==='category'?(key===active||key===currentWorkspace?.key):active===key)?'aria-current="page"':''}>${Vault.escapeHtml(label)}</a>`).join('');
+    const workspaceInner=(categoryViews.length>1?`<div class="vn-workspace vn-category"><nav class="vn-workspace-tabs" aria-label="${Vault.escapeHtml(currentCategory.name)} tools">${viewLinks(categoryViews,'category')}</nav></div>`:'')+(workspaceViews.length>1?`<div class="vn-workspace vn-local-views"><div class="vn-workspace-label">${Vault.escapeHtml(currentWorkspace.name)}</div><nav class="vn-workspace-tabs" aria-label="${Vault.escapeHtml(currentWorkspace.name)} views">${viewLinks(workspaceViews,'local')}</nav></div>`:'');
+    const workspaceHtml=phone?'':(workspaceInner?`<div class="vn-workspace-scope" role="navigation" aria-label="Workspace views">${workspaceInner}</div>`:'');
 
-    const sidebarHtml=shell?`<aside class="vn-sidebar v2-sidebar" aria-label="Vault navigation">
-      <a class="v2-brand" href="${leagueId && Vault.getMyTeamId(leagueId) ? Vault.linkTo('today.html',leagueId) : 'index.html'}"><img src="brand/vault-dial-128.png" alt="" width="32" height="32"><span><strong>The Vault</strong><small>DYNASTY FRONT OFFICE</small></span></a>
-      <div class="v2-side-context"><span class="v2-side-league-label">League</span><strong id="vnSideLeague">Your league</strong><span id="vnSideTeam" class="v2-side-team">Choose your team</span></div>
-      <nav aria-label="All destinations">${destinationSections}</nav>
-      <div class="v2-side-foot"><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></div>
-    </aside>`:'';
+    const sidebarHtml=shell?`<aside class="vn-sidebar v2-sidebar" aria-label="Desktop workspaces"><a class="v2-brand" href="${leagueId ? Vault.linkTo('today.html',leagueId) : 'index.html'}"><img src="brand/vault-dial-128.png" alt="" width="32" height="32"><span><strong>The Vault</strong><small>DYNASTY FRONT OFFICE</small></span></a><nav aria-label="Workspaces">${destinationSections}</nav><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></aside>`:'';
 
-    const directoryHtml=shell?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle">
+    const directoryHtml=shell?(phone?`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle">
       <div class="v2-directory-head"><div><h2 id="v2DirectoryTitle" tabindex="-1">All tools &amp; settings</h2><p class="ds-caption">Jump to any destination, player or team.</p></div><button type="button" id="v2DirectoryClose" aria-label="Close all tools">✕</button></div>
       <label for="v2DirectorySearch" class="sr-only">Find a destination, player or team</label>
       <div class="ds-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="v2DirectorySearch" type="search" placeholder="Search tools, players or teams" autocomplete="off" enterkeyhint="go"></div>
@@ -187,7 +251,7 @@
       <div class="v2-directory-foot"><button class="btn-ghost" id="vnSettings" type="button">Settings</button><a class="vault-link" href="offline.html">Offline access</a></div>
       <div id="v3EntityResults" aria-live="polite"></div>
       <a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a>
-    </dialog>`:'';
+    </dialog>`:`<dialog id="v2Directory" aria-labelledby="v2DirectoryTitle"><div class="v2-directory-head"><h2 id="v2DirectoryTitle" tabindex="-1">More</h2><button type="button" id="v2DirectoryClose" aria-label="Close workspace directory">✕</button></div><label for="v2DirectorySearch" class="sr-only">Find a workspace</label><input id="v2DirectorySearch" type="search" placeholder="Find tools, players, teams, or ‘trades player’…" autocomplete="off"><div id="v2DirectoryResults">${destinationSections}</div><p id="v2DirectoryEmpty" hidden>No matching workspace, player or team.</p><div class="vn-help-note" aria-label="Quick tips"><strong>Quick tips</strong><span>Click or tap any player or team name for its card. Dotted words and a small ? explain terms. Press <kbd>Alt</kbd>+<kbd>K</kbd> for tools and search.</span></div><div class="flex gap-3 items-center"><button class="btn-ghost" id="vnSettings" type="button">Settings</button><a class="vault-link" href="offline.html">Offline access</a></div><div id="v3EntityResults" aria-live="polite"></div><a class="v2-switch" href="index.html">Switch league <span aria-hidden="true">›</span></a></dialog>`):'';
 
     document.body.classList.toggle('vn-app-shell',shell);
     document.body.classList.toggle('vault-v2',shell);
@@ -313,23 +377,37 @@ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .vn-desktop-only{display:none}
 @media(min-width:1280px){.vn-preferences .vn-desktop-only{display:block}}
 
-/* Contextual destination tabs */
+/* Shared local view navigation matches the deployed desktop workspace tabs. */
 .vn-workspace-scope{background:rgba(16,17,20,.92);border-bottom:1px solid var(--v-border,rgba(255,255,255,.08))}
-.vn-workspace{max-width:1440px;margin:0 auto;padding:9px 18px 8px;display:flex;align-items:center;gap:12px;min-width:0}
-.vn-workspace-label{display:none}
-.vn-workspace-tabs{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:1px}
-.vn-workspace-tabs::-webkit-scrollbar{display:none}
-.vn-workspace-tabs a{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:38px;padding:6px 13px;border:1px solid var(--v-border,rgba(255,255,255,.08));border-radius:999px;color:var(--v-text-2,#B9BDC6);font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap;line-height:1.25;transition:background .12s ease,border-color .12s ease,color .12s ease}
-.vn-workspace-tabs a:hover{color:var(--v-text,#F5F2EB);border-color:var(--v-border-strong,rgba(255,255,255,.14))}
-.vn-workspace-tabs a[aria-current="page"]{background:var(--v-gold-soft,rgba(212,175,87,.12));border-color:var(--v-gold-line,rgba(212,175,87,.32));color:var(--v-gold-hi,#EAC97E);font-weight:650}
-.vn-workspace-tabs a:focus-visible{outline:2px solid var(--v-gold-hi,#EAC97E);outline-offset:2px}
-@media(min-width:1280px){.vn-workspace-scope:not(.vn-force){display:none}}
-@media(max-width:767px){
-  .vn-workspace{padding:7px 12px 6px}
-  .vn-workspace-tabs{gap:5px}
-  .vn-workspace-tabs a{min-height:38px;padding:6px 12px;font-size:12px}
-}
+.vn-workspace{max-width:1400px;margin:0 auto;padding:12px 18px 4px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.vn-workspace-label{font-size:13px;font-weight:650;color:var(--gold-hi,#e3b04b)}
+.vn-workspace-tabs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.vn-workspace-tabs a{display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border:1px solid var(--line-strong,rgba(255,255,255,.18));border-radius:8px;color:var(--text-2,#a9b4c3);font-size:13px;text-decoration:none;line-height:1.3}
+.vn-workspace-tabs a[aria-current=page]{background:var(--surface-2,#232d39);border-color:var(--gold,#e3b04b);color:var(--gold-hi,#e3b04b);font-weight:650}
+.vn-workspace-tabs a:focus-visible{outline:2px solid #e3b04b;outline-offset:2px}
 @media print{.vn-workspace-scope{display:none}}
+/* Desktop restores the deployed PC header and sidebar measurements. */
+@media(min-width:768px){
+  .vault-v2 #vault-nav .v2-header{background:rgba(16,20,27,.96);border-bottom-color:var(--v-border,rgba(255,255,255,.08));-webkit-backdrop-filter:saturate(120%) blur(10px);backdrop-filter:saturate(120%) blur(10px)}
+  .vault-v2 #vault-nav .v2-header>div:first-child{max-width:none;min-height:60px;padding:10px 18px;gap:12px}
+  .v2-current strong{font-size:14px;line-height:1.2}
+  .v2-current span{font-size:11.5px;line-height:1.25}
+  .vault-v2 #vault-nav .v2-go{min-height:36px;padding:7px 12px;font-size:13px;gap:12px}
+}
+@media(min-width:1280px){
+  body.vault-v2.vn-app-shell{padding-left:218px}
+  .vault-v2 #vault-nav .v2-sidebar{width:218px;padding:0 10px 14px;background:#141a23}
+  .vault-v2 #vault-nav .vn-sidebar .v2-brand{min-height:68px;display:flex;align-items:center;gap:9px;padding:12px 9px;border-bottom:1px solid var(--line,rgba(255,255,255,.1));margin-bottom:8px;text-decoration:none}
+  .vault-v2 #vault-nav .vn-sidebar .v2-brand img{width:32px;height:32px;flex:none}
+  .vault-v2 #vault-nav .vn-sidebar .v2-brand strong{font-size:16px;line-height:1.2;letter-spacing:0}
+  .vault-v2 #vault-nav .vn-sidebar .v2-brand small{font-size:9px;letter-spacing:.07em}
+  .vault-v2 #vault-nav .vn-sidebar nav .v2-nav-section{padding:6px 0;margin:0 0 3px;border:0}
+  .vault-v2 #vault-nav .vn-sidebar nav .v2-nav-section h2{padding:4px 10px;font-size:10px;letter-spacing:.06em;color:var(--text-2,#a9b4c3);font-weight:650}
+  .vault-v2 #vault-nav .vn-sidebar .v2-destination{min-height:32px;padding:6px 10px;border-radius:6px;font-size:13px;border-left:2px solid transparent;box-shadow:none;background:transparent;color:var(--text-2,#a9b4c3);font-weight:400}
+  .vault-v2 #vault-nav .vn-sidebar .v2-destination:hover{background:var(--surface-2,#232d39);color:var(--text,#e8edf5)}
+  .vault-v2 #vault-nav .vn-sidebar .v2-destination[aria-current="page"]{background:var(--surface-2,#232d39);color:var(--gold-hi,#e3b04b);border-left-color:var(--gold,#e3b04b);font-weight:600;box-shadow:none}
+  .vault-v2 #vault-nav .vn-sidebar .v2-switch{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line,rgba(255,255,255,.1));min-height:0;padding:10px;font-size:13px;font-weight:400;border-radius:0}
+}
 
 /* Mobile header */
 @media (max-width:767px){
@@ -407,12 +485,12 @@ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
             <span class="hidden sm:inline text-[15px] font-semibold tracking-[-0.01em] text-zinc-100 whitespace-nowrap">The Vault</span>
           </a>
           ${shell?`<div class="v2-current"><strong id="vnLeagueName">Your league</strong><span id="vnPageName">${Vault.escapeHtml(pageName)}</span></div>`:''}
+          ${shell?'<button id="v2DirectoryOpen" type="button" class="v2-go" aria-haspopup="dialog" aria-controls="v2Directory" aria-expanded="false">More <kbd>Alt K</kbd></button>':''}
           <nav aria-label="Primary destinations" class="vn-tabs flex-1 min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none">${tabsHtml}</nav>
           <div class="v2-header-actions flex items-center justify-end gap-2">
             ${typeof PlayerCard !== 'undefined' ? '<button id="vnSearch" type="button" aria-label="Find a player or team" title="Find a player or team (Ctrl+K)" class="btn-ghost size-9 shrink-0 grid place-items-center"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>' : ''}
             <select id="myTeamPick" data-search="Your team…" aria-label="Your team" title="Your team — pages open on it and mark it with a You tag" class="hidden min-w-0 bg-[#14161a] border border-white/10 rounded-lg px-2 py-1.5 text-[12px] text-zinc-200"></select>
             ${shell?`<button id="vnAllTools" type="button" aria-label="Tools and settings" aria-haspopup="dialog" aria-controls="v2Directory" aria-expanded="false" class="${currentCategory && !primary.includes(currentCategory)?'is-active':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Tools</span></button>`:''}
-            ${shell?'<button id="v2DirectoryOpen" type="button" class="v2-go" aria-haspopup="dialog" aria-controls="v2Directory">All tools <kbd>Alt K</kbd></button>':''}
             ${moreHtml}
           </div>
         </div>
@@ -433,9 +511,11 @@ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
           let count=0;
           for(const link of section.querySelectorAll('a[data-workspace-key]')){
             const w=workspaces.find(w=>w.key===link.dataset.workspaceKey);
-            const show=matches(section.getAttribute('aria-label')+' '+w.name+' '+(w.aliases||''));
-            link.href=hrefFor(w.key,true);
-            link.textContent=w.name;
+            const views=words.length?(w.views||[]).filter(v=>matches(v[1]+' '+v[2])):[];
+            const show=matches(section.getAttribute('aria-label')+' '+w.name+' '+(w.aliases||''))||views.length>0;
+            const direct=views.length===1?views[0]:null;
+            link.href=hrefFor(direct?direct[0]:w.key,true);
+            link.textContent=w.name+(direct?' · '+direct[1]:'');
             link.hidden=!show;
             if(show)count++;
           }

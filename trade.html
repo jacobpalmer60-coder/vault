@@ -434,7 +434,8 @@
  .trade-page .trade-workspace #tradePlaceholder{padding:10px 12px;min-height:0;max-height:none}
  .trade-page .trade-workspace #tradePlaceholder p{margin:4px 0}
 }
-/* Vault 2.0 Trade Calculator */
+/* Vault 2.0 Trade Calculator (phone only; desktop keeps the deployed calculator styles) */
+@media(max-width:767px){
 .trade-page h1.display{font-family:Inter,system-ui,sans-serif;letter-spacing:-.03em;font-size:clamp(26px,4vw,32px);font-weight:700}
 .trade-page .vault-view-tabs{gap:6px}
 .trade-page .vault-view-tabs a{min-height:38px;border-radius:10px;font-weight:600}
@@ -489,6 +490,9 @@
 .trade-polish #verdictDock,.trade-page #verdictDock{background:rgba(28,30,35,.97)!important;border:1px solid var(--v-gold-line)!important;border-radius:14px!important;box-shadow:0 14px 40px rgba(0,0,0,.5)!important;padding:9px 12px!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #verdictDock .num{font-weight:700;letter-spacing:-.02em}
 @media(max-width:767px){.trade-page #verdictDock:not(.hidden){display:block!important;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom))!important;border-radius:14px;max-width:none!important;width:auto;z-index:44}}
+}
+.trade-phone-tabs{display:none}
+@media(max-width:767px){.trade-desktop-tabs{display:none!important}.trade-phone-tabs{display:flex}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased trade-page">
@@ -505,7 +509,15 @@
     <button id="pasteLauncher" type="button" onclick="openPaste()" title="Paste a trade from Sleeper or your group chat" class="hidden trade-paste shrink-0" aria-label="Paste a trade">Paste a trade</button>
   </div>
 
-  <nav class="vault-view-tabs" aria-label="Trade workspace views">
+  <nav class="vault-view-tabs trade-desktop-tabs" aria-label="Trade workspace shortcuts">
+    <a href="trade.html" aria-current="page">Trade Calculator</a>
+    <a href="trade.html?coach=discover" data-vault-coach>Trade Coach</a>
+    <a data-vault-page="trade_grades.html">Trade Grades ↗</a>
+    <a data-vault-page="managers.html">Managers ↗</a>
+    <a data-vault-page="draft.html">Draft Center ↗</a>
+    <a data-vault-page="activity.html">Activity ↗</a>
+  </nav>
+  <nav class="vault-view-tabs trade-phone-tabs" aria-label="Trade workspace views">
     <a href="trade_home.html" data-vault-page="trade_home.html">Trade menu</a>
     <a href="trade.html" aria-current="page">Calculator</a>
     <a href="trade.html?coach=discover" data-vault-coach>Trade Coach</a>
@@ -787,7 +799,7 @@
 <script src="package-pricing.js?v=19ae330e"></script>
 <script src="roster-plan.js?v=b6647259"></script>
 <script src="league-intelligence.js?v=c9d4a22b"></script>
-<script src="vault-nav.js?v=6751a7e0"></script>
+<script src="vault-nav.js?v=f32a866b"></script>
 <script src="trade-policy.js?v=128c3ecd"></script>
 <script src="trade-price-audit-ui.js?v=03684ea6"></script>
 <script src="team-impact.js?v=0b178c6b"></script>
