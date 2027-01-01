@@ -26,7 +26,7 @@ assert.ok(trade.includes('id="tradePackage"')&&trade.includes('id="tradeBuildCol
 assert.ok(trade.includes('data-tab="details"] #siteStatus:not(.hidden)'));
 assert.ok(trade.includes('id="advancedVerdict"')&&trade.includes('Pricing breakdown and team plans')&&trade.includes('Why it matters:'));
 assert.ok(trade.includes("basis:'market'"),'no unsupported individual willingness claim in the verdict');
-for(const group of ['Home','League','Trade','Market','More'])assert.ok(nav.includes("name:'"+group+"'"),'Missing workspace '+group);
+for(const group of ['Home','Trade','Grades','Managers','League','Players','Research'])assert.ok(nav.includes("name:'"+group+"'"),'Missing workspace '+group);
 assert.ok(nav.includes('repeat(5,minmax(0,1fr))')&&nav.includes('vn-sidebar')&&nav.includes("Vault.linkTo('today.html',leagueId)"));
 assert.ok(nav.includes('[RESEARCH,...INFO]')&&today.includes('myTradeResultsLink'));
 const league=read('app.html');assert.ok(league.includes('leagueCardView')&&league.includes('leagueTableView')&&league.includes('vault_league_layout'));

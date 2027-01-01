@@ -17,7 +17,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#101114">
 <link rel="manifest" href="site.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The Vault">
@@ -25,6 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
 <style>
   .hwg h2 { font-size: 16px; font-weight: 600; color: #f4f4f5; margin-bottom: 8px; }
   .hwg p, .hwg li { font-size: 13px; line-height: 1.7; color: #d4d4d8; }
@@ -133,6 +134,7 @@
       <p><strong>Timing for mixed packages.</strong> Players and draft picks use separate dated marks in the shared outcome engine. Pick marks hold one fixed trade-date estimated slot price and stop before the draft year; they show price movement of that fixed slot only and do not infer changes in the projected slot. Outgoing package lines report avoided depreciation (sold assets that fell), missed appreciation (sold assets that rose) and net market return separately at every matured horizon, using one complete outgoing package base and the observation dates shown. The two gross components sum to net market return, which is a market observation and not realized profit. A horizon without every outgoing asset priced stays pending or missing and gets no partial total. Unresolved draft rights have no player production until a recorded conversion, and later moves are labeled from ownership lineage. These retrospective measures do not change the price grade or Vault Values.</p>
       <p><strong>Archived roster evidence (first phase).</strong> For trades after each season's latest completed draft, Vault now replays recorded completed player moves backward from that season's archived rosters. If those moves reconcile, the Trade Grades details show provisional pre-trade player counts for both teams. If transactions are missing, a draft lies between the trade and the available roster, or the replay cannot reconcile a move, it reports the gap rather than claiming a past roster. Reconciled player membership and prior game data can support estimated strategic grades; counts alone are not sufficient.</p>
        <p><strong>Historical lineup, roster-fit, and timeline effects are not graded.</strong> We cannot reliably reconstruct each manager's exact roster, plan, projections, and standings at the moment of every archived transaction. Using today's roster would produce a false historical verdict. The live Trade Calculator still evaluates both teams' fit and playoff changes before a proposed trade.</p>
+      <p><strong>Win measures after the trade stay separate from the grade.</strong> Direct reversal is a single-trade counterfactual: the covered games with this trade compared with the same games with this trade reversed, other trades held fixed. Allocated wins are the trade's regular-season marginal share when overlapping covered trades reverse together; playoff allocation is shown separately in the full calculation. When a measure has no covered evidence, it says “Direct reversal unavailable” or “Allocated wins unavailable” rather than zero. Estimates, exact zeros, rounded nonzero results and approximate split uncertainty are labeled; none of these measures changes the trade-date grade.</p>
       </details>
     </section>
 
@@ -264,7 +266,7 @@
 </div>
 
 <script src="vault-core.js?v=bd532b2b"></script>
-<script src="vault-nav.js?v=dd6dd4fe"></script>
+<script src="vault-nav.js?v=078dca4d"></script>
 <script>
 // Fill every figure from the live settings so this page can't drift from the
 // math it describes.

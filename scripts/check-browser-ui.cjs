@@ -102,10 +102,12 @@ async function checkRoutes(browser,origin,width){
   });
   const groups={
     Home:'today weekly_recap',
-    League:'app team-analyzer managers activity trade_grades playoffs league_history draft',
-    Trade:'trade',
-    Market:'market player_rankings compare trade_database trade_lab',
-    More:'status patch_notes how_we_grade proof'
+    Trade:'trade trade_database trade_lab',
+    Grades:'trade_grades activity',
+    Managers:'managers team-analyzer league_history',
+    League:'app playoffs draft transition',
+    Players:'market player_rankings compare',
+    Research:'how_we_grade proof patch_notes status'
   };
   for(const [area,files] of Object.entries(groups)){
     for(const file of files.split(' ')){
@@ -116,7 +118,7 @@ async function checkRoutes(browser,origin,width){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),file+' overflow '+width);
       if(file==='market'||file==='activity'){
         const key=file==='market'?'compare':'grades';
-        const target=page.locator('[data-workspace-view="'+key+'"]');
+        const target=width>=1280?page.locator('.v2-sidebar a[href*="'+(file==='market'?'compare.html':'trade_grades.html')+'"]').first():page.locator('[data-workspace-view="'+key+'"]');
         await target.click();
         await page.waitForURL(file==='market'?'**/compare.html?**':'**/trade_grades.html?**');
         const dest=page.url();
@@ -250,7 +252,7 @@ async function main(){
       await page.route('**/vault-core.js*',r=>r.fulfill({body:fixture+"\nObject.assign(Vault,{buildLeagueTeams:async()=>({league:{name:'Fixture League'},teams:four.map((t,i)=>({...t,overall:12000+i*1000,plist:[],lineup:[{id:'p'+i,ppg:15}],opt:90+i*5,qb:3000+i*100,rb:2000+i*100,wr:5000,te:2000,picksValue:1000,picks:[],projected:{playoffPct:60,championshipPct:15}})),source:{transactionWeeks:[null,[{transaction_id:'998',type:'trade',status:'complete',roster_ids:[1,2]}]]},remainingWeeks:[],isSF:true}),teamLabel:(u,id)=>u.display_name||'Team '+id,teamMode:()=> 'contend',positionalProfile:()=>({needs:['rb'],surpluses:[]}),tradePartnerSuggestions:()=>{window.screens=(window.screens||0)+1;return []},fatalFlaws:()=>[],fetchPlayerValueHistory:async()=>{window.historyLoads=(window.historyLoads||0)+1;return null},injuryText:()=>null});",contentType:'text/javascript'}));
       await page.goto(origin+'/today.html?league_id=123',{waitUntil:'domcontentloaded'});
       await page.locator('#body:not(.hidden)').waitFor();
-      assert.deepEqual(await page.locator('.vn-bar > * span').allTextContents(),['Home','League','Trade','Market','More']);
+      assert.deepEqual(await page.locator('.vn-bar > * span').allTextContents(),['Home','Trade','Grades','Managers','League']);
       const snapshotVersion=await page.evaluate(()=>{
         const league_id='123456789012';
         const teams=[1,2,3,4].map(rosterId=>({rosterId,overall:12000}));
@@ -286,7 +288,7 @@ async function main(){
       await page.locator('#v2BoardValue').click();
       await page.locator(width<768?'#vnAllTools':'#v2DirectoryOpen').click();
       assert.ok(await page.locator('#v2Directory').isVisible(),'Workspace directory available '+width);
-      assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),13,'Unified workspace directory '+width);
+      assert.equal(await page.locator('#v2DirectoryResults a[data-workspace-key]:visible').count(),22,'Unified workspace directory '+width);
       for(const key of ['app','trade','managers','draft','market','trade_lab','transition'])assert.ok(await page.locator('#v2DirectoryResults a[href*="'+key+'.html"]').isVisible(),'Direct destination '+key+' '+width);
       await page.locator('#v2DirectorySearch').fill('trade grades');
       assert.equal(await page.locator('#v2DirectoryResults a:visible').count(),1);
@@ -503,6 +505,9 @@ async function main(){
       assert.match(await chain.innerText(),/0 later exchanges · 1 draft conversions/);
       assert.match(await chain.innerText(),/connected assets later supplied verified starter points/);
       assert.equal(await chain.getByText('Selected rookie',{exact:false}).isVisible(),false);
+      const completeChain=chain.getByText(/Complete asset chain/).first();
+      await completeChain.focus();
+      await completeChain.press('Enter');
       const branch=chain.getByText('Show resulting assets');
       await branch.focus();
       await branch.press('Enter');

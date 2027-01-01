@@ -45,6 +45,7 @@ on:
       - scripts/check-long-session-441.cjs
       - scripts/check-vault451-browser.cjs
       - scripts/check-vault46-browser.cjs
+      - scripts/check-trade-back-browser.cjs
       - scripts/lib-browser-error-filter.cjs
       - scripts/check-browser-error-filter.cjs
       - scripts/lib-vault-browser-fixture.cjs
@@ -92,6 +93,9 @@ jobs:
       - name: Test Vault 4.6 module split, journey context, sensitivity and lifecycle branching
         if: inputs.webkit_only != true
         run: node scripts/check-vault46-browser.cjs chromium
+      - name: Test Trade Grades trade-to-trade Back and precise win labels
+        if: inputs.webkit_only != true
+        run: node scripts/check-trade-back-browser.cjs chromium
       - name: Test Vault 5.0 product, mobile, accessibility and interaction resilience
         if: inputs.webkit_only != true
         run: node scripts/audit-vault50-product-mobile.cjs
@@ -103,6 +107,7 @@ jobs:
           node scripts/check-long-session-441.cjs webkit
           node scripts/check-vault451-browser.cjs webkit
           node scripts/check-vault46-browser.cjs webkit
+          node scripts/check-trade-back-browser.cjs webkit
       - name: Verify public Pages assets and mobile navigation
         if: github.event_name == 'push' && github.repository == 'jacobpalmer60-coder/vault'
         timeout-minutes: 4
