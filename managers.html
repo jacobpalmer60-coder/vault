@@ -136,6 +136,31 @@
 .md-appendix{margin-top:8px;border:1px solid var(--v-border);border-radius:12px;padding:10px 12px;background:var(--v-surface)}
 .md-appendix summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--v-text-2);min-height:32px;display:flex;align-items:center}
 .md-appendix[open] summary{margin-bottom:8px}
+.manager-brief{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.manager-brief-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.manager-brief-name{font-family:var(--v-font-display);font-size:22px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.1;color:var(--v-text);margin:0}
+.manager-brief-takeaway{font-size:14px;line-height:1.45;font-weight:600;color:var(--v-text);margin:0;overflow-wrap:anywhere}
+.manager-brief-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.manager-brief-kpi{border:1px solid var(--v-border);border-radius:10px;background:rgba(255,255,255,.035);padding:8px 9px;min-width:0}
+.manager-brief-kpi span{display:block;font-size:10.5px;color:var(--v-text-3);text-transform:uppercase;letter-spacing:.03em}
+.manager-brief-kpi strong{display:block;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.manager-brief-kpi small{display:block;font-size:10.5px;color:var(--v-text-3);line-height:1.3;margin-top:1px}
+.manager-brief-kpi em{font-style:normal;color:var(--v-gold-hi);font-weight:650}
+@media(max-width:480px){.manager-brief-kpi strong{font-size:17px}.manager-brief-kpi strong.is-unavailable{font-size:13px;letter-spacing:-.01em}}
+@media(max-width:360px){.manager-brief-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-brief-kpi strong{font-size:18px}.manager-brief-kpi strong.is-unavailable{font-size:16px}}
+.manager-brief-chart{margin:0;padding:10px 12px;border:1px solid var(--v-border);border-radius:12px;background:rgba(255,255,255,.03)}
+.manager-brief-chart h4{font-size:13px;font-weight:650;margin:0 0 1px}
+.manager-chart-wrap{margin-top:4px}
+.manager-chart-svg{display:block;width:100%;height:auto}
+.manager-recent-trades{margin-top:0}
+.manager-asset-line{margin:3px 0 0;display:flex;gap:6px;align-items:flex-start;color:var(--v-text-2);line-height:1.4;flex-wrap:wrap}
+.mrt-label{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 5px;border-radius:5px;margin-top:1px}
+.mrt-label.is-sent{color:var(--v-text-2);background:rgba(255,255,255,.07)}
+.mrt-label.is-received{color:var(--v-positive);background:var(--v-positive-soft)}
+.mrt-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}
+.mrt-action{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;border-radius:8px;border:1px solid var(--v-border);color:var(--v-text);font-size:12px;font-weight:650;text-decoration:none;background:var(--v-surface)}
+.mrt-action.is-primary{border-color:var(--v-gold-line);background:var(--v-gold-soft);color:var(--v-gold-hi)}
+.mrt-action:hover{border-color:var(--v-border-strong)}
 @media(max-width:480px){
   .manager-dash{padding:11px}
   .md-title h3{font-size:18px}
@@ -162,9 +187,17 @@
       <button type="button" onclick="location.reload()" class="text-[12px] text-amber-300 underline underline-offset-2 hover:text-amber-100">Refresh Sleeper trades</button>
     </div>
     <p class="vault-page-intro">Records, grades and estimated impact follow franchises across ownership changes. Personal tendencies use only corroborated initiations by the current primary manager.</p>
-    <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
-    <p id="tradeCoverage" class="text-[12px] text-zinc-400 mt-2" aria-live="polite"></p>
   </div>
+
+  <!-- Manager overview first: record, key takeaway, season chart and recent trade history. -->
+  <div id="yourRecord" class="hidden mb-8"></div>
+  <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
+  <p id="tradeCoverage" class="text-[12px] text-zinc-400 mt-2" aria-live="polite"></p>
+
+  <div id="managerSearchTools" class="vault-page-tools hidden mb-3"><label class="flex items-center gap-2 text-[13px] text-zinc-400">Find manager <input type="search" id="managerSearch" class="vault-input" placeholder="Team or username" autocomplete="off"></label><span id="managerSearchCount" class="text-[12px] text-zinc-400" role="status"></span></div>
+  <!-- Who pays up: what each manager has paid over (or under) KTC value, by the position of what they got. -->
+  <div id="summary" class="hidden mb-8"></div>
+  <details id="managerMarketDetails" class="card rounded-vault p-4 mb-8"><summary class="cursor-pointer text-[16px] font-semibold py-2">Market history by position</summary><div id="paysUp" class="hidden mt-3"></div></details>
 
   <details id="assetLifecycleExplorer" class="card rounded-vault p-4 mb-8" data-lifecycle-explorer-panel="1">
     <summary class="cursor-pointer text-[16px] font-semibold py-2">Universal asset lifecycle · all managers and assets</summary>
@@ -179,25 +212,19 @@
       <div id="lifecycleBenchmarkBody" class="mt-3 min-w-0"></div>
     </details>
   </details>
-
-  <div id="managerSearchTools" class="vault-page-tools hidden mb-3"><label class="flex items-center gap-2 text-[13px] text-zinc-400">Find manager <input type="search" id="managerSearch" class="vault-input" placeholder="Team or username" autocomplete="off"></label><span id="managerSearchCount" class="text-[12px] text-zinc-400" role="status"></span></div>
-  <!-- Who pays up: what each manager has paid over (or under) KTC value, by the position of what they got. -->
-  <div id="yourRecord" class="hidden mb-8"></div>
-  <div id="summary" class="hidden mb-8"></div>
-  <details id="managerMarketDetails" class="card rounded-vault p-4 mb-8"><summary class="cursor-pointer text-[16px] font-semibold py-2">Market history by position</summary><div id="paysUp" class="hidden mt-3"></div></details>
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
 </div>
 
 <script src="vault-core.js?v=bd532b2b"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="league-intelligence.js?v=c9d4a22b"></script>
-<script src="vault-nav.js?v=078dca4d"></script>
+<script src="vault-nav.js?v=6751a7e0"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=c7bfbee2"></script>
+<script src="player-card.js?v=e11bb1f5"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=d0e191ec"></script>
-<script src="trade-outcomes.js?v=56ea93e6"></script>
+<script src="trade-outcomes.js?v=4c2d87d3"></script>
 <script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script src="strategy-core.js?v=f16127d8"></script>
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
@@ -420,12 +447,12 @@ function renderSummaryTable(rows, teams) {
                 <td class="px-3 py-3 text-right" title="Net value from ${s.pricedTrades} of ${s.trades} recorded trades with reliable prices">${s.pricedTrades ? signedCell(s.netValue) : '—'}</td>
                 <td class="px-3 py-3 text-right" title="Current net value from ${s.pricedTrades} of ${s.trades} recorded trades with reliable prices">${s.pricedTrades ? signedCell(s.netValueToday) : '—'}</td>
                 <td class="hidden sm:table-cell px-4 py-3 text-right mono ${s.avgFit > 0.5 ? 'text-emerald-400' : s.avgFit < -0.5 ? 'text-rose-400' : 'text-zinc-400'}">${s.fitTrades ? (s.avgFit >= 0 ? '+' : '−') + Math.abs(s.avgFit).toFixed(1) : '—'}</td>`}
-              </tr>${open&&!desktop ? `<tr id="manager-detail-${s.rosterId}"><td colspan="${outcomes?(matchMedia('(min-width:640px)').matches?6:4):managerColumnsExpanded?8:(matchMedia('(min-width:640px)').matches?4:3)}" class="px-3 pb-3"><div class="manager-inline-detail">${managerRecordHtml(s.rosterId,true)}${renderCard(s)}${renderRecentManagerTrades(s.rosterId)}</div></td></tr>` : ''}`;
+              </tr>${open&&!desktop ? `<tr id="manager-detail-${s.rosterId}"><td colspan="${outcomes?(matchMedia('(min-width:640px)').matches?6:4):managerColumnsExpanded?8:(matchMedia('(min-width:640px)').matches?4:3)}" class="px-3 pb-3"><div class="manager-inline-detail">${managerRecordHtml(s.rosterId,true)}${renderCard(s)}</div></td></tr>` : ''}`;
             }).join('')}
           </tbody>
         </table>
       </div>
-    </div>${desktop?`<aside class="manager-inspector" aria-label="Selected manager">${selected?`<section id="manager-detail-${selected.rosterId}" class="min-w-0"><h2 class="text-[18px] font-semibold mb-3">${Vault.escapeHtml(selected.teamName)}</h2>${managerRecordHtml(selected.rosterId,true)}${renderCard(selected)}${renderRecentManagerTrades(selected.rosterId)}<a class="vault-btn vault-btn-muted mt-3" href="${Vault.escapeHtml(Vault.linkTo('team-analyzer.html')+'&team='+selected.rosterId+'#trades')}">Full team trade results</a></section>`:'<p class="text-[13px] text-zinc-400">Select a manager to inspect their trading history and tendencies.</p>'}</aside>`:''} </div>`;
+    </div>${desktop?`<aside class="manager-inspector" aria-label="Selected manager">${selected?`<section id="manager-detail-${selected.rosterId}" class="min-w-0"><h2 class="text-[18px] font-semibold mb-3">${Vault.escapeHtml(selected.teamName)}</h2>${managerRecordHtml(selected.rosterId,true)}${renderCard(selected)}<a class="vault-btn vault-btn-muted mt-3" href="${Vault.escapeHtml(Vault.linkTo('team-analyzer.html')+'&team='+selected.rosterId+'#trades')}">Full team trade results</a></section>`:'<p class="text-[13px] text-zinc-400">Select a manager to inspect their trading history and tendencies.</p>'}</aside>`:''} </div>`;
 }
 
 /* ---------- Who pays up ----------
@@ -500,34 +527,130 @@ function downloadManagerAudit(id) {
 }
 // Raw recent completed transactions belong to EVERY manager, even when
 // historical KTC prices are missing. Grades alone do not prove trade coverage.
+function managerLineageHref(a){
+  const u = new URL(Vault.linkTo('trade_grades.html'), location.href);
+  u.searchParams.set('section', 'lineage');
+  let token = '';
+  if(a && a.type === 'player' && a.id != null && /^\d+$/.test(String(a.id))) token = 'player:' + String(a.id);
+  else if(a && a.type === 'pick'){
+    const name = String(a.name || ''), season = a.season || (name.match(/20\d{2}/) || [])[0], round = a.round || (name.match(/round\s*(\d+)/i) || [])[1];
+    if(season && round) token = 'pick:' + season + '-' + round;
+  }
+  else token = String(a?.name || '');
+  if(token) u.searchParams.set('asset', token);
+  if(a && a.name) u.searchParams.set('asset_name', String(a.name));
+  return u.href;
+}
 function renderRecentManagerTrades(rosterId) {
   const state = managerRecordState;
   if (!state) return '';
   const trades = (state.tradeActivity || []).filter(tx => !tx._ownerAttributionUncertain &&
     (tx.roster_ids || []).some(r => String(r) === String(rosterId)))
     .sort((a,b) => Number(b.created || b.status_updated || 0) - Number(a.created || a.status_updated || 0));
+  const names = list => (list || []).map(a => Vault.escapeHtml(a?.name || 'Asset')).join(', ') || 'Nothing';
   const rows = trades.slice(0,10).map(tx => {
-    const partner = (tx.roster_ids || []).map(id =>
-      state.teams.find(t => String(t.rosterId) === String(id)))
+    const id = String(tx.transaction_id);
+    const partner = (tx.roster_ids || []).map(rid =>
+      state.teams.find(t => String(t.rosterId) === String(rid)))
       .find(t => t && String(t.rosterId) !== String(rosterId));
     const date = Number(tx.created || tx.status_updated || 0);
-    const id = String(tx.transaction_id);
-    const evidence=tx.attribution?.find(a=>String(a.handle)===String(rosterId));
-    const credit=evidence?.role==='primary'?'Creator matches listed primary':evidence?.role==='co-owner'?'Creator matches listed co-owner':'Individual unconfirmed';
-    const link = tx.priced
-      ? Vault.linkTo('trade_grades.html') + '#trade-' + encodeURIComponent(id)
-      : activityLink(rosterId);
-    return `<li class="border-t border-white/5 py-2 text-[12px] flex gap-2 flex-wrap items-baseline justify-between">
-      <span class="text-zinc-300">${date ? Vault.escapeHtml(fmtDate(date)) : 'Date unavailable'} · vs ${Vault.escapeHtml(partner?.teamName || 'Unknown manager')} · ${credit}</span>
-      <span class="flex gap-2 items-center flex-wrap"><span class="${tx.priced ? 'text-emerald-300' : 'text-amber-300'}">${tx.priced ? 'Graded' : 'Recorded · no reliable grade'}</span>
-      <a class="vault-link mono break-all" href="${Vault.escapeHtml(link)}">Sleeper #${Vault.escapeHtml(id)}</a></span>
+    const g = (state.allGraded || []).find(x => String(x.tx?.transaction_id) === id);
+    const side = g ? (String(g.teamA?.rosterId) === String(rosterId) ? 'A' : 'B') : null;
+    const received = side ? (side === 'A' ? g.toA : g.toB) : [];
+    const sent = side ? (side === 'A' ? g.toB : g.toA) : [];
+    const priced = g ? !g.anyMissingValue : tx.priced === true;
+    const evidence = tx.attribution?.find(a => String(a.handle) === String(rosterId));
+    const credit = evidence?.role === 'primary' ? 'Creator matches listed primary' : evidence?.role === 'co-owner' ? 'Creator matches listed co-owner' : 'Individual unconfirmed';
+    const viewHref = priced ? Vault.linkTo('trade_grades.html') + '#trade-' + encodeURIComponent(id) : activityLink(rosterId);
+    const followAsset = (received || []).find(a => a && a.name) || (sent || []).find(a => a && a.name) || null;
+    const followHref = followAsset ? managerLineageHref(followAsset) : '';
+    const assetsHtml = g
+      ? `<div class="mrt-assets"><p class="manager-asset-line"><span class="mrt-label is-sent">Sent</span><span>${names(sent)}</span></p><p class="manager-asset-line"><span class="mrt-label is-received">Received</span><span>${names(received)}</span></p></div>`
+      : '<p class="text-[12px] text-zinc-400 mt-1">Sent and received assets are unavailable for this recorded transaction.</p>';
+    return `<li class="manager-recent-trade border-t border-white/5 py-3 text-[12px]" data-recent-trade="${Vault.escapeHtml(id)}">
+      <div class="flex gap-2 flex-wrap items-baseline justify-between">
+        <span class="text-zinc-300">${date ? Vault.escapeHtml(fmtDate(date)) : 'Date unavailable'} · vs ${Vault.escapeHtml(partner?.teamName || 'Unknown manager')}</span>
+        <span class="${priced ? 'text-emerald-300' : 'text-amber-300'}">${priced ? 'Graded' : 'Recorded · no reliable grade'}</span>
+      </div>
+      <div class="text-[11px] text-zinc-500 mt-0.5">${credit}</div>
+      ${assetsHtml}
+      <div class="mrt-actions">
+        <a class="mrt-action is-primary" href="${Vault.escapeHtml(viewHref)}">View trade</a>
+        ${followHref ? `<a class="mrt-action" href="${Vault.escapeHtml(followHref)}">Follow assets</a>` : ''}
+        <span class="text-[11px] text-zinc-500 mono">Sleeper #${Vault.escapeHtml(id)}</span>
+      </div>
     </li>`;
   }).join('');
-  return `<section aria-label="Recent completed trades" class="rounded-xl border border-white/5 bg-black/20 p-3 mt-3">
-    <div class="flex justify-between gap-2 flex-wrap"><div class="text-[13px] font-semibold text-zinc-200">Recent completed trades</div>
-    <a class="vault-link text-[12px]" href="${Vault.escapeHtml(activityLink(rosterId))}">View all activity</a></div>
-    ${rows ? `<ul class="mt-2">${rows}</ul><p class="text-[11px] text-zinc-500 mt-1">Showing ${Math.min(trades.length,10)} of ${trades.length} recorded trades; unpriced trades remain part of activity.</p>` :
+  return `<section aria-label="Recent completed trades" class="manager-recent-trades rounded-xl border border-white/5 bg-black/20 p-3">
+    <div class="flex justify-between gap-2 flex-wrap items-baseline"><div class="text-[13px] font-semibold text-zinc-200">Trade history · Sent and Received</div>
+    <a class="vault-link text-[12px] inline-flex items-center min-h-[40px]" href="${Vault.escapeHtml((() => { const u = Vault.linkTo('trade_grades.html'); return u + (u.includes('?') ? '&' : '?') + 'team=' + encodeURIComponent(rosterId); })())}">See all trades</a></div>
+    ${rows ? `<ul class="mt-1">${rows}</ul><p class="text-[11px] text-zinc-500 mt-1">Showing ${Math.min(trades.length,10)} of ${trades.length} recorded trades; unpriced trades remain part of activity.</p>` :
       '<p class="text-[12px] text-zinc-500 mt-2">No attributable completed trades yet.</p>'}
+  </section>`;
+}
+function managerBriefHtml(team, rosterId){
+  const state = managerRecordState, esc = Vault.escapeHtml, finite = Number.isFinite;
+  const seasonMap = new Map();
+  for(const g of state.allGraded || []){
+    if(!g || g.tx?._ownerAttributionUncertain) continue;
+    const side = String(g.teamA?.rosterId) === String(rosterId) ? 'A' : String(g.teamB?.rosterId) === String(rosterId) ? 'B' : null;
+    if(!side) continue;
+    const yr = String(g.tx?.season || 'Unknown');
+    if(!seasonMap.has(yr)) seasonMap.set(yr, { season: yr, trades: 0, covered: 0, wins: 0 });
+    const row = seasonMap.get(yr); row.trades++;
+    try { const r = VaultTradeOutcomes.sideResult(g, side); if(finite(r?.share?.total)){ row.covered++; row.wins += r.share.total; } } catch {}
+  }
+  const seasonRows = [...seasonMap.values()].sort((a, b) => {
+    const an = Number(a.season), bn = Number(b.season);
+    if(Number.isFinite(an) && Number.isFinite(bn)) return an - bn;
+    return a.season === 'Unknown' ? 1 : -1;
+  });
+  const coveredRows = seasonRows.filter(r => r.covered > 0);
+  const totalWins = coveredRows.reduce((n, r) => n + r.wins, 0);
+  const totalTrades = seasonRows.reduce((n, r) => n + r.trades, 0);
+  const coveredTrades = coveredRows.reduce((n, r) => n + r.covered, 0);
+  const signed2 = v => !finite(v) ? 'Unavailable' : v === 0 ? '0.00' : Math.abs(v) < .005 ? '≈' + (v > 0 ? '+' : '−') + '0.00' : (v > 0 ? '+' : '') + v.toFixed(2);
+  const rec = team.record && finite(team.record.wins) ? `${team.record.wins}-${team.record.losses}${team.record.ties ? '-' + team.record.ties : ''}` : null;
+  const games = team.record ? ((team.record.wins || 0) + (team.record.losses || 0) + (team.record.ties || 0)) : 0;
+  let takeaway = '';
+  if(!rec) takeaway = 'League record unavailable from Sleeper.';
+  else if(!coveredTrades) takeaway = `${team.teamName} are ${rec} in the league${games ? '' : ' with no completed games recorded'}. Allocated trade win impact is unavailable because no trade has covered weeks yet.`;
+  else takeaway = `${team.teamName} are ${rec} in the league. Completed trades are estimated at ${signed2(totalWins)} allocated wins across ${coveredTrades} covered trade${coveredTrades === 1 ? '' : 's'}${totalTrades > coveredTrades ? `; ${totalTrades - coveredTrades} trade${totalTrades - coveredTrades === 1 ? ' has' : 's have'} too little evidence` : ''}.`;
+  let chart = '';
+  if(!coveredRows.length){
+    chart = '<div class="manager-brief-chart"><h4>Trade impact by season</h4><p class="text-[12px] text-zinc-400">Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero.</p></div>';
+  } else {
+    const w = 340, h = 158, m = { l: 36, r: 10, t: 26, b: 28 }, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const vals = coveredRows.map(r => r.wins);
+    let hi = Math.max(0, ...vals), lo = Math.min(0, ...vals);
+    const pad = Math.max((hi - lo) * .2, .5); hi += pad; lo -= pad; if(hi - lo < 1){ hi = lo + 1; }
+    const y = v => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+    const n = coveredRows.length, gap = Math.max(8, iw * .06), bw = Math.max(10, Math.min(54, (iw - gap * (n - 1)) / n));
+    const totalW = n * bw + gap * (n - 1), x0 = m.l + (iw - totalW) / 2, y0 = y(0);
+    let svg = `<svg viewBox="0 0 ${w} ${h}" class="manager-chart-svg" role="img" aria-label="Allocated trade wins by season: ${coveredRows.map(r => esc(r.season) + ' ' + signed2(r.wins)).join(', ')}.">`;
+    svg += `<line x1="${m.l}" x2="${w - m.r}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,.28)" stroke-width="1"/>`;
+    svg += `<text x="${m.l - 5}" y="${(y0 + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#9ca3af">0</text>`;
+    coveredRows.forEach((r, i) => {
+      const cx = x0 + i * (bw + gap), val = r.wins, yv = y(val), top = Math.min(yv, y0), bh = Math.max(2, Math.abs(y0 - yv));
+      const pos = val >= 0;
+      svg += `<rect x="${cx.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${pos ? '#34d399' : '#fb7185'}" opacity=".9"><title>${esc(r.season)}: ${signed2(val)} allocated wins · est. (${r.covered} covered)</title></rect>`;
+      const ly = pos ? Math.max(12, top - 7) : Math.min(h - 8, top + bh + 14);
+      svg += `<text x="${(cx + bw / 2).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#e4e4e7">${signed2(val)}</text>`;
+      svg += `<text x="${(cx + bw / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10.5" fill="#a1a1aa">${esc(r.season)}</text>`;
+    });
+    svg += '</svg>';
+    chart = `<div class="manager-brief-chart"><h4>Trade impact by season</h4><p class="text-[11px] text-zinc-400">Allocated win equivalents · est. from covered trade weeks. Not extra wins.</p><div class="manager-chart-wrap">${svg}</div></div>`;
+  }
+  return `<section class="manager-brief" aria-label="Manager summary">
+    <div class="manager-brief-head"><div><div class="ds-kicker">Manager overview</div><h3 class="manager-brief-name">${esc(team.teamName)}</h3></div><span class="ds-chip ds-chip-muted">${esc(rec ? 'Record ' + rec : 'Record unavailable')}</span></div>
+    <p class="manager-brief-takeaway">${esc(takeaway)}</p>
+    <div class="manager-brief-kpis">
+      <div class="manager-brief-kpi"><span>Record</span><strong${rec ? '' : ' class="is-unavailable"'}>${rec ? esc(rec) : 'Unavailable'}</strong><small>${rec ? (games ? 'Recorded league games' : 'No games played yet') : 'Sleeper did not return a record'}</small></div>
+      <div class="manager-brief-kpi"><span>Allocated trade wins <em>est.</em></span><strong${coveredTrades ? '' : ' class="is-unavailable"'}>${coveredTrades ? signed2(totalWins) : 'Unavailable'}</strong><small>${coveredTrades ? coveredTrades + ' covered trade' + (coveredTrades === 1 ? '' : 's') : 'No covered trade weeks yet'}</small></div>
+      <div class="manager-brief-kpi"><span>Recorded trades</span><strong>${totalTrades}</strong><small>${totalTrades > coveredTrades ? (totalTrades - coveredTrades) + ' need outcome evidence' : (totalTrades ? 'All have outcome evidence' : 'No completed trades')}</small></div>
+    </div>
+    ${chart}
+    ${renderRecentManagerTrades(rosterId)}
   </section>`;
 }
 function managerCompetitiveReturns(state,rosterId,portfolio,playoffs,signed){
@@ -812,7 +935,9 @@ function managerRecordHtml(rosterId, embedded=false) {
   const options = [...state.teams].sort((a, b) => a.teamName.localeCompare(b.teamName)).map(t =>
     `<option value="${t.rosterId}" ${String(t.rosterId) === String(rosterId) ? 'selected' : ''}>${Vault.escapeHtml(t.teamName)}</option>`).join('');
   const diCard = window.DynastyIntelligence ? DynastyIntelligence.managerScorecard(state, rosterId) : null;
+  const briefHtml = managerBriefHtml(team, rosterId);
   return `<div class="card rounded-vault-sm px-4 py-3" aria-label="Manager trading performance">
+    ${briefHtml}
     ${diCard ? renderManagerDashboard(diCard, state, rosterId) : ''}
     <div class="flex items-center justify-between gap-3 flex-wrap">
       <div class="text-[15px] font-semibold text-zinc-100">Franchise trade impact</div>${embedded?'':`
@@ -824,7 +949,7 @@ function managerRecordHtml(rosterId, embedded=false) {
     ${team.draftReport?.length?`<details class="mt-3"><summary>Drafted players · selection-season starts</summary><p class="text-[12px] text-zinc-400">Gross points in verified full regular weeks on the selecting franchise before first departure. A dash means insufficient evidence. These results include veteran selections and do not establish who chose the player.</p>${team.draftReport.map(d=>`<p class="text-[12px] mt-1">${d.year} R${d.round} · ${Vault.escapeHtml(d.name)} · ${d.starts} starts across ${d.covered} covered weeks · ${Number.isFinite(d.points)?d.points.toFixed(2):'—'} starter points</p>`).join('')}</details>`:''}
     ${strategyHtml?`<section class="mt-3 text-[12px]"><h3 class="text-[14px] font-semibold">Season strategy</h3>${strategyHtml}<p class="text-zinc-400">Windows use pre-trade standings. Starter changes are averages of individual reconstructed lineups. Pick totals are net transfers, including picks later traded away.</p></section>`:''}
     ${objectiveHtml?`<details class="mt-3"><summary class="cursor-pointer font-semibold">Results by pre-trade standings</summary><p class="text-[11px] text-zinc-400">Standings describe the opportunity to contend or rebuild. Manager intent may differ. Market changes use the original packages and share dates across deals.</p><ul class="text-[12px]">${objectiveHtml}</ul></details>`:''}
-    ${VaultTradeOutcomes.managerHtml(VaultTradeOutcomes.managerHistory(state.allGraded,state.tradeActivity,rosterId,portfolio,playoffs),{gradeHref:id=>Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(id),activityHref:(id,year)=>Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(year||'')+'&q='+encodeURIComponent(id)})}
+    ${VaultTradeOutcomes.managerHtml(VaultTradeOutcomes.managerHistory(state.allGraded,state.tradeActivity,rosterId,portfolio,playoffs),{gradeHref:id=>Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(id),activityHref:(id,year)=>Vault.linkTo('activity.html')+'&kind=trade&season='+encodeURIComponent(year||'')+'&q='+encodeURIComponent(id),lineageHref:a=>managerLineageHref(a)})}
     ${vaultStrategyManagerHtml(state, rosterId)}
     
     ${window.AssetLifecycle&&window._assetLifecycleModel?AssetLifecycle.renderManagerLifecycleHtml(window._assetLifecycleModel,rosterId):''}

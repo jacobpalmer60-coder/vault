@@ -95,6 +95,40 @@
 .grade-subdetails>summary{min-height:36px;display:flex;align-items:center;color:var(--v-text-2);overflow-wrap:anywhere}
 .grade-chain-details{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:4px}
 .grade-chain-details>summary{min-height:40px;display:flex;align-items:center;color:var(--v-text-2)}
+#gradesView{display:flex;flex-direction:column}
+@media(min-width:768px){#gradesView>#tradeEvidence{order:-2}}
+@media(max-width:767px){#gradesView>.grades-overview{order:5}#gradesView>#tradeEvidence{order:6}}
+.trade-subnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px}
+@media(min-width:620px){.trade-subnav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.trade-subnav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 8px;border-radius:var(--v-radius-md);border:1px solid var(--v-border);background:var(--v-surface);color:var(--v-text-2);font-size:12.5px;font-weight:600;line-height:1.2;text-decoration:none}
+.trade-subnav a:hover,.trade-subnav a:focus-visible{border-color:var(--v-border-strong);color:var(--v-text)}
+.trade-subnav a[aria-current="page"]{background:var(--v-gold-soft);border-color:var(--v-gold-line);color:var(--v-gold-hi);font-weight:700;box-shadow:inset 0 -2px 0 var(--v-gold)}
+.grade-takeaway{display:block;font-size:13.5px;line-height:1.4;font-weight:600;color:var(--v-text);margin:0 0 8px;overflow-wrap:anywhere}
+.grade-asset-wrap{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 5px;min-width:0;max-width:100%}
+.grade-follow-link{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--v-gold-line);background:var(--v-gold-soft);color:var(--v-gold-hi);font-size:11px;font-weight:650;text-decoration:none;white-space:nowrap}
+.grade-follow-link:hover,.grade-follow-link:focus-visible{background:rgba(212,175,87,.22)}
+.grade-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.grade-tabs::-webkit-scrollbar{display:none}
+.grade-tabs .grade-tab{flex:none;white-space:nowrap;min-height:44px;padding:0 11px;font-size:12px}
+@media(max-width:640px){.grade-tabs{flex-wrap:wrap;overflow-x:visible}.grade-tabs .grade-tab{flex:0 1 auto}}
+.grade-self-actions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.grade-self-actions a,.grade-self-actions button{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;border-radius:9px;border:1px solid var(--v-border);background:var(--v-surface);color:var(--v-text-2);font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
+.grade-self-actions a:hover,.grade-self-actions button:hover{border-color:var(--v-border-strong);color:var(--v-text)}
+.lineage-view{display:flex;flex-direction:column;gap:10px}
+.lineage-view[hidden]{display:none!important}
+.lineage-trade-tools{margin:0}
+.lineage-trade-tools .ds-search{max-width:560px}
+.lineage-trade-results{display:flex;flex-direction:column;gap:6px}
+.lineage-trade{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface)}
+.lineage-trade .lt-meta{font-size:11.5px;color:var(--v-text-3)}
+.lineage-trade .lt-takeaway{font-size:13px;line-height:1.4;color:var(--v-text);font-weight:550}
+.lineage-trade .lt-actions{display:flex;flex-wrap:wrap;gap:6px}
+.lineage-trade .lt-actions a{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--v-border);font-size:11.5px;font-weight:650;color:var(--v-text);text-decoration:none}
+.lineage-trade .lt-actions a:hover{border-color:var(--v-gold-line);color:var(--v-gold-hi)}
+.lineage-focus{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--v-gold-line);border-radius:var(--v-radius-md);background:var(--v-gold-soft);font-size:12.5px;color:var(--v-text)}
+.lineage-focus button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--v-gold-line);background:transparent;color:var(--v-gold-hi);font-size:12px;font-weight:650;cursor:pointer}
+.lineage-view #lineageExplorer .vault-input{min-height:44px}
+.lineage-view [data-lifecycle-focus="asset"]{scroll-margin-top:78px}
 @media(max-width:640px){
   .grades-overview{padding:12px}
   .grades-overview-head h2{font-size:18px}
@@ -109,11 +143,17 @@
 <div id="vault-nav"></div>
 <div class="max-w-[1100px] mx-auto px-4 sm:px-6 py-4 lg:py-6" data-league-required id="main" role="main">
   <div class="mb-4">
-    <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Trade Grades<span class="term-i" data-term="page_grades" tabindex="0" role="note">?</span></h1><a id="methodLink" href="how_we_grade.html#grades" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">How grading works</a></div>
+    <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center"><span id="pageTitleText">Trade Grades</span><span class="term-i" data-term="page_grades" tabindex="0" role="note">?</span></h1><a id="methodLink" href="how_we_grade.html#grades" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">How grading works</a></div>
     <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading league…</p>
-    <p class="vault-page-intro">Review every recorded completed trade, with grades where evidence supports them. Grades follow franchises. They do not imply the current manager made the trade.</p>
-    <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
+    <p id="pageIntro" class="vault-page-intro">Review every recorded completed trade, with grades where evidence supports them. Grades follow franchises. They do not imply the current manager made the trade.</p>
   </div>
+  <div id="gradesView">
+  <nav id="tradeSubnav" class="trade-subnav" aria-label="Trade destinations">
+    <a id="subnavBuild" href="trade.html">Build a trade</a>
+    <a id="subnavGrades" href="trade_grades.html">Trade Grades</a>
+    <a id="subnavHistory" href="trade_grades.html?section=history">Trade History</a>
+    <a id="subnavLineage" href="trade_grades.html?section=lineage">Trade Lineage</a>
+  </nav>
 
   <section id="gradesOverview" class="grades-overview" aria-label="Trade performance overview">
     <div class="grades-overview-head"><div><h2>Trade performance</h2><p>Loading league trades…</p></div></div>
@@ -134,21 +174,105 @@
   <div id="list" class="vault-grades-grid"></div>
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
   <button id="moreGrades" type="button" onclick="showMoreGrades()" class="ds-btn ds-btn-secondary hidden mx-auto mt-4">Show more trades</button>
+  <div id="tradeEvidence" class="vault-evidence hidden mt-4" role="status" aria-live="polite"></div>
+  </div>
+
+  <section id="lineageView" class="lineage-view" aria-label="Trade lineage" hidden>
+    <p class="ds-meta">Search the asset directory by player, pick, manager or route, or find a trade below and open its chain.</p>
+    <div class="lineage-trade-tools"><label class="ds-search" for="lineageTradeSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="lineageTradeSearch" type="search" placeholder="Find a trade by team, player, pick or trade ID" aria-label="Find a trade for lineage" autocomplete="off"></label></div>
+    <div id="lineageTradeResults" class="lineage-trade-results" aria-live="polite"></div>
+    <p id="lineageStatus" class="ds-caption" role="status" aria-live="polite">Loading live lifecycle model…</p>
+    <div id="lineageExplorer" class="min-w-0"></div>
+  </section>
 </div>
 
 <script src="vault-core.js?v=bd532b2b"></script>
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="package-pricing.js?v=19ae330e"></script>
-<script src="vault-nav.js?v=078dca4d"></script>
+<script src="vault-nav.js?v=6751a7e0"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=c7bfbee2"></script>
+<script src="player-card.js?v=e11bb1f5"></script>
 <script src="season-report.js?v=3015cf67"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=d0e191ec"></script>
-<script src="trade-outcomes.js?v=56ea93e6"></script>
+<script src="trade-outcomes.js?v=4c2d87d3"></script>
 <script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script>
+/* Trade destination views: Trade Grades (default), Trade History (?section=history)
+   and Trade Lineage (?section=lineage). All three share this page and its data. */
+const pageQuery = new URLSearchParams(location.search);
+const pageSection = ['history','lineage'].includes(pageQuery.get('section')) ? pageQuery.get('section') : '';
+const lineageNorm = s => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function tradeSubnavHref(page, section){
+  const u = new URL(Vault.linkTo(page, Vault.getLeagueId() || undefined), location.href);
+  if(section) u.searchParams.set('section', section);
+  return u.href;
+}
+function setupTradeSubnav(){
+  const lock = (id, page, section) => {
+    const a = document.getElementById(id); if(!a) return;
+    a.href = tradeSubnavHref(page, section);
+    const on = (section || '') === (pageSection || '');
+    if(on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  };
+  lock('subnavBuild', 'trade.html', '');
+  lock('subnavGrades', 'trade_grades.html', '');
+  lock('subnavHistory', 'trade_grades.html', 'history');
+  lock('subnavLineage', 'trade_grades.html', 'lineage');
+}
+function lineageAssetToken(a){
+  if(!a) return '';
+  if(a.type === 'player' && a.id != null && /^\d+$/.test(String(a.id))) return 'player:' + String(a.id);
+  if(a.type === 'pick'){
+    const name = String(a.name || '');
+    const season = a.season || (name.match(/20\d{2}/) || [])[0];
+    const round = a.round || (name.match(/round\s*(\d+)/i) || [])[1];
+    if(season && round) return 'pick:' + season + '-' + round;
+  }
+  return String(a.name || '');
+}
+function followAssetsHref(a, tradeId){
+  const u = new URL(tradeSubnavHref('trade_grades.html', 'lineage'), location.href);
+  const token = lineageAssetToken(a);
+  if(token) u.searchParams.set('asset', token);
+  if(a && a.name) u.searchParams.set('asset_name', String(a.name));
+  if(tradeId) u.searchParams.set('from_trade', String(tradeId));
+  return u.href;
+}
+const tradeOrdinal = n => `${n}${['th','st','nd','rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10] || 'th'}`;
+function takeawayAsset(a, withArticle){
+  if(!a) return 'an asset';
+  if(a.type === 'pick'){
+    const name = String(a.name || '').replace(/\s+Round\s+Pick$/i, '').replace(/\s+Pick$/i, '').trim();
+    if(name) return (withArticle === false ? '' : 'a ') + name;
+    const season = a.season || (String(a.name || '').match(/20\d{2}/) || [])[0] || '';
+    const round = Number(a.round) || null;
+    return (withArticle === false ? '' : 'a ') + [season, round ? tradeOrdinal(round) + '-round pick' : 'draft pick'].filter(Boolean).join(' ');
+  }
+  return String(a.name || 'unidentified asset');
+}
+function takeawayList(list, withArticle){
+  const items = (list || []).map(a => takeawayAsset(a, withArticle));
+  if(!items.length) return 'nothing';
+  if(items.length === 1) return items[0];
+  return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+}
+// One plain sentence about the exchange itself, readable regardless of the team you manage.
+function tradeTakeaway(g){
+  if(!g || !g.teamA || !g.teamB) return '';
+  const gotA = Array.isArray(g.toA) ? g.toA : [], gotB = Array.isArray(g.toB) ? g.toB : [];
+  if(!gotA.length && !gotB.length) return `${g.teamA.teamName} and ${g.teamB.teamName} completed a trade.`;
+  const players = list => list.filter(a => a && a.type === 'player').length;
+  const top = list => Math.max(0, ...list.map(a => Number.isFinite(Number(a && a.value)) ? Number(a.value) : 0));
+  let subject = 'A';
+  if(players(gotA) === 0 && players(gotB) > 0) subject = 'B';
+  else if(players(gotA) > 0 && players(gotB) === 0) subject = 'A';
+  else if(top(gotB) !== top(gotA)) subject = top(gotB) > top(gotA) ? 'B' : 'A';
+  const other = subject === 'A' ? 'B' : 'A';
+  const got = subject === 'A' ? gotA : gotB, gave = other === 'A' ? gotA : gotB;
+  return `${g['team' + subject].teamName} acquired ${takeawayList(got, true)} from ${g['team' + other].teamName} for ${takeawayList(gave, true)}.`;
+}
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
 const TONE_DOT = { good: 'bg-emerald-400', bad: 'bg-rose-400', neutral: 'bg-zinc-400' };
 // g.verdict.tone (Vault.historyVerdict) isn't quite as clean-cut as trade.html's
@@ -248,14 +372,18 @@ function deltaHtml(d) {
 // Each asset's KTC price on the trade date and today (when the trade was
 // graded at trade-date prices — see Vault.priceAtTradeDate), so a manager can
 // see exactly which pieces rose or fell since.
-function assetChips(list) {
+function assetChips(list, follow) {
   if (!list.length) return '<span class="text-zinc-400">Nothing</span>';
   return list.map(a => {
     const then = a.value > 0 ? Math.round(a.value).toLocaleString() : '—';
     const price = a.valueToday != null
       ? `${then} → ${Math.round(a.valueToday).toLocaleString()} <span class="text-[12px]">${deltaHtml(a.valueToday - a.value)}</span>`
       : then;
-    return `<span class="inline-flex items-center gap-1.5 mr-3 mb-1">${a.pos && a.pos !== 'PICK' ? `<span class="inline-flex items-center px-1.5 py-px rounded text-[11px] font-semibold border ${POS_BADGE(a.pos)}">${a.pos}</span>` : ''}<span class="text-zinc-200">${Vault.assetLink(a)}</span>${a.pos ? Vault.metaSpan(a) : ''}<span class="text-zinc-400 text-[12px] mono">${price}</span></span>`;
+    const followLink = follow ? `<a class="grade-follow-link" href="${Vault.escapeHtml(followAssetsHref(a))}" aria-label="Follow assets: ${Vault.escapeHtml(a.name || 'asset')}">Follow assets</a>` : '';
+    const inner = `${a.pos && a.pos !== 'PICK' ? `<span class="inline-flex items-center px-1.5 py-px rounded text-[11px] font-semibold border ${POS_BADGE(a.pos)}">${a.pos}</span>` : ''}<span class="text-zinc-200">${Vault.assetLink(a)}</span>${a.pos ? Vault.metaSpan(a) : ''}<span class="text-zinc-400 text-[12px] mono">${price}</span>`;
+    return follow
+      ? `<span class="grade-asset-wrap mr-3 mb-1.5">${inner}${followLink}</span>`
+      : `<span class="inline-flex items-center gap-1.5 mr-3 mb-1">${inner}</span>`;
   }).join('');
 }
 
@@ -384,8 +512,10 @@ function gradeAssetGlyph(a){
   const id=a.id!=null&&/^\d+$/.test(String(a.id))?String(a.id):'';
   return `<span class="ds-avatar ds-avatar-sm" aria-hidden="true"><span class="ds-avatar-fallback">${Vault.escapeHtml(a.pos||'FB')}</span>${id?`<img src="https://sleepercdn.com/content/nfl/players/thumb/${id}.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span>`;
 }
-function gradeAssetChip(a){
-  return `<span class="grade-asset">${gradeAssetGlyph(a)}<span class="grade-asset-name">${Vault.escapeHtml(a.name||'Asset')}</span></span>`;
+function gradeAssetChip(a, opts){
+  const chip = `<span class="grade-asset">${gradeAssetGlyph(a)}<span class="grade-asset-name">${Vault.escapeHtml(a.name||'Asset')}</span></span>`;
+  if(opts && opts.follow) return `<span class="grade-asset-wrap">${chip}<a class="grade-follow-link" href="${Vault.escapeHtml(followAssetsHref(a))}" aria-label="Follow assets: ${Vault.escapeHtml(a.name||'asset')}">Follow assets</a></span>`;
+  return chip;
 }
 // Win measures stay separate: an unavailable allocation is never shown as zero,
 // and direct reversal is never added to allocated wins.
@@ -436,6 +566,7 @@ function renderRow(g, i) {
         <span class="text-zinc-400 mono grade-date">${date}</span>
         <span class="grade-card-price"><span class="ds-chip ${priceKnown ? (g.bucket === 'fair' || g.bucket === 'Fair' || g.bucket === 'Great' || g.bucket === 'Good' ? 'ds-chip-pos' : 'ds-chip-neg') : 'ds-chip-muted'}">${Vault.escapeHtml(priceKnown ? word : 'Needs evidence')}</span><span class="text-zinc-300 text-[12px]">${g.valuedAt==='today'?'Today · ':''}${priceText}</span><span class="text-zinc-500" aria-hidden="true">›</span></span>
       </span>
+      <span class="grade-takeaway">${Vault.escapeHtml(tradeTakeaway(g))}</span>
       <span class="grade-card-teams">${side('A')}${side('B')}</span>
       <span class="grade-card-foot"><span>Trade effectiveness · both sides</span><span class="text-zinc-400">Open grade ›</span></span>
     </button>`;
@@ -443,7 +574,7 @@ function renderRow(g, i) {
 // The list as shown, for Previous and Next in the pop-up.
 let shown = [], gradeAt = 0, openGrade = null, openKind = '', openId = '', tradeStack = [], gradeTab = 'overview';
 const gradeHash = g => `#trade-${g.tx.transaction_id}`;
-const GRADE_TABS = [['overview','Overview'],['price','Price'],['timing','Timing'],['production','Production'],['competition','Competition'],['evidence','Evidence']];
+const GRADE_TABS = [['overview','Overview'],['price','See price history'],['timing','Timing'],['production','See weekly results'],['competition','Competition'],['evidence','See full calculation']];
 async function copyGradeLink(btn) {
   const target = openKind === 'graded' && openGrade ? openGrade : shown[gradeAt];
   const url = `${new URL(Vault.linkTo('trade_grades.html'), location.href)}${target ? gradeHash(target) : ''}`;
@@ -472,7 +603,7 @@ function gradeTabKey(e){
 }
 function tradeStackFoot(){
   if(!tradeStack.length) return '';
-  return `<button type="button" onclick="tradeStackBack()" class="text-[13px] px-3 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">← Previous trade</button>`;
+  return `<button type="button" onclick="tradeStackBack()" class="inline-flex items-center min-h-[44px] text-[13px] px-3 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">← Previous trade</button>`;
 }
 function currentListSnapshot(){
   const search = document.getElementById('leagueTradesSearch');
@@ -499,12 +630,12 @@ function showGradeDirect(g, opts){
   if(opts.restore && GRADE_TABS.some(t => t[0] === opts.restore.tab)) gradeTab = opts.restore.tab;
   else if(!opts.keepTab) gradeTab = 'overview';
   openGrade = g; openKind = 'graded'; openId = String(g.tx.transaction_id);
-  const nav = (to, label, on) => `<button onclick="showGrade(${to})" ${on ? '' : 'disabled'} class="text-[13px] px-3.5 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors">${label}</button>`;
+  const nav = (to, label, on) => `<button onclick="showGrade(${to})" ${on ? '' : 'disabled'} class="inline-flex items-center min-h-[44px] text-[13px] px-3.5 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors">${label}</button>`;
   const position = gradeAt >= 0 ? `${gradeAt + 1} of ${shown.length}` : 'Opened from link';
   Vault.popup({
     title: `${Vault.escapeHtml(g.teamA.teamName)} and ${Vault.escapeHtml(g.teamB.teamName)}`,
     html: renderGrade(g),
-    foot: `<div class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-t border-white/[0.06] flex-wrap">${tradeStackFoot() || nav(gradeAt - 1, '← Previous', gradeAt > 0)}<span class="flex items-center gap-3 text-[12px] text-zinc-400"><span>${position}</span><button onclick="copyGradeLink(this)" class="py-2 text-zinc-300 hover:text-white">Copy link</button></span>${nav(gradeAt + 1, 'Next →', gradeAt >= 0 && gradeAt < shown.length - 1)}</div>`,
+    foot: `<div class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-t border-white/[0.06] flex-wrap">${tradeStackFoot() || nav(gradeAt - 1, '← Previous', gradeAt > 0)}<span class="flex items-center gap-2 text-[12px] text-zinc-400"><span>${position}</span><button onclick="copyGradeLink(this)" class="inline-flex items-center min-h-[44px] px-2 text-zinc-300 hover:text-white">Copy link</button></span>${nav(gradeAt + 1, 'Next →', gradeAt >= 0 && gradeAt < shown.length - 1)}</div>`,
   });
   const body = document.getElementById('vaultPopupBody');
   if(body){
@@ -705,7 +836,8 @@ function assetLineageHtml(g){
     const usage=p?'<div class="text-[11px] text-zinc-400">'+(p.covered?p.starts+' starts · '+p.bench+' bench weeks'+(p.points!==null?' · '+p.points.toFixed(1)+' recorded starter points':''):'No eligible observed lineup weeks')+(p.partial?' · partial evidence':'')+'</div>':'';
     const dt=n.downstreamTrade;
     const dtText=dt?(Number.isFinite(dt.wins)?(typeof displaySigned==='function'?displaySigned(dt.wins,1):(dt.wins>0?'+':'')+dt.wins.toFixed(1))+' allocated wins · '+dt.weekCount+' weeks'+(typeof zeroNote==='function'?zeroNote(dt.wins,{d:1,estimate:true}):''):'Allocated wins unavailable'):'';
-    return '<li class="mt-2"><div class="rounded-lg border border-white/10 bg-black/20 p-2"><span class="font-medium text-zinc-200">'+esc(n.name)+'</span> <span class="text-zinc-400">· '+text+(date?' · '+esc(date):'')+'</span><div class="text-[11px] text-zinc-400">Acquired '+esc(acquired)+' → '+esc(departure)+'</div>'+usage+
+    const assetFollow='<a class="grade-follow-link ml-1 align-middle" href="'+esc(followAssetsHref({name:n.name},g.tx?.transaction_id))+'" aria-label="Follow assets: '+esc(n.name)+'">Follow assets</a>';
+    return '<li class="mt-2"><div class="rounded-lg border border-white/10 bg-black/20 p-2"><span class="font-medium text-zinc-200">'+esc(n.name)+'</span>'+assetFollow+' <span class="text-zinc-400">· '+text+(date?' · '+esc(date):'')+'</span><div class="text-[11px] text-zinc-400">Acquired '+esc(acquired)+' → '+esc(departure)+'</div>'+usage+
       (n.shared?'<p class="text-[11px] text-zinc-400">Shared proceeds; package also included '+esc(n.sentNames?.join(', ')||'other assets')+'. Not attributed in full to this one asset.</p>':'')+
       (dt?'<p class="text-[12px] mt-1"><a class="vault-link" href="'+esc(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(dt.id))+'" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();location.href=this.href;location.reload()}">Subsequent trade results</a> · '+dtText+'</p>':'')+
       (p?.bySeason?.length?'<div class="text-[11px] text-zinc-400">'+p.bySeason.map(y=>esc(String(y.season))+': '+y.starts+' starts · '+y.bench+' bench weeks'+(y.pointWeeks?' · '+y.points.toFixed(1)+' starter pts':'')).join('<br>')+'</div>':'')+
@@ -944,15 +1076,16 @@ function renderGrade(g) {
         ${confidenceBandText(g)}
       </div>`;
   const assetGrid = `
+      <div class="grade-self-actions"><a href="${Vault.escapeHtml(tradeSubnavHref('trade_grades.html','lineage'))}">Trace assets in Trade Lineage</a></div>
       <div class="grid md:grid-cols-2 gap-4 mb-3">
         <div>
           <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamA)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy?.A ? '· estimated strategy' : g.historyFitUnavailable ? (g.valuedAt==='trade'?'· value only':'· current prices only') : '· ' + Vault.MODE_LABEL[g.timelineA.mode]}</span></div>
-          <div class="text-[13px]">${assetChips(g.toA)}</div>
+          <div class="text-[13px]">${assetChips(g.toA, true)}</div>
           ${sideValueLine(g.toA)}
         </div>
         <div>
           <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1.5">${Vault.teamLink(g.teamB)} received <span class="text-zinc-400 normal-case tracking-normal">${g.historicalStrategy?.B ? '· estimated strategy' : g.historyFitUnavailable ? (g.valuedAt==='trade'?'· value only':'· current prices only') : '· ' + Vault.MODE_LABEL[g.timelineB.mode]}</span></div>
-          <div class="text-[13px]">${assetChips(g.toB)}</div>
+          <div class="text-[13px]">${assetChips(g.toB, true)}</div>
           ${sideValueLine(g.toB)}
         </div>
       </div>`;
@@ -1166,6 +1299,170 @@ function renderList() {
 }
 
 let assetLifecyclePromise = null, lifecycleInput = null;
+/* Trade Lineage view: dedicated destination backed by the existing AssetLifecycle explorer. */
+let lineageFilters = { handle: '', type: '', category: '', query: '', focus: '' };
+let lineageFocusMiss = '', lineageInitialized = false, lineageAutoFocused = false, lineageQueryTimer = 0;
+function lineageFindAsset(catalog, raw, hint){
+  if(!raw || !catalog || !Array.isArray(catalog.assets)) return null;
+  const key = String(raw);
+  let hit = catalog.assets.find(a => a.assetKey === key);
+  if(hit) return hit;
+  if(/^pick:/i.test(key)){
+    const m = key.match(/^pick:(\d{4})-(\d+)/i);
+    if(m){
+      const candidates = catalog.assets.filter(a => a.type === 'pick' && String(a.assetKey).startsWith('pick:' + m[1] + '-' + m[2] + '-'));
+      if(candidates.length){
+        if(hint){ const n = lineageNorm(hint); const exact = candidates.find(a => lineageNorm(a.name) === n); if(exact) return exact; }
+        if(candidates.length === 1) return candidates[0];
+        if(hint){ const n = lineageNorm(hint); const loose = candidates.find(a => lineageNorm(a.name).includes(n.split(' ')[0])); if(loose) return loose; }
+        return candidates[0];
+      }
+    }
+  }
+  const names = [hint, key.replace(/^player:/i, '')].filter(Boolean);
+  for(const c of names){ const n = lineageNorm(c); if(!n) continue; hit = catalog.assets.find(a => lineageNorm(a.name) === n); if(hit) return hit; }
+  for(const c of names){ const n = lineageNorm(c); if(n.length < 3) continue; hit = catalog.assets.find(a => lineageNorm(a.name).includes(n)); if(hit) return hit; }
+  return null;
+}
+function readLineageFilters(){
+  const root = document.getElementById('lineageExplorer'); const out = {};
+  if(!root) return out;
+  root.querySelectorAll('[data-lifecycle-filter]').forEach(el => { out[el.dataset.lifecycleFilter] = el.value; });
+  return out;
+}
+function renderLineageExplorer(){
+  const status = document.getElementById('lineageStatus'), host = document.getElementById('lineageExplorer');
+  if(!host) return;
+  if(!window.AssetLifecycle || !window._assetLifecycleModel || typeof AssetLifecycle.renderLifecycleExplorerHtml !== 'function'){
+    if(status){
+      status.className = 'ds-caption';
+      status.textContent = lifecycleInput
+        ? 'Lineage explorer unavailable: the live lifecycle model could not be built from the loaded league evidence. Unknown values remain unavailable, not zero.'
+        : 'Loading live lifecycle model…';
+    }
+    return;
+  }
+  try{
+    const model = window._assetLifecycleModel;
+    const catalog = AssetLifecycle.lifecycleCatalog(model);
+    if(!lineageInitialized){
+      lineageInitialized = true;
+      const raw = pageQuery.get('asset'), hint = pageQuery.get('asset_name');
+      if(raw || hint){
+        const hit = lineageFindAsset(catalog, raw || hint, hint);
+        if(hit) lineageFilters = { handle: '', type: '', category: '', query: '', focus: hit.assetKey };
+        else { const text = String(hint || raw).replace(/^(player|pick):/i, ''); lineageFilters = { handle: '', type: '', category: '', query: text, focus: '' }; lineageFocusMiss = hint || text; }
+      }
+    }
+    const focusEntry = lineageFilters.focus ? catalog.assets.find(a => a.assetKey === lineageFilters.focus) : null;
+    let focusHtml = '';
+    if(focusEntry){
+      focusHtml = `<div class="lineage-focus"><span>Lineage chain for <strong>${Vault.escapeHtml(focusEntry.name)}</strong></span><button type="button" onclick="window.VaultLineageExplorer&&VaultLineageExplorer.clearFocus()">Show all assets</button></div>`;
+    } else if(lineageFocusMiss){
+      focusHtml = `<div class="lineage-focus"><span>“${Vault.escapeHtml(lineageFocusMiss)}” was not found as one asset in this league’s lifecycle model. Showing directory matches below.</span><button type="button" onclick="window.VaultLineageExplorer&&VaultLineageExplorer.clearFocus()">Clear filter</button></div>`;
+    }
+    host.innerHTML = focusHtml + AssetLifecycle.renderLifecycleExplorerHtml(model, { filters: { ...lineageFilters }, catalog });
+    // A Follow assets link opens the focused chain, not the explorer introduction above it.
+    if(focusEntry && !lineageAutoFocused){
+      lineageAutoFocused = true;
+      const focusChain = host.querySelector('[data-lifecycle-focus="asset"]');
+      if(focusChain){ focusChain.setAttribute('tabindex','-1'); focusChain.scrollIntoView({ behavior: 'auto', block: 'start' }); }
+    }
+    if(status){
+      const c = catalog.counts || {};
+      status.className = 'ds-caption';
+      status.textContent = `Live lifecycle explorer · ${c.managers || 0} managers · ${c.assets || 0} assets · ${c.spells || 0} ownership spells · ${c.verifiedComponents || 0} verified / ${c.approximateComponents || 0} approximate components. Every asset row opens its spells and connected family; unknown marks stay unavailable, never zero.`;
+    }
+  }catch(e){
+    console.warn('Lineage explorer render unavailable', e);
+    host.innerHTML = '';
+    if(status){ status.className = 'ds-caption'; status.textContent = 'Lineage explorer unavailable: ' + ((e && e.message) || 'unknown error') + '. Unknown values remain unavailable, not zero.'; }
+  }
+}
+window.VaultLineageExplorer = {
+  refresh(preserveFocus){
+    const read = readLineageFilters(); lineageFocusMiss = '';
+    lineageFilters = {
+      handle: read.handle === undefined ? lineageFilters.handle : read.handle,
+      type: read.type === undefined ? lineageFilters.type : read.type,
+      category: read.category === undefined ? lineageFilters.category : read.category,
+      query: read.query === undefined ? lineageFilters.query : read.query,
+      focus: preserveFocus === true && read.focus !== undefined ? read.focus : ''
+    };
+    renderLineageExplorer();
+  },
+  focusAsset(key){
+    const read = readLineageFilters(); lineageFocusMiss = '';
+    lineageFilters = {
+      handle: read.handle === undefined ? lineageFilters.handle : read.handle,
+      type: read.type === undefined ? lineageFilters.type : read.type,
+      category: read.category === undefined ? lineageFilters.category : read.category,
+      query: read.query === undefined ? lineageFilters.query : read.query,
+      focus: key == null ? '' : String(key)
+    };
+    renderLineageExplorer();
+  },
+  onQueryInput(value){
+    lineageFocusMiss = '';
+    lineageFilters.query = value == null ? '' : String(value);
+    clearTimeout(lineageQueryTimer);
+    lineageQueryTimer = setTimeout(() => {
+      renderLineageExplorer();
+      const input = document.querySelector('#lineageExplorer [data-lifecycle-filter="query"]');
+      if(input && typeof input.focus === 'function'){ input.focus(); try{ input.setSelectionRange(lineageFilters.query.length, lineageFilters.query.length); }catch{} }
+    }, 200);
+  },
+  reset(){
+    lineageFocusMiss = '';
+    lineageFilters = { handle: '', type: '', category: '', query: '', focus: '' };
+    renderLineageExplorer();
+  },
+  clearFocus(){
+    lineageFocusMiss = '';
+    lineageFilters = { ...lineageFilters, focus: '', query: '' };
+    renderLineageExplorer();
+  }
+};
+function renderLineageTradeResults(){
+  const input = document.getElementById('lineageTradeSearch'), box = document.getElementById('lineageTradeResults');
+  if(!box) return;
+  const q = (input?.value || '').trim().toLowerCase();
+  if(!q){ box.innerHTML = ''; return; }
+  const words = q.split(/\s+/).filter(Boolean);
+  const matches = allGraded.filter(g => {
+    const hay = [g.tx.transaction_id, g.teamA.teamName, g.teamB.teamName, ...g.toA.map(a => a.name), ...g.toB.map(a => a.name)].join(' ').toLowerCase();
+    return words.every(w => hay.includes(w));
+  });
+  const list = matches.slice(0, 8);
+  box.innerHTML = list.length ? list.map(g => {
+    const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    const viewHref = Vault.linkTo('trade_grades.html', Vault.getLeagueId() || undefined) + '#trade-' + encodeURIComponent(String(g.tx.transaction_id));
+    const follow = [...g.toA, ...g.toB].slice(0, 4).map(a => `<a href="${Vault.escapeHtml(followAssetsHref(a, g.tx.transaction_id))}">Follow assets: ${Vault.escapeHtml(a.name || 'asset')}</a>`).join('');
+    return `<article class="lineage-trade"><div class="lt-meta">${Vault.escapeHtml(date)} · ${Vault.escapeHtml(g.teamA.teamName)} ↔ ${Vault.escapeHtml(g.teamB.teamName)}</div><p class="lt-takeaway">${Vault.escapeHtml(tradeTakeaway(g))}</p><div class="lt-actions"><a href="${Vault.escapeHtml(viewHref)}">View trade</a>${follow}</div></article>`;
+  }).join('') + (matches.length > list.length ? `<p class="ds-caption">Showing ${list.length} of ${matches.length} matching trades. Refine the search to see others.</p>` : '') : '<p class="ds-caption">No reliably graded trades match that search. Try a team, player or transaction ID.</p>';
+}
+function applyPageSection(){
+  const gv = document.getElementById('gradesView'), lv = document.getElementById('lineageView');
+  const title = document.getElementById('pageTitleText'), intro = document.getElementById('pageIntro'), overview = document.getElementById('gradesOverview'), method = document.getElementById('methodLink');
+  if(pageSection === 'lineage'){
+    if(gv) gv.hidden = true; if(lv) lv.hidden = false;
+    if(title) title.textContent = 'Trade Lineage';
+    if(intro) intro.textContent = 'Trace players and picks backward to how they were acquired and forward to their next recorded move. Lineage follows recorded transactions; unresolved picks and unknown links stay visible.';
+    if(method) method.hidden = true;
+    if(!lineageInitialized) renderLineageExplorer();
+  } else if(pageSection === 'history'){
+    if(gv) gv.hidden = false; if(lv) lv.hidden = true;
+    if(title) title.textContent = 'Trade History';
+    if(intro) intro.textContent = 'Find completed transactions and read a one-line summary of what each side sent and received. Open a trade for its grade, or follow assets to trace what they became.';
+    if(overview) overview.hidden = true;
+    if(method && method.hidden) method.hidden = false;
+  } else {
+    if(gv) gv.hidden = false; if(lv) lv.hidden = true;
+    if(title) title.textContent = 'Trade Grades';
+    if(overview) overview.hidden = false;
+    if(method && method.hidden) method.hidden = false;
+  }
+}
 function ensureAssetLifecycle(){
   if(window.AssetLifecycle) return Promise.resolve(window.AssetLifecycle);
   if(!assetLifecyclePromise){
@@ -1185,12 +1482,17 @@ async function loadAssetLifecycle(){
     const asOf = Number.isFinite(lifecycleInput?.lifecycle?.builtAt) ? lifecycleInput.lifecycle.builtAt : null;
     window._assetLifecycleModel = AssetLifecycle.buildLifecycle(lifecycleInput, asOf != null ? { vault: Vault, asOf } : { vault: Vault });
     AssetLifecycle.setActiveModel(window._assetLifecycleModel);
+    if(pageSection === 'lineage') renderLineageExplorer();
     if (Vault.popupOpen() && typeof showGrade === 'function') showGrade(gradeAt);
   }catch(e){ console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; }
 }
 async function init() {
   const status = document.getElementById('status');
   let loadStopped = false;
+  setupTradeSubnav();
+  applyPageSection();
+  const lineageTradeInput = document.getElementById('lineageTradeSearch');
+  if(lineageTradeInput) lineageTradeInput.addEventListener('input', renderLineageTradeResults);
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
@@ -1224,6 +1526,8 @@ async function init() {
     const targetUnpriced = !target && linkedId && outcomeEvidenceById.has(linkedId);
     if (target || targetUnpriced) { const clean = new URL(location.href); clean.hash = ''; history.replaceState(null, '', clean); }
     renderList(); syncGradeUrl('replace');
+    applyPageSection();
+    if(pageSection === 'lineage' && window._assetLifecycleModel) renderLineageExplorer();
     document.getElementById('tradeEvidence').classList.remove('hidden');
     if (target) showGradeDirect(target, {fromLink: true});
     else if(targetUnpriced) showUnpricedOutcome(linkedId, {fromLink: true});

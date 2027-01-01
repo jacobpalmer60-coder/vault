@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="brand/vault-dial-64.png" type="image/png" sizes="64x64">
+  <link rel="icon" href="brand/vault-dial-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="brand/vault-dial-180.png">
+<title>Trade — The Vault</title>
+<meta name="description" content="Build a trade, review Trade Grades, search Trade History and follow Trade Lineage in your dynasty league.">
+<meta property="og:title" content="Trade — The Vault">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Vault">
+<meta name="theme-color" content="#101114">
+<link rel="manifest" href="site.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The Vault">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
+<link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<style>
+.trade-menu-head{display:flex;flex-direction:column;gap:4px}
+.trade-menu-grid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.trade-menu-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:16px;border-radius:var(--v-radius-lg);border:1px solid var(--v-border);background:var(--v-surface);color:var(--v-text);text-decoration:none;min-height:112px;min-width:0;position:relative;transition:border-color .14s ease,background .14s ease}
+.trade-menu-card:hover,.trade-menu-card:focus-visible{border-color:var(--v-border-strong);background:var(--v-surface-raised)}
+.trade-menu-card strong{font-size:17px;font-weight:680;line-height:1.25;letter-spacing:-.01em}
+.trade-menu-card small{font-size:12.5px;line-height:1.45;color:var(--v-text-2)}
+.trade-menu-card .card-arrow{position:absolute;right:14px;top:15px;color:var(--v-text-3);font-size:18px;line-height:1}
+.trade-menu-card.is-primary{background:linear-gradient(155deg,rgba(212,175,87,.16),var(--v-surface) 62%);border-color:var(--v-gold-line)}
+.trade-menu-card.is-primary .ds-kicker{color:var(--v-gold-hi)}
+.trade-menu-card .ds-chip{align-self:flex-start}
+@media(min-width:640px){.trade-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.trade-resume{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:1px solid var(--v-gold-line);border-radius:var(--v-radius-lg);background:var(--v-gold-soft);margin-bottom:14px}
+.trade-resume strong{display:block;font-size:14px;font-weight:650}
+.trade-resume span{display:block;font-size:12px;color:var(--v-text-2);margin-top:2px}
+.trade-more-grid{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){.trade-more-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.trade-more-card{display:flex;flex-direction:column;gap:3px;padding:13px 14px;border-radius:var(--v-radius-md);border:1px solid var(--v-border);background:var(--v-surface);color:var(--v-text);text-decoration:none;min-height:76px}
+.trade-more-card strong{font-size:14px;font-weight:650}
+.trade-more-card small{font-size:12px;color:var(--v-text-3);line-height:1.4}
+.trade-more-card:hover strong{color:var(--v-gold-hi)}
+</style>
+</head>
+<body class="text-zinc-100 antialiased">
+<div class="vault-bg"></div>
+<div id="vault-nav"></div>
+
+<main id="main" role="main" class="max-w-[900px] mx-auto px-4 sm:px-6 py-5 lg:py-8">
+  <header class="trade-menu-head mb-4">
+    <div class="ds-kicker">Trade</div>
+    <h1 class="ds-h1">Choose a trade task</h1>
+    <p id="status" class="ds-meta" role="status">Loading your league…</p>
+  </header>
+
+  <section id="resumeOffer" class="trade-resume" hidden aria-label="Saved offer">
+    <div>
+      <strong>Saved offer</strong>
+      <span id="resumeOfferDetail">Pick up where you left off.</span>
+    </div>
+    <a id="resumeOfferLink" class="ds-btn ds-btn-primary" href="trade.html">Resume saved offer →</a>
+  </section>
+
+  <section aria-labelledby="tradeTasksTitle">
+    <h2 id="tradeTasksTitle" class="sr-only">Trade tasks</h2>
+    <div class="trade-menu-grid">
+      <a id="buildTradeLink" class="trade-menu-card is-primary" href="trade.html">
+        <span class="ds-kicker">Build a trade</span>
+        <strong>Build a trade</strong>
+        <small>Pick both teams, add players or picks, and see the live result while you edit.</small>
+        <span class="card-arrow" aria-hidden="true">›</span>
+      </a>
+      <a id="tradeGradesLink" class="trade-menu-card" href="trade_grades.html">
+        <strong>Trade Grades</strong>
+        <small>Review how completed trades were graded, with the price and win evidence behind each grade.</small>
+        <span class="card-arrow" aria-hidden="true">›</span>
+      </a>
+      <a id="tradeHistoryLink" class="trade-menu-card" href="trade_grades.html?section=history">
+        <strong>Trade History</strong>
+        <small>Find completed transactions by team, player or pick and read a one-line summary of each deal.</small>
+        <span class="card-arrow" aria-hidden="true">›</span>
+      </a>
+      <a id="tradeLineageLink" class="trade-menu-card" href="trade_grades.html?section=lineage">
+        <strong>Trade Lineage</strong>
+        <small>Follow a player or pick backward to how it was acquired and forward to its next recorded move.</small>
+        <span class="card-arrow" aria-hidden="true">›</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="mt-5" aria-labelledby="moreTradeTitle">
+    <div class="ds-section-head"><div><h2 id="moreTradeTitle" class="text-[16px] font-semibold">More trade tools</h2><p>Secondary tools for finding and testing offers.</p></div></div>
+    <div class="trade-more-grid">
+      <a id="tradeCoachLink" class="trade-more-card" href="trade.html?coach=discover" data-vault-coach>
+        <strong>Trade Coach</strong>
+        <small>Find a trade that fits your roster and needs.</small>
+      </a>
+      <a id="strategyLabLink" class="trade-more-card" href="trade_lab.html">
+        <strong>Strategy Lab</strong>
+        <small>Test packages and scenarios against your objective.</small>
+      </a>
+      <a id="tradeDatabaseLink" class="trade-more-card" href="trade_database.html">
+        <strong>Trade database</strong>
+        <small>Search historical comparable trades across leagues.</small>
+      </a>
+    </div>
+  </section>
+</main>
+
+<script src="vault-core.js?v=bd532b2b"></script>
+<script src="vault-contracts.js?v=41e0aafe"></script>
+<script src="trade-context.js?v=bdefc527"></script>
+<script src="vault-nav.js?v=6751a7e0"></script>
+<script>
+(function(){
+  const pageLink=(page,params)=>{
+    const u=new URL(Vault.linkTo(page,Vault.getLeagueId()),location.href);
+    for(const [k,v] of Object.entries(params||{}))if(v!=null&&v!=='')u.searchParams.set(k,String(v));
+    return u.href;
+  };
+  const set=(id,href)=>{const el=document.getElementById(id);if(el&&href)el.href=href;};
+  set('buildTradeLink',pageLink('trade.html'));
+  set('tradeGradesLink',pageLink('trade_grades.html'));
+  set('tradeHistoryLink',pageLink('trade_grades.html',{section:'history'}));
+  set('tradeLineageLink',pageLink('trade_grades.html',{section:'lineage'}));
+  set('tradeCoachLink',pageLink('trade.html',{coach:'discover'}));
+  set('strategyLabLink',pageLink('trade_lab.html'));
+  set('tradeDatabaseLink',pageLink('trade_database.html'));
+  try{
+    const leagueId=Vault.getLeagueId();
+    const ctx=leagueId&&window.VaultTradeContext?VaultTradeContext.read(leagueId):null;
+    const teamName=id=>{try{const sel=document.getElementById('myTeamPick');const opt=[...(sel?.options||[])].find(o=>String(o.value)===String(id));return opt?opt.textContent.trim():'';}catch{return '';}};
+    document.getElementById('status').textContent='Choose what you want to do. Your league and team stay selected.';
+    const sel=document.getElementById('myTeamPick');
+    if(sel){const note=()=>{const team=sel.value?teamName(sel.value):'';document.getElementById('status').textContent='Choose what you want to do.'+(team?' '+team+' is your selected team.':' Your league and team stay selected.');};sel.addEventListener('change',note);setTimeout(note,1200);}
+    if(ctx&&(ctx.give.length||ctx.get.length||ctx.partnerId)){
+      const box=document.getElementById('resumeOffer');
+      const link=document.getElementById('resumeOfferLink');
+      const u=new URL(pageLink('trade.html'),location.href);
+      const legacy=k=>VaultTradeContext.legacyKey?VaultTradeContext.legacyKey(k):k;
+      if(ctx.myTeamId)u.searchParams.set('a',ctx.myTeamId);
+      if(ctx.partnerId)u.searchParams.set('b',ctx.partnerId);
+      if(ctx.give.length)u.searchParams.set('give_a',ctx.give.map(legacy).join(','));
+      if(ctx.get.length)u.searchParams.set('give_b',ctx.get.map(legacy).join(','));
+      const q=VaultTradeContext.toQuery?VaultTradeContext.toQuery(ctx):{};
+      for(const [k,v] of Object.entries(q))u.searchParams.set(k,v);
+      link.href=u.href;
+      const parts=[];
+      if(ctx.give.length)parts.push(ctx.give.length+' sent');
+      if(ctx.get.length)parts.push(ctx.get.length+' received');
+      if(ctx.partnerId)parts.push('partner selected');
+      const partner=teamName(ctx.partnerId);
+      document.getElementById('resumeOfferDetail').textContent=(partner?'With '+partner+' · ':'')+(parts.length?parts.join(' · '):'Saved trade context')+'. Your offer is kept when you visit other tabs.';
+      box.hidden=false;
+    }
+  }catch(e){document.getElementById('status').textContent='Choose what you want to do.';}
+})();
+</script>
+</body>
+</html>

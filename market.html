@@ -36,6 +36,11 @@
   .market-all-table td:nth-child(2) .truncate{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3}
   .market-all-table td:nth-child(2)>span>span:last-child{min-width:0}
   .market-all-table td{padding-top:8px!important;padding-bottom:8px!important;vertical-align:middle}
+.market-lookup-hero{border-color:var(--v-gold-line);background:linear-gradient(155deg,rgba(212,175,87,.12),var(--v-surface) 66%)}
+.market-lookup-hero [data-field-box]{min-height:44px;display:flex;align-items:center}
+.market-lookup-hero select{min-height:40px}
+@media(max-width:767px){#allSearch{min-height:44px}}
+.vault-view-tabs a,.vault-view-tabs button{min-height:40px}
   #allPos button{min-height:38px}
 }
 </style>
@@ -49,8 +54,18 @@
   <div class="mb-2">
     <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Player Market<span class="term-i" data-term="page_market" tabindex="0" role="note">?</span></h1><a href="how_we_grade.html#market" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap">How it works</a></div>
     <p id="status" class="text-[13px] text-zinc-400 mt-1">Loading…</p>
+    <p class="vault-page-intro">See what assets are worth, how prices have moved, and what comparable trades show. Start with a player or pick lookup, then open a view for history and evidence.</p>
     <details class="mt-2 text-[12px] text-zinc-400 max-w-[850px] leading-relaxed"><summary class="cursor-pointer">How these market numbers work</summary><p class="mt-2">Historical player-premium charts are descriptive and draw on pre-redesign completed-trade datasets. Live trade-price grading now adds each asset's individually estimated market value without an extra package-consolidation bonus.</p></details>
   </div>
+
+  <!-- Obvious lookup first: choose any player or pick to open market history and comparable trades. -->
+  <section class="market-lookup-hero card rounded-vault-sm p-4 mb-4" aria-label="Look up a player or pick">
+    <h2 class="text-[16px] font-semibold text-zinc-100">Look up a player or pick</h2>
+    <p class="text-[12px] text-zinc-400 mt-0.5 mb-2.5">Search any player or draft pick to see what managers pay, how the price moved, and comparable trades.</p>
+    <div data-field-box class="rounded-xl border border-white/10 bg-black/30 px-3 py-2">
+      <select id="marketLookupTop" data-search="Type a player or pick…" aria-label="Look up a player or pick" class="w-full bg-transparent text-[14px] text-zinc-100 outline-none"></select>
+    </div>
+  </section>
 
   <!-- Your market: your pieces selling above and below KTC in completed trades (shown once your team is set). -->
   <div id="marketNudge" class="hidden mb-6"></div>
@@ -105,8 +120,8 @@
 
   <!-- Every player KTC prices, ranked by market value (what managers pay), sortable. -->
   <section data-tab="all" role="tabpanel" class="hidden card rounded-vault-sm mb-6 p-5">
-    <h2 class="text-[16px] font-semibold text-zinc-100">All players by market</h2>
-    <p id="allSub" class="text-[12px] text-zinc-400 mt-0.5">Every player, ranked by what managers pay for him in completed trades.</p>
+    <h2 class="text-[16px] font-semibold text-zinc-100">Market overview</h2>
+    <p id="allSub" class="text-[12px] text-zinc-400 mt-0.5">What players are worth: every player, ranked by what managers pay for him in completed trades.</p>
     <div class="flex flex-wrap items-center gap-2 mt-3 mb-3">
       <div id="allPos" class="flex flex-wrap gap-1.5"></div>
       <div id="allValue" class="basis-full order-last"></div>
@@ -126,11 +141,11 @@
 <script src="vault-contracts.js?v=41e0aafe"></script>
 <script src="strategy-core.js?v=f16127d8"></script>
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
-<script src="vault-nav.js?v=078dca4d"></script>
+<script src="vault-nav.js?v=6751a7e0"></script>
 <script src="vault-public-data.js?v=270df456"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=c7bfbee2"></script>
+<script src="player-card.js?v=e11bb1f5"></script>
 <script>
 /* ============================================================
    PLAYER MARKET
@@ -800,7 +815,7 @@ function openLookup(enc) {
    One section at a time. The open tab is in the address (#all, #movers…) so
    it can be shared or bookmarked, and remembered in this browser for next time;
    a ?p= link (a player to chart) always opens Look up. */
-const MARKET_TABS = [['lookup', 'Look up a player'], ['all', 'All players'], ['movers', 'Rising & cooling'], ['highs', 'Highs & lows'], ['positions', 'By position'], ['picks', 'Picks']];
+const MARKET_TABS = [['lookup', 'Look up a player'], ['all', 'Market overview'], ['movers', 'Rising & cooling'], ['highs', 'Highs & lows'], ['positions', 'By position'], ['picks', 'Picks']];
 
 /* ---------- Pick market (2026-10-27, user picked it) ----------
    Rookie picks by year (columns) and round (rows): KTC value, the market price trade
@@ -905,6 +920,12 @@ async function init() {
       .map(([norm, p]) => `<option value="${esc(norm)}">${esc(p.name)} · ${esc(p.pos || '')}</option>`).join('');
     sel.value = '';
     sel.onchange = () => { if (sel.value) lookUp(sel.value); };
+    const topSel = document.getElementById('marketLookupTop');
+    if (topSel) {
+      topSel.innerHTML = sel.innerHTML;
+      topSel.value = '';
+      topSel.onchange = () => { if (topSel.value) { showTab('lookup'); lookUp(topSel.value); const body = document.getElementById('lookupBody'); if (body && body.scrollIntoView) body.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } };
+    }
     drawRangeChips();
     // ?p=<normalized name or k:season-round> (a shared link, or a Your market chip) charts it.
     const want = new URLSearchParams(location.search).get('p');

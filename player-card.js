@@ -312,15 +312,18 @@
 
   // From the card, straight to what you'd do next (user, 2026-11-05).
   function cardActions(r) {
-    const link = (href, text) => `<a href="${href}" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${text}</a>`;
+    const link = (href, text) => `<a href="${href}" class="inline-flex items-center min-h-[44px] text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${text}</a>`;
     const name = encodeURIComponent(r.norm);
-    const linkTo=(page,params)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));return Vault.escapeHtml(u.href);};
+    const linkTo=(page,params)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))if(v!=null&&v!=='')u.searchParams.set(k,String(v));return Vault.escapeHtml(u.href);};
+    const historyParams={section:'lineage',asset_name:r.name||r.norm};
+    if(r.pid)historyParams.asset='player:'+r.pid;
     return [r.pid ? link(`${Vault.linkTo('trade.html')}&coach=player&player=p_${r.pid}`, 'Build a trade') : '',
-      link(`${Vault.linkTo('market.html')}&p=${name}`, 'Market page'),
+      link(`${Vault.linkTo('market.html')}&p=${name}`, 'Market information'),
+      link(linkTo('trade_grades.html',historyParams), 'Asset history'),
       link(`${Vault.linkTo('compare.html')}&p=${name}`, 'Compare'),
       link(linkTo('trade_database.html',{q:r.name||r.norm}), 'Search trade database'),
       r.pid?link(linkTo('trade_grades.html',{q:r.name||r.norm}), 'League trade grades'):'',
-      `<button type="button" data-card-watch="${Vault.escapeHtml(r.norm)}" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${Vault.isWatched(r.norm) ? '★ Watching' : '☆ Watch'}</button>`].join('');
+      `<button type="button" data-card-watch="${Vault.escapeHtml(r.norm)}" class="inline-flex items-center min-h-[44px] text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${Vault.isWatched(r.norm) ? '★ Watching' : '☆ Watch'}</button>`].join('');
   }
   // His projection in each playoff week: byes and injuries show, which the season average hides.
   function playoffHtml(r) {
@@ -960,5 +963,5 @@
   }
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } });
   document.addEventListener('click', e => { if (e.target.closest?.('#vnSearch')) openSearch(); });
-  window.PlayerCard = { load, loadDistributions, open, outTip, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
+  window.PlayerCard = { load, loadDistributions, open, outTip, dismiss() { if (box && isOpen()) hide(); }, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
 })();
