@@ -505,6 +505,9 @@ async function main(){
       assert.match(await chain.innerText(),/0 later exchanges · 1 draft conversions/);
       assert.match(await chain.innerText(),/connected assets later supplied verified starter points/);
       assert.equal(await chain.getByText('Selected rookie',{exact:false}).isVisible(),false);
+      const completeChain=chain.getByText(/Complete asset chain/).first();
+      await completeChain.focus();
+      await completeChain.press('Enter');
       const branch=chain.getByText('Show resulting assets');
       await branch.focus();
       await branch.press('Enter');

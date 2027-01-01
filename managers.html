@@ -197,7 +197,7 @@
 <script src="player-card.js?v=c7bfbee2"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=d0e191ec"></script>
-<script src="trade-outcomes.js?v=db931c3b"></script>
+<script src="trade-outcomes.js?v=56ea93e6"></script>
 <script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script src="strategy-core.js?v=f16127d8"></script>
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
@@ -699,7 +699,7 @@ function managerDashboardInner(card, state, rosterId, sel) {
     kpi('Record', record === null ? '—' : esc(record), recordNote) +
     kpi('Production', ppg === null ? '—' : ppg.toFixed(1), ppg === null ? ppgNote : `${ppgNote} · PPG`) +
     kpi('Trades', tradeCount === null ? '—' : String(tradeCount), tradeNote) +
-    kpi('Competitive improvement', allocated === null ? '—' : managerDashFmt(allocated, 2), allocated === null ? 'Needs joint outcome evidence' : `${allocTrades} trade${allocTrades === 1 ? '' : 's'} · regular win equivalents · est.`) +
+    kpi('Competitive improvement', allocated === null ? '—' : managerDashFmt(allocated, 2), allocated === null ? 'Allocated wins unavailable' : `${allocTrades} trade${allocTrades === 1 ? '' : 's'} · regular win equivalents · est.`) +
     kpi('Estimated trade impact <span class="ds-evidence ds-evidence-estimated">est.</span>', prod === null ? '—' : managerDashFmt(prod, 2), prod === null ? 'Needs production evidence' : `Starter-window PPG · ${prodTrades} trade${prodTrades === 1 ? '' : 's'} with evidence`) +
     kpi('Positive / negative contributions', countedTrades ? `${managerDashFmt(posSum, 1)} / ${managerDashFmt(negSum, 1)}` : '—', countedTrades ? `Win equivalents · est. · ${countedTrades} trade${countedTrades === 1 ? '' : 's'}${zeroTrades ? ` · ${zeroTrades} near zero` : ''}${missingTrades ? ` · ${missingTrades} missing` : ''}` : `Needs outcome evidence${missingTrades ? ` · ${missingTrades} trade${missingTrades === 1 ? '' : 's'} missing` : ''}`, { gold: true }) +
     `</div><p class="md-legend">0.0 = estimated zero · ≈ marks a nonzero value rounded at displayed precision · — = missing evidence. Missing outcomes are never treated as zero impact.</p>`;

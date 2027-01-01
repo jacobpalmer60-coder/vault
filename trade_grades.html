@@ -76,6 +76,25 @@
 .grade-notes{margin-top:12px;padding:12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface)}
 .grade-method-note{font-size:11px;color:var(--v-text-3);margin-top:12px;line-height:1.5}
 .grades-refresh{font-size:11px;color:var(--v-text-3)}
+.grade-why{margin:0 0 12px;padding:12px;border:1px solid var(--v-gold-line);border-radius:var(--v-radius-md);background:linear-gradient(160deg,rgba(212,175,87,.09),rgba(255,255,255,.02))}
+.grade-why-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.grade-why-kicker{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--v-gold-hi)}
+.grade-why-badge{font-size:11px;font-weight:700}
+.grade-why-lead{font-size:14px;font-weight:600;line-height:1.4;color:var(--v-text);overflow-wrap:anywhere}
+.grade-why-price{font-size:12px;line-height:1.5;color:var(--v-text-2);margin-top:4px}
+.grade-why-price .whitespace-nowrap{white-space:normal!important}
+.grade-why-note{font-size:11px;color:var(--v-text-3);margin-top:2px;line-height:1.45}
+.grade-why-wins{display:grid;gap:6px;margin-top:9px}
+.grade-why-win{display:grid;gap:2px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--v-border);min-width:0;font-size:11px;line-height:1.4}
+.grade-why-win strong{font-size:12px;color:var(--v-text);overflow-wrap:anywhere}
+.grade-why-line{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;min-width:0}
+@media(min-width:420px){.grade-why-wins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grade-team-impact{display:flex;flex-wrap:wrap;gap:4px 7px}
+.grade-win-measure{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0}
+.grade-subdetails{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:4px}
+.grade-subdetails>summary{min-height:36px;display:flex;align-items:center;color:var(--v-text-2);overflow-wrap:anywhere}
+.grade-chain-details{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:4px}
+.grade-chain-details>summary{min-height:40px;display:flex;align-items:center;color:var(--v-text-2)}
 @media(max-width:640px){
   .grades-overview{padding:12px}
   .grades-overview-head h2{font-size:18px}
@@ -127,7 +146,7 @@
 <script src="season-report.js?v=3015cf67"></script>
 <script src="trade-evidence.js?v=01076079"></script>
 <script src="manager-audit.js?v=d0e191ec"></script>
-<script src="trade-outcomes.js?v=db931c3b"></script>
+<script src="trade-outcomes.js?v=56ea93e6"></script>
 <script src="dynasty-intelligence.js?v=ea2735e6"></script>
 <script>
 const TONE = { good: 'text-emerald-400', bad: 'text-rose-400', neutral: 'text-zinc-300' };
@@ -368,6 +387,30 @@ function gradeAssetGlyph(a){
 function gradeAssetChip(a){
   return `<span class="grade-asset">${gradeAssetGlyph(a)}<span class="grade-asset-name">${Vault.escapeHtml(a.name||'Asset')}</span></span>`;
 }
+// Win measures stay separate: an unavailable allocation is never shown as zero,
+// and direct reversal is never added to allocated wins.
+function winMeasures(g,s){
+  const a=g?.allocatedOutcome?.[s]?.regular,l=g?.gameLedger?.[s];
+  const allocated=a&&a.weeks>0&&Number.isFinite(a.head)&&Number.isFinite(a.median)?a.head+a.median:null;
+  const direct=l&&l.games>0&&Number.isFinite(l.net)?l.net:null;
+  return {allocated,direct,games:l&&Number.isFinite(l.games)?l.games:0,parts:a?.weeks?[a.head,a.median]:[]};
+}
+function winTone(v){return Number.isFinite(v)&&v>.05?'text-emerald-400':Number.isFinite(v)&&v<-.05?'text-rose-400':'text-zinc-300';}
+function allocatedWinSpan(g,s,d=1){
+  const w=winMeasures(g,s);
+  return Number.isFinite(w.allocated)
+    ? `<span class="grade-impact ${winTone(w.allocated)}">${displaySigned(w.allocated,d)} allocated wins · est.</span>${zeroNote(w.allocated,{d,estimate:true,parts:w.parts})}`
+    : `<span class="grade-impact text-zinc-400">Allocated wins unavailable</span>`;
+}
+function directWinSpan(g,s,d=1){
+  const w=winMeasures(g,s);
+  return Number.isFinite(w.direct)
+    ? `<span class="grade-impact ${winTone(w.direct)}">Direct reversal ${displaySigned(w.direct,d)} · est.</span>${zeroNote(w.direct,{d,estimate:true})}`
+    : `<span class="grade-impact text-zinc-400">Direct reversal unavailable</span>`;
+}
+function winMeasureBlock(g,s,d=1){
+  return `<span class="grade-win-measure">${allocatedWinSpan(g,s,d)}</span><span class="grade-win-measure">${directWinSpan(g,s,d)}</span>`;
+}
 // A trade card: when, the price, and for each team its verdict plus the assets
 // it sent and received. The whole card opens the focused trade detail view.
 function renderRow(g, i) {
@@ -378,12 +421,8 @@ function renderRow(g, i) {
   const priceText = priceKnown ? `${capPct(pricePct).toFixed(0)}% off` : 'Needs evidence';
   const assets = list => list?.length ? list.map(gradeAssetChip).join('') : '<span class="text-[12px] text-zinc-400">Nothing</span>';
   const side = s => {
-    const imp = Vault.historicalDisplayGrade(g, s), a = g.allocatedOutcome?.[s]?.regular;
-    const wins = a && a.weeks ? a.head + a.median : null;
-    const winClass = Number.isFinite(wins) && wins > .05 ? 'text-emerald-400' : Number.isFinite(wins) && wins < -.05 ? 'text-rose-400' : 'text-zinc-300';
-    const impact = Number.isFinite(wins)
-      ? `<span class="grade-impact ${winClass}">${displaySigned(wins,1)} allocated wins · est.</span>${zeroNote(wins,{d:1,estimate:true,parts:[a.head,a.median]})}`
-      : `<span class="grade-impact text-zinc-400">Win impact · needs evidence</span>`;
+    const imp = Vault.historicalDisplayGrade(g, s);
+    const impact = winMeasureBlock(g,s);
     const sent = s === 'A' ? g.toB : g.toA, received = s === 'A' ? g.toA : g.toB;
     return `<span class="grade-team-block">
         <span class="grade-team-head"><span class="grade-team-name">${Vault.escapeHtml(g['team' + s].teamName)}</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}"><span class="size-1.5 rounded-full ${VERDICT_DOT[imp.level]}"></span>${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span></span>
@@ -435,11 +474,30 @@ function tradeStackFoot(){
   if(!tradeStack.length) return '';
   return `<button type="button" onclick="tradeStackBack()" class="text-[13px] px-3 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition-colors">← Previous trade</button>`;
 }
+function currentListSnapshot(){
+  const search = document.getElementById('leagueTradesSearch');
+  return { team: String(teamFilter || ''), q: search ? search.value : '', bucket: fairFilter, sort: sortKey, view: leagueTradeView, limit: visibleLimit, scrollY: Math.round(window.scrollY || 0) };
+}
+function captureTradeHistory(){
+  const body = document.getElementById('vaultPopupBody');
+  return { id: String(openId || ''), tab: gradeTab, scroll: body ? Math.round(body.scrollTop || 0) : 0 };
+}
+function tradeEntryState(id, tab, scroll, list){
+  return { vaultPopup: true, vaultTrade: { id: String(id), tab: GRADE_TABS.some(t => t[0] === tab) ? tab : 'overview', scroll: Math.max(0, Math.round(Number(scroll) || 0)) }, vaultList: list || null };
+}
 function showGradeDirect(g, opts){
   opts = opts || {};
   if(!g) return;
+  const wasOpen = !!(Vault.popupOpen && Vault.popupOpen());
+  const prevScroll = wasOpen ? (document.getElementById('vaultPopupBody')?.scrollTop || 0) : 0;
+  let listState = opts.listSnapshot || (history.state && history.state.vaultList) || null;
+  if(!wasOpen){
+    listState = currentListSnapshot();
+    try { history.replaceState(Object.assign({}, history.state || {}, { vaultList: listState }), '', location.href); } catch {}
+  }
   gradeAt = shown.indexOf(g);
-  if(!opts.keepTab) gradeTab = 'overview';
+  if(opts.restore && GRADE_TABS.some(t => t[0] === opts.restore.tab)) gradeTab = opts.restore.tab;
+  else if(!opts.keepTab) gradeTab = 'overview';
   openGrade = g; openKind = 'graded'; openId = String(g.tx.transaction_id);
   const nav = (to, label, on) => `<button onclick="showGrade(${to})" ${on ? '' : 'disabled'} class="text-[13px] px-3.5 py-2 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors">${label}</button>`;
   const position = gradeAt >= 0 ? `${gradeAt + 1} of ${shown.length}` : 'Opened from link';
@@ -448,8 +506,17 @@ function showGradeDirect(g, opts){
     html: renderGrade(g),
     foot: `<div class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-t border-white/[0.06] flex-wrap">${tradeStackFoot() || nav(gradeAt - 1, '← Previous', gradeAt > 0)}<span class="flex items-center gap-3 text-[12px] text-zinc-400"><span>${position}</span><button onclick="copyGradeLink(this)" class="py-2 text-zinc-300 hover:text-white">Copy link</button></span>${nav(gradeAt + 1, 'Next →', gradeAt >= 0 && gradeAt < shown.length - 1)}</div>`,
   });
-  // On the pop-up's own history entry, so closing it takes the address back too.
-  history.replaceState(history.state, '', gradeHash(g));
+  const body = document.getElementById('vaultPopupBody');
+  if(body){
+    if(opts.restore) body.scrollTop = Math.max(0, Number(opts.restore.scroll) || 0);
+    else if(opts.keepTab && wasOpen) body.scrollTop = prevScroll;
+  }
+  if(opts.entry === 'none') return;
+  const state = tradeEntryState(openId, gradeTab, body ? body.scrollTop : 0, listState);
+  try {
+    if(opts.entry === 'push' && wasOpen) history.pushState(state, '', gradeHash(g));
+    else history.replaceState(state, '', gradeHash(g));
+  } catch {}
 }
 function showGrade(i) {
   const g = shown[i];
@@ -465,8 +532,20 @@ function openTradeById(id, opts){
   const g = allGraded.find(x => String(x.tx.transaction_id) === id);
   const unpriced = !g && outcomeEvidenceById.has(id);
   if(!g && !unpriced) return false;
-  if(!opts.back && openKind && openId && openId !== id && Vault.popupOpen && Vault.popupOpen()) tradeStack.push({kind: openKind, id: openId});
-  if(g) showGradeDirect(g, {fromLink: true}); else showUnpricedOutcome(id, {fromLink: true});
+  const wasOpen = !!(Vault.popupOpen && Vault.popupOpen());
+  const switching = wasOpen && openId && openId !== id;
+  if(switching){
+    // Keep this trade's tab and scroll on its own history entry before opening the linked trade.
+    try {
+      if(history.state?.vaultPopup){
+        history.replaceState(Object.assign({}, history.state, { vaultTrade: captureTradeHistory() }), '', gradeHash(openGrade || { tx: { transaction_id: openId } }));
+      }
+    } catch {}
+    if(!opts.back) tradeStack.push({ kind: openKind, id: openId });
+  }
+  const listSnap = (history.state && history.state.vaultList) || currentListSnapshot();
+  if(g) showGradeDirect(g, { fromLink: true, entry: switching ? 'push' : undefined, listSnapshot: listSnap });
+  else showUnpricedOutcome(id, { fromLink: true });
   return true;
 }
 function tradeStackBack(){
@@ -503,7 +582,8 @@ function competitiveTradeSummary(g,s){
   const regularNote=tag(estimated,{d:1,estimate:true,parts:a?.regular?.weeks?[a.regular.head,a.regular.median]:[]});
   const playoffNote=tag(post,{d:1,estimate:true,parts:a?.playoff?.weeks?[a.playoff.head,a.playoff.median]:[]});
   const titleNote=tag(title,{d:1,estimate:true});
-  return '<section class="mb-3"><div class="impact-grid">'+cell('Market value at trade',fmtSigned(price,0),tone(price),tag(price,{d:0}))+cell('Market value today',fmtSigned(current,0),tone(current),tag(current,{d:0}))+cell('Acquired starter points',pointsText,points==null?'text-zinc-400':undefined,pointsNote!==undefined?tag(points,{d:1,note:pointsNote}):tag(points,{d:1}))+cell('Allocated regular wins',fmtSigned(estimated),tone(estimated),regularNote)+cell('Allocated playoff wins',fmtSigned(post),tone(post),playoffNote)+cell('Title-game win credit',fmtSigned(title),tone(title),titleNote)+'</div>'+
+  const allocCell=Number.isFinite(estimated)?cell('Allocated regular wins',fmtSigned(estimated),tone(estimated),regularNote):'<div class="impact-stat"><p>Allocated wins</p><strong class="text-zinc-400" style="font-size:14px;line-height:1.3">Allocated wins unavailable</strong></div>';
+  return '<section class="mb-3"><div class="impact-grid">'+cell('Market value at trade',fmtSigned(price,0),tone(price),tag(price,{d:0}))+cell('Market value today',fmtSigned(current,0),tone(current),tag(current,{d:0}))+cell('Acquired starter points',pointsText,points==null?'text-zinc-400':undefined,pointsNote!==undefined?tag(points,{d:1,note:pointsNote}):tag(points,{d:1}))+allocCell+cell('Allocated playoff wins',fmtSigned(post),tone(post),playoffNote)+cell('Title-game win credit',fmtSigned(title),tone(title),titleNote)+'</div>'+
     (p?.points!=null?'<p class="text-[11px] text-zinc-400 mt-1">'+p.starts+' actual starts · '+p.bench+' bench entries'+(p.partial?' · partial evidence':'')+' · gross points, not net lineup gain.</p>':'')+valueTradeoff+
     '<div class="mt-3 border-t border-white/10 pt-2"><h4 class="font-semibold text-[13px]">Championship outlook &amp; result</h4>'+
     (odds?'<div class="impact-grid mt-2">'+rawCell('Title odds before',pct(odds.before))+rawCell('Title odds after',pct(odds.after))+'</div><p class="text-[11px] text-zinc-400 mt-1">Reconstructed before/after the trade from prior completed games and the recorded schedule; not archived odds or proof of a title caused by this trade.</p>':'<p class="text-[11px] text-zinc-400 mt-1">Historical odds unavailable: requires scoreable pre-trade league rosters, prior games and a supported schedule.</p>')+
@@ -527,7 +607,7 @@ function transactionWeekHtml(g){
   }).join('')+'</div></section>';
 }
 function tradeImpactHeadline(g,s){
-  const r=g.realizedImprovement,v=r?.[s],rec=v?.record,a=g.allocatedOutcome?.[s]?.regular;
+  const r=g.realizedImprovement,v=r?.[s],rec=v?.record,w=winMeasures(g,s);
   const fmt=x=>x.wins+'–'+x.losses+(x.ties?'–'+x.ties:'');
   const cell=(label,value,opts)=>'<div class="impact-stat"><p>'+label+'</p><strong class="'+(Number.isFinite(value)?value>.05?'text-emerald-400':value<-.05?'text-rose-400':'text-zinc-200':'text-zinc-400')+'">'+displaySigned(value,1)+'</strong>'+zeroNote(value,Object.assign({d:1},opts||{}))+'</div>';
   const head=rec?rec.actual.wins-rec.without.wins+.5*(rec.actual.ties-rec.without.ties):null;
@@ -535,7 +615,8 @@ function tradeImpactHeadline(g,s){
   const record=x=>({wins:x.wins+x.medianWins,losses:x.losses+x.medianLosses,ties:x.ties+x.medianTies});
   const netWins=rec?head+median:null;
   const netNote=rec&&Math.abs(netWins)<.05?(Math.abs(head-median)>.05?'Head-to-head and median move in opposite directions and offset to an estimated zero net.':head===0&&median===0?'Modeled actual and counterfactual records match exactly: estimated zero win change.':''):'';
-  return '<div class="impact-hero"><div class="impact-grid">'+cell('Then · expected PPG',g.historicalStrategy?.[s]?.healthyDelta,{estimate:true})+cell('Now · lineup PPG gain',v?.deltaPpg,{estimate:true})+cell('Estimated wins gained',netWins,{estimate:true,parts:rec?[head,median]:[]})+cell('Manager record credit',a?.weeks?a.head+a.median:null,{estimate:true,parts:a?.weeks?[a.head,a.median]:[]})+'</div>'+
+  const allocCell=Number.isFinite(w.allocated)?cell('Allocated wins · est.',w.allocated,{estimate:true,parts:w.parts}):'<div class="impact-stat"><p>Allocated wins</p><strong class="text-zinc-400" style="font-size:14px;line-height:1.3">Allocated wins unavailable</strong></div>';
+  return '<div class="impact-hero"><div class="impact-grid">'+cell('Then · expected PPG',g.historicalStrategy?.[s]?.healthyDelta,{estimate:true})+cell('Now · lineup PPG gain',v?.deltaPpg,{estimate:true})+cell('Estimated wins gained',netWins,{estimate:true,parts:rec?[head,median]:[]})+allocCell+'</div>'+
     (rec?'<div class="impact-record"><div><small>Actual record</small><strong>'+fmt(record(rec.actual))+'</strong></div><div><small>Without trade · estimate</small><strong>'+fmt(record(rec.without))+'</strong></div></div><p class="text-[12px] text-zinc-400">Head-to-head '+displaySigned(head,1)+' · median '+displaySigned(median,1)+' · '+r.recordWeeks+' comparable weeks</p>'+(netNote?'<p class="text-[12px] text-amber-200 mt-1">'+netNote+'</p>':''):'<p class="text-[12px] text-zinc-400">No complete matchup comparison available; not a zero impact.</p>')+
     '<p class="text-[11px] text-zinc-400">Manager credit is allocated across overlapping deals and may differ from this trade’s standalone estimate.</p></div>';
 }
@@ -602,6 +683,19 @@ function assetLineageHtml(g){
   const review=summary.review?'<p class="mt-1 text-amber-300">The initial market price favored the other side. The connected assets later supplied verified starter points.</p>':'';
   const ledger=a?'<p class="mt-2">Trade-date investment: '+(a.investment===null?'unavailable':Math.round(a.investment).toLocaleString())+' · '+(a.points===null?'Starter points unavailable':a.points.toFixed(1)+' verified starter points in '+a.scoredStarts+' scored starts')+(a.partial?' · partial evidence':'')+'</p>':'';
   return '<div class="rounded-lg bg-white/5 p-2 mt-2 text-[12px]">'+(z.prior.length?'<p class="font-medium">Previously acquired</p>'+z.prior.map(e=>'<p>'+esc(e.name)+' · '+link(e)+'</p>').join(''):'<p class="text-zinc-400">No verified prior acquisition in the recorded history.</p>')+(z.links.length?'<p class="font-medium mt-2">Connected later transactions</p>'+z.links.map(e=>'<p>'+link(e)+'</p>').join(''):'')+'<p class="font-medium mt-2">Original package descendants still held</p>'+ (z.retained.length?z.retained.map(a=>'<p>'+esc(a.name)+' · '+(a.held?(Number.isFinite(a.value)&&a.value>0?Math.round(a.value).toLocaleString():'price unavailable'):'ownership unverified')+'</p>').join(''):'<p>None identified</p>')+'<p class="mt-1 text-zinc-400">'+(z.total!==null?'Verified retained value: '+Math.round(z.total).toLocaleString():'Complete retained value unavailable'+(z.mixed.length?' · mixed proceeds with unrelated assets':''))+'</p>'+ledger+continuation+review+'</div>';};
+  const summarySide=s=>{
+    const x=g.assetLineage[s],z=x?.connection;
+    if(!z)return '<div class="min-w-0"><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p><p class="text-[11px] text-zinc-400 mt-1">No linked later trade in the recorded history.</p></div>';
+    const summary=Vault.tradeChainEvidence(z,g.marketReturn?.[s]);
+    const later=(z.links||[]).filter(e=>e.kind==='trade'),prior=(z.prior||[]).filter(e=>e.kind==='trade'),drafts=(z.links||[]).filter(e=>e.kind==='draft');
+    const parts=[];
+    if(prior.length)parts.push('<span>Previously acquired: '+prior.map(link).join(' · ')+'</span>');
+    if(later.length)parts.push('<span class="font-medium text-zinc-100">Connected later transactions: '+later.map(link).join(' · ')+'</span>');
+    if(drafts.length)parts.push('<span>Draft conversion recorded.</span>');
+    if(summary.tradeCount||summary.selections)parts.push('<span>'+summary.tradeCount+' later exchanges · '+summary.selections+' draft conversions</span>');
+    if(summary.review)parts.push('<span class="text-amber-300">The initial market price favored the other side. The connected assets later supplied verified starter points.</span>');
+    return '<div class="min-w-0"><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p><div class="text-[12px] text-zinc-300 flex flex-wrap gap-x-3 gap-y-1 mt-1">'+(parts.join('')||'<span class="text-zinc-400">No linked later trade in the recorded history.</span>')+'</div></div>';
+  };
   const row=n=>{
     const date=n.at?new Date(n.at).toLocaleDateString():'';
     const text={'custody-gap':'Missing transfer · credit withheld',drafted:'Selected in draft',traded:'Subsequently traded',departed:'Recorded departure', 'no-recorded-exit':'No later exit recorded','shared-event-reference':'Same package shown above','uncertain-transfer':'Transfer uncertain','trace-limit':'Further history omitted'}[n.status]||'Unknown';
@@ -609,13 +703,16 @@ function assetLineageHtml(g){
     const departure=Number.isFinite(n.departedAt)?new Date(n.departedAt).toLocaleDateString():'No confirmed exit';
     const p=n.production;
     const usage=p?'<div class="text-[11px] text-zinc-400">'+(p.covered?p.starts+' starts · '+p.bench+' bench weeks'+(p.points!==null?' · '+p.points.toFixed(1)+' recorded starter points':''):'No eligible observed lineup weeks')+(p.partial?' · partial evidence':'')+'</div>':'';
+    const dt=n.downstreamTrade;
+    const dtText=dt?(Number.isFinite(dt.wins)?(typeof displaySigned==='function'?displaySigned(dt.wins,1):(dt.wins>0?'+':'')+dt.wins.toFixed(1))+' allocated wins · '+dt.weekCount+' weeks'+(typeof zeroNote==='function'?zeroNote(dt.wins,{d:1,estimate:true}):''):'Allocated wins unavailable'):'';
     return '<li class="mt-2"><div class="rounded-lg border border-white/10 bg-black/20 p-2"><span class="font-medium text-zinc-200">'+esc(n.name)+'</span> <span class="text-zinc-400">· '+text+(date?' · '+esc(date):'')+'</span><div class="text-[11px] text-zinc-400">Acquired '+esc(acquired)+' → '+esc(departure)+'</div>'+usage+
       (n.shared?'<p class="text-[11px] text-zinc-400">Shared proceeds; package also included '+esc(n.sentNames?.join(', ')||'other assets')+'. Not attributed in full to this one asset.</p>':'')+
-      (n.downstreamTrade?'<p class="text-[12px] mt-1"><a class="vault-link" href="'+esc(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(n.downstreamTrade.id))+'" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();location.href=this.href;location.reload()}">Subsequent trade results</a> · '+(Number.isFinite(n.downstreamTrade.wins)?(n.downstreamTrade.wins>0?'+':'')+n.downstreamTrade.wins.toFixed(1)+' allocated wins · '+n.downstreamTrade.weekCount+' weeks':'Impact not available')+'</p>':'')+
+      (dt?'<p class="text-[12px] mt-1"><a class="vault-link" href="'+esc(Vault.linkTo('trade_grades.html')+'#trade-'+encodeURIComponent(dt.id))+'" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();location.href=this.href;location.reload()}">Subsequent trade results</a> · '+dtText+'</p>':'')+
       (p?.bySeason?.length?'<div class="text-[11px] text-zinc-400">'+p.bySeason.map(y=>esc(String(y.season))+': '+y.starts+' starts · '+y.bench+' bench weeks'+(y.pointWeeks?' · '+y.points.toFixed(1)+' starter pts':'')).join('<br>')+'</div>':'')+
       '</div>'+(n.children?.length?'<details class="ml-2 mt-1"><summary class="cursor-pointer text-zinc-300">Show resulting assets</summary><ul class="ml-2 pl-2 border-l border-white/20">'+n.children.map(row).join('')+'</ul></details>':'')+'</li>';
   };
-  return '<section class="mt-3 rounded-xl border border-white/10 p-3"><h3 class="font-semibold text-[17px]">Asset lineage · What these assets became</h3><div class="grid sm:grid-cols-2 gap-3 mt-2">'+['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p>'+connection(x,s)+'<ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('')+'</div><p class="mt-2 text-[11px] text-zinc-400">Ownership dates follow recorded transactions. Starter points are observed regular-season contributions during eligible ownership weeks, not net trade benefit. Mixed transfer weeks are excluded conservatively. Shared packages are linked once per side; incomplete cross-season ownership and draft mappings can limit coverage. Linked later trades contribute to the manager’s record once each; their impact is not added again to the original trade.</p>'+tradeChainTimelineHtml(g)+'</section>';
+  const fullGrid=['A','B'].map(s=>{const x=g.assetLineage[s];return '<div><p class="font-medium text-[13px]">'+esc(g['team'+s].teamName)+'</p>'+connection(x,s)+'<ul class="text-[12px]">'+(x?.roots?.map(row).join('')||'<li class="text-zinc-400">No traceable assets</li>')+'</ul>'+(x?.partial?'<p class="text-[11px] text-zinc-400">Incomplete transaction evidence; history may be missing.</p>':'')+'</div>';}).join('');
+  return '<section class="mt-3 rounded-xl border border-white/10 p-3"><h3 class="font-semibold text-[17px]">Asset lineage · What these assets became</h3><div class="grid sm:grid-cols-2 gap-2 mt-2">'+['A','B'].map(summarySide).join('')+'</div><details class="grade-chain-details"><summary class="cursor-pointer text-[13px] font-medium">Complete asset chain · what these assets became</summary><div class="grid sm:grid-cols-2 gap-3 mt-2">'+fullGrid+'</div><p class="mt-2 text-[11px] text-zinc-400">Ownership dates follow recorded transactions. Starter points are observed regular-season contributions during eligible ownership weeks, not net trade benefit. Mixed transfer weeks are excluded conservatively. Shared packages are linked once per side; incomplete cross-season ownership and draft mappings can limit coverage. Linked later trades contribute to the manager’s record once each; their impact is not added again to the original trade.</p>'+tradeChainTimelineHtml(g)+'</details></section>';
 }
 
 const chainCacheByRoster = new Map();
@@ -795,6 +892,24 @@ function tradeLifecycleHtml(g){
   if(!window.AssetLifecycle || !m || !g || !g.tx) return '';
   try { return AssetLifecycle.renderTradeLifecycleHtml(m, String(g.tx.transaction_id ?? '')); } catch(e) { console.warn('Asset lifecycle trade detail unavailable', e); return ''; }
 }
+function gradeWhyHtml(g) {
+  const esc = Vault.escapeHtml;
+  const priceKnown = g.bucket != null && !g.anyMissingValue && Number.isFinite(g.fairness?.overallSigned);
+  const synopsisWord = priceKnown ? Vault.priceWord(g.bucket) : 'Unavailable';
+  const today = todayGrade(g);
+  const priceLine = `${esc(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', g.bucket, priceKnown ? g.fairness.overallSigned : null)}${today ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', today.bucket, today.signed)}` : ''}`;
+  const wins = ['A', 'B'].map(s => {
+    const team = esc(g['team' + s].teamName);
+    return `<div class="grade-why-win"><strong>${team}</strong><span class="grade-why-line">${allocatedWinSpan(g, s)}</span><span class="grade-why-line">${directWinSpan(g, s)}</span></div>`;
+  }).join('');
+  return `<section class="grade-why" aria-label="Why this grade">
+    <div class="grade-why-head"><span class="grade-why-kicker">Why this grade</span><span class="grade-why-badge ${synopsisColor(synopsisWord)}">${esc(synopsisWord)}</span></div>
+    <p class="grade-why-lead">${g.verdict.text}${!priceKnown ? ' <span class="text-zinc-400 font-normal">(price unavailable — needs evidence)</span>' : g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
+    <p class="grade-why-price">${priceLine}</p>
+    ${valueAloneText(g)}${agedText(g) ? `<div class="grade-why-note">${agedText(g)}</div>` : ''}${confidenceBandText(g)}
+    <div class="grade-why-wins" aria-label="Win measures">${wins}</div>
+  </section>`;
+}
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const bucket = g.bucket;
@@ -841,7 +956,7 @@ function renderGrade(g) {
           ${sideValueLine(g.toB)}
         </div>
       </div>`;
-  const overview = `${priceBlock}${assetGrid}${VaultTradeOutcomes.comparisonHtml(g)}`;
+  const overview = `${gradeWhyHtml(g)}${assetGrid}${VaultTradeOutcomes.comparisonHtml(g)}`;
   const fairness = `<div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>`;
   const pricePanelInner = `${fairness}<div class="grade-panel-copy"><h3 class="grade-panel-title">What each side paid</h3>${priceBlock}</div>`;
   const timingInner = `${marketReturnHtml(g)}`;
@@ -903,8 +1018,20 @@ function syncGradeUrl(mode='replace'){
   if(leagueTradeView!=='all') u.searchParams.set('view',leagueTradeView); else u.searchParams.delete('view');
   if(u.href!==location.href) history[mode==='push'?'pushState':'replaceState'](null,'',u);
 }
-function applyGradeUrlState(){
+function applyGradeUrlState(snapshot){
   if(!ctx) return;
+  if(snapshot){
+    let t=String(snapshot.team||'');
+    if(t && t!=='mine' && !ctx.teams.some(x=>String(x.rosterId)===String(t))) t='';
+    teamFilter=t;
+    const search=document.getElementById('leagueTradesSearch'); if(search) search.value=String(snapshot.q||'').slice(0,120);
+    fairFilter=FAIR_FILTERS.includes(snapshot.bucket)?snapshot.bucket:'All';
+    sortKey=Object.prototype.hasOwnProperty.call(SORTS,snapshot.sort)?snapshot.sort:'recent';
+    leagueTradeView=['all','graded','missing'].includes(snapshot.view)?snapshot.view:'all';
+    visibleLimit=Math.max(gradePageSize(),Number(snapshot.limit)||gradePageSize());
+    renderFilters(); renderList();
+    return;
+  }
   const p=new URLSearchParams(location.search);
   let t=p.has('team')?p.get('team')||'':(() => { try { return localStorage.getItem(gradeTeamStorageKey()) || ''; } catch { return ''; } })();
   if(t && t!=='mine' && !ctx.teams.some(x=>String(x.rosterId)===String(t))) t='';
@@ -1035,7 +1162,7 @@ function renderList() {
   empty.classList.add('hidden');
   list.innerHTML = rows.slice(0,visibleLimit).map(row=>row.html()).join('');
   // Refresh the open graded trade in place after the out-of-race check lands; never swap in a different trade or wipe filters.
-  if (Vault.popupOpen() && openKind === 'graded' && openGrade && allGraded.includes(openGrade) && (!location.hash.startsWith('#trade-') || location.hash === gradeHash(openGrade))) showGradeDirect(openGrade, {keepTab: true});
+  if (Vault.popupOpen() && openKind === 'graded' && openGrade && allGraded.includes(openGrade) && location.hash === gradeHash(openGrade)) showGradeDirect(openGrade, {keepTab: true});
 }
 
 let assetLifecyclePromise = null, lifecycleInput = null;
@@ -1130,7 +1257,23 @@ document.addEventListener('click', e => {
   if(openId === id && Vault.popupOpen && Vault.popupOpen()){ e.preventDefault(); return; }
   if(openTradeById(id)){ e.preventDefault(); e.stopPropagation(); }
 }, true);
-addEventListener('popstate',applyGradeUrlState);
+addEventListener('popstate', e => {
+  const st = history.state || {};
+  if(st.vaultTrade && st.vaultTrade.id){
+    const g = allGraded.find(x => String(x.tx.transaction_id) === String(st.vaultTrade.id));
+    if(g){
+      showGradeDirect(g, { restore: { tab: st.vaultTrade.tab, scroll: st.vaultTrade.scroll }, entry: 'none' });
+      e.stopImmediatePropagation();
+      return;
+    }
+  }
+  applyGradeUrlState(st.vaultList || null);
+  if(st.vaultList && Number.isFinite(Number(st.vaultList.scrollY))){
+    const y = Number(st.vaultList.scrollY);
+    const restore = () => { try { window.scrollTo(0, y); } catch {} };
+    restore(); setTimeout(restore, 0); requestAnimationFrame(restore);
+  }
+});
 init();
 </script>
 </body>

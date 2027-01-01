@@ -59,6 +59,12 @@
    internal detail and daily data refreshes. Add an entry here with every
    change people will notice. kind: new | improved | fixed | changed | removed. */
 const NOTES = [
+  { date: '2027-01-01', items: [
+    { kind: 'fixed', page: 'Trade Grades', text: 'Fixed trade-to-trade Back. From the June 29 Rashee Rice acquisition, follow the link to his December trade, then press Back: the June trade returns on the same tab and scroll position. Press Back again to return to the trade list with your team filter, verdict filter, search, page size and scroll position intact.' },
+    { kind: 'improved', page: 'Trade Grades', text: 'Each trade detail now leads with a short plain-English “Why this grade” summary and only the numbers needed to read it. Weekly results, full calculations and the complete asset chain stay one tap deeper under expandable details.' },
+    { kind: 'improved', page: 'Trade Grades', text: 'Win measures are labeled precisely. When regular-season allocation is unavailable, the trade says “Allocated wins unavailable” instead of showing zero. Direct reversal is shown separately from joint allocation, and rounded nonzero results keep their ≈ marker and note. Playoff allocation remains separate in the full calculation.' },
+    { kind: 'improved', page: 'Managers', text: 'Manager win-measure notes now say “Allocated wins unavailable” when regular-season allocation is missing, matching Trade Grades.' }
+  ] },
   { date: '2026-12-31', items: [
     { kind: 'new', page: 'Vault 2.0 — Navigation', text: 'New application shell with five mobile tabs — Home, Trade, Grades, Managers and League — and a persistent desktop sidebar with the same structure. Players and Research sit in the directory inside each tab. League and team context stay visible, active destinations are marked, scroll position is remembered and Back returns to the previous workspace.' },
     { kind: 'improved', page: 'Vault 2.0 — Design system', text: 'One shared design system now drives typography, surfaces, cards, buttons, chips, search fields, segmented controls, avatars, pick chips, evidence markers, loading skeletons and error states across the app. Palette updated to near-black #101114 surfaces, gold #D4AF57 accents, green #36C98B positive and red #F16C75 negative outcomes, with accessible muted text.' },

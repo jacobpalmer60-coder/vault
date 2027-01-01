@@ -4,6 +4,16 @@
 **Base checkpoint:** `ecfa7d358514416f0c3a3bdad6ab37b6e370ac7e` (tag `vault-2.0-checkpoint`)  
 **Status:** complete on the development branch; **not merged and not deployed**. The live site is untouched.
 
+## 2027-01-01 follow-up — trade-to-trade Back, shorter “why”, precise win labels
+
+Follow-up on the same branch from checkpoint `951acc57`. No merge, deploy or production change.
+
+- **Trade-to-trade Back fixed.** Opening the June 29 Rashee Rice acquisition from Skat Pack’s history, following the link to his December trade, then browser Back now restores the June trade, the Evidence tab and the same popup scroll position; Back again restores the list with team filter, verdict filter, search, page size and scroll position. New live regression `scripts/check-trade-back-browser.cjs chromium` passed at 390px against League of Gold (Chromium 161.0.8219.4): June restored at 80px popup scroll with Evidence selected; list restored at 3,719px with team 1, Lopsided active, 8 cards and empty search. Wired into `browser-smoke.yml` (Chromium and WebKit dispatch).
+- **Shorter “why”.** Trade Grades Overview now leads with a concise plain-English `gradeWhyHtml` explanation and only the numbers needed to read it (hero 318–338px tall at 390px, fully visible without scrolling). The five first-level effectiveness measures remain with Competition open by default; weekly results, full calculations and the complete asset chain are nested one tap deeper and closed by default. All five measures were opened on Skattebo, Waller, June Rice and December Rice at 390px in Chromium: zero horizontal overflow and zero nested details open by default. Screenshots saved under gitignored `browser-smoke-artifacts/vault2-followup/`.
+- **Precise win labels.** Missing regular-season allocation reads `Allocated wins unavailable`; direct reversal is separate with its own estimate, zero and unavailable labels; rounded nonzero allocation retains `≈` and `Rounded nonzero · +0.038`; Waller-for-a-2027-fourth shows unavailable allocation and direct 0.0 separately while its underlying playoff allocation 0.00 remains in the full calculation; December Rice preserves `+0.04` in the full computation. `sideResult`/`allocated` calculations unchanged; unit assertions in `check-trade-outcomes.js` cover Waller, rounded nonzero and tiny nonzero cases.
+- **390px walkthroughs (live League of Gold):** taps unchanged — Skattebo 2, Waller 2, Rice 3 plus 1 Show more; first-answer scroll distance 808→0px (Skattebo) and 726→0px (Waller); popup scroll heights Skattebo 1,987→2,014px, Waller 2,146→1,970px. Rice June Evidence → December → Back1 now restores June Evidence (before: popup closed on the December trade) and Back2 restores the list at 6,635px, 23 cards, team 1 and empty search (before: left the site).
+- **Checks:** `node scripts/check-core-loads.js`, `node scripts/check-math.js`, `check-html-scripts.js`, `check-sitewide-grading.cjs`, `check-trade-outcomes.js`, `check-phase-nine-grades.cjs`, `check-vault50-trade-analytics.js`, `check-vault50-competitive-impact.js`, `check-vault50-manager-effectiveness.js`, `check-mixed-package-timing.js`, `check-gold-benchmark-timing.js`, `check-trade-evidence.js`, `check-manager-record-parity.js`, `check-dynasty-intelligence.js`, `check-asset-lifecycle.js`, `check-product-audit.cjs`, `check-site-assets.js`, `check-browser-error-filter.cjs`, `stamp-assets.js` / `--check`, `check-browser-ui.cjs` (Chromium 320/390/768/1280) and `check-trade-back-browser.cjs chromium` all exited 0. WebKit was attempted again but could not create a page because the headless WPE MiniBrowser has no EGL display (`Could not create EGL display: no supported platform available`); WebKit did not run. No physical iPhone, Safari or VoiceOver test was possible.
+
 ---
 
 ## 1. Executive summary
@@ -284,7 +294,7 @@ Checks run on the final tree (all exit 0 unless noted):
 - **Trade Grades page height increased** at 390 because each card now displays per-team Sent/Received asset rows; the six detail tabs keep individual trade detail focused, but the list itself is longer.
 - **Managers dashboard tabs** scroll horizontally on a narrow phone; the legacy long report remains available under Evidence as a research appendix and makes that page long when expanded.
 - **`grade.html`** remains a standalone quick-check page with its own back link rather than the full shell, but is reachable from the Trade directory and onboarding.
-- **WebKit EGL failure** was not retried without an environment change (per instruction).
+- **WebKit EGL failure** recurred when retried on 2027-01-01: the headless WPE MiniBrowser could not create a page because no EGL display is available. Chromium was the only engine that actually ran.
 - Some evidence/income states in the deterministic fixture are intentionally empty (`No completed weeks yet`, `Needs outcome evidence`); real leagues with data populate the same components.
 - The screenshot "before" captures came from base `ecfa7d35`; no live production site data was touched.
 
@@ -296,6 +306,7 @@ Checks run on the final tree (all exit 0 unless noted):
 - `vault-ds.css` — centralized design system
 - `docs/vault-2.0-completion-report.md` — this report
 - `docs/vault-2.0/screenshots/*.png` — before/after captures used above
+- `scripts/check-trade-back-browser.cjs` — live 390px trade-to-trade Back and precise win-label regression
 
 **Modified**
 - `vault-nav.js` — new shell, tabs, sidebar, directory, context preservation
@@ -310,6 +321,7 @@ Checks run on the final tree (all exit 0 unless noted):
 - `docs/ROADMAP.md` — Vault 2.0 handoff section
 - `scripts/check-browser-ui.cjs` — updated navigation groups, mobile tab names, directory count, desktop destination click, context checks
 - `scripts/check-simple-dashboard.cjs` — updated category/workspace expectations
+- `scripts/check-trade-outcomes.js` — Waller, rounded-nonzero and tiny-nonzero win-label assertions
 - `site.webmanifest` — Vault 2.0 theme colors
 - `index.html`, `grade.html`, `how_we_grade.html`, `proof.html`, `status.html`, and the remaining HTML pages (`activity.html`, `compare.html`, `draft.html`, `league_history.html`, `market.html`, `offline.html`, `player_rankings.html`, `playoffs.html`, `trade_database.html`, `trade_lab.html`, `transition.html`, `weekly_recap.html`) — shared design-system link, palette/theme-color, cache stamps from `stamp-assets.js`
 
