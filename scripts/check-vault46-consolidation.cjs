@@ -229,10 +229,10 @@ ok('coach.js persists work mutations (package, tweak, edit)', (coachJs.match(/co
 
 /* ---------- 9. Page audit completeness and actual module loading ---------- */
 const pagesOnDisk = cp.execSync('git ls-files --cached --others --exclude-standard "*.html"', { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean).sort();
-// Vault 5.0 adds transition.html. Keep the 4.6 page audit pinned to its 23 pages
-// and audit the new page separately below.
-const legacyPages = pagesOnDisk.filter(p => p !== 'transition.html');
-ok('git lists 23 legacy HTML pages plus the Vault 5.0 transition page', legacyPages.length === 23 && pagesOnDisk.includes('transition.html'), pagesOnDisk.length);
+// Keep the historical audit pinned and enumerate later routes separately.
+const laterPages = ['players.html', 'trade_home.html', 'transition.html'];
+const legacyPages = pagesOnDisk.filter(p => !laterPages.includes(p));
+ok('git lists 23 legacy HTML pages plus the three later routes', legacyPages.length === 23 && laterPages.every(p => pagesOnDisk.includes(p)), pagesOnDisk.length);
 let audit = null;
 try { audit = JSON.parse(read('docs/audit/vault46/page-audit.json')); } catch (e) {}
 ok('page-audit.json parses', !!audit);
@@ -252,7 +252,7 @@ if (audit) {
     actualByPage[p] = scripts.filter(s => strategySet.has(s)).sort();
     if (scripts.includes('trade-context.js')) tradeCtxPages.push(p);
   }
-  eq('trade-context.js is loaded only on trade.html', tradeCtxPages, ['trade.html']);
+  eq('trade-context.js loads only on Calculator and the trade chooser', tradeCtxPages, ['trade.html', 'trade_home.html']);
   for (const row of audit.pages) eq(`audited strategy modules match actual script tags for ${row.page}`, row.strategyModules.slice().sort(), actualByPage[row.page]);
   const evidenceOnly = legacyPages.filter(p => actualByPage[p].join(',') === 'strategy-core.js,strategy-evidence-ui.js');
   eq('7 evidence-only pages match audit', evidenceOnly.slice().sort(), (audit.strategyLoading.evidenceOnlyPages || []).slice().sort());
