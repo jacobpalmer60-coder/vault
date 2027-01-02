@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
 .league-team-cards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .league-team-cards[hidden],#leagueTablePanel[hidden]{display:none!important}
@@ -108,6 +108,52 @@
   .league-command-tabs button{min-height:44px}
   .league-mobile-chart-heading{border-color:var(--v-border);background:var(--v-surface-2);color:var(--v-text-3);letter-spacing:.03em;text-transform:uppercase;font-weight:600}
 }
+/* Phone one-task-per-screen: compact standings overview + named focused views. */
+.league-phone-card{border:1px solid var(--v-gold-line);border-radius:var(--v-radius-lg);background:linear-gradient(155deg,rgba(212,175,87,.13),var(--v-surface) 62%);padding:12px 13px;margin:0 0 12px}
+.league-phone-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.league-phone-teamname{font-size:18px;font-weight:700;line-height:1.25;color:var(--v-text);overflow-wrap:anywhere}
+.league-phone-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+.league-phone-kpi{min-width:0;padding:7px 9px;border:1px solid var(--v-border);border-radius:10px;background:rgba(0,0,0,.16)}
+.league-phone-kpi span{display:block;font-size:10.5px;color:var(--v-text-3);text-transform:uppercase;letter-spacing:.04em}
+.league-phone-kpi strong{display:block;font-size:14px;line-height:1.3;color:var(--v-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.league-phone-top{margin:0 0 12px}
+.league-phone-tophead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.league-phone-tophead h2{font-size:14px;font-weight:650;color:var(--v-text)}
+.league-phone-list{display:flex;flex-direction:column;border:1px solid var(--v-border);border-radius:var(--v-radius-md);overflow:hidden;background:var(--v-surface)}
+.league-phone-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto 14px;align-items:center;gap:8px;width:100%;min-height:54px;padding:7px 10px;border:0;border-top:1px solid var(--v-border);background:transparent;color:var(--v-text);text-align:left;font:inherit;cursor:pointer}
+.league-phone-row:first-child{border-top:0}
+.league-phone-row.is-mine{background:var(--v-gold-soft);box-shadow:inset 3px 0 0 var(--v-gold)}
+.league-phone-row:hover,.league-phone-row:focus-visible{background:var(--v-surface-raised)}
+.league-phone-rank{font-size:15px;color:var(--v-text-3);text-align:right;font-variant-numeric:tabular-nums}
+.league-phone-rowmain{min-width:0;display:flex;flex-direction:column}
+.league-phone-rowmain strong{font-size:13.5px;font-weight:650;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.league-phone-rowmain small{font-size:11px;color:var(--v-text-3);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.league-phone-rowstat{text-align:right;display:flex;flex-direction:column}
+.league-phone-rowstat strong{font-size:14px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--v-text)}
+.league-phone-rowstat small{font-size:10.5px;color:var(--v-text-3);line-height:1.3}
+.league-phone-dests{margin:0 0 4px}
+.league-phone-back{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.league-phone-back .m-back{margin:0}
+.league-phone-view-title{font-size:12px;font-weight:600;color:var(--v-text-3);text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:767px){
+  #leagueRankingPage > #leaguePhoneOverview{display:block;order:0}
+  #leagueRankingPage:not(.league-phone-view-overview) > #leaguePhoneOverview{display:none!important}
+  #leagueRankingPage:not(.league-phone-view-standings) > #leagueStandingsView,
+  #leagueRankingPage:not(.league-phone-view-standings) > #leagueCommandSummary,
+  #leagueRankingPage:not(.league-phone-view-standings) > #leagueRankingShortcuts,
+  #leagueRankingPage:not(.league-phone-view-standings) > .league-ranking-footer,
+  #leagueRankingPage:not(.league-phone-view-trends) > #leagueTrendView,
+  #leagueRankingPage:not(.league-phone-view-legend) > #legend,
+  #leagueRankingPage:not(.league-phone-view-legend) > #leagueLegendBack{display:none!important}
+  #leagueRankingPage.league-phone-view-standings > #leagueStandingsView{order:1}
+  #leagueRankingPage.league-phone-view-standings > #leagueCommandSummary{order:2;margin-top:14px}
+  #leagueRankingPage.league-phone-view-standings > #leagueRankingShortcuts{order:3}
+  #leagueRankingPage.league-phone-view-standings > .league-ranking-footer{order:4}
+  #leagueRankingPage.league-phone-view-trends > #leagueTrendView{order:1;margin-top:0}
+  #leagueRankingPage.league-phone-view-legend > #leagueLegendBack{order:1}
+  #leagueRankingPage.league-phone-view-legend > #legend{order:2;margin-top:0}
+}
+@media(min-width:768px){#leaguePhoneOverview,#leagueLegendBack,.league-phone-back{display:none!important}}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -118,13 +164,30 @@
 <main id="leagueRankingPage" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 lg:py-6 fade-in" data-league-required>
   <div class="flex items-center justify-between gap-3 mb-4">
     <div>
-      <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Team Rankings<span class="term-i" data-term="page_overview" tabindex="0" role="note">?</span></h1><a href="#legend" onclick="document.getElementById('legend').open = true" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap" style="display:inline-flex;align-items:center;min-height:44px">What do these numbers mean?</a></div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="m-phone-only"><div id="leaguePhoneKicker" class="ds-kicker">League</div><h1 class="display font-semibold gold-text flex items-center">Standings</h1></div>
+        <h1 class="display font-semibold gold-text flex items-center m-desktop-only">Team Rankings<span class="term-i" data-term="page_overview" tabindex="0" role="note">?</span></h1>
+        <a href="#legend" onclick="document.getElementById('legend').open = true" class="text-[12px] text-zinc-400 hover:text-white underline underline-offset-2 decoration-white/20 whitespace-nowrap m-desktop-only" style="display:inline-flex;align-items:center;min-height:44px">What do these numbers mean?</a>
+      </div>
       <div id="status" class="mt-1 flex items-center gap-2 text-zinc-400 text-[13px]">
         <div class="size-2 rounded-full bg-amber-400 animate-pulse"></div><span>Syncing league...</span>
       </div>
     </div>
     <button id="refresh" class="shrink-0 btn-gold px-3 py-1.5 text-[12px] text-zinc-300">Refresh</button>
   </div>
+
+  <section id="leaguePhoneOverview" class="m-phone-only" aria-label="League overview">
+    <div id="leaguePhoneTeam" class="league-phone-card"><p class="m-note">Loading your league…</p></div>
+    <div id="leaguePhoneTopWrap" class="league-phone-top" hidden>
+      <div class="league-phone-tophead"><h2>Top of the standings</h2><span id="leaguePhoneSort" class="m-note"></span></div>
+      <div id="leaguePhoneTop" class="league-phone-list"></div>
+    </div>
+    <nav class="m-dest-grid league-phone-dests" aria-label="Standings tasks">
+      <button type="button" class="m-dest is-primary" data-league-phone-go="standings"><strong>Full standings</strong><small>All teams, sort and metrics</small></button>
+      <button type="button" class="m-dest" data-league-phone-go="trends"><strong>Value over time</strong><small>Roster value history by team</small></button>
+      <button type="button" class="m-dest" data-league-phone-go="legend"><strong>What the numbers mean</strong><small>How value, PPG and odds work</small></button>
+    </nav>
+  </section>
 
   <section id="leagueCommandSummary" class="league-command-summary" aria-label="League key metrics" hidden></section>
   <nav id="leagueRankingShortcuts" aria-label="Related trade analysis" class="flex flex-wrap gap-2 mb-3">
@@ -133,6 +196,7 @@
 </nav>
 <div class="league-command-tabs" role="group" aria-label="League workspace view"><button id="leagueStandingsTab" type="button" aria-pressed="true" aria-controls="leagueStandingsView">Team rankings</button><button id="leagueTrendsTab" type="button" aria-pressed="false" aria-controls="leagueTrendView">Value history</button></div>
 <section id="leagueStandingsView" aria-label="Current league standings">
+<div class="m-phone-only league-phone-back"><button type="button" class="m-back" data-league-phone-back>← Back to league overview</button><span class="league-phone-view-title">Full standings</span></div>
 <!-- Right now (title odds) or Dynasty (total value): which ranking the table shows. -->
   <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
     <div id="viewToggle" class="inline-flex rounded-lg border border-white/10 overflow-hidden" role="group" aria-label="Ranking"></div>
@@ -187,6 +251,7 @@
 
   </section>
   <section id="leagueTrendView" aria-label="League value history" class="card rounded-vault p-6 mt-4">
+    <div class="m-phone-only league-phone-back"><button type="button" class="m-back" data-league-phone-back>← Back to league overview</button><span class="league-phone-view-title">Value over time</span></div>
     <p id="leagueTrendStatus" role="status" class="text-[12px] text-zinc-400 mb-2"></p>
     <div class="flex items-center justify-between mb-1 flex-wrap gap-2">
       <h2 class="display text-[20px] gold-text">Value Over Time</h2>
@@ -200,6 +265,7 @@
     <div id="valueHistoryChart"></div>
   </section>
 
+  <div id="leagueLegendBack" class="m-phone-only league-phone-back"><button type="button" class="m-back" data-league-phone-back>← Back to league overview</button><span class="league-phone-view-title">What the numbers mean</span></div>
   <details id="legend" class="group mt-8 card rounded-vault scroll-mt-24">
     <summary class="flex items-center justify-between gap-3 px-6 py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
       <h2 class="display text-[22px]">What the numbers mean</h2>
@@ -235,7 +301,7 @@
 <script src="vault-nav.js?v=f32a866b"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=8bd7dfbc"></script>
 <script>
 let teams = [], sort = { key: 'overall', dir: -1 };
 // Names run A to Z and ages youngest first; everything else best first. The same one again flips it.
@@ -713,6 +779,7 @@ async function load() {
     if (!view) setView('dynasty'); else render();
     const eliminated=teams.filter(t=>t.playoffEliminated===true).length;
     status.innerHTML = `<div class="size-2 rounded-full bg-emerald-400"></div><span>Live • ${teams.length} teams${eliminated?' • '+eliminated+' eliminated':''}</span>`;
+    const phoneKicker=document.getElementById('leaguePhoneKicker'); if(phoneKicker) phoneKicker.textContent='League'+(league.name?' · '+league.name:'');
     const allYears = teams.flatMap(t => t.picks.map(p => p.season));
     if (allYears.length) {
       const lo = Math.min(...allYears), hi = Math.max(...allYears);
@@ -742,6 +809,7 @@ async function load() {
     document.getElementById("leagueTrendStatus").textContent="Refresh league data to load history.";
     console.error(e);
     status.innerHTML = `<div class="size-2 rounded-full bg-rose-400"></div><span>${Vault.escapeHtml(Vault.loadError(e))}</span>`;
+    if(typeof showLeaguePhoneError === 'function') showLeaguePhoneError();
   }
 }
 
@@ -982,6 +1050,7 @@ function render() {
   renderMobileCards(data, minOverall, maxOverall);
   renderViewToggle();
   updateScrollHint();
+  if(typeof onLeagueRendered === 'function') onLeagueRendered(data);
 }
 // Cards are the default workspace; keep the full sortable comparison table available.
 let leagueLayout='table';
@@ -1023,6 +1092,111 @@ function updateScrollHint() {
 }
 document.getElementById('tableScroll')?.addEventListener('scroll', updateScrollHint);
 window.addEventListener('resize', updateScrollHint);
+
+/* ---------- Phone one-task-per-screen: league overview + focused destinations ---------- */
+let leaguePhoneLastData = [];
+const leaguePhoneViews = ['overview','standings','trends','legend'];
+function leaguePhoneViewFromHash(){
+  const h = location.hash.slice(1);
+  if(h === 'standings') return 'standings';
+  if(h === 'trends' || h === 'value-history') return 'trends';
+  if(h === 'legend') return 'legend';
+  return 'overview';
+}
+function showLeaguePhoneError(){
+  const box = document.getElementById('leaguePhoneTeam');
+  if(box) box.innerHTML = '<p class="m-note">League data is unavailable right now. Refresh to try again.</p>';
+}
+function renderPhoneOverview(data){
+  const box = document.getElementById('leaguePhoneOverview');
+  if(!box || !teams || !teams.length) return;
+  const esc = Vault.escapeHtml, mine = Vault.myTeam(teams);
+  const teamBox = document.getElementById('leaguePhoneTeam');
+  if(teamBox){
+    if(!mine){
+      teamBox.innerHTML = '<p class="m-note">Your selected team is unavailable. Open Full standings to choose a team.</p>';
+    } else {
+      const rank = Number.isFinite(mine.viewRank) ? ord(mine.viewRank) + ' of ' + teams.length : 'Rank unavailable';
+      const record = mine.record ? recordText(mine) : 'Unavailable';
+      const value = Number.isFinite(mine.overall) ? Math.round(mine.overall).toLocaleString() : 'Unavailable';
+      const ppg = Number.isFinite(mine.actualPpg) ? mine.actualPpg.toFixed(1) + ' PPG' : 'PPG unavailable';
+      const po = mine.playoffEliminated === true ? 'Eliminated' : (mine.projected && Number.isFinite(mine.projected.playoffPct) ? Math.round(mine.projected.playoffPct) + '% playoff odds' : 'Playoff odds unavailable');
+      const title = mine.projected && Number.isFinite(mine.projected.championshipPct) ? ' · ' + mine.projected.championshipPct.toFixed(1) + '% title' : '';
+      const kpi = (label, val) => `<div class="league-phone-kpi"><span>${label}</span><strong>${esc(val)}</strong></div>`;
+      teamBox.innerHTML = `<div class="league-phone-card-head"><span class="ds-kicker">Your team</span><a class="vault-link text-[12px]" href="${Vault.escapeHtml(teamLink(mine))}">Open team profile ›</a></div>
+        <div class="league-phone-teamname">${esc(mine.teamName)}${youTag(mine)}</div>
+        <div class="league-phone-kpis">${kpi('Record', record)}${kpi('Dynasty value', value + ' · ' + rank)}${kpi('Scoring', ppg)}${kpi('Playoff odds', po + title)}</div>`;
+    }
+  }
+  const topBox = document.getElementById('leaguePhoneTop'), wrap = document.getElementById('leaguePhoneTopWrap'), sortNote = document.getElementById('leaguePhoneSort');
+  if(topBox && wrap && Array.isArray(data) && data.length){
+    const rows = data.slice(0, 4), mineIdx = mine ? data.findIndex(t => t.rosterId === mine.rosterId) : -1;
+    if(mineIdx >= 4 && data[mineIdx]) rows.push(data[mineIdx]);
+    const sortEntry = MOBILE_SORTS.find(([k]) => k === sort.key);
+    if(sortNote) sortNote.textContent = 'Sorted by ' + (sortEntry ? sortEntry[1] : (sort.key === 'nowScore' ? 'Current strength' : (sort.key === 'overall' ? 'Dynasty value' : sort.key)));
+    topBox.innerHTML = rows.map(t => {
+      const [label, val] = mobileStat(t);
+      const meta = [t.record ? recordText(t) : '', (t.picks || []).length + ' picks'].filter(Boolean).join(' · ');
+      return `<button type="button" class="league-phone-row${mine && t.rosterId === mine.rosterId ? ' is-mine' : ''}" onclick="showTeam(${t.rosterId})">
+        <span class="league-phone-rank">${t.viewRank}</span>
+        <span class="league-phone-rowmain"><strong>${esc(t.teamName)}${youTag(t)}</strong><small>${esc(meta)}</small></span>
+        <span class="league-phone-rowstat"><strong>${esc(val)}</strong><small>${esc(label)}</small></span>
+        <span class="text-zinc-500" aria-hidden="true">›</span></button>`;
+    }).join('');
+    wrap.hidden = false;
+  }
+}
+function onLeagueRendered(data){
+  leaguePhoneLastData = Array.isArray(data) ? data : [];
+  if(leagueDesktop.matches) return;
+  renderPhoneOverview(leaguePhoneLastData);
+  if(document.getElementById('leagueRankingPage')?.classList.contains('league-phone-view-trends')) loadLeagueTrend();
+}
+function applyLeaguePhoneView(view){
+  const main = document.getElementById('leagueRankingPage');
+  if(!main) return;
+  if(leagueDesktop.matches) view = 'overview';
+  leaguePhoneViews.forEach(v => main.classList.toggle('league-phone-view-' + v, view === v));
+  if(view === 'trends') loadLeagueTrend();
+  if(view === 'legend'){ const d = document.getElementById('legend'); if(d) d.open = true; }
+}
+function openLeaguePhoneView(view, opts){
+  opts = opts || {};
+  const url = new URL(location.href);
+  url.hash = view === 'overview' ? '' : (view === 'trends' ? 'trends' : view);
+  if(!opts.fromHistory){
+    if(view === 'overview') history.pushState(null, '', url);
+    else history.pushState({ vaultLeaguePhoneView: view }, '', url);
+  }
+  applyLeaguePhoneView(view);
+  if(!opts.keepScroll) window.scrollTo(0, 0);
+}
+function syncLeaguePhoneFromLocation(){
+  const main = document.getElementById('leagueRankingPage');
+  if(!main) return;
+  const view = leagueDesktop.matches ? 'overview' : leaguePhoneViewFromHash();
+  applyLeaguePhoneView(view);
+  if(!leagueDesktop.matches && view === 'overview' && leaguePhoneLastData.length) renderPhoneOverview(leaguePhoneLastData);
+}
+document.querySelectorAll('[data-league-phone-go]').forEach(b => b.addEventListener('click', () => openLeaguePhoneView(b.dataset.leaguePhoneGo)));
+document.querySelectorAll('[data-league-phone-back]').forEach(b => b.addEventListener('click', () => {
+  const st = history.state;
+  if(st && st.vaultLeaguePhoneView){
+    history.back();
+    return;
+  }
+  const url = new URL(location.href); url.hash = '';
+  history.replaceState(null, '', url);
+  applyLeaguePhoneView('overview');
+  window.scrollTo(0, 0);
+}));
+window.addEventListener('hashchange', syncLeaguePhoneFromLocation);
+window.addEventListener('popstate', syncLeaguePhoneFromLocation);
+leagueDesktop.addEventListener('change', () => {
+  if(leagueDesktop.matches){ applyLeaguePhoneView('overview'); }
+  else { syncLeaguePhoneFromLocation(); if(leaguePhoneLastData.length) renderPhoneOverview(leaguePhoneLastData); }
+});
+applyLeaguePhoneView(leagueDesktop.matches ? 'overview' : leaguePhoneViewFromHash());
 
 load();
 </script>

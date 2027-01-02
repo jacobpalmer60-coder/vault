@@ -77,11 +77,19 @@ async function run(){
     await wait('#status','Counts checked');
     assert.deepEqual(requests.filter(p=>p.startsWith('/data/')),['/data/market-history/health-summary.json']);
     await narrow();
+    const statusPhone=await page.evaluate(()=>innerWidth<768);
     for(const key of ['values','trades','formats','research','crawl','services','jobs']){
       const panel='[data-diagnostic="'+key+'"]';
-      await click(panel+'>summary');
-      await wait(panel+'>p','Checked');
-      await click(panel+'>summary');
+      if(statusPhone){
+        await click('[data-status-go="'+key+'"]');
+        await wait(panel+'>p','Checked');
+        await click('#statusPhoneBack');
+        await page.waitForFunction(()=>document.body.dataset.statusView==='landing');
+      }else{
+        await click(panel+'>summary');
+        await wait(panel+'>p','Checked');
+        await click(panel+'>summary');
+      }
     }
     assert.equal(count('health-summary.json'),1);
     assert.equal(count('players-sf.json')+count('ktc-values.json')+count('projections.json'),0);
@@ -106,6 +114,11 @@ async function run(){
     await l('#dbFilters [data-v="3"]').tap();
     assert.equal(await l('#dbFilters [aria-pressed="true"][data-v]:not([data-v=""])').count(),3);
     await narrow();await zoom.evaluate(el=>el.remove());
+    if(await page.evaluate(()=>innerWidth<768)){
+      await click('#dbPhoneArchiveBtn');
+      await l('#archiveA').waitFor({state:'visible'});
+      assert.equal(new URL(page.url()).hash,'#archive','phone archive research opens its focused view and link');
+    }
     await l('#archiveA').fill('First Receiver');await l('#archiveB').fill('Second Player');
     await l('#archiveFormat').selectOption('sf');
     if(!count('/recent-sf.json')){await click('#archiveGo');await wait('#archiveStatus','unavailable')}

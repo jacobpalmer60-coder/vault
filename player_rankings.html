@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
   /* Phones: tighter cells, so value, market price and projected points fit without scrolling sideways (2026-10-23). */
   @media (max-width: 639px) { table th, #tbody td { padding-left: 0.5rem !important; padding-right: 0.5rem !important; } }
@@ -81,6 +81,19 @@
  .ranking-mobile-sort button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-hi);background:var(--surface-2)}
  .ranking-mobile-more:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px;color:var(--text-2);font-size:12px}
 }
+/* Phone one-task list: compact top rows with Show more; desktop keeps its full page. */
+@media(max-width:767px){
+  #rankPhoneSummary{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin:0 0 8px;padding:10px 12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface)}
+  #rankPhoneSummary strong{font-size:14px;font-weight:650;color:var(--v-text)}
+  #rankPhoneSummary span{font-size:12px;color:var(--v-text-2)}
+  #rankingMobileMore{position:static}
+  #rankingMobileMore:not([hidden]){display:flex}
+  #rankingMoreButton{min-height:44px}
+  #rankingMoreButton[hidden]{display:none!important}
+  #rankPhoneSummary .m-dest{min-height:44px;padding:8px 26px 8px 10px}
+  #rankingTable[data-columns="basic"] tbody tr.rank-player-row>td:nth-child(9),
+  #rankingTable[data-columns="basic"] tbody tr.rank-player-row>td:nth-child(10){display:none!important}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -99,6 +112,8 @@
 
   <!-- Format line -->
   <p class="text-[13px] text-zinc-400 mb-4 [overflow-wrap:anywhere]"><span id="statPlayers" class="mono text-zinc-200">—</span> players · <span id="statPicks" class="mono text-zinc-200">—</span> picks ·<span id="statFormat" class="text-zinc-200">—</span> · <span id="statFormatDetail"></span></p>
+
+  <div id="rankPhoneSummary" class="m-phone-only" aria-live="polite"><strong>Player rankings</strong><span id="rankPhoneCount">Loading…</span></div>
 
   <!-- Controls -->
   <div class="glass p-4 mb-4">
@@ -173,7 +188,7 @@
 <script src="vault-nav.js?v=f32a866b"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=8bd7dfbc"></script>
 <script>
 (() => {
   const $ = sel => document.querySelector(sel);
@@ -185,7 +200,7 @@
 
   let allRows = [];
   let filteredRows = [];
-  const rankPhone=matchMedia("(max-width:639px)");const PAGE_SIZE=30;let visibleLimit=PAGE_SIZE;
+  const rankPhone=matchMedia("(max-width:639px)");const PAGE_SIZE=30;const phoneList=matchMedia("(max-width:767px)");const pageSize=()=>phoneList.matches?6:PAGE_SIZE;let visibleLimit=pageSize();
   // One column, or several (user, 2026-11-04: cheapest market price with the best
   // projected points). Market prices are nearly all different, so a plain second
   // sort would only break ties and change almost nothing: several columns rank
@@ -328,7 +343,7 @@
       });
     });
     sortRows();
-    visibleLimit=PAGE_SIZE;
+    visibleLimit=pageSize();
     renderTable();
     updateSortIndicators();
   }
@@ -385,7 +400,13 @@
     $("#rankingMobileMore").hidden=!filteredRows.length;
     $("#rankingMobileCount").textContent=shown.length+" of "+filteredRows.length+" matching assets";
     $("#rankingMoreButton").hidden=shown.length===filteredRows.length;
-    $("#rankingMoreButton").textContent="Show next "+Math.min(PAGE_SIZE,filteredRows.length-shown.length)+" players";
+    $("#rankingMoreButton").textContent="Show next "+Math.min(pageSize(),filteredRows.length-shown.length)+" players";
+    const phoneCount=$("#rankPhoneCount");
+    if(phoneCount){
+      const first=sortKeys[0];
+      const sortName=first?({value:'value',marketPrice:'market price',ppg:'projected PPG',player:'name',trendDelta:'trend',vorp:'VORP',age:'age'}[first.key]||first.key):'value';
+      phoneCount.textContent=shown.length+" of "+filteredRows.length+" shown · sorted by "+sortName+(sortKeys.length>1?" ("+sortKeys.length+" stats)":"");
+    }
     if (filteredRows.length === 0) {
       tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-16 text-center text-zinc-400">No players match filters</td></tr>`;
       return;
@@ -433,9 +454,10 @@
     tbody.appendChild(frag);
   }
 
-  $('#rankingMoreButton').onclick=()=>{visibleLimit+=PAGE_SIZE;renderTable();};
+  $('#rankingMoreButton').onclick=()=>{visibleLimit+=pageSize();renderTable();};
   $('#rankingMobileSort').onclick=e=>{const b=e.target.closest('[data-rank-sort]');if(!b)return;const key=b.dataset.rankSort;const th=document.querySelector('th.sortable[data-key="'+key+'"]');if(th)th.click();};
-  rankPhone.addEventListener('change',()=>{visibleLimit=PAGE_SIZE;renderTable();updateSortIndicators();});
+  rankPhone.addEventListener('change',()=>{visibleLimit=pageSize();renderTable();updateSortIndicators();});
+  phoneList.addEventListener?.('change',()=>{visibleLimit=pageSize();renderTable();});
   // The star on a row: it marks the player, so it mustn't open his card too.
   tbody.addEventListener('click', e => {
     const star = e.target.closest('[data-watch]');

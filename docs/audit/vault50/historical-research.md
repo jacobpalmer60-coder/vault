@@ -1,6 +1,6 @@
 # Vault 5.0 historical research — Stage 6C
 
-Generated: 2027-01-02T04:44:36.063Z
+Generated: 2027-01-02T08:36:53.131Z
 
 All numbers below were recomputed from checked-in public artifacts by `scripts/research-vault50-historical.cjs`. No network calls, raw trade archive, sealed archive or private database were used. Descriptive and retrospective findings are separated from counterfactual/predictive claims; **no causal or predictive claim is made**.
 

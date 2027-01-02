@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
 @media(max-width:639px){
   .market-all-table{table-layout:fixed;width:100%}
@@ -43,6 +43,38 @@
 .market-lookup-hero [data-field-box]{min-height:44px;display:flex;align-items:center}
 .market-lookup-hero select{min-height:40px}
 @media(max-width:767px){#allSearch{min-height:44px}.vault-view-tabs a,.vault-view-tabs button{min-height:40px}#allPos button{min-height:38px}}
+/* Phone one-task-per-screen Market: lookup + short overview first, then focused views. Desktop is unchanged. */
+@media(min-width:768px){#marketPhoneOverview,#marketPhoneNav,#marketSelectedStrip,#lookupPhoneCompsHead{display:none!important}}
+@media(max-width:767px){
+  #marketTabs,.vault-view-tabs{display:none!important}
+  #main>section[data-tab]{padding:14px}
+  #marketPhoneOverview{border-color:var(--v-gold-line);background:linear-gradient(160deg,rgba(212,175,87,.07),var(--v-surface) 55%)}
+  .market-lookup-hero{padding:12px;margin-bottom:10px}
+  #marketNudge{margin-bottom:10px}
+  #marketNudge>.card{padding:12px;gap:8px}
+  #marketNudge .ml-auto{display:none!important}
+  #marketNudge a{min-height:44px;display:inline-flex;align-items:center}
+  #marketSelectedStrip:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:0 0 10px}
+  #marketSelectedStrip .ds-btn{min-height:44px}
+  #marketPhoneNav:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:0 0 10px}
+  #marketPhoneNav .m-back{margin:0}
+  #marketPhoneNav .market-view-pick{display:flex;align-items:center;gap:6px;flex:1 1 170px;min-width:0;font-size:12px;color:var(--v-text-2)}
+  #marketViewSelect{flex:1;min-width:0;min-height:44px;padding:0 8px;border:1px solid var(--v-border);border-radius:9px;background:var(--v-surface);color:var(--v-text);font:inherit;font-size:12.5px}
+  #lookupPanel{padding:14px!important}
+  #lookupPanel #lookupRange button{min-height:44px;padding:0 12px}
+  #lookupPanel [data-field-box]{min-height:44px}
+  #lookupComps .m-phone-only{display:block}
+  body[data-market-view="lookup"] #lookupComps{display:none!important}
+  body[data-market-view="comps"] #lookupHead,body[data-market-view="comps"] #lookupBody{display:none!important}
+  body[data-market-view="comps"] #lookupPhoneCompsHead{display:block!important}
+  body[data-market-view]:not([data-market-view="overview"]) .vault-page-intro,
+  body[data-market-view]:not([data-market-view="overview"]) #marketNudge{display:none!important}
+  body[data-market-view]:not([data-market-view="overview"]) main>.mb-2>details{display:none!important}
+  body[data-market-view]:not([data-market-view="overview"]) .market-lookup-hero{margin-bottom:10px;padding:12px}
+  #marketPhoneOverview .m-lead{margin-bottom:10px}
+  #marketPhoneOverview h3{margin-top:14px}
+  .market-phone-empty{padding:10px 0}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -67,27 +99,73 @@
     </div>
   </section>
 
-  <!-- Your market: your pieces selling above and below KTC in completed trades (shown once your team is set). -->
-  <div id="marketNudge" class="hidden mb-6"></div>
+  <!-- Phone: selected asset stays with you when moving between views. -->
+  <div id="marketSelectedStrip" class="card rounded-vault-sm" aria-live="polite" hidden>
+    <span class="text-[12px] text-zinc-400 min-w-0">Selected: <strong id="marketSelectedName" class="text-zinc-100"></strong></span>
+    <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" data-market-go="lookup">Value history</button>
+    <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" data-market-go="comps">Comparable trades</button>
+  </div>
+
+  <!-- Phone: focused-view Back and short view chooser (desktop tabs stay as deployed). -->
+  <div id="marketPhoneNav" class="card rounded-vault-sm" aria-label="Market view navigation" hidden>
+    <button type="button" class="m-back" id="marketBackBtn">← Overview</button>
+    <label class="market-view-pick"><span>View</span>
+      <select id="marketViewSelect" aria-label="Switch market view">
+        <option value="lookup">Value history</option>
+        <option value="comps">Comparable trades</option>
+        <option value="movers">Movers</option>
+        <option value="highs">Highs &amp; lows</option>
+        <option value="positions">By position</option>
+        <option value="picks">Picks</option>
+        <option value="all">Market overview (all players)</option>
+      </select>
+    </label>
+  </div>
 
   <!-- One section at a time, picked here (showTab), instead of one long scroll. -->
   <nav class="vault-view-tabs" aria-label="Market workspace shortcuts"><a data-vault-page="trade_database.html">Completed trade search ↗</a></nav>
   <div id="marketTabs" role="tablist" aria-label="Player Market sections" class="flex flex-wrap gap-1.5 mb-4 scroll-mt-4"></div>
 
+  <!-- Phone landing: lookup is above, followed by a short overview and named destinations. -->
+  <section id="marketPhoneOverview" data-tab="overview" role="tabpanel" aria-label="Market overview" class="card rounded-vault-sm mb-6 p-4 hidden">
+    <h2 class="m-section-head">Choose a market view</h2>
+    <p class="m-lead">Look up a player or pick above, then choose a view. Your selected asset stays with you.</p>
+    <div class="m-dest-grid" aria-label="Market views">
+      <button type="button" class="m-dest is-primary" data-market-go="lookup"><strong>Value history</strong><small>Chart and pricing evidence</small></button>
+      <button type="button" class="m-dest" data-market-go="movers"><strong>Movers</strong><small>Rising and cooling</small></button>
+      <button type="button" class="m-dest" data-market-go="comps"><strong>Comparable trades</strong><small>Deals behind the price</small></button>
+    </div>
+    <h3 class="text-[13px] font-semibold text-zinc-200 mb-2">More market views</h3>
+    <div class="m-dest-grid" aria-label="More market views">
+      <button type="button" class="m-dest" data-market-go="all"><strong>Market overview</strong><small>All players by market value</small></button>
+      <button type="button" class="m-dest" data-market-go="highs"><strong>Highs &amp; lows</strong><small>Peers above or below KTC</small></button>
+      <button type="button" class="m-dest" data-market-go="positions"><strong>By position</strong><small>How positions trade</small></button>
+      <button type="button" class="m-dest" data-market-go="picks"><strong>Picks</strong><small>By year and round</small></button>
+    </div>
+    <div class="m-actions"><a class="ds-btn ds-btn-secondary" data-vault-page="trade_database.html">Completed trade search ↗</a></div>
+  </section>
+
+  <!-- Your market: short team overview after the primary lookup and next tasks (shown once your team is set). -->
+  <div id="marketNudge" class="hidden mb-6"></div>
+
   <!-- Look up a player: his KTC line with what managers paid for him, day by day. -->
-  <section data-tab="lookup" role="tabpanel" class="card rounded-vault-sm mb-6 p-5">
-    <div class="flex items-baseline justify-between gap-3 flex-wrap mb-3">
+  <section id="lookupPanel" data-tab="lookup" role="tabpanel" class="card rounded-vault-sm mb-6 p-5">
+    <div id="lookupHead" class="flex items-baseline justify-between gap-3 flex-wrap mb-3">
       <div>
         <h2 class="text-[16px] font-semibold text-zinc-100">Player value history</h2>
         <p class="text-[12px] text-zinc-400 mt-0.5">His KTC value over time, with a dot for every day he headlined a completed trade.</p>
       </div>
       <div id="lookupRange" class="flex gap-1.5"></div>
     </div>
-    <div data-field-box class="rounded-xl border border-white/10 bg-black/30 px-3 py-2 mb-3">
+    <div id="lookupPhoneCompsHead" class="mb-3" style="display:none">
+      <h2 class="text-[16px] font-semibold text-zinc-100">Comparable trades</h2>
+      <p class="text-[12px] text-zinc-400 mt-0.5">What managers paid for the selected asset and the packages behind its market price.</p>
+    </div>
+    <div data-field-box id="lookupSelectWrap" class="rounded-xl border border-white/10 bg-black/30 px-3 py-2 mb-3">
       <select id="lookup" data-search="Type a player…" aria-label="Look up a player" class="w-full bg-transparent text-[14px] text-zinc-100 outline-none"></select>
     </div>
     <div id="lookupBody" class="text-[12px] text-zinc-500">Pick a player to see his market.</div>
-    <div id="lookupComps"></div>
+    <div id="lookupComps"><p class="m-phone-only market-phone-empty text-[12px] text-zinc-500">Pick a player or pick above to see comparable trades.</p></div>
   </section>
 
   <!-- How each position trades against KTC, month by month. -->
@@ -145,7 +223,7 @@
 <script src="vault-public-data.js?v=270df456"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=8bd7dfbc"></script>
 <script>
 /* ============================================================
    PLAYER MARKET
@@ -457,6 +535,7 @@ function setRange(k) { lookupRange = k; drawRangeChips(); if (lookupNorm) lookUp
 async function lookUp(norm) {
   if (lookupNorm !== norm) compsAll = false;
   lookupNorm = norm;
+  updateMarketPhoneChrome();
   const sel = document.getElementById('lookup');
   if (sel.value !== norm) sel.value = norm;
   const box = document.getElementById('lookupBody'), who = byNorm.get(norm);
@@ -775,8 +854,9 @@ async function renderMarketNudge() {
   const { teams } = await Vault.buildLeagueTeams(Vault.getLeagueId());
   const me = Vault.myTeam(teams);
   if (!me) { box.classList.add('hidden'); return; }
-  // Nothing asked for: chart your most valuable player rather than an empty box.
-  if (!lookupNorm) { const top = [...me.plist].sort((a, b) => (b.value || 0) - (a.value || 0)).find(p => byNorm.has(Vault.normalizeName(p.name))); if (top) lookUp(Vault.normalizeName(top.name)); }
+  // Desktop: nothing asked for, chart your most valuable player rather than an empty box.
+  // Phone: keep the lookup unselected until the user picks an asset; the overview stays neutral.
+  if (!lookupNorm && !isPhoneMarket()) { const top = [...me.plist].sort((a, b) => (b.value || 0) - (a.value || 0)).find(p => byNorm.has(Vault.normalizeName(p.name))); if (top) lookUp(Vault.normalizeName(top.name)); }
   await marketLoad(league);
   if (!Market.data || Market.data.failed) return;
   const pieces = [...me.plist.map(p => ({ ...p, type: 'player' })), ...me.picks.map(p => ({ ...p, type: 'pick', name: `${p.season} ${['', '1st', '2nd', '3rd', '4th'][p.round] || 'R' + p.round}` }))]
@@ -808,7 +888,8 @@ async function renderMarketNudge() {
 function openLookup(enc) {
   showTab('lookup');
   lookUp(decodeURIComponent(enc));
-  document.getElementById('marketTabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const target = isPhoneMarket() ? document.getElementById('marketPhoneNav') : document.getElementById('marketTabs');
+  if (target && target.scrollIntoView) target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
 /* ---------- Tabs ----------
@@ -853,8 +934,32 @@ async function renderPicks() {
 }
 let activeMarketTab='all',marketReady=false,marketPlayers=null;
 const marketPanels=new Map();
+function isPhoneMarket(){ return matchMedia('(max-width:767px)').matches; }
+function updateMarketPhoneChrome(){
+  const phone = isPhoneMarket();
+  const nav = document.getElementById('marketPhoneNav');
+  const strip = document.getElementById('marketSelectedStrip');
+  if (!phone) {
+    document.body.removeAttribute('data-market-view');
+    if (nav) nav.hidden = true;
+    if (strip) strip.hidden = true;
+    return;
+  }
+  const key = activeMarketTab;
+  document.body.dataset.marketView = key;
+  if (nav) nav.hidden = key === 'overview';
+  const sel = document.getElementById('marketViewSelect');
+  if (sel && key !== 'overview') sel.value = key;
+  const who = lookupNorm ? byNorm.get(lookupNorm) : null;
+  const showStrip = !!(lookupNorm && key !== 'lookup' && key !== 'comps');
+  if (strip) {
+    strip.hidden = !showStrip;
+    const n = document.getElementById('marketSelectedName');
+    if (n) n.textContent = who ? who.name : (lookupNorm || '');
+  }
+}
 function ensureMarketPanel(key){
-  if(!marketReady||key==='lookup'||marketPanels.has(key))return;
+  if(!marketReady||key==='lookup'||key==='overview'||key==='comps'||marketPanels.has(key))return;
   const work=Promise.resolve().then(async()=>{
     if(key==='positions')renderPositions();
     else if(key==='picks')await renderPicks();
@@ -869,22 +974,60 @@ function ensureMarketPanel(key){
   });
   marketPanels.set(key,work);
 }
-function showTab(key) {
+function showTab(key, opts) {
+  opts = opts || {};
+  const phone = isPhoneMarket();
   if (key === 'moves') key = 'movers';
   if (key === 'rookies') { location.replace(Vault.linkTo('trade_lab.html') + '#picks'); return; } // rookie drafts live on Trade Lab; picks are a tab here again (2026-10-27)
-  if (!MARKET_TABS.some(([k]) => k === key)) key = 'lookup';
-  activeMarketTab=key;
-  document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', s.dataset.tab !== key));
+  const valid = MARKET_TABS.some(([k]) => k === key) || (phone && (key === 'overview' || key === 'comps'));
+  if (!valid) key = phone ? 'overview' : 'lookup';
+  activeMarketTab = key;
+  // Comparable trades is a focused phone view of the lookup section (same DOM, separate task).
+  const panelKey = key === 'comps' ? 'lookup' : key;
+  document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', s.dataset.tab !== panelKey));
   ensureMarketPanel(key);
-  const phoneMarket = matchMedia('(max-width:767px)').matches;
+  updateMarketPhoneChrome();
+  const phoneMarket = phone;
   document.getElementById('marketTabs').innerHTML = MARKET_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === key}" onclick="showTab('${k}')" class="whitespace-nowrap text-[13px] px-3 sm:px-3.5 py-2 rounded-lg border transition-colors ${k === key ? 'bg-white/[0.08] border-white/25 text-white' : 'border-white/10 text-zinc-300 hover:text-white hover:border-white/20'}">${k === 'all' ? (phoneMarket ? 'Market overview' : 'All players') : label}</button>`).join('');
   const allTitle = document.getElementById('allTitle'); if (allTitle) allTitle.textContent = phoneMarket ? 'Market overview' : 'All players by market';
+  if (phone) {
+    const hash = key === 'overview' ? '' : '#' + key;
+    // A selected asset travels with the view, so links and Back keep the same selection.
+    let search = location.search;
+    if (lookupNorm && key !== 'overview' && !new URLSearchParams(search).get('p')) search += (search ? '&' : '?') + 'p=' + encodeURIComponent(lookupNorm);
+    const target = location.pathname + search + hash;
+    if (!opts.initial && !opts.fromHistory && target !== location.href) history.pushState({ marketView: key }, '', target);
+    if (!opts.initial && !opts.fromHistory) {
+      requestAnimationFrame(() => {
+        const el = key === 'overview' ? document.getElementById('marketPhoneOverview') : document.getElementById('marketPhoneNav');
+        if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      });
+    }
+    return;
+  }
   try { localStorage.setItem('vault_market_tab', key); } catch {}
   const hash = key === 'lookup' ? '' : key; // Value history is kept in valueHistory; window.history is always explicit
   if (location.hash.slice(1) !== hash) window.history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
 }
-showTab(location.hash.slice(1) || (new URLSearchParams(location.search).get('p') ? 'lookup' : '') || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'all');
-window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+function initialMarketKey() {
+  const phone = isPhoneMarket();
+  const hash = location.hash.slice(1);
+  const p = new URLSearchParams(location.search).get('p');
+  if (phone) return hash || (p ? 'lookup' : 'overview');
+  return hash || (p ? 'lookup' : '') || (() => { try { return localStorage.getItem('vault_market_tab'); } catch { return null; } })() || 'all';
+}
+showTab(initialMarketKey(), { initial: true });
+window.addEventListener('hashchange', () => {
+  if (isPhoneMarket()) showTab(location.hash.slice(1) || 'overview', { fromHistory: true });
+  else showTab(location.hash.slice(1));
+});
+window.addEventListener('popstate', () => {
+  if (!isPhoneMarket()) return;
+  showTab(location.hash.slice(1) || 'overview', { fromHistory: true });
+});
+document.querySelectorAll('[data-market-go]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.marketGo)));
+document.getElementById('marketBackBtn').addEventListener('click', () => showTab('overview'));
+document.getElementById('marketViewSelect').addEventListener('change', e => { if (e.target.value) showTab(e.target.value); });
 
 async function init() {
   const status = document.getElementById('status');
@@ -926,7 +1069,7 @@ async function init() {
     if (topSel) {
       topSel.innerHTML = sel.innerHTML;
       topSel.value = '';
-      topSel.onchange = () => { if (topSel.value) { showTab('lookup'); lookUp(topSel.value); const body = document.getElementById('lookupBody'); if (body && body.scrollIntoView) body.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } };
+      topSel.onchange = () => { if (topSel.value) { showTab('lookup'); lookUp(topSel.value); const target = isPhoneMarket() ? document.getElementById('marketPhoneNav') : document.getElementById('lookupBody'); if (target && target.scrollIntoView) target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } };
     }
     drawRangeChips();
     // ?p=<normalized name or k:season-round> (a shared link, or a Your market chip) charts it.

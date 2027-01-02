@@ -62,6 +62,7 @@ const {setTimeout: delay} = require('node:timers/promises');
     await page.goto(base+'status.html?release='+(process.env.GITHUB_SHA || 'local'),{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Counts checked'));
     assert.equal(await page.locator('[data-diagnostic][open]').count(),0);
+    if(await page.evaluate(()=>innerWidth<768)) await page.locator('[data-status-go="values"]').click();
     await page.locator('[data-diagnostic="values"] summary').press('Enter');
     await page.waitForFunction(()=>document.querySelector('#values')?.textContent.includes('KTC values'));
     assert.ok(await page.evaluate(()=>typeof Vault.prepareTradeLoad==='function' && document.documentElement.scrollWidth<=innerWidth));

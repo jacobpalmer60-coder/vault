@@ -270,8 +270,12 @@
       </table>` : '';
 
     return `
-      <div class="flex items-start justify-between gap-3 mb-4 pr-6 -mx-6 -mt-6 px-6 pt-6 pb-4 rounded-t-[19px]"
-           style="background:${tm ? `linear-gradient(135deg, ${tm.primary}30, transparent 75%)` : 'none'}; border-bottom:1px solid ${tm ? tm.primary + '40' : 'transparent'};">
+      <div class="pc-view-head" style="order:0">
+        <button type="button" class="m-back pc-back-profile" data-pc-view="profile">← Profile</button>
+        <span class="pc-view-title">${Vault.escapeHtml(r.player)} · Stats</span>
+      </div>
+      <div class="pc-head flex items-start justify-between gap-3 mb-4 pr-6 -mx-6 -mt-6 px-6 pt-6 pb-4 rounded-t-[19px]"
+           style="order:1;background:${tm ? `linear-gradient(135deg, ${tm.primary}30, transparent 75%)` : 'none'}; border-bottom:1px solid ${tm ? tm.primary + '40' : 'transparent'};">
         <div class="flex items-center gap-3 min-w-0">
           <div class="relative shrink-0">
             <img src="${r.pid ? `https://sleepercdn.com/content/nfl/players/${r.pid}.jpg` : 'https://sleepercdn.com/images/v2/icons/player_default.webp'}"
@@ -287,39 +291,41 @@
         </div>
         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border shrink-0 mr-6 ${posColor(r.pos)}">${r.pos || '—'}</span>
       </div>
-      <div class="flex flex-wrap gap-2 mb-3">${cardActions(r)}</div>
-      <div id="pcHolder" class="text-[12px] text-zinc-400 mb-3 empty:hidden"></div>
-      <div id="pcEvidence" class="mb-4 empty:hidden"></div>
-      <div id="pcMoves" class="mb-4"></div>
-      <div class="grid grid-cols-4 gap-2 text-center py-3 border-y border-white/10 mb-4">
+      <div class="pc-actions flex flex-wrap gap-2 mb-3" style="order:4">${cardActions(r)}</div>
+      <div id="pcHolder" class="pc-holder text-[12px] text-zinc-400 mb-3 empty:hidden" style="order:3"></div>
+      <div id="pcEvidence" class="pc-phone-detail mb-4 empty:hidden" style="order:21"></div>
+      <div id="pcMoves" class="pc-phone-detail mb-4" style="order:20"></div>
+      <div class="pc-summary-stats grid grid-cols-4 gap-2 text-center py-3 border-y border-white/10 mb-4" style="order:2">
         <div><div class="mono text-[15px] text-zinc-100">${fmtInt(r.value)}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5"><span data-term="value">Value</span></div></div>
         <div><div class="mono text-[15px] text-zinc-100">${r.posRank ? '#' + r.posRank + ' of ' + r.posCount : '—'}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5">${r.pos || 'Pos'} Rank</div></div>
         <div><div class="mono text-[15px] ${r.out ? 'text-rose-300' : r.bench ? 'text-zinc-500' : 'text-zinc-100'}"${r.out || r.bench ? ` title="${outTip(r)}"` : ''}>${r.out ? 'Out' : r.bench ? 'Bench' : fmtFloat(r.ppg, 2)}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5"><span data-term="projPpg">PPG</span></div></div>
         <div><div class="mono text-[15px] ${r.vorp != null && r.vorp >= 0 ? 'text-emerald-400' : r.vorp != null ? 'text-rose-400' : 'text-zinc-100'}">${fmtSigned(r.vorp)}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5"><span data-term="vorp">VORP</span></div></div>
       </div>
+      <p class="pc-profile-note m-phone-only" style="order:5">Tap <strong>Stats</strong> for weekly results, value and PPG charts, market detail, trade history and evidence.</p>
       ${injuryHtml(r)}
       ${playoffHtml(r)}
-      <div id="pcWeekly" class="mb-4"></div>
-      <div id="pcMarket" class="mb-4"></div>
-      <div id="pcTrades" class="mb-4 empty:hidden"></div>
-      <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-2">Value Over Time${Vault.info('valueOverTime')}</div>
-      <div id="pcValueChart">${valueChart}</div>
-      <div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-4 mb-2">PPG Over Time${Vault.info('ppgOverTime')}</div>
-      ${ppgChart}
-      ${historySection}
+      <div id="pcWeekly" class="pc-phone-detail mb-4" style="order:10"></div>
+      <div id="pcMarket" class="pc-phone-detail mb-4" style="order:18"></div>
+      <div id="pcTrades" class="pc-phone-detail mb-4 empty:hidden" style="order:19"></div>
+      <div class="pc-phone-detail text-[11px] text-zinc-400 uppercase tracking-wider mb-2" style="order:13">Value Over Time${Vault.info('valueOverTime')}</div>
+      <div id="pcValueChart" class="pc-phone-detail" style="order:14">${valueChart}</div>
+      <div class="pc-phone-detail text-[11px] text-zinc-400 uppercase tracking-wider mt-4 mb-2" style="order:11">PPG Over Time${Vault.info('ppgOverTime')}</div>
+      <div id="pcPpgChart" class="pc-phone-detail" style="order:12">${ppgChart}</div>
+      <div id="pcHistory" class="pc-phone-detail" style="order:15">${historySection}</div>
     `;
   }
 
   // From the card, straight to what you'd do next (user, 2026-11-05).
   function cardActions(r) {
-    const link = (href, text) => `<a href="${href}" class="inline-flex items-center min-h-[44px] text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${text}</a>`;
+    const link = (href, text, cls = '') => `<a href="${href}" class="pc-action ${cls} inline-flex items-center min-h-[44px] text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${text}</a>`;
     const name = encodeURIComponent(r.norm);
     const linkTo=(page,params)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))if(v!=null&&v!=='')u.searchParams.set(k,String(v));return Vault.escapeHtml(u.href);};
     const historyParams={section:'lineage',asset_name:r.name||r.norm};
     if(r.pid)historyParams.asset='player:'+r.pid;
-    return [r.pid ? link(`${Vault.linkTo('trade.html')}&coach=player&player=p_${r.pid}`, 'Build a trade') : '',
-      link(`${Vault.linkTo('market.html')}&p=${name}`, 'Market information'),
-      link(linkTo('trade_grades.html',historyParams), 'Asset history'),
+    return [`<button type="button" data-pc-view="stats" class="pc-action pc-action-main pc-action-stats inline-flex items-center min-h-[44px] text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">Stats</button>`,
+      r.pid ? link(`${Vault.linkTo('trade.html')}&coach=player&player=p_${r.pid}`, 'Build a trade', 'pc-action-trade') : '',
+      link(`${Vault.linkTo('market.html')}&p=${name}`, 'Market information', 'pc-action-main'),
+      link(linkTo('trade_grades.html',historyParams), 'Asset history', 'pc-action-main'),
       link(`${Vault.linkTo('compare.html')}&p=${name}`, 'Compare'),
       link(linkTo('trade_database.html',{q:r.name||r.norm}), 'Search trade database'),
       r.pid?link(linkTo('trade_grades.html',{q:r.name||r.norm}), 'League trade grades'):'',
@@ -329,7 +335,7 @@
   function playoffHtml(r) {
     if (!r.playoff?.length) return '';
     const cell = w => `<div><div class="mono text-[15px] ${w.pts == null ? 'text-zinc-500' : 'text-zinc-100'}">${w.pts == null ? 'Out' : w.pts.toFixed(1)}</div><div class="text-[11px] text-zinc-400 mt-0.5">Week ${w.week}</div></div>`;
-    return `<div class="rounded-xl border border-white/10 bg-black/20 p-3.5 mb-4">
+    return `<div class="pc-phone-detail pc-playoff rounded-xl border border-white/10 bg-black/20 p-3.5 mb-4" style="order:17">
         <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-2">Playoff weeks${Vault.info('playoffWeeks')} <span class="normal-case tracking-normal text-zinc-500">· projected points</span></div>
         <div class="grid gap-2 text-center" style="grid-template-columns:repeat(${r.playoff.length},minmax(0,1fr))">${r.playoff.map(cell).join('')}</div>
       </div>`;
@@ -431,7 +437,7 @@
   function injuryHtml(r) {
     const tag = r.inj && Vault.injuryTag(r.inj, r.inj.weeks);
     if (!tag) return '';
-    return `<div class="rounded-xl border border-white/10 bg-black/20 p-3.5 mb-4 text-[12px]">
+    return `<div class="pc-phone-detail pc-injury rounded-xl border border-white/10 bg-black/20 p-3.5 mb-4 text-[12px]" style="order:16">
         <div class="flex items-center justify-between gap-3 mb-2"><span class="text-[11px] text-zinc-400 uppercase tracking-wider">Injury</span><span class="text-[11px] px-1 py-px rounded border ${tag.cls} whitespace-nowrap">${tag.text}</span></div>
         ${Vault.injuryRows(r.inj, r.inj.weeks)}
       </div>`;
@@ -804,9 +810,57 @@
   }
 
   // ---- The layer ----
-  let box = null, returnTo = null, wasLocked = false, leaving = false;
+  let box = null, returnTo = null, wasLocked = false, leaving = false, cardView = 'profile';
   const body = () => box.querySelector('#playerCardBody');
   const isOpen = () => !!box && !box.classList.contains('hidden');
+  // Phone profile card: the production card stays stacked on desktop; on phones the
+  // summary opens first and the detailed Stats view is one named tap away.
+  (function injectPhoneCss() {
+    if (typeof document === 'undefined' || !document.getElementById || document.getElementById('pcPhoneCss')) return;
+    const st = document.createElement('style');
+    st.id = 'pcPhoneCss';
+    st.textContent = `
+.pc-action-stats,.pc-view-head{display:none}
+@media(min-width:768px){.pc-profile-note{display:none!important}}
+@media(max-width:767px){
+  #playerCardBody{display:flex;flex-direction:column}
+  #playerCardBody[data-pc-view="profile"] .pc-phone-detail{display:none!important}
+  #playerCardBody[data-pc-view="stats"] :is(.pc-head,.pc-summary-stats,#pcHolder,.pc-actions,.pc-profile-note){display:none!important}
+  #playerCardBody[data-pc-view="profile"] .pc-view-head{display:none!important}
+  #playerCardBody[data-pc-view="stats"] .pc-view-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .pc-view-title{font-size:13px;font-weight:650;color:var(--v-text-2);min-width:0;overflow-wrap:anywhere;text-align:right}
+  #playerCardBody .pc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  #playerCardBody .pc-actions>*{width:100%;justify-content:center;text-align:center;min-height:46px;font-size:12.5px;line-height:1.25;white-space:normal}
+  #playerCardBody .pc-actions .pc-action-stats{display:inline-flex!important;grid-column:1/-1;order:-3;min-height:52px;background:var(--v-gold);color:var(--v-gold-ink);border-color:var(--v-gold);font-weight:750;font-size:14px}
+  #playerCardBody .pc-actions .pc-action-stats:hover{background:var(--v-gold-hi);color:var(--v-gold-ink)}
+  #playerCardBody .pc-actions .pc-action-main{order:-2;min-height:50px;border-color:var(--v-gold-line);color:var(--v-text);background:var(--v-gold-soft);font-weight:650}
+  #playerCardBody .pc-actions .pc-action-main:hover{border-color:var(--v-gold-hi);color:var(--v-text)}
+  #playerCardBody .pc-actions .pc-action-trade{order:-1}
+  .pc-profile-note{margin:0 0 4px;font-size:12px;line-height:1.45;color:var(--v-text-3)}
+  .pc-profile-note strong{color:var(--v-text-2);font-weight:650}
+  #pcHolder{margin-bottom:8px}
+  #pcHolder .vault-btn{min-height:40px}
+  #playerCardClose{width:44px;height:44px;top:4px;right:4px}
+  #playerCardBody > .pc-head{margin-bottom:12px;padding-bottom:12px}
+  #pcHolder + .pc-actions{margin-top:2px}
+  .pc-back-profile{min-height:44px;margin:0}
+  #playerCardBody[data-pc-view="stats"] .pc-phone-detail{margin-bottom:14px}
+}`;
+    document.head.appendChild(st);
+  })();
+  function setCardView(view, focus = true) {
+    if (!box || !isOpen()) return;
+    const b = body();
+    if (!b || !b.querySelector('.pc-actions')) return;
+    cardView = view === 'stats' ? 'stats' : 'profile';
+    b.setAttribute('data-pc-view', cardView);
+    const scroller = box.firstElementChild;
+    if (scroller) scroller.scrollTop = 0;
+    if (focus) {
+      const target = cardView === 'stats' ? b.querySelector('.pc-back-profile') : b.querySelector('[data-pc-view="stats"]');
+      try { target?.focus({ preventScroll: true }); } catch {}
+    }
+  }
   function shell() {
     box = document.createElement('div');
     box.className = 'hidden fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm flex items-center justify-center sm:p-4';
@@ -856,10 +910,12 @@
   }
   function drawCard(r) {
     body().innerHTML = r.isPick ? renderPickCard(r) : renderPlayerCard(r);
+    body().setAttribute('data-pc-view', r.isPick ? 'profile' : cardView);
     box.firstElementChild.scrollTop = 0;
     if (!r.isPick) { renderPlayerMarket(r); renderWeekly(r); renderHolder(r); renderEvidence(r); if (r.pid) renderMoves(r.pid); }
   }
   async function open(norm, name = '') {
+    cardView = 'profile';
     show();
     const want = norm;
     cardOpen = want;
@@ -914,6 +970,12 @@
   document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-card-watch]');
     if (b) b.textContent = Vault.toggleWatch(b.dataset.cardWatch) ? '★ Watching' : '☆ Watch';
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('#playerCardBody [data-pc-view]');
+    if (!b || !isOpen()) return;
+    e.preventDefault();
+    setCardView(b.dataset.pcView);
   });
   // Capture, because a name often sits in a row that does something else when clicked.
   document.addEventListener('click', e => {

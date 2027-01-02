@@ -10,7 +10,60 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
+<style>
+/* Phone one-task-per-screen: compact draft summary + named destinations; each task opens as a focused view. Desktop unchanged. */
+@media(max-width:767px){
+  main#main{padding-top:12px;padding-bottom:24px}
+  main#main>header.vault-hero{gap:8px}
+  main#main>header.vault-hero h1{font-size:28px;line-height:1.1}
+  main#main>header.vault-hero .vault-lead{font-size:12.5px;line-height:1.4;margin-top:4px}
+  main#main>header.vault-hero #refreshDraft{min-height:44px;padding:0 12px}
+  #draftStatus{margin-top:8px;font-size:12px}
+  #draftContent{display:flex;flex-direction:column}
+  #draftContent>*{order:10}
+  #draftPhoneFocusHead{order:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+  #draftPhoneFocusHead[hidden]{display:none!important}
+  #draftSummary{order:2;margin-top:12px;padding:12px}
+  #draftSummary>details{display:none!important}
+  main.draft-focus-mode>header.vault-hero .vault-lead,
+  main.draft-focus-mode>header.vault-hero #refreshDraft{display:none!important}
+  main.draft-focus-mode>header.vault-hero{margin-bottom:0}
+  main.draft-focus-mode>header.vault-hero h1{font-size:23px}
+  #draftContent>.vault-toolbar[aria-label="Draft controls"]{order:3;margin-top:10px}
+  #draftPhoneOverview{order:4;margin-top:12px}
+  #draftContent[data-draft-view="overview"] #draftPhoneFocusHead{display:none!important}
+  #draftContent[data-draft-view="overview"]>*:not(#draftSummary):not(#draftPhoneOverview):not(.draft-phone-keep){display:none!important}
+  #draftContent:not([data-draft-view="overview"])>#draftSummary,
+  #draftContent:not([data-draft-view="overview"])>#draftPhoneOverview{display:none!important}
+  #draftContent:not([data-draft-view="overview"])>*:not(.draft-phone-keep){display:none!important}
+  #draftContent[data-draft-view="order"]>[data-draft-node~="order"],
+  #draftContent[data-draft-view="mpf"]>[data-draft-node~="mpf"],
+  #draftContent[data-draft-view="capital"]>[data-draft-node~="capital"],
+  #draftContent[data-draft-view="picks"]>[data-draft-node~="picks"],
+  #draftContent[data-draft-view="intel"]>[data-draft-node~="intel"],
+  #draftContent[data-draft-view="lifecycle"]>[data-draft-node~="lifecycle"],
+  #draftContent[data-draft-view="commissioner"]>[data-draft-node~="commissioner"],
+  #draftContent[data-draft-view="more"]>[data-draft-node~="more"]{display:block!important}
+  #draftContent[data-draft-view="order"]>[data-draft-node~="order"][data-draft-group],
+  #draftContent[data-draft-view="mpf"]>[data-draft-node~="mpf"][data-draft-group],
+  #draftContent[data-draft-view="capital"]>[data-draft-node~="capital"][data-draft-group],
+  #draftContent[data-draft-view="picks"]>[data-draft-node~="picks"][data-draft-group]{display:block!important}
+  #draftContent[data-draft-view="order"] [data-draft-group="order mpf"]>#mpfPanel,
+  #draftContent[data-draft-view="mpf"] [data-draft-group="order mpf"]>#draftOrderPanel,
+  #draftContent[data-draft-view="capital"] [data-draft-group="capital picks"]>section,
+  #draftContent[data-draft-view="picks"] [data-draft-group="capital picks"]>#capitalPanel{display:none!important}
+  #draftContent [data-draft-group] .vault-table-wrap{margin-top:8px}
+  #draftContent [data-draft-group] details>summary{min-height:44px;display:flex;align-items:center}
+  #draftPhoneOverview .m-lead{margin-bottom:8px}
+  #draftContent .vault-toolbar[aria-label="Draft controls"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+  #draftContent .vault-toolbar[aria-label="Draft controls"] label{min-width:0;margin:0}
+  #draftContent .vault-toolbar[aria-label="Draft controls"] .vault-input{width:100%;min-height:44px;box-sizing:border-box}
+  #draftContent[data-draft-view="overview"] #draftSummary .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+  #draftContent[data-draft-view="overview"] #draftSummary>p{font-size:11.5px;line-height:1.4;margin-top:8px}
+  #draftContent[data-draft-view="overview"] #draftSummary details>summary{min-height:44px;display:flex;align-items:center}
+}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div><div id="vault-nav"></div>
@@ -25,11 +78,30 @@
 <p id="draftStatus" role="status" aria-live="polite" class="vault-meta mt-3">Loading Sleeper roster and bracket data…</p>
 <p id="draftError" class="vault-warning hidden mt-4">Sleeper returned incomplete data. Refresh the page or switch leagues.</p>
 <div id="draftContent" class="hidden">
+<div id="draftPhoneFocusHead" class="m-phone-only draft-phone-keep" hidden>
+  <button type="button" class="m-back" data-draft-back>← Back to Draft overview</button>
+  <span id="draftPhoneFocusTitle" class="m-note"></span>
+</div>
 <section id="draftSummary" class="vault-panel mt-5" aria-label="Draft picks at a glance"></section>
+<div id="draftPhoneOverview" class="m-phone-only" aria-label="Draft tasks">
+  <h2 class="m-section-head">Draft tasks</h2>
+  <p class="m-lead">Open one task at a time. Your draft class and manager filter stay set.</p>
+  <div class="m-dest-grid">
+    <button type="button" class="m-dest is-primary" data-draft-open="picks"><strong>Pick ownership</strong><small>Who holds every pick</small></button>
+    <button type="button" class="m-dest" data-draft-open="capital"><strong>Team capital</strong><small>Picks and value by manager</small></button>
+    <button type="button" class="m-dest" data-draft-open="order"><strong>Draft order</strong><small>Modeled first round and slots</small></button>
+    <button type="button" class="m-dest" data-draft-open="mpf"><strong>Max Points For</strong><small>Potential points by team</small></button>
+    <button type="button" class="m-dest" data-draft-open="intel"><strong>Draft intelligence</strong><small>Capital flows and positional supply</small></button>
+    <button type="button" class="m-dest" data-draft-open="lifecycle"><strong>Rookie lifecycle</strong><small>Selections, trades and descendants</small></button>
+    <button type="button" class="m-dest" data-draft-open="commissioner"><strong>Commissioner rules</strong><small>Manual slots and tiebreaks</small></button>
+    <button type="button" class="m-dest" data-draft-open="more"><strong>Format &amp; evidence</strong><small>Draft settings and rookie history</small></button>
+  </div>
+</div>
 <section class="vault-panel mt-4" id="draftIntelligence" aria-label="Draft and league intelligence">
   <div class="vault-panel-heading"><div><div class="vault-kicker">DRAFT INTELLIGENCE</div><h2>Draft capital, positional supply and selection evidence</h2></div></div>
   <p class="vault-meta mt-2">Descriptive measures from currently loaded picks and rosters. Missing prices stay unknown, never zero. Historical selection evidence appears only when loaded; unsupported questions are named.</p>
   <div id="draftIntelBody" class="mt-3 text-[13px]" aria-live="polite"></div>
+  <div id="draftIntelExtras" class="m-phone-only mt-4"></div>
 </section>
 <details class="vault-panel mt-3"><summary class="cursor-pointer text-[14px] font-medium py-2">How to use your draft capital</summary><div class="vault-body mt-2 space-y-2">
   <p><strong>Rebuilding:</strong> compare future picks with young players and the time needed to become competitive. Pick counts alone do not determine roster quality.</p>
@@ -45,7 +117,7 @@
   <div id="warnings" class="mt-2 space-y-1" role="status" aria-live="polite"></div>
 </section>
 <nav class="vault-view-tabs" aria-label="Draft workspace shortcuts"><a data-vault-page="team-analyzer.html">Roster planning ↗</a><a id="draftPickMarketLink" href="market.html#picks">Pick market ↗</a><a data-vault-page="trade.html">Trade Calculator ↗</a><a href="trade.html?coach=discover" data-vault-coach>Trade Coach ↗</a><a data-vault-page="trade_grades.html">Trade Grades ↗</a><a data-vault-page="managers.html">Managers ↗</a><a data-vault-page="activity.html">Activity ↗</a></nav>
-<section class="vault-toolbar mt-5" aria-label="Draft controls">
+<section class="vault-toolbar mt-5 draft-phone-keep" aria-label="Draft controls">
  <label>Draft class <select id="season" class="vault-input" aria-label="Draft class"></select></label>
  <label>Manager <select id="teamFilter" class="vault-input" aria-label="Filter by manager"></select></label>
 </section>
@@ -113,6 +185,121 @@
 <script src="strategy-core.js?v=f16127d8"></script>
 <script src="strategy-evidence-ui.js?v=fefa7732"></script>
 <script src="draft-rules.js?v=3523bb90"></script>
-<script src="draft-center.js?v=16a26ce2"></script>
+<script src="draft-center.js?v=bfe79f70"></script>
 <script>document.getElementById("draftPlanLink").href=Vault.linkTo("team-analyzer.html");document.getElementById("draftPickMarketLink").href=Vault.linkTo("market.html")+"#picks";</script>
+<script>
+/* Phone view switcher for Draft Center. Desktop keeps the full production page. */
+(function(){
+  const content = document.getElementById('draftContent');
+  if (!content) return;
+  const statusPanel = content.querySelector('section[aria-label="Draft order model status"]');
+  const controls = content.querySelector('.vault-toolbar[aria-label="Draft controls"]');
+  const howTo = content.querySelector('details.vault-panel.mt-3:not(#rookieEvidence):not(#draftFormatDetails)');
+  function tag(el, nodes){ if (el) el.setAttribute('data-draft-node', nodes); }
+  tag(statusPanel, 'order');
+  tag(document.getElementById('draftOrderPanel'), 'order');
+  tag(document.getElementById('mpfPanel'), 'mpf');
+  const orderGrid = document.getElementById('draftOrderPanel')?.closest('.vault-grid-2');
+  if (orderGrid) { orderGrid.setAttribute('data-draft-node', 'order mpf'); orderGrid.setAttribute('data-draft-group', 'order mpf'); }
+  tag(document.getElementById('capitalPanel'), 'capital');
+  const ownershipSection = document.getElementById('pickRows')?.closest('section');
+  tag(ownershipSection, 'picks');
+  const capitalGrid = document.getElementById('capitalPanel')?.closest('.vault-grid-2');
+  if (capitalGrid) { capitalGrid.setAttribute('data-draft-node', 'capital picks'); capitalGrid.setAttribute('data-draft-group', 'capital picks'); }
+  tag(document.getElementById('draftIntelligence'), 'intel');
+  tag(content.querySelector('section[data-draft-lifecycle-section]'), 'lifecycle');
+  tag(document.getElementById('commissionerRules'), 'commissioner');
+  tag(howTo, 'more');
+  tag(document.getElementById('rookieEvidence'), 'more');
+  tag(document.getElementById('draftFormatDetails'), 'more');
+  const keys = ['order','mpf','capital','picks','intel','lifecycle','commissioner','more'];
+  const titles = { order:'Draft order', mpf:'Max Points For', capital:'Team capital', picks:'Pick ownership', intel:'Draft intelligence', lifecycle:'Rookie lifecycle', commissioner:'Commissioner rules', more:'Format & evidence' };
+  const isPhone = () => matchMedia('(max-width:767px)').matches;
+  let savedScroll = 0, lastOpener = null;
+  function syncExtras(){
+    const extras = document.getElementById('draftIntelExtras');
+    if (!extras) return;
+    const source = [...document.querySelectorAll('#draftSummary > details')];
+    extras.replaceChildren();
+    if (!source.length) return;
+    const note = document.createElement('p');
+    note.className = 'm-note';
+    note.textContent = 'Roster brief, multiyear capital and evidence guardrails';
+    extras.append(note);
+    source.forEach(d => {
+      const copy = d.cloneNode(true);
+      copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      copy.open = false;
+      extras.append(copy);
+    });
+  }
+  let extrasTimer = 0;
+  const draftSummary = document.getElementById('draftSummary');
+  if (draftSummary) {
+    new MutationObserver(() => { clearTimeout(extrasTimer); extrasTimer = setTimeout(syncExtras, 0); }).observe(draftSummary, { childList: true, subtree: true });
+    syncExtras();
+  }
+  function apply(view){
+    if (!isPhone() || !keys.includes(view)) view = 'overview';
+    const main = document.querySelector('main#main');
+    if (main) main.classList.toggle('draft-focus-mode', view !== 'overview');
+    if (view !== 'overview') {
+      if (view === 'order') { const el = document.getElementById('draftOrderPanel'); if (el) el.open = true; }
+      if (view === 'mpf') { const el = document.getElementById('mpfPanel'); if (el) el.open = true; }
+      if (view === 'capital') { const el = document.getElementById('capitalPanel'); if (el) el.open = true; }
+      if (view === 'commissioner') { const el = document.getElementById('commissionerRules'); if (el) el.open = true; }
+      if (view === 'more') { ['rookieEvidence','draftFormatDetails'].forEach(id => { const el = document.getElementById(id); if (el) el.open = true; }); }
+    }
+    content.dataset.draftView = view;
+    const head = document.getElementById('draftPhoneFocusHead');
+    if (head) head.hidden = view === 'overview';
+    const title = document.getElementById('draftPhoneFocusTitle');
+    if (title) title.textContent = view === 'overview' ? '' : titles[view];
+  }
+  function open(key){
+    if (!isPhone() || !keys.includes(key)) return;
+    savedScroll = Math.round(window.scrollY);
+    const hash = '#draft-' + key;
+    if (location.hash !== hash) history.pushState({ vaultDraftView: key }, '', location.pathname + location.search + hash);
+    apply(key);
+    requestAnimationFrame(() => {
+      const head = document.getElementById('draftPhoneFocusHead');
+      if (head) head.scrollIntoView({ block: 'start' });
+      const back = head?.querySelector('[data-draft-back]');
+      if (back) back.focus({ preventScroll: true });
+    });
+  }
+  function close(){
+    apply('overview');
+    if (location.hash.startsWith('#draft-')) history.replaceState(null, '', location.pathname + location.search);
+    requestAnimationFrame(() => {
+      window.scrollTo(0, savedScroll || 0);
+      if (lastOpener && lastOpener.offsetParent) lastOpener.focus({ preventScroll: true });
+    });
+  }
+  function syncFromUrl(){
+    const hit = (location.hash.match(/^#draft-(order|mpf|capital|picks|intel|lifecycle|commissioner|more)$/) || [])[1];
+    apply(hit || 'overview');
+  }
+  document.addEventListener('click', e => {
+    const opener = e.target.closest('[data-draft-open]');
+    if (opener) { lastOpener = opener; open(opener.dataset.draftOpen); return; }
+    if (e.target.closest('[data-draft-back]')) {
+      if (!isPhone()) return;
+      if (history.state && history.state.vaultDraftView) history.back(); else close();
+    }
+  });
+  window.addEventListener('popstate', () => {
+    syncFromUrl();
+    if (isPhone() && !/^#draft-(order|mpf|capital|picks|intel|lifecycle|commissioner|more)$/.test(location.hash)) requestAnimationFrame(() => {
+      window.scrollTo(0, savedScroll || 0);
+      if (lastOpener && lastOpener.offsetParent) lastOpener.focus({ preventScroll: true });
+    });
+  });
+  window.addEventListener('hashchange', syncFromUrl);
+  const mq = matchMedia('(max-width:767px)');
+  if (mq.addEventListener) mq.addEventListener('change', syncFromUrl); else mq.addListener(syncFromUrl);
+  syncFromUrl();
+})();
+</script>
 </body></html>

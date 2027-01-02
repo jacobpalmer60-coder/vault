@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
   /* Playoff Race: a Sleeper-style standings list with one plain status per team.
      Built on the vault.css tokens; green/red mean in/out, gold marks your team and the lines. */
@@ -90,6 +90,46 @@
   .pr-foot { font-size: 13px; color: var(--text-2); line-height: 1.55; margin-top: 24px; max-width: 64ch; }
   .pr-foot b { color: var(--text); font-weight: 600; }
   .pr-empty { text-align: center; font-size: 13px; color: var(--text-2); padding: 48px 0; }
+
+  /* Phone one-task-per-screen: your race summary first, then named focused views. Desktop unchanged. */
+  @media (max-width: 767px) {
+    .pr-wrap { padding-top: 12px; padding-bottom: 24px; }
+    main:not([data-pr-view="overview"]) #status { display: none; }
+    .pr-wrap > h1 { font-size: 28px; line-height: 1.1; }
+    .pr-rules { font-size: 12.5px; line-height: 1.4; margin: 8px 0 10px; }
+    .pr-you { padding: 12px 14px; border-radius: 14px; margin-bottom: 12px; }
+    .pr-you .lead { font-size: 22px; }
+    .pr-you p { font-size: 13px; margin-top: 6px; line-height: 1.45; }
+    #prPhoneNav { margin: 0 0 12px; }
+    #prPhoneFocusHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    #prPhoneFocusHead[hidden] { display: none !important; }
+    main[data-pr-view="overview"] [data-pr-section="standings"],
+    main[data-pr-view="overview"] [data-pr-section="games"],
+    main[data-pr-view="overview"] #foot,
+    main[data-pr-view="standings"] #rules,
+    main[data-pr-view="standings"] #you,
+    main[data-pr-view="standings"] [data-pr-section="games"],
+    main[data-pr-view="standings"] #foot,
+    main[data-pr-view="standings"] #prPhoneNav,
+    main[data-pr-view="games"] #rules,
+    main[data-pr-view="games"] #you,
+    main[data-pr-view="games"] [data-pr-section="standings"],
+    main[data-pr-view="games"] #foot,
+    main[data-pr-view="games"] #prPhoneNav,
+    main[data-pr-view="rules"] #you,
+    main[data-pr-view="rules"] [data-pr-section="standings"],
+    main[data-pr-view="rules"] [data-pr-section="games"],
+    main[data-pr-view="rules"] #prPhoneNav { display: none !important; }
+    main[data-pr-view="games"] #weekSec:not([hidden]) { display: block !important; margin-top: 0 !important; }
+    main[data-pr-view="games"] #weekSec .pr-h2 { margin-top: 0 !important; margin-bottom: 8px; }
+    #prGamesEmpty { display: none; }
+    main[data-pr-view="games"] #weekSec[hidden] ~ #prGamesEmpty { display: block !important; }
+    main[data-pr-view="standings"] .pr-list { margin-bottom: 0; }
+    main[data-pr-view="standings"] #tapHint { margin-bottom: 0; }
+    main[data-pr-view="rules"] #rules { margin-top: 0; }
+    .pr-row { padding: 10px 12px; gap: 10px; }
+    .pr-detail { padding-left: 14px; }
+  }
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -103,14 +143,26 @@
   <div id="prBody" hidden>
     <p id="rules" class="pr-rules"></p>
     <section id="you" class="card pr-you" hidden></section>
-    <h2 class="pr-h2">Standings<span class="term-i" data-term="standings" tabindex="0" role="note">?</span></h2>
-    <div id="list" class="card pr-list"></div>
-    <p id="tapHint" class="pr-sub">Click or tap a team for what it needs.</p>
-    <section id="weekSec" hidden>
+    <div id="prPhoneNav" class="m-phone-only" aria-label="Playoff race destinations">
+      <div class="m-dest-grid">
+        <button type="button" class="m-dest is-primary" data-pr-open="standings"><strong>Standings &amp; scenarios</strong><small>What every team needs</small></button>
+        <button type="button" class="m-dest" data-pr-open="games"><strong>Games that matter</strong><small>This week's race impact</small></button>
+        <button type="button" class="m-dest" data-pr-open="rules"><strong>Rules &amp; tiebreaks</strong><small>How clinching and byes work</small></button>
+      </div>
+    </div>
+    <div id="prPhoneFocusHead" class="m-phone-only" hidden>
+      <button type="button" class="m-back" data-pr-back>← Back to Playoff race</button>
+      <span id="prPhoneFocusTitle" class="m-note"></span>
+    </div>
+    <h2 class="pr-h2" data-pr-section="standings">Standings<span class="term-i" data-term="standings" tabindex="0" role="note">?</span></h2>
+    <div id="list" class="card pr-list" data-pr-section="standings"></div>
+    <p id="tapHint" class="pr-sub" data-pr-section="standings">Click or tap a team for what it needs.</p>
+    <section id="weekSec" data-pr-section="games" hidden>
       <h2 class="pr-h2" id="weekTitle" style="margin-top:24px">This week's big games</h2>
       <div id="week" class="pr-games" style="margin-top:0"></div>
     </section>
-    <p class="pr-foot" id="foot"></p>
+    <p id="prGamesEmpty" class="pr-sub m-phone-only">No games move the playoff race this week.</p>
+    <p class="pr-foot" id="foot" data-pr-section="rules"></p>
   </div>
 </main>
 
@@ -118,7 +170,7 @@
 <script src="vault-nav.js?v=f32a866b"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=8bd7dfbc"></script>
 <script>
 /* ============================================================
    PLAYOFF RACE
@@ -475,6 +527,73 @@ $('list').addEventListener('click', e => {
 });
 
 load().catch(() => { $('status').textContent = "Couldn't load this league from Sleeper. Check your connection and reload."; });
+</script>
+<script>
+/* Phone view switcher for Playoff race. Desktop keeps every section visible. */
+(function(){
+  const main = document.querySelector('main.pr-wrap');
+  const body = document.getElementById('prBody');
+  if (!main || !body) return;
+  const keys = ['standings', 'games', 'rules'];
+  const titles = { standings: 'Standings & scenarios', games: 'Games that matter', rules: 'Rules & tiebreaks' };
+  const isPhone = () => matchMedia('(max-width:767px)').matches;
+  let savedScroll = 0, lastOpener = null;
+  function apply(view){
+    if (!isPhone() || !keys.includes(view)) view = 'overview';
+    main.dataset.prView = view;
+    const head = document.getElementById('prPhoneFocusHead');
+    if (head) head.hidden = view === 'overview';
+    const title = document.getElementById('prPhoneFocusTitle');
+    if (title) title.textContent = view === 'overview' ? '' : titles[view];
+  }
+  function restoreFocus(){
+    if (lastOpener && lastOpener.offsetParent) lastOpener.focus({ preventScroll: true });
+  }
+  function open(key){
+    if (!isPhone() || !keys.includes(key)) return;
+    savedScroll = Math.round(window.scrollY);
+    const hash = '#playoff-' + key;
+    if (location.hash !== hash) history.pushState({ vaultPlayoffView: key }, '', location.pathname + location.search + hash);
+    apply(key);
+    requestAnimationFrame(() => {
+      const head = document.getElementById('prPhoneFocusHead');
+      if (head) head.scrollIntoView({ block: 'start' });
+      const back = head?.querySelector('[data-pr-back]');
+      if (back) back.focus({ preventScroll: true });
+    });
+  }
+  function close(){
+    apply('overview');
+    if (location.hash.startsWith('#playoff-')) history.replaceState(null, '', location.pathname + location.search);
+    requestAnimationFrame(() => {
+      window.scrollTo(0, savedScroll || 0);
+      restoreFocus();
+    });
+  }
+  function syncFromUrl(){
+    const hit = (location.hash.match(/^#playoff-(standings|games|rules)$/) || [])[1];
+    apply(hit || 'overview');
+  }
+  document.addEventListener('click', e => {
+    const opener = e.target.closest('[data-pr-open]');
+    if (opener) { lastOpener = opener; open(opener.dataset.prOpen); return; }
+    if (e.target.closest('[data-pr-back]')) {
+      if (!isPhone()) return;
+      if (history.state && history.state.vaultPlayoffView) history.back(); else close();
+    }
+  });
+  window.addEventListener('popstate', () => {
+    syncFromUrl();
+    if (isPhone() && !/^#playoff-(standings|games|rules)$/.test(location.hash)) requestAnimationFrame(() => {
+      window.scrollTo(0, savedScroll || 0);
+      restoreFocus();
+    });
+  });
+  window.addEventListener('hashchange', syncFromUrl);
+  const mq = matchMedia('(max-width:767px)');
+  if (mq.addEventListener) mq.addEventListener('change', syncFromUrl); else mq.addListener(syncFromUrl);
+  syncFromUrl();
+})();
 </script>
 </body>
 </html>

@@ -245,6 +245,7 @@ function attach(){
  $('rookieClass').value='2023';
  $('rookieClass').onchange=renderRookieProduction;
  $('rookieEvidence').ontoggle=()=>{if($('rookieEvidence').open)renderRookieProduction();};
+ if($('rookieEvidence').open)renderRookieProduction();
  $('season').onchange=e=>{year=+e.target.value;settings=loadRules();selected='all';shownPicks=0;syncDraftUrl('push');render()};
  $('teamFilter').onchange=e=>{selected=e.target.value;shownPicks=0;syncDraftUrl('push');render()};
  $('roundStyle').onchange=e=>rulesChanged('roundStyle',e.target.value);

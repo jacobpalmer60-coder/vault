@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
 #healthOverview, [data-diagnostic] { overflow-wrap:anywhere }
 #healthOverview>div, [data-diagnostic] .grid>div { min-width:0 }
@@ -36,9 +36,30 @@
 [data-diagnostic] summary:focus-visible, #summaryRefresh:focus-visible {outline:2px solid var(--gold-hi);outline-offset:2px}
 #controlAudit summary { min-height:36px }
 @media(max-width:460px){[data-diagnostic] .grid {grid-template-columns:minmax(0,1fr)}}
+/* Phone: published-data summary plus destinations; each diagnostic opens as a focused view. */
+@media(max-width:767px){
+  body[data-status-view] #controlAudit,
+  body[data-status-view] .status-perf,
+  body[data-status-view] [data-diagnostic] { display: none; }
+  body[data-status-view="audit"] #controlAudit,
+  body[data-status-view="perf"] .status-perf,
+  body[data-status-view="services"] [data-diagnostic="services"],
+  body[data-status-view="jobs"] [data-diagnostic="jobs"],
+  body[data-status-view="values"] [data-diagnostic="values"],
+  body[data-status-view="trades"] [data-diagnostic="trades"],
+  body[data-status-view="research"] [data-diagnostic="research"],
+  body[data-status-view="crawl"] [data-diagnostic="crawl"],
+  body[data-status-view="formats"] [data-diagnostic="formats"] { display: block; }
+  #statusPhoneMenu { display: none !important; }
+  body[data-status-view="landing"] #statusPhoneMenu { display: block !important; }
+  #statusPhoneHead { display: none !important; }
+  body:not([data-status-view="landing"]) #statusPhoneHead { display: flex !important; }
+  body:not([data-status-view="landing"]) .status-overview { display: none !important; }
+  #statusPhoneMenu .m-dest { min-height:64px; }
+}
 </style>
 </head>
-<body class="text-zinc-100 antialiased">
+<body class="text-zinc-100 antialiased" data-status-view="landing">
 <div class="vault-bg"></div>
 
 <div id="vault-nav"></div>
@@ -48,14 +69,33 @@
     <div class="flex items-center gap-3 flex-wrap"><h1 class="display font-semibold gold-text flex items-center">Vault Control Center<span class="term-i" data-term="page_status" tabindex="0" role="note">?</span></h1></div>
     <p id="status" role="status" class="text-[13px] text-zinc-400 mt-1">Reading published counts…</p>
   </div>
+  <div id="statusPhoneHead" class="m-phone-only m-view-head">
+    <button type="button" id="statusPhoneBack" class="m-back">← Status overview</button>
+    <span id="statusPhoneTitle" class="ds-kicker"></span>
+  </div>
 
-  <section class="mb-4" aria-label="Published data overview">
+  <section class="mb-4 status-overview" aria-label="Published data overview">
     <div class="flex items-center justify-between gap-2 mb-2">
       <h2 class="font-semibold">Published data</h2>
       <button type="button" id="summaryRefresh" class="vault-link">Refresh counts</button>
     </div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2" id="healthOverview"></div>
   </section>
+  <div id="statusPhoneMenu" class="m-phone-only" aria-label="Status and diagnostics">
+    <h2 class="m-section-head">Status &amp; diagnostics</h2>
+    <p class="m-lead">Open a report for its details. Each view has a Back button to return here.</p>
+    <div class="m-dest-grid">
+      <button type="button" class="m-dest is-primary" data-status-go="audit"><strong>Continuous cloud audit</strong><small>Checks, attention, waiting and healthy systems</small></button>
+      <button type="button" class="m-dest" data-status-go="services"><strong>Vault Health Center</strong><small>Service availability, freshness and account links</small></button>
+      <button type="button" class="m-dest" data-status-go="perf"><strong>Device performance</strong><small>Local calculator and page timings</small></button>
+      <button type="button" class="m-dest" data-status-go="jobs"><strong>Background jobs</strong><small>Workflow runs and recent history</small></button>
+      <button type="button" class="m-dest" data-status-go="values"><strong>Values &amp; players</strong><small>Published KTC values and player counts</small></button>
+      <button type="button" class="m-dest" data-status-go="trades"><strong>Completed trades</strong><small>Priced and graded trade counts</small></button>
+      <button type="button" class="m-dest" data-status-go="research"><strong>Research snapshots</strong><small>Historical archive and recovery coverage</small></button>
+      <button type="button" class="m-dest" data-status-go="crawl"><strong>Sleeper trade crawl</strong><small>Ingestion status and recent counts</small></button>
+      <button type="button" class="m-dest" data-status-go="formats"><strong>Priced trades by format</strong><small>Superflex, 1QB and TE-premium totals</small></button>
+    </div>
+  </div>
   <section id="controlAudit" class="mb-6 card rounded-vault-sm p-4">
     <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Continuous cloud audit</h2><button type="button" id="controlRefresh" class="rounded border border-white/15 px-2 py-1 text-[12px]">Reload audit report</button></div>
     <p class="text-[12px] text-zinc-400 mt-1">Publication changes trigger targeted checks. Healthy, unchanged sources are left alone until evidence expires; transient errors retry with limits. Reload reads stored observations only. No live grading tests or extra Sleeper collection.</p>
@@ -90,7 +130,7 @@
     <p class="text-[11px] text-zinc-500 mt-2">Optional privacy-oriented site analytics run on clean URLs only, respecting browser privacy signals. Research sharing is a separate opt-in in the calculator. Free-plan quotas are shared; dashboard usage is authoritative.</p>
   </section>
   </details>
-  <section class="mb-6 card rounded-vault-sm p-4">
+  <section class="mb-6 card rounded-vault-sm p-4 status-perf">
     <div class="flex items-center justify-between gap-2"><h2 class="text-[16px] font-semibold text-zinc-100">Device performance</h2><button id="perfClear" type="button" class="rounded border border-white/15 px-2 py-1 text-[12px]">Clear observations</button></div>
     <p class="text-[12px] text-zinc-400 mt-1">Recent local observations from the calculator and this page. No uploads, league identifiers or account-level telemetry. Targets are aspirational, not guarantees.</p>
     <div id="perfRows" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"></div>
@@ -608,6 +648,72 @@ document.getElementById('summaryRefresh').onclick=async()=>{
   for(const p of panels)if(['values','trades','research','formats'].includes(p.dataset.diagnostic))inspectPanel(p,true);
 };
 summary().catch(()=>{});
+
+/* Phone focused views for status diagnostics. Desktop keeps every panel inline. */
+(() => {
+  const phone = () => matchMedia('(max-width:767px)').matches;
+  const TITLES = { audit:'Continuous cloud audit', services:'Vault Health Center', perf:'Device performance', jobs:'Background jobs', values:'Values and players', trades:'Completed trades', research:'Historical research snapshots', crawl:'Sleeper trade crawl', formats:'Priced trades by format' };
+  const HASHES = { audit:'#audit', perf:'#performance', services:'#health' };
+  const hashViews = { '#audit':'audit', '#performance':'perf', '#health':'services' };
+  const view = () => document.body.dataset.statusView || 'landing';
+  function target(v) {
+    if (v === 'audit') return document.getElementById('controlAudit');
+    if (v === 'perf') return document.querySelector('.status-perf');
+    return document.querySelector('[data-diagnostic="' + v + '"]');
+  }
+  function fromHash() {
+    const h = location.hash;
+    if (!h) return 'landing';
+    if (hashViews[h]) return hashViews[h];
+    const key = h.slice(1);
+    return document.querySelector('[data-diagnostic="' + key + '"]') ? key : 'landing';
+  }
+  function hashFor(v) { return HASHES[v] || ('#' + v); }
+  let lastOpener = null;
+  function apply(v, opts) {
+    opts = opts || {};
+    const valid = v === 'audit' || v === 'perf' || !!document.querySelector('[data-diagnostic="' + v + '"]');
+    v = valid ? v : 'landing';
+    document.body.dataset.statusView = v;
+    const title = document.getElementById('statusPhoneTitle');
+    if (title) title.textContent = v === 'landing' ? '' : (TITLES[v] || 'Status');
+    if (v !== 'landing') {
+      const el = target(v);
+      if (el && el.tagName === 'DETAILS') el.open = true;
+    }
+    if (opts.focus && phone()) requestAnimationFrame(() => {
+      if (v === 'landing') {
+        window.scrollTo(0, 0);
+        const focusEl = lastOpener && document.contains(lastOpener) ? lastOpener : document.querySelector('#statusPhoneMenu [data-status-go]');
+        if (focusEl) focusEl.focus({ preventScroll: true });
+      } else {
+        window.scrollTo(0, 0);
+        document.getElementById('statusPhoneBack')?.focus({ preventScroll: true });
+      }
+    });
+  }
+  function navigate(v) {
+    if (v !== 'audit' && v !== 'perf' && !document.querySelector('[data-diagnostic="' + v + '"]')) return;
+    apply(v, { focus: true });
+    const h = hashFor(v);
+    if (location.hash !== h) history.pushState({ statusView: v }, '', location.pathname + location.search + h);
+  }
+  function back() {
+    if (history.state && history.state.statusView != null) history.back();
+    else {
+      history.pushState({ statusView: 'landing' }, '', location.pathname + location.search);
+      apply('landing', { focus: true });
+    }
+  }
+  function sync() { apply(fromHash(), { focus: true }); }
+  document.querySelectorAll('#statusPhoneMenu [data-status-go]').forEach(btn => {
+    btn.onclick = () => { lastOpener = btn; navigate(btn.dataset.statusGo); };
+  });
+  document.getElementById('statusPhoneBack').onclick = back;
+  addEventListener('popstate', sync);
+  addEventListener('hashchange', sync);
+  apply(fromHash(), { focus: false });
+})();
 </script>
 </body>
 </html>

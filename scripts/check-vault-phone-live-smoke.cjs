@@ -48,29 +48,33 @@ const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
     const league = await page.evaluate(() => {
       const q = s => { const el = document.querySelector(s); return (el?.innerText ?? el?.textContent ?? '').replace(/\s+/g, ' ').trim(); };
       const r = document.querySelector('#weeklyProduction')?.getBoundingClientRect(), nav = document.querySelector('.vn-bar')?.getBoundingClientRect();
-      return { title: q('#title'), kicker: q('#leagueKicker'), status: q('#status'), tiles: q('#tiles'), chart: q('#weeklyProduction').slice(0, 320), chartRect: r ? { top: Math.round(r.top), bottom: Math.round(r.bottom) } : null, navTop: Math.round(nav?.top || 0), chartSvg: !!document.querySelector('#weeklyProduction svg'), rangeAll: document.querySelector('#weeklyProduction [data-wp-range="all"]')?.getAttribute('aria-pressed'), rangeRecent: document.querySelector('#weeklyProduction [data-wp-range="last6"]')?.getAttribute('aria-pressed'), recentLabel: document.querySelector('#weeklyProduction [data-wp-range="last6"]')?.innerText.trim(), bars: document.querySelectorAll('#weeklyProduction [data-wp-bar]').length, weekOptions: document.querySelectorAll('#wpWeekSelect option').length - 1, subtitle: q('#weeklyProduction .ds-chart-sub'), avgLabel: q('#weeklyProduction .ds-chart-avg-label'), links: ['linkTeamOverview', 'linkManagers', 'linkStandings', 'linkDraft'].map(id => ({ id, text: q('#' + id).slice(0, 90) })), tabs: [...document.querySelectorAll('.vn-bar a')].map(a => a.innerText.trim()) };
+      return { title: q('#title'), kicker: q('#leagueKicker'), status: q('#status'), tiles: q('#tiles'), note: q('#wpScoreNote'), chart: q('#weeklyProduction').slice(0, 320), chartRect: r ? { top: Math.round(r.top), bottom: Math.round(r.bottom) } : null, navTop: Math.round(nav?.top || 0), chartSvg: !!document.querySelector('#weeklyProduction svg'), rangeAll: document.querySelector('#weeklyProduction [data-wp-range="all"]')?.getAttribute('aria-pressed'), rangeRecent: document.querySelector('#weeklyProduction [data-wp-range="last6"]')?.getAttribute('aria-pressed'), recentLabel: document.querySelector('#weeklyProduction [data-wp-range="last6"]')?.innerText.trim(), bars: document.querySelectorAll('#weeklyProduction [data-wp-bar]').length, weekOptions: document.querySelectorAll('#wpWeekSelect option').length - 1, subtitle: q('#weeklyProduction .ds-chart-sub'), avgLabel: q('#weeklyProduction .ds-chart-avg-label'), links: ['linkTeamOverview', 'linkManagers', 'linkStandings', 'linkDraft'].map(id => ({ id, text: q('#' + id).slice(0, 90) })), tabs: [...document.querySelectorAll('.vn-bar a')].map(a => a.innerText.trim()) };
     });
     report.checks.A = league;
     assert.match(league.kicker, /League/i);
     assert.ok(league.title && league.title !== 'Your Team Today', 'selected team name is shown');
     assert.match(league.tiles, /Team record/i); assert.match(league.tiles, /Roster value/i);
+    assert.match(league.tiles, /2,408/); assert.match(league.tiles, /172\.0 PPG · 14 regular weeks \(W1–W14\)/);
+    assert.match(league.note, /PPG: 2,408 pts ÷ 14 regular weeks \(W1–W14\), not 28 H2H \+ median decisions/);
+    assert.match(league.note, /W18 excluded \(no scores\)/);
     assert.ok(league.chartSvg, 'live inline weekly production chart rendered');
     assert.equal(league.rangeAll, 'true', 'full season is the default chart range on first load');
     assert.equal(league.rangeRecent, 'false', 'recent weeks is the secondary view');
     assert.equal(league.recentLabel, 'Recent 6');
-    assert.equal(league.bars, 18, 'every recorded week is drawn in the full-season default');
-    assert.equal(league.weekOptions, 18, 'all 18 weeks can be inspected');
-    assert.match(league.subtitle, /Showing Full season \(W1–W18\) · 18 recorded weeks · Season average 155\.1 pts/);
-    assert.match(league.avgLabel, /^Season avg 155\.1$/);
+    assert.equal(league.bars, 17, 'every week with scores is drawn in the full-season default; all-zero W18 is excluded');
+    assert.equal(league.weekOptions, 17, 'all 17 scored weeks can be inspected');
+    assert.match(league.subtitle, /Showing Full season \(W1–W17\) · 17 weeks with scores · Season average 164\.2 pts/);
+    assert.match(league.avgLabel, /^Season avg 164\.2$/);
     assert.ok(league.chartRect && league.chartRect.bottom <= league.navTop, 'live full-season chart fits above the bottom bar: ' + JSON.stringify([league.chartRect, league.navTop]));
     assert.deepEqual(league.tabs, ['League', 'Trade', 'Players', 'Market']);
     await noOverflow('live league');
     await shot('live-league');
-    await page.locator('#wpWeekSelect').selectOption('17');
+    assert.ok(!(await page.locator('#wpWeekSelect option').allTextContents()).some(t => /Week 18/.test(t)), 'all-zero Week 18 is not offered as a scored week');
+    await page.locator('#wpWeekSelect').selectOption('16');
     await page.waitForTimeout(200);
-    const week18 = await page.locator('#wpReadout').innerText();
-    assert.match(week18, /Week 18/); assert.match(week18, /vs season avg 155\.1/);
-    await shot('live-league-week18');
+    const week17 = await page.locator('#wpReadout').innerText();
+    assert.match(week17, /Week 17/); assert.match(week17, /vs season avg 164\.2/);
+    await shot('live-league-week17');
     await page.locator('#weeklyProduction [data-wp-range="last6"]').click();
     await page.waitForTimeout(250);
     const recent = await page.evaluate(() => ({
@@ -85,13 +89,13 @@ const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
     assert.equal(recent.bars, 6, 'recent view shows the last 6 recorded weeks');
     assert.equal(recent.weekOptions, 6);
     assert.equal(recent.all, 'false'); assert.equal(recent.recent, 'true');
-    assert.match(recent.subtitle, /Showing Recent weeks \(W13–W18\) · last 6 of 18 recorded weeks · Season average 155\.1 pts/);
-    assert.equal(recent.avgLabel, 'Season avg 155.1');
+    assert.match(recent.subtitle, /Showing Recent weeks \(W12–W17\) · last 6 of 17 weeks with scores · Season average 164\.2 pts/);
+    assert.equal(recent.avgLabel, 'Season avg 164.2');
     await noOverflow('live league recent weeks');
     await shot('live-league-recent');
     await page.locator('#weeklyProduction [data-wp-range="all"]').click();
     await page.waitForTimeout(250);
-    assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 18, 'full season returns after recent view');
+    assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 17, 'full season returns after recent view');
     assert.equal(await page.locator('#weeklyProduction [data-wp-range="all"]').getAttribute('aria-pressed'), 'true');
 
     // B. Trade chooser (live).
@@ -105,7 +109,7 @@ const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
 
     // C/E. Waller trade: list takeaway, every first-level explanation tab, expanded evidence.
     await page.goto(origin + '/trade_grades.html?league_id=' + LEAGUE, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.locator('#tradeEvidence:not(.hidden)').waitFor({ timeout: 120000 });
+    await page.locator('#tradeEvidence:not(.hidden)').waitFor({ state: 'attached', timeout: 120000 });
     await page.locator('#list > button').first().waitFor({ timeout: 120000 });
     await page.locator('#leagueTradesSearch').fill('Waller');
     await page.waitForTimeout(500);
@@ -227,21 +231,53 @@ const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
     await page.locator('#linkManagers').click();
     await page.waitForURL('**/managers.html?**');
     await page.locator('.manager-brief').waitFor({ timeout: 90000 });
-    await page.locator('#tradeEvidence:not(.hidden)').waitFor({ timeout: 90000 });
+    await page.locator('#tradeEvidence:not(.hidden)').waitFor({ state: 'attached', timeout: 90000 });
     await page.waitForTimeout(700);
     const managers = await page.evaluate(() => {
       const brief = document.querySelector('.manager-brief'), ev = document.getElementById('tradeEvidence');
       const chart = brief?.querySelector('.manager-chart-svg');
       const cr = chart?.getBoundingClientRect(), nav = document.querySelector('.vn-bar')?.getBoundingClientRect();
-      return { text: brief?.innerText.replace(/\s+/g, ' ').slice(0, 600), briefTop: Math.round((brief?.getBoundingClientRect().top || 0) + scrollY), evTop: Math.round((ev?.getBoundingClientRect().top || 0) + scrollY), chart: !!chart, chartRect: cr ? { top: Math.round(cr.top), bottom: Math.round(cr.bottom) } : null, navTop: Math.round(nav?.top || 0), sent: brief?.querySelectorAll('.mrt-label.is-sent').length || 0, received: brief?.querySelectorAll('.mrt-label.is-received').length || 0, viewTrade: brief?.querySelectorAll('.mrt-action.is-primary').length || 0, follow: [...(brief?.querySelectorAll('.mrt-action') || [])].filter(a => /Follow assets/.test(a.innerText)).length };
+      return { text: brief?.innerText.replace(/\s+/g, ' ').slice(0, 600), briefTop: Math.round((brief?.getBoundingClientRect().top || 0) + scrollY), evTop: Math.round((ev?.getBoundingClientRect().top || 0) + scrollY), evInLanding: !!ev?.offsetParent, chart: !!chart, chartRect: cr ? { top: Math.round(cr.top), bottom: Math.round(cr.bottom) } : null, navTop: Math.round(nav?.top || 0), sent: brief?.querySelectorAll('.mrt-label.is-sent').length || 0, received: brief?.querySelectorAll('.mrt-label.is-received').length || 0, viewTrade: brief?.querySelectorAll('.mrt-action.is-primary').length || 0, follow: [...(brief?.querySelectorAll('.mrt-action') || [])].filter(a => /Follow assets/.test(a.innerText)).length };
     });
     report.checks.managers = managers;
     assert.match(managers.text, /Manager overview/i); assert.match(managers.text, /Skat Pack/i);
-    assert.ok(managers.briefTop < managers.evTop, 'manager overview is before league evidence');
+    assert.equal(managers.evInLanding, false, 'full league evidence is not appended to the manager overview landing');
+    assert.ok(managers.briefTop > 0, 'manager summary is in the landing view');
     assert.ok(managers.chart, 'live inline manager chart rendered');
-    assert.ok(managers.sent > 0 && managers.received > 0, 'Sent and Received shown together');
+    assert.equal(await page.locator('#yourRecord [data-mp-dest]').count(), 4, 'Trades, Results, Roster and Evidence destinations');
     await noOverflow('live managers');
     await shot('live-managers');
+    // Trades is a named destination with Sent / Received, View trade and Follow assets.
+    await page.locator('#yourRecord [data-mp-dest="trades"]').click();
+    await page.waitForTimeout(600);
+    const tradesPanel = page.locator('#yourRecord .mp-panel[data-mp-panel="trades"]');
+    await tradesPanel.waitFor({ state: 'visible', timeout: 15000 });
+    const liveTrades = await page.evaluate(() => ({
+      sent: document.querySelectorAll('#yourRecord .mp-panel[data-mp-panel="trades"] .mrt-label.is-sent').length,
+      received: document.querySelectorAll('#yourRecord .mp-panel[data-mp-panel="trades"] .mrt-label.is-received').length,
+      viewTrade: document.querySelectorAll('#yourRecord .mp-panel[data-mp-panel="trades"] .mrt-action.is-primary').length,
+      follow: [...document.querySelectorAll('#yourRecord .mp-panel[data-mp-panel="trades"] .mrt-action')].filter(a => /Follow assets/.test(a.innerText)).length
+    }));
+    report.checks.managers.trades = liveTrades;
+    assert.ok(liveTrades.sent > 0 && liveTrades.received > 0, 'Sent and Received shown together in manager Trades');
+    assert.ok(liveTrades.viewTrade > 0, 'View trade shown beside manager trade');
+    assert.ok(liveTrades.follow > 0, 'Follow assets shown beside manager trade');
+    await noOverflow('live manager trades');
+    await shot('live-managers-trades');
+    await tradesPanel.locator('.m-back').click();
+    await page.waitForTimeout(500);
+    assert.ok(await page.locator('.manager-brief').isVisible(), 'Back from Trades restores the manager summary');
+    // Evidence is a named destination; Back returns to the manager summary.
+    await page.locator('#yourRecord [data-mp-dest="evidence"]').click();
+    await page.waitForTimeout(500);
+    const evPanel = page.locator('#yourRecord .mp-panel[data-mp-panel="evidence"]');
+    await evPanel.waitFor({ state: 'visible', timeout: 15000 });
+    assert.ok(await page.locator('#tradeEvidence').isVisible(), 'Evidence destination shows the league evidence report');
+    assert.match(norm(await evPanel.innerText()).slice(0, 400), /Evidence|League evidence|Trade evidence/i);
+    await evPanel.locator('.m-back').click();
+    await page.waitForTimeout(500);
+    assert.ok(await page.locator('.manager-brief').isVisible(), 'Back from Evidence restores the manager summary');
+    assert.equal(await page.locator('#yourRecord .mp-panel:visible').count(), 0, 'no manager report panel remains open after Back');
 
     assert.deepEqual(errors, [], 'Live smoke JavaScript errors: ' + errors.join(' | '));
     report.endedAt = new Date().toISOString();

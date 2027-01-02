@@ -25,7 +25,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
+<style>
+@media(max-width:767px){
+  #pnPhoneHead{display:none!important;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+  #main[data-pn-view="archive"] #pnPhoneHead{display:flex!important}
+  #main[data-pn-view="archive"] .pn-intro{display:none}
+  #pnMonth{min-height:44px;min-width:0;flex:1 1 160px;max-width:100%;background:#181a1f;border:1px solid var(--line);border-radius:10px;color:#f4f4f5;font-size:13px;padding:0 10px}
+  #moreNotes{width:100%;min-height:48px}
+  #notes li{overflow-wrap:anywhere}
+}
+</style>
 </head>
 <body class="text-zinc-100 antialiased">
 <div class="vault-bg"></div>
@@ -37,7 +47,13 @@
     <h1 class="display text-[28px] font-semibold gold-text">Patch Notes</h1>
     <p id="status" class="text-[13px] text-zinc-400 mt-1"></p>
   </div>
-  <p class="text-[12px] text-zinc-400 max-w-[640px] mb-6 leading-relaxed">
+  <div id="pnPhoneHead" class="m-phone-only m-view-head">
+    <button type="button" id="pnPhoneBack" class="m-back">← Latest changes</button>
+    <span class="ds-kicker">All changes</span>
+    <label class="sr-only" for="pnMonth">Choose a month of changes</label>
+    <select id="pnMonth"><option value="">All months</option></select>
+  </div>
+  <p class="text-[12px] text-zinc-400 max-w-[640px] mb-6 leading-relaxed pn-intro">
     What's changed on The Vault, newest first. Anything that changes how trades
     are graded is spelled out here, so a verdict never shifts without a reason
     you can read.
@@ -915,6 +931,14 @@ try { localStorage.setItem(SEEN_KEY, NOTES[0].date); } catch {}
 
 let pageFilter = 'All';
 const pages = ['All', ...new Set(NOTES.flatMap(d => d.items.map(i => i.page)))];
+const pnPhone = () => matchMedia('(max-width:767px)').matches;
+let pnView = (pnPhone() && location.hash === '#archive') ? 'archive' : 'latest';
+let pnMonth = '';
+const pnMonthSel = document.getElementById('pnMonth');
+for (const ym of [...new Set(NOTES.map(d => String(d.date).slice(0,7)))]) {
+  const label = new Date(ym + '-01T12:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  pnMonthSel.add(new Option(label, ym));
+}
 
 function fmtDate(iso) {
   return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
@@ -927,17 +951,36 @@ for (const page of pages) filter.add(new Option(page === 'All' ? 'All tools' : p
 const step = 24;
 let limit = step;
 function render() {
+  const phone = pnPhone();
   const query = search.value.trim().toLowerCase();
+  const hasFilter = !!query || pageFilter !== 'All';
+  const archiveMode = !phone || pnView === 'archive' || hasFilter;
+  const main = document.getElementById('main');
+  main.dataset.pnView = (phone && archiveMode) ? 'archive' : 'latest';
   const days = [];
   let count = 0;
-  for (const day of NOTES) {
-    const items = day.items.filter(i => (pageFilter === 'All' || i.page === pageFilter)
-      && [day.date,i.kind,i.page,i.text].join(' ').toLowerCase().includes(query));
-    if (items.length && count < limit) days.push({...day, items:items.slice(0,limit-count)});
-    count += items.length;
+  if (phone && !archiveMode) {
+    // Phone landing: the newest release first, not the whole archive.
+    const latest = NOTES[0];
+    days.push({ ...latest, items: latest.items });
+    count = latest.items.length;
+    more.hidden = false;
+    more.textContent = 'Browse all changes';
+    document.getElementById('matchCount').textContent = `Latest changes · ${fmtDate(latest.date)}`;
+  } else {
+    const month = phone && pnView === 'archive' && !hasFilter ? pnMonth : '';
+    const activeLimit = phone && pnView === 'archive' ? Math.max(limit, step) : limit;
+    for (const day of NOTES) {
+      if (month && !String(day.date).startsWith(month)) continue;
+      const items = day.items.filter(i => (pageFilter === 'All' || i.page === pageFilter)
+        && [day.date,i.kind,i.page,i.text].join(' ').toLowerCase().includes(query));
+      if (items.length && count < activeLimit) days.push({...day, items:items.slice(0,activeLimit-count)});
+      count += items.length;
+    }
+    more.hidden = count <= activeLimit;
+    more.textContent = 'Show older changes';
+    document.getElementById('matchCount').textContent = count ? `Showing ${Math.min(activeLimit,count)} of ${count} changes` : 'No matching changes. Try another search or choose All tools.';
   }
-  more.hidden = count <= limit;
-  document.getElementById('matchCount').textContent = count ? `Showing ${Math.min(limit,count)} of ${count} changes` : 'No matching changes. Try another search or choose All tools.';
   document.getElementById('notes').innerHTML = days.map(d => {
     const fresh = lastSeen && d.date > lastSeen;
     return `<section class="card rounded-vault-sm p-5">
@@ -955,17 +998,58 @@ function render() {
   }).join('');
 
   const total = NOTES.reduce((s, d) => s + d.items.length, 0);
-  document.getElementById('status').textContent = `${total} changes · last updated ${fmtDate(NOTES[0].date)}`;
+  const totalText = `${total} changes · last updated ${fmtDate(NOTES[0].date)}`;
+  document.getElementById('status').textContent = totalText;
 }
 
-filter.onchange = search.oninput = () => { pageFilter=filter.value; limit=step; render(); };
+function pnSyncLocation() {
+  if (!pnPhone()) return;
+  pnView = location.hash === '#archive' ? 'archive' : 'latest';
+  render();
+}
+function pnOpenArchive(push) {
+  pnView = 'archive';
+  limit = Math.max(limit, step * 2);
+  if (push && location.hash !== '#archive') history.pushState({ pnView: 'archive' }, '', location.pathname + location.search + '#archive');
+  render();
+  window.scrollTo(0, 0);
+  document.getElementById('pnPhoneBack')?.focus({ preventScroll: true });
+}
+function pnBackToLatest() {
+  search.value = ''; filter.value = 'All'; pageFilter = 'All'; pnMonth = ''; pnMonthSel.value = ''; limit = step; pnView = 'latest';
+  if (location.hash === '#archive') {
+    if (history.state && history.state.pnView) history.back();
+    else { history.replaceState({ pnView: 'latest' }, '', location.pathname + location.search); render(); }
+  } else {
+    render();
+  }
+  const opener = document.getElementById('moreNotes');
+  if (opener && !opener.hidden) opener.focus({ preventScroll: true });
+}
+filter.onchange = search.oninput = () => {
+  pageFilter = filter.value; limit = step;
+  if (pnPhone() && (search.value.trim() || pageFilter !== 'All')) {
+    // A search or tool filter is a deliberate archive lookup; keep Back visible.
+    document.getElementById('main').dataset.pnView = 'archive';
+  }
+  render();
+};
 more.onclick = () => {
+  const phone = pnPhone();
+  if (phone && document.getElementById('main').dataset.pnView !== 'archive') {
+    pnOpenArchive(true);
+    return;
+  }
   const firstNew = limit;
   limit += step;
   render();
   const row = document.querySelectorAll('#notes li')[firstNew];
   if (row) { row.tabIndex=-1; row.focus(); }
 };
+pnMonthSel.onchange = () => { pnMonth = pnMonthSel.value; limit = step * 2; render(); };
+document.getElementById('pnPhoneBack').onclick = pnBackToLatest;
+addEventListener('popstate', pnSyncLocation);
+addEventListener('hashchange', pnSyncLocation);
 render();
 </script>
 </body>

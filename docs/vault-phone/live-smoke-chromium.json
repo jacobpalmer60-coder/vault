@@ -2,27 +2,28 @@
   "engine": "chromium",
   "league": "1313454100225990656",
   "team": "1",
-  "startedAt": "2027-01-01T23:14:54.876Z",
+  "startedAt": "2027-01-02T07:59:42.177Z",
   "checks": {
     "A": {
       "title": "Skat Pack",
       "kicker": "LEAGUE · THE LEAGUE OF GOLD",
       "status": "The League of Gold · 2026 season · Your selected team",
-      "tiles": "TEAM RECORD 21-7 2nd place · 86.0 PPG ROSTER VALUE 155,852 2nd of 10 POINTS SCORED 2,408 86.0 PPG · 2,143 against PLAYOFF ODDS 100% Title odds 25%",
-      "chart": "Weekly production Showing Full season (W1–W18) · 18 recorded weeks · Season average 155.1 pts. Full season Recent 6 240 120 0 Pts W3 W6 W9 W12 W15 W18 Season avg 155.1 Inspect week Choose a week… Week 1 · 205.8 pts Week 2 · 172.7 pts Week 3 · 196.7 pts Week 4 · 151.4 pts Week 5 · 193.5 pts Week 6 · 120.7 pts Week 7 · 1",
+      "tiles": "TEAM RECORD 21-7 2nd place · 172.0 PPG ROSTER VALUE 156,549 2nd of 10 POINTS SCORED 2,408 172.0 PPG · 14 regular weeks (W1–W14) PLAYOFF ODDS 100% Title odds 25%",
+      "note": "PPG: 2,408 pts ÷ 14 regular weeks (W1–W14), not 28 H2H + median decisions. Chart avg: 17 scored weeks (W1–W17); W18 excluded (no scores).",
+      "chart": "Weekly production Showing Full season (W1–W17) · 17 weeks with scores · Season average 164.2 pts. Full season Recent 6 230 140 50 Pts W2 W5 W8 W11 W14 W17 Season avg 164.2 Inspect week Choose a week… Week 1 · 205.8 pts Week 2 · 172.7 pts Week 3 · 196.7 pts Week 4 · 151.4 pts Week 5 · 193.5 pts Week 6 · 120.7 pts Week 7",
       "chartRect": {
-        "top": 382,
-        "bottom": 741
+        "top": 396,
+        "bottom": 781
       },
       "navTop": 786,
       "chartSvg": true,
       "rangeAll": "true",
       "rangeRecent": "false",
       "recentLabel": "Recent 6",
-      "bars": 18,
-      "weekOptions": 18,
-      "subtitle": "Showing Full season (W1–W18) · 18 recorded weeks · Season average 155.1 pts.",
-      "avgLabel": "Season avg 155.1",
+      "bars": 17,
+      "weekOptions": 17,
+      "subtitle": "Showing Full season (W1–W17) · 17 weeks with scores · Season average 164.2 pts.",
+      "avgLabel": "Season avg 164.2",
       "links": [
         {
           "id": "linkTeamOverview",
@@ -50,10 +51,10 @@
       "recentView": {
         "bars": 6,
         "weekOptions": 6,
-        "subtitle": "Showing Recent weeks (W13–W18) · last 6 of 18 recorded weeks · Season average 155.1 pts.",
+        "subtitle": "Showing Recent weeks (W12–W17) · last 6 of 17 weeks with scores · Season average 164.2 pts.",
         "all": "false",
         "recent": "true",
-        "avgLabel": "Season avg 155.1"
+        "avgLabel": "Season avg 164.2"
       }
     },
     "B": {
@@ -71,10 +72,10 @@
     "E": {
       "waller": {
         "title": "Skat Pack and Scrooge McDucks",
-        "why": "WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±4% from how much these pieces' prices have swung lately: the price could have read anywhere from Fair to Lopsided Skat Pack Allocated wins unavailable Direct reversal 0.0 · est. Estimated zero Scrooge McDucks Allocated wins unavailable Direct reversal unavailable",
+        "why": "WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±5% from how much these pieces' prices have swung lately: the price could have read anywhere from Fair to Lopsided Skat Pack Allocated wins unavailable Direct reversal 0.0 · est. Estimated zero Scrooge McDucks Allocated wins unavailable Direct reversal unavailable",
         "hero": {
           "whyVisible": true,
-          "whyTop": 314,
+          "whyTop": 362,
           "bodyTop": 60
         },
         "tabs": [
@@ -111,7 +112,7 @@
         ],
         "tabPanels": {
           "overview": {
-            "summary": "WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±4% from how much these pieces' prices have swung lately: the price could have read anywhere from",
+            "summary": "Skat Pack acquired Darren Waller from Scrooge McDucks for a 2027 4th. WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±5% from how much these pie",
             "expanded": "Price Received minus sent at each date. Original assets and drafted-pick conversions use additive market estimates. Skat Pack Received at trade (additive) 2205.00 Edge at trade (ad",
             "overflow": false
           },
@@ -147,7 +148,7 @@
         "why": "WHY THIS GRADE Lopsided Skat Pack received Zach Charbonnet, 2027 3rd, 2028 2nd; Salt Factory received Kenny Gainwell, Rashee Rice. Skat Pack paid 29% under then (Lopsided) · 46% under today (Unfair) ±6% from how much these pieces' prices have swung lately Skat Pack ≈+0.0 allocated wins · est. Estimated · Rounded nonzero · +0.038 Direct reversal 0.0 · est. Estimated zero Salt Factory -0.5 allocated wins · est. Direct reversal -1.0 · est.",
         "hero": {
           "whyVisible": true,
-          "whyTop": 314,
+          "whyTop": 381,
           "bodyTop": 60
         },
         "tabs": [
@@ -184,7 +185,7 @@
         ],
         "tabPanels": {
           "overview": {
-            "summary": "WHY THIS GRADE Lopsided Skat Pack received Zach Charbonnet, 2027 3rd, 2028 2nd; Salt Factory received Kenny Gainwell, Rashee Rice. Skat Pack paid 29% under then (Lopsided) · 46% under today (Unfair) ±6% from how much these pieces' prices have swung lately Skat",
+            "summary": "Salt Factory acquired Kenny Gainwell and Rashee Rice from Skat Pack for Zach Charbonnet, a 2027 3rd and a 2028 2nd. WHY THIS GRADE Lopsided Skat Pack received Zach Charbonnet, 2027 3rd, 2028 2nd; Salt Factory received Kenny Gainwell, Rashee Rice. Skat Pack pai",
             "expanded": "Price Received minus sent at each date. Original assets and drafted-pick conversions use additive market estimates. Skat Pack Received at trade (additive) 9210.00 Edge at trade (ad",
             "overflow": false
           },
@@ -217,29 +218,36 @@
       }
     },
     "lineage": {
-      "followHref": "http://127.0.0.1:42491/trade_grades.html?league_id=1313454100225990656&section=lineage&asset=player%3A10229&asset_name=Rashee+Rice",
+      "followHref": "http://127.0.0.1:40589/trade_grades.html?league_id=1313454100225990656&section=lineage&asset=player%3A10229&asset_name=Rashee+Rice",
       "focus": "Lineage chain for Rashee Rice Show all assets",
-      "explorerFirst": "Lineage chain for Rashee Rice Show all assets Universal asset lifecycle · every manager and asset The League of Gold · 1313454100225990656 · as of 2027-01-01 Live lifecycle model for all 10 managers: 575 assets, 415 players, 160 draft picks, 711 ownership spel"
+      "explorerFirst": "Lineage chain for Rashee Rice Show all assets Universal asset lifecycle · every manager and asset The League of Gold · 1313454100225990656 · as of 2027-01-02 Live lifecycle model for all 10 managers: 575 assets, 415 players, 160 draft picks, 711 ownership spel"
     },
     "managers": {
-      "text": "MANAGER OVERVIEW SKAT PACK Record 21-7 Skat Pack are 21-7 in the league. Completed trades are estimated at ≈−0.00 allocated wins across 16 covered trades; 7 trades have too little evidence. RECORD 21-7 Recorded league games ALLOCATED TRADE WINS EST. ≈−0.00 16 covered trades RECORDED TRADES 23 7 need outcome evidence Trade impact by season Allocated win equivalents · est. from covered trade weeks. Not extra wins. 0 ≈−0.00 2026 Trade history · Sent and Received See all trades Dec 10, 2026 · vs Scrooge McDucks Graded Creator matches listed primary SENT 2027 4th RECEIVED Darren Waller View trade F",
-      "briefTop": 368,
-      "evTop": 11227,
+      "text": "MANAGER OVERVIEW SKAT PACK Record 21-7 Skat Pack are 21-7 in the league. Completed trades are estimated at ≈−0.00 allocated wins across 16 covered trades; 7 trades have too little evidence. RECORD 21-7 Recorded league games ALLOCATED TRADE WINS EST. ≈−0.00 16 covered trades RECORDED TRADES 23 7 need outcome evidence Trade impact by season Allocated win equivalents · est. from covered trade weeks. Not extra wins. 0 ≈−0.00 2026",
+      "briefTop": 321,
+      "evTop": 0,
+      "evInLanding": false,
       "chart": true,
       "chartRect": {
-        "top": 709,
-        "bottom": 852
+        "top": 648,
+        "bottom": 794
       },
       "navTop": 786,
-      "sent": 10,
-      "received": 10,
-      "viewTrade": 10,
-      "follow": 10
+      "sent": 0,
+      "received": 0,
+      "viewTrade": 0,
+      "follow": 0,
+      "trades": {
+        "sent": 23,
+        "received": 23,
+        "viewTrade": 23,
+        "follow": 23
+      }
     }
   },
   "screenshots": {
     "live-league": "docs/vault-phone/screenshots/live-league-390.png",
-    "live-league-week18": "docs/vault-phone/screenshots/live-league-week18-390.png",
+    "live-league-week17": "docs/vault-phone/screenshots/live-league-week17-390.png",
     "live-league-recent": "docs/vault-phone/screenshots/live-league-recent-390.png",
     "live-trade-menu": "docs/vault-phone/screenshots/live-trade-menu-390.png",
     "live-waller-list": "docs/vault-phone/screenshots/live-waller-list-390.png",
@@ -248,7 +256,8 @@
     "live-rice-overview": "docs/vault-phone/screenshots/live-rice-overview-390.png",
     "live-rice-competition": "docs/vault-phone/screenshots/live-rice-competition-390.png",
     "live-lineage-rice": "docs/vault-phone/screenshots/live-lineage-rice-390.png",
-    "live-managers": "docs/vault-phone/screenshots/live-managers-390.png"
+    "live-managers": "docs/vault-phone/screenshots/live-managers-390.png",
+    "live-managers-trades": "docs/vault-phone/screenshots/live-managers-trades-390.png"
   },
-  "endedAt": "2027-01-01T23:15:19.307Z"
+  "endedAt": "2027-01-02T08:00:04.054Z"
 }

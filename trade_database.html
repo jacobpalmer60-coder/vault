@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
 #dbFilters>div {min-width:0;flex-wrap:wrap}
 #dbFilters button {min-height:36px}
@@ -34,7 +34,19 @@
 #archiveTools :is(input,select,button,summary){min-height:44px;max-width:100%;min-width:0}
 #archiveTools summary{padding:10px 0}
 #archiveTools :focus-visible{outline:2px solid var(--gold-hi,#fcd34d);outline-offset:2px}
-@media(max-width:767px){#archiveTools :is(input,select){font-size:16px} #archiveTools input[type=file]{width:100%}}
+@media(max-width:767px){
+  #archiveTools :is(input,select){font-size:16px} #archiveTools input[type=file]{width:100%}
+  body:not(.db-archive-open) #archiveTools{display:none!important}
+  body.db-archive-open #dbTabs,body.db-archive-open #dbPhoneArchiveEntry{display:none!important}
+  body.db-archive-open [data-tab="trades"]>*{display:none!important}
+  body.db-archive-open [data-tab="trades"]>#phoneArchiveBar{display:block!important}
+  body.db-archive-open [data-tab="trades"]>#archiveTools{display:block!important}
+  body.db-archive-open [data-tab="market"],body.db-archive-open [data-tab="history"]{display:none!important}
+  #phoneArchiveBar{margin:0 0 8px}
+  #dbPhoneArchiveEntry .m-dest-grid{grid-template-columns:1fr}
+  #dbPhoneMore{min-height:44px;width:100%;margin-top:10px}
+  #archiveTools summary{min-height:44px;display:flex;align-items:center}
+}
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -51,8 +63,15 @@
   <!-- One section at a time (user, 2026-11-04). Trades first (2026-10-20: the page read like
        Trade Lab, charts on top): the trades are the point. -->
   <div id="dbTabs" role="tablist" aria-label="Trade Search sections" class="flex flex-wrap gap-1.5 mb-4 scroll-mt-4"></div>
+  <div id="dbPhoneArchiveEntry" class="m-phone-only">
+    <div class="m-dest-grid"><button type="button" id="dbPhoneArchiveBtn" class="m-dest"><strong>Archive search &amp; research</strong><small>Historical trades, seasons and player research</small></button></div>
+  </div>
 
   <div data-tab="trades" role="tabpanel">
+  <div id="phoneArchiveBar" class="m-phone-only" hidden>
+    <button type="button" class="m-back" id="dbPhoneArchiveBack">← Back to trade search</button>
+    <h2 class="m-section-head">Archive search &amp; research</h2>
+  </div>
   <div class="card rounded-vault-sm p-4 mb-3">
     <div class="flex items-center gap-3">
       <input id="searchSideA" type="text" autocomplete="off" aria-label="One side of the trade: player or pick" placeholder="Player or pick"
@@ -110,6 +129,7 @@
   </section>
   <div id="resultCount" class="text-[12px] text-zinc-400 mb-3"></div>
   <div id="list" class="space-y-2"></div>
+  <button type="button" id="dbPhoneMore" class="m-phone-only hidden">Show more trades</button>
   <div id="empty" class="hidden text-center text-[13px] text-zinc-400 py-16"></div>
   </div>
 
@@ -133,25 +153,73 @@
 <script src="vault-public-data.js?v=270df456"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=8bd7dfbc"></script>
 <script>
 /* Tabs, in the address (#market, #history) so a link opens on one; the page always opens on
    the trades otherwise. Over time shows up once its file loads, and the market needs 200
    trades, so a tab asked for early opens as soon as it's there (dbWant). */
 const DB_TABS = [['trades', 'Trades'], ['market', 'The market at a glance'], ['history', 'Over time']];
 const dbOff = new Set(['history']);
+const dbPhone = matchMedia('(max-width:767px)');
 let dbWant = location.hash.slice(1) || 'trades', dbMarketOpen = null;
-function showTab(key) {
+function applyPhoneArchive(on, opts = {}) {
+  const open = !!on && dbPhone.matches;
+  document.body.classList.toggle('db-archive-open', open);
+  const bar = document.getElementById('phoneArchiveBar'); if (bar) bar.hidden = !open;
+  if (opts.syncUrl !== false) {
+    const u = new URL(location.href);
+    if (open) u.hash = 'archive'; else if (u.hash === '#archive') u.hash = '';
+    const state = opts.push ? { dbArchive: true } : (history.state && history.state.dbArchive ? history.state : null);
+    if (opts.push) history.pushState(state, '', u); else history.replaceState(state, '', u);
+  }
+}
+function showTab(key, opts = {}) {
+  if (dbPhone.matches && key === 'archive') {
+    dbWant = 'trades';
+    applyPhoneArchive(true, { syncUrl: false });
+    document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', s.dataset.tab !== 'trades'));
+    document.getElementById('dbTabs').innerHTML = Vault.tabButtons(DB_TABS.filter(([k]) => !dbOff.has(k)), 'trades');
+    const u = new URL(location.href); u.hash = 'archive';
+    const state = opts.push ? { dbArchive: true } : (history.state && history.state.dbArchive ? history.state : null);
+    history[opts.push ? 'pushState' : 'replaceState'](state, '', u);
+    window.scrollTo(0, 0);
+    return;
+  }
+  applyPhoneArchive(false, { syncUrl: false });
   dbWant = key;
   const tabs = DB_TABS.filter(([k]) => !dbOff.has(k)), tab = tabs.some(([k]) => k === key) ? key : 'trades';
   document.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('hidden', s.dataset.tab !== tab));
   document.getElementById('dbTabs').innerHTML = Vault.tabButtons(tabs, tab);
   if (tab === 'market' && dbMarketOpen) { const open = dbMarketOpen; dbMarketOpen = null; open(); }
   const hash = tab === 'trades' ? '' : tab;
-  if (tab === key && location.hash.slice(1) !== hash) history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
+  if (tab === key && location.hash.slice(1) !== hash) {
+    const u = new URL(location.href); if (hash) u.hash = hash; else u.hash = '';
+    history.replaceState(null, '', u);
+  }
+}
+function refreshTabBar() {
+  if (dbPhone.matches && document.body.classList.contains('db-archive-open')) {
+    document.getElementById('dbTabs').innerHTML = Vault.tabButtons(DB_TABS.filter(([k]) => !dbOff.has(k)), 'trades');
+    return;
+  }
+  showTab(dbWant || 'trades');
+}
+function openPhoneArchive() {
+  if (!dbPhone.matches || document.body.classList.contains('db-archive-open')) return;
+  showTab('archive', { push: true });
+}
+function closePhoneArchive() {
+  if (!dbPhone.matches || !document.body.classList.contains('db-archive-open')) return;
+  if (history.state && history.state.dbArchive) { history.back(); return; }
+  applyPhoneArchive(false, { syncUrl: false });
+  showTab('trades');
+  const opener = document.getElementById('dbPhoneArchiveBtn'); if (opener) opener.focus({ preventScroll: true });
 }
 showTab(dbWant);
 addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'trades'));
+addEventListener('popstate', () => showTab(location.hash.slice(1) || 'trades'));
+document.getElementById('dbPhoneArchiveBtn')?.addEventListener('click', openPhoneArchive);
+document.getElementById('dbPhoneArchiveBack')?.addEventListener('click', closePhoneArchive);
 
 const TIER_LABEL = {
   full: 'same settings',
@@ -363,8 +431,8 @@ function renderMarket(rows, fmt, exactShare, league, src) {
   marketState = { rows, fmt, exactShare, league, src };
   const n = rows.length;
   const body = document.getElementById('marketBody');
-  if (n < 200) { dbOff.add('market'); showTab(dbWant); return; }
-  if (dbOff.delete('market')) showTab(dbWant);
+  if (n < 200) { dbOff.add('market'); refreshTabBar(); return; }
+  if (dbOff.delete('market')) refreshTabBar();
   const med = mkMedian(rows.map(r => r.pct)), mean = rows.reduce((s, r) => s + r.pct, 0) / n;
   document.getElementById('marketSub').textContent = `What trades in leagues like yours (${fmt}) cost, by position and value${src && src.sleeper ? `: the last ${src.ktcDays + src.sleeperDays} days` : ''}${src && src.looser ? `. Not enough ${src.looser} trades yet, so this is a broader match` : ''}`;
 
@@ -544,7 +612,7 @@ async function renderHistory(field) {
     m.median = binMedian(m.bins, m.n); m.fair = mkShare(m.buckets[0], m.n);
   });
   dbOff.delete('history');
-  showTab(dbWant);
+  refreshTabBar();
   const fmt = FORMAT_NAME[field] || field;
   document.getElementById('historySub').textContent = `${fmt} historical Sleeper trades. Historical aggregates may predate the recalibrated VBA model; compare only after their pricing version is verified.`;
   // Year by year: each year summarized whole by the pricing step, so its numbers are exact.
@@ -696,7 +764,7 @@ async function init() {
       redraw();
     }).catch(e => { console.warn('League trades unavailable', e); leagueRows = []; redraw(); });
     };
-    showTab(dbWant);
+    refreshTabBar();
     status.textContent = `Updated ${new Date(tradesData.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
     status.className = 'text-[13px] text-zinc-400 mt-1';
 
@@ -707,7 +775,9 @@ async function init() {
     const searchSideB = document.getElementById('searchSideB');
     const searchClear = document.getElementById('searchClear');
     const q=(new URLSearchParams(location.search).get('q')||'').slice(0,120);if(q){searchSideA.value=q;document.getElementById('archiveA').value=q;document.getElementById('deepArchiveAsset').value=q;searchClear.classList.remove('hidden');}
-    const CAP = 40;
+    const CAP = 40, PHONE_STEP = 8;
+    let phoneLimit = PHONE_STEP;
+    const moreBtn = document.getElementById('dbPhoneMore');
     const sideHas = (names, q) => names.some(n => n.includes(q));
 
     // Two boxes so "Justin Herbert for Brock Purdy" finds trades where each name
@@ -726,6 +796,7 @@ async function init() {
       const b = e.target.closest('[data-f]');
       if (!b) return;
       pick[b.dataset.f] = b.dataset.v;
+      phoneLimit = PHONE_STEP;
       for(const button of b.parentElement.querySelectorAll('button')){
         const active=button===b;
         button.setAttribute('aria-pressed',String(active));
@@ -755,32 +826,43 @@ async function init() {
       }
       const filtering = !!(pick.pos || pick.size || pick.days);
       if (filtering) matches = matches.filter(passes);
-      const sorted = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, CAP);
+      const capped = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, CAP);
+      const sorted = dbPhone.matches ? capped.slice(0, phoneLimit) : capped;
 
       const label = qA && qB ? `"${searchSideA.value.trim()}" for "${searchSideB.value.trim()}"` : (qA || qB ? `"${(searchSideA.value || searchSideB.value).trim()}"` : '');
+      const phoneShown = dbPhone.matches && capped.length > sorted.length ? ` — showing ${sorted.length} of ${capped.length}` : '';
       resultCount.textContent = label
-        ? `${matches.length.toLocaleString()} trade${matches.length === 1 ? '' : 's'} matching ${label}${matches.length > CAP ? ` — showing ${CAP} most recent` : ''}`
-        : (filtering ? `${matches.length.toLocaleString()} trade${matches.length === 1 ? '' : 's'}${matches.length > CAP ? `, showing the ${CAP} newest` : ''}` : pool.length > CAP ? `The ${CAP} newest` : '');
+        ? `${matches.length.toLocaleString()} trade${matches.length === 1 ? '' : 's'} matching ${label}${matches.length > CAP ? ` — showing ${CAP} most recent` : ''}${phoneShown}`
+        : (filtering ? `${matches.length.toLocaleString()} trade${matches.length === 1 ? '' : 's'}${matches.length > CAP ? `, showing the ${CAP} newest` : ''}${phoneShown}` : pool.length > CAP ? `The ${CAP} newest${phoneShown}` : '');
 
       if (!sorted.length) {
         list.innerHTML = '';
+        if (moreBtn) moreBtn.hidden = true;
         empty.classList.remove('hidden');
         empty.textContent = label ? `No matching trades found for ${label}.` : filtering ? 'No trades match those filters.' : 'No comparable trades found for this league\'s format right now.';
         return;
       }
       empty.classList.add('hidden');
-      dbShown = sorted;
+      dbShown = capped;
       dbCard = t => renderCard(t, playerMap, pickMap);
       list.innerHTML = sorted.map((t, i) => renderRow(t, i, playerMap, pickMap)).join('');
+      if (moreBtn) {
+        const remaining = capped.length - sorted.length;
+        moreBtn.hidden = !(dbPhone.matches && remaining > 0);
+        moreBtn.textContent = `Show ${Math.min(PHONE_STEP, remaining)} more trades`;
+      }
     }
 
+    if (moreBtn) moreBtn.addEventListener('click', () => { phoneLimit += PHONE_STEP; renderList(); });
+    dbPhone.addEventListener?.('change', () => { phoneLimit = PHONE_STEP; if (typeof renderList === 'function') renderList(); });
     const handleInput = () => {
       searchClear.classList.toggle('hidden', !searchSideA.value && !searchSideB.value);
+      phoneLimit = PHONE_STEP;
       renderList();
     };
     searchSideA.oninput = handleInput;
     searchSideB.oninput = handleInput;
-    searchClear.onclick = () => { searchSideA.value = ''; searchSideB.value = ''; searchClear.classList.add('hidden'); renderList(); searchSideA.focus(); };
+    searchClear.onclick = () => { searchSideA.value = ''; searchSideB.value = ''; phoneLimit = PHONE_STEP; searchClear.classList.add('hidden'); renderList(); searchSideA.focus(); };
 
     renderList();
   } catch (e) {

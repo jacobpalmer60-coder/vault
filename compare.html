@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vault.css?v=55dd5d3c">
 <link rel="stylesheet" href="tailwind.css?v=77ee1935">
-<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<link rel="stylesheet" href="vault-ds.css?v=6bde3f58">
 <style>
   /* Up to four series, in the dataviz reference order for dark surfaces
      (blue, orange, aqua, yellow), validated on this card surface for adjacent
@@ -72,6 +72,22 @@
     #h2h th span,#stats th span,#gameLog th span,#bySeason th span{white-space:normal!important;max-width:100%;min-width:0;flex-wrap:wrap;text-align:right}
     .cmp-meta{display:none!important}
   }
+  /* Phone one-task views: summary cards first, named destinations for the long tables and chart. */
+  @media(max-width:767px){
+    #comparePhoneHead{margin:0 0 8px}
+    #comparePhoneDests{margin:2px 0 4px}
+    #pickers [data-field-box]{min-height:44px}
+    #compareBack{width:auto}
+    body[data-compare-view="summary"] #compareTrend,
+    body[data-compare-view="summary"] #compareH2H,
+    body[data-compare-view="summary"] #compareStats{display:none!important}
+    body:not([data-compare-view="summary"]) #cards,
+    body:not([data-compare-view="summary"]) #comparePhoneDests,
+    body:not([data-compare-view="summary"]) #addBtn{display:none!important}
+    body[data-compare-view="trend"] #compareH2H,body[data-compare-view="trend"] #compareStats,
+    body[data-compare-view="h2h"] #compareTrend,body[data-compare-view="h2h"] #compareStats,
+    body[data-compare-view="stats"] #compareTrend,body[data-compare-view="stats"] #compareH2H{display:none!important}
+  }
 </style>
 </head>
 <body class="text-zinc-100 antialiased">
@@ -99,7 +115,19 @@
   <div id="content" class="hidden space-y-5">
     <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
-    <section class="card rounded-vault-sm p-5">
+    <div id="comparePhoneHead" class="m-phone-only" hidden>
+      <button type="button" class="m-back" id="compareBack">← Comparison summary</button>
+      <h2 id="comparePhoneTitle" class="m-section-head"></h2>
+    </div>
+    <div id="comparePhoneDests" class="m-phone-only" aria-label="Comparison destinations">
+      <div class="m-dest-grid">
+        <button type="button" class="m-dest is-primary" data-compare-go="trend"><strong>Value over time</strong><small>KTC value and market price</small></button>
+        <button type="button" class="m-dest" data-compare-go="h2h"><strong>Head to head</strong><small>Value, age and price swing</small></button>
+        <button type="button" class="m-dest" data-compare-go="stats"><strong>Stats &amp; game log</strong><small>Season stats and weekly points</small></button>
+      </div>
+    </div>
+
+    <section id="compareTrend" class="card rounded-vault-sm p-5">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h2 class="text-[15px] font-semibold text-zinc-100">Value over time</h2>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -116,13 +144,13 @@
       <p class="text-[12px] text-zinc-400 mt-2">KeepTradeCut value in your league's format, one point per day. Pick a preset or your own dates; hover or tap the chart for exact values.</p>
     </section>
 
-    <section class="card rounded-vault-sm p-5">
+    <section id="compareH2H" class="card rounded-vault-sm p-5">
       <h2 class="text-[15px] font-semibold text-zinc-100 mb-3">Head to head</h2>
       <div class="overflow-x-auto sm:overflow-visible"><table id="h2h" class="w-full text-[13px]"></table></div>
       <p class="text-[12px] text-zinc-400 mt-2">The best value in each row is marked with its player's color. Age, experience, and price swing aren't marked — which is better depends on your plan.</p>
     </section>
 
-    <section class="card rounded-vault-sm p-5">
+    <section id="compareStats" class="card rounded-vault-sm p-5">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h2 class="text-[15px] font-semibold text-zinc-100">Stats</h2>
         <div class="flex flex-wrap items-center gap-2">
@@ -156,7 +184,7 @@
 <script src="vault-nav.js?v=f32a866b"></script>
 <script src="vault-data-cache.js?v=b82f276c"></script>
 <script src="market-data.js?v=13af5f68"></script>
-<script src="player-card.js?v=e11bb1f5"></script>
+<script src="player-card.js?v=8bd7dfbc"></script>
 <script src="stat-catalog.js?v=2c2a8fe8"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -185,6 +213,50 @@ const fmt = n => Number.isFinite(n) ? Math.round(n).toLocaleString() : '—';
 const signed = n => Number.isFinite(n) ? (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString() : '—';
 const POS_BADGE = Vault.posBadge;
 const players = () => picked.map(n => byNorm.get(n)).filter(Boolean);
+// Phone: cards are the summary; the chart and long tables open as named focused views.
+const phoneCompare = matchMedia('(max-width:767px)');
+const CMP_VIEWS = { trend: 'Value over time', h2h: 'Head to head', stats: 'Stats & game log' };
+const hashView = () => { const h = location.hash.slice(1); return phoneCompare.matches && Object.prototype.hasOwnProperty.call(CMP_VIEWS, h) ? h : 'summary'; };
+let compareView = hashView();
+function applyCompareView(view, opts = {}) {
+  if (!phoneCompare.matches) {
+    compareView = 'summary';
+    document.body.removeAttribute('data-compare-view');
+    const head = $('comparePhoneHead'); if (head) head.hidden = true;
+    return;
+  }
+  if (!Object.prototype.hasOwnProperty.call(CMP_VIEWS, view)) view = 'summary';
+  compareView = view;
+  document.body.dataset.compareView = view;
+  const head = $('comparePhoneHead'); if (head) head.hidden = view === 'summary';
+  const title = $('comparePhoneTitle'); if (title) title.textContent = view === 'summary' ? '' : CMP_VIEWS[view];
+  document.querySelectorAll('[data-compare-go]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.compareGo === view)));
+  if (opts.syncUrl !== false) {
+    const u = new URL(location.href);
+    if (view === 'summary') u.hash = ''; else u.hash = view;
+    const state = opts.push ? { compareView: view } : null;
+    if (opts.push) history.pushState(state, '', u); else history.replaceState(state, '', u);
+  }
+  if (!opts.noRender) {
+    if (view === 'trend') requestAnimationFrame(() => { try { renderChart(); } catch (e) {} });
+    else if (view === 'stats') requestAnimationFrame(() => { try { prepareCompareTables(); } catch (e) {} });
+  }
+}
+function openCompareView(view) {
+  if (!phoneCompare.matches || view === compareView || !Object.prototype.hasOwnProperty.call(CMP_VIEWS, view)) return;
+  applyCompareView(view, { push: true });
+  window.scrollTo(0, 0);
+  const back = $('compareBack'); if (back) back.focus({ preventScroll: true });
+}
+function closeCompareView() {
+  if (!phoneCompare.matches || compareView === 'summary') return;
+  if (history.state && history.state.compareView) { history.back(); return; }
+  const prev = compareView;
+  applyCompareView('summary', { syncUrl: false });
+  const u = new URL(location.href); u.hash = '';
+  history.replaceState(null, '', u);
+  const opener = document.querySelector('[data-compare-go="' + prev + '"]'); if (opener) opener.focus({ preventScroll: true });
+}
 
 async function init() {
   leagueId = Vault.getLeagueId();
@@ -250,6 +322,7 @@ async function init() {
     compareWeeks = Vault._lineupWeeks || [];
     picked = defaultPlayers();
     setupControls();
+    applyCompareView(compareView, { noRender: true });
     renderAll();
     // Weekly distributions load after the first paint and refresh the card evidence.
     loadSeason(statSeason).then(sd => { compareWeekly = sd; if (players().length >= 2) renderCards(players()); }).catch(() => {});
@@ -296,6 +369,11 @@ function setupControls() {
   // Close the stat picker when clicking anywhere outside it.
   document.addEventListener('click', e => { if (!e.target.closest('#statsPanel, #statsPickBtn')) $('statsPanel').classList.add('hidden'); });
   window.addEventListener('resize', () => { renderChart(); prepareCompareTables(); });
+  document.querySelectorAll('[data-compare-go]').forEach(b => b.addEventListener('click', () => openCompareView(b.dataset.compareGo)));
+  const cmpBack = $('compareBack'); if (cmpBack) cmpBack.addEventListener('click', closeCompareView);
+  phoneCompare.addEventListener?.('change', () => applyCompareView(phoneCompare.matches ? hashView() : 'summary', { noRender: false }));
+  window.addEventListener('popstate', () => applyCompareView(phoneCompare.matches ? hashView() : 'summary', { syncUrl: false }));
+  window.addEventListener('hashchange', () => { if (phoneCompare.matches) applyCompareView(hashView(), { syncUrl: false }); });
 }
 
 // ---- Pickers ----
@@ -351,7 +429,8 @@ function renderAll() {
   const ps = players();
   if (ps.length < 2) return;
   renderPickers();
-  history.replaceState(null, '', `${location.pathname}?league_id=${encodeURIComponent(leagueId)}&p=${picked.map(encodeURIComponent).join(',')}`);
+  const viewHash = phoneCompare.matches && compareView !== 'summary' ? '#' + compareView : '';
+  history.replaceState(history.state, '', `${location.pathname}?league_id=${encodeURIComponent(leagueId)}&p=${picked.map(encodeURIComponent).join(',')}${viewHash}`);
   $('content').classList.remove('hidden');
   $('shareBtn').classList.remove('hidden');
   renderTradeLink(ps);

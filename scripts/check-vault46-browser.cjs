@@ -73,10 +73,10 @@ let browser = null, server = null;
       { name: 'team-analyzer', url: '/team-analyzer.html?league_id=' + LEAGUE, sel: '[data-strategy-assessment]', waitMs: 5000 },
       { name: 'today', url: '/today.html?league_id=' + LEAGUE, sel: '#teamOutlook [data-strategy-assessment]', waitMs: 5000 },
       { name: 'compare', url: '/compare.html?league_id=' + LEAGUE, sel: '[data-compare-evidence]', waitMs: 5000 },
-      { name: 'draft', url: '/draft.html?league_id=' + LEAGUE, sel: '[data-draft-intelligence]', waitMs: 5000, pre: async p => { const s = p.locator('#rookieEvidence summary'); if (await s.count()) await s.click().catch(() => {}); } },
+      { name: 'draft', url: '/draft.html?league_id=' + LEAGUE, sel: '[data-draft-intelligence]', waitMs: 5000, pre: async p => { const more = p.locator('[data-draft-open="more"]'); if (await more.isVisible().catch(() => false)) { await more.click().catch(() => {}); await p.waitForTimeout(400); } const s = p.locator('#rookieEvidence summary'); if (await s.isVisible().catch(() => false)) { const open = await p.evaluate(() => !!document.getElementById('rookieEvidence')?.open); if (!open) await s.click().catch(() => {}); } await p.waitForSelector('#rookieResults [data-draft-intelligence]', { timeout: 8000 }).catch(() => {}); } },
       { name: 'managers', url: '/managers.html?league_id=' + LEAGUE, sel: '[data-manager-effectiveness]', waitMs: 8000 },
       { name: 'player_rankings', url: '/player_rankings.html?league_id=' + LEAGUE, sel: null, waitMs: 4000, action: async p => { await clickFirst(p, 'tbody tr'); await p.waitForTimeout(2000); }, selAfter: '[data-player-evidence]' },
-      { name: 'market', url: '/market.html?league_id=' + LEAGUE, sel: null, waitMs: 4000, action: async p => { await p.waitForSelector('#allBody tr', { timeout: 15000 }).catch(() => {}); await clickFirst(p, '#allBody tr td'); await p.waitForTimeout(1500); }, selAfter: null }
+      { name: 'market', url: '/market.html?league_id=' + LEAGUE, sel: null, waitMs: 4000, action: async p => { const allDest = p.locator('[data-market-go="all"]'); if (await allDest.isVisible().catch(() => false)) { await allDest.click().catch(() => {}); await p.waitForTimeout(400); } await p.waitForSelector('#allBody tr', { state: 'visible', timeout: 15000 }).catch(() => {}); await clickFirst(p, '#allBody tr td'); await p.waitForTimeout(1500); }, selAfter: null }
     ];
     acc.evidence = {};
     for (const cfg of evidencePages) {
@@ -138,6 +138,11 @@ let browser = null, server = null;
         const btn = page.locator('#loadLifecycleBenchmark');
         ok('lifecycle', 'managers has stored-receipt branching benchmark control', await btn.count() > 0);
         if (hasLifecycleControl) {
+          // On phones the full manager report lives in the focused Evidence view.
+          if (!(await btn.isVisible().catch(() => false))) {
+            const evidenceDest = page.locator('#yourRecord [data-mp-dest="evidence"]');
+            if (await evidenceDest.count()) { await evidenceDest.click(); await page.waitForTimeout(400); }
+          }
           await btn.click(); const rendered = await waitFor(page, () => !!document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'), null, 20000);
           await page.waitForTimeout(400);
           const lc = await page.evaluate(() => { const b = document.querySelector('#lifecycleBenchmarkBody [data-lifecycle-branching]'); if (!b) return null; const t = b.textContent.replace(/\s+/g, ' '); return { text: t.slice(0, 600), length: t.length, assets: b.querySelectorAll('[data-branch-asset]').length, nodes: b.querySelectorAll('[data-branch-node]').length, packages: b.querySelectorAll('[data-branch-package]').length, unresolved: b.querySelectorAll('[data-unresolved-rights]').length, evidence: b.querySelectorAll('[data-evidence-class]').length, bad: /\bundefined\b|\bNaN\b/.test(t), names: ['Goff', 'Allen', 'Rice', 'Gainwell', 'Charbonnet'].filter(n => t.includes(n)), scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }; });

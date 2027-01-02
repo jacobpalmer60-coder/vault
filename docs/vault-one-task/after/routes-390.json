@@ -1,0 +1,501 @@
+{
+  "activity.html": {
+    "title": "League Activity \u2014 The Vault",
+    "url": "/activity.html?league_id=123456789012&team=1&season=2026",
+    "height": 2578,
+    "viewport": 844,
+    "screens": 3.1,
+    "h1": "League Activity",
+    "status": "",
+    "visibleH2": [
+      "Season activity",
+      "Transaction timeline"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Historical season selector",
+      "activitySummary",
+      "League activity filters"
+    ],
+    "errors": []
+  },
+  "app.html": {
+    "title": "League Overview \u2014 The Vault",
+    "url": "/app.html?league_id=123456789012&team=1",
+    "height": 862,
+    "viewport": 844,
+    "screens": 1,
+    "h1": "Standings",
+    "status": "Live \u2022 10 teams",
+    "visibleH2": [
+      "Top of the standings"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "leaguePhoneOverview"
+    ],
+    "errors": []
+  },
+  "compare.html": {
+    "title": "Compare Players \u2014 The Vault",
+    "url": "/compare.html?league_id=123456789012&p=jahmyr%20gibbs,bijan%20robinson",
+    "height": 1423,
+    "viewport": 844,
+    "screens": 1.7,
+    "h1": "Compare Players",
+    "status": "464 players \u2022 Vault Audit Fixture Dynasty \u2022 Superflex",
+    "visibleH2": [],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "draft.html": {
+    "title": "Draft Center \u2014 The Vault",
+    "url": "/draft.html?league_id=123456789012&team=1&season=2027&rules=%7B%22playoffCount%22%3A4%2C%22roundStyle%22%3A%22linear%22%2C%22playoffIds%22%3A%5B%5D%2C%22manualSlots%22%3A%7B%7D%7D",
+    "height": 1102,
+    "viewport": 844,
+    "screens": 1.3,
+    "h1": "Draft Center",
+    "status": "",
+    "visibleH2": [
+      "Skat Pack \u00b7 2027 picks",
+      "Draft tasks"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "draftSummary",
+      "Draft controls"
+    ],
+    "errors": []
+  },
+  "grade.html": {
+    "title": "Grade a Trade \u2014 The Vault",
+    "url": "/grade.html?league_id=123456789012&team=1",
+    "height": 844,
+    "viewport": 844,
+    "screens": 1,
+    "h1": "Grade a Trade",
+    "status": "Values from KeepTradeCut, updated Jan 1.",
+    "visibleH2": [
+      "You send",
+      "You get",
+      "Want to know if it's good for your team?"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "You send",
+      "You get",
+      "Want to know if it's good for your team?"
+    ],
+    "errors": []
+  },
+  "how_we_grade.html": {
+    "title": "How We Grade \u2014 The Vault",
+    "url": "/how_we_grade.html?league_id=123456789012&team=1",
+    "height": 1099,
+    "viewport": 844,
+    "screens": 1.3,
+    "h1": "How We Grade",
+    "status": "",
+    "visibleH2": [],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "index.html": {
+    "title": "The Vault \u2014 Dynasty tools for Sleeper",
+    "url": "/index.html",
+    "height": 1096,
+    "viewport": 844,
+    "screens": 1.3,
+    "h1": "Make every roster move count.",
+    "status": "",
+    "visibleH2": [
+      "Find your Sleeper leagues"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "About Vault",
+      "Connect your league"
+    ],
+    "errors": []
+  },
+  "league_history.html": {
+    "title": "League History \u2014 The Vault",
+    "url": "/league_history.html?league_id=123456789012&team=1",
+    "height": 844,
+    "viewport": 844,
+    "screens": 1,
+    "h1": "League History",
+    "status": "1 season, since 2026 \u00b7 Records follow each franchise and include former managers. Manager renewal evidence is shown separately.",
+    "visibleH2": [],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "managers.html": {
+    "title": "Managers \u2014 The Vault",
+    "url": "/managers.html?league_id=123456789012&team=1",
+    "height": 938,
+    "viewport": 844,
+    "screens": 1.1,
+    "h1": "Managers ?",
+    "status": "10 managers \u2022 3 completed trades found \u2022 Vault Audit Fixture Dynasty \u2022 Superflex \u2022 full-season lineup and schedule metrics for 10 franchises",
+    "visibleH2": [
+      "SKAT PACK"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "market.html": {
+    "title": "Player Market \u2014 The Vault",
+    "url": "/market.html?league_id=123456789012&team=1",
+    "height": 1512,
+    "viewport": 844,
+    "screens": 1.8,
+    "h1": "Player Market ?",
+    "status": "Vault Audit Fixture Dynasty \u2022 10-team Superflex, 1 PPR, no TE premium",
+    "visibleH2": [
+      "Look up a player or pick",
+      "Choose a market view"
+    ],
+    "buttons": [
+      "Completed trade search \u2197"
+    ],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Look up a player or pick",
+      "marketPhoneOverview"
+    ],
+    "errors": []
+  },
+  "offline.html": {
+    "title": "The Vault \u2014 Offline",
+    "url": "/offline.html?league_id=123456789012&team=1",
+    "height": 844,
+    "viewport": 844,
+    "screens": 1,
+    "h1": "Offline access",
+    "status": "",
+    "visibleH2": [
+      "Last known public research"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Last known public research"
+    ],
+    "errors": []
+  },
+  "patch_notes.html": {
+    "title": "Patch Notes \u2014 The Vault",
+    "url": "/patch_notes.html?league_id=123456789012&team=1",
+    "height": 1289,
+    "viewport": 844,
+    "screens": 1.5,
+    "h1": "Patch Notes",
+    "status": "679 changes \u00b7 last updated Fri, Jan 1, 2027",
+    "visibleH2": [
+      "Fri, Jan 1, 2027"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Fri, Jan 1, 2027"
+    ],
+    "errors": []
+  },
+  "player_rankings.html": {
+    "title": "Player Rankings \u2014 The Vault",
+    "url": "/player_rankings.html?league_id=123456789012&team=1",
+    "height": 2118,
+    "viewport": 844,
+    "screens": 2.5,
+    "h1": "Player Rankings ?",
+    "status": "",
+    "visibleH2": [],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "players.html": {
+    "title": "Players \u2014 The Vault",
+    "url": "/players.html?league_id=123456789012&team=1",
+    "height": 2756,
+    "viewport": 844,
+    "screens": 3.3,
+    "h1": "Find a player",
+    "status": "464 players \u00b7 values updated Jan 1, 2027 \u00b7 Vault Audit Fixture Dynasty",
+    "visibleH2": [],
+    "buttons": [
+      "Rankings",
+      "Compare",
+      "Clear",
+      "Show next 40 players"
+    ],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Player search and filters"
+    ],
+    "errors": []
+  },
+  "playoffs.html": {
+    "title": "Playoff Race \u2014 The Vault",
+    "url": "/playoffs.html?league_id=123456789012&team=1",
+    "height": 844,
+    "viewport": 844,
+    "screens": 1,
+    "h1": "Playoff race",
+    "status": "Vault Audit Fixture Dynasty \u00b7 Pick another league",
+    "visibleH2": [],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "you"
+    ],
+    "errors": []
+  },
+  "proof.html": {
+    "title": "Does It Work? \u2014 The Vault",
+    "url": "/proof.html?league_id=123456789012&team=1",
+    "height": 900,
+    "viewport": 844,
+    "screens": 1.1,
+    "h1": "Does It Work?",
+    "status": "",
+    "visibleH2": [
+      "Current pricing: what we actually know",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Current model evidence"
+    ],
+    "errors": []
+  },
+  "status.html": {
+    "title": "Vault Control Center \u2014 The Vault",
+    "url": "/status.html?league_id=123456789012&team=1",
+    "height": 1098,
+    "viewport": 844,
+    "screens": 1.3,
+    "h1": "Vault Control Center ?",
+    "status": "Counts checked 1/2/2027, 7:53:53 AM. Open a section for details.",
+    "visibleH2": [
+      "Published data",
+      "Status & diagnostics"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Published data overview"
+    ],
+    "errors": []
+  },
+  "team-analyzer.html": {
+    "title": "Team Analyzer \u2014 The Vault",
+    "url": "/team-analyzer.html?league_id=123456789012&team=1",
+    "height": 964,
+    "viewport": 844,
+    "screens": 1.1,
+    "h1": "Team Analyzer ?",
+    "status": "10 teams \u2022 Superflex",
+    "visibleH2": [
+      "Skat Pack"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "singleCard"
+    ],
+    "errors": []
+  },
+  "today.html": {
+    "title": "Your Team Today \u2014 The Vault",
+    "url": "/today.html?league_id=123456789012&team=1",
+    "height": 1028,
+    "viewport": 844,
+    "screens": 1.2,
+    "h1": "Skat Pack",
+    "status": "Vault Audit Fixture Dynasty \u00b7 2026 season \u00b7 Your selected team",
+    "visibleH2": [
+      "Weekly production"
+    ],
+    "buttons": [
+      "Team Overview Roster strengths, needs and plan \u203a",
+      "Managers Records, trade impact and decisions \u203a",
+      "Standings League table and value over time \u203a",
+      "Draft Rookie picks and draft capital \u203a"
+    ],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "weeklyProduction"
+    ],
+    "errors": []
+  },
+  "trade.html": {
+    "title": "Trade Calculator \u2014 The Vault",
+    "url": "/trade.html?league_id=123456789012&a=1",
+    "height": 844,
+    "viewport": 844,
+    "screens": 1,
+    "h1": "Trade Calculator",
+    "status": "10 teams \u2022 Vault Audit Fixture Dynasty \u2022 Superflex",
+    "visibleH2": [],
+    "buttons": [
+      "Trade menu",
+      "Calculator",
+      "Trade Coach"
+    ],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "trade_database.html": {
+    "title": "Trade Database \u2014 The Vault",
+    "url": "/trade_database.html?league_id=123456789012&team=1",
+    "height": 1655,
+    "viewport": 844,
+    "screens": 2,
+    "h1": "Trade Database ?",
+    "status": "Updated Jan 1, 2027",
+    "visibleH2": [],
+    "buttons": [
+      "Trades",
+      "The market at a glance",
+      "Over time"
+    ],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "trade_grades.html": {
+    "title": "Trade Grades \u2014 The Vault",
+    "url": "/trade_grades.html?league_id=123456789012&team=1",
+    "height": 1353,
+    "viewport": 844,
+    "screens": 1.6,
+    "h1": "Trade Grades ?",
+    "status": "3 reliably graded of 3 completed Sleeper trades \u2022 Vault Audit Fixture Dynasty \u2022 Superflex",
+    "visibleH2": [],
+    "buttons": [
+      "All transactions \u2197",
+      "League evidence \u203a"
+    ],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "trade_home.html": {
+    "title": "Trade \u2014 The Vault",
+    "url": "/trade_home.html?league_id=123456789012&team=1",
+    "height": 1048,
+    "viewport": 844,
+    "screens": 1.2,
+    "h1": "Choose a trade task",
+    "status": "Choose what you want to do. Your league and team stay selected.",
+    "visibleH2": [
+      "Trade tasks",
+      "More trade tools"
+    ],
+    "buttons": [
+      "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the live result while you edit. \u203a",
+      "Trade Grades Review how completed trades were graded, with the price and win evidence behind each grade. \u203a",
+      "Trade History Find completed transactions by team, player or pick and read a one-line summary of each deal. \u203a",
+      "Trade Lineage Follow a player or pick backward to how it was acquired and forward to its next recorded move. \u203a"
+    ],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "Trade tasks",
+      "More trade tools"
+    ],
+    "errors": []
+  },
+  "trade_lab.html": {
+    "title": "Trade Lab \u2014 The Vault",
+    "url": "/trade_lab.html?league_id=123456789012&team=1",
+    "height": 1359,
+    "viewport": 844,
+    "screens": 1.6,
+    "h1": "Trade Lab ?",
+    "status": "2,153,861 trades \u00b7 111,690 leagues \u00b7 2024, 2025 and 2026 \u00b7 historical research snapshot 2026-10-27 (rebuilt separately, not live)",
+    "visibleH2": [],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [
+      "summary"
+    ],
+    "errors": []
+  },
+  "transition.html": {
+    "title": "Commissioner Transition Planner \u2014 The Vault",
+    "url": "/transition.html?league_id=123456789012&team=1",
+    "height": 939,
+    "viewport": 844,
+    "screens": 1.1,
+    "h1": "Plan a league transition",
+    "status": "",
+    "visibleH2": [
+      "5 \u00b7 Plan check"
+    ],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  },
+  "weekly_recap.html": {
+    "title": "Weekly Recap \u2014 The Vault",
+    "url": "/weekly_recap.html?league_id=123456789012&team=1",
+    "height": 1064,
+    "viewport": 844,
+    "screens": 1.3,
+    "h1": "Weekly Recap",
+    "status": "Vault Audit Fixture Dynasty \u00b7 2026 \u00b7 Scores only. Detailed weekly analysis unavailable.",
+    "visibleH2": [],
+    "buttons": [],
+    "overflow": 0,
+    "bodyHidden": false,
+    "sections": [],
+    "errors": []
+  }
+}
