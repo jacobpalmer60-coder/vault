@@ -1,0 +1,134 @@
+{
+  "checkpoint": "17ed69ec",
+  "engine": "chromium",
+  "width": 390,
+  "checks": {
+    "A": {
+      "title": "Skat Pack",
+      "kicker": "",
+      "tiles": "RECORD 13-1 4th in standings · 420.8 PPG POINTS SCORED 5,892 420.8 PPG · 0 against PLAYOFF ODDS 96% Title odds 16% ROSTER VALUE RANK 1st of 10 · 118,285 value",
+      "chartDoc": {
+        "top": 673,
+        "bottom": 1085,
+        "height": 412
+      },
+      "navTop": 786,
+      "scrollY": 0,
+      "scrollToShowChart": 299,
+      "chartVisibleFirstScreen": false,
+      "bar": [
+        {
+          "text": "Home",
+          "href": "today.html?league_id=123456789012",
+          "current": true
+        },
+        {
+          "text": "Trade",
+          "href": "trade.html?league_id=123456789012",
+          "current": false
+        },
+        {
+          "text": "Grades",
+          "href": "trade_grades.html?league_id=123456789012",
+          "current": false
+        },
+        {
+          "text": "Managers",
+          "href": "managers.html?league_id=123456789012",
+          "current": false
+        },
+        {
+          "text": "League",
+          "href": "app.html?league_id=123456789012",
+          "current": false
+        }
+      ],
+      "managersOnPage": [
+        {
+          "text": "Manager report card Trade impact, timing and lineup decisions ›",
+          "href": "managers.html?league_id=123456789012",
+          "top": 6118,
+          "visibleAtTop": false
+        },
+        {
+          "text": "Asset history Acquisition, tenure and departure lineage ›",
+          "href": "managers.html?league_id=123456789012#assetLifecycleExplorer",
+          "top": 6164,
+          "visibleAtTop": false
+        }
+      ],
+      "draftOnPage": [
+        {
+          "text": "Draft center Pick ownership and rookie capital ›",
+          "href": "draft.html?league_id=123456789012",
+          "top": 6328,
+          "visibleAtTop": false
+        }
+      ],
+      "pageLinksCount": 32,
+      "topText": "FRONT OFFICE · HOME Skat Pack Vault Audit Fixture Dynasty · Skat Pack RECORD 13-1 4th in standings · 420.8 PPG POINTS SCORED 5,892 420.8 PPG · 0 against PLAYOFF ODDS 96% Title odds 16% ROSTER VALUE RANK 1st of 10 · 118,285 value Overview Opportunities League i"
+    },
+    "B": {
+      "chooserExists": false,
+      "tradeTapsToCalculator": 1,
+      "actions": 6,
+      "firstName": "2027 Mid 1st",
+      "secondName": "2027 Late 1st",
+      "pinnedExistsBeforeReplace": false,
+      "scrollY": 6041,
+      "navTop": 786,
+      "forYouDocTop": 4278,
+      "forYouInView": false,
+      "answerDocTop": 4338,
+      "scrollUpToAnswer": 1763,
+      "answerVisible": false,
+      "inlineVerdict": false,
+      "dockVisible": true,
+      "searchA": "2027",
+      "pinnedCount": 0,
+      "selectedRows": [
+        "1st ’27 2027 Late 1st Pick VOLATILE 4,967 −414 Build package Find offers SIMILAR VALUE Jordyn Tyson "
+      ],
+      "pinnedText": "",
+      "packageText": "Skat Pack SENDS 1st ’27 2027 Late 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕",
+      "scrollDistanceToResult": 1763,
+      "tradeHomeStatus": {
+        "bodyHas404": false,
+        "title": ""
+      }
+    },
+    "C": {
+      "liveLeague": "1313454100225990656",
+      "wallerList": {
+        "cardText": "Dec 10, 2026 Lopsided 17% off › Skat Pack Slight edge · est. SENT 4th 27 2027 4th RECEIVED TE Darren Waller Allocated wins unavailable Direct reversal 0.0 · est. Estimated zero Scrooge McDucks Slight loss · est. SENT TE Darren Waller RECEIVED 4th 27 2027 4th Allocated wins unavailable Direct reversal unavailable Trade effectiveness · both sides Open grade ›",
+        "takeawayCount": 0,
+        "followCount": 0,
+        "cardHeight": 391
+      },
+      "wallerDetail": {
+        "title": "Skat Pack and Scrooge McDucks",
+        "why": "WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±4% from how much these pieces' prices have swung lately: the price could have read anywhere from Fair to Lopsided Skat Pack Allocated wins unavailable Direct reversal 0.0 · est. Estimated zero Scrooge McDucks Allocated wins unavailable Direct reversal unavailable",
+        "whyVisible": true,
+        "tabs": [
+          "Overview",
+          "Price",
+          "Timing",
+          "Production",
+          "Competition",
+          "Evidence"
+        ],
+        "followLinks": 0,
+        "tabsScrollWidth": 520,
+        "tabsClientWidth": 356
+      }
+    }
+  },
+  "screenshots": {
+    "league": "docs/vault-phone/screenshots/before-league-390.png",
+    "trade-calculator": "docs/vault-phone/screenshots/before-trade-calculator-390.png",
+    "waller-list": "docs/vault-phone/screenshots/before-waller-list-390.png",
+    "waller-overview": "docs/vault-phone/screenshots/before-waller-overview-390.png"
+  },
+  "errorsFixture": [],
+  "errorsLive": []
+}

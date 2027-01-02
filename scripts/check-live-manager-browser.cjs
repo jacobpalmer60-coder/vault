@@ -85,6 +85,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   assert.ok((await page.locator('#status').innerText()).includes('reliably graded of'));
   if(await page.locator('#list > button').count()){
    await page.locator('#list > button').first().click();
+   await page.getByRole('tab',{name:'See price history',exact:true}).click();
    const panel=page.getByRole('region',{name:'Historical trade evaluation'});
    await panel.waitFor({timeout:15000});
    for(const factor of ['Price','Roster','Timeline'])assert.equal(await panel.locator('[data-strategic-bar="'+factor+'"]').count(),1);

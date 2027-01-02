@@ -1,0 +1,254 @@
+{
+  "engine": "chromium",
+  "league": "1313454100225990656",
+  "team": "1",
+  "startedAt": "2027-01-01T23:14:54.876Z",
+  "checks": {
+    "A": {
+      "title": "Skat Pack",
+      "kicker": "LEAGUE · THE LEAGUE OF GOLD",
+      "status": "The League of Gold · 2026 season · Your selected team",
+      "tiles": "TEAM RECORD 21-7 2nd place · 86.0 PPG ROSTER VALUE 155,852 2nd of 10 POINTS SCORED 2,408 86.0 PPG · 2,143 against PLAYOFF ODDS 100% Title odds 25%",
+      "chart": "Weekly production Showing Full season (W1–W18) · 18 recorded weeks · Season average 155.1 pts. Full season Recent 6 240 120 0 Pts W3 W6 W9 W12 W15 W18 Season avg 155.1 Inspect week Choose a week… Week 1 · 205.8 pts Week 2 · 172.7 pts Week 3 · 196.7 pts Week 4 · 151.4 pts Week 5 · 193.5 pts Week 6 · 120.7 pts Week 7 · 1",
+      "chartRect": {
+        "top": 382,
+        "bottom": 741
+      },
+      "navTop": 786,
+      "chartSvg": true,
+      "rangeAll": "true",
+      "rangeRecent": "false",
+      "recentLabel": "Recent 6",
+      "bars": 18,
+      "weekOptions": 18,
+      "subtitle": "Showing Full season (W1–W18) · 18 recorded weeks · Season average 155.1 pts.",
+      "avgLabel": "Season avg 155.1",
+      "links": [
+        {
+          "id": "linkTeamOverview",
+          "text": "Team Overview Roster strengths, needs and plan ›"
+        },
+        {
+          "id": "linkManagers",
+          "text": "Managers Records, trade impact and decisions ›"
+        },
+        {
+          "id": "linkStandings",
+          "text": "Standings League table and value over time ›"
+        },
+        {
+          "id": "linkDraft",
+          "text": "Draft Upcoming Rookie draft is open — review picks and order ›"
+        }
+      ],
+      "tabs": [
+        "League",
+        "Trade",
+        "Players",
+        "Market"
+      ],
+      "recentView": {
+        "bars": 6,
+        "weekOptions": 6,
+        "subtitle": "Showing Recent weeks (W13–W18) · last 6 of 18 recorded weeks · Season average 155.1 pts.",
+        "all": "false",
+        "recent": "true",
+        "avgLabel": "Season avg 155.1"
+      }
+    },
+    "B": {
+      "menu": [
+        "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the l",
+        "Trade Grades Review how completed trades were graded, with the price and win evi",
+        "Trade History Find completed transactions by team, player or pick and read a one",
+        "Trade Lineage Follow a player or pick backward to how it was acquired and forwar"
+      ]
+    },
+    "C": {
+      "wallerTakeaway": "Skat Pack acquired Darren Waller from Scrooge McDucks for a 2027 4th.",
+      "riceDecTakeaway": "Salt Factory acquired Kenny Gainwell and Rashee Rice from Skat Pack for Zach Charbonnet, a 2027 3rd and a 2028 2nd."
+    },
+    "E": {
+      "waller": {
+        "title": "Skat Pack and Scrooge McDucks",
+        "why": "WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±4% from how much these pieces' prices have swung lately: the price could have read anywhere from Fair to Lopsided Skat Pack Allocated wins unavailable Direct reversal 0.0 · est. Estimated zero Scrooge McDucks Allocated wins unavailable Direct reversal unavailable",
+        "hero": {
+          "whyVisible": true,
+          "whyTop": 314,
+          "bodyTop": 60
+        },
+        "tabs": [
+          {
+            "label": "Overview",
+            "visible": true,
+            "selected": true
+          },
+          {
+            "label": "See price history",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "Timing",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "See weekly results",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "Competition",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "See full calculation",
+            "visible": true,
+            "selected": false
+          }
+        ],
+        "tabPanels": {
+          "overview": {
+            "summary": "WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±4% from how much these pieces' prices have swung lately: the price could have read anywhere from",
+            "expanded": "Price Received minus sent at each date. Original assets and drafted-pick conversions use additive market estimates. Skat Pack Received at trade (additive) 2205.00 Edge at trade (ad",
+            "overflow": false
+          },
+          "price": {
+            "summary": "Price · Roster · Timeline Prices at the time of the trade. Estimated from past rosters, prior games and available standings/injury records. Historical archetypes are production/retention proxies, not manual calculator plans. Both views use the shared scoring m",
+            "expanded": "Raw asset totals 2,205 vs 1,845 before VBA.",
+            "overflow": false
+          },
+          "timing": {
+            "summary": "Market return & trade timing Skat Pack Received package 2,205 → 2,119 -86 change in received assets Relative value at trade +360 · now +335 Relative swing -25 Scrooge McDucks Received package 1,845 → 1,784 -61 change in received assets Relative value at trade ",
+            "expanded": null,
+            "overflow": false
+          },
+          "production": {
+            "summary": "Lineup, player & championship analysis Trade return · value vs. winning Price paid, actual player production, estimated competitive benefit and title results. Trade week · W14 Who actually received the points in Sleeper, even if the asset changed teams midweek",
+            "expanded": "Projection and lineup details Expected starter PPG 0.0 Estimated zero: no projected starter change Estimated lineup gain — No eligible completed ownership weeks. Projection details",
+            "overflow": false
+          },
+          "competition": {
+            "summary": "Competitive impact & championship outlook Skat Pack Market value at trade +360 Market value today +335 Acquired starter points 0.0 No starts recorded Allocated wins Allocated wins unavailable Allocated playoff wins 0.0 Estimated zero Title-game win credit — Mi",
+            "expanded": null,
+            "overflow": false
+          },
+          "evidence": {
+            "summary": "Evidence, lineage & saved inputs Asset lineage · What these assets became Skat Pack No linked later trade in the recorded history. Scrooge McDucks No linked later trade in the recorded history. Complete asset chain · what these assets became Asset lifecycle · ",
+            "expanded": "Complete asset chain · what these assets became Skat Pack No verified prior acquisition in the recorded history. Original package descendants still held Darren Waller · 2,119 Verif",
+            "overflow": false
+          }
+        }
+      },
+      "riceDec": {
+        "title": "Skat Pack and Salt Factory",
+        "why": "WHY THIS GRADE Lopsided Skat Pack received Zach Charbonnet, 2027 3rd, 2028 2nd; Salt Factory received Kenny Gainwell, Rashee Rice. Skat Pack paid 29% under then (Lopsided) · 46% under today (Unfair) ±6% from how much these pieces' prices have swung lately Skat Pack ≈+0.0 allocated wins · est. Estimated · Rounded nonzero · +0.038 Direct reversal 0.0 · est. Estimated zero Salt Factory -0.5 allocated wins · est. Direct reversal -1.0 · est.",
+        "hero": {
+          "whyVisible": true,
+          "whyTop": 314,
+          "bodyTop": 60
+        },
+        "tabs": [
+          {
+            "label": "Overview",
+            "visible": true,
+            "selected": true
+          },
+          {
+            "label": "See price history",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "Timing",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "See weekly results",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "Competition",
+            "visible": true,
+            "selected": false
+          },
+          {
+            "label": "See full calculation",
+            "visible": true,
+            "selected": false
+          }
+        ],
+        "tabPanels": {
+          "overview": {
+            "summary": "WHY THIS GRADE Lopsided Skat Pack received Zach Charbonnet, 2027 3rd, 2028 2nd; Salt Factory received Kenny Gainwell, Rashee Rice. Skat Pack paid 29% under then (Lopsided) · 46% under today (Unfair) ±6% from how much these pieces' prices have swung lately Skat",
+            "expanded": "Price Received minus sent at each date. Original assets and drafted-pick conversions use additive market estimates. Skat Pack Received at trade (additive) 9210.00 Edge at trade (ad",
+            "overflow": false
+          },
+          "price": {
+            "summary": "Price · Roster · Timeline Prices at the time of the trade. Estimated from past rosters, prior games and available standings/injury records. Historical archetypes are production/retention proxies, not manual calculator plans. Both views use the shared scoring m",
+            "expanded": "Raw asset totals 9,210 vs 6,582 before VBA.",
+            "overflow": false
+          },
+          "timing": {
+            "summary": "Market return & trade timing Skat Pack Received package 9,210 → 9,812 +602 change in received assets Relative value at trade +2,628 · now +3,715 Relative swing +1,087 Salt Factory Received package 6,582 → 6,097 -485 change in received assets Relative value at ",
+            "expanded": null,
+            "overflow": false
+          },
+          "production": {
+            "summary": "Lineup, player & championship analysis Trade return · value vs. winning Price paid, actual player production, estimated competitive benefit and title results. Trade week · W13 Who actually received the points in Sleeper, even if the asset changed teams midweek",
+            "expanded": "Projection and lineup details Expected starter PPG 0.0 Estimated zero: no projected starter change Estimated lineup gain +4.0 1 paired weeks Projection details NOW · ESTIMATED REAL",
+            "overflow": false
+          },
+          "competition": {
+            "summary": "Competitive impact & championship outlook Skat Pack Market value at trade +2,361 Market value today +3,715 Acquired starter points 51.1 Allocated regular wins ≈+0.0 Estimated · Rounded nonzero · +0.038 Allocated playoff wins 0.0 Estimated zero Title-game win c",
+            "expanded": null,
+            "overflow": false
+          },
+          "evidence": {
+            "summary": "Evidence, lineage & saved inputs Asset lineage · What these assets became Skat Pack Previously acquired: Trade · 6/29/2026 Salt Factory Previously acquired: Trade · 4/13/2026 Complete asset chain · what these assets became Asset lifecycle · investment history ",
+            "expanded": "Complete asset chain · what these assets became Skat Pack Previously acquired Rashee Rice · Trade · 6/29/2026 Original package descendants still held Zach Charbonnet · 4,216 2027 r",
+            "overflow": false
+          }
+        }
+      }
+    },
+    "lineage": {
+      "followHref": "http://127.0.0.1:42491/trade_grades.html?league_id=1313454100225990656&section=lineage&asset=player%3A10229&asset_name=Rashee+Rice",
+      "focus": "Lineage chain for Rashee Rice Show all assets",
+      "explorerFirst": "Lineage chain for Rashee Rice Show all assets Universal asset lifecycle · every manager and asset The League of Gold · 1313454100225990656 · as of 2027-01-01 Live lifecycle model for all 10 managers: 575 assets, 415 players, 160 draft picks, 711 ownership spel"
+    },
+    "managers": {
+      "text": "MANAGER OVERVIEW SKAT PACK Record 21-7 Skat Pack are 21-7 in the league. Completed trades are estimated at ≈−0.00 allocated wins across 16 covered trades; 7 trades have too little evidence. RECORD 21-7 Recorded league games ALLOCATED TRADE WINS EST. ≈−0.00 16 covered trades RECORDED TRADES 23 7 need outcome evidence Trade impact by season Allocated win equivalents · est. from covered trade weeks. Not extra wins. 0 ≈−0.00 2026 Trade history · Sent and Received See all trades Dec 10, 2026 · vs Scrooge McDucks Graded Creator matches listed primary SENT 2027 4th RECEIVED Darren Waller View trade F",
+      "briefTop": 368,
+      "evTop": 11227,
+      "chart": true,
+      "chartRect": {
+        "top": 709,
+        "bottom": 852
+      },
+      "navTop": 786,
+      "sent": 10,
+      "received": 10,
+      "viewTrade": 10,
+      "follow": 10
+    }
+  },
+  "screenshots": {
+    "live-league": "docs/vault-phone/screenshots/live-league-390.png",
+    "live-league-week18": "docs/vault-phone/screenshots/live-league-week18-390.png",
+    "live-league-recent": "docs/vault-phone/screenshots/live-league-recent-390.png",
+    "live-trade-menu": "docs/vault-phone/screenshots/live-trade-menu-390.png",
+    "live-waller-list": "docs/vault-phone/screenshots/live-waller-list-390.png",
+    "live-waller-competition-expanded": "docs/vault-phone/screenshots/live-waller-competition-expanded-390.png",
+    "live-waller-overview": "docs/vault-phone/screenshots/live-waller-overview-390.png",
+    "live-rice-overview": "docs/vault-phone/screenshots/live-rice-overview-390.png",
+    "live-rice-competition": "docs/vault-phone/screenshots/live-rice-competition-390.png",
+    "live-lineage-rice": "docs/vault-phone/screenshots/live-lineage-rice-390.png",
+    "live-managers": "docs/vault-phone/screenshots/live-managers-390.png"
+  },
+  "endedAt": "2027-01-01T23:15:19.307Z"
+}

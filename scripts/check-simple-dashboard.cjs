@@ -26,8 +26,10 @@ assert.ok(trade.includes('id="tradePackage"')&&trade.includes('id="tradeBuildCol
 assert.ok(trade.includes('data-tab="details"] #siteStatus:not(.hidden)'));
 assert.ok(trade.includes('id="advancedVerdict"')&&trade.includes('Pricing breakdown and team plans')&&trade.includes('Why it matters:'));
 assert.ok(trade.includes("basis:'market'"),'no unsupported individual willingness claim in the verdict');
-for(const group of ['Home','League','Trade','Market','More'])assert.ok(nav.includes("name:'"+group+"'"),'Missing workspace '+group);
-assert.ok(nav.includes('repeat(5,minmax(0,1fr))')&&nav.includes('vn-sidebar')&&nav.includes("Vault.linkTo('today.html',leagueId)"));
+for(const group of ['League','Trade','Players','Market','More'])assert.ok(nav.includes("name:'"+group+"'"),'Missing workspace '+group);
+assert.ok(nav.includes('repeat(4,minmax(0,1fr))')&&nav.includes('vn-sidebar')&&nav.includes("Vault.linkTo('today.html',leagueId)"));
+for(const key of ['trade_home','trade_lineage','players','market'])assert.ok(nav.includes("key:'"+key+"'"),'Missing mobile destination '+key);
+assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'..','trade_home.html'))&&require('node:fs').existsSync(require('node:path').join(__dirname,'..','players.html')),'Trade chooser and Players pages exist');
 assert.ok(nav.includes('[RESEARCH,...INFO]')&&today.includes('myTradeResultsLink'));
 const league=read('app.html');assert.ok(league.includes('leagueCardView')&&league.includes('leagueTableView')&&league.includes('vault_league_layout'));
 assert.ok(css.includes('prefers-reduced-motion')&&css.includes('min-height:44px'));
@@ -91,7 +93,7 @@ console.log('PASS expandable value sliders, inclusive maximum, threshold boundar
 
 assert.ok(today.includes('class="dash-workspace"')&&today.includes('class="dash-rail"')&&today.includes('data-vault-page="trade_grades.html"'));
 assert.ok(today.includes('id="dashboardLoading"')&&today.includes("finally { $('dashboardLoading').hidden=true; }"));
-assert.ok(today.includes("tile('Roster value rank'")&&today.includes("overviewTile('Roster value'"));
+assert.ok(today.includes("tile('Team record'")&&today.includes("tile('Roster value'")&&today.includes("overviewTile('Roster value'"),'League home shows record and roster value first');
 assert.ok(css.includes('.vault-dashboard .dash-kpis')&&css.includes('.vault-dashboard .dash-quick-grid')&&css.includes('.vault-dashboard .dash-rail'));
 console.log('PASS immediately visible team metrics, compact actions, league trade shortcut, responsive dashboard and loading cleanup');
 

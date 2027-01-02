@@ -1,0 +1,834 @@
+{
+  "engine": "chromium",
+  "widths": [
+    320,
+    390,
+    430,
+    1280
+  ],
+  "startedAt": "2027-01-01T23:18:51.142Z",
+  "runs": {
+    "320": {
+      "screenshots": {
+        "after-league": "docs/vault-phone/screenshots/after-league-320.png",
+        "after-managers": "docs/vault-phone/screenshots/after-managers-320.png",
+        "after-trade-menu": "docs/vault-phone/screenshots/after-trade-menu-320.png",
+        "after-trade-calculator": "docs/vault-phone/screenshots/after-trade-calculator-320.png",
+        "after-grades": "docs/vault-phone/screenshots/after-grades-320.png",
+        "after-trade-detail-expanded": "docs/vault-phone/screenshots/after-trade-detail-expanded-320.png",
+        "after-lineage": "docs/vault-phone/screenshots/after-lineage-320.png",
+        "after-players": "docs/vault-phone/screenshots/after-players-320.png",
+        "after-market-overview": "docs/vault-phone/screenshots/after-market-overview-320.png",
+        "after-market-lookup": "docs/vault-phone/screenshots/after-market-lookup-320.png"
+      },
+      "checks": {
+        "A": {
+          "firstScreen": {
+            "scrollY": 0,
+            "height": 844,
+            "chartRect": {
+              "top": 428,
+              "bottom": 777
+            },
+            "navTop": 786,
+            "bars": 36,
+            "scrollToShowChart": 0
+          },
+          "links": [
+            {
+              "id": "linkTeamOverview",
+              "text": "Team Overview Roster strengths, needs and plan ›",
+              "href": "team-analyzer.html?league_id=123456789012",
+              "top": 807,
+              "scrollToReveal": 113
+            },
+            {
+              "id": "linkManagers",
+              "text": "Managers Records, trade impact and decisions ›",
+              "href": "managers.html?league_id=123456789012",
+              "top": 807,
+              "scrollToReveal": 113
+            },
+            {
+              "id": "linkStandings",
+              "text": "Standings League table and value over time ›",
+              "href": "app.html?league_id=123456789012",
+              "top": 907,
+              "scrollToReveal": 195
+            },
+            {
+              "id": "linkDraft",
+              "text": "Draft Rookie picks and draft capital ›",
+              "href": "draft.html?league_id=123456789012",
+              "top": 907,
+              "scrollToReveal": 195
+            }
+          ],
+          "fullSeason": {
+            "bars": 18,
+            "defaultRange": "all",
+            "inspected": 18,
+            "recentBars": 6,
+            "last6Label": "W13–W18",
+            "overflow": 0
+          },
+          "upcomingDraft": "Draft Upcoming Rookie draft is open — review picks and order ›"
+        },
+        "managers": {
+          "text": "MANAGER OVERVIEW SKAT PACK Record 13-1 Skat Pack are 13-1 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 13-1 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero. Trade history · Sent and Received See all trades Nov 10, 2026 · vs Salt Factory Gra",
+          "briefTop": 412.46875,
+          "evTop": 8718.828125,
+          "chart": false,
+          "recent": [
+            "Nov 10, 2026 · vs Salt Factory Graded Individual unconfirmed SENT Mike Washington Jr. RECEIVED Jacory Croskey-Merritt, 2027 2nd View trade Follow assets Sleeper #T1000000000000000010",
+            "Sep 15, 2026 · vs The Gambler Graded Individual unconfirmed SENT Mike Washington Jr. RECEIVED Dylan Sampson, 2028 2nd View trade Follow assets Sleeper #T1000000000000000002"
+          ],
+          "sent": 2,
+          "received": 2,
+          "viewTrade": 2,
+          "follow": 2
+        },
+        "B": {
+          "chooser": [
+            {
+              "label": "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the live result while you edit. ›",
+              "href": "http://127.0.0.1:42145/trade.html?league_id=123456789012"
+            },
+            {
+              "label": "Trade Grades Review how completed trades were graded, with the price and win evidence behind each grade. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012"
+            },
+            {
+              "label": "Trade History Find completed transactions by team, player or pick and read a one-line summary of each deal. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=history"
+            },
+            {
+              "label": "Trade Lineage Follow a player or pick backward to how it was acquired and forward to its next recorded move. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage"
+            }
+          ],
+          "result": {
+            "aText": "For Skat Pack Slight loss For Salt Factory Slight edge Verdict & why ↑",
+            "bText": "For Skat Pack Slight loss For Salt Factory Slight edge Verdict & why ↑",
+            "visible": true,
+            "rect": {
+              "top": 169,
+              "bottom": 222,
+              "docTop": 6957
+            },
+            "scrollY": 6788,
+            "beforePinned": true,
+            "belowSearch": true,
+            "inView": true,
+            "scrollDistanceToResult": 0
+          },
+          "dock": [
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 701,
+                "bottom": 778
+              }
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 701,
+                "bottom": 778
+              }
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 701,
+                "bottom": 778
+              }
+            },
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 701,
+                "bottom": 778
+              }
+            }
+          ],
+          "backRestoresOffer": {
+            "before": "Skat Pack SENDS 1st ’27 2027 Late 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕",
+            "after": "Skat Pack SENDS 1st ’27 2027 Late 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕"
+          },
+          "resumeHref": "http://127.0.0.1:42145/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-1&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-1&vctx_get=player%3A12481"
+        },
+        "C": {
+          "takeaway": "Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr..",
+          "card": "Nov 10, 2026 Unfair 80% off › Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr.. Skat Pack Value gained · price SENT RB Mike Washington Jr. RECEIVED RB Jacory Croskey-Merritt 2nd 27 2027 2nd Allocated wins unavailable Direct reversal unavailable Salt Factory Value lost · price SENT RB Jacory Croskey-Merritt 2nd 27 2027 2nd RECEIVED RB Mike Washingto",
+          "cardTop": 943.390625,
+          "evTop": 3319.125
+        },
+        "E": {
+          "tabs": [
+            "Overview",
+            "See price history",
+            "Timing",
+            "See weekly results",
+            "Competition",
+            "See full calculation"
+          ],
+          "panels": {
+            "overview": "WHY THIS GRADE Unfair Skat Pack received Jacory Croskey-Merritt, 2027 2nd; Salt Factory received Mike Washington Jr.. Skat Pack paid 80% under then (Unfair) · 88% under today (Unfair) ±14% from how much these pieces' prices have swung lately Skat Pack Allocate",
+            "price": "Price · Roster · Timeline Prices at the time of the trade. Past rosters or game data are missing, so only price can be graded. ← Skat Pack Salt Factory → Overall Unavailable — — Price 80.4% · Unfair 80.4% Underpay 80.4% Overpay Who pays more? Roster Evidence i",
+            "timing": "Market return & trade timing Skat Pack Received package 7,305 → 7,441 +136 change in received assets Relative value at trade +4,188 · now +4,660 Relative swing +472 Salt Factory Received package 3,117 → 2,781 -336 change in received assets Relative value at tr",
+            "production": "Lineup, player & championship analysis Trade return · value vs. winning Price paid, actual player production, estimated competitive benefit and title results. Trade week · W10 Who actually received the points in Sleeper, even if the asset changed teams midweek",
+            "competition": "Competitive impact & championship outlook Skat Pack Market value at trade +4,188 Market value today +4,562 Acquired starter points — Missing evidence Allocated wins Allocated wins unavailable Allocated playoff wins — Missing evidence Title-game win credit — Mi",
+            "evidence": "Evidence, lineage & saved inputs Asset lineage · What these assets became Skat Pack No linked later trade in the recorded history. Salt Factory No linked later trade in the recorded history. Complete asset chain · what these assets became Asset lifecycle · inv"
+          }
+        },
+        "lineage": {
+          "focus": "Lineage chain for Jacory Croskey-Merritt Show all assets",
+          "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
+        },
+        "F": {
+          "player": {
+            "name": "Chris Bell",
+            "scrollY": 2965,
+            "rowTop": 437
+          },
+          "cardLinks": {
+            "market": "market.html?league_id=123456789012&p=chris%20bell",
+            "history": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
+          },
+          "back": {
+            "dialogOpen": false,
+            "search": "",
+            "pos": "WR",
+            "rows": 80,
+            "scrollY": 3013,
+            "selected": "Selected player: Chris Bell · WR · MIA · 2,716",
+            "current": "Chris Bell",
+            "rowTop": 437
+          }
+        },
+        "market": {
+          "intro": "See what assets are worth, how prices have moved, and what comparable trades show. Start with a player or pick lookup, then open a view for history and evidence.",
+          "heading": "Market overview",
+          "lookupVisible": true,
+          "lookupLabel": "Look up a player or pick",
+          "lookupBox": {
+            "h": 62,
+            "top": 502
+          },
+          "lookupTop": 391,
+          "tabsTop": 1195,
+          "tabs": [
+            "Look up a player",
+            "Market overview",
+            "Rising & cooling",
+            "Highs & lows",
+            "By position",
+            "Picks"
+          ],
+          "nudge": "YOUR MARKET · SKAT PACK Your pieces going for more or less than similar players (same position and KTC value) in completed trades. Sells high 2029 4th 11% over "
+        }
+      },
+      "errors": []
+    },
+    "390": {
+      "screenshots": {
+        "after-league-last6": "docs/vault-phone/screenshots/after-league-last6-390.png",
+        "after-league": "docs/vault-phone/screenshots/after-league-390.png",
+        "after-league-draft-upcoming": "docs/vault-phone/screenshots/after-league-draft-upcoming-390.png",
+        "after-managers": "docs/vault-phone/screenshots/after-managers-390.png",
+        "after-trade-menu": "docs/vault-phone/screenshots/after-trade-menu-390.png",
+        "after-trade-calculator": "docs/vault-phone/screenshots/after-trade-calculator-390.png",
+        "after-grades": "docs/vault-phone/screenshots/after-grades-390.png",
+        "after-trade-detail-overview": "docs/vault-phone/screenshots/after-trade-detail-overview-390.png",
+        "after-trade-detail-competition": "docs/vault-phone/screenshots/after-trade-detail-competition-390.png",
+        "after-trade-detail-expanded": "docs/vault-phone/screenshots/after-trade-detail-expanded-390.png",
+        "after-lineage": "docs/vault-phone/screenshots/after-lineage-390.png",
+        "after-players": "docs/vault-phone/screenshots/after-players-390.png",
+        "after-player-card": "docs/vault-phone/screenshots/after-player-card-390.png",
+        "after-market-overview": "docs/vault-phone/screenshots/after-market-overview-390.png",
+        "after-market-lookup": "docs/vault-phone/screenshots/after-market-lookup-390.png"
+      },
+      "checks": {
+        "A": {
+          "firstScreen": {
+            "scrollY": 0,
+            "height": 844,
+            "chartRect": {
+              "top": 401,
+              "bottom": 760
+            },
+            "navTop": 786,
+            "bars": 36,
+            "scrollToShowChart": 0
+          },
+          "links": [
+            {
+              "id": "linkTeamOverview",
+              "text": "Team Overview Roster strengths, needs and plan ›",
+              "href": "team-analyzer.html?league_id=123456789012",
+              "top": 790,
+              "scrollToReveal": 78
+            },
+            {
+              "id": "linkManagers",
+              "text": "Managers Records, trade impact and decisions ›",
+              "href": "managers.html?league_id=123456789012",
+              "top": 790,
+              "scrollToReveal": 78
+            },
+            {
+              "id": "linkStandings",
+              "text": "Standings League table and value over time ›",
+              "href": "app.html?league_id=123456789012",
+              "top": 872,
+              "scrollToReveal": 161
+            },
+            {
+              "id": "linkDraft",
+              "text": "Draft Rookie picks and draft capital ›",
+              "href": "draft.html?league_id=123456789012",
+              "top": 872,
+              "scrollToReveal": 161
+            }
+          ],
+          "fullSeason": {
+            "bars": 18,
+            "defaultRange": "all",
+            "inspected": 18,
+            "recentBars": 6,
+            "last6Label": "W13–W18",
+            "overflow": 0
+          },
+          "upcomingDraft": "Draft Upcoming Rookie draft is open — review picks and order ›"
+        },
+        "managers": {
+          "text": "MANAGER OVERVIEW SKAT PACK Record 13-1 Skat Pack are 13-1 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 13-1 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero. Trade history · Sent and Received See all trades Nov 10, 2026 · vs Salt Factory Gra",
+          "briefTop": 368.375,
+          "evTop": 7267.34375,
+          "chart": false,
+          "recent": [
+            "Nov 10, 2026 · vs Salt Factory Graded Individual unconfirmed SENT Mike Washington Jr. RECEIVED Jacory Croskey-Merritt, 2027 2nd View trade Follow assets Sleeper #T1000000000000000010",
+            "Sep 15, 2026 · vs The Gambler Graded Individual unconfirmed SENT Mike Washington Jr. RECEIVED Dylan Sampson, 2028 2nd View trade Follow assets Sleeper #T1000000000000000002"
+          ],
+          "sent": 2,
+          "received": 2,
+          "viewTrade": 2,
+          "follow": 2
+        },
+        "B": {
+          "chooser": [
+            {
+              "label": "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the live result while you edit. ›",
+              "href": "http://127.0.0.1:42145/trade.html?league_id=123456789012"
+            },
+            {
+              "label": "Trade Grades Review how completed trades were graded, with the price and win evidence behind each grade. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012"
+            },
+            {
+              "label": "Trade History Find completed transactions by team, player or pick and read a one-line summary of each deal. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=history"
+            },
+            {
+              "label": "Trade Lineage Follow a player or pick backward to how it was acquired and forward to its next recorded move. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage"
+            }
+          ],
+          "result": {
+            "aText": "For Skat Pack Slight loss For Salt Factory Slight edge Verdict & why ↑",
+            "bText": "For Skat Pack Slight loss For Salt Factory Slight edge Verdict & why ↑",
+            "visible": true,
+            "rect": {
+              "top": 169,
+              "bottom": 223,
+              "docTop": 6139
+            },
+            "scrollY": 5970,
+            "beforePinned": true,
+            "belowSearch": true,
+            "inView": true,
+            "scrollDistanceToResult": 0
+          },
+          "dock": [
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 701,
+                "bottom": 778
+              }
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 701,
+                "bottom": 778
+              }
+            },
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 701,
+                "bottom": 778
+              }
+            }
+          ],
+          "backRestoresOffer": {
+            "before": "Skat Pack SENDS 1st ’27 2027 Late 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕",
+            "after": "Skat Pack SENDS 1st ’27 2027 Late 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕"
+          },
+          "resumeHref": "http://127.0.0.1:42145/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-1&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-1&vctx_get=player%3A12481"
+        },
+        "C": {
+          "takeaway": "Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr..",
+          "card": "Nov 10, 2026 Unfair 80% off › Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr.. Skat Pack Value gained · price SENT RB Mike Washington Jr. RECEIVED RB Jacory Croskey-Merritt 2nd 27 2027 2nd Allocated wins unavailable Direct reversal unavailable Salt Factory Value lost · price SENT RB Jacory Croskey-Merritt 2nd 27 2027 2nd RECEIVED RB Mike Washingto",
+          "cardTop": 811.875,
+          "evTop": 2866.4375
+        },
+        "E": {
+          "tabs": [
+            "Overview",
+            "See price history",
+            "Timing",
+            "See weekly results",
+            "Competition",
+            "See full calculation"
+          ],
+          "panels": {
+            "overview": "WHY THIS GRADE Unfair Skat Pack received Jacory Croskey-Merritt, 2027 2nd; Salt Factory received Mike Washington Jr.. Skat Pack paid 80% under then (Unfair) · 88% under today (Unfair) ±14% from how much these pieces' prices have swung lately Skat Pack Allocate",
+            "price": "Price · Roster · Timeline Prices at the time of the trade. Past rosters or game data are missing, so only price can be graded. ← Skat Pack Salt Factory → Overall Unavailable — — Price 80.4% · Unfair 80.4% Underpay 80.4% Overpay Who pays more? Roster Evidence i",
+            "timing": "Market return & trade timing Skat Pack Received package 7,305 → 7,441 +136 change in received assets Relative value at trade +4,188 · now +4,660 Relative swing +472 Salt Factory Received package 3,117 → 2,781 -336 change in received assets Relative value at tr",
+            "production": "Lineup, player & championship analysis Trade return · value vs. winning Price paid, actual player production, estimated competitive benefit and title results. Trade week · W10 Who actually received the points in Sleeper, even if the asset changed teams midweek",
+            "competition": "Competitive impact & championship outlook Skat Pack Market value at trade +4,188 Market value today +4,562 Acquired starter points — Missing evidence Allocated wins Allocated wins unavailable Allocated playoff wins — Missing evidence Title-game win credit — Mi",
+            "evidence": "Evidence, lineage & saved inputs Asset lineage · What these assets became Skat Pack No linked later trade in the recorded history. Salt Factory No linked later trade in the recorded history. Complete asset chain · what these assets became Asset lifecycle · inv"
+          }
+        },
+        "lineage": {
+          "focus": "Lineage chain for Jacory Croskey-Merritt Show all assets",
+          "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
+        },
+        "F": {
+          "player": {
+            "name": "Chris Bell",
+            "scrollY": 3039,
+            "rowTop": 436
+          },
+          "cardLinks": {
+            "market": "market.html?league_id=123456789012&p=chris%20bell",
+            "history": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
+          },
+          "back": {
+            "dialogOpen": false,
+            "search": "",
+            "pos": "WR",
+            "rows": 80,
+            "scrollY": 3087,
+            "selected": "Selected player: Chris Bell · WR · MIA · 2,716",
+            "current": "Chris Bell",
+            "rowTop": 436
+          }
+        },
+        "market": {
+          "intro": "See what assets are worth, how prices have moved, and what comparable trades show. Start with a player or pick lookup, then open a view for history and evidence.",
+          "heading": "Market overview",
+          "lookupVisible": true,
+          "lookupLabel": "Look up a player or pick",
+          "lookupBox": {
+            "h": 62,
+            "top": -208
+          },
+          "lookupTop": 326,
+          "tabsTop": 1088,
+          "tabs": [
+            "Look up a player",
+            "Market overview",
+            "Rising & cooling",
+            "Highs & lows",
+            "By position",
+            "Picks"
+          ],
+          "nudge": "YOUR MARKET · SKAT PACK Your pieces going for more or less than similar players (same position and KTC value) in completed trades. Sells high 2029 4th 11% over "
+        }
+      },
+      "errors": []
+    },
+    "430": {
+      "screenshots": {
+        "after-league": "docs/vault-phone/screenshots/after-league-430.png",
+        "after-managers": "docs/vault-phone/screenshots/after-managers-430.png",
+        "after-trade-menu": "docs/vault-phone/screenshots/after-trade-menu-430.png",
+        "after-trade-calculator": "docs/vault-phone/screenshots/after-trade-calculator-430.png",
+        "after-grades": "docs/vault-phone/screenshots/after-grades-430.png",
+        "after-trade-detail-expanded": "docs/vault-phone/screenshots/after-trade-detail-expanded-430.png",
+        "after-lineage": "docs/vault-phone/screenshots/after-lineage-430.png",
+        "after-players": "docs/vault-phone/screenshots/after-players-430.png",
+        "after-market-overview": "docs/vault-phone/screenshots/after-market-overview-430.png",
+        "after-market-lookup": "docs/vault-phone/screenshots/after-market-lookup-430.png"
+      },
+      "checks": {
+        "A": {
+          "firstScreen": {
+            "scrollY": 0,
+            "height": 844,
+            "chartRect": {
+              "top": 401,
+              "bottom": 760
+            },
+            "navTop": 786,
+            "bars": 36,
+            "scrollToShowChart": 0
+          },
+          "links": [
+            {
+              "id": "linkTeamOverview",
+              "text": "Team Overview Roster strengths, needs and plan ›",
+              "href": "team-analyzer.html?league_id=123456789012",
+              "top": 790,
+              "scrollToReveal": 78
+            },
+            {
+              "id": "linkManagers",
+              "text": "Managers Records, trade impact and decisions ›",
+              "href": "managers.html?league_id=123456789012",
+              "top": 790,
+              "scrollToReveal": 78
+            },
+            {
+              "id": "linkStandings",
+              "text": "Standings League table and value over time ›",
+              "href": "app.html?league_id=123456789012",
+              "top": 872,
+              "scrollToReveal": 161
+            },
+            {
+              "id": "linkDraft",
+              "text": "Draft Rookie picks and draft capital ›",
+              "href": "draft.html?league_id=123456789012",
+              "top": 872,
+              "scrollToReveal": 161
+            }
+          ],
+          "fullSeason": {
+            "bars": 18,
+            "defaultRange": "all",
+            "inspected": 18,
+            "recentBars": 6,
+            "last6Label": "W13–W18",
+            "overflow": 0
+          },
+          "upcomingDraft": "Draft Upcoming Rookie draft is open — review picks and order ›"
+        },
+        "managers": {
+          "text": "MANAGER OVERVIEW SKAT PACK Record 13-1 Skat Pack are 13-1 in the league. Allocated trade win impact is unavailable because no trade has covered weeks yet. RECORD 13-1 Recorded league games ALLOCATED TRADE WINS EST. Unavailable No covered trade weeks yet RECORDED TRADES 2 2 need outcome evidence Trade impact by season Chart unavailable: no season has covered trade weeks yet. Missing outcomes are not shown as zero. Trade history · Sent and Received See all trades Nov 10, 2026 · vs Salt Factory Gra",
+          "briefTop": 345.28125,
+          "evTop": 6935.421875,
+          "chart": false,
+          "recent": [
+            "Nov 10, 2026 · vs Salt Factory Graded Individual unconfirmed SENT Mike Washington Jr. RECEIVED Jacory Croskey-Merritt, 2027 2nd View trade Follow assets Sleeper #T1000000000000000010",
+            "Sep 15, 2026 · vs The Gambler Graded Individual unconfirmed SENT Mike Washington Jr. RECEIVED Dylan Sampson, 2028 2nd View trade Follow assets Sleeper #T1000000000000000002"
+          ],
+          "sent": 2,
+          "received": 2,
+          "viewTrade": 2,
+          "follow": 2
+        },
+        "B": {
+          "chooser": [
+            {
+              "label": "BUILD A TRADE Build a trade Pick both teams, add players or picks, and see the live result while you edit. ›",
+              "href": "http://127.0.0.1:42145/trade.html?league_id=123456789012"
+            },
+            {
+              "label": "Trade Grades Review how completed trades were graded, with the price and win evidence behind each grade. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012"
+            },
+            {
+              "label": "Trade History Find completed transactions by team, player or pick and read a one-line summary of each deal. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=history"
+            },
+            {
+              "label": "Trade Lineage Follow a player or pick backward to how it was acquired and forward to its next recorded move. ›",
+              "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage"
+            }
+          ],
+          "result": {
+            "aText": "For Skat Pack Slight loss For Salt Factory Slight edge Verdict & why ↑",
+            "bText": "For Skat Pack Slight loss For Salt Factory Slight edge Verdict & why ↑",
+            "visible": true,
+            "rect": {
+              "top": 170,
+              "bottom": 223,
+              "docTop": 5850
+            },
+            "scrollY": 5680,
+            "beforePinned": true,
+            "belowSearch": true,
+            "inView": true,
+            "scrollDistanceToResult": 0
+          },
+          "dock": [
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 722,
+                "bottom": 778
+              }
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 722,
+                "bottom": 778
+              }
+            },
+            {
+              "exists": true,
+              "visible": false,
+              "ok": true
+            },
+            {
+              "exists": true,
+              "visible": true,
+              "ok": true,
+              "hits": [],
+              "rect": {
+                "top": 722,
+                "bottom": 778
+              }
+            }
+          ],
+          "backRestoresOffer": {
+            "before": "Skat Pack SENDS 1st ’27 2027 Late 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕",
+            "after": "Skat Pack SENDS 1st ’27 2027 Late 1st Pick 4,967 ✕ Salt Factory SENDS RB Cam Skattebo RB · NYG · 24 3,817 ✕"
+          },
+          "resumeHref": "http://127.0.0.1:42145/trade.html?league_id=123456789012&a=1&b=4&give_a=k_2027-1-1&give_b=p_12481&vctx_team=1&vctx_partner=4&vctx_give=pick%3A2027-1-1&vctx_get=player%3A12481"
+        },
+        "C": {
+          "takeaway": "Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr..",
+          "card": "Nov 10, 2026 Unfair 80% off › Skat Pack acquired Jacory Croskey-Merritt and a 2027 2nd from Salt Factory for Mike Washington Jr.. Skat Pack Value gained · price SENT RB Mike Washington Jr. RECEIVED RB Jacory Croskey-Merritt 2nd 27 2027 2nd Allocated wins unavailable Direct reversal unavailable Salt Factory Value lost · price SENT RB Jacory Croskey-Merritt 2nd 27 2027 2nd RECEIVED RB Mike Washingto",
+          "cardTop": 738.78125,
+          "evTop": 2709.765625
+        },
+        "E": {
+          "tabs": [
+            "Overview",
+            "See price history",
+            "Timing",
+            "See weekly results",
+            "Competition",
+            "See full calculation"
+          ],
+          "panels": {
+            "overview": "WHY THIS GRADE Unfair Skat Pack received Jacory Croskey-Merritt, 2027 2nd; Salt Factory received Mike Washington Jr.. Skat Pack paid 80% under then (Unfair) · 88% under today (Unfair) ±14% from how much these pieces' prices have swung lately Skat Pack Allocate",
+            "price": "Price · Roster · Timeline Prices at the time of the trade. Past rosters or game data are missing, so only price can be graded. ← Skat Pack Salt Factory → Overall Unavailable — — Price 80.4% · Unfair 80.4% Underpay 80.4% Overpay Who pays more? Roster Evidence i",
+            "timing": "Market return & trade timing Skat Pack Received package 7,305 → 7,441 +136 change in received assets Relative value at trade +4,188 · now +4,660 Relative swing +472 Salt Factory Received package 3,117 → 2,781 -336 change in received assets Relative value at tr",
+            "production": "Lineup, player & championship analysis Trade return · value vs. winning Price paid, actual player production, estimated competitive benefit and title results. Trade week · W10 Who actually received the points in Sleeper, even if the asset changed teams midweek",
+            "competition": "Competitive impact & championship outlook Skat Pack Market value at trade +4,188 Market value today +4,562 Acquired starter points — Missing evidence Allocated wins Allocated wins unavailable Allocated playoff wins — Missing evidence Title-game win credit — Mi",
+            "evidence": "Evidence, lineage & saved inputs Asset lineage · What these assets became Skat Pack No linked later trade in the recorded history. Salt Factory No linked later trade in the recorded history. Complete asset chain · what these assets became Asset lifecycle · inv"
+          }
+        },
+        "lineage": {
+          "focus": "Lineage chain for Jacory Croskey-Merritt Show all assets",
+          "href": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage&asset=player%3A12533&asset_name=Jacory+Croskey-Merritt"
+        },
+        "F": {
+          "player": {
+            "name": "Chris Bell",
+            "scrollY": 3039,
+            "rowTop": 436
+          },
+          "cardLinks": {
+            "market": "market.html?league_id=123456789012&p=chris%20bell",
+            "history": "http://127.0.0.1:42145/trade_grades.html?league_id=123456789012&section=lineage&asset_name=chris+bell&asset=player%3A13311"
+          },
+          "back": {
+            "dialogOpen": false,
+            "search": "",
+            "pos": "WR",
+            "rows": 80,
+            "scrollY": 3087,
+            "selected": "Selected player: Chris Bell · WR · MIA · 2,716",
+            "current": "Chris Bell",
+            "rowTop": 436
+          }
+        },
+        "market": {
+          "intro": "See what assets are worth, how prices have moved, and what comparable trades show. Start with a player or pick lookup, then open a view for history and evidence.",
+          "heading": "Market overview",
+          "lookupVisible": true,
+          "lookupLabel": "Look up a player or pick",
+          "lookupBox": {
+            "h": 62,
+            "top": -168
+          },
+          "lookupTop": 303,
+          "tabsTop": 1005,
+          "tabs": [
+            "Look up a player",
+            "Market overview",
+            "Rising & cooling",
+            "Highs & lows",
+            "By position",
+            "Picks"
+          ],
+          "nudge": "YOUR MARKET · SKAT PACK Your pieces going for more or less than similar players (same position and KTC value) in completed trades. Sells high 2029 4th 11% over "
+        }
+      },
+      "errors": []
+    },
+    "1280": {
+      "screenshots": {
+        "after-desktop-league": "docs/vault-phone/screenshots/after-desktop-league-1280.png",
+        "after-desktop-trade": "docs/vault-phone/screenshots/after-desktop-trade-1280.png",
+        "after-desktop-managers": "docs/vault-phone/screenshots/after-desktop-managers-1280.png",
+        "after-desktop-market": "docs/vault-phone/screenshots/after-desktop-market-1280.png"
+      },
+      "checks": {
+        "desktopLeague": {
+          "kicker": "FRONT OFFICE / DASHBOARD",
+          "status": "Your team today · Vault Audit Fixture Dynasty",
+          "tiles": "RECORD 13-1 PLAYOFF ODDS 96% TITLE ODDS 16% ROSTER VALUE RANK 1st of 10",
+          "chartDisplay": "none",
+          "linksDisplay": "none",
+          "workspace": [
+            "Dashboard",
+            "Weekly recap"
+          ],
+          "order": {
+            "tiles": 245,
+            "toolbar": 378,
+            "quick": 454,
+            "outlook": 678
+          },
+          "quickCols": 2,
+          "overflow": 0
+        },
+        "desktopTrade": {
+          "path": "/trade.html",
+          "query": "?league_id=123456789012&a=1",
+          "tabs": [
+            "Trade Calculator",
+            "Trade Coach",
+            "Trade Grades ↗",
+            "Managers ↗",
+            "Draft Center ↗",
+            "Activity ↗"
+          ],
+          "desktopTabsVisible": true,
+          "phoneTabsVisible": false,
+          "selectable": "1",
+          "overflow": 0
+        },
+        "desktopManagers": {
+          "briefDisplay": "none",
+          "scorecard": true,
+          "shortcuts": [
+            "Trade Calculator ↗",
+            "Trade Coach ↗",
+            "Trade Grades ↗",
+            "Draft Center ↗",
+            "All league transactions ↗"
+          ],
+          "shortcutsVisible": true,
+          "order": {
+            "evidence": 317,
+            "lifecycle": 506,
+            "shortcuts": 624,
+            "search": 686,
+            "summary": 737,
+            "record": 1797,
+            "market": 4716
+          },
+          "overflow": 0
+        },
+        "desktopMarket": {
+          "introDisplay": "none",
+          "heroDisplay": "none",
+          "tabs": [
+            "Look up a player",
+            "All players",
+            "Rising & cooling",
+            "Highs & lows",
+            "By position",
+            "Picks"
+          ],
+          "heading": "All players by market",
+          "shortcut": "Completed trade search ↗",
+          "workspaces": [
+            "Player Market",
+            "Trade Database",
+            "Trade Lab",
+            "Market & profiles",
+            "Rankings",
+            "Compare players"
+          ],
+          "overflow": 0
+        }
+      },
+      "errors": []
+    }
+  },
+  "endedAt": "2027-01-01T23:20:56.415Z"
+}

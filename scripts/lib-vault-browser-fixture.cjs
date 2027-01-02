@@ -144,22 +144,22 @@ function fixtureRoute(fixture, origin) {
     try {
       if (url.startsWith(origin)) return route.continue();
       if (!url.startsWith('https://api.sleeper.app/')) return route.abort();
-      const u = new URL(url), p = u.pathname;
-      const json = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(data) });
+      const u = new URL(url), p = u.pathname, lid = String(fixture.league?.league_id || '123');
+      const json = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }, body: JSON.stringify(data) });
       if (p === '/schedule/nfl/regular/2026') return json(fixture.schedule);
       if (/^\/v1\/stats\/nfl\/regular\/2026\/\d+$/.test(p)) return json(fixture.statsWeek);
       if (p === '/v1/state/nfl') return json({ season: '2026', week: 17, season_type: 'regular', leg: 17 });
       if (p === '/v1/players/nfl') return json(fixture.players);
-      if (p === '/v1/league/123') return json(fixture.league);
+      if (p === '/v1/league/' + lid) return json(fixture.league);
       if (p === '/v1/league/999' || p.startsWith('/v1/league/999/')) return json({ error: 'not found' }, 404);
-      if (p === '/v1/league/123/users') return json(fixture.users);
-      if (p === '/v1/league/123/rosters') return json(fixture.rosters);
-      if (p === '/v1/league/123/traded_picks') return json(fixture.traded_picks);
-      if (p === '/v1/league/123/drafts') return json(fixture.drafts);
+      if (p === '/v1/league/' + lid + '/users') return json(fixture.users);
+      if (p === '/v1/league/' + lid + '/rosters') return json(fixture.rosters);
+      if (p === '/v1/league/' + lid + '/traded_picks') return json(fixture.traded_picks);
+      if (p === '/v1/league/' + lid + '/drafts') return json(fixture.drafts);
       if (p === '/v1/draft/D123/picks') return json(fixture.draftPicks);
-      if (p === '/v1/league/123/winners_bracket' || p === '/v1/league/123/losers_bracket') return json(fixture.bracket);
-      if (/^\/v1\/league\/123\/transactions\/\d+$/.test(p)) { const w = Number(p.split('/').pop()); return json(fixture.transactions[w] || []); }
-      if (/^\/v1\/league\/123\/matchups\/\d+$/.test(p)) { const w = Number(p.split('/').pop()); return json(fixture.matchups[w] || []); }
+      if (p === '/v1/league/' + lid + '/winners_bracket' || p === '/v1/league/' + lid + '/losers_bracket') return json(fixture.bracket);
+      if (new RegExp('^/v1/league/' + lid + '/transactions/\\d+$').test(p)) { const w = Number(p.split('/').pop()); return json(fixture.transactions[w] || []); }
+      if (new RegExp('^/v1/league/' + lid + '/matchups/\\d+$').test(p)) { const w = Number(p.split('/').pop()); return json(fixture.matchups[w] || []); }
       return json({ error: 'unmocked ' + p }, 404);
     } catch { return route.abort(); }
   };

@@ -290,6 +290,7 @@
       <div class="flex flex-wrap gap-2 mb-3">${cardActions(r)}</div>
       <div id="pcHolder" class="text-[12px] text-zinc-400 mb-3 empty:hidden"></div>
       <div id="pcEvidence" class="mb-4 empty:hidden"></div>
+      <div id="pcMoves" class="mb-4"></div>
       <div class="grid grid-cols-4 gap-2 text-center py-3 border-y border-white/10 mb-4">
         <div><div class="mono text-[15px] text-zinc-100">${fmtInt(r.value)}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5"><span data-term="value">Value</span></div></div>
         <div><div class="mono text-[15px] text-zinc-100">${r.posRank ? '#' + r.posRank + ' of ' + r.posCount : '—'}</div><div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-0.5">${r.pos || 'Pos'} Rank</div></div>
@@ -301,7 +302,6 @@
       <div id="pcWeekly" class="mb-4"></div>
       <div id="pcMarket" class="mb-4"></div>
       <div id="pcTrades" class="mb-4 empty:hidden"></div>
-      <div id="pcMoves" class="mb-4">${r.pid ? `<button type="button" data-moves="${r.pid}" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">His trades in this league</button>` : ''}</div>
       <div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-2">Value Over Time${Vault.info('valueOverTime')}</div>
       <div id="pcValueChart">${valueChart}</div>
       <div class="text-[11px] text-zinc-400 uppercase tracking-wider mt-4 mb-2">PPG Over Time${Vault.info('ppgOverTime')}</div>
@@ -312,15 +312,18 @@
 
   // From the card, straight to what you'd do next (user, 2026-11-05).
   function cardActions(r) {
-    const link = (href, text) => `<a href="${href}" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${text}</a>`;
+    const link = (href, text) => `<a href="${href}" class="inline-flex items-center min-h-[44px] text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${text}</a>`;
     const name = encodeURIComponent(r.norm);
-    const linkTo=(page,params)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));return Vault.escapeHtml(u.href);};
+    const linkTo=(page,params)=>{const u=new URL(Vault.linkTo(page),location.href);for(const [k,v] of Object.entries(params))if(v!=null&&v!=='')u.searchParams.set(k,String(v));return Vault.escapeHtml(u.href);};
+    const historyParams={section:'lineage',asset_name:r.name||r.norm};
+    if(r.pid)historyParams.asset='player:'+r.pid;
     return [r.pid ? link(`${Vault.linkTo('trade.html')}&coach=player&player=p_${r.pid}`, 'Build a trade') : '',
-      link(`${Vault.linkTo('market.html')}&p=${name}`, 'Market page'),
+      link(`${Vault.linkTo('market.html')}&p=${name}`, 'Market information'),
+      link(linkTo('trade_grades.html',historyParams), 'Asset history'),
       link(`${Vault.linkTo('compare.html')}&p=${name}`, 'Compare'),
       link(linkTo('trade_database.html',{q:r.name||r.norm}), 'Search trade database'),
       r.pid?link(linkTo('trade_grades.html',{q:r.name||r.norm}), 'League trade grades'):'',
-      `<button type="button" data-card-watch="${Vault.escapeHtml(r.norm)}" class="text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${Vault.isWatched(r.norm) ? '★ Watching' : '☆ Watch'}</button>`].join('');
+      `<button type="button" data-card-watch="${Vault.escapeHtml(r.norm)}" class="inline-flex items-center min-h-[44px] text-[12px] px-3 py-1.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25">${Vault.isWatched(r.norm) ? '★ Watching' : '☆ Watch'}</button>`].join('');
   }
   // His projection in each playoff week: byes and injuries show, which the season average hides.
   function playoffHtml(r) {
@@ -447,26 +450,80 @@
     }
     return dailyMarketLoading;
   }
+  const lineageCache = new Map();
+  function lineageDay(ts){ return Number.isFinite(ts) ? new Date(ts).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}) : 'Date unavailable'; }
+  function lineageTradeLink(id){
+    try { const u = new URL(Vault.linkTo('trade_grades.html'), location.href); u.hash = 'trade-' + encodeURIComponent(id); return u.href; }
+    catch { return Vault.linkTo('trade_grades.html') + '#trade-' + encodeURIComponent(id); }
+  }
+  function assetLineageHtml(moves, playerName) {
+    const esc = Vault.escapeHtml;
+    const spells = [];
+    for (const m of moves) {
+      const cur = spells[spells.length - 1];
+      if (cur && cur.to == null && String(cur.teamId) === String(m.fromId)) cur.to = m.at;
+      if (!cur || cur.to != null || String(cur.teamId) !== String(m.toId)) spells.push({ teamId: m.toId, team: m.to, from: m.at, to: null });
+      else cur.to = m.at;
+    }
+    const spellHtml = spells.length ? `<div class="pl-block"><h5>Roster tenure</h5><div class="pl-spells">${spells.map(sp => {
+      const days = sp.to != null ? Math.max(0, Math.round((sp.to - sp.from) / 864e5)) : null;
+      return `<div class="pl-spell"><span class="pl-spell-mark" aria-hidden="true"></span><div><strong>${esc(sp.team)}</strong><span>${lineageDay(sp.from)} → ${sp.to != null ? lineageDay(sp.to) + ' · ' + days + ' day' + (days === 1 ? '' : 's') : 'latest known team'}</span></div></div>`;
+    }).join('')}</div><p class="pl-note">Tenure uses only recorded completed trade events. Dates without a completed trade are not inferred.</p></div>` : '';
+    const events = moves.length ? `<ol class="pl-timeline">${moves.map((m, i) => {
+      const sentFrom = m.sentByFrom.join(', '), sentTo = m.sentByTo.join(', ') || 'nothing';
+      return `<li class="pl-event"><div class="pl-event-when"><span class="pl-event-dot" aria-hidden="true"></span><span>${i === 0 ? 'Acquired' : 'Traded'}</span><time>${lineageDay(m.at)}</time></div><div class="pl-event-body">
+        <div class="pl-event-title">${esc(m.from)} → ${esc(m.to)}</div>
+        <div class="pl-team-line"><strong>${esc(m.from)}</strong><span><span class="pl-tag is-sent">Sent</span>${esc(sentFrom)}</span><span><span class="pl-tag is-received">Received</span>${esc(sentTo)}</span></div>
+        <div class="pl-team-line"><strong>${esc(m.to)}</strong><span><span class="pl-tag is-sent">Sent</span>${esc(sentTo)}</span><span><span class="pl-tag is-received">Received</span>${esc(sentFrom)}</span></div>
+        ${m.id ? `<a class="vault-link pl-link" href="${esc(lineageTradeLink(m.id))}">View trade details ↗</a>` : '<span class="pl-note">Trade ID unavailable in the recorded transaction.</span>'}
+      </div></li>`;
+    }).join('')}</ol>` : `<p class="pl-empty">No completed trades for ${esc(playerName)} are recorded in this league. Asset lineage starts when a trade is recorded; no moves are invented.</p>`;
+    return `<div class="pl-lineage" aria-label="Asset lineage for ${esc(playerName)}"><div class="pl-lineage-head"><h4>Trade history &amp; asset lineage</h4><p>${moves.length} completed trade${moves.length === 1 ? '' : 's'} · chronological acquisition, tenure and departure</p></div>${spellHtml}<div class="pl-block"><h5>Chronological events</h5>${events}</div></div>`;
+  }
   async function renderMoves(pid) {
     const box = document.getElementById('pcMoves');
-    box.innerHTML = '<div class="text-[12px] text-zinc-400">Reading every season of this league…</div>';
+    if (!box) return;
+    if (!leagueObj?.league_id) {
+      box.innerHTML = '<div class="text-[12px] text-zinc-400">Open a league to load trade history and asset lineage.</div>';
+      return;
+    }
+    const key = String(pid) + '|' + String(leagueObj.league_id);
+    if (!lineageCache.has(key)) {
+      const p = (async () => {
+        const [chain, db] = await Promise.all([Vault.fetchSeasonChain(leagueObj.league_id, leagueObj), Vault.fetchSleeperPlayers()]);
+        const nameOf = id => { const p = db[id]; return p ? ((`${p.first_name || ''} ${p.last_name || ''}`).trim() || `Player ${id}`) : `Player ${id}`; };
+        const playerName = nameOf(pid);
+        const seasonMoves = await Promise.all(chain.map(async s => {
+          const url = what => `https://api.sleeper.app/v1/league/${s.leagueId}/${what}`;
+          const [rosters, users, ...weeks] = await Promise.all([Vault.sleeperJson(url('rosters'), 60), Vault.sleeperJson(url('users'), 60), ...Array.from({ length: 18 }, (_, i) => Vault.sleeperJson(url(`transactions/${i + 1}`), 60).catch(() => []))]);
+          const team = id => Vault.teamLabel(users.find(u => u.user_id === rosters.find(x => x.roster_id === +id)?.owner_id), id);
+          return weeks.flat().filter(t => t.type === 'trade' && t.status === 'complete' && (t.adds || {})[pid] != null).map(t => {
+            const to = +t.adds[pid], from = +(t.drops || {})[pid];
+            const playersTo = Object.entries(t.adds || {}).filter(([id, r]) => +r === to && String(id) !== String(pid)).map(([id]) => nameOf(id));
+            const playersFrom = Object.entries(t.adds || {}).filter(([id, r]) => +r === from && String(id) !== String(pid)).map(([id]) => nameOf(id));
+            const picks = Array.isArray(t.draft_picks) ? t.draft_picks : [];
+            const pickName = pk => { try { return Vault.pickName({ season: pk.season, round: pk.round }); } catch { return `${pk.season || ''} round ${pk.round || '?'} pick`; } };
+            const picksTo = picks.filter(pk => +pk.owner_id === to && +pk.previous_owner_id !== to).map(pickName);
+            const picksFrom = picks.filter(pk => +pk.owner_id === from && +pk.previous_owner_id !== from).map(pickName);
+            const sentByFrom = [playerName, ...playersTo, ...picksTo];
+            const sentByTo = [...playersFrom, ...picksFrom];
+            return { at: Number(t.created || t.status_updated), id: t.transaction_id != null ? String(t.transaction_id) : '', fromId: from, toId: to, from: team(from), to: team(to), sentByFrom, sentByTo, playerName };
+          });
+        }));
+        return { playerName, moves: seasonMoves.flat().filter(m => Number.isFinite(m.at)).sort((a, b) => a.at - b.at) };
+      })();
+      lineageCache.set(key, p);
+      p.catch(() => lineageCache.delete(key));
+    }
+    box.innerHTML = '<div class="text-[12px] text-zinc-400">Loading trade history &amp; asset lineage…</div>';
     try {
-      const [chain, db] = await Promise.all([Vault.fetchSeasonChain(leagueObj.league_id, leagueObj), Vault.fetchSleeperPlayers()]);
-      const nameOf = id => { const p = db[id]; return p ? `${p.first_name || ''} ${p.last_name || ''}`.trim() : 'a player'; };
-      const seasons = await Promise.all(chain.map(async s => {
-        const url = what => `https://api.sleeper.app/v1/league/${s.leagueId}/${what}`;
-        const [rosters, users, ...weeks] = await Promise.all([Vault.sleeperJson(url('rosters'), 60), Vault.sleeperJson(url('users'), 60), ...Array.from({ length: 18 }, (_, i) => Vault.sleeperJson(url(`transactions/${i + 1}`), 60).catch(() => []))]);
-        const team = id => Vault.teamLabel(users.find(u => u.user_id === rosters.find(x => x.roster_id === +id)?.owner_id), id);
-        return weeks.flat().filter(t => t.type === 'trade' && t.status === 'complete' && (t.adds || {})[pid] != null).map(t => {
-          const to = +t.adds[pid], from = +(t.drops || {})[pid];
-          const gave = [...Object.entries(t.adds).filter(([, r2]) => +r2 === from).map(([id]) => nameOf(id)), ...(t.draft_picks || []).filter(pk => +pk.owner_id === from).map(pk => Vault.pickName({ season: pk.season, round: pk.round }))];
-          return { at: t.created || t.status_updated, to: team(to), from: team(from), gave };
-        });
-      }));
-      const moves = seasons.flat().sort((a, b) => b.at - a.at);
+      const { moves, playerName } = await lineageCache.get(key);
       if (document.getElementById('pcMoves') !== box) return;
-      box.innerHTML = `<div class="text-[11px] text-zinc-400 uppercase tracking-wider mb-1">His trades in this league</div>${moves.length ? moves.map(m => `<div class="py-2 border-t border-white/5 text-[12px]"><div class="text-[11px] text-zinc-500">${new Date(m.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div><div class="text-zinc-200">${Vault.escapeHtml(m.from)} to ${Vault.escapeHtml(m.to)}</div><div class="text-zinc-400">for ${Vault.escapeHtml(m.gave.join(', ') || 'nothing')}</div></div>`).join('') : '<div class="text-[12px] text-zinc-400">He hasn\'t been traded in this league.</div>'}`;
-    } catch (e) { console.error(e); box.innerHTML = `<div class="text-[12px] text-zinc-400">${Vault.escapeHtml(Vault.loadError(e))}</div>`; }
+      box.innerHTML = assetLineageHtml(moves, playerName);
+    } catch (e) {
+      if (document.getElementById('pcMoves') !== box) return;
+      box.innerHTML = `<div class="pl-empty"><p>${Vault.escapeHtml(Vault.loadError(e))}</p><button type="button" data-moves="${Vault.escapeHtml(pid)}" class="ds-btn ds-btn-secondary ds-btn-sm">Try again</button></div>`;
+    }
   }
   document.addEventListener('click', e => { const b = e.target.closest?.('[data-moves]'); if (b) renderMoves(b.dataset.moves); });
   function renderRecentTrades(r) {
@@ -800,7 +857,7 @@
   function drawCard(r) {
     body().innerHTML = r.isPick ? renderPickCard(r) : renderPlayerCard(r);
     box.firstElementChild.scrollTop = 0;
-    if (!r.isPick) { renderPlayerMarket(r); renderWeekly(r); renderHolder(r); renderEvidence(r); }
+    if (!r.isPick) { renderPlayerMarket(r); renderWeekly(r); renderHolder(r); renderEvidence(r); if (r.pid) renderMoves(r.pid); }
   }
   async function open(norm, name = '') {
     show();
@@ -906,5 +963,5 @@
   }
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } });
   document.addEventListener('click', e => { if (e.target.closest?.('#vnSearch')) openSearch(); });
-  window.PlayerCard = { load, loadDistributions, open, outTip, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
+  window.PlayerCard = { load, loadDistributions, open, outTip, dismiss() { if (box && isOpen()) hide(); }, setWindow(days) { trendWindowDays = days; applyTrendWindow(); } };
 })();

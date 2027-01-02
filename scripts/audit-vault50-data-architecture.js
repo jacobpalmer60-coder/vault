@@ -9,10 +9,10 @@ const roles={
  'draft.html':'draft and pick history','grade.html':'individual trade evaluation','how_we_grade.html':'methodology',
  'index.html':'entry and navigation','league_history.html':'historical league evidence','managers.html':'manager and investment evidence',
  'market.html':'market and player lookup','offline.html':'offline fallback','patch_notes.html':'release notes',
- 'player_rankings.html':'player rankings','playoffs.html':'playoff race','proof.html':'research validation',
+ 'players.html':'player directory','player_rankings.html':'player rankings','playoffs.html':'playoff race','proof.html':'research validation',
  'status.html':'control and data coverage','team-analyzer.html':'roster construction','today.html':'team summary',
  'trade.html':'calculator, Coach and hypothetical strategy','trade_database.html':'observed trade archive',
- 'trade_grades.html':'completed trade evaluation','trade_lab.html':'market trade research',
+ 'trade_home.html':'mobile trade workspace chooser','trade_grades.html':'completed trade evaluation','trade_lab.html':'market trade research',
  'transition.html':'hypothetical league transition','weekly_recap.html':'weekly results'
 };
 const sites=s=>s.split(/\n/).flatMap((line,i)=>/\bfetch\s*\(/.test(line)?[{line:i+1,expressions:(line.match(/\bfetch\s*\(/g)||[]).length,source:line.trim().slice(0,240)}]:[]);

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="brand/vault-dial-64.png" type="image/png" sizes="64x64">
+  <link rel="icon" href="brand/vault-dial-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="brand/vault-dial-180.png">
+<title>Players — The Vault</title>
+<meta name="description" content="Search and filter dynasty players, open a player profile, and jump to rankings, comparisons, market value and asset history.">
+<meta property="og:title" content="Players — The Vault">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Vault">
+<meta name="theme-color" content="#101114">
+<link rel="manifest" href="site.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The Vault">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vault.css?v=55dd5d3c">
+<link rel="stylesheet" href="tailwind.css?v=77ee1935">
+<link rel="stylesheet" href="vault-ds.css?v=6e51b3fe">
+<style>
+.players-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.players-links{display:flex;gap:8px;flex-wrap:wrap}
+.players-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.players-filters .ds-search{flex:1 1 220px;min-width:0}
+.players-pos{display:flex;gap:6px;flex-wrap:wrap}
+.players-pos button{min-height:44px;padding:0 13px;border-radius:999px;border:1px solid var(--v-border);background:var(--v-surface);color:var(--v-text-2);font-size:13px;font-weight:600}
+.players-pos button[aria-pressed="true"]{background:var(--v-gold-soft);border-color:var(--v-gold-line);color:var(--v-gold-hi)}
+.players-selected{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:10px 12px;border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface);font-size:12.5px;color:var(--v-text-2)}
+.players-selected strong{color:var(--v-text)}
+.players-selected .ds-btn{min-height:40px}
+.players-list{display:flex;flex-direction:column;border:1px solid var(--v-border);border-radius:var(--v-radius-lg);background:var(--v-surface);overflow:hidden}
+.players-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:9px 12px;border:0;border-top:1px solid var(--v-border);background:transparent;color:var(--v-text);text-align:left;cursor:pointer}
+.players-row:first-child{border-top:0}
+.players-row:hover,.players-row:focus-visible{background:var(--v-surface-raised)}
+.players-row[aria-current="true"]{background:var(--v-gold-soft);box-shadow:inset 3px 0 0 var(--v-gold)}
+.players-row .pos-badge{justify-self:center}
+.players-row>span:nth-child(2){display:flex;flex-direction:column;min-width:0}
+.players-row .p-name{display:block;font-size:14.5px;font-weight:650;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.players-row .p-meta{display:block;font-size:11.5px;color:var(--v-text-3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.players-row .p-val{font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:650;color:var(--v-text);text-align:right}
+.players-row .p-val small{display:block;font-size:10.5px;font-weight:500;color:var(--v-text-3);margin-top:1px}
+.players-more{display:flex;justify-content:center;margin-top:12px}
+.players-empty{padding:22px 14px;text-align:center;color:var(--v-text-2);font-size:13px}
+@media(max-width:380px){.players-row{grid-template-columns:34px minmax(0,1fr) auto;gap:7px;padding:8px 9px}.players-row .p-val{font-size:12.5px}}
+</style>
+</head>
+<body class="text-zinc-100 antialiased">
+<div class="vault-bg"></div>
+<div id="vault-nav"></div>
+
+<main id="main" role="main" class="max-w-[900px] mx-auto px-4 sm:px-6 py-5 lg:py-8">
+  <header class="players-head">
+    <div>
+      <div class="ds-kicker">Players</div>
+      <h1 class="ds-h1">Find a player</h1>
+      <p id="status" class="ds-meta" role="status">Loading players…</p>
+    </div>
+    <nav class="players-links" aria-label="Player tools">
+      <a id="playersRankingsLink" class="ds-btn ds-btn-secondary ds-btn-sm" href="player_rankings.html">Rankings</a>
+      <a id="playersCompareLink" class="ds-btn ds-btn-secondary ds-btn-sm" href="compare.html">Compare</a>
+    </nav>
+  </header>
+
+  <section aria-label="Player search and filters">
+    <div class="players-filters">
+      <label class="ds-search" for="playersSearch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="playersSearch" type="search" placeholder="Search player, team or position" aria-label="Search players" autocomplete="off">
+      </label>
+      <div class="players-pos" id="playersPos" role="group" aria-label="Filter by position"></div>
+      <button type="button" id="playersClear" class="ds-btn ds-btn-ghost ds-btn-sm">Clear</button>
+    </div>
+    <div class="players-selected">
+      <span id="playersSelected" role="status" aria-live="polite">No player selected. Tap a player to open the profile.</span>
+      <a id="playersMarketLink" class="ds-btn ds-btn-secondary ds-btn-sm" href="market.html" hidden>Market information</a>
+    </div>
+    <p id="playersCount" class="ds-caption" role="status" aria-live="polite">Loading…</p>
+    <div id="playersList" class="players-list" role="list"></div>
+    <p id="playersEmpty" class="players-empty" hidden>No players match that search or filter.</p>
+    <div class="players-more"><button id="playersMore" type="button" class="ds-btn ds-btn-secondary hidden">Show more players</button></div>
+  </section>
+</main>
+
+<script src="vault-core.js?v=bd532b2b"></script>
+<script src="vault-contracts.js?v=41e0aafe"></script>
+<script src="vault-nav.js?v=f32a866b"></script>
+<script src="vault-data-cache.js?v=b82f276c"></script>
+<script src="market-data.js?v=13af5f68"></script>
+<script src="player-card.js?v=e11bb1f5"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=Vault.escapeHtml;
+  const leagueId=Vault.getLeagueId();
+  const params=new URLSearchParams(location.search);
+  const storedShown=(()=>{try{const n=Number(sessionStorage.getItem('vault_players_shown'));return Number.isFinite(n)&&n>=40?Math.min(400,Math.floor(n)):40}catch{return 40}})();
+  const backNav=(()=>{try{return performance.getEntriesByType('navigation')[0]?.type==='back_forward'}catch{return false}})();
+  const restoredSelected=(()=>{if(params.get('p'))return params.get('p');if(!backNav)return '';try{return sessionStorage.getItem('vault_players_selected')||''}catch{return ''}})();
+  const state={q:String(params.get('q')||'').slice(0,80),pos:['QB','RB','WR','TE'].includes(params.get('pos'))?params.get('pos'):'All',selected:restoredSelected,shown:storedShown};
+  const PAGE=40, POS=['All','QB','RB','WR','TE'];
+  const yStored=()=>{try{return Number(sessionStorage.getItem('vault_players_scroll')||0)}catch{return 0}};
+  let rows=[],valueField='sf',normOf=r=>Vault.normalizeName(r.name);
+  $('playersRankingsLink').href=Vault.linkTo('player_rankings.html',leagueId);
+  $('playersSearch').value=state.q;
+
+  const baseParams=()=>{const u=new URL(location.href);const q=$('playersSearch').value.trim();if(q)u.searchParams.set('q',q.slice(0,80));else u.searchParams.delete('q');if(state.pos!=='All')u.searchParams.set('pos',state.pos);else u.searchParams.delete('pos');if(state.selected)u.searchParams.set('p',state.selected);else u.searchParams.delete('p');return u;};
+  const syncUrl=()=>{try{const u=baseParams();if(u.href!==location.href)history.replaceState(history.state||null,'',u);}catch{}};
+  const saveShown=()=>{try{sessionStorage.setItem('vault_players_shown',String(state.shown))}catch{}};
+  window.addEventListener('pagehide',()=>{try{sessionStorage.setItem('vault_players_scroll',String(Math.round(window.scrollY)))}catch{}});
+  window.addEventListener('pageshow',e=>{if(!e.persisted)return;try{window.PlayerCard?.dismiss?.();}catch{}const y=yStored();if(y>0)requestAnimationFrame(()=>window.scrollTo(0,y));});
+  function renderPos(){
+    $('playersPos').innerHTML=POS.map(p=>`<button type="button" data-pos="${p}" aria-pressed="${state.pos===p}">${p}</button>`).join('');
+    $('playersPos').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.pos=b.dataset.pos;state.shown=PAGE;saveShown();syncUrl();renderPos();render();});
+  }
+  function filtered(){
+    const words=state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    return rows.filter(r=>{
+      if(state.pos!=='All'&&r.pos!==state.pos)return false;
+      if(!words.length)return true;
+      const hay=(r.name+' '+r.team+' '+r.pos).toLowerCase();
+      return words.every(w=>hay.includes(w));
+    });
+  }
+  function selectRow(r,openProfile){
+    if(!r)return;
+    state.selected=normOf(r);
+    try{sessionStorage.setItem('vault_players_selected',state.selected);}catch{}
+    document.querySelectorAll('#playersList .players-row').forEach(b=>b.setAttribute('aria-current',String(b.dataset.norm===state.selected)));
+    $('playersSelected').innerHTML=`Selected player: <strong>${esc(r.name)}</strong> · ${esc(r.pos||'')}${r.team?' · '+esc(r.team):''}${Number.isFinite(r.value)?' · '+Math.round(r.value).toLocaleString():''}`;
+    const market=new URL(Vault.linkTo('market.html',leagueId),location.href);market.searchParams.set('p',normOf(r));$('playersMarketLink').href=market.href;$('playersMarketLink').hidden=false;
+    const cmp=new URL(Vault.linkTo('compare.html',leagueId),location.href);cmp.searchParams.set('p',normOf(r));$('playersCompareLink').href=cmp.href;
+    const rank=new URL(Vault.linkTo('player_rankings.html',leagueId),location.href);rank.searchParams.set('p',normOf(r));$('playersRankingsLink').href=rank.href;
+    syncUrl();
+    if(openProfile&&window.PlayerCard)PlayerCard.open(normOf(r),r.name);
+  }
+  function render(){
+    const hits=filtered(), shown=hits.slice(0,state.shown);
+    $('playersCount').textContent=hits.length?`Showing ${shown.length} of ${hits.length} player${hits.length===1?'':'s'} · ${state.pos==='All'?'all positions':state.pos}${state.q?' · matching “'+state.q+'”':''}`:'No matching players';
+    $('playersEmpty').hidden=hits.length>0;
+    $('playersList').innerHTML=shown.map(r=>`<button type="button" role="listitem" class="players-row" data-player-name="${esc(r.name)}" data-norm="${esc(normOf(r))}" aria-current="${normOf(r)===state.selected}">
+        <span class="pos-badge ${Vault.posBadge(r.pos)}">${esc(r.pos||'—')}</span>
+        <span class="min-w-0"><span class="p-name">${esc(r.name)}</span><span class="p-meta">${r.team?esc(r.team)+' · ':''}${r.age?esc(String(Math.floor(r.age)))+' yrs':'Age unavailable'}${r.rookie?' · Rookie':''}</span></span>
+        <span class="p-val">${Number.isFinite(r.value)?Math.round(r.value).toLocaleString():'—'}<small>Value</small></span>
+      </button>`).join('');
+    $('playersList').hidden=!shown.length;
+    const more=$('playersMore');more.classList.toggle('hidden',shown.length>=hits.length);more.textContent=`Show next ${Math.min(PAGE,hits.length-shown.length)} players`;
+    $('playersList').querySelectorAll('.players-row').forEach(b=>{
+      const r=rows.find(x=>normOf(x)===b.dataset.norm);
+      b.addEventListener('click',()=>selectRow(r,true));
+    });
+  }
+  $('playersMore').onclick=()=>{state.shown+=PAGE;saveShown();render();};
+  $('playersClear').onclick=()=>{state.q='';state.pos='All';state.shown=PAGE;saveShown();$('playersSearch').value='';syncUrl();renderPos();render();$('playersSearch').focus();};
+  $('playersSearch').addEventListener('input',()=>{state.q=$('playersSearch').value.trim().slice(0,80);state.shown=PAGE;saveShown();syncUrl();render();});
+  renderPos();
+  (async()=>{
+    try{
+      const [ktc,league]=await Promise.all([Vault.fetchKtcValues(),Vault.sleeperJson(`https://api.sleeper.app/v1/league/${leagueId}`,60).catch(()=>null)]);
+      const isSF=league&&!league.error?Vault.isSuperflex(league):true;
+      valueField=(isSF?'sf':'oneQB')+Vault.ktcTepSuffix(league?.scoring_settings?.bonus_rec_te);
+      rows=(ktc.players||[]).filter(p=>Number.isFinite(p[valueField])&&p[valueField]>0).map(p=>({...p,value:p[valueField]})).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name));
+      $('status').textContent=`${rows.length.toLocaleString()} players · values updated ${new Date(ktc.updated).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}${league?.name?' · '+league.name:''}`;
+      const saved=state.selected;
+      render();
+      if(saved){const hit=rows.find(r=>normOf(r)===saved);if(hit)selectRow(hit,!backNav);}
+      if(backNav){const y=yStored();if(y>0)requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,y)));}
+    }catch(e){$('status').textContent=Vault.loadError(e);$('status').setAttribute('role','alert');$('playersCount').textContent='Player list unavailable.';}
+  })();
+})();
+</script>
+</body>
+</html>

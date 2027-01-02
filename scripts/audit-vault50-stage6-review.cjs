@@ -423,7 +423,7 @@ check('all current page asset and worker stamps match current asset bytes', () =
       if (stamp !== exp) bad.push([page, asset, stamp, exp]);
     }
   }
-  equal(pages.length, 24, 'number of current pages');
+  equal(pages.length, 26, 'number of current pages including the player directory and trade chooser');
   equal(bad.length, 0, 'stale/missing stamps: ' + JSON.stringify(bad.slice(0, 5)));
   equal(missing.length, 0, 'missing assets: ' + JSON.stringify(missing.slice(0, 5)));
   const existing = cp.spawnSync(process.execPath, ['scripts/check-site-assets.js'], { cwd: ROOT, encoding: 'utf8' });
