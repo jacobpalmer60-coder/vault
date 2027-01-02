@@ -6890,6 +6890,36 @@ const Vault = {
     if(['out','ir','pup','sus','suspended','nfi','reserve','doubtful'].includes(s))return s==='doubtful'?.25:0;
     return s==='questionable'?.75:1;
   },
+  // Weekly practice/game designation ranges for players in one trade. Used only
+  // as context in explanations; missing snapshots stay unknown, never healthy.
+  tradePlayerAvailability(g,injuryLines,year) {
+    const y=Number(year);
+    if(!Array.isArray(injuryLines)||!injuryLines.length||!Number.isInteger(y)||!g)return null;
+    const weeks=new Set();
+    for(const r of [g.realizedImprovement,g.playoffImprovement])for(const w of r?.weekly||[])if(Number.isInteger(w.week))weeks.add(w.week);
+    for(const s of ['A','B'])for(const w of g.gameLedger?.[s]?.weekly||[])if(Number.isInteger(w.week))weeks.add(w.week);
+    if(g.tradeWeekUsage?.week)weeks.add(g.tradeWeekUsage.week);
+    if(!weeks.size)return null;
+    const ids=new Set([...Object.keys(g.tx?.adds||{}),...Object.keys(g.tx?.drops||{}),...[...(g.toA||[]),...(g.toB||[])].filter(a=>a?.type==='player'&&a.id!=null).map(a=>String(a.id))]);
+    const sep1=new Date(Date.UTC(y,8,1)),kickoff=Date.UTC(y,8,1+(8-sep1.getUTCDay())%7+3),day=86400000;
+    const out={};
+    for(const id of ids){
+      const byWeek={};
+      for(const w of [...weeks].sort((a,b)=>a-b)){
+        const start=kickoff+(w-1)*7*day,end=start+6*day,statuses=[];
+        for(const row of injuryLines){
+          if(typeof row?.date!=='string'||!row.s||typeof row.s!=='object')continue;
+          const t=Date.parse(row.date+'T00:00:00Z');
+          if(!(t>=start&&t<=end))continue;
+          const s=typeof row.s[id]==='string'?row.s[id].trim():'';
+          if(s&&s.toLowerCase()!=='na'&&!statuses.includes(s))statuses.push(s);
+        }
+        byWeek[w]={statuses,confirmedOut:statuses.some(s=>/^(out|doubtful|ir|pup|sus|suspended|nfi|reserve)$/i.test(s)),questionable:statuses.some(s=>/^questionable$/i.test(s))};
+      }
+      out[id]={id,weeks:byWeek};
+    }
+    return out;
+  },
 
   // A historical production-only competitive window. All peers must have a
   // reconstructed and scoreable lineup; missing pick inventories are not treated
@@ -8015,6 +8045,8 @@ const Vault = {
       const y=Number(g.tx.season),cfg=configs.get(y);
       if(includeManagerPortfolio&&g.assetLineage)g.strategicUsage=Object.fromEntries(['A','B'].map(s=>[s,Vault.strategicUsage(g,s,books,seasonTrades.find(t=>Number(t.season)===y)?.ownershipEvidence)]));
       if(cfg)try{g.historicalStrategy=Vault.historicalStrategicEstimate(g,playersDb,books.get(y),books.get(y-1),cfg.scoring,cfg.slots,Number(league.season),injuryBooks.get(y),{leagueSettings:cfg.settings,outcomeEvidence:seasonTrades.find(s=>Number(s.season)===y)?.ownershipEvidence});}catch(e){g.historicalEvidence={reason:'estimate-error'};console.warn('Historical strategy estimate unavailable',g.tx.transaction_id,e);}
+      const availability=Vault.tradePlayerAvailability(g,injuryBooks.get(y),y);
+      if(availability)g.playerAvailability=availability;
       // No need to retain full roster membership after computing the estimate.
       if(g.tx._rosterReplay){delete g.tx._rosterReplay.rostersBefore;delete g.tx._rosterReplay.leagueRostersBefore;}
     }

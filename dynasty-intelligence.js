@@ -2391,7 +2391,7 @@
     const notes = [
       'Only complete dated market evidence and a complete roster replay qualify as verified. Partial replay, disputed custody and missing dates stay unknown.',
       'Judge traded-away assets by matched horizon cohorts. Never add cumulative 7/30/90/365/730-day returns into one total.',
-      'Direct reversal, allocated share and joint portfolio impact answer different questions. They are never summed into total wins caused by trading.',
+      'Estimated wins changed by this trade, allocated share and joint portfolio impact answer different questions. They are never summed into total wins caused by trading.',
       'Observed scoring changes include other lineup and roster decisions; they do not prove that one trade caused wins or a championship.',
       'Research results are descriptive. No experimental strategy model is validated for live recommendations.'
     ];

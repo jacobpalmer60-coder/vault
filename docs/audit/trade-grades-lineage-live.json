@@ -1,0 +1,151 @@
+{
+ "engine": "chromium",
+ "browser": "161.0.8219.4",
+ "league": "1313454100225990656",
+ "team": "Skat Pack (1)",
+ "checkedAt": "2027-01-02T10:58:50.836Z",
+ "checks": {
+  "landing": {
+   "cards": 12,
+   "takeaways": 12,
+   "repeatedMeasures": 0,
+   "directReversal": false,
+   "firstTakeaway": "Skat Pack: estimated wins changed by this trade +5.0 across 29 covered games. Jonathan Taylor scored 252.1 starter points in 15 starts for Skat Pack (observed).",
+   "overflow": false,
+   "pageHeight": 4559
+  },
+  "wallerCard": {
+   "takeaway": "No games changed: Skat Pack's best lineup and results were the same with or without this trade in 1 covered game. Allocated wins unavailable. Darren Waller made 0 starts for Skat Pack (observed).",
+   "text": "Dec 10, 2026 Lopsided 17% off › Skat Pack acquired Darren Waller from Scrooge McDucks for a 2027 4th. Skat Pack Slight edge · est. Scrooge McDucks Slight loss · est. No games changed: Skat Pack's best lineup and results were the same with or without this trade in 1 covered game. Allocated wins unavailable. Darren Waller made 0 starts for Skat Pack (observed)."
+  },
+  "wallerWhy": {
+   "text": "WHY? · WHY THIS GRADE Lopsided Skat Pack received Darren Waller; Scrooge McDucks received 2027 4th. Skat Pack paid 17% under then (Lopsided) · 17% under today (Lopsided) ±5% from how much these pieces' prices have swung lately: the price could have read anywhere from Fair to Lopsided Answer: No games changed: Skat Pack's best lineup and results were the same with or without this trade in 1 covered game. Allocated wins unavailable. Darren Waller made 0 starts for Skat Pack (observed). KEY EVIDENCE Observed starter points: Darren Waller: 0 starts · 3 bench · 0.0 starter points (observed) Skat Pack Estimated wins changed by this trade 0.0 · est. (no lineup or game result changed) Allocated wins Unavailable Scrooge McDucks Estimated wins changed by this trade Unavailable (no complete regular-season weeks after the trade) Allocated wins Unavailable Allocated wins share estimated impact across overlapping deals. Never add them to estimated wins changed by this trade. See weekly results › Follow Darren Waller Follow 2027 4th LIMITATION THAT CHANGES THE TAKEAWAY Unavailable is not zero: Skat Pack allocated wins; Scrooge McDucks win estimate (no complete regular-season weeks after the trade); Scrooge McDucks allocated wins. Coverage: lineup replay 0 paired regular weeks; win estimate Skat Pack 1 covered game. The standalone estimate replays players only; picks are tracked separately. Vault replays the best lineup without this one trade; it is a counterfactual, not proof the manager would have chosen a different lineup. Sleeper status snapshots (not proof of a start decision): Darren Waller: W14 Questionable/Out, W16 Questionable/Doubtful/Out. Owner-provided context: Skat Pack wanted TE insurance because Trey McBride was on bye and Dallas Goedert had been dealing with injuries; Waller was then out with a knee injury after the deal.",
+   "box": {
+    "x": 17,
+    "y": 155,
+    "width": 356,
+    "height": 930.171875
+   }
+  },
+  "keyboardOpen": true,
+  "lineageDefaults": {
+   "url": "?league_id=1313454100225990656&section=lineage",
+   "exploreHidden": true,
+   "overflow": false
+  },
+  "riceSearch": {
+   "hits": 3,
+   "url": "?league_id=1313454100225990656&section=lineage&team=1&asset=player%3A10229&asset_name=Rashee+Rice"
+  },
+  "riceSkatTimeline": {
+   "text": "Feb 6, 2026 Startup draft selection Allen’s Creamy Surprise selected Rashee Rice in round 5, pick 47. Allen’s Creamy Surprise Feb 6, 2026 – Jun 29, 2026 Acquired via startup draft · held 143 days · Jun 29, 2026 · left via trade 0 starts · starter points unavailable (observed while owned) · partial coverage. Jun 29, 2026 Trade Skat Pack acquired Rashee Rice from Allen’s Creamy Surprise for Jared Goff and Kaytron Allen. View Sent / Received package ▾ -19.2 lineup pts Modeled net lineup points · 12 covered regular weeks IMMEDIATE RETURN TO SKAT PACK · TAP TO FOLLOW Rashee Rice · Following 9 starts · 94.6 starter pts with Skat Pack from this trade (observed) Current focus Skat Pack Jun 29, 2026 – Dec 6, 2026 SELECTED TEAM Acquired via trade · held 160 days · Dec 6, 2026 · left via trade 9 starts · 94.6 starter points (observed while owned). Dec 6, 2026 Trade Skat Pack acquired Zach Charbonnet, Round 3 pick (2027, Salt Factory) and Round 2 pick (2028, Salt Factory) from Salt Factory for Kenny Gainwell and Rashee Rice. View Sent / Received package ▾ +4.0 lineup pts Modeled net lineup points · 1 covered regular week IMMEDIATE RETURN TO SKAT PACK · TAP TO FOLLOW Zach Charbonnet 3 starts · 51.1 starter pts with Skat Pack from this trade (observed) Follow this asset → Round 3 pick (2027, Salt Factory) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Follow this asset → Round 2 pick (2028, Salt Factory) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Follow this asset → Salt Factory Dec 6, 2026 – present Acquired via trade · held 27 days · still held 2 starts · 8.2 starter points (observed while owned).",
+   "branches": "IMMEDIATE RETURN TO SKAT PACK · TAP TO FOLLOW Zach Charbonnet 3 starts · 51.1 starter pts with Skat Pack from this trade (observed) Follow this asset → Round 3 pick (2027, Salt Factory) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Follow this asset → Round 2 pick (2028, Salt Factory) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Follow this asset →"
+  },
+  "riceImpactExplanation": "HOW THIS VALUE IS MADE Regular lineup replay: Weeks 14–14 (1 covered week). Verified playoff games covered: Week 16. Week 15 excluded from replay because no game was played (bye or unverified slot). Observed for Skat Pack (not a net gain): Zach Charbonnet: 3 starts, 51.1 starter points. Modeled replacement: Week 14 (regular): Zach Charbonnet was used in RB instead of Justice Hill (12.9); Kenny Gainwell would not have entered Vault's best lineup without the trade; Rashee Rice would not have entered Vault's best lineup without the trade. Week 16 (playoff): Zach Charbonnet did not enter Vault's best lineup. Actual RB starter: Cam Skattebo (4.3). Cam Skattebo (RB 4.3) was the lowest-scoring eligible actual starter; Kenny Gainwell would not have entered Vault's best lineup without the trade; Without the trade, Rashee Rice (19.6) would have been used in WR; with the trade, Ted Hurst III (10.1) took that lineup place. Sleeper status snapshots (not proof of a start decision): Kenny Gainwell: W13 IR, W14 IR, W16 IR; Zach Charbonnet: W16 Questionable/Out.",
+  "pickBranch": {
+   "url": "?league_id=1313454100225990656&section=lineage&team=1&asset=pick%3A2027-3-8&asset_name=Round+3+pick+%282027%2C+Salt+Factory%29",
+   "text": "Date unavailable Original pick right Salt Factory originally held Round 3 pick (2027, Salt Factory); the start date of this pick right is not recorded. Missing history before this point: the pick creation date is unavailable, not zero. Salt Factory Start date unavailable – Dec 6, 2026 Acquired via original own pick · Dec 6, 2026 · left via trade Pick unresolved during this ownership period; the next move is shown in date order below. Dec 6, 2026 Trade Skat Pack acquired Zach Charbonnet, Round 3 pick (2027, Salt Factory) and Round 2 pick (2028, Salt Factory) from Salt Factory for Kenny Gainwell and Rashee Rice. View Sent / Received package ▾ +4.0 lineup pts Modeled net lineup points · 1 covered regular week IMMEDIATE RETURN TO SKAT PACK · TAP TO FOLLOW Zach Charbonnet 3 starts · 51.1 starter pts with Skat Pack from this trade (observed) Follow this asset → Round 3 pick (2027, Salt Factory) · Following Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Current focus Round 2 pick (2028, Salt Factory) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Follow this asset → Skat Pack Dec 6, 2026 – present SELECTED TEAM Acquired via trade · held 27 days · still held Pick unresolved — future pick; no conversion is recorded in the available history."
+  },
+  "charbonnetBranch": {
+   "url": "?league_id=1313454100225990656&section=lineage&team=1&asset=player%3A9753&asset_name=Zach+Charbonnet",
+   "text": "Feb 6, 2026 Startup draft selection Skat Pack selected Zach Charbonnet in round 13, pick 125. Skat Pack Feb 6, 2026 – Apr 13, 2026 SELECTED TEAM Acquired via startup draft · held 66 days · Apr 13, 2026 · left via trade 0 starts · starter points unavailable (observed while owned) · partial coverage. Apr 13, 2026 Trade Skat Pack acquired Round 3 pick (2026, Team 7), Round 2 pick (2026, Salt Factory) and Round 3 pick (2026, Salt Factory) from Salt Factory for Noah Gray, Zach Charbonnet and Adonai Mitchell. View Sent / Received package ▾ -27.6 lineup pts Modeled net lineup points · 12 covered regular weeks IMMEDIATE RETURN TO SKAT PACK · TAP TO FOLLOW Round 3 pick (2026, Team 7) Pick converted to Carson Beck on May 4, 2026. Follow this asset → Round 2 pick (2026, Salt Factory) Pick converted to Drew Allar on May 4, 2026. Follow this asset → Round 3 pick (2026, Salt Factory) Pick converted to Adam Randall on May 4, 2026. Follow this asset → Salt Factory Apr 13, 2026 – Dec 6, 2026 Acquired via trade · held 237 days · Dec 6, 2026 · left via trade 1 start · 9.4 starter points (observed while owned). Dec 6, 2026 Trade Skat Pack acquired Zach Charbonnet, Round 3 pick (2027, Salt Factory) and Round 2 pick (2028, Salt Factory) from Salt Factory for Kenny Gainwell and Rashee Rice. View Sent / Received package ▾ +4.0 lineup pts Modeled net lineup points · 1 covered regular week IMMEDIATE RETURN TO SKAT PACK · TAP TO FOLLOW Zach Charbonnet · Following 3 starts · 51.1 starter pts with Skat Pack from this trade (observed) Current focus Round 3 pick (2027, Salt Factory) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Follow this asset → Round 2 pick (2028, Salt Factory) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Skat Pack. Follow this asset → Skat Pack Dec 6, 2026 – present SELECTED TEAM REACQUIRED Acquired via trade · held 27 days · still held 2 starts · 24.6 starter"
+  },
+  "riceSaltPerspective": {
+   "text": "Feb 6, 2026 Startup draft selection Allen’s Creamy Surprise selected Rashee Rice in round 5, pick 47. Allen’s Creamy Surprise Feb 6, 2026 – Jun 29, 2026 Acquired via startup draft · held 143 days · Jun 29, 2026 · left via trade 0 starts · starter points unavailable (observed while owned) · partial coverage. Jun 29, 2026 Trade Skat Pack acquired Rashee Rice from Allen’s Creamy Surprise for Jared Goff and Kaytron Allen. View Sent / Received package ▾ Selected team Salt Factory was not in this trade. Packages and branches use the teams recorded on the deal; no impact is invented for the selected team. — Unavailable Net lineup points · Selected team was not in this trade IMMEDIATE RETURN TO SKAT PACK · SELECTED TEAM NOT IN TRADE · TAP TO FOLLOW Rashee Rice · Following 9 starts · 94.6 starter pts with Skat Pack from this trade (observed) Current focus Skat Pack Jun 29, 2026 – Dec 6, 2026 Acquired via trade · held 160 days · Dec 6, 2026 · left via trade 9 starts · 94.6 starter points (observed while owned). Dec 6, 2026 Trade Salt Factory acquired Kenny Gainwell and Rashee Rice from Skat Pack for Zach Charbonnet, Round 3 pick (2027, Salt Factory) and Round 2 pick (2028, Salt Factory). View Sent / Received package ▾ -11.1 lineup pts Modeled net lineup points · 1 covered regular week IMMEDIATE RETURN TO SALT FACTORY · TAP TO FOLLOW Kenny Gainwell 0 starts · 0.0 starter pts with Salt Factory from this trade (observed) · no observed starts Follow this asset → Rashee Rice · Following 2 starts · 8.2 starter pts with Salt Factory from this trade (observed) Current focus Salt Factory Dec 6, 2026 – present SELECTED TEAM Acquired via trade · held 27 days · still held 2 starts · 8.2 starter points (observed while owned).",
+   "branches": "IMMEDIATE RETURN TO SALT FACTORY · TAP TO FOLLOW Kenny Gainwell 0 starts · 0.0 starter pts with Salt Factory from this trade (observed) · no observed starts Follow this asset → Rashee Rice · Following 2 starts · 8.2 starter pts with Salt Factory from this trade (observed) Current focus",
+   "detail": "HOW THIS VALUE IS MADE Regular lineup replay: Weeks 14–14 (1 covered week). Verified playoff games covered: Week 16. Week 15 excluded from replay because no game was played (bye or unverified slot). Observed for Salt Factory (not a net gain): Kenny Gainwell: 0 starts, 0.0 starter points; Rashee Rice: 2 starts, 8.2 starter points. Modeled replacement: Week 14 (regular): Kenny Gainwell did not enter Vault's best lineup. Actual RB starter: Chris Rodriguez Jr. (0.0). Chris Rodriguez Jr. (RB 0.0) was the lowest-scoring eligible actual starter; Rashee Rice stayed in the actual lineup; Without the trade, Zach Charbonnet (16.9) would have been used in RB; with the trade, Mike Washington Jr. (5.8) took that lineup place. Week 16 (playoff): Kenny Gainwell did not enter Vault's best lineup. Actual RB starter: Josh Jacobs (5.6). Eli Raridon (TE 0.0) was the lowest-scoring eligible actual starter; Rashee Rice was used in WR instead of Oronde Gadsden (5.3); Zach Charbonnet would not have entered Vault's best lineup without the trade. Sleeper status snapshots (not proof of a start decision): Kenny Gainwell: W13 IR, W14 IR, W16 IR; Zach Charbonnet: W16 Questionable/Out."
+  },
+  "decPackageSk": "Salt Factory SELECTED TEAM SENT Zach Charbonnet, Round 3 pick (2027, Salt Factory), Round 2 pick (2028, Salt Factory) RECEIVED Kenny Gainwell, Rashee Rice Follow Zach Charbonnet Follow Round 3 pick (2027, Salt Factory) Follow Round 2 pick (2028, Salt Factory) Follow Kenny Gainwell Follow Rashee Rice Skat Pack SENT Kenny Gainwell, Rashee Rice RECEIVED Zach Charbonnet, Round 3 pick (2027, Salt Factory), Round 2 pick (2028, Salt Factory) Follow Kenny Gainwell Follow Rashee Rice Follow Zach Charbonnet Follow Round 3 pick (2027, Salt Factory) Follow Round 2 pick (2028, Salt Factory) Open linked trade →",
+  "teamNeverHeld": {
+   "team": {
+    "value": "9",
+    "label": "Bye Week"
+   },
+   "note": "Bye Week never held Rashee Rice in the available history. The events below are the recorded chain; trades this team was not part of show no selected-team impact.",
+   "impact": "— Unavailable Net lineup points · Selected team was not in this trade"
+  },
+  "linkedTrade": {
+   "title": "Skat Pack and Salt Factory",
+   "beforeOpen": {
+    "y": 1320,
+    "url": "?league_id=1313454100225990656&section=lineage&team=8&asset=player%3A10229&asset_name=Rashee+Rice",
+    "hash": "",
+    "team": "8",
+    "open": true
+   },
+   "openedAtY": 1678
+  },
+  "backRestore": {
+   "before": {
+    "y": 1320,
+    "url": "?league_id=1313454100225990656&section=lineage&team=8&asset=player%3A10229&asset_name=Rashee+Rice",
+    "hash": "",
+    "team": "8",
+    "open": true
+   },
+   "openedAtY": 1678,
+   "after": {
+    "y": 1678,
+    "url": "?league_id=1313454100225990656&section=lineage&team=8&asset=player%3A10229&asset_name=Rashee+Rice",
+    "hash": "",
+    "team": "8",
+    "text": "Feb 6, 2026 Startup draft selection Allen’s Creamy Surprise selected Rashee Rice in round 5, pick 47. Allen’s Creamy Surprise Feb 6, 2026 – Jun 29, 2026 Acquired via startup draft · held 143 days · Jun 29, 2026 · left via trade 0 starts · starter points unavailable (observed while owned) · partial coverage. Jun 29, 2026 Trade Skat Pack acquired Rashee Rice from Allen’s Creamy Surprise for Jared Goff and Kaytron Allen. View Sent / Received package ▾ Selected team Salt Factory was not in this trad",
+    "open": true
+   }
+  },
+  "skatteboRoute": {
+   "url": "?league_id=1313454100225990656&section=lineage&team=1&asset=player%3A12481&asset_name=Cam+Skattebo",
+   "text": "Feb 6, 2026 Startup draft selection The Gambler selected Cam Skattebo in round 7, pick 66. The Gambler Feb 6, 2026 – Jul 3, 2026 Acquired via startup draft · held 148 days · Jul 3, 2026 · left via trade 0 starts · starter points unavailable (observed while owned) · partial coverage. Jul 3, 2026 Trade Skat Pack acquired Cam Skattebo and Round 2 pick (2027, The Gambler) from The Gambler for Christian McCaffrey and Jordan Mason. View Sent / Received package ▾ — Unavailable Net lineup points · Unavailable — no complete regular-season weeks after the trade Observed for Skat Pack (not a net gain): Cam Skattebo: 10 starts, 107.9 starter points. IMMEDIATE RETURN TO SKAT PACK · TAP TO FOLLOW Cam Skattebo · Following 10 starts · 107.9 starter pts with Skat Pack from this trade (observed) Current focus Round 2 pick (2027, The Gambler) Pick unresolved — future pick; no conversion is recorded in the available history. Current holder: Bye Week. Follow this asset → Skat Pack Jul 3, 2026 – present SELECTED TEAM Acquired via trade · held 183 days · still held 10 starts · 107.9 starter points (observed while owned)."
+  },
+  "skatteboImpactExplanation": "HOW THIS VALUE IS MADE Net lineup points unavailable: no complete regular-season weeks after the trade. Unavailable is not zero. Regular lineup replay not available: no complete regular-season weeks after the trade. Observed for Skat Pack (not a net gain): Cam Skattebo: 10 starts, 107.9 starter points.",
+  "winsView": {
+   "impact": "0.0 wins Estimated wins changed by this trade · 3 covered games · lineup points changed, no game flipped",
+   "detail": "HOW THIS VALUE IS MADE Regular lineup replay: Weeks 14–14 (1 covered week). Verified playoff games covered: Week 16. Week 15 excluded from replay because no game was played (bye or unverified slot). Estimated wins use 3 covered scored games (head-to-head and eligible median results). Observed for Skat Pack (not a net gain): Zach Charbonnet: 3 starts, 51.1 starter points. Modeled replacement: Week 14 (regular): Zach Charbonnet was used in RB instead of Justice Hill (12.9); Kenny Gainwell would not have entered Vault's best lineup without the trade; Rashee Rice would not have entered Vault's best lineup without the trade. Week 16 (playoff): Zach Charbonnet did not enter Vault's best lineup. Actual RB starter: Cam Skattebo (4.3). Cam Skattebo (RB 4.3) was the lowest-scoring eligible actual starter; Kenny Gainwell would not have entered Vault's best lineup without the trade; Without the trade, Rashee Rice (19.6) would have been used in WR; with the trade, Ted Hurst III (10.1) took that lineup place. Sleeper status snapshots (not proof of a start decision): Kenny Gainwell: W13 IR, W14 IR, W16 IR; Zach Charbonnet: W16 Questionable/Out. 0.0 · est. (lineup points changed, no game result flipped)"
+  },
+  "marketView": {
+   "impact": "+602 market value Received package market change · Trade to now"
+  }
+ },
+ "screenshots": {
+  "landingViewport": "docs/audit/screenshots/trade-grades-landing-390.png",
+  "landingFull": "docs/audit/screenshots/trade-grades-landing-390-full.png",
+  "whyWallerViewport": "docs/audit/screenshots/trade-grades-why-waller-390.png",
+  "whyWallerSheet": "docs/audit/screenshots/trade-grades-why-waller-sheet-390.png",
+  "whyWallerLimits": "docs/audit/screenshots/trade-grades-why-waller-limits-390.png",
+  "riceFocusedViewport": "docs/audit/screenshots/trade-lineage-rice-focused-390.png",
+  "riceFocusedFull": "docs/audit/screenshots/trade-lineage-rice-focused-390-full.png"
+ },
+ "measurements": {
+  "tapsToCardTakeaway": 0,
+  "tabsToAnswer": 1,
+  "whySheet": {
+   "sheetTop": 155,
+   "sheetHeight": 930.171875,
+   "answerTop": 307.28125,
+   "answerBottom": 388.78125,
+   "keyEvidenceBottom": 704.796875,
+   "viewportH": 844,
+   "answerVisibleWithoutScroll": true,
+   "keyEvidenceVisibleWithoutScroll": true,
+   "popupScrollTop": 0,
+   "seeWeeklyHeight": 44,
+   "actionHeights": [
+    {
+     "text": "See weekly results\n›",
+     "h": 44
+    },
+    {
+     "text": "Follow Darren Waller",
+     "h": 44
+    },
+    {
+     "text": "Follow 2027 4th",
+     "h": 44
+    }
+   ],
+   "overflow": false,
+   "limitationTopAfterScroll": 260.796875
+  }
+ },
+ "result": "PASS"
+}

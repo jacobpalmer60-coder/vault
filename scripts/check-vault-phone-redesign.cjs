@@ -624,7 +624,14 @@ async function dockSafety(page) {
       assert.match(norm(await page.locator('.grade-why').innerText()), /Why this grade/i);
       const tabs = await page.locator('.grade-tabs [data-grade-tab]').evaluateAll(bs => bs.map(b => b.innerText.trim()));
       assert.deepEqual(tabs, ['Overview', 'See price history', 'Timing', 'See weekly results', 'Competition', 'See full calculation']);
-      const detailPanels = {};
+      const seeWeekly = page.locator('.grade-see-weekly');
+      assert.ok(await seeWeekly.isVisible(), 'Why sheet exposes See weekly results');
+      await seeWeekly.click();
+      await page.locator('#gradePanel-production').waitFor({ state: 'visible' });
+      assert.match(norm(await page.locator('#gradePanel-production').innerText()), /Lineup|weekly|player/i);
+      await page.locator('[data-grade-tab="overview"]').click();
+      await page.waitForTimeout(150);
+      const detailPanels = { why: norm(await page.locator('.grade-why').innerText()).slice(0, 260) };
       for (const key of ['overview', 'price', 'timing', 'production', 'competition', 'evidence']) {
         await page.locator('[data-grade-tab="' + key + '"]').click();
         const panel = page.locator('#gradePanel-' + key);
@@ -635,7 +642,7 @@ async function dockSafety(page) {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'detail panel overflow ' + key);
         if (width === 390 && (key === 'overview' || key === 'competition')) await shot('after-trade-detail-' + key);
         // First-level details expand, and second-level controls stay one tap deeper.
-        const firstDetails = panel.locator('details').first();
+        const firstDetails = panel.locator('details:visible').first();
         if (await firstDetails.count()) {
           if (!(await firstDetails.evaluate(el => el.open))) await firstDetails.locator('summary').first().click();
           assert.ok(norm(await firstDetails.innerText()).length > norm(await firstDetails.locator('summary').first().innerText()).length, 'first-level explanation expands in ' + key);
@@ -652,14 +659,17 @@ async function dockSafety(page) {
       await follow.click();
       await page.waitForURL(/section=lineage/);
       await page.locator('#lineageView:not(.hidden)').waitFor({ timeout: 15000 });
-      await page.locator('#lineageExplorer').getByText('Universal asset lifecycle').waitFor({ timeout: 45000 });
+      await page.locator('#lineageTimeline .tl-item').first().waitFor({ timeout: 45000 });
       await page.locator('.lineage-focus').waitFor({ timeout: 15000 });
-      assert.match(norm(await page.locator('.lineage-focus').innerText()), /Lineage chain for/i);
+      const lineageFocusText = norm(await page.locator('.lineage-focus').innerText());
+      assert.match(lineageFocusText, /Lineage chain for/i);
+      assert.equal(await page.locator('#lineageExploreWrap').isVisible(), false, 'full directory stays hidden in focused lineage');
       await page.waitForTimeout(300);
       await navChecks(page, width, 'Trade');
       assert.ok(await page.locator('#lineageTradeSearch').isVisible(), 'trade search in dedicated lineage view');
+      assert.ok(await page.locator('#lineageTimeline .tl-event').count() >= 1, 'focused timeline shows dated trade events');
       await shot('after-lineage');
-      run.checks.lineage = { focus: norm(await page.locator('.lineage-focus').innerText()), href: followHref };
+      run.checks.lineage = { focus: lineageFocusText, href: followHref, events: await page.locator('#lineageTimeline .tl-event').count() };
 
       // ---------- F. Players, profile links, Market, return without losing search/filter/place ----------
       await goTab(page, 'Players', width);

@@ -64,6 +64,9 @@
 .grade-asset{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
 .grade-asset-name{font-size:12px;color:var(--v-text);overflow-wrap:anywhere;line-height:1.3}
 .grade-team-impact{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;margin-top:auto;padding-top:2px}
+.grade-impact-takeaway{display:block;margin-top:9px;padding:9px 10px;border-radius:10px;border:1px solid var(--v-border);background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.45;color:var(--v-text);overflow-wrap:anywhere}
+.grade-impact-takeaway[data-tone="pos"]{border-color:rgba(52,211,153,.32)}
+.grade-impact-takeaway[data-tone="neg"]{border-color:rgba(251,113,133,.32)}
 .grade-impact{font-variant-numeric:tabular-nums;font-weight:600;font-size:12px}
 .impact-note{display:inline-flex;font-size:10px;font-weight:600;line-height:1.45;color:var(--v-text-3);background:rgba(255,255,255,.045);border:1px solid var(--v-border);border-radius:6px;padding:1px 5px}
 .impact-note.ds-evidence{background:transparent;border:0;padding:0}
@@ -88,7 +91,23 @@
 .grade-why-win{display:grid;gap:2px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--v-border);min-width:0;font-size:11px;line-height:1.4}
 .grade-why-win strong{font-size:12px;color:var(--v-text);overflow-wrap:anywhere}
 .grade-why-line{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;min-width:0}
+.grade-why-answer{margin-top:8px;padding-top:8px;border-top:1px solid var(--v-border);font-size:13px;line-height:1.45;color:var(--v-text);overflow-wrap:anywhere}
+.grade-why-evidence,.grade-why-limits{margin-top:7px;padding-top:7px;border-top:1px solid var(--v-border);font-size:11px;line-height:1.38;color:var(--v-text-2)}
+.grade-why-section-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--v-text-3);margin:0 0 3px}
+.grade-why-observed{color:var(--v-text);margin:0 0 5px;overflow-wrap:anywhere}
+.grade-why-label{color:var(--v-text-3)}
+.grade-why-wins{gap:5px;margin-top:6px}
+.grade-why-win{gap:3px;padding:6px 8px}
+.grade-why-shared{font-size:11px;color:var(--v-text-3);margin-top:5px}
+.grade-why-limits p{margin:2px 0 0;overflow-wrap:anywhere}
+.grade-why-owner{color:var(--v-text)}
+.grade-why-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-top:8px}
+.grade-see-weekly{min-height:44px}
+.grade-why-actions-note{font-size:11px;color:var(--v-text-3)}
+.grade-why-follow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.grade-why-follow .grade-follow-link{min-height:40px}
 @media(min-width:420px){.grade-why-wins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.grade-why{padding:10px}.grade-why-lead{font-size:13.5px}.grade-why-answer{font-size:12.5px}}
 .grade-team-impact{display:flex;flex-wrap:wrap;gap:4px 7px}
 .grade-win-measure{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0}
 .grade-subdetails{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:4px}
@@ -169,6 +188,14 @@
   .grade-phone-compact .grade-card-teams{gap:6px}
   .grade-phone-compact .grade-team-block{padding:7px 9px;gap:4px}
   .grade-phone-compact .grade-card-foot{display:none}
+  /* Phone Why sheet: answer, evidence and limitation before the tab chooser; full replay stays behind its button/tabs. */
+  #vaultPopupBody{display:flex;flex-direction:column}
+  #vaultPopupBody>.grade-detail-head{order:0}
+  #vaultPopupBody>.grade-panel[data-grade-panel="overview"]{order:1}
+  #vaultPopupBody>.grade-tabs{order:2;margin-top:10px}
+  #vaultPopupBody>.grade-panel{order:3}
+  #vaultPopupBody>.grade-method-note{order:4}
+  .grade-why-actions .grade-follow-link{min-height:44px}
   /* Detail: Sent/Received per team on phones, Follow assets stays beside the package. */
   .grade-phone-sent{display:flex;gap:7px;align-items:flex-start;min-width:0;margin-bottom:6px}
   .grade-phone-takeaway{margin-bottom:8px}
@@ -176,6 +203,95 @@
   .grade-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible;padding:0}
   .grade-tabs .grade-tab{width:100%;white-space:normal;min-height:44px;padding:6px 8px;text-align:center;line-height:1.2}
 }
+/* Trade Lineage: one focused vertical timeline with trade branches and impact views. */
+.lineage-top{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.lineage-controls{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:720px){.lineage-controls{grid-template-columns:minmax(0,1.5fr) minmax(180px,.7fr)}}
+.lineage-team-label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--v-text-3);min-width:0}
+.lineage-team-label select{flex:1;min-width:0;height:44px;min-height:44px!important}
+#lineageTeamSelect{height:44px;min-height:44px!important;padding-top:0;padding-bottom:0}
+#main #lineageTradeSearch, #main #lineageTeamSelect{min-height:44px!important;height:44px!important}
+.lineage-top .ds-search{min-height:44px!important}
+.lineage-impact-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lineage-impact-views button{min-height:44px;border:1px solid var(--v-border);border-radius:var(--v-radius-sm);background:var(--v-surface);color:var(--v-text-2);font-size:12px;font-weight:650;line-height:1.2;padding:6px 8px;cursor:pointer}
+.lineage-impact-views button[aria-pressed="true"]{background:var(--v-gold-soft);color:var(--v-gold-hi);box-shadow:inset 0 0 0 1px var(--v-gold-line)}
+.lineage-top-actions{display:flex;flex-wrap:wrap;gap:6px}
+.lineage-top-actions .ds-btn{min-height:44px}
+#lineageTradeResults:empty{display:none}
+.lineage-trade-results{display:flex;flex-direction:column;gap:6px}
+.lineage-search-hit{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:48px;padding:8px 10px;border:1px solid var(--v-border);border-radius:10px;background:var(--v-surface);color:var(--v-text);text-align:left;cursor:pointer}
+.lineage-search-hit:hover,.lineage-search-hit:focus-visible{border-color:var(--v-gold-line);background:var(--v-surface-2)}
+.lineage-search-hit strong{font-size:13px;overflow-wrap:anywhere}
+.lineage-search-hit small{font-size:11px;color:var(--v-text-3);overflow-wrap:anywhere}
+.lineage-search-caption{font-size:11px;color:var(--v-text-3);margin-top:2px}
+.lineage-focus{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:10px 12px;border:1px solid var(--v-gold-line);border-radius:var(--v-radius-md);background:var(--v-gold-soft);font-size:12.5px;color:var(--v-text)}
+.lineage-focus .lineage-focus-note{flex-basis:100%;font-size:11.5px;line-height:1.45;color:var(--v-text-2)}
+.lineage-notice{margin-top:8px;padding:9px 11px;border:1px dashed var(--v-border-strong);border-radius:var(--v-radius-md);font-size:12px;line-height:1.45;color:var(--v-text-2)}
+.lineage-timeline{display:flex;flex-direction:column;gap:10px;position:relative;padding-left:15px;margin-top:10px}
+.lineage-timeline::before{content:"";position:absolute;left:4px;top:8px;bottom:8px;width:2px;background:var(--v-border-strong)}
+.lineage-timeline:empty{display:none}
+.tl-item{position:relative;min-width:0}
+.tl-item::before{content:"";position:absolute;left:-15px;top:15px;width:9px;height:9px;border-radius:999px;background:var(--v-gold);box-shadow:0 0 0 3px var(--v-bg,#0b0d10)}
+.tl-item.is-period::before{background:var(--v-border-strong)}
+.tl-card{border:1px solid var(--v-border);border-radius:var(--v-radius-md);background:var(--v-surface);padding:10px 11px;min-width:0}
+.tl-event.is-open .tl-card{border-color:var(--v-gold-line)}
+.tl-date{font-size:11px;color:var(--v-text-3);font-variant-numeric:tabular-nums}
+.tl-event-head{display:flex;flex-direction:column;gap:3px;width:100%;min-height:44px;text-align:left;border:0;background:transparent;color:var(--v-text);padding:0;cursor:pointer}
+.tl-event-title{font-size:13px;font-weight:650;line-height:1.25}
+.tl-event-summary{font-size:12.5px;line-height:1.4;color:var(--v-text);overflow-wrap:anywhere}
+.tl-event-hint{font-size:11px;font-weight:650;color:var(--v-gold-hi)}
+.tl-event-meta{font-size:11px;color:var(--v-text-3);margin-top:2px;overflow-wrap:anywhere}
+.tl-impact-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px}
+.tl-impact-btn{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-height:44px;max-width:100%;padding:6px 10px;border:1px solid var(--v-border);border-radius:10px;background:rgba(255,255,255,.04);color:var(--v-text);text-align:left;cursor:pointer}
+.tl-impact-btn.tone-pos{border-color:rgba(52,211,153,.45)}
+.tl-impact-btn.tone-neg{border-color:rgba(251,113,133,.45)}
+.tl-impact-num{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.tone-pos .tl-impact-num{color:#34d399}.tone-neg .tl-impact-num{color:#fb7185}.tone-neutral .tl-impact-num,.tone-unavailable .tl-impact-num{color:var(--v-text-2)}
+.tl-impact-unit{font-size:12px;font-weight:650;line-height:1.2}
+.tl-impact-meta{flex-basis:100%;font-size:10.5px;line-height:1.3;color:var(--v-text-3);overflow-wrap:anywhere}
+.tl-impact-detail{margin-top:6px;padding:9px 10px;border:1px solid var(--v-border);border-radius:10px;background:rgba(0,0,0,.18);font-size:11.5px;line-height:1.45;color:var(--v-text-2);overflow-wrap:anywhere}
+.tl-impact-detail p{margin:2px 0 0}
+.tl-impact-detail .tl-impact-detail-label{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--v-text-3);margin-top:5px}
+.tl-fact-note{font-size:11px;line-height:1.4;color:var(--v-text-3);flex-basis:100%;overflow-wrap:anywhere}
+.tl-package{display:grid;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--v-border)}
+@media(min-width:720px){.tl-package{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl-package[hidden]{display:none!important}
+.tl-pkg-side{min-width:0;padding:8px 9px;border:1px solid var(--v-border);border-radius:10px;background:rgba(255,255,255,.025)}
+.tl-pkg-side h4{font-size:12px;font-weight:650;margin:0 0 4px;overflow-wrap:anywhere}
+.tl-pkg-line{display:flex;align-items:flex-start;gap:6px;min-width:0;margin-top:4px;font-size:12px;line-height:1.35}
+.tl-pkg-assets{min-width:0;overflow-wrap:anywhere;color:var(--v-text)}
+.tl-pkg-follow{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tl-pkg-follow .grade-follow-link{min-height:40px}
+.tl-branches{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--v-border)}
+.tl-branch-label{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--v-text-3)}
+.tl-branch{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:48px;padding:8px 10px;border:1px solid var(--v-border);border-radius:10px;background:var(--v-surface);color:var(--v-text);text-align:left;cursor:pointer}
+.tl-branch:hover,.tl-branch:focus-visible{border-color:var(--v-gold-line);background:var(--v-surface-2)}
+.tl-branch[aria-current="true"]{border-color:var(--v-gold-line);background:var(--v-gold-soft)}
+.tl-branch-name{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.tl-branch-fact{font-size:11.5px;line-height:1.35;color:var(--v-text-3);overflow-wrap:anywhere}
+.tl-branch-go{font-size:11px;font-weight:650;color:var(--v-gold-hi)}
+.tl-period{min-width:0;padding:9px 10px;border:1px solid var(--v-border);border-radius:10px;background:rgba(255,255,255,.025)}
+.tl-period.is-selected{border-color:var(--v-gold-line);background:linear-gradient(160deg,rgba(212,175,87,.08),rgba(255,255,255,.02))}
+.tl-period-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.tl-period-team{font-size:12.5px;font-weight:650;overflow-wrap:anywhere}
+.tl-period-dates{font-size:11px;color:var(--v-text-2);font-variant-numeric:tabular-nums}
+.tl-chip{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--v-gold-hi);border:1px solid var(--v-gold-line);border-radius:999px;padding:1px 6px}
+.tl-period-fact{font-size:12px;line-height:1.4;color:var(--v-text);margin-top:3px;overflow-wrap:anywhere}
+.tl-flag{font-size:11px;line-height:1.4;color:#fbbf24;margin-top:3px;overflow-wrap:anywhere}
+.tl-flag.is-missing{color:var(--v-text-2)}
+.tl-nontrade .tl-event-head{cursor:default}
+.tl-nontrade .tl-event-summary{color:var(--v-text-2)}
+.tl-conversion-link{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tl-conversion-link .grade-follow-link{min-height:40px}
+.tl-pkg-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+@media(min-width:720px){.tl-pkg-actions{grid-column:1/-1}}
+.tl-pkg-actions .grade-follow-link,.tl-pkg-follow .grade-follow-link{display:inline-flex;align-items:center;font-size:11px}
+#lineageSummary[hidden],#lineageTimeline[hidden]{display:none!important}
+.lineage-explore-wrap{margin-top:12px;padding-top:10px;border-top:1px solid var(--v-border)}
+.lineage-explore-wrap[hidden],.lineage-report[hidden]{display:none!important}
+.lineage-report{margin-top:12px;padding-top:10px;border-top:1px solid var(--v-border);min-width:0}
+.lineage-report h3{font-family:var(--v-font-display);font-size:18px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:4px}
+.lineage-report .report-note{font-size:11.5px;color:var(--v-text-3);line-height:1.45;margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){.grade-card{transition:none}.grade-card:active{transform:none}}
 </style></head>
 <body class="text-zinc-100 antialiased">
@@ -226,11 +342,29 @@
   </div>
 
   <section id="lineageView" class="lineage-view" aria-label="Trade lineage" hidden>
-    <p class="ds-meta">Search the asset directory by player, pick, manager or route, or find a trade below and open its chain.</p>
-    <div class="lineage-trade-tools"><label class="ds-search" for="lineageTradeSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="lineageTradeSearch" type="search" placeholder="Find a trade by team, player, pick or trade ID" aria-label="Find a trade for lineage" autocomplete="off"></label></div>
-    <div id="lineageTradeResults" class="lineage-trade-results" aria-live="polite"></div>
-    <p id="lineageStatus" class="ds-caption" role="status" aria-live="polite">Loading live lifecycle model…</p>
-    <div id="lineageExplorer" class="min-w-0"></div>
+    <div class="lineage-top">
+      <div class="lineage-controls">
+        <label class="ds-search" for="lineageTradeSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="lineageTradeSearch" type="search" placeholder="Search player, pick or trade" aria-label="Search player, pick or trade for lineage" autocomplete="off"></label>
+        <label class="lineage-team-label" for="lineageTeamSelect"><span>Team</span><select id="lineageTeamSelect" class="ds-select" aria-label="Lineage team"></select></label>
+      </div>
+      <div class="lineage-impact-views ds-seg" role="group" aria-label="Timeline impact measure">
+        <button type="button" data-lineage-view="lineup" aria-pressed="true" onclick="setLineageView('lineup')">Lineup points</button>
+        <button type="button" data-lineage-view="wins" aria-pressed="false" onclick="setLineageView('wins')">Est. wins</button>
+        <button type="button" data-lineage-view="market" aria-pressed="false" onclick="setLineageView('market')">Market value</button>
+      </div>
+      <div id="lineageTradeResults" class="lineage-trade-results" aria-live="polite"></div>
+      <div class="lineage-top-actions">
+        <button type="button" id="lineageBrowseBtn" class="ds-btn ds-btn-secondary ds-btn-sm" aria-expanded="false" aria-controls="lineageExploreWrap" onclick="toggleLineageBrowse()">Browse all assets</button>
+        <button type="button" id="lineageReportBtn" class="ds-btn ds-btn-secondary ds-btn-sm" aria-expanded="false" aria-controls="lineageReport" onclick="toggleLineageReport()">Full accounting report</button>
+      </div>
+    </div>
+    <div id="lineageSummary" aria-live="polite"></div>
+    <div id="lineageTimeline" class="lineage-timeline"></div>
+    <div id="lineageExploreWrap" class="lineage-explore-wrap" hidden>
+      <p id="lineageStatus" class="ds-caption" role="status" aria-live="polite">Loading live lifecycle model…</p>
+      <div id="lineageExplorer" class="min-w-0"></div>
+    </div>
+    <div id="lineageReport" class="lineage-report" hidden></div>
   </section>
 </div>
 
@@ -286,6 +420,8 @@ function followAssetsHref(a, tradeId){
   if(token) u.searchParams.set('asset', token);
   if(a && a.name) u.searchParams.set('asset_name', String(a.name));
   if(tradeId) u.searchParams.set('from_trade', String(tradeId));
+  const team = (typeof teamFilterId === 'function' ? teamFilterId() : '') || (Vault.getMyTeamId ? Vault.getMyTeamId(Vault.getLeagueId()) : '');
+  if(team) u.searchParams.set('team', String(team));
   return u.href;
 }
 const tradeOrdinal = n => `${n}${['th','st','nd','rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10] || 'th'}`;
@@ -566,7 +702,7 @@ function gradeAssetChip(a, opts){
   return chip;
 }
 // Win measures stay separate: an unavailable allocation is never shown as zero,
-// and direct reversal is never added to allocated wins.
+// and estimated wins changed by this trade are never added to allocated wins.
 function winMeasures(g,s){
   const a=g?.allocatedOutcome?.[s]?.regular,l=g?.gameLedger?.[s];
   const allocated=a&&a.weeks>0&&Number.isFinite(a.head)&&Number.isFinite(a.median)?a.head+a.median:null;
@@ -583,12 +719,160 @@ function allocatedWinSpan(g,s,d=1){
 function directWinSpan(g,s,d=1){
   const w=winMeasures(g,s);
   return Number.isFinite(w.direct)
-    ? `<span class="grade-impact ${winTone(w.direct)}">Direct reversal ${displaySigned(w.direct,d)} · est.</span>${zeroNote(w.direct,{d,estimate:true})}`
-    : `<span class="grade-impact text-zinc-400">Direct reversal unavailable</span>`;
+    ? `<span class="grade-impact ${winTone(w.direct)}">Estimated wins changed by this trade ${displaySigned(w.direct,d)} · est.</span>${zeroNote(w.direct,{d,estimate:true})}`
+    : `<span class="grade-impact text-zinc-400">Estimated wins changed by this trade unavailable</span>`;
 }
 function winMeasureBlock(g,s,d=1){
   return `<span class="grade-win-measure">${allocatedWinSpan(g,s,d)}</span><span class="grade-win-measure">${directWinSpan(g,s,d)}</span>`;
 }
+function factPoints(v){
+  if(!Number.isFinite(v))return '—';
+  if(v===0)return '0.0';
+  return (Math.round(v*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});
+}
+function directUnavailableReason(g,s){
+  const reason=g.realizedImprovement?.reason||g.playoffImprovement?.reason||'';
+  const map={
+    'no-complete-ownership-weeks':'no complete regular-season weeks after the trade',
+    'no-player-exchange':'no players were exchanged (picks only)',
+    'no-scoreable-paired-weeks':'no complete paired weekly lineup could be replayed',
+    'missing-transaction-weeks':'weekly roster evidence is missing',
+    'configuration-or-owner':'league lineup or ownership evidence is missing',
+    'roster-mapping':'roster ownership could not be mapped',
+    'unmapped-player-transfer':'player transfer ownership could not be mapped'
+  };
+  return map[reason]||'not enough replay evidence';
+}
+// Sum lineup deltas only for weeks that produced a verified scored game (regular
+// or verified playoff). Transaction weeks, byes and unverified weeks stay out.
+function coveredLineupState(g,side){
+  const games=g.gameLedger?.[side]?.weekly||[];
+  if(!games.length)return {known:false,changed:false,delta:null,weeks:0};
+  const covered=new Set(games.map(w=>`${w.phase}:${w.week}`));
+  let found=0,delta=0,changed=false;
+  for(const [r,phase] of [[g.realizedImprovement,'regular'],[g.playoffImprovement,'playoff']]){
+    for(const w of r?.weekly||[]){
+      if(!covered.has(`${phase}:${w.week}`))continue;
+      const d=Number(w[side]);if(!Number.isFinite(d))continue;
+      found++;delta+=d;if(Math.abs(d)>1e-6)changed=true;
+    }
+  }
+  return {known:found>0,changed,delta:found?delta:null,weeks:found};
+}
+// Actual starter production is observed; it is never colored or labeled as a net gain.
+function observedProduction(g,side){
+  let ret=null;
+  try{ret=Vault.tradeStarterReturn(g,side);}catch{}
+  if(!ret||!Array.isArray(ret.assets)||!ret.assets.length)return null;
+  const assets=ret.assets.filter(a=>a.covered>0||a.starts>0||a.bench>0);
+  if(!assets.length)return null;
+  const pointsKnown=assets.every(a=>Number.isFinite(a.points));
+  return {assets,team:g['team'+side]?.teamName||'team',names:assets.map(a=>a.name||('Player '+a.id)),
+    starts:assets.reduce((n,a)=>n+(Number.isFinite(a.starts)?a.starts:0),0),
+    bench:assets.reduce((n,a)=>n+(Number.isFinite(a.bench)?a.bench:0),0),
+    points:pointsKnown?assets.reduce((n,a)=>n+a.points,0):null,partial:!!ret.partial};
+}
+function joinNames(list){
+  const a=(list||[]).filter(Boolean);
+  if(a.length<2)return a[0]||'';
+  return a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+}
+function cardObservedText(g,id,preferred){
+  const focus=id&&String(g.teamA.rosterId)===id?'A':id&&String(g.teamB.rosterId)===id?'B':null;
+  const parts=['A','B'].map(s=>({side:s,o:observedProduction(g,s)})).filter(x=>x.o);
+  if(!parts.length)return '';
+  const preferredScope=parts.filter(x=>x.side===(focus||preferred));
+  const allStarted=parts.flatMap(x=>x.o.assets.filter(a=>a.starts>0).map(a=>({...a,team:x.o.team})));
+  const preferredStarted=preferredScope.flatMap(x=>x.o.assets.filter(a=>a.starts>0).map(a=>({...a,team:x.o.team})));
+  const started=preferredStarted.length?preferredStarted:allStarted;
+  if(started.length){
+    started.sort((a,b)=>(Number.isFinite(b.points)?b.points:-1)-(Number.isFinite(a.points)?a.points:-1)||b.starts-a.starts);
+    const a=started[0],name=a.name||'Player '+a.id;
+    return Number.isFinite(a.points)
+      ? `${name} scored ${factPoints(a.points)} starter points in ${a.starts} ${a.starts===1?'start':'starts'} for ${a.team} (observed).`
+      : `${name} made ${a.starts} ${a.starts===1?'start':'starts'} for ${a.team}; starter points unavailable (observed).`;
+  }
+  const zeroScope=focus?preferredScope:parts;
+  const zero=zeroScope.filter(x=>x.o.assets.every(a=>a.starts===0));
+  if(focus&&zero.length)return `${joinNames(zero[0].o.names)} made 0 starts for ${zero[0].o.team} (observed).`;
+  if(!focus&&zero.length===parts.length&&parts.length>1)return `${joinNames(zero.flatMap(x=>x.o.names))} made 0 starts for their new teams (observed).`;
+  if(zero.length)return `${joinNames(zero[0].o.names)} made 0 starts for ${zero[0].o.team} (observed).`;
+  return '';
+}
+function cardTakeawayInfo(g){
+  const id=teamFilterId();
+  let s=id&&String(g.teamA.rosterId)===id?'A':id&&String(g.teamB.rosterId)===id?'B':null;
+  if(!s){
+    const score=side=>{
+      const w=winMeasures(g,side),o=observedProduction(g,side);let n=0;
+      if(Number.isFinite(w.direct))n+=w.direct===0?(w.games?600:500):300+Math.abs(w.direct)*100;else n+=100;
+      if(o)n+=o.starts*5+(o.points?Math.min(50,o.points/10):0);
+      return n;
+    };
+    s=score('B')>score('A')?'B':'A';
+  }
+  const w=winMeasures(g,s),team=g['team'+s].teamName,ls=coveredLineupState(g,s),ledger=g.gameLedger?.[s];
+  let sentence;
+  if(Number.isFinite(w.direct)){
+    if(w.direct===0){
+      if(ledger&&ledger.gained>0&&ledger.lost>0)sentence=`Wins gained and lost offset for ${team}: estimated win change 0.0 across ${w.games} covered ${w.games===1?'game':'games'} (${ledger.gained} gained, ${ledger.lost} lost).`;
+      else if(ls.known&&ls.changed)sentence=`Lineup points changed, but no game result flipped for ${team} in ${w.games} covered ${w.games===1?'game':'games'}.`;
+      else if(ls.known)sentence=`No games changed: ${team}'s best lineup and results were the same with or without this trade in ${w.games} covered ${w.games===1?'game':'games'}.`;
+      else sentence=`Estimated wins changed by this trade for ${team}: 0.0 across ${w.games} covered ${w.games===1?'game':'games'} (no game result flipped).`;
+    }else if(Math.abs(w.direct)<0.05){
+      sentence=`Estimated wins changed by this trade for ${team} is rounded nonzero: ${displaySigned(w.direct,1)} across ${w.games} covered ${w.games===1?'game':'games'} (${displaySigned(w.direct,3)}).`;
+    }else{
+      sentence=`${team}: estimated wins changed by this trade ${displaySigned(w.direct,1)} across ${w.games} covered ${w.games===1?'game':'games'}.`;
+    }
+  }else{
+    sentence=`Win impact unavailable for ${team}: ${directUnavailableReason(g,s)}.`;
+  }
+  const extras=[];
+  if(Number.isFinite(w.allocated)){
+    if(w.allocated!==0&&Math.abs(w.allocated)<0.05)extras.push(`Allocated wins ${displaySigned(w.allocated,1)} · est. (rounded nonzero; shared across overlapping deals, never added).`);
+    else if(!Number.isFinite(w.direct))extras.push(`Allocated wins ${displaySigned(w.allocated,1)} · est. (shared across overlapping deals, never added).`);
+  }else if(!Number.isFinite(w.direct)||w.direct===0)extras.push('Allocated wins unavailable.');
+  const obs=cardObservedText(g,id,s);
+  return {side:s,tone:Number.isFinite(w.direct)&&w.direct>0.05?'pos':Number.isFinite(w.direct)&&w.direct<-.05?'neg':'neutral',text:[sentence,...extras,obs].filter(Boolean).join(' ')};
+}
+function directStateText(g,s,d=2){
+  const w=winMeasures(g,s),ls=coveredLineupState(g,s),ledger=g.gameLedger?.[s];
+  if(!Number.isFinite(w.direct))return `Unavailable (${directUnavailableReason(g,s)})`;
+  if(w.direct===0){
+    if(ledger&&ledger.gained>0&&ledger.lost>0)return `0.0 · est. (wins gained and lost offset; ${ledger.gained} gained, ${ledger.lost} lost)`;
+    if(ls.known&&ls.changed)return '0.0 · est. (lineup points changed, no game result flipped)';
+    if(ls.known)return '0.0 · est. (no lineup or game result changed)';
+    return '0.0 · est. (no game result flipped)';
+  }
+  if(Math.abs(w.direct)<0.05)return `${displaySigned(w.direct,1)} · est. (rounded nonzero: ${displaySigned(w.direct,3)})`;
+  return `${displaySigned(w.direct,d)} · est.`;
+}
+function allocatedStateText(g,s,d=2){
+  const w=winMeasures(g,s);
+  const eps=.5*10**(-d);
+  if(!Number.isFinite(w.allocated))return 'Unavailable';
+  if(w.allocated===0){
+    const nz=w.parts.filter(p=>Number.isFinite(p)&&Math.abs(p)>=eps);
+    if(nz.some(p=>p>0)&&nz.some(p=>p<0))return `0.0 · est. (offsetting contributions: ${w.parts.map(p=>displaySigned(p,d)).join(' / ')})`;
+    return '0.0 · est.';
+  }
+  if(Math.abs(w.allocated)<eps)return `${displaySigned(w.allocated,1)} · est. (rounded nonzero: ${displaySigned(w.allocated,d+2)})`;
+  return `${displaySigned(w.allocated,1)} · est.`;
+}
+function availabilityContextText(g){
+  if(!g.playerAvailability)return '';
+  const names={};
+  for(const a of [...(g.toA||[]),...(g.toB||[])])if(a?.type==='player'&&a.id!=null)names[String(a.id)]=a.name||('Player '+a.id);
+  const bits=[];
+  for(const [id,rec] of Object.entries(g.playerAvailability)){
+    const weeks=Object.entries(rec.weeks||{}).filter(([,v])=>v.statuses&&v.statuses.length).map(([w,v])=>`W${w} ${v.statuses.join('/')}`);
+    if(weeks.length)bits.push(`${names[id]||('Player '+id)}: ${weeks.join(', ')}`);
+  }
+  return bits.length?`Sleeper status snapshots (not proof of a start decision): ${bits.join('; ')}.`:'';
+}
+const OWNER_PROVIDED_CONTEXT={
+  '1436539727191769088':'Owner-provided context (not verified by Sleeper): Skat Pack wanted TE insurance because Trey McBride was on bye and Dallas Goedert had been dealing with injuries; Waller was then out with a knee injury after the deal.'
+};
 // A trade card: when, the price, and for each team its verdict plus the assets
 // it sent and received. The whole card opens the focused trade detail view.
 function renderRow(g, i) {
@@ -600,15 +884,14 @@ function renderRow(g, i) {
   const assets = list => list?.length ? list.map(gradeAssetChip).join('') : '<span class="text-[12px] text-zinc-400">Nothing</span>';
   const side = s => {
     const imp = Vault.historicalDisplayGrade(g, s);
-    const impact = winMeasureBlock(g,s);
     const sent = s === 'A' ? g.toB : g.toA, received = s === 'A' ? g.toA : g.toB;
     return `<span class="grade-team-block">
         <span class="grade-team-head"><span class="grade-team-name">${Vault.escapeHtml(g['team' + s].teamName)}</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${Vault.VERDICT_TIER_TEXT[imp.tier]}"><span class="size-1.5 rounded-full ${VERDICT_DOT[imp.level]}"></span>${imp.label}${imp.gradeBasis==='estimated strategy'?' · est.':imp.gradeBasis==='price only'?' · price':''}</span></span>
         <span class="grade-line"><span class="grade-line-label is-sent">Sent</span><span class="grade-line-assets">${assets(sent)}</span></span>
         <span class="grade-line"><span class="grade-line-label is-received">Received</span><span class="grade-line-assets">${assets(received)}</span></span>
-        <span class="grade-team-impact">${impact}</span>
       </span>`;
   };
+  const takeaway = cardTakeawayInfo(g);
   return `<button onclick="showGrade(${i})" class="grade-card card card-hover rounded-xl block w-full text-left">
       <span class="grade-card-top">
         <span class="text-zinc-400 mono grade-date">${date}</span>
@@ -616,7 +899,8 @@ function renderRow(g, i) {
       </span>
       <span class="grade-takeaway">${Vault.escapeHtml(tradeTakeaway(g))}</span>
       <span class="grade-card-teams">${side('A')}${side('B')}</span>
-      <span class="grade-card-foot"><span>Trade effectiveness · both sides</span><span class="text-zinc-400">Open grade ›</span></span>
+      <span class="grade-impact-takeaway" data-tone="${takeaway.tone}">${Vault.escapeHtml(takeaway.text)}</span>
+      <span class="grade-card-foot"><span>One evidence-backed takeaway</span><span class="text-zinc-400">Open why ›</span></span>
     </button>`;
 }
 // The list as shown, for Previous and Next in the pop-up.
@@ -795,7 +1079,7 @@ function tradeImpactHeadline(g,s){
   const netWins=rec?head+median:null;
   const netNote=rec&&Math.abs(netWins)<.05?(Math.abs(head-median)>.05?'Head-to-head and median move in opposite directions and offset to an estimated zero net.':head===0&&median===0?'Modeled actual and counterfactual records match exactly: estimated zero win change.':''):'';
   const allocCell=Number.isFinite(w.allocated)?cell('Allocated wins · est.',w.allocated,{estimate:true,parts:w.parts}):'<div class="impact-stat"><p>Allocated wins</p><strong class="text-zinc-400" style="font-size:14px;line-height:1.3">Allocated wins unavailable</strong></div>';
-  return '<div class="impact-hero"><div class="impact-grid">'+cell('Then · expected PPG',g.historicalStrategy?.[s]?.healthyDelta,{estimate:true})+cell('Now · lineup PPG gain',v?.deltaPpg,{estimate:true})+cell('Estimated wins gained',netWins,{estimate:true,parts:rec?[head,median]:[]})+allocCell+'</div>'+
+  return '<div class="impact-hero"><div class="impact-grid">'+cell('Then · expected PPG',g.historicalStrategy?.[s]?.healthyDelta,{estimate:true})+cell('Now · lineup PPG gain',v?.deltaPpg,{estimate:true})+cell('Estimated wins changed by this trade',netWins,{estimate:true,parts:rec?[head,median]:[]})+allocCell+'</div>'+
     (rec?'<div class="impact-record"><div><small>Actual record</small><strong>'+fmt(record(rec.actual))+'</strong></div><div><small>Without trade · estimate</small><strong>'+fmt(record(rec.without))+'</strong></div></div><p class="text-[12px] text-zinc-400">Head-to-head '+displaySigned(head,1)+' · median '+displaySigned(median,1)+' · '+r.recordWeeks+' comparable weeks</p>'+(netNote?'<p class="text-[12px] text-amber-200 mt-1">'+netNote+'</p>':''):'<p class="text-[12px] text-zinc-400">No complete matchup comparison available; not a zero impact.</p>')+
     '<p class="text-[11px] text-zinc-400">Manager credit is allocated across overlapping deals and may differ from this trade’s standalone estimate.</p></div>';
 }
@@ -1078,17 +1362,67 @@ function gradeWhyHtml(g) {
   const synopsisWord = priceKnown ? Vault.priceWord(g.bucket) : 'Unavailable';
   const today = todayGrade(g);
   const priceLine = `${esc(g.teamA.teamName)} paid ${priceRead(g.valuedAt === 'trade' ? 'then' : 'at today’s values', g.bucket, priceKnown ? g.fairness.overallSigned : null)}${today ? ` <span class="text-zinc-600 mx-1">·</span> ${priceRead('today', today.bucket, today.signed)}` : ''}`;
-  const wins = ['A', 'B'].map(s => {
-    const team = esc(g['team' + s].teamName);
-    return `<div class="grade-why-win"><strong>${team}</strong><span class="grade-why-line">${allocatedWinSpan(g, s)}</span><span class="grade-why-line">${directWinSpan(g, s)}</span></div>`;
+  const digest = cardTakeawayInfo(g);
+  const sides = ['A', 'B'];
+  const observedBits = [];
+  for (const s of sides) {
+    const o = observedProduction(g, s);
+    if (!o) continue;
+    for (const a of o.assets) {
+      const starts = Number.isFinite(a.starts) ? a.starts : 0;
+      const pts = Number.isFinite(a.points) ? factPoints(a.points) : '—';
+      observedBits.push(`${esc(a.name || ('Player ' + a.id))}: ${starts} ${starts === 1 ? 'start' : 'starts'}${a.bench ? ` · ${a.bench} bench` : ''} · ${pts} starter points (observed)`);
+    }
+  }
+  const measuresHtml = sides.map(s => {
+    const team = esc(g['team' + s].teamName), w = winMeasures(g, s);
+    return `<div class="grade-why-win"><strong>${team}</strong><span class="grade-why-line"><span class="grade-why-label">Estimated wins changed by this trade</span> <span class="grade-impact ${winTone(w.direct)}">${esc(directStateText(g, s))}</span></span><span class="grade-why-line"><span class="grade-why-label">Allocated wins</span> <span class="grade-impact ${winTone(w.allocated)}">${esc(allocatedStateText(g, s))}</span></span></div>`;
   }).join('');
-  return `<section class="grade-why" aria-label="Why this grade">
-    <div class="grade-why-head"><span class="grade-why-kicker">Why this grade</span><span class="grade-why-badge ${synopsisColor(synopsisWord)}">${esc(synopsisWord)}</span></div>
+  const limitations = [], unavailableBits = [];
+  for (const s of sides) {
+    const w = winMeasures(g, s), team = g['team' + s].teamName;
+    if (!Number.isFinite(w.direct)) unavailableBits.push(`${team} win estimate (${directUnavailableReason(g, s)})`);
+    if (!Number.isFinite(w.allocated)) unavailableBits.push(`${team} allocated wins`);
+  }
+  if (unavailableBits.length) limitations.push(`Unavailable is not zero: ${unavailableBits.join('; ')}.`);
+  const lineupWeeks = Number.isFinite(g.realizedImprovement?.weeks) ? g.realizedImprovement.weeks : null;
+  const gameBits = sides.map(s => ({ s, n: winMeasures(g, s).games })).filter(x => x.n > 0).map(x => `${g['team' + x.s].teamName} ${x.n} covered game${x.n === 1 ? '' : 's'}`);
+  limitations.push('Coverage: lineup replay ' + (lineupWeeks != null ? `${lineupWeeks} paired regular week${lineupWeeks === 1 ? '' : 's'}` : 'unavailable') + '; win estimate ' + (gameBits.length ? gameBits.join(' / ') : 'unavailable') + '.' + (g.realizedImprovement?.includesPicks ? ' The standalone estimate replays players only; picks are tracked separately.' : ''));
+  limitations.push('Vault replays the best lineup without this one trade; it is a counterfactual, not proof the manager would have chosen a different lineup.');
+  const avail = availabilityContextText(g);
+  const ownerNote = OWNER_PROVIDED_CONTEXT[String(g.tx?.transaction_id || '')] || '';
+  const followSeen = new Set(), followLinks = [];
+  for (const a of [...(g.toA || []), ...(g.toB || [])]) {
+    if (!a || !a.name || followSeen.has(a.name)) continue; followSeen.add(a.name);
+    followLinks.push(`<a class="grade-follow-link" href="${esc(followAssetsHref(a, g.tx?.transaction_id))}" aria-label="Follow assets: ${esc(a.name)}">Follow ${esc(a.name)}</a>`);
+  }
+  return `<section class="grade-why" aria-label="Why? summary">
+    <div class="grade-why-head"><span class="grade-why-kicker">Why? · Why this grade</span><span class="grade-why-badge ${synopsisColor(synopsisWord)}">${esc(synopsisWord)}</span></div>
     <p class="grade-why-lead">${g.verdict.text}${!priceKnown ? ' <span class="text-zinc-400 font-normal">(price unavailable — needs evidence)</span>' : g.anyMissingValue ? ' <span class="text-zinc-400 font-normal">(some asset values unavailable)</span>' : ''}</p>
     <p class="grade-why-price">${priceLine}</p>
     ${valueAloneText(g)}${agedText(g) ? `<div class="grade-why-note">${agedText(g)}</div>` : ''}${confidenceBandText(g)}
-    <div class="grade-why-wins" aria-label="Win measures">${wins}</div>
+    <p class="grade-why-answer"><strong>Answer:</strong> ${esc(digest.text)}</p>
+    <div class="grade-why-evidence" aria-label="Key evidence">
+      <p class="grade-why-section-label">Key evidence</p>
+      <p class="grade-why-observed"><strong>Observed starter points:</strong> ${observedBits.length ? observedBits.join('; ') : 'No incoming players to observe.'}</p>
+      <div class="grade-why-wins" aria-label="Win measures">${measuresHtml}</div>
+      <p class="grade-why-shared">Allocated wins share estimated impact across overlapping deals. Never add them to estimated wins changed by this trade.</p>
+    </div>
+    <div class="grade-why-actions"><button type="button" class="ds-btn ds-btn-secondary grade-see-weekly" onclick="seeWeeklyResults()">See weekly results <span aria-hidden="true">›</span></button>${followLinks.join('')}</div>
+    <div class="grade-why-limits" aria-label="Limitations">
+      <p class="grade-why-section-label">Limitation that changes the takeaway</p>
+      ${limitations.map(x => `<p>${esc(x)}</p>`).join('')}
+      ${avail ? `<p>${esc(avail)}</p>` : ''}
+      ${ownerNote ? `<p class="grade-why-owner"><strong>Owner-provided context:</strong> ${esc(ownerNote.replace(/^Owner-provided context \(not verified by Sleeper\): /, ''))}</p>` : ''}
+    </div>
   </section>`;
+}
+function seeWeeklyResults(){
+  setGradeTab('production');
+  const root = document.getElementById('vaultPopupBody') || document, panel = root.querySelector('#gradePanel-production');
+  const target = panel?.querySelector('h3,button');
+  if (target) { target.setAttribute('tabindex', '-1'); try { target.focus({ preventScroll: true }); } catch {} }
+  if (root.scrollTo) root.scrollTop = 0;
 }
 function renderGrade(g) {
   const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -1140,12 +1474,11 @@ function renderGrade(g) {
           ${sideValueLine(g.toB)}
         </div>
       </div>`;
-  const phoneTakeaway = `<p class="grade-takeaway m-phone-only grade-phone-takeaway">${Vault.escapeHtml(tradeTakeaway(g))}</p>`;
-  const overview = `${phoneTakeaway}${gradeWhyHtml(g)}${assetGrid}${VaultTradeOutcomes.comparisonHtml(g)}`;
+  const overview = `${gradeWhyHtml(g)}<div class="m-desktop-only">${assetGrid}${VaultTradeOutcomes.comparisonHtml(g)}</div>`;
   const fairness = `<div class="mb-4">${g.historyFitUnavailable ? historicalPricePanel(g) : Vault.fairnessPanelHtml(g.fairness, g.bandPct, g.teamA.teamName, g.teamB.teamName, `${capPct(g.fairness.fitMovedIt ? g.fairness.overallPct : g.pctDiff).toFixed(0)}% off`, null)}</div>`;
   const pricePanelInner = `${fairness}<div class="grade-panel-copy"><h3 class="grade-panel-title">What each side paid</h3>${priceBlock}</div>`;
   const timingInner = `${marketReturnHtml(g)}`;
-  const productionInner = `<h3 class="grade-panel-title">Lineup, player &amp; championship analysis</h3>${projectedImprovementHtml(g)}`;
+  const productionInner = `<button type="button" class="m-phone-only ds-btn ds-btn-secondary mb-2" onclick="setGradeTab('overview', true)">← Back to Why?</button><h3 class="grade-panel-title">Lineup, player &amp; championship analysis</h3>${projectedImprovementHtml(g)}<div class="m-phone-only mt-3">${VaultTradeOutcomes.comparisonHtml(g)}</div>`;
   const competitionInner = `<h3 class="grade-panel-title">Competitive impact &amp; championship outlook</h3>${outOfRaceNote(g)}${(['A','B'].map(s => `<div class="grade-side-summary"><h4 class="font-semibold text-[14px] mb-1">${Vault.escapeHtml(g['team' + s].teamName)}</h4>${competitiveTradeSummary(g, s)}</div>`)).join('')}<div class="mt-3">${seasonHtml(g)}</div>`;
   const evidenceInner = `<h3 class="grade-panel-title">Evidence, lineage &amp; saved inputs</h3>${g.tx._ownerAttributionUncertain ? '<p class="mb-3 text-[12px] text-zinc-400">Manager attribution is uncertain after a roster ownership change; team labels refer to current rosters.</p>' : ''}${assetLineageHtml(g)}${tradeLifecycleHtml(g)}${historicalRosterReplayText(g)}${recordedScenarioHtml(g)}<div class="grade-notes"><h4 class="font-semibold text-[13px] mb-2">Full breakdown (${notes.length})</h4><div class="space-y-1.5">${notes.map(n => `<div class="flex gap-2 text-[12px]"><span class="mt-1 size-1.5 rounded-full shrink-0 ${TONE_DOT[n.tone]}"></span><span class="min-w-0"><span class="text-zinc-400">${Vault.escapeHtml(n.who)}:</span> <span class="${TONE[n.tone]}">${n.text}</span></span></div>`).join('')}</div></div>`;
   return `
@@ -1194,6 +1527,7 @@ sortKey=Object.prototype.hasOwnProperty.call(SORTS,gradeParams.get('sort'))?grad
 leagueTradeView=['all','graded','missing'].includes(gradeParams.get('view'))?gradeParams.get('view'):'all';
 const teamFilterId = () => (teamFilter === 'mine' ? String(Vault.getMyTeamId(Vault.getLeagueId()) || '') : String(teamFilter || ''));
 function syncGradeUrl(mode='replace'){
+  if(pageSection === 'lineage') return;
   const u = new URL(location.href);
   if(teamFilter) u.searchParams.set('team',teamFilter); else u.searchParams.delete('team');
   const q=(document.getElementById('leagueTradesSearch')?.value||'').trim();
@@ -1477,23 +1811,879 @@ window.VaultLineageExplorer = {
     renderLineageExplorer();
   }
 };
-function renderLineageTradeResults(){
+/* Focused Trade Lineage timeline. The old full directory stays available through
+   "Browse all assets"; the accounting report is a separate panel. */
+let lineageState = null, lineageCatalogCache = null, lineageAutoScrolled = false, lineageSearchSeq = 0;
+function lineageEsc(s){ return Vault.escapeHtml(String(s == null ? '' : s)); }
+function lineageTeamName(catalog, handle){
+  const h = String(handle == null ? '' : handle);
+  const fromCat = (catalog?.managers || []).find(m => String(m.handle) === h);
+  if(fromCat?.name) return fromCat.name;
+  const t = (ctx?.teams || []).find(x => String(x.rosterId) === h);
+  if(t?.teamName) return t.teamName;
+  const model = window._assetLifecycleModel;
+  return model?.franchises?.[h]?.teamName || model?.franchiseNames?.[h] || ('Team ' + (h || 'unknown'));
+}
+function lineageDate(v){
+  if(v == null || v === '') return 'Date unavailable';
+  let d;
+  if(typeof v === 'number') d = new Date(v);
+  else { const s = String(v); d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T12:00:00Z' : s); }
+  if(isNaN(d.getTime())) return String(v);
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+function lineageEntry(catalog, key){
+  return (catalog?.assets || []).find(a => a.assetKey === String(key)) || null;
+}
+function lineageAssetLabel(catalog, key){
+  const e = lineageEntry(catalog, key);
+  if(e?.name) return e.name;
+  const raw = window._assetLifecycleModel?.assets?.[key];
+  if(raw?.name) return raw.name;
+  const k = String(key || '');
+  if(k.startsWith('player:')) return 'Player ' + k.slice(7);
+  if(k.startsWith('pick:')) return 'Pick ' + k.slice(5).replace(/-/g, ' ');
+  return k || 'Asset';
+}
+function lineagePickStatus(entry){
+  if(!entry) return 'Pick status unavailable (not in the loaded ledger).';
+  if(entry.type !== 'pick') return '';
+  const converted = entry.convertedToPlayerId != null || entry.convertedAt || entry.categoryFlags?.convertedPick;
+  if(converted){
+    let out = 'Pick converted';
+    if(entry.convertedToPlayerName) out += ' to ' + entry.convertedToPlayerName;
+    if(entry.convertedAt) out += ' on ' + lineageDate(entry.convertedAt);
+    return out + '.';
+  }
+  if(entry.unresolvedRight) return 'Pick unresolved — future pick; no conversion is recorded in the available history.';
+  return 'Future pick — not yet converted in the available history.';
+}
+function lineageEntrySubtitle(entry){
+  if(!entry) return 'Asset';
+  if(entry.type === 'pick'){
+    let s = lineagePickStatus(entry).replace(/\.$/, '');
+    if(entry.currentOwnerName) s += ' · currently ' + entry.currentOwnerName;
+    return s;
+  }
+  const periods = (entry.ownershipSpells || []).length;
+  return [entry.position || 'Player', periods + ' ownership period' + (periods === 1 ? '' : 's'), entry.currentOwnerName ? 'now ' + entry.currentOwnerName : ''].filter(Boolean).join(' · ');
+}
+function lineageDefaultTeam(catalog){
+  const params = new URLSearchParams(location.search);
+  const fromUrl = params.get('team');
+  const has = h => (catalog?.managers || []).some(m => String(m.handle) === String(h));
+  if(fromUrl && has(fromUrl)) return String(fromUrl);
+  const selected = typeof teamFilterId === 'function' ? teamFilterId() : '';
+  if(selected && has(selected)) return String(selected);
+  let mine = '';
+  try { mine = Vault.getMyTeamId ? Vault.getMyTeamId(Vault.getLeagueId()) : ''; } catch {}
+  if(mine && has(mine)) return String(mine);
+  return String(catalog?.managers?.[0]?.handle ?? '');
+}
+function lineageDefaultAsset(catalog, team){
+  const trades = (allGraded || []).filter(g => !team || String(g.teamA.rosterId) === team || String(g.teamB.rosterId) === team)
+    .slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+  for(const g of trades){
+    const side = team && String(g.teamA.rosterId) === team ? 'A' : team && String(g.teamB.rosterId) === team ? 'B' : null;
+    if(!side) continue;
+    const got = side === 'A' ? (g.toA || []) : (g.toB || []);
+    for(const a of got){
+      const hit = lineageFindAsset(catalog, lineageAssetToken(a), a.name);
+      if(hit) return hit.assetKey;
+    }
+  }
+  const pool = (catalog?.assets || []).filter(a => (a.managers || []).includes(String(team || '')));
+  const prefer = pool.find(a => a.isOpen && a.type === 'player') || pool.find(a => a.type === 'player') || pool[0] || (catalog?.assets || [])[0];
+  return prefer?.assetKey || '';
+}
+function lineageInitialState(catalog){
+  const params = new URLSearchParams(location.search);
+  const saved = history.state?.vaultLineage;
+  const allowedViews = ['lineup', 'wins', 'market'];
+  const view = allowedViews.includes(saved?.view) ? saved.view : allowedViews.includes(params.get('view')) ? params.get('view') : 'lineup';
+  let team = saved?.team || params.get('team') || lineageDefaultTeam(catalog);
+  if(!(catalog?.managers || []).some(m => String(m.handle) === String(team))) team = lineageDefaultTeam(catalog);
+  let assetKey = saved?.assetKey || '';
+  lineageFocusMiss = '';
+  if(!assetKey){
+    const raw = params.get('asset'), hint = params.get('asset_name');
+    if(raw || hint){
+      const hit = lineageFindAsset(catalog, raw || hint, hint);
+      if(hit) assetKey = hit.assetKey;
+      else lineageFocusMiss = String(hint || raw).replace(/^(player|pick):/i, '');
+    }
+  }
+  if(!assetKey && !lineageFocusMiss) assetKey = lineageDefaultAsset(catalog, team);
+  const tradeId = saved && Object.prototype.hasOwnProperty.call(saved, 'tradeId') ? saved.tradeId : (params.get('from_trade') || params.get('trade') || '');
+  let openTrade = saved?.openTrade || '';
+  if(!saved && tradeId) openTrade = String(tradeId);
+  return { team, assetKey, view, tradeId: tradeId ? String(tradeId) : '', openTrade: openTrade ? String(openTrade) : '', impactOpen: saved?.impactOpen || '' };
+}
+function lineageUrlFor(state){
+  const u = new URL(tradeSubnavHref('trade_grades.html', 'lineage'));
+  if(state.team) u.searchParams.set('team', String(state.team));
+  if(state.assetKey){
+    u.searchParams.set('asset', String(state.assetKey));
+    const e = lineageEntry(lineageCatalogCache, state.assetKey);
+    u.searchParams.set('asset_name', e?.name || lineageAssetLabel(lineageCatalogCache, state.assetKey));
+  }
+  if(state.tradeId) u.searchParams.set('from_trade', String(state.tradeId));
+  if(state.view && state.view !== 'lineup') u.searchParams.set('view', state.view);
+  return u.href;
+}
+function lineageDeepHref(key, opts){
+  opts = opts || {};
+  const u = new URL(tradeSubnavHref('trade_grades.html', 'lineage'));
+  if(opts.team) u.searchParams.set('team', String(opts.team));
+  if(key){ u.searchParams.set('asset', String(key)); const e = lineageEntry(lineageCatalogCache, key); u.searchParams.set('asset_name', e?.name || lineageAssetLabel(lineageCatalogCache, key)); }
+  if(opts.fromTrade) u.searchParams.set('from_trade', String(opts.fromTrade));
+  if(opts.view && opts.view !== 'lineup') u.searchParams.set('view', opts.view);
+  return u.href;
+}
+function lineageFindTrade(txid){
+  const id = String(txid == null ? '' : txid);
+  return (allGraded || []).find(g => String(g.tx?.transaction_id) === id) || null;
+}
+function lineagePersistEntry(){
+  if(!lineageState) return;
+  try {
+    const st = Object.assign({}, lineageState, { scrollY: Math.round(window.scrollY || 0) });
+    history.replaceState(Object.assign({}, history.state || {}, { vaultLineage: st }), '', location.href);
+  } catch {}
+}
+function restoreLineageScroll(y){
+  const yy = Math.max(0, Number(y) || 0);
+  const run = () => { try { window.scrollTo(0, yy); } catch {} };
+  run(); requestAnimationFrame(run); setTimeout(run, 0);
+}
+function restoreLineageHistory(st){
+  if(!lineageState || !st) return;
+  lineageState = { team: String(st.team || ''), assetKey: String(st.assetKey || ''), view: ['lineup','wins','market'].includes(st.view) ? st.view : 'lineup', tradeId: st.tradeId ? String(st.tradeId) : '', openTrade: st.openTrade ? String(st.openTrade) : '', impactOpen: st.impactOpen || '' };
+  lineageFocusMiss = '';
+  const input = document.getElementById('lineageTradeSearch'); if(input){ input.value = ''; }
+  const box = document.getElementById('lineageTradeResults'); if(box) box.innerHTML = '';
+  renderLineageTimeline();
+  restoreLineageScroll(st.scrollY);
+}
+
+function lineageSelectTeam(handle){
+  if(!lineageState) return;
+  const next = String(handle == null ? '' : handle);
+  if(next === String(lineageState.team)) return;
+  const y = Math.round(window.scrollY || 0);
+  lineagePersistEntry();
+  lineageState = Object.assign({}, lineageState, { team: next, impactOpen: '' });
+  renderLineageTimeline();
+  try { history.pushState(Object.assign({}, history.state || {}, { vaultLineage: Object.assign({}, lineageState, { scrollY: y }) }), '', lineageUrlFor(lineageState)); } catch {}
+  restoreLineageScroll(y);
+}
+function lineageSelectAsset(key, opts){
+  opts = opts || {};
+  if(!lineageState) return;
+  const prevScroll = Math.round(window.scrollY || 0);
+  if(!opts.fromSearch && !opts.keepScroll) lineagePersistEntry();
+  const team = opts.team != null ? String(opts.team) : lineageState.team;
+  lineageState = Object.assign({}, lineageState, {
+    team,
+    assetKey: String(key || ''),
+    tradeId: opts.resetTrade ? '' : (opts.tradeId != null ? String(opts.tradeId) : (lineageState.tradeId || '')),
+    openTrade: opts.openTrade != null ? String(opts.openTrade) : '',
+    impactOpen: ''
+  });
+  lineageFocusMiss = '';
+  renderLineageTimeline();
+  const nextScroll = opts.scrollTrade ? null : 0;
+  try { history.pushState(Object.assign({}, history.state || {}, { vaultLineage: Object.assign({}, lineageState, { scrollY: nextScroll == null ? 0 : nextScroll }) }), '', lineageUrlFor(lineageState)); } catch {}
+  if(opts.scrollTrade){
+    const id = String(opts.scrollTrade).replace(/["\\]/g, '\\$&');
+    const el = document.querySelector('.tl-event[data-trade-id="' + id + '"]');
+    if(el){
+      const y = Math.max(0, Math.round(el.getBoundingClientRect().top + (window.scrollY || 0) - 12));
+      restoreLineageScroll(y);
+      try { history.replaceState(Object.assign({}, history.state || {}, { vaultLineage: Object.assign({}, lineageState, { scrollY: y }) }), '', location.href); } catch {}
+      return;
+    }
+  }
+  restoreLineageScroll(prevScroll && opts.keepScroll ? prevScroll : 0);
+}
+function lineageOpenBranch(key, txid){
+  if(!lineageState) return;
+  lineageSelectAsset(key, { keepTradeId: true, scrollTrade: txid || '', openTrade: '', team: lineageState.team });
+}
+function lineageOpenTrade(txid){
+  const id = String(txid == null ? '' : txid);
+  if(!id) return;
+  lineagePersistEntry();
+  if(typeof openTradeById === 'function' && openTradeById(id)) return;
+  const u = new URL(Vault.linkTo('trade_grades.html', Vault.getLeagueId() || undefined), location.href);
+  u.hash = 'trade-' + encodeURIComponent(id);
+  location.href = u.href;
+}
+function lineageFollowClick(e, key, txid, team){
+  if(e && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return true;
+  if(e) e.preventDefault();
+  if(!lineageState) return false;
+  lineagePersistEntry();
+  lineageState = Object.assign({}, lineageState, {
+    team: team != null && team !== '' ? String(team) : lineageState.team,
+    assetKey: String(key || ''), tradeId: txid != null ? String(txid) : lineageState.tradeId,
+    openTrade: txid != null ? String(txid) : '', impactOpen: ''
+  });
+  lineageFocusMiss = '';
+  renderLineageTimeline();
+  try { history.pushState(Object.assign({}, history.state || {}, { vaultLineage: Object.assign({}, lineageState, { scrollY: 0 }) }), '', lineageUrlFor(lineageState)); } catch {}
+  requestAnimationFrame(() => {
+    const id = String(txid || '').replace(/["\\]/g, '\\$&');
+    const el = id ? document.querySelector('.tl-event[data-trade-id="' + id + '"]') : null;
+    if(el){
+      const y = Math.max(0, Math.round(el.getBoundingClientRect().top + (window.scrollY || 0) - 12));
+      restoreLineageScroll(y);
+      try { history.replaceState(Object.assign({}, history.state || {}, { vaultLineage: Object.assign({}, lineageState, { scrollY: y }) }), '', location.href); } catch {}
+    } else restoreLineageScroll(0);
+  });
+  return false;
+}
+function setLineageView(view){
+  if(!lineageState || !['lineup','wins','market'].includes(view) || view === lineageState.view) return;
+  const y = Math.round(window.scrollY || 0);
+  lineagePersistEntry();
+  lineageState = Object.assign({}, lineageState, { view, impactOpen: '' });
+  renderLineageTimeline();
+  try { history.pushState(Object.assign({}, history.state || {}, { vaultLineage: Object.assign({}, lineageState, { scrollY: y }) }), '', lineageUrlFor(lineageState)); } catch {}
+  restoreLineageScroll(y);
+}
+function toggleLineagePackage(txid){
+  if(!lineageState) return;
+  const id = String(txid == null ? '' : txid);
+  lineageState = Object.assign({}, lineageState, { openTrade: lineageState.openTrade === id ? '' : id });
+  lineagePersistEntry();
+  renderLineageTimeline();
+  requestAnimationFrame(() => {
+    const safe = id.replace(/["\\]/g, '\\$&');
+    const btn = document.querySelector('.tl-event[data-trade-id="' + safe + '"] .tl-event-head');
+    if(btn && typeof btn.focus === 'function') btn.focus({ preventScroll: true });
+  });
+}
+function toggleLineageImpact(key){
+  if(!lineageState) return;
+  const k = String(key == null ? '' : key);
+  lineageState = Object.assign({}, lineageState, { impactOpen: lineageState.impactOpen === k ? '' : k });
+  lineagePersistEntry();
+  renderLineageTimeline();
+  requestAnimationFrame(() => {
+    const btn = document.querySelector('.tl-impact-btn[data-impact-key="' + k.replace(/["\\]/g, '\\$&') + '"]');
+    if(btn && typeof btn.focus === 'function') btn.focus({ preventScroll: true });
+  });
+}
+function lineageSearchMatches(q){
+  const words = lineageNorm(q).split(' ').filter(Boolean);
+  if(!words.length || !lineageCatalogCache) return { assets: [], trades: [], assetTotal: 0, tradeTotal: 0 };
+  const assets = (lineageCatalogCache.assets || []).filter(a => {
+    const hay = lineageNorm([a.name, a.position || '', a.type === 'pick' ? 'pick' : 'player'].join(' '));
+    return words.every(w => hay.includes(w));
+  }).sort((a, b) => {
+    const an = lineageNorm(a.name), bn = lineageNorm(b.name), aq = an === lineageNorm(q), bq = bn === lineageNorm(q);
+    if(aq !== bq) return aq ? -1 : 1;
+    if(an.startsWith(lineageNorm(q)) !== bn.startsWith(lineageNorm(q))) return an.startsWith(lineageNorm(q)) ? -1 : 1;
+    const ap = (a.ownershipSpells || []).length, bp = (b.ownershipSpells || []).length;
+    return bp - ap || an.length - bn.length || an.localeCompare(bn);
+  });
+  const seen = new Set();
+  const trades = (allGraded || []).filter(g => {
+    const id = String(g.tx?.transaction_id ?? '');
+    if(!id || seen.has(id)) return false;
+    seen.add(id);
+    const hay = lineageNorm([id, g.teamA?.teamName, g.teamB?.teamName, ...(g.toA || []).map(a => a.name), ...(g.toB || []).map(a => a.name)].join(' '));
+    return words.every(w => hay.includes(w));
+  }).sort((a, b) => (b.created || 0) - (a.created || 0));
+  return { assets: assets.slice(0, 8), trades: trades.slice(0, 4), assetTotal: assets.length, tradeTotal: trades.length };
+}
+function renderLineageSearchResults(){
   const input = document.getElementById('lineageTradeSearch'), box = document.getElementById('lineageTradeResults');
   if(!box) return;
-  const q = (input?.value || '').trim().toLowerCase();
+  const q = (input?.value || '').trim();
+  lineageSearchSeq++;
   if(!q){ box.innerHTML = ''; return; }
-  const words = q.split(/\s+/).filter(Boolean);
-  const matches = allGraded.filter(g => {
-    const hay = [g.tx.transaction_id, g.teamA.teamName, g.teamB.teamName, ...g.toA.map(a => a.name), ...g.toB.map(a => a.name)].join(' ').toLowerCase();
-    return words.every(w => hay.includes(w));
+  const res = lineageSearchMatches(q);
+  if(!res.assets.length && !res.trades.length){
+    box.innerHTML = '<p class="lineage-search-caption">No player, pick or graded trade matches that search. Try a last name, team, or transaction ID.</p>';
+    return;
+  }
+  let html = '';
+  if(res.assets.length){
+    html += `<p class="lineage-search-caption">Assets · ${res.assetTotal} match${res.assetTotal === 1 ? '' : 'es'}, showing ${res.assets.length}</p>`;
+    html += res.assets.map(a => `<button type="button" class="lineage-search-hit" onclick="lineagePickSearchAsset(decodeURIComponent('${encodeURIComponent(a.assetKey)}'))"><strong>${lineageEsc(a.name)}</strong><small>${lineageEsc(lineageEntrySubtitle(a))} · Open timeline</small></button>`).join('');
+  }
+  if(res.trades.length){
+    html += `<p class="lineage-search-caption">Trades · ${res.tradeTotal} match${res.tradeTotal === 1 ? '' : 'es'}, showing ${res.trades.length}</p>`;
+    html += res.trades.map(g => {
+      const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      return `<button type="button" class="lineage-search-hit" onclick="lineagePickSearchTrade(decodeURIComponent('${encodeURIComponent(String(g.tx.transaction_id))}'))"><strong>${lineageEsc(date)} · ${lineageEsc(g.teamA.teamName)} ↔ ${lineageEsc(g.teamB.teamName)}</strong><small>${lineageEsc(tradeTakeaway(g))}</small><small>Open timeline at this trade</small></button>`;
+    }).join('');
+  }
+  box.innerHTML = html;
+}
+function lineagePickSearchAsset(key){
+  const input = document.getElementById('lineageTradeSearch'); if(input) input.value = '';
+  const box = document.getElementById('lineageTradeResults'); if(box) box.innerHTML = '';
+  lineageSelectAsset(key, { resetTrade: true });
+  const tl = document.getElementById('lineageTimeline'); if(tl) tl.setAttribute('tabindex', '-1');
+}
+function lineagePickSearchTrade(txid){
+  const g = lineageFindTrade(txid);
+  if(!g || !lineageState) return;
+  const catalog = lineageCatalogCache;
+  let team = lineageState.team;
+  const inA = String(g.teamA.rosterId) === String(team), inB = String(g.teamB.rosterId) === String(team);
+  const side = inA ? 'A' : inB ? 'B' : 'A';
+  if(!inA && !inB) team = String((side === 'A' ? g.teamA : g.teamB).rosterId);
+  const got = side === 'A' ? (g.toA || []) : (g.toB || []);
+  const others = side === 'A' ? (g.toB || []) : (g.toA || []);
+  let hit = null;
+  for(const a of [...got, ...others]){
+    const e = lineageFindAsset(catalog, lineageAssetToken(a), a.name);
+    if(e){ hit = e; break; }
+  }
+  if(!hit) return;
+  const input = document.getElementById('lineageTradeSearch'); if(input) input.value = '';
+  const box = document.getElementById('lineageTradeResults'); if(box) box.innerHTML = '';
+  lineageSelectAsset(hit.assetKey, { team, tradeId: String(txid), openTrade: String(txid), resetTrade: false, scrollTrade: String(txid) });
+}
+function lineageImpact(g, side, view, notParty){
+  const label = view === 'lineup' ? 'Net lineup points' : view === 'wins' ? 'Estimated wins changed by this trade' : 'Market value change';
+  if(notParty){
+    return { available: false, tone: 'neutral', display: '—', unit: 'Unavailable', label, meta: 'Selected team was not in this trade', kind: view, reason: 'Selected team was not in this trade. No impact is reported from its perspective.' };
+  }
+  if(!g || !side){
+    return { available: false, tone: 'neutral', display: '—', unit: 'Unavailable', label, meta: 'No reliable outcome data for this trade', kind: view, reason: 'This trade has no reliable outcome grade for the selected team in the loaded evidence.' };
+  }
+  if(view === 'lineup'){
+    const r = g.realizedImprovement, v = r ? r[side] : null, val = Number.isFinite(v?.totalDelta) ? v.totalDelta : null;
+    if(val != null){
+      const wks = Number.isFinite(r.weeks) ? r.weeks : 0;
+      const rounded = val !== 0 && Math.abs(val) < 0.05;
+      return { available: true, value: val, tone: val > 0 ? 'pos' : val < 0 ? 'neg' : 'neutral', display: displaySigned(val, 1), unit: 'lineup pts', label: 'Modeled net lineup points', meta: `${wks} covered regular week${wks === 1 ? '' : 's'}${rounded ? ' · rounded nonzero' : ''}`, kind: view };
+    }
+    return { available: false, tone: 'neutral', display: '—', unit: 'Unavailable', label: 'Net lineup points', meta: `Unavailable — ${directUnavailableReason(g, side)}`, kind: view, reason: `Net lineup points unavailable: ${directUnavailableReason(g, side)}. Unavailable is not zero.` };
+  }
+  if(view === 'wins'){
+    const w = winMeasures(g, side), val = w.direct;
+    if(Number.isFinite(val)){
+      const ls = coveredLineupState(g, side), ledger = g.gameLedger?.[side];
+      let state = '';
+      if(val === 0){
+        if(ledger && ledger.gained > 0 && ledger.lost > 0) state = 'wins gained and lost offset';
+        else if(ls.known && ls.changed) state = 'lineup points changed, no game flipped';
+        else if(ls.known) state = 'no lineup or game change';
+        else state = 'no game flipped';
+      } else if(Math.abs(val) < 0.05) state = 'rounded nonzero';
+      const extra = val !== 0 && Math.abs(val) < 0.05 ? ` · ${displaySigned(val, 3)}` : '';
+      return { available: true, value: val, tone: val > 0 ? 'pos' : val < 0 ? 'neg' : 'neutral', display: displaySigned(val, 1), unit: 'wins', label: 'Estimated wins changed by this trade', meta: `${w.games} covered game${w.games === 1 ? '' : 's'}${state ? ' · ' + state : ''}${extra}`, kind: view, state };
+    }
+    return { available: false, tone: 'neutral', display: '—', unit: 'Unavailable', label: 'Estimated wins changed by this trade', meta: `Unavailable — ${directUnavailableReason(g, side)}`, kind: view, reason: `Estimated wins changed unavailable: ${directUnavailableReason(g, side)}.` };
+  }
+  const m = g.marketReturn ? g.marketReturn[side] : null, val = Number.isFinite(m?.change) ? m.change : null;
+  if(val != null){
+    const rounded = val !== 0 && Math.abs(val) < 0.5;
+    return { available: true, value: val, tone: val > 0 ? 'pos' : val < 0 ? 'neg' : 'neutral', display: displaySigned(val, 0), unit: 'market value', label: 'Received package market change', meta: `Trade to now${rounded ? ' · rounded nonzero' : ''}`, kind: view };
+  }
+  return { available: false, tone: 'neutral', display: '—', unit: 'Unavailable', label: 'Market value change', meta: 'Unavailable — complete package prices missing', kind: view, reason: 'Market value change unavailable: complete trade-date and current prices are missing for this package. Unknown is not zero.' };
+}
+function lineageObservedNote(g, side){
+  if(!g || !side) return '';
+  let ret = null;
+  try { ret = Vault.tradeStarterReturn(g, side); } catch {}
+  if(!ret || !Array.isArray(ret.assets) || !ret.assets.length) return '';
+  const bits = ret.assets.map(a => {
+    const name = a.name || ('Player ' + a.id);
+    const starts = Number.isFinite(a.starts) ? `${a.starts} start${a.starts === 1 ? '' : 's'}` : 'starts unavailable';
+    const pts = Number.isFinite(a.points) ? `${factPoints(a.points)} starter points` : 'starter points unavailable';
+    return `${name}: ${starts}, ${pts}`;
   });
-  const list = matches.slice(0, 8);
-  box.innerHTML = list.length ? list.map(g => {
-    const date = new Date(g.created).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-    const viewHref = Vault.linkTo('trade_grades.html', Vault.getLeagueId() || undefined) + '#trade-' + encodeURIComponent(String(g.tx.transaction_id));
-    const follow = [...g.toA, ...g.toB].slice(0, 4).map(a => `<a href="${Vault.escapeHtml(followAssetsHref(a, g.tx.transaction_id))}">Follow assets: ${Vault.escapeHtml(a.name || 'asset')}</a>`).join('');
-    return `<article class="lineage-trade"><div class="lt-meta">${Vault.escapeHtml(date)} · ${Vault.escapeHtml(g.teamA.teamName)} ↔ ${Vault.escapeHtml(g.teamB.teamName)}</div><p class="lt-takeaway">${Vault.escapeHtml(tradeTakeaway(g))}</p><div class="lt-actions"><a href="${Vault.escapeHtml(viewHref)}">View trade</a>${follow}</div></article>`;
-  }).join('') + (matches.length > list.length ? `<p class="ds-caption">Showing ${list.length} of ${matches.length} matching trades. Refine the search to see others.</p>` : '') : '<p class="ds-caption">No reliably graded trades match that search. Try a team, player or transaction ID.</p>';
+  return `Observed for ${g['team' + side].teamName} (not a net gain): ${bits.join('; ')}${ret.partial ? ' · partial coverage' : ''}.`;
+}
+function lineageModeledReplacementText(g, side){
+  if(!g || !side) return '';
+  const phaseText = (label, data) => {
+    for(const w of data?.weekly || []){
+      const d = w.details ? w.details[side] : null;
+      if(!d) continue;
+      const incomingLines = (d.incoming || []).map(x => {
+        if(x.withStarter){
+          const displaced = (x.displaced || []).map(z => `${z.name}${Number.isFinite(z.points) ? ' (' + factPoints(z.points) + ')' : ''}`).join(' + ');
+          return `${x.name} was used in ${x.slot || 'the best lineup'}${displaced ? ' instead of ' + displaced : ''}`;
+        }
+        if(x.actualStarter) return `${x.name} stayed in the actual lineup`;
+        if(x.marginalActualStarter){
+          const m = x.marginalActualStarter;
+          const samePos = (d.actualStarters || []).filter(z => z.id !== x.id && z.pos === x.pos && Number.isFinite(z.points)).sort((a, b) => a.points - b.points);
+          const actualPos = samePos.length ? ` Actual ${x.pos || 'position'} starter: ${samePos[0].name}${Number.isFinite(samePos[0].points) ? ' (' + factPoints(samePos[0].points) + ')' : ''}.` : '';
+          return `${x.name} did not enter Vault's best lineup.${actualPos} ${m.name}${m.pos ? ' (' + m.pos + (Number.isFinite(m.points) ? ' ' + factPoints(m.points) : '') + ')' : ''} was the lowest-scoring eligible actual starter`;
+        }
+        return `${x.name} did not change Vault's best lineup`;
+      }).filter(Boolean);
+      const outgoingLines = (d.outgoing || []).map(x => {
+        const pts = Number.isFinite(x.points) ? ' (' + factPoints(x.points) + ')' : '';
+        if(!x.withoutStarter) return x.actualStarter ? `${x.name} stayed in the actual lineup` : `${x.name} would not have entered Vault's best lineup without the trade`;
+        const rep = x.replacement;
+        return `Without the trade, ${x.name}${pts} would have been used${x.slot ? ' in ' + x.slot : ''}${rep ? `; with the trade, ${rep.name}${Number.isFinite(rep.points) ? ' (' + factPoints(rep.points) + ')' : ''} took that lineup place` : ' and no replacement entered the best lineup'}`;
+      }).filter(Boolean);
+      const lines = [...incomingLines, ...outgoingLines];
+      if(lines.length) return `Week ${w.week} (${label}): ${lines.join('; ')}.`;
+    }
+    return '';
+  };
+  const regular = phaseText('regular', g.realizedImprovement), playoff = phaseText('playoff', g.playoffImprovement);
+  return [regular, playoff].filter(Boolean).join(' ');
+}
+function lineageCoverageText(g, side, view){
+  if(!g || !side) return '';
+  const bits = [], r = g.realizedImprovement, p = g.playoffImprovement, w = winMeasures(g, side);
+  if(r && Number.isFinite(r.weeks)){
+    if(r.weeks > 0 && Number.isFinite(r.start) && Number.isFinite(r.end)) bits.push(`Regular lineup replay: Weeks ${r.start}–${r.end} (${r.weeks} covered week${r.weeks === 1 ? '' : 's'}).`);
+    else bits.push(`Regular lineup replay not available: ${directUnavailableReason(g, side)}.`);
+  }
+  if(p && Number.isFinite(p.start) && Number.isFinite(p.end) && p.start <= p.end){
+    const played = (p.weekly || []).map(x => x.week);
+    if(played.length) bits.push(`Verified playoff games covered: ${played.map(n => 'Week ' + n).join(', ')}.`);
+    const missing = []; for(let wk = p.start; wk <= p.end; wk++) if(!played.includes(wk)) missing.push(wk);
+    if(missing.length) bits.push(`Week${missing.length === 1 ? '' : 's'} ${missing.join(', ')} excluded from replay because no game was played (bye or unverified slot).`);
+  }
+  if(view === 'wins') bits.push(`Estimated wins use ${w.games} covered scored game${w.games === 1 ? '' : 's'} (head-to-head and eligible median results).`);
+  if(view === 'market') bits.push('Market view compares received-package value at trade with its latest observed value; picks use a fixed trade-date slot estimate.');
+  return bits.join(' ');
+}
+function lineageImpactExplanationHtml(g, side, view, txid, notParty){
+  const info = lineageImpact(g, side, view, notParty);
+  const out = [];
+  if(notParty) out.push(lineageEsc(info.reason || 'Selected team was not in this trade.'));
+  else if(!side || !g) out.push(lineageEsc(info.reason || 'No reliable outcome evidence for this trade.'));
+  else {
+    const cov = lineageCoverageText(g, side, view);
+    if(!info.available) out.push(lineageEsc(info.reason || 'This estimate is unavailable.'));
+    if(cov) out.push(lineageEsc(cov));
+    const obs = lineageObservedNote(g, side); if(obs) out.push(lineageEsc(obs));
+    const repl = lineageModeledReplacementText(g, side); if(repl) out.push(lineageEsc('Modeled replacement: ' + repl));
+    const avail = availabilityContextText(g); if(avail) out.push(lineageEsc(avail));
+    const ownerCtx = OWNER_PROVIDED_CONTEXT[String(txid || '')]; if(ownerCtx) out.push(lineageEsc(ownerCtx));
+    if(view === 'lineup' && info.available && info.value === 0) out.push('The modeled net lineup change rounds to 0.0 for the covered regular weeks; this is not the same as unavailable.');
+    if(view === 'wins' && info.available && info.value === 0) out.push(lineageEsc(directStateText(g, side, 2)));
+  }
+  return '<p class="tl-impact-detail-label">How this value is made</p>' + (out.length ? out.map(x => `<p>${x}</p>`).join('') : '<p>No further evidence is available for this estimate.</p>');
+}
+function lineageEventKind(type, rawEv, entry, role){
+  const t = String(type || '').toLowerCase();
+  if(t === 'trade' || rawEv?.eventType === 'trade') return 'trade';
+  if(t === 'draft-conversion' || (entry.type === 'pick' && role === 'disposition' && (rawEv?.kind === 'draft' || /draft|conversion/.test(t)))) return 'pick-conversion';
+  if(t === 'draft' || (rawEv?.kind === 'draft' && role === 'acquisition')) return 'draft';
+  if(t === 'waiver' || rawEv?.eventType === 'waiver') return 'waiver';
+  if(t === 'free_agent' || t === 'free-agent' || rawEv?.eventType === 'free_agent') return 'free-agent';
+  if(t === 'release' || t === 'released' || t === 'drop') return 'release';
+  if(t === 'commissioner' || rawEv?.eventType === 'commissioner') return 'commissioner';
+  return t.replace(/[_-]+/g, ' ') || 'movement';
+}
+function lineageBuildEvents(entry, model){
+  const events = Array.isArray(model?.events) ? model.events : [];
+  const evById = new Map(events.map(e => [e.id, e]));
+  const findEv = (eventId, txId) => (eventId && evById.get(eventId)) || (txId != null && evById.get('tx:' + txId)) || (txId != null ? events.find(e => e.transactionId != null && String(e.transactionId) === String(txId)) : null) || null;
+  const map = new Map();
+  const add = (key, base, role, sp, raw, rawEv) => {
+    if(!key) return;
+    let item = map.get(key);
+    if(!item){
+      item = { key, at: base.at, rawEv, txId: base.txId != null ? String(base.txId) : '', kind: base.kind, rawType: base.rawType, acquisitions: [], dispositions: [] };
+      map.set(key, item);
+    }
+    if(item.at == null && base.at != null) item.at = base.at;
+    if(!item.rawEv && rawEv) item.rawEv = rawEv;
+    if(!item.txId && base.txId != null) item.txId = String(base.txId);
+    if(role === 'acquisition' && !item.acquisitions.some(x => x.spellId === sp.spellId)) item.acquisitions.push({ spellId: sp.spellId, owner: sp.owner != null ? String(sp.owner) : '', fromHandle: sp.acquisitionFromHandle != null ? String(sp.acquisitionFromHandle) : '', type: sp.acquisitionType || '' });
+    if(role === 'disposition' && !item.dispositions.some(x => x.spellId === sp.spellId)) item.dispositions.push({ spellId: sp.spellId, owner: sp.owner != null ? String(sp.owner) : '', toHandle: sp.dispositionToHandle != null ? String(sp.dispositionToHandle) : '', type: sp.dispositionType || '', inferred: sp.closureInferred === true });
+  };
+  for(const sp of entry.ownershipSpells || []){
+    const raw = model?.__spells?.get(sp.spellId) || (model?.assets?.[entry.assetKey]?.spells || []).find(x => x.spellId === sp.spellId) || {};
+    const acqEv = findEv(raw.acquisitionEventId, raw.acquisitionTxId);
+    const acqAt = Number.isFinite(sp.acquiredAt) ? sp.acquiredAt : (acqEv?.at ?? null);
+    const unobserved = sp.originUnobserved || sp.acquisitionType === 'unobserved-origin' || (!acqEv && acqAt == null && sp.acquisitionType === 'unknown');
+    if(!unobserved){
+      const key = acqEv ? acqEv.id : (raw.acquisitionEventId || (raw.acquisitionTxId != null ? 'tx:' + raw.acquisitionTxId : 'acq:' + sp.spellId));
+      add(key, { at: acqAt, rawEv: acqEv, txId: raw.acquisitionTxId ?? acqEv?.transactionId ?? null, kind: lineageEventKind(sp.acquisitionType, acqEv, entry, 'acquisition'), rawType: sp.acquisitionType }, 'acquisition', sp, raw, acqEv);
+    }
+    if(sp.status === 'closed' || sp.departedAt != null || raw.dispositionEventId || raw.dispositionTxId != null || raw.dispositionType){
+      const depEv = findEv(raw.dispositionEventId, raw.dispositionTxId);
+      const depAt = Number.isFinite(sp.departedAt) ? sp.departedAt : (depEv?.at ?? null);
+      const key = depEv ? depEv.id : (raw.dispositionEventId || (raw.dispositionTxId != null ? 'tx:' + raw.dispositionTxId : 'dep:' + sp.spellId));
+      add(key, { at: depAt, rawEv: depEv, txId: raw.dispositionTxId ?? depEv?.transactionId ?? null, kind: lineageEventKind(sp.dispositionType, depEv, entry, 'disposition'), rawType: sp.dispositionType }, 'disposition', sp, raw, depEv);
+    }
+  }
+  return [...map.values()].sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || ((a.kind === 'trade' ? 0 : 1) - (b.kind === 'trade' ? 0 : 1)) || String(a.key).localeCompare(String(b.key)));
+}
+function lineageTradeSummary(ev, sideKey, catalog){
+  const sides = ev.rawEv?.sides || {};
+  const h = String(sideKey || '');
+  if(h && sides[h]){
+    const got = (sides[h].received || []).map(k => lineageAssetLabel(catalog, k));
+    const sent = (sides[h].sent || []).map(k => lineageAssetLabel(catalog, k));
+    const other = Object.keys(sides).find(x => x !== h);
+    const otherName = other ? lineageTeamName(catalog, other) : 'another team';
+    const tn = lineageTeamName(catalog, h);
+    if(got.length && sent.length) return `${tn} acquired ${joinNames(got)} from ${otherName} for ${joinNames(sent)}.`;
+    if(got.length) return `${tn} acquired ${joinNames(got)} from ${otherName}.`;
+    if(sent.length) return `${tn} sent ${joinNames(sent)} to ${otherName}.`;
+    return `${tn} was in this trade; no assets were recorded on its side.`;
+  }
+  const names = Object.keys(sides).map(x => lineageTeamName(catalog, x));
+  if(names.length === 2) return `${names[0]} and ${names[1]} completed a trade.`;
+  return 'League trade recorded.';
+}
+function lineageBranchFact(key, owner, catalog, ret){
+  const e = lineageEntry(catalog, key);
+  const name = e?.name || lineageAssetLabel(catalog, key);
+  let fact = '';
+  if(!e) fact = 'Asset detail unavailable in the loaded ledger.';
+  else if(e.type === 'pick'){
+    fact = lineagePickStatus(e);
+    if(e.currentOwnerName) fact += ` Current holder: ${e.currentOwnerName}.`;
+  } else {
+    const tret = ret && key.startsWith('player:') ? (ret.assets || []).find(a => String(a.id) === String(key.slice(7))) : null;
+    if(tret){
+      if(Number.isFinite(tret.starts) && Number.isFinite(tret.points)) fact = `${tret.starts} ${tret.starts === 1 ? 'start' : 'starts'} · ${factPoints(tret.points)} starter pts with ${lineageTeamName(catalog, owner)} from this trade (observed)`;
+      else if(Number.isFinite(tret.starts)) fact = `${tret.starts} ${tret.starts === 1 ? 'start' : 'starts'} with ${lineageTeamName(catalog, owner)} from this trade · starter points unavailable`;
+      else fact = `Verified starts unavailable with ${lineageTeamName(catalog, owner)}`;
+      if(tret.partial) fact += ' · partial coverage';
+      if((tret.starts || 0) === 0) fact += ' · no observed starts';
+    } else {
+      const spells = (e.ownershipSpells || []).filter(s => String(s.owner) === String(owner));
+      const sp = spells[spells.length - 1];
+      if(sp && sp.production){
+        const p = sp.production;
+        if(Number.isFinite(p.starts) && Number.isFinite(p.starterPoints)) fact = `${p.starts} ${p.starts === 1 ? 'start' : 'starts'} · ${factPoints(p.starterPoints)} starter pts with ${lineageTeamName(catalog, owner)} (observed)`;
+        else if(Number.isFinite(p.starts)) fact = `${p.starts} ${p.starts === 1 ? 'start' : 'starts'} with ${lineageTeamName(catalog, owner)} · starter points unavailable`;
+        else fact = `Verified starts unavailable with ${lineageTeamName(catalog, owner)}`;
+        if(p.complete === false) fact += ' · partial coverage';
+      } else if(sp) fact = `No observed production recorded with ${lineageTeamName(catalog, owner)}.`;
+      else fact = `Ownership production with ${lineageTeamName(catalog, owner)} unavailable.`;
+    }
+  }
+  return { name, fact };
+}
+function lineageBranchHtml(key, owner, state, catalog, txid, ret){
+  const b = lineageBranchFact(key, owner, catalog, ret);
+  const active = String(state.assetKey) === String(key);
+  return `<button type="button" class="tl-branch" aria-current="${active ? 'true' : 'false'}" aria-label="Follow ${lineageEsc(b.name)}${active ? ' (current focus)' : ''}" onclick="lineageOpenBranch(decodeURIComponent('${encodeURIComponent(key)}'), decodeURIComponent('${encodeURIComponent(txid)}'))">` +
+    `<span class="tl-branch-name">${lineageEsc(b.name)}${active ? ' · Following' : ''}</span><span class="tl-branch-fact">${lineageEsc(b.fact)}</span><span class="tl-branch-go">${active ? 'Current focus' : 'Follow this asset →'}</span></button>`;
+}
+function lineageSpellTradeWeek(entry, sp, catalog){
+  if(entry.type !== 'player') return null;
+  const pid = String(entry.assetKey).replace(/^player:/, '');
+  for(const g of allGraded || []){
+    const side = String(g.teamA?.rosterId) === String(sp.owner) ? 'A' : String(g.teamB?.rosterId) === String(sp.owner) ? 'B' : null;
+    if(!side) continue;
+    const rec = g.tradeWeekUsage;
+    if(!rec || !Number.isFinite(Number(rec.week))) continue;
+    const hit = (rec.assets || []).find(a => String(a.id) === pid && String(a.recipient) === side);
+    if(!hit || String(hit.credited) !== side) continue;
+    const created = new Date(g.created).getTime();
+    if(!Number.isFinite(created) || !Number.isFinite(sp.acquiredAt) || Math.abs(created - sp.acquiredAt) > 5 * 86400000) continue;
+    if(hit.status === 'started' && Number.isFinite(hit.points)) return { week: Number(rec.week), starts: 1, points: hit.points };
+    if(hit.status === 'bench') return { week: Number(rec.week), starts: 0, points: 0 };
+  }
+  return null;
+}
+function lineagePackageHtml(ev, state, catalog, g, txid){
+  const sides = ev.rawEv?.sides || {};
+  const selected = String(state.team || '');
+  const keys = Object.keys(sides).sort((a, b) => (a === selected ? -1 : 0) - (b === selected ? -1 : 0) || a.localeCompare(b));
+  const blocks = keys.map(h => {
+    const side = sides[h];
+    const sent = side.sent || [], got = side.received || [];
+    const line = (label, list) => `<div class="tl-pkg-line"><span class="grade-line-label is-${label.toLowerCase()}">${label}</span><span class="tl-pkg-assets">${list.length ? list.map(k => lineageEsc(lineageAssetLabel(catalog, k))).join(', ') : '<span class="text-zinc-500">Nothing recorded</span>'}</span></div>`;
+    const links = [...new Set([...sent, ...got])].map(k => `<a class="grade-follow-link" href="${lineageEsc(lineageDeepHref(k, { team: h, fromTrade: txid, view: state.view }))}" onclick="return lineageFollowClick(event, decodeURIComponent('${encodeURIComponent(k)}'), decodeURIComponent('${encodeURIComponent(txid)}'), decodeURIComponent('${encodeURIComponent(h)}'))">Follow ${lineageEsc(lineageAssetLabel(catalog, k))}</a>`).join('');
+    return `<div class="tl-pkg-side"><h4>${lineageEsc(lineageTeamName(catalog, h))}${h === selected ? ' <span class="tl-chip">Selected team</span>' : ''}</h4>${line('Sent', sent)}${line('Received', got)}${links ? `<div class="tl-pkg-follow">${links}</div>` : ''}</div>`;
+  }).join('');
+  const canOpen = !!g || (typeof outcomeEvidenceById !== 'undefined' && outcomeEvidenceById.has(String(txid)));
+  const actions = canOpen ? `<div class="tl-pkg-actions"><button type="button" class="grade-follow-link" onclick="lineageOpenTrade(decodeURIComponent('${encodeURIComponent(txid)}'))">Open linked trade →</button></div>` : '<p class="tl-fact-note">This trade has no linked grade detail; the packages above come from recorded transaction moves.</p>';
+  return blocks + actions;
+}
+function lineageId(key){ return String(key == null ? '' : key).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80); }
+function lineageMoveLabel(type){
+  const t = String(type || '').toLowerCase();
+  if(t === 'trade') return 'trade';
+  if(t === 'draft' || t === 'draft-conversion') return 'draft';
+  if(t === 'waiver') return 'waiver claim';
+  if(t === 'free_agent' || t === 'free-agent') return 'free-agent add';
+  if(t === 'unobserved-origin' || t === 'unknown') return 'unobserved acquisition';
+  if(t === 'release' || t === 'released' || t === 'drop') return 'release';
+  return t.replace(/[_-]+/g, ' ') || 'unspecified move';
+}
+function lineageTradeEventHtml(ev, state, catalog, model, entry){
+  const txid = String(ev.txId || '');
+  const rawEv = ev.rawEv || {};
+  const g = txid ? lineageFindTrade(txid) : null;
+  const selected = String(state.team || '');
+  const sides = rawEv.sides || {};
+  const perspective = sides[selected] ? selected : '';
+  let branchTeam = perspective;
+  if(!branchTeam){
+    const fromChain = (ev.acquisitions || [])[0]?.owner;
+    branchTeam = fromChain && sides[fromChain] ? fromChain : (Object.keys(sides)[0] || '');
+  }
+  const summarySide = perspective || branchTeam;
+  const summary = lineageTradeSummary(ev, summarySide, catalog);
+  const date = ev.at != null ? lineageDate(ev.at) : 'Date unavailable';
+  const tradeKey = txid || ev.key;
+  const open = String(state.openTrade || '') === tradeKey;
+  const pkgId = 'tl-pkg-' + lineageId(tradeKey), impId = 'tl-imp-' + lineageId(tradeKey + state.view);
+  const sideLetter = g && perspective ? (String(g.teamA?.rosterId) === String(perspective) ? 'A' : String(g.teamB?.rosterId) === String(perspective) ? 'B' : null) : null;
+  const impact = lineageImpact(g, sideLetter, state.view, !perspective);
+  const impactKey = String(ev.key) + '|' + state.view;
+  const impactOpen = state.impactOpen === impactKey;
+  const received = branchTeam ? (sides[branchTeam]?.received || []) : [];
+  const branchSideLetter = g && branchTeam ? (String(g.teamA?.rosterId) === String(branchTeam) ? 'A' : String(g.teamB?.rosterId) === String(branchTeam) ? 'B' : null) : null;
+  let branchRet = null;
+  try { if(branchSideLetter) branchRet = Vault.tradeStarterReturn(g, branchSideLetter); } catch {}
+  const branches = received.length ? `<div class="tl-branches" role="group" aria-label="Immediate return branches"><span class="tl-branch-label">Immediate return to ${lineageEsc(lineageTeamName(catalog, branchTeam))}${!perspective ? ' · selected team not in trade' : ''} · tap to follow</span>${received.map(k => lineageBranchHtml(k, branchTeam, state, catalog, txid || String(ev.key), branchRet)).join('')}</div>` : '';
+  const selectedNote = !perspective ? `<p class="tl-event-meta">Selected team ${lineageEsc(lineageTeamName(catalog, selected))} was not in this trade. Packages and branches use the teams recorded on the deal; no impact is invented for the selected team.</p>` : '';
+  let factNote = '';
+  if(perspective && !impact.available && sideLetter){ const obs = lineageObservedNote(g, sideLetter); if(obs) factNote = `<span class="tl-fact-note">${lineageEsc(obs)}</span>`; }
+  const impactBtn = `<button type="button" class="tl-impact-btn tone-${impact.tone}" data-impact-key="${lineageEsc(impactKey)}" aria-expanded="${impactOpen ? 'true' : 'false'}" aria-controls="${impId}" aria-label="${lineageEsc(`${impact.label}: ${impact.display} ${impact.unit}. ${impact.meta}. Tap for explanation.`)}" onclick="toggleLineageImpact(decodeURIComponent('${encodeURIComponent(impactKey)}'))"><span class="tl-impact-num">${lineageEsc(impact.display)}</span><span class="tl-impact-unit">${lineageEsc(impact.unit)}</span><span class="tl-impact-meta">${lineageEsc(impact.label + ' · ' + impact.meta)}</span></button>`;
+  const impactDetail = `<div class="tl-impact-detail" id="${impId}"${impactOpen ? '' : ' hidden'}>${impactOpen ? lineageImpactExplanationHtml(g, sideLetter, state.view, txid, !perspective) : ''}</div>`;
+  const pkg = `<div class="tl-package" id="${pkgId}"${open ? '' : ' hidden'}>${open ? lineagePackageHtml(ev, state, catalog, g, txid || String(ev.key)) : ''}</div>`;
+  return `<article class="tl-item tl-event${open ? ' is-open' : ''}" data-trade-id="${lineageEsc(txid || ev.key)}">` +
+    `<div class="tl-card"><button type="button" class="tl-event-head" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${pkgId}" onclick="toggleLineagePackage(decodeURIComponent('${encodeURIComponent(tradeKey)}'))"><span class="tl-date">${lineageEsc(date)}</span><span class="tl-event-title">Trade</span><span class="tl-event-summary">${lineageEsc(summary)}</span><span class="tl-event-hint">${open ? 'Hide Sent / Received package ▴' : 'View Sent / Received package ▾'}</span></button>` +
+    selectedNote +
+    `<div class="tl-impact-row">${impactBtn}${factNote}</div>${impactDetail}${pkg}${branches}</div></article>`;
+}
+function lineageNonTradeEventHtml(ev, entry, catalog, model, state){
+  const rawEv = ev.rawEv || {}, date = ev.at != null ? lineageDate(ev.at) : 'Date unavailable';
+  const acq = (ev.acquisitions || [])[0] || null, dep = (ev.dispositions || [])[0] || null;
+  const ownerHandle = acq?.owner || dep?.owner || '';
+  const ownerName = lineageTeamName(catalog, ownerHandle);
+  const name = entry.name || lineageAssetLabel(catalog, entry.assetKey);
+  let title = rawEv.label || 'Move', summary = '', conversion = '', meta = '';
+  if(ev.kind === 'pick-conversion'){
+    title = 'Pick conversion';
+    const rawAsset = model?.assets?.[entry.assetKey] || {};
+    const pid = rawAsset.convertedToPlayerId ?? rawEv.sel?.playerId ?? entry.convertedToPlayerId ?? null;
+    const pname = entry.convertedToPlayerName || rawAsset.convertedToPlayerName || (pid != null ? (lineageEntry(catalog, 'player:' + pid)?.name || model?.assets?.['player:' + pid]?.name || null) : null);
+    summary = `${name} converted${pname ? ' to ' + pname : ''} at this draft point${rawEv.sel?.round ? ` (round ${rawEv.sel.round}${rawEv.sel.overall ? ', pick ' + rawEv.sel.overall : ''})` : ''}.`;
+    if(pid != null){
+      const pk = 'player:' + String(pid);
+      if(lineageEntry(catalog, pk)){
+        conversion = `<div class="tl-conversion-link"><a class="grade-follow-link" href="${lineageEsc(lineageDeepHref(pk, { team: ownerHandle, view: state.view }))}" onclick="return lineageFollowClick(event, decodeURIComponent('${encodeURIComponent(pk)}'), '', decodeURIComponent('${encodeURIComponent(ownerHandle)}'))">Follow ${lineageEsc(pname || 'converted player')}</a></div>`;
+      }
+    }
+    meta = 'This is where the pick right ended; after this point follow the converted player. Earlier pick periods stay pick-right periods.';
+  } else if(ev.kind === 'draft'){
+    title = rawEv.label || 'Draft selection';
+    const sel = rawEv.sel || {};
+    summary = `${ownerName} selected ${name}${sel.round ? ` in round ${sel.round}${sel.overall ? ', pick ' + sel.overall : ''}` : ''}.`;
+  } else if(ev.kind === 'waiver'){
+    title = 'Waiver claim';
+    summary = acq ? `${ownerName} claimed ${name} on waivers.` : `${name} moved on waivers.`;
+  } else if(ev.kind === 'free-agent' || ev.kind === 'free_agent'){
+    title = 'Free-agent add';
+    summary = acq ? `${ownerName} added ${name} as a free agent.` : `${name} was added as a free agent.`;
+  } else if(ev.kind === 'release'){
+    title = 'Release';
+    summary = `${ownerName} released ${name}.`;
+  } else if(ev.kind === 'commissioner'){
+    title = rawEv.label || 'Commissioner move';
+    summary = acq ? `${ownerName} acquired ${name} in a commissioner move.` : dep ? `${ownerName} lost ${name} in a commissioner move.` : `${name} moved in a commissioner move.`;
+  } else if(/original/i.test(String(ev.rawType || ev.kind || ''))){
+    title = 'Original pick right';
+    summary = `${ownerName} originally held ${name}; the start date of this pick right is not recorded.`;
+    meta = 'Missing history before this point: the pick creation date is unavailable, not zero.';
+  } else {
+    title = rawEv.label || ('Move · ' + lineageMoveLabel(ev.rawType || ev.kind));
+    if(acq && dep && acq.owner === dep.owner) summary = `${ownerName} recorded a ${lineageMoveLabel(ev.rawType || ev.kind)} move for ${name}.`;
+    else if(acq) summary = `${ownerName} acquired ${name} via ${lineageMoveLabel(ev.rawType || ev.kind)}.`;
+    else if(dep) summary = `${ownerName} lost ${name} via ${lineageMoveLabel(ev.rawType || ev.kind)}.`;
+    else summary = `${name}: ${lineageMoveLabel(ev.rawType || ev.kind)} event recorded.`;
+  }
+  if(dep?.inferred) meta = [meta, 'Exit inferred from a later acquisition; no drop transaction was recorded.'].filter(Boolean).join(' ');
+  return `<article class="tl-item tl-nontrade" data-lineage-event="${lineageEsc(ev.key)}"><div class="tl-card"><div class="tl-date">${lineageEsc(date)}</div><div class="tl-event-title">${lineageEsc(title)}</div><p class="tl-event-summary">${lineageEsc(summary)}</p>${meta ? `<p class="tl-event-meta">${lineageEsc(meta)}</p>` : ''}${conversion}</div></article>`;
+}
+function lineagePeriodFact(entry, sp, catalog){
+  if(entry.type === 'pick'){
+    const convertedHere = sp.dispositionType === 'draft-conversion' || (sp.closureInferred && false);
+    if(convertedHere) return `Pick right ended at the dated conversion event${sp.departureDate ? ' on ' + lineageDate(sp.departureDate) : ''}; after that point follow the converted player.`;
+    if(sp.status === 'open' && entry.unresolvedRight) return 'Pick unresolved — future pick; no conversion is recorded in the available history.';
+    if(sp.status === 'open' && entry.convertedToPlayerName) return lineagePickStatus(entry);
+    return 'Pick unresolved during this ownership period; the next move is shown in date order below.';
+  }
+  const p = sp.production;
+  if(!p) return 'Verified starts unavailable for this ownership period.';
+  const starts = Number.isFinite(p.starts) ? p.starts : null, pts = Number.isFinite(p.starterPoints) ? p.starterPoints : null;
+  if(starts == null && pts == null) return 'Verified starts unavailable for this ownership period.';
+  let out = starts == null ? 'Verified starts unavailable' : `${starts} ${starts === 1 ? 'start' : 'starts'}`;
+  out += ' · ' + (Number.isFinite(pts) ? `${factPoints(pts)} starter points` : 'starter points unavailable') + ' (observed while owned)';
+  if(p.complete === false) out += ' · partial coverage';
+  return out + '.';
+}
+function lineagePeriodHtml(entry, sp, state, catalog, model){
+  const owner = String(sp.owner == null ? '' : sp.owner), selected = String(state.team || ''), ours = !!owner && owner === selected;
+  const start = sp.acquiredAt != null ? lineageDate(sp.acquiredAt) : sp.acquisitionDate ? lineageDate(sp.acquisitionDate) : 'Start date unavailable';
+  const end = sp.departedAt != null ? lineageDate(sp.departedAt) : sp.departureDate ? lineageDate(sp.departureDate) : 'present';
+  const asOf = Number.isFinite(model?.asOf) ? model.asOf : Number.isFinite(lifecycleInput?.lifecycle?.builtAt) ? lifecycleInput.lifecycle.builtAt : Date.now();
+  const a = Number.isFinite(sp.acquiredAt) ? sp.acquiredAt : sp.acquisitionDate ? Date.parse(sp.acquisitionDate + 'T12:00:00Z') : NaN;
+  const b = Number.isFinite(sp.departedAt) ? sp.departedAt : sp.departureDate ? Date.parse(sp.departureDate + 'T12:00:00Z') : asOf;
+  let held = '';
+  if(Number.isFinite(a) && Number.isFinite(b) && b >= a){ const days = Math.max(0, Math.round((b - a) / 86400000)); held = days === 0 ? 'held less than one day' : `held ${days} day${days === 1 ? '' : 's'}`; }
+  const departure = sp.status === 'open' ? 'still held' : (sp.departureDate ? lineageDate(sp.departureDate) : sp.departedAt != null ? lineageDate(sp.departedAt) : 'departure date unavailable') + ' · left via ' + lineageMoveLabel(sp.dispositionType);
+  const meta = `Acquired via ${lineageMoveLabel(sp.acquisitionType)}${held ? ' · ' + held : ''} · ${departure}`;
+  const tw = lineageSpellTradeWeek(entry, sp, catalog);
+  const tradeWeekNote = tw ? `<p class="tl-event-meta">Trade-week usage: Week ${tw.week} ${tw.starts ? `start · ${factPoints(tw.points)} points` : 'bench'} credited to ${lineageEsc(lineageTeamName(catalog, owner))}; shown with the trade event.</p>` : '';
+  const flags = [];
+  if(sp.originUnobserved) flags.push('Missing history: acquisition was not observed; this is the first observed point with ' + lineageTeamName(catalog, owner) + '. Earlier moves are unknown, not none.');
+  if(sp.provenanceIncomplete) flags.push('Provenance incomplete for this ownership period; evidence is partial.');
+  if(sp.closureInferred) flags.push('Exit inferred from a later acquisition; no drop transaction was recorded at departure.');
+  return `<div class="tl-period-item"><div class="tl-period${ours ? ' is-selected' : ''}"><div class="tl-period-head"><span class="tl-period-team">${lineageEsc(lineageTeamName(catalog, owner))}</span><span class="tl-period-dates">${lineageEsc(start)} – ${lineageEsc(end)}</span>${ours ? '<span class="tl-chip">Selected team</span>' : ''}${sp.isReacquisitionSpell ? '<span class="tl-chip">Reacquired</span>' : ''}</div><p class="tl-event-meta">${lineageEsc(meta)}</p><p class="tl-period-fact">${lineageEsc(lineagePeriodFact(entry, sp, catalog))}</p>${tradeWeekNote}${flags.map(f => `<p class="tl-flag${f.startsWith('Missing') ? ' is-missing' : ''}">${lineageEsc(f)}</p>`).join('')}</div></div>`;
+}
+function setupLineageControls(){
+  const input = document.getElementById('lineageTradeSearch');
+  if(input){
+    input.addEventListener('input', renderLineageSearchResults);
+    input.addEventListener('focus', () => { if((input.value || '').trim()) renderLineageSearchResults(); });
+    input.addEventListener('keydown', e => {
+      if(e.key === 'Enter'){
+        const first = document.querySelector('#lineageTradeResults .lineage-search-hit');
+        if(first){ e.preventDefault(); first.click(); }
+      } else if(e.key === 'Escape'){
+        const box = document.getElementById('lineageTradeResults'); if(box) box.innerHTML = '';
+      }
+    });
+  }
+  const sel = document.getElementById('lineageTeamSelect');
+  if(sel) sel.addEventListener('change', () => lineageSelectTeam(sel.value));
+}
+function syncLineagePanels(){
+  const explore = document.getElementById('lineageExploreWrap'), report = document.getElementById('lineageReport');
+  const tl = document.getElementById('lineageTimeline'), sum = document.getElementById('lineageSummary');
+  const ex = !!explore && !explore.hidden, rp = !!report && !report.hidden;
+  if(tl) tl.hidden = ex || rp;
+  if(sum) sum.hidden = ex || rp;
+  const bb = document.getElementById('lineageBrowseBtn');
+  if(bb){ bb.textContent = ex ? 'Hide all assets' : 'Browse all assets'; bb.setAttribute('aria-expanded', String(ex)); }
+  const rb = document.getElementById('lineageReportBtn');
+  if(rb){ rb.textContent = rp ? 'Hide accounting report' : 'Full accounting report'; rb.setAttribute('aria-expanded', String(rp)); }
+}
+function toggleLineageBrowse(){
+  const wrap = document.getElementById('lineageExploreWrap'), report = document.getElementById('lineageReport');
+  if(!wrap) return;
+  const open = wrap.hidden;
+  wrap.hidden = !open;
+  if(open && report && !report.hidden) report.hidden = true;
+  if(open){
+    lineageFilters = { handle: '', type: '', category: '', query: '', focus: '' };
+    lineageFocusMiss = '';
+    const status = document.getElementById('lineageStatus');
+    if(status) status.textContent = 'Loading live lifecycle model…';
+    renderLineageExplorer();
+  }
+  syncLineagePanels();
+}
+function renderLineageReport(){
+  const host = document.getElementById('lineageReport');
+  if(!host) return;
+  const model = window._assetLifecycleModel, catalog = lineageCatalogCache;
+  if(!model || !window.AssetLifecycle || typeof AssetLifecycle.renderManagerLifecycleHtml !== 'function'){
+    host.innerHTML = '<h3>Full accounting report</h3><p class="report-note">Accounting report unavailable until the live lifecycle model loads. Unknown values stay unavailable, not zero.</p>';
+    return;
+  }
+  const team = String(lineageState?.team || '');
+  let body = '';
+  try { body = AssetLifecycle.renderManagerLifecycleHtml(model, team, { embeddedBranching: false, open: true }); } catch (e) { body = ''; }
+  host.innerHTML = '<h3>Full accounting report</h3>' +
+    `<p class="report-note">Selected team: ${lineageEsc(lineageTeamName(catalog, team))}. This report uses the existing lifecycle accounting ledger and Vault pricing. It is separate from the focused trade timeline; unavailable values stay unknown, not zero.</p>` +
+    (body || '<p class="report-note">No accounting report is available for this team in the loaded history.</p>');
+}
+function toggleLineageReport(){
+  const panel = document.getElementById('lineageReport'), explore = document.getElementById('lineageExploreWrap');
+  if(!panel) return;
+  const open = panel.hidden;
+  panel.hidden = !open;
+  if(open && explore && !explore.hidden) explore.hidden = true;
+  if(open){
+    renderLineageReport();
+    syncLineagePanels();
+    requestAnimationFrame(() => { try { panel.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch {} });
+    return;
+  }
+  syncLineagePanels();
+}
+function renderLineageTimeline(){
+  const sum = document.getElementById('lineageSummary'), tl = document.getElementById('lineageTimeline');
+  if(!sum || !tl) return;
+  const catalog = lineageCatalogCache, model = window._assetLifecycleModel;
+  if(!lineageState || !catalog || !model || !window.AssetLifecycle){
+    sum.innerHTML = '<p class="ds-caption">Loading live lifecycle model…</p>';
+    tl.innerHTML = '';
+    const sel = document.getElementById('lineageTeamSelect'); if(sel) sel.innerHTML = '';
+    return;
+  }
+  const sel = document.getElementById('lineageTeamSelect');
+  if(sel){
+    const managers = catalog.managers || [];
+    const cur = String(lineageState.team || '');
+    sel.innerHTML = managers.map(m => `<option value="${lineageEsc(m.handle)}">${lineageEsc(m.name)}</option>`).join('');
+    if(cur && !managers.some(m => String(m.handle) === cur)) sel.insertAdjacentHTML('beforeend', `<option value="${lineageEsc(cur)}">${lineageEsc(lineageTeamName(catalog, cur))}</option>`);
+    sel.value = cur;
+  }
+  document.querySelectorAll('[data-lineage-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lineageView === lineageState.view)));
+  const teamName = lineageTeamName(catalog, lineageState.team);
+  const entry = lineageEntry(catalog, lineageState.assetKey);
+  let focusHtml = '';
+  if(entry){
+    const held = (entry.managers || []).includes(String(lineageState.team || ''));
+    focusHtml = `<div class="lineage-focus"><span>Lineage chain for <strong>${lineageEsc(entry.name)}</strong> · ${lineageEsc(entry.type === 'pick' ? 'Pick' : (entry.position || 'Player'))}</span><span class="tl-chip">${lineageEsc(teamName)} perspective</span>`;
+    if(!held) focusHtml += `<span class="lineage-focus-note">${lineageEsc(teamName)} never held ${lineageEsc(entry.name)} in the available history. The events below are the recorded chain; trades this team was not part of show no selected-team impact.</span>`;
+    else focusHtml += `<span class="lineage-focus-note">Selected team ${lineageEsc(teamName)}. Tap a dated trade to open its full Sent / Received package. Tap the impact value for its evidence.</span>`;
+    focusHtml += '</div>';
+  } else if(lineageFocusMiss){
+    focusHtml = `<div class="lineage-focus"><span>“${lineageEsc(lineageFocusMiss)}” was not found as one asset in this league’s history.</span></div><div class="lineage-notice">Search for the player or pick again, or use Browse all assets to inspect the full directory. Nothing is treated as zero when evidence is missing.</div>`;
+  } else {
+    focusHtml = '<div class="lineage-notice">Choose a team or search for a player, pick or trade to open a focused lineage chain.</div>';
+  }
+  sum.innerHTML = focusHtml;
+  if(!entry){ tl.innerHTML = ''; syncLineagePanels(); return; }
+  const events = lineageBuildEvents(entry, model);
+  const items = [];
+  for(const sp of entry.ownershipSpells || []){
+    const at = Number.isFinite(sp.acquiredAt) ? sp.acquiredAt : sp.acquisitionDate ? Date.parse(sp.acquisitionDate + 'T12:00:00Z') : null;
+    items.push({ at: at == null ? -Infinity : at, order: 1, html: `<div class="tl-item is-period">${lineagePeriodHtml(entry, sp, lineageState, catalog, model)}</div>` });
+  }
+  for(const ev of events){
+    const at = ev.at == null ? -Infinity : ev.at;
+    const html = ev.kind === 'trade' ? lineageTradeEventHtml(ev, lineageState, catalog, model, entry) : lineageNonTradeEventHtml(ev, entry, catalog, model, lineageState);
+    items.push({ at, order: 0, html });
+  }
+  items.sort((a, b) => a.at === b.at ? a.order - b.order : a.at - b.at);
+  tl.innerHTML = items.map(x => x.html).join('');
+  syncLineagePanels();
+  if(!lineageAutoScrolled && lineageState.openTrade && lineageState.assetKey){
+    lineageAutoScrolled = true;
+    const id = String(lineageState.openTrade).replace(/["\\]/g, '\\$&');
+    requestAnimationFrame(() => {
+      const el = document.querySelector('.tl-event[data-trade-id="' + id + '"]');
+      if(el){
+        const y = Math.max(0, Math.round(el.getBoundingClientRect().top + (window.scrollY || 0) - 12));
+        restoreLineageScroll(y);
+        try { history.replaceState(Object.assign({}, history.state || {}, { vaultLineage: Object.assign({}, lineageState, { scrollY: y }) }), '', location.href); } catch {}
+      }
+    });
+  }
+}
+function initLineageView(){
+  const catalog = window.AssetLifecycle && window._assetLifecycleModel ? AssetLifecycle.lifecycleCatalog(window._assetLifecycleModel) : null;
+  if(!catalog){
+    renderLineageTimeline();
+    return;
+  }
+  lineageCatalogCache = catalog;
+  if(!lineageInitialized){ lineageInitialized = true; lineageState = lineageInitialState(catalog); }
+  else if(!lineageState){ lineageState = lineageInitialState(catalog); }
+  renderLineageTimeline();
 }
 function applyPageSection(){
   const gv = document.getElementById('gradesView'), lv = document.getElementById('lineageView');
@@ -1503,7 +2693,7 @@ function applyPageSection(){
     if(title) title.textContent = 'Trade Lineage';
     if(intro) intro.textContent = 'Trace players and picks backward to how they were acquired and forward to their next recorded move. Lineage follows recorded transactions; unresolved picks and unknown links stay visible.';
     if(method) method.hidden = true;
-    if(!lineageInitialized) renderLineageExplorer();
+    initLineageView();
   } else if(pageSection === 'history'){
     if(gv) gv.hidden = false; if(lv) lv.hidden = true;
     if(title) title.textContent = 'Trade History';
@@ -1578,7 +2768,10 @@ async function loadAssetLifecycle(){
     const asOf = Number.isFinite(lifecycleInput?.lifecycle?.builtAt) ? lifecycleInput.lifecycle.builtAt : null;
     window._assetLifecycleModel = AssetLifecycle.buildLifecycle(lifecycleInput, asOf != null ? { vault: Vault, asOf } : { vault: Vault });
     AssetLifecycle.setActiveModel(window._assetLifecycleModel);
-    if(pageSection === 'lineage') renderLineageExplorer();
+    lineageCatalogCache = AssetLifecycle.lifecycleCatalog(window._assetLifecycleModel);
+    if(pageSection === 'lineage') initLineageView();
+    const reportPanel = document.getElementById('lineageReport');
+    if(reportPanel && !reportPanel.hidden) renderLineageReport();
     if (Vault.popupOpen() && typeof showGrade === 'function') showGrade(gradeAt);
   }catch(e){ console.warn('Asset lifecycle model unavailable', e); window._assetLifecycleModel = null; }
 }
@@ -1588,8 +2781,7 @@ async function init() {
   setupTradeSubnav();
   applyPageSection();
   syncPhoneEvidence(false);
-  const lineageTradeInput = document.getElementById('lineageTradeSearch');
-  if(lineageTradeInput) lineageTradeInput.addEventListener('input', renderLineageTradeResults);
+  setupLineageControls();
   try {
     const leagueId = Vault.getLeagueId();
     status.textContent = 'Loading player database and trade history…';
@@ -1625,7 +2817,7 @@ async function init() {
     renderList(); syncGradeUrl('replace');
     applyPageSection();
     syncPhoneEvidence(false);
-    if(pageSection === 'lineage' && window._assetLifecycleModel) renderLineageExplorer();
+    if(pageSection === 'lineage' && window._assetLifecycleModel) initLineageView();
     document.getElementById('tradeEvidence').classList.remove('hidden');
     if (target) showGradeDirect(target, {fromLink: true});
     else if(targetUnpriced) showUnpricedOutcome(linkedId, {fromLink: true});
@@ -1661,6 +2853,10 @@ document.addEventListener('click', e => {
 }, true);
 addEventListener('popstate', e => {
   const st = history.state || {};
+  if(st.vaultLineage && pageSection === 'lineage'){
+    restoreLineageHistory(st.vaultLineage);
+    return;
+  }
   if(st.vaultTrade && st.vaultTrade.id){
     const g = allGraded.find(x => String(x.tx.transaction_id) === String(st.vaultTrade.id));
     if(g){

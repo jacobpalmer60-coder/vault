@@ -174,7 +174,7 @@ const wallerA=api.sideResult(wallerLike,'A'),wallerB=api.sideResult(wallerLike,'
 assert.equal(wallerA.share.total,null);assert.equal(wallerA.direct.net,0);assert.equal(wallerB.share.total,null);assert.equal(wallerB.direct,null);
 const wallerHtml=api.effectivenessHtml(wallerLike,'A'),wallerCmp=api.comparisonHtml(wallerLike);
 assert(wallerHtml.includes('Allocated wins unavailable'),'unavailable allocation uses the exact label');
-assert(wallerHtml.includes('Direct reversal · est. (this trade alone, other trades held fixed)'));
+assert(wallerHtml.includes('Estimated wins changed by this trade · est. (Vault replays the lineup without this one trade; other trades held fixed)'));
 assert(wallerHtml.includes('Estimated zero'),'direct reversal zero stays separate from unavailable allocation');
 assert(wallerCmp.includes('Allocated wins unavailable'));
 assert(!/undefined|NaN|Infinity/.test(wallerHtml+wallerCmp));
@@ -233,7 +233,7 @@ const weeklyRows = [
 const weeklyHtml = api.allocatedWeeklyHtml({ allocatedWeekly: weeklyRows });
 for (const label of ['Joint portfolio allocation = +1.3 win equivalents across 3 covered week(s) (2 exact · 1 approximate balanced-order split)', 'Counterfactual estimate only, not a causal fact', 'data-allocated-week="1"', 'W1', 'changed result', 'joint 1 trade', 'lineup 120.00 → 108.00 (+12.00 pts)', 'H2H W → L', 'median W → W', 'this trade share +0.50 wins (H2H +0.50 + median 0.00), +12.50 pts', 'W2', 'joint 2 trades', 'lineup 100.00 → 104.00 (-4.00 pts)', 'H2H L → W', 'median L → L', 'this trade share -0.25 wins (H2H -0.25 + median 0.00), -4.00 pts', 'approximate split', 'W15 · title', 'H2H W → L']) assert.ok(weeklyHtml.includes(label), 'weekly allocation HTML has ' + label);
 assert.doesNotMatch(weeklyHtml, /undefined|NaN/);
-assert.ok(api.allocatedWeeklyHtml({ allocatedWeekly: [] }).includes('Direct reversal above is separate and is not added to joint credit'));
+assert.ok(api.allocatedWeeklyHtml({ allocatedWeekly: [] }).includes('Estimated wins changed by this trade above is separate and is not added to joint credit'));
 const sideWithWeekly = api.sideResult({ tx: { _ownerAttributionUncertain: false }, allocatedOutcome: { A: { regular: { weeks: 2, head: 0.25, median: 0, approxWeeks: 1, weekly: weeklyRows.slice(0, 2) }, playoff: { weeks: 1, head: 1, titleWeeks: 1, titleHead: 1, weekly: weeklyRows.slice(2) } } } }, 'A');
 assert.equal(sideWithWeekly.allocatedWeekly.length, 3);
 assert.equal(sideWithWeekly.allocatedWeekly[0].phase, 'regular');
