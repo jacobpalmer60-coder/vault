@@ -30,14 +30,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   const load=async (url,selector)=>{
    const start=Date.now();
    await page.goto(origin+'/'+url+'?league_id='+leagueId,{waitUntil:'domcontentloaded',timeout:45000});
-   await page.locator(selector).waitFor({timeout:120000});
+   await page.locator(selector).first().waitFor({timeout:120000});
    const body=await page.locator('#status').innerText();
    assert.ok(!/could not load|failed to load|unexpected error/i.test(body),url+' error '+body);
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
    assert.ok(overflow<=2,url+' has document horizontal overflow '+overflow+'px');
    console.log('Loaded',url,'in',((Date.now()-start)/1000).toFixed(1),'seconds:',body.slice(0,160));
   };
-  await load('managers.html','#tradeEvidence:not(.hidden)');
+  await load('managers.html','#yourRecord .mp-summary');
+  const managerEvidenceDest=page.locator('#yourRecord [data-mp-dest="evidence"]');
+  if(await managerEvidenceDest.isVisible().catch(()=>false)){
+   await managerEvidenceDest.click(); await page.waitForTimeout(400);
+  }
+  await page.locator('#tradeEvidence:not(.hidden)').waitFor({state:'visible',timeout:120000});
   await page.waitForFunction(()=>!!window._assetLifecycleModel,{timeout:60000});
   for (const view of ['market','outcomes']) {
    await page.locator('#managerView-'+view).click();
@@ -66,11 +71,15 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   }
   const toggle=page.locator('#manager-toggle-'+rosterId);
   assert.equal(await toggle.count(),1,'Expected TURBONUTZ manager row must appear');
-  await toggle.click();
-  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-  const panel=await page.locator('#manager-detail-'+rosterId).innerText();
-  assert.ok(panel.includes(target),'Recent completed trade '+target+' missing from Manager history');
-  const managerLedger=await page.locator('#manager-detail-'+rosterId+' [data-investment-ledger="verified"]').first().innerText();
+  // Phone focused views: Trades lists completed deals; Evidence holds the verified ledger.
+  await page.locator('#yourRecord .mp-panel[data-mp-panel="evidence"] .m-back').click(); await page.waitForTimeout(300);
+  await page.locator('#yourRecord [data-mp-dest="trades"]').click(); await page.waitForTimeout(300);
+  const recentTarget=page.locator('#yourRecord .mp-panel[data-mp-panel="trades"] [data-recent-trade="'+target+'"]');
+  await recentTarget.first().waitFor({timeout:15000});
+  assert.ok((await page.locator('#yourRecord .mp-panel[data-mp-panel="trades"]').innerText()).includes(target),'Recent completed trade '+target+' missing from Manager Trades view');
+  await page.locator('#yourRecord .mp-panel[data-mp-panel="trades"] .m-back').click(); await page.waitForTimeout(300);
+  await page.locator('#yourRecord [data-mp-dest="evidence"]').click(); await page.waitForTimeout(300);
+  const managerLedger=await page.locator('#yourRecord .mp-panel[data-mp-panel="evidence"] [data-investment-ledger="verified"]').first().innerText();
   assert.ok(managerLedger.includes('Investment ledger · verified accounting') && /observed period|lifetime/.test(managerLedger) && managerLedger.includes('Original capital introduced') && managerLedger.includes('Reconciled identity'),'Verified investment ledger missing from manager detail');
   assert.match(managerLedger,/reconciled and complete/,'Manager verified ledger is not reconciled');
   if(managerLedger.includes('observed period')){
@@ -80,7 +89,15 @@ const mime={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   // These views intentionally hide *grades* lacking historical prices.
   // Their raw count must still be displayed; not every trade should get a
   // fabricated grade just to make the UI look complete.
-  await load('trade_grades.html','#tradeEvidence:not(.hidden)');
+  await load('trade_grades.html','#list > button');
+  const phoneEvidenceBtn=page.locator('#phoneEvidenceBtn');
+  if(await phoneEvidenceBtn.isVisible().catch(()=>false)){
+   await phoneEvidenceBtn.click();
+   await page.locator('#tradeEvidence:not(.hidden)').waitFor({state:'visible',timeout:120000});
+   await page.locator('#phoneEvidenceBack').click(); await page.waitForTimeout(400);
+  }else{
+   await page.locator('#tradeEvidence:not(.hidden)').waitFor({state:'visible',timeout:120000});
+  }
   await page.waitForFunction(()=>!!window._assetLifecycleModel,{timeout:60000});
   assert.ok((await page.locator('#status').innerText()).includes('reliably graded of'));
   if(await page.locator('#list > button').count()){

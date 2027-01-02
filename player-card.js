@@ -816,7 +816,7 @@
   // Phone profile card: the production card stays stacked on desktop; on phones the
   // summary opens first and the detailed Stats view is one named tap away.
   (function injectPhoneCss() {
-    if (document.getElementById('pcPhoneCss')) return;
+    if (typeof document === 'undefined' || !document.getElementById || document.getElementById('pcPhoneCss')) return;
     const st = document.createElement('style');
     st.id = 'pcPhoneCss';
     st.textContent = `
