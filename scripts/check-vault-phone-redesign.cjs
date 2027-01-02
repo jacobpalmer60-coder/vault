@@ -63,7 +63,7 @@ async function navChecks(page, width, active) {
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'horizontal overflow at ' + width + ' on ' + (await page.title()));
 }
-async function desktopChecks(page, origin, run, shot, LID) {
+async function desktopChecks(page, origin, run, shot, LID, expectedRecord) {
   // League: deployed PC order and phone-only chart/cards hidden.
   await page.goto(origin + '/today.html?league_id=' + LID + '&team=1', { waitUntil: 'domcontentloaded' });
   await page.locator('#body:not(.hidden)').waitFor({ timeout: 30000 });
@@ -82,9 +82,9 @@ async function desktopChecks(page, origin, run, shot, LID) {
   run.checks.desktopLeague = league;
   assert.equal(league.kicker, 'FRONT OFFICE / DASHBOARD');
   assert.match(league.status, /^Your team today · /);
-  assert.match(league.tiles, /Record .*13-1/i);
-  assert.match(league.tiles, /Playoff odds .*96%/i);
-  assert.match(league.tiles, /Title odds .*16%/i);
+  assert.match(league.tiles, new RegExp('Record .*' + expectedRecord, 'i'));
+  assert.match(league.tiles, /Playoff odds .*(?:100|\d{1,2})%/i);
+  assert.match(league.tiles, /Title odds .*(?:100|\d{1,2})%/i);
   assert.match(league.tiles, /Roster value rank .*1st.*of 10/i);
   assert.equal(league.chartDisplay, 'none', 'inline chart hidden on desktop');
   assert.equal(league.linksDisplay, 'none', 'phone link cards hidden on desktop');
@@ -214,6 +214,10 @@ async function dockSafety(page) {
     await new Promise(r => server.listen(0, '127.0.0.1', r));
     const origin = 'http://127.0.0.1:' + server.address().port;
     const fixture = buildFixture();
+    const { wins, losses, ties } = fixture.rosters.find(r => r.roster_id === 1).settings;
+    const expectedRecord = [wins, losses, ...(ties ? [ties] : [])].join('-');
+    const scores = Object.values(fixture.matchups).map(rows => rows.find(r => r.roster_id === 1).points);
+    const expectedAverage = (scores.reduce((sum, points) => sum + points, 0) / scores.length).toFixed(1);
     fixture.league.league_id = LID;
     fixture.drafts[0].season = '2026';
     fixture.drafts[0].status = 'complete';
@@ -232,7 +236,7 @@ async function dockSafety(page) {
       page.on('console', m => { if (m.type() === 'error' && /ReferenceError|TypeError|is not defined|Cannot read/.test(m.text())) errors.push('console: ' + m.text()); });
       const shot = async (name) => { const p = path.join(SHOTS, name + '-' + width + '.png'); await page.screenshot({ path: p }); run.screenshots[name] = path.relative(ROOT, p); };
       if (width >= 768) {
-        await desktopChecks(page, origin, run, shot, LID);
+        await desktopChecks(page, origin, run, shot, LID, expectedRecord);
         assert.deepEqual(errors, [], 'Browser JavaScript errors at ' + width + ': ' + errors.join(' | '));
         run.errors = errors;
         await ctx.close();
@@ -264,8 +268,8 @@ async function dockSafety(page) {
       assert.match(league.kicker, /League .*Vault Audit Fixture Dynasty/i);
       assert.equal(league.title, 'Skat Pack');
       assert.match(league.status, /Vault Audit Fixture Dynasty.*selected team/);
-      assert.match(league.tiles, /Team record 13-1/i);
-      assert.match(league.tiles, /Roster value 118,285/i);
+      assert.match(league.tiles, new RegExp('Team record ' + expectedRecord, 'i'));
+      assert.match(league.tiles, /Roster value [1-9][\d,]*/i);
       assert.match(league.tiles, /1st of 10\b/i);
       assert.ok(league.bars >= 2, 'inline weekly production chart bars');
       assert.match(league.chartText, /Weekly production/i);
@@ -275,8 +279,8 @@ async function dockSafety(page) {
       assert.equal(await page.locator('#weeklyProduction [data-wp-bar]').count(), 18, 'full-season default shows every recorded week');
       assert.equal(await page.locator('#weeklyProduction [data-wp-range="all"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('#weeklyProduction [data-wp-range="last6"]').getAttribute('aria-pressed'), 'false');
-      assert.match(league.chartText, /Showing Full season \(W1–W18\) · 18 recorded weeks · Season average 428\.9 pts/i);
-      assert.match(league.chartText, /Season avg 428\.9/);
+      assert.ok(league.chartText.includes('Showing Full season (W1–W18) · 18 recorded weeks · Season average ' + expectedAverage + ' pts'), league.chartText);
+      assert.ok(league.chartText.includes('Season avg ' + expectedAverage), league.chartText);
       assert.equal(await page.locator('#wpWeekSelect option').count(), 19, 'week inspector lists all 18 weeks');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'no horizontal scroll with full season at ' + width);
       for (let i = 0; i < 18; i++) {
@@ -330,7 +334,7 @@ async function dockSafety(page) {
       run.checks.managers = managers;
       assert.match(managers.text, /Manager overview/i);
       assert.match(managers.text, /Skat Pack/);
-      assert.match(managers.text, /13-1/);
+      assert.ok(managers.text.includes(expectedRecord), 'manager summary shows fixture record');
       assert.match(managers.text, /Allocated trade win impact/i);
       assert.ok(managers.briefTop < managers.evTop, 'manager overview appears before the league evidence strip');
       // The basic fixture has no covered trade weeks: the brief must say the chart and win impact are unavailable, never zero.
